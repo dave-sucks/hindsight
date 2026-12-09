@@ -219,28 +219,39 @@ export function triggersReadEventDate(setupId: string | null | undefined, templa
 
 
 /**
- * Where a pre-catalyst stock's event date sits against this setup's buying
- * window, in one plain line (DAV-338). The trigger run deciding a buy is
- * told it, and the proposal Dave approves carries it. It is information,
- * never a gate: a buy that fires outside the window still goes to the run,
- * which decides.
- *
- * The window is the playbook's buy trigger's own two numbers
- * (CATALYST_WINDOW_DAYS, read off it): it opens 70 days before the event,
- * and a buy stops being one inside the last 21. CORT, 2026-09-29, the FDA date Dec 17:
- * "79 days to the event date (Dec 17), 9 days before this setup's window
- * opens (Oct 8)." Its trigger run was told nothing of the kind and proposed
- * a buy.
- *
- * Null for a stock that doesn't live by the window, or has no date.
+ * The buying window a playbook's buy trigger reads on the event date, in days before it, [closes, opens]: "from 70 days
+ * before the event, until 21" is [21, 70]. Read off the triggers given (the account's, or the catalog's); null when no
+ * buy reads a window on the date.
  */
-export function preCatalystWindowLine(row: BinaryRow, asOf: Date = new Date()): string | null {
-  if (!triggersReadEventDate(row.setupId) || !row.catalystDate) return null;
+export function eventWindowOf(templates: readonly Template[]): [number, number] | null {
+  for (const t of templates.filter((x) => x.action === "ENTER")) {
+    const c = conditionsOf(t.predicate).find((x) => x.watch === "from_date" && x.variable === "event" && x.is === "before");
+    const until = (c?.settings as { until?: unknown } | undefined)?.until;
+    if (typeof c?.value === "number" && typeof until === "number") return [until, c.value];
+  }
+  return null;
+}
+
+/**
+ * Where a stock's event date sits against its own playbook's buying window, in one plain line (DAV-338). The trigger
+ * run deciding a buy is told it, and the proposal Dave approves carries it. It is information, never a gate: a buy that
+ * fires outside the window still goes to the run, which decides.
+ *
+ * The window is the stock's playbook's buy trigger's own two numbers (eventWindowOf), the account's triggers where the
+ * caller passes them, the catalog's otherwise. CORT, 2026-09-29, the FDA date Dec 17: "79 days to the event date
+ * (Dec 17), 9 days before this setup's window opens (Oct 8)." Its trigger run was told nothing of the kind and
+ * proposed a buy.
+ *
+ * Null when its playbook's buy reads no window on the date, or the stock has no date.
+ */
+export function eventWindowLine(row: BinaryRow, asOf: Date = new Date(), templates?: readonly Template[] | null): string | null {
+  const window = eventWindowOf(templates ?? (isNamedSetup(row.setupId) ? PLAYBOOK_TEMPLATES[row.setupId] : []));
+  if (!window || !row.catalystDate) return null;
   const DAY = 86_400_000;
   const event = new Date(row.catalystDate);
   // Both are 00:00 UTC of a calendar date (the ET trading day for today).
   const daysOut = Math.round((event.getTime() - etTradingDayDate(asOf).getTime()) / DAY);
-  const [closes, opens] = CATALYST_WINDOW_DAYS;
+  const [closes, opens] = window;
   const on = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   const before = (n: number) => new Date(event.getTime() - n * DAY);
   const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
@@ -257,11 +268,11 @@ export function preCatalystWindowLine(row: BinaryRow, asOf: Date = new Date()): 
 }
 
 /**
- * The days to a pre-catalyst stock's event, as a fact and nothing else: the
+ * The days to a stock's event, on a playbook whose triggers read the date, as a fact and nothing else: the
  * line a trigger run's buy fire carries (unit 5.4, Dec 2). The window is the
  * playbook's rule, and the run is sent its playbook in full, so the message
- * says only where the date is. The proposal keeps `preCatalystWindowLine`.
- * Null for the same stocks that line is null for.
+ * says only where the date is. The proposal keeps `eventWindowLine`.
+ * Null when its playbook's triggers don't read the date, or the stock has no date.
  */
 export function eventDateLine(row: BinaryRow, asOf: Date = new Date()): string | null {
   if (!triggersReadEventDate(row.setupId) || !row.catalystDate) return null;
@@ -597,26 +608,6 @@ export const SETUPS: Setup[] = CATALOG.map((s) => ({ ...s, triggers: PLAYBOOK_TE
 
 // ── Read off the triggers ─────────────────────────────────────────────────
 
-
-/**
- * The run-up's buying window, in days before the event, [closes, opens]: read off the Before an event playbook's buy
- * trigger ("from 70 days before the event, until 21"), its one home (QB ruling on DAV-338: one window).
- */
-export const CATALYST_WINDOW_DAYS: [number, number] = (() => {
-  for (const t of PLAYBOOK_TEMPLATES.PRE_CATALYST.filter((x) => x.action === "ENTER")) {
-    const c = conditionsOf(t.predicate).find((x) => x.watch === "from_date" && x.variable === "event" && x.is === "before");
-    const until = (c?.settings as { until?: unknown } | undefined)?.until;
-    if (typeof c?.value === "number" && typeof until === "number") return [until, c.value];
-  }
-  throw new Error("The Before an event playbook's buy trigger names no window.");
-})();
-
-/** How many days before its event a run-up buy is sold: read off the Before an event playbook's sale on the date. */
-export const PRE_CATALYST_SELL_DAYS: number = (() => {
-  const c = PLAYBOOK_TEMPLATES.PRE_CATALYST.filter((x) => x.action === "EXIT").flatMap((x) => conditionsOf(x.predicate)).find((x) => x.watch === "from_date" && x.variable === "event" && x.is === "before");
-  if (typeof c?.value !== "number") throw new Error("The Before an event playbook has no sale before the event.");
-  return c.value;
-})();
 
 /** The playbook's floor trigger, "Sell if below the sell price", the sale the buy names. */
 export const isFloorTemplate = (t: Template): boolean => t.action === "EXIT" && conditionsOf(t.predicate).some((c) => c.value === "{sellPrice}");

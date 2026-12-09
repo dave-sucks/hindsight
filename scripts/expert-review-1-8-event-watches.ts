@@ -31,7 +31,7 @@ import { applyTriggerAdd, applyTriggerDelete, applyTriggerReplace, type ThesisEd
 import { conditionsOf, isGroup, sentenceOf, shapeOf, type Condition, type When } from "@/lib/agent/triggers/condition";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
-import { CATALYST_WINDOW_DAYS } from "@/lib/agent/knowledge/setups";
+import { eventWindowOf } from "@/lib/agent/knowledge/setups";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 /** Catalyst Event PM on the owner's account. */
@@ -39,7 +39,7 @@ const DEFAULT_ID = "cmmmh0wxu000004js7yoyzvlf";
 const NAME = "Catalyst Event PM";
 const TICKERS = ["APMD", "PRAX", "SRRK"];
 const DAY = 86_400_000;
-const [NEAR_END, FAR_END] = CATALYST_WINDOW_DAYS;
+const [NEAR_END, FAR_END] = eventWindowOf(PLAYBOOK_TEMPLATES.PRE_CATALYST)!;
 
 const WHY = {
   buy: `Expert review 1.8: the buy stops ${NEAR_END} days before the decision. By then the run-up is mostly priced, and what is left doesn't pay for the risk of a no.`,

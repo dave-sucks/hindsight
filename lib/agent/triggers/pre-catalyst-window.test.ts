@@ -10,7 +10,7 @@
 import { shouldFire } from "./evaluate";
 import { allowedActions, readsTheTape, sentenceOf, shapeOf, whenProblem, type When } from "./condition";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
-import { CATALYST_WINDOW_DAYS, PRE_CATALYST_SELL_DAYS } from "@/lib/agent/knowledge/setups";
+import { eventWindowOf } from "@/lib/agent/knowledge/setups";
 import type { Trigger } from "./types";
 
 const EVENT = new Date("2027-03-03T00:00:00Z");
@@ -33,9 +33,10 @@ describe("EXEL — 'Buy if above the 20-day high and within 70 to 21 days before
   });
 
   it("its window and its sale are the playbook's own numbers", () => {
-    expect(BUY.predicate).toMatchObject({ conditions: [{}, { value: CATALYST_WINDOW_DAYS[1], settings: { until: CATALYST_WINDOW_DAYS[0] } }] });
+    const [closes, opens] = eventWindowOf(PLAYBOOK_TEMPLATES.PRE_CATALYST)!;
+    expect(BUY.predicate).toMatchObject({ conditions: [{}, { value: opens, settings: { until: closes } }] });
     const sale = PLAYBOOK_TEMPLATES.PRE_CATALYST.find((t) => t.action === "EXIT" && t.writtenOn === "FILL")!;
-    expect(sale.predicate).toMatchObject({ watch: "from_date", is: "before", value: PRE_CATALYST_SELL_DAYS, variable: "event" });
+    expect(sale.predicate).toMatchObject({ watch: "from_date", is: "before", value: 7, variable: "event" });
   });
 
   it("reads as a window", () => {

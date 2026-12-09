@@ -15,10 +15,9 @@
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { searchCatalystEvents, type CatalystEvent } from "@/lib/market-data/catalyst-calendar";
-import { CATALYST_WINDOW_DAYS } from "@/lib/agent/knowledge/setups";
 
-/** Decisions in the next 70 days — as far out as the pre-catalyst setup's window reaches. */
-const DEFAULT_WINDOW: [number, number] = [0, CATALYST_WINDOW_DAYS[1]];
+/** The tool's own default: decisions in the next 100 days, past the longest buying window any playbook reads today. */
+const DEFAULT_WINDOW: [number, number] = [0, 100];
 
 function describe(e: CatalystEvent): string {
   if (e.datePrecision === "month" && e.eventDate) {
@@ -41,7 +40,7 @@ function describe(e: CatalystEvent): string {
 export const getCatalystCalendar = defineTool({
   description:
     "Dated FDA decisions, taken from the companies' own filings: the decision date a sponsor announced in its 8-K, with the sentence it wrote and a link to the document. " +
-    "Defaults to decisions landing in the next 70 days; pass `days` for another horizon, or `from`/`to` for a stretch (\"the catalysts in June\"). " +
+    "Defaults to decisions landing in the next 100 days; pass `days` for another horizon, or `from`/`to` for a stretch (\"the catalysts in June\"). " +
     "It leaves out what no filing dated: advisory committee meetings, and trial readouts a company gave only a season for.",
   schema: z.object({
     scope: z
@@ -54,7 +53,7 @@ export const getCatalystCalendar = defineTool({
       .min(1)
       .max(365)
       .optional()
-      .describe("Decisions landing within this many days. Default 70."),
+      .describe("Decisions landing within this many days. Default 100."),
     from: z.string().optional().describe("Start of an explicit range, YYYY-MM-DD. Overrides `days`."),
     to: z.string().optional().describe("End of an explicit range, YYYY-MM-DD."),
     announced_within_days: z

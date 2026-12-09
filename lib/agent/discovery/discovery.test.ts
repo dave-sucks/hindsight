@@ -22,7 +22,8 @@ import { QUALITY_BENCH } from "@/lib/agent/engine/agents/quality-bench";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
 import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
-import { CATALYST_WINDOW_DAYS, getSetup } from "@/lib/agent/knowledge/setups";
+import { eventWindowOf, getSetup } from "@/lib/agent/knowledge/setups";
+import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
 import { withDiscoverySends, type Pick } from "./run";
 import { DISCOVERY_AGENTS } from "./agents";
 import { earningsCalendar } from "@/lib/agent/context/earnings-calendar";
@@ -123,7 +124,8 @@ describe("FDA dates: its request", () => {
     expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-fda-dates.md"]);
     expect(built.instructions).toContain("## How you write");
     expect(kickoff).toBe("Find the FDA decisions coming up for this analyst.");
-    expect(playbooks).toContain(`within ${CATALYST_WINDOW_DAYS[1]} to ${CATALYST_WINDOW_DAYS[0]} days before the event date`);
+    const [closes, opens] = eventWindowOf(PLAYBOOK_TEMPLATES.PRE_CATALYST)!;
+    expect(playbooks).toContain(`within ${opens} to ${closes} days before the event date`);
     expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, playbooks, kickoff].join("\n\n"));
   });
 
