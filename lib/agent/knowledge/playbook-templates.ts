@@ -63,7 +63,7 @@ const clock = (days: number, why: string): Template[] => [
 
 /** The leader after a sector sell-off: the higher low its buy waits for is a swing low since the 60-day low at least this % above it (expert review 1.15). */
 export const SELLOFF_HIGHER_LOW_PCT = 3;
-/** A holding on it not back over its 50-day this many trading days after the buy gets a look. */
+/** A holding on it not back over its 50-day this many trading days after the buy gets a Review. */
 export const SELLOFF_LOOK_SESSIONS = 30;
 const onCloseOver = (variable: VariableId): TemplateCondition => ({ watch: "price", is: "above", variable, settings: { close: true } });
 
@@ -153,7 +153,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     {
       action: "REVIEW",
       predicate: every(7),
-      rationale: "The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.",
+      rationale: "The first Review moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.",
       writtenOn: "WATCH",
     },
     { action: "STOP_WATCHING", predicate: onClose("below", "{gapDayLow}"), rationale: "The gap day's low.", writtenOn: "WATCH" },
@@ -169,12 +169,12 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
       writtenOn: "FILL",
     },
   ],
-  // The watch has no price end: a business leaves the list when it breaks, at a look. Every buy waits for the long uptrend.
+  // The watch has no price end: a business leaves the list when it breaks, at a Review. Every buy waits for the long uptrend.
   COMPOUNDER_ACCUMULATION: [
     // Expert review 1.0a-5: a quiet pullback or a clean breakout, never a gap.
     { action: "ENTER", predicate: { match: "all", conditions: [...breakout.conditions, aboveThe200] }, rationale: "Above the base's high on heavy volume, at most 5% past it, in a long uptrend.", writtenOn: "WATCH" },
     { action: "ENTER", predicate: { match: "all", conditions: [near50, rising50, aboveThe200] }, rationale: "A pullback to a rising 50-day average, in a long uptrend.", writtenOn: "WATCH" },
-    ...clock(30, "A monthly look at the business between reports."),
+    ...clock(30, "A monthly Review of the business between reports."),
     { action: "EXIT", predicate: sell, rationale: "Under the last swing low, the last low the stock held, at least the playbook's ATR distance under the buy.", writtenOn: "PROPOSAL", floor: { line: { key: "{swingLow}" }, closestAtr: 1 } },
     { action: "REVIEW", predicate: afterBuy(42), rationale: "The business checkpoint.", writtenOn: "FILL" },
     // Expert review 1.0a-4: near its high, so the add and the 15% give-back from the high are never true together.

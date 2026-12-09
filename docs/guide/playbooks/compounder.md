@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.
+Buy a great business in two equal halves while it is in a long uptrend, on a quiet pullback to its rising 50-day or a clean breakout. Sell under its last swing low, or on a 15% give-back from its high while still up on the buy; held for years. A business that earns high returns on its capital keeps adding to what the stock is worth, so time in it is the edge.
 
 **What qualifies:**
 
@@ -18,22 +18,22 @@ A great business held for years, bought in two equal halves while it is in a lon
 **How to read it:**
 
 - The case intact: a stock at new highs on a working case is working, not extended
-- Failure is the business, never the price: the named invalidation, a guidance cut, a margin break. A watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average
+- Failure is the business, never the price: the named invalidation, a guidance cut, a margin break. A watch ends at a Review of the business
 
 **Its rules:**
 
 - Buys in two equal halves: the first buy is half the analyst's trade size, and its add on strength is the second half, once the stock is up 7% from the buy and within 10% of its 52-week high
-- Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never while it trades under its floor
-- Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low
+- Adds on weakness too, lowering the average: when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average. Never while it trades under its floor
+- Holds through a report, and may buy before one. After a report, a gap down on heavy volume that closes near the day's low keeps it only if every line of the case cleared, with the floor under that day's low
 - Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up
-- In a market flush that breaks the floor, it sells the first bounce, not the low: a Sell if above at the broken floor or the 20-day average, whichever is nearer, put on the stock at the look that finds it far under its floor
+- In a market flush that leaves it far under its floor, it sells the first bounce, not the low: the Review that finds it there puts the sale on at once, at the broken floor or the 20-day average, whichever is nearer
 - After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average
 
 **Triggers on a watch:**
 
 - Buy if above {pivot} and on 1.5× normal volume or more and below {pivotChase} and above the 200-day average. Above the base's high on heavy volume, at most 5% past it, in a long uptrend.
 - Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average. A pullback to a rising 50-day average, in a long uptrend.
-- Review every 30 days. A monthly look at the business between reports.
+- Review every 30 days. A monthly Review of the business between reports.
 
 **Triggers with the buy:**
 
@@ -68,7 +68,7 @@ A stock on the playbook that misses moves to the playbook that fits at its next 
 
 **Buying.** Every buy waits for the stock above its 200-day average: Weinstein buys a base's breakout only above a rising 30-week average, and Minervini's trend template asks the same. Then a breakout on heavy volume, at most 5% over the base's high (O'Neil wants volume well over normal on the day, and never pays more than 5% past the buy point), or a pullback to the 50-day while the 50-day itself is rising (higher than a month ago by more than half a percent). A compounder buys a great business on a quiet pullback or a clean breakout, never a gap: a gap is the event analysts' trade. The buy comes in two equal halves, as a quality investor builds a planned position; a trader pyramids smaller. The second half waits for the stock to be up 7% on the first and within 10% of its 52-week high: O'Neil and Minervini add to a winner as it proves itself near its highs, never on a bounce inside a fall.
 
-**Selling.** The floor sits under the last low the stock held, Weinstein's investor stop, when that is closer than the analyst's widest stop (the Secular Compounder's 10%); a deeper low puts the stop at the widest. On a winner, a 15% give-back from the high sells. Over five years to Nov 2026, ten well-known quality businesses fell 6% from a high about twice a year and 15% about once a year or less, so the account's 6% trail would sell them on ordinary dips. A close under the 200-day came 2–5 times a year, which is why it is a look and never the end of a watch: Terry Smith doesn't drop a business for its price, and Weinstein keeps watching a stock he won't buy.
+**Selling.** The floor sits under the last low the stock held, Weinstein's investor stop, when that is closer than the analyst's widest stop (the Secular Compounder's 10%); a deeper low puts the stop at the widest. On a winner, a 15% give-back from the high sells. Over five years to Nov 2026, ten well-known quality businesses fell 6% from a high about twice a year and 15% about once a year or less, so the account's 6% trail would sell them on ordinary dips. A close under the 200-day came 2–5 times a year, which is why it is a Review and never the end of a watch: Terry Smith doesn't drop a business for its price, and Weinstein keeps watching a stock he won't buy.
 
 ## Decisions
 
@@ -86,6 +86,6 @@ A stock on the playbook that misses moves to the playbook that fits at its next 
 
 ## Open questions
 
-- **The floor following the lows.** A floor moves up only when an analyst raises it at a look. A live "last swing low" line would move it with no run. Unit 1.2.
+- **The floor following the lows.** A floor moves up only when an analyst raises it at a Review. A live "last swing low" line would move it with no run. Unit 1.2.
 - **Stop when buying.** The account's 6% applies to the Secular Compounder, so a new compounder buy still gets a sale 6% under it until the setting is off on that analyst. The owner's setting.
 - **WST** misses only on cash and margin, while its capital spending ran high. Look again after its fiscal 2026 report in February.

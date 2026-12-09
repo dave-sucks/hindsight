@@ -10,7 +10,7 @@ A playbook's triggers say what it is looking for. A Review trigger's reason can 
 
 `BASE_BREAKOUT`
 
-A stock in a long uptrend that has moved sideways for 4 or more weeks in a tightening range under a clear ceiling, bought the day it breaks out on heavy volume. A trade of weeks to months; a close back under the pivot is a failed breakout.
+Buy the day a stock in a long uptrend clears the high of a tight base of 4 or more weeks on heavy volume, at most 5% past it. Sell on a close back under the base's high, or the moment it trades under the base's low, and trim a third on the way up; held for weeks to months. A base that tightens under a clear ceiling means the sellers are used up, and a breakout on heavy volume is the big funds buying what is left.
 
 **What qualifies:**
 
@@ -21,17 +21,17 @@ A stock in a long uptrend that has moved sideways for 4 or more weeks in a tight
 
 **How to read it:**
 
-- A real breakout is above the pivot and holding, not a poke that slips back
+- A real breakout holds above the base's high; a poke that slips back is not one
 - Breakout-day volume below average is a breakout that may not hold
 
 **Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
 - Adds on strength only: a second buy on a new base above the first, never below what we paid
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
 - As it works, the floor moves up under each new tight stretch, keeping part of the gain
 - A broken floor sells at the floor, a market flush included
-- After a sale, it is watched again for a new base and its pivot
+- After a sale, it is watched again for a new base
 
 **Triggers on a watch:**
 
@@ -54,7 +54,7 @@ A stock in a long uptrend that has moved sideways for 4 or more weeks in a tight
 
 `MOMENTUM_FLAG`
 
-A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume, at most 5% past it. Most flags fail small and a few run for months, so it takes no trim and is held for the run; a close back inside the flag or the flag's low sells it.
+Buy the day a leader that just ran 30% or more clears the high of a short, shallow flag on heavy volume, at most 5% past it. Sell on a close back inside the flag, or the moment it trades under the flag's low; no trim, held for the whole run, weeks to months. Most flags fail small and a few run for months, so the ones that work are held untrimmed to pay for the rest.
 
 **What qualifies:**
 
@@ -72,11 +72,11 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
 - Adds on strength only: half again on its next new high, never below what we paid
-- In a cautious market, a leader still near its 52-week high and ahead of the S&P over the month is bought on the market's turn up (its first close back over its 20-day since its low) at half, without waiting for risk-on
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- In a cautious market, a leader still near its 52-week high and ahead of the S&P over the month is bought at half on the market's turn up (the S&P's first close back over its 20-day since its low)
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
 - As it works, the floor moves up under each new flag's low, keeping part of the gain
 - A broken floor sells at the floor, a market flush included
-- After a sale, it is watched again for a new flag's high
+- After a sale, it is watched again for a new flag
 
 **Triggers on a watch:**
 
@@ -99,7 +99,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 `EPISODIC_PIVOT`
 
-A neglected stock reprices on unexpected news with volume many times average; institutions need weeks to build positions, so real gaps start multi-month moves, and breakaway earnings gaps fill within a month under 30% of the time. A trade of weeks: bought above the gap day's high, sold under its low, a third off after a week.
+Buy above the gap day's high, sell under its low, take a third off after a week; held for weeks. A real news gap on heavy volume starts a move of months, because big funds need weeks to buy in.
 
 **What qualifies:**
 
@@ -110,15 +110,14 @@ A neglected stock reprices on unexpected news with volume many times average; in
 **How to read it:**
 
 - It trades above the gap day's high within 10 trading days, without a close under the gap day's low
-- A buy more than 5% past the gap day's high is a chase: wait for the next line
-- The gap filling is the gap failing
+- A buy more than 5% past the gap day's high is a chase
+- A breakaway earnings gap fills within a month less than 30% of the time: the gap filling is the gap failing
 
 **Its rules:**
 
 - Buys half the analyst's trade size until 20 of our own gap buys beat the market: the playbook is still proving itself here
-- The buy sits on the gap day's high, a line the report day drew, and stays there while the stock shows whether the news holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the news to hold
-- Adds nothing: the gap is bought once, and a third comes off once it works
-- Bought after its news; its next report is a new event, gone through only when up at least its risk
+- Adds nothing: the gap is bought once
+- Its next report is a new event: it goes through only when up at least its risk; otherwise it is sold before it
 - Once the third comes off, the floor moves up to the buy
 - A broken floor sells at the floor, a market flush included
 - After a sale, it is watched again only on a new gap of its own
@@ -127,7 +126,7 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 - Review if gapped up 8% or more and on 3× normal volume or more. The run reads the news and writes the triggers below.
 - Buy if above {gapDayHigh}. The gap day's high.
-- Review every 7 days. The first look moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.
+- Review every 7 days. The first Review moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.
 - Stop watching if below {gapDayLow} · only on the close. The gap day's low.
 
 **Triggers with the buy:**
@@ -144,31 +143,31 @@ A neglected stock reprices on unexpected news with volume many times average; in
 
 `PEAD`
 
-A report the market took hard and higher, on heavy volume, keeps drifting for weeks; the bigger that day's move, the stronger the drift, so a 20% day is the best of the setup, not too late. Bought while the stock holds above the report day's middle, sold under that day's low, and held to the next report, with no trim on the way. When the next report is near, a holding up at least its risk may be held through it; one that isn't is sold before it.
+Buy while the stock holds above the middle of a strong report day, sell under that day's low, and hold to the next report with no trim; held for weeks. The market takes weeks to price a big surprise, so a report it bought hard on heavy volume keeps drifting, and the bigger that day's move, the further it drifts.
 
 **What qualifies:**
 
-- Reported 1 to 3 trading days ago: the drift's buy is made in those days, and past them the setup no longer applies
+- Reported 1 to 3 trading days ago: the buy is made in those days, and past them the playbook no longer applies
 - An EPS surprise of 5% or more and a revenue beat; guidance raised
-- The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least 2× the 20-day average volume. Judged once that day has closed: a pick made before it trades has nothing to judge yet
+- The report day (the first session that traded the news) closed above the close before the report, beat the S&P that day, and traded at least 2× the 20-day average volume. Judge it only once that day has closed
 - Not already 10% or more past the report day's middle
 - Never a beat the market sold: a beat that gaps down is a fade signal, not a buy
 
 **How to read it:**
 
 - The surprise and the guidance confirmed from the release or the transcript
+- A 20% report day is the best of it, not too late
 - A buy more than 10% past the report day's middle is a chase
 - A beat with flat or vague guidance is a weak drift
+- Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook
 - Estimates not revised up in the 1–10 days after the report is a drift that isn't coming
 
 **Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy
-- The buy sits on the report day's middle, a line the report day drew, and stays there while the stock shows whether the report holds; a % move from yesterday's close is a new price after every close, so as a buy it waits for one day's move, not for the report to hold
 - Adds nothing: the drift is bought once and held to the next report
-- Estimates revised up in the last four weeks, with Wall Street's average target well above the price, back a bullish outlook
-- Goes through the next report only when up at least its risk, else it is sold before it
-- After a report, a gap down on heavy volume that closes near the day's low is a sale, beat or miss: a drift reverses that way
+- Goes through the next report only when up at least its risk; otherwise it is sold before it
+- After a report, a gap down on heavy volume that closes near the day's low sells, beat or miss: that is how a drift reverses
 - The floor stays at the report day's low until new structure forms above it
 - A broken floor sells at the floor, a market flush included
 - After a sale, it is let go until its next report
@@ -191,7 +190,7 @@ A report the market took hard and higher, on heavy volume, keeps drifting for we
 
 `MA_PULLBACK`
 
-A leader in a confirmed uptrend, bought on the day it turns up off the rising average its pullbacks have held, with the floor a normal day's move under that average. A trade of weeks to a few months; a close under the 50-day on heavy volume ends it.
+Buy the day a leader in a long uptrend turns up off the rising average its pullbacks have held. Sell a normal day's move under that average, or on a heavy-volume down day that closes under the 50-day, and trim half back at the prior high; held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the average its pullbacks have held is where they step in again.
 
 **What qualifies:**
 
@@ -203,17 +202,16 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 **How to read it:**
 
 - The 50-day still rising, and the pullback on below-average volume
-- A buy more than 5% past the price its buy trigger fired at is a chase
+- A buy more than 5% above the price its buy line fired at is a chase
 - A pullback on rising volume is the pullback failing
 
 **Its rules:**
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
-- Bought at the turn up off the average, never on the falling day; under a falling 200-day it is left alone
 - Adds on strength only: the next pullback to the rising average that holds, once the buy is up, never below what we paid
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
 - As it works, the floor moves up under each higher low on the average, keeping part of the gain
-- A broken floor, or a close below the 50-day on heavy volume on a down day, sells, a market flush included
+- A broken floor sells at the floor, a market flush included
 - After a sale, it is watched again at its next pullback to a rising average
 
 **Triggers on a watch:**
@@ -237,7 +235,7 @@ A leader in a confirmed uptrend, bought on the day it turns up off the rising av
 
 `PRE_CATALYST`
 
-A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 days before the date at half size, and sell 7 days before it, never holding the coin flip by accident; or hold through at a size that survives a 60% fall.
+Buy a new 20-day high at half size 70 to 21 days before the date of a yes-or-no decision, and sell 7 days before it, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer.
 
 **What qualifies:**
 
@@ -280,7 +278,7 @@ A dated yes-or-no decision. Trade the run-up: buy a new 20-day high 70 to 21 day
 
 `COMPOUNDER_ACCUMULATION`
 
-A great business held for years, bought in two equal halves while it is in a long uptrend, sold at the floor under its last low, or on a 15% give-back from its high while still up on the buy.
+Buy a great business in two equal halves while it is in a long uptrend, on a quiet pullback to its rising 50-day or a clean breakout. Sell under its last swing low, or on a 15% give-back from its high while still up on the buy; held for years. A business that earns high returns on its capital keeps adding to what the stock is worth, so time in it is the edge.
 
 **What qualifies:**
 
@@ -292,22 +290,22 @@ A great business held for years, bought in two equal halves while it is in a lon
 **How to read it:**
 
 - The case intact: a stock at new highs on a working case is working, not extended
-- Failure is the business, never the price: the named invalidation, a guidance cut, a margin break. A watch ends at a look at the business, because the buys already wait for the stock to be above its 200-day average
+- Failure is the business, never the price: the named invalidation, a guidance cut, a margin break. A watch ends at a Review of the business
 
 **Its rules:**
 
 - Buys in two equal halves: the first buy is half the analyst's trade size, and its add on strength is the second half, once the stock is up 7% from the buy and within 10% of its 52-week high
-- Adds on weakness too, lowering the average, when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average; never while it trades under its floor
-- Holds through a report, with a heads-up 7 days before it, and may buy before one; after a gap down on heavy volume that closes near the day's low it stays only if every line of the case cleared, floored under that day's low
+- Adds on weakness too, lowering the average: when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average. Never while it trades under its floor
+- Holds through a report, and may buy before one. After a report, a gap down on heavy volume that closes near the day's low keeps it only if every line of the case cleared, with the floor under that day's low
 - Keeps its playbook's floor: it never raises the floor to lock in a gain, and sells on the 15% give-back while up
-- In a market flush that breaks the floor, it sells the first bounce, not the low: a Sell if above at the broken floor or the 20-day average, whichever is nearer, put on the stock at the look that finds it far under its floor
+- In a market flush that leaves it far under its floor, it sells the first bounce, not the low: the Review that finds it there puts the sale on at once, at the broken floor or the 20-day average, whichever is nearer
 - After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average
 
 **Triggers on a watch:**
 
 - Buy if above {pivot} and on 1.5× normal volume or more and below {pivotChase} and above the 200-day average. Above the base's high on heavy volume, at most 5% past it, in a long uptrend.
 - Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average. A pullback to a rising 50-day average, in a long uptrend.
-- Review every 30 days. A monthly look at the business between reports.
+- Review every 30 days. A monthly Review of the business between reports.
 
 **Triggers with the buy:**
 
@@ -323,7 +321,7 @@ A great business held for years, bought in two equal halves while it is in a lon
 
 `SECTOR_SELLOFF_LEADER`
 
-A leader knocked down with its whole group, on no news of its own, bought back as the selling ends: its first close over the 20-day once it holds a higher low and its group's fund has turned up too, at half size. The floor goes under the higher low, and its one add is half on its close back over the 50-day. A few runs pay for many small losses.
+Buy at half size, on the close, the day a leader knocked down with its whole group, on no news of its own, closes back over its 20-day after a higher low, once its group's fund has closed back over its own 20-day too. Sell under that higher low; add half on its close back over the 50-day; held for weeks to months. A fall that is the group's and not the company's tends to come back, and the few big runs pay for many small losses.
 
 **What qualifies:**
 
@@ -331,21 +329,20 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 - 20% or more under that high since
 - Its group's fund (its GICS industry's, else its sector's) fell 10% or more from its own high over the same weeks, and the stock fell no more than 2.5 times as much: it fell with its group, not alone
 - Its 200-day average not falling: under a falling 200-day it is a downtrend, not a sell-off
-- No bad news of its own: a guidance cut, a lost customer, an accounting question or a probe makes the fall the company's, and this playbook doesn't buy it
+- No bad news of its own: a guidance cut, a lost customer, an accounting question or a probe makes the fall the company's, and the stock no longer qualifies
 
 **How to read it:**
 
-- Nothing in the stock's own news since the watch was written that makes the fall the company's: news of its own turns the group's fall into the company's
+- Nothing in the stock's own news since the watch was written that makes the fall the company's
 - The group's fund turning with it, not the stock alone
 - A buy more than 5% past the close back over the 20-day is a chase
 
 **Its rules:**
 
 - Buys half the analyst's trade size until 20 of our own buys on it beat the market: the playbook is still proving itself here
-- Bought on the close back over the 20-day, only once the stock has made a higher low since its low and its group's fund has closed back over its own 20-day; never on the way down
-- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it; the floor stays where the buy put it
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
-- Back over its 50-day, the analyst's own sale rules for a leader take over; not back over it 30 trading days after the buy, it gets a look
+- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, above the buy; the floor stays where the buy put it
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
+- Back over its 50-day, the analyst's own sale rules for a leader take over
 - A broken floor sells at the floor, a market flush included
 - After a sale, it is watched again only after a new fall with its group
 
@@ -369,7 +366,7 @@ A leader knocked down with its whole group, on no news of its own, bought back a
 
 `LEADER_WATCH`
 
-The leaders of a new technology cycle, and the companies that supply it, that we want to own. A stock sits here until it gives us a buy: a breakout from a base, a flag after a run, a gap on news, a pullback to a rising average, or the end of its group's sell-off. Which one it gives decides the playbook it moves onto, its floor and how we sell. Most weeks a stock here needs nothing; its Review triggers say when to review it.
+Watches the leaders of a new technology cycle, and the companies that supply it, until one gives a buy: a breakout from a base, a flag after a run, a gap on news, a pullback to a rising average, or the end of its group's sell-off. The buy it gives moves it onto that playbook, which sets the buy, the floor and the sale. A new cycle's leaders make most of its gains, and these five shapes are where a buy has a close floor.
 
 **What qualifies:**
 
@@ -381,7 +378,7 @@ The leaders of a new technology cycle, and the companies that supply it, that we
 
 **How to read it:**
 
-- Read the chart line on its row (basing, running, pulled back, gapped) and the trigger that fired
+- Read the chart line on its row first: basing, running, pulled back or gapped
 - A stock already 5% past its buy point is not a buy: wait for the next one, a flag, a new base, a pullback
 - When two of these happen at once, take the one whose floor is closer
 
@@ -402,7 +399,7 @@ The leaders of a new technology cycle, and the companies that supply it, that we
 
 `REPORT_WATCH`
 
-Companies whose latest report the market bought on heavy volume. The drift after a strong report runs for weeks, and the bigger the report day, the further it runs. A watch lives from one report to the next: a report that gives us no buy leaves the stock waiting for the next one.
+Watches companies whose latest report the market bought on heavy volume, from one report to the next, for a buy: the drift, a report day that gaps 8% or more, or a pullback to its rising 50-day in the weeks after. A report that gives none leaves the stock waiting for the next one. The drift after a strong report runs for weeks, and the bigger the report day, the further it runs.
 
 **What qualifies:**
 
@@ -432,7 +429,7 @@ Companies whose latest report the market bought on heavy volume. The drift after
 
 `COMPOUNDER_WATCH`
 
-Businesses that compound for years. We wait for the price to give us a buy, and buy in two halves. The price picks the day; the business decides whether we keep watching.
+Watches businesses that compound for years until one gives a buy: a quiet pullback or a clean breakout. Either moves it onto Compounder accumulation, bought in two halves. A great business is rarely cheap, so the price picks the day and the business decides whether we keep watching.
 
 **What qualifies:**
 
@@ -461,7 +458,7 @@ Businesses that compound for years. We wait for the price to give us a buy, and 
 
 `EVENT_WATCH`
 
-Small and mid-size drug and device companies with a yes-or-no decision on a date set in a filing. We buy the rise into the date at half size and sell before the answer. We buy the rise or a dip, both inside the run-up window. Days here are calendar days.
+Watches small and mid-size drug and device companies with a yes-or-no decision on a date set in a filing, for a buy inside the run-up window, 70 to 21 calendar days before the date: a new 20-day high, or a dip that turns up. Either moves it onto Pre-catalyst run-up (PDUFA and dated binaries), bought at half size and sold before the answer. Investors bid these stocks up into a known date, so the run-up pays without betting on the answer.
 
 **What qualifies:**
 

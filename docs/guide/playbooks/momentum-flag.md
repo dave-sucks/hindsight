@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-A leader whose last leg ran 30% or more pauses in a short, shallow flag above its rising averages, and is bought the day it clears the flag's high on heavy volume, at most 5% past it. Most flags fail small and a few run for months, so it takes no trim and is held for the run; a close back inside the flag or the flag's low sells it.
+Buy the day a leader that just ran 30% or more clears the high of a short, shallow flag on heavy volume, at most 5% past it. Sell on a close back inside the flag, or the moment it trades under the flag's low; no trim, held for the whole run, weeks to months. Most flags fail small and a few run for months, so the ones that work are held untrimmed to pay for the rest.
 
 **What qualifies:**
 
@@ -24,11 +24,11 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 - Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half
 - Adds on strength only: half again on its next new high, never below what we paid
-- In a cautious market, a leader still near its 52-week high and ahead of the S&P over the month is bought on the market's turn up (its first close back over its 20-day since its low) at half, without waiting for risk-on
-- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, else it is sold before it
+- In a cautious market, a leader still near its 52-week high and ahead of the S&P over the month is bought at half on the market's turn up (the S&P's first close back over its 20-day since its low)
+- A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
 - As it works, the floor moves up under each new flag's low, keeping part of the gain
 - A broken floor sells at the floor, a market flush included
-- After a sale, it is watched again for a new flag's high
+- After a sale, it is watched again for a new flag
 
 **Triggers on a watch:**
 
@@ -59,7 +59,7 @@ A leader whose last leg ran 30% or more pauses in a short, shallow flag above it
 
 **The buy and the floor.** The buy is the flag's high on 1.5 times normal volume, and no more than 5% past it: the 107 buys that opened more than 5% past the flag made +0.2% on average, against +3.8% for those inside it. The floor is the flag's low, at least one ATR under the buy, priced from the chart, when that is closer than the analyst's widest stop (Tech Leaders' 8%); a deeper flag puts it at the widest. A floor one day's range under the buy did no better than 8%, and the buy day's low can't be known on a check every 5 minutes. A close back under the flag's high is a sale sent to the agent at once, beside the floor: a close back inside the flag is a failed flag, and selling it there took the median loss from 8% to about 2%, for a small cost to the average (+4.1% to +3.8%). Nothing sells by itself: the agent decides, and the sale waits for your approval.
 
-**After the buy.** The look 20 sessions after the buy asks whether a flag that has gone nowhere in a month has failed; one that is working is held for the run. The old look 5 sessions in read as "sell it": the 222 buys not up by day 5 made +0.5% held and lost 3.0% sold then. On the holding's next new 20-day high, on 1.5 times normal volume, 10 or more sessions after the buy and while above it, the agent adds half again (326 such adds averaged +4.9%); the floor stays where the buy put it, because raising it to the buy cut the first buys' average. When a report is near, a holding up at least its risk (8%) may be held through it and one that isn't is sold before it, the drift's rule: held through with that cushion, 222 holdings made +30.5% against +23.3% sold the close before.
+**After the buy.** The Review 20 sessions after the buy asks whether a flag that has gone nowhere in a month has failed; one that is working is held for the run. The old Review 5 sessions in read as "sell it": the 222 buys not up by day 5 made +0.5% held and lost 3.0% sold then. On the holding's next new 20-day high, on 1.5 times normal volume, 10 or more sessions after the buy and while above it, the agent adds half again (326 such adds averaged +4.9%); the floor stays where the buy put it, because raising it to the buy cut the first buys' average. When a report is near, a holding up at least its risk (8%) may be held through it and one that isn't is sold before it, the drift's rule: held through with that cushion, 222 holdings made +30.5% against +23.3% sold the close before.
 
 **Selling a leader.** A leader that works is sold by its analyst's two rules, on its Triggers tab, which every stock it holds inherits:
 
@@ -76,7 +76,7 @@ Stop when buying is 8% on this analyst: every buy's sale is Auto, at the flag's 
 | MU, Jun 5, 2025, $106 | Sold Nov 20, 2025, $201, +90% | +13% |
 | MU, May 5, 2026, $640 | Sold Jul 7, 2026, $938, +47% | +20% in 5 sessions |
 
-On the 21 flag holdings the replay held on the crash day, Nov 5, 2026, the heavy close sells 3, the give-back 2, a close back inside the flag 1, the add fires on 1 and 14 are held. On the rally, Nov 23, 13 are held, 1 hits its floor and no add or look fires. Among the book's own leaders on the crash day, the heavy close fires at the 16:20 close pass on MU ($656 against a 50-day of $966, on 3.0 times normal volume) and NVDA ($181 against $220, on 2.6 times): both come to the analyst. On the rally, Nov 23 (the S&P up 4.7%, MU up 19%, NVDA up 31.5%), no leader sale fires; the account's review at 8% up does.
+On the 21 flag holdings the replay held on the crash day, Nov 5, 2026, the heavy close sells 3, the give-back 2, a close back inside the flag 1, the add fires on 1 and 14 are held. On the rally, Nov 23, 13 are held, 1 hits its floor and no add or Review fires. Among the book's own leaders on the crash day, the heavy close fires at the 16:20 close pass on MU ($656 against a 50-day of $966, on 3.0 times normal volume) and NVDA ($181 against $220, on 2.6 times): both come to the analyst. On the rally, Nov 23 (the S&P up 4.7%, MU up 19%, NVDA up 31.5%), no leader sale fires; the account's review at 8% up does.
 
 ## Decisions
 
