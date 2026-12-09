@@ -165,7 +165,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-08: +134, review 1.16 piece 1: Reading a stock says the research's date is in front of the agent, to send a stock back for research when what it knows is out of date for the decision (the stale label dropped, the owner's call).
   // 2026-12-09: +255, expert review 1.16-7: a stock that fits the watching playbook but gives no way in today is named under it, whose own lines stay looks; "what qualifies" in place of the Needs line.
   // 2026-12-09: +43, Dave's words (a Review trigger, a buy, a setup): a stock that fits the watching playbook but gives no buy today waits there until one of its Review triggers finds a buy starting; the Review trigger that brings the stock back is still put on.
-  writer: 14_482,
+  // 2026-12-09: +41, Dave's call (no carve-out for one kind of playbook): a Review trigger at the price you would buy is a buy you didn't write, for every playbook; when you don't know yet which buy the stock will give, a Review trigger whose reason says what you are waiting to see.
+  writer: 14_523,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.

@@ -18,7 +18,12 @@ export const WATCH_WORDS: ReadonlyArray<readonly [string, string]> = [
   ],
   [
     "make it the buy, or say why the stock isn't buyable there.",
-    "make it the buy, or say why the stock isn't buyable there. A watching playbook's own lines are looks, and stay looks.",
+    "make it the buy, or say why the stock isn't buyable there. When you don't know yet which buy the stock will give, a Review trigger is the right line: its reason says what you are waiting to see.",
+  ],
+  // Dec 9: the rule holds for every playbook, with no carve-out for a watching one (Dave).
+  [
+    "A trigger that only brings the stock back for a look at the price you would buy is a buy you didn't write:",
+    "A Review trigger at the price you would buy is a buy you didn't write:",
   ],
 ];
 
