@@ -374,8 +374,9 @@ export function missingKeys(missing: Placeholder[], at: FillPrices): string {
 export const NO_EVENT_DATE = "it reads the event date, and the stock has none: once the date is set, put it on by its reference";
 
 /**
- * A playbook's watch triggers, priced from the chart, as an agent's save takes
- * them (`asWritten`), each marked `playbook: "WATCH"`. One whose key the chart
+ * A playbook's watch triggers, priced from the chart, each a stored trigger
+ * (`pricedTemplate`) marked `playbook: "WATCH"`: what every caller saves, the
+ * Writer's save tool and edit_triggers' move alike. One whose key the chart
  * doesn't have today is not written, and one that reads the event date on a
  * stock with none (`eventDate`, the date the save leaves on it) is not either;
  * `notWritten` says which and why.
@@ -392,7 +393,7 @@ export function playbookWatchTriggers(templates: Template[], chart: PriceStructu
     }
     const priced = pricedTemplate(template, at);
     if ("missing" in priced) notWritten.push({ ref, sentence: sentenceOf(template as unknown as Trigger), why: missingKeys(priced.missing, at), action: template.action });
-    else triggers.push({ ...priced.trigger, predicate: asWritten(priced.trigger.predicate as When) });
+    else triggers.push(priced.trigger);
   }
   return { triggers, notWritten };
 }
