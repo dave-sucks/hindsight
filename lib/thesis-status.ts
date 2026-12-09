@@ -55,13 +55,12 @@ export function getThesisStatusDisplay(
 
 /**
  * A retired thesis says how it ended, in the one word every screen uses for it (expert review 5.10-1): sold,
- * stopped watching, or replaced by a newer write-up. A re-research that passes replaces the old thesis
- * (stored INVALIDATED) and leaves the stock Passed, so the old one reads Replaced like any other.
+ * stopped watching, or replaced by a newer thesis on a new premise. A pass on a watch ends it as stopped
+ * watching; the old stored INVALIDATED was relabeled Dec 8 (prisma/manual-sql/2026-12-08-retired-invalidated.sql).
  */
 export const RETIRED_LABEL: Readonly<Record<string, string>> = {
   SOLD: "Sold",
   DROPPED: "Stopped watching",
-  INVALIDATED: "Replaced",
   REPLACED: "Replaced",
 };
 

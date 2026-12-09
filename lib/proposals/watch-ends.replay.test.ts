@@ -302,7 +302,7 @@ describe("an analyst's pass on a stock it watches takes the watch's waiting buy 
   const s = seed();
   const waitingOnly = { ...s, order: rows(s, "order").filter((o) => o.id !== "order_working"), position: rows(s, "position").filter((p) => p.id !== "pos_working") } as StoreSeed;
 
-  it("the watch retires as invalidated, and its waiting card is withdrawn", async () => {
+  it("the watch ends as Stopped watching on its own thesis, no new one, and its waiting card is withdrawn", async () => {
     const r = await replayTool("pass-on-stock", "passOnStock", {
       seed: waitingOnly,
       ctx: { runMode: "PRINCIPAL_CHAT", analystId: REPLAY_ANALYST_ID },
@@ -311,7 +311,9 @@ describe("an analyst's pass on a stock it watches takes the watch's waiting buy 
     });
     expect(r.crashed).toBe(false);
     const store = r.db.store as StoreSeed;
-    expect(rowOf(store, "thesis", "thesis_angx")).toMatchObject({ status: "RETIRED", retiredReason: "INVALIDATED" });
+    expect(rowOf(store, "thesis", "thesis_angx")).toMatchObject({ status: "RETIRED", retiredReason: "DROPPED", closeReason: expect.stringContaining("The base broke") });
+    // One thesis per premise (Dave, Dec 8): a pass on a watch ends that watch; no Passed row beside it.
+    expect(rows(store, "thesis").filter((t) => (t as { ticker?: string }).ticker === "ANGX")).toHaveLength(1);
     expect(rowOf(store, "order", "order_waiting")).toMatchObject({ status: "WITHDRAWN", withdrawnReason: "its analyst passed on the stock" });
     expect(rowOf(store, "position", "pos_staged")).toMatchObject({ status: "CANCELLED" });
   }, 30_000);

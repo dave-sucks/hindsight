@@ -417,12 +417,12 @@ export function statusWords(status: string, retiredReason?: string | null): stri
   return ended ?? said[status] ?? status.toLowerCase();
 }
 
-/** What we did, for "we ... it": "passed on it", "stopped watching it", "sold it", "replaced it with a newer write-up". */
+/** What we did, for "we ... it": "passed on it", "stopped watching it", "sold it", "replaced it with a newer thesis". */
 function endedVerb(status: string, retiredReason?: string | null): string {
   if (status === "PASSED") return "passed on it";
   if (retiredReason === "DROPPED") return "stopped watching it";
   if (retiredReason === "SOLD") return "sold it";
-  if (retiredReason === "REPLACED" || retiredReason === "INVALIDATED") return "replaced it with a newer write-up";
+  if (retiredReason === "REPLACED") return "replaced it with a newer thesis";
   return "ended it";
 }
 
