@@ -33,9 +33,9 @@ makes one action, trigger, moment or stock behave differently from its general
 rule (an "only when").** The hard stops are the owner's settings and what is
 impossible (no shares to sell, no cash, an id that doesn't exist). On a
 judgment call (where a floor goes, whether now is the time) a tool states the
-consequence in its reply, in numbers, and the agent decides. The "only when"
-rules already in the code are listed on the Hindsight Roadmap, milestone R, for
-the owner to keep or delete.
+consequence in its reply, in numbers, and the agent decides. An "only when"
+rule found in the code is the owner's to keep or delete: a task on Hindsight
+Issues, never a quiet fix.
 
 **Every PR's first line says which layer it changes:** training, context, a
 tool, or an owner's setting. A PR that adds an "only when" or a code condition
@@ -57,7 +57,7 @@ An agent is five things, each with one home. If a change doesn't fit one of them
 - copy a shared rule into one agent;
 - merge a change to what an agent is sent before it is scored: once per set of agent work, `--inputs-only` first, rescore only the cases whose request changed, 2 runs each (`docs/PRINCIPLES.md` §7).
 
-More context for an agent = a loader for the fact, ticked on its record. A new action = a tool. A new agent = a record, an `.md`, its ticks and a `SCHEDULE` line or event. Full version: `docs/PRINCIPLES.md`, the standard (both perspectives, where each sentence goes and how it is written), and the guide's "How an agent is built". The work is tracked on the Hindsight Roadmap.
+More context for an agent = a loader for the fact, ticked on its record. A new action = a tool. A new agent = a record, an `.md`, its ticks and a `SCHEDULE` line or event. Full version: `docs/PRINCIPLES.md`, the standard (both perspectives, where each sentence goes and how it is written), and the guide's "How an agent is built". The work is tracked on Hindsight Issues.
 
 ## Triggers, situations and Activity (the map)
 Read `docs/TRIGGERS.md` and the guide's concepts (`docs/guide/concepts/`: triggers, situations, theses, approvals) before touching any of these; `docs/guide/deep-dives/` walks a fire to a run and a proposal to a fill. What a change must not break:
@@ -84,7 +84,7 @@ Read `docs/TRIGGERS.md` and the guide's concepts (`docs/guide/concepts/`: trigge
 | Understand triggers (predicates, which fires on which path, fire modes) | `docs/TRIGGERS.md` |
 | The trigger conceptual model, its authority and visibility contract, and why the ladder exists | `docs/plans/TRIGGER_MODEL.md`, `docs/plans/TRIGGER_LIFECYCLE.md`, `docs/plans/THESIS_GAME_PLAN.md` |
 | Change how agents write what the user reads (notes, proposal reasons, Activity lines, a run's closing lines) | `lib/agent/engine/agents/rules.md` ("## How you write") and the field description that points at them |
-| Track open work | The Hindsight Task Tracker (bugs, cleanup, enhancements, the owner's calls, checks); initiatives on the Hindsight Roadmap. Linear is no longer used |
+| Track open work | **Hindsight Issues** (https://claude.ai/artifact/D6GcoSUNpKJT7WQVkxFV2S): one task list for everything open, projects as milestones, small bugs and enhancements, checks. Read and write it with the `task-tracker` skill. The old Hindsight Roadmap and Task Tracker are retired; Linear is no longer used |
 | Note a code smell outside the rework | `docs/TECH_DEBT.md` |
 | Spec a big multi-PR plan | `docs/plans/<NAME>.md` |
 | Kick off a run-review session; write its review | `docs/prompts/REVIEW_DAILY_RUN.md`; `docs/run-reviews/<YYYY-MM-DD>.md` |
