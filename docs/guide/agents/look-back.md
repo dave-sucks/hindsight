@@ -23,8 +23,8 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 
 ## What it reads for itself
 
-- The trades proposed and how each was answered (`list_proposals`, with a status: approved, declined, expired, taken back). Each row has the analyst's reason, the stock's thesis and the gain or loss at today's price.
-- The closed trades (`read_trade_results`): how many won, the gain in multiples of the risk, days held, how much each gave back from its high, overall, by playbook and by analyst, over any number of days.
+- The trades proposed and how each was answered (`list_proposals`, by status, side, stock and dates: `since`, `until`), one line each: the stock, the side and shares, the analyst, the date and price proposed (on one proposed before Nov 14, the last close before it, said so), your answer, the price now, the move since and the S&P since, and its id. 50 lines a read, with how many more and how to narrow; `detail: full` adds each one's reason and how it ended.
+- The closed trades (`read_trade_results`): how many won, the gain in multiples of the risk, days held, how much each gave back from its high, overall, by playbook and by analyst, over any number of days; each trade with the S&P over the same days.
 - A stock's thesis and its Activity, by ticker (`get_theses`), the row every agent gets: what each look said, the triggers, the position, any proposal waiting. Any stock we own, and 8 watched stocks a run, the Portfolio Manager's budget.
 - One stock's data (`get_stock_data`), each analyst's settings (`read_analyst_config`, `list_analysts`), a playbook in full (`read_knowledge_library`) and the web (`web_search`).
 

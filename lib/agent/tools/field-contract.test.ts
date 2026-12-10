@@ -130,6 +130,20 @@ describe("the field contract — every field on every write tool, in every mode"
     });
   });
 
+  // A read's filters: each has its row, and a chosen one is a closed list (docs/plans/TOOLS.md, PR 1).
+  describe("list_proposals", () => {
+    const rows = new Map(FIELD_CONTRACT.list_proposals.map((r) => [r.field, r]));
+    const props = (zodSchema(tools.listProposals(ctxFor("PORTFOLIO_MANAGER") as never).inputSchema as never).jsonSchema as JsonSchema).properties ?? {};
+
+    it("every field the model can pass has a row in the registry", () => {
+      expect(Object.keys(props).filter((f) => !rows.has(f))).toEqual([]);
+    });
+
+    it("a CHOSEN field is a closed set on the wire", () => {
+      expect(Object.keys(props).filter((f) => rows.get(f)?.kind === "CHOSEN" && !isClosedSet(props[f]))).toEqual([]);
+    });
+  });
+
   // A rule offered in a mode no longer has to be restated in that mode's
   // prompt: the tool's refusal carries it (step 3 of
   // docs/plans/AGENT_ARCHITECTURE.md). A marker a prompt does declare must

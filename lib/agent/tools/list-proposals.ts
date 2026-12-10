@@ -10,19 +10,28 @@
  *
  * This is the read side of the gate ONLY. Approve/reject stays with the
  * human — deliberately no write tool here. See docs/plans/TRADE_AS_PROPOSAL.md.
+ *
+ * The model reads one line a proposal (lib/agent/proposal-line.ts, the same
+ * line a replayed case reads): the price then, the owner's answer, the price
+ * now, the move since and the S&P since. The screen keeps its rows. Vendor
+ * calls a reply: one batched live quote for every stock and SPY (Alpaca's
+ * snapshot; Finnhub only for a symbol Alpaca can't price), and one read of the
+ * stored closes (`DailyPrice`).
  */
 
-import { holdingFloor } from "@/lib/trading/holding-floor";
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
-import { getLatestPrices } from "@/lib/alpaca";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { opinionSummary } from "@/lib/agent/thesis-narrative";
+import { getLiveQuotes } from "@/lib/market-data/live-quote";
+import { isMarketOpen } from "@/lib/market-hours";
+import { etDateOf } from "@/lib/market-data/intraday-window";
+import { lastCloseAt, type DayBar } from "@/lib/discovery/pick-grades";
+import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
+import { wasProposed } from "@/lib/proposals/staged";
+import { moveOf } from "@/lib/proposals/move-card";
+import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, proposalPrices, proposalsHeader, proposalsText, type PriceNow, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
-import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
-import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
-import type { Trigger } from "@/lib/agent/triggers/types";
 
 /** Display tag per intent — TRIM reads better than PARTIAL_CLOSE in a chip. */
 const INTENT_TAG: Record<string, string> = {
@@ -30,37 +39,39 @@ const INTENT_TAG: Record<string, string> = {
   ADD: "ADD",
   CLOSE: "SELL",
   PARTIAL_CLOSE: "TRIM",
+  MOVE: "MOVE",
 };
+
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD");
+
+/** What the screen and the model read: the line's facts, the header's counts, and the screen's rows. */
+interface ProposalsData {
+  items: ToolUIItem[];
+  status: string;
+  proposals: ProposalFacts[];
+  more: number;
+}
 
 export const listProposals = defineTool({
   description:
-    "Lists the trades waiting for the owner's approval, or with status, the ones already answered. A waiting trade is a proposal: nothing has gone to the broker. Each row has what it would do (OPEN a buy, ADD, CLOSE a sale, PARTIAL_CLOSE a trim), the analyst's reason, the stock's thesis, the position's gain or loss at today's price, when it was proposed and when its time runs out: a card waits the owner's set number of trading days, then expires. Use it for 'what's waiting', 'what are you asking me to approve', 'which sales are waiting'. It only reads: approving or declining is the owner's, on the card.",
+    "The trades proposed to the owner, one line each: the stock, side and shares, analyst, the date and price proposed, his answer, the price now, the move since and the S&P since, and its id. " +
+    "No status: the ones waiting now. A status: the ones he answered (REJECTED declined, EXPIRED let run out, WITHDRAWN taken back by its analyst, FILLED approved). detail full adds each one's reason and how it ended. " +
+    "It reads the run's own account, and only reads: approving or declining is the owner's, on the card.",
   schema: z.object({
     status: z
-      .enum([
-        "AWAITING_APPROVAL",
-        "PENDING",
-        "FILLED",
-        "REJECTED",
-        "EXPIRED",
-        "CANCELLED",
-        "all",
-      ])
+      .enum([...ORDER_STATUSES, "all"])
       .optional()
-      .describe(
-        "Leave it out for the trades waiting now (AWAITING_APPROVAL). REJECTED or EXPIRED shows what the owner declined or let run out.",
-      ),
+      .describe("Leave it out for the trades waiting now (AWAITING_APPROVAL); all for every one."),
     intent: z
-      .enum(["OPEN", "ADD", "CLOSE", "PARTIAL_CLOSE"])
+      .enum(ORDER_INTENTS)
       .optional()
-      .describe("Only buys (OPEN), adds (ADD), full sales (CLOSE) or trims (PARTIAL_CLOSE)."),
+      .describe("Only buys (OPEN), adds (ADD), trims (PARTIAL_CLOSE), sales (CLOSE) or moves to another analyst (MOVE)."),
+    since: ymd.optional().describe("Proposed on or after this New York date, YYYY-MM-DD."),
+    until: ymd.optional().describe("Proposed on or before this New York date, YYYY-MM-DD."),
     analyst_id: z.string().optional(),
     ticker: z.string().optional(),
-    environment: z
-      .enum(["PAPER", "LIVE"])
-      .optional()
-      .describe("Default: both. Every row is labeled with its environment."),
-    limit: z.number().int().min(1).max(100).optional().describe("Default 50."),
+    detail: z.enum(["line", "full"]).optional().describe("line (the default): one line each. full: each one's reason and how it ended too."),
+    limit: z.number().int().min(1).max(100).optional().describe("Default 50, newest first."),
   }),
   ui: "tool-ui" as const,
   groupId: "Reading",
@@ -72,229 +83,121 @@ export const listProposals = defineTool({
         ? "Checking the approval queue"
         : "Listing proposals",
 
+  // The model reads the lines; the screen keeps its rows.
+  forModel: (result, input) => {
+    const data = result.ok ? (result.data as Partial<ProposalsData> | undefined) : undefined;
+    if (!data || !Array.isArray(data.proposals) || !data.proposals.every(isProposalFacts)) return result;
+    return proposalsText({ proposals: data.proposals, status: data.status ?? "AWAITING_APPROVAL", more: data.more ?? 0 }, (input?.detail ?? "line") as ProposalDetail);
+  },
+
   execute: async (args, ctx) => {
     const status = args.status ?? "AWAITING_APPROVAL";
     const take = args.limit ?? 50;
+    const since = dayBound(args.since, false);
+    const until = dayBound(args.until, true);
 
     // Order carries userId + positionId but NOT accountId — scope through
     // the position relation. (Getting this wrong is what broke read_database.)
-    const orders = await prisma.order.findMany({
-      where: {
-        position: {
-          accountId: ctx.accountId,
-          ...(args.analyst_id ? { analystId: args.analyst_id } : {}),
-        },
-        ...(status === "all" ? {} : { status }),
-        ...(args.intent ? { intent: args.intent } : {}),
-        ...(args.ticker ? { symbol: args.ticker.toUpperCase() } : {}),
-        ...(args.environment ? { environment: args.environment } : {}),
+    const where = {
+      position: {
+        accountId: ctx.accountId,
+        ...(args.analyst_id ? { analystId: args.analyst_id } : {}),
       },
-      include: {
-        position: { include: { analyst: { select: { id: true, name: true } } } },
-      },
-      orderBy: { createdAt: "desc" },
-      take,
-    });
-
-    // Resolve the LIVE thesis per (analyst, ticker) rather than walking
-    // Order → TradeDecision → Thesis. That relation only carries a thesisId
-    // on the original open: every subsequent HOLD decision writes thesisId
-    // null, so the newest decision on a held name — exactly the names that
-    // get exit proposals — resolves to nothing. Ticker+analyst also gives
-    // the CURRENT belief instead of the one from entry day, which is what
-    // you want when judging a staged exit.
-    const analystIds = [...new Set(orders.map((o) => o.position.analystId))];
-    const tickers = [...new Set(orders.map((o) => o.symbol))];
-    const thesisRows =
-      orders.length === 0
-        ? []
-        : await prisma.thesis.findMany({
-            where: {
-              accountId: ctx.accountId,
-              ticker: { in: tickers },
-              status: { in: ["HOLDING", "WATCHING", "PROMOTED"] },
-              researchRun: { agentConfigId: { in: analystIds } },
-            },
-            select: {
-              id: true,
-              ticker: true,
-              direction: true,
-              status: true,
-              triggers: true,
-              outlookReason: true,
-              coreBelief: true,
-              updatedAt: true,
-              researchRun: { select: { agentConfigId: true } },
-            },
-            orderBy: { updatedAt: "desc" },
-          });
-    // Newest wins — the findMany is already sorted, so first insert sticks.
-    const thesisByKey = new Map<string, (typeof thesisRows)[number]>();
-    for (const t of thesisRows) {
-      const key = `${t.researchRun.agentConfigId}:${t.ticker}`;
-      if (!thesisByKey.has(key)) thesisByKey.set(key, t);
-    }
-
-    // Live prices so "is this sell at a loss?" is answerable in one call
-    // instead of a get_stock_data fan-out. Best-effort — falls back to
-    // avgCost, which reads as flat P&L rather than a wrong number.
-    const symbols = [...new Set(orders.map((o) => o.symbol))];
-    let prices: Record<string, number> = {};
-    if (symbols.length > 0) {
-      try {
-        const creds =
-          ctx.alpacaCreds ??
-          (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER")) ??
-          undefined;
-        prices = await getLatestPrices(symbols, creds);
-      } catch {
-        /* fall through to avgCost */
-      }
-    }
-
-    const now = Date.now();
-
-    const proposals = orders.map((o) => {
-      const pos = o.position;
-      const thesis = thesisByKey.get(`${pos.analystId}:${o.symbol}`) ?? null;
-      const currentPrice = prices[o.symbol] ?? pos.avgCost;
-      const isLong = pos.direction === "LONG";
-
-      // Unrealized on the WHOLE position, at live price.
-      const unrealizedPnl = isLong
-        ? (currentPrice - pos.avgCost) * pos.quantity
-        : (pos.avgCost - currentPrice) * pos.quantity;
-      const unrealizedPnlPct =
-        pos.avgCost > 0
-          ? ((isLong ? currentPrice - pos.avgCost : pos.avgCost - currentPrice) /
-              pos.avgCost) *
-            100
-          : 0;
-
-      // What this specific proposal would realize if approved. Exits realize
-      // their share of the position; a buy/add realizes nothing.
-      const isExit = o.intent === "CLOSE" || o.intent === "PARTIAL_CLOSE";
-      const wouldRealizePnl = isExit
-        ? (isLong ? currentPrice - pos.avgCost : pos.avgCost - currentPrice) *
-          o.quantity
-        : null;
-
-      const hoursUntilExpiry = o.expiresAt
-        ? (new Date(o.expiresAt).getTime() - now) / 3_600_000
-        : null;
-
-      const daysHeld = Math.floor(
-        (now - new Date(pos.openedAt).getTime()) / 86_400_000,
-      );
-
-      return {
-        orderId: o.id,
-        status: o.status,
-        symbol: o.symbol,
-        side: o.side,
-        intent: o.intent,
-        quantity: o.quantity,
-        environment: o.environment,
-        // The agent's reasoning at proposal time — the thing the principal
-        // is actually being asked to judge.
-        rationale: o.rationale,
-        rejectionMessage: o.rejectionMessage,
-        proposedAt: o.createdAt,
-        expiresAt: o.expiresAt,
-        hoursUntilExpiry:
-          hoursUntilExpiry == null ? null : Math.round(hoursUntilExpiry * 10) / 10,
-        expired: hoursUntilExpiry != null && hoursUntilExpiry <= 0,
-        closeReason: o.closeReason,
-        position: {
-          id: pos.id,
-          analystId: pos.analystId,
-          analystName: pos.analyst?.name ?? null,
-          status: pos.status,
-          direction: pos.direction,
-          quantity: pos.quantity,
-          avgCost: pos.avgCost,
-          currentPrice,
-          priceIsLive: prices[o.symbol] != null,
-          unrealizedPnl,
-          unrealizedPnlPct,
-          // A buy's floor is the one it names; a holding's is its own trigger, never a copy on the position (g-floor-copy).
-          floor:
-            (o.intent ?? "OPEN") === "OPEN"
-              ? o.floor
-              : thesis?.status === "HOLDING"
-                ? holdingFloor({ direction: pos.direction, avgCost: pos.avgCost, price: currentPrice, peakPrice: pos.peakPrice, triggers: thesis.triggers })
-                : null,
-          peakPrice: pos.peakPrice,
-          daysHeld,
-          openedAt: pos.openedAt,
-        },
-        wouldRealizePnl,
-        thesis: thesis
-          ? {
-              id: thesis.id,
-              ticker: thesis.ticker,
-              direction: thesis.direction,
-              status: thesis.status,
-              // The stock's own triggers, each as its sentence.
-              triggers: (parseTriggersResilient(thesis.triggers).triggers as Trigger[]).map((t) => sentenceOf(t)),
-              // The opinion's summary: its first paragraph, the analyst's view at the price then.
-              opinion_summary: opinionSummary(thesis),
-            }
-          : null,
-      };
-    });
-
-    const money = (n: number) =>
-      `${n < 0 ? "-" : "+"}$${Math.abs(n).toFixed(2)}`;
-
-    const items: ToolUIItem[] = proposals.map((p) => {
-      const parts: string[] = [];
-      parts.push(p.position.analystName ?? "—");
-      parts.push(`${p.quantity} sh @ ~$${p.position.currentPrice.toFixed(2)}`);
-      parts.push(
-        `pos P&L ${money(p.position.unrealizedPnl)} (${p.position.unrealizedPnlPct.toFixed(1)}%)`,
-      );
-      if (p.wouldRealizePnl != null) {
-        parts.push(`realizes ${money(p.wouldRealizePnl)}`);
-      }
-      if (p.status === "AWAITING_APPROVAL" && p.hoursUntilExpiry != null) {
-        parts.push(
-          p.expired ? "EXPIRED" : `expires in ${p.hoursUntilExpiry.toFixed(1)}h`,
-        );
-      } else if (p.status === "AWAITING_APPROVAL") {
-        // No deadline since 2026-12-01: how long it has waited.
-        parts.push(`waiting ${Math.max(0, (Date.now() - new Date(p.proposedAt).getTime()) / 3_600_000).toFixed(1)}h`);
-      } else if (p.status !== "AWAITING_APPROVAL") {
-        parts.push(p.status);
-      }
-      if (p.environment === "LIVE") parts.push("LIVE");
-      return {
-        kind: "ticker" as const,
-        ticker: p.symbol,
-        tag: INTENT_TAG[p.intent ?? ""] ?? p.side,
-        text: parts.join(" · "),
-      };
-    });
-
-    const label =
-      status === "AWAITING_APPROVAL"
-        ? `${proposals.length} proposal${proposals.length === 1 ? "" : "s"} awaiting approval`
-        : `${proposals.length} proposal${proposals.length === 1 ? "" : "s"} (${status})`;
-
-    items.unshift({
-      kind: "generic",
-      text:
-        proposals.length === 0
-          ? status === "AWAITING_APPROVAL"
-            ? "Nothing awaiting approval — the queue is clear."
-            : "No proposals match those filters."
-          : label,
-    });
-
-    return {
-      summary: label,
-      data: { items, status, proposals },
-      sources: [],
+      ...(status === "all" ? {} : { status }),
+      ...(args.intent ? { intent: args.intent } : {}),
+      ...(args.ticker ? { symbol: args.ticker.toUpperCase() } : {}),
+      ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
+      ...(since || until ? { createdAt: { ...(since ? { gte: since } : {}), ...(until ? { lte: until } : {}) } } : {}),
     };
+    const [orders, total] = await Promise.all([
+      prisma.order.findMany({
+        where,
+        include: { position: { include: { analyst: { select: { name: true } } } } },
+        orderBy: { createdAt: "desc" },
+        take,
+      }),
+      prisma.order.count({ where }),
+    ]);
+
+    // The prices: each stock's and SPY's stored closes from a week before the
+    // oldest (its price then, when the proposal price wasn't saved, and the
+    // S&P's start), and one batched live quote for all of them: the price in
+    // the session, the last close after the bell (lib/market-data/live-quote.ts).
+    const symbols = [...new Set(orders.map((o) => o.symbol.toUpperCase()))];
+    const nowAt = new Date();
+    let bars = new Map<string, DayBar[]>();
+    let quotes: Awaited<ReturnType<typeof getLiveQuotes>> = {};
+    if (orders.length > 0) {
+      const oldest = orders[orders.length - 1].createdAt;
+      const from = etDateOf(new Date(oldest.getTime() - 7 * 86_400_000));
+      const creds = ctx.alpacaCreds ?? (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER")) ?? undefined;
+      [bars, quotes] = await Promise.all([
+        loadDailyBars([...symbols, BENCHMARK], from).catch(() => new Map<string, DayBar[]>()),
+        getLiveQuotes([...symbols, BENCHMARK], { caller: "other", creds, now: nowAt }),
+      ]);
+    }
+    /** The price now: the quote (live in the session, else its session's close), or the last stored close. */
+    const priceNow = (symbol: string): PriceNow | null => {
+      const q = quotes[symbol]?.quote;
+      if (q && q.t > 0) {
+        const at = new Date(q.t * 1000);
+        return { price: q.c, close: isMarketOpen(at) ? null : etDateOf(at) };
+      }
+      const last = lastCloseAt(bars.get(symbol) ?? [], nowAt);
+      return last ? { price: last.close, close: last.date } : null;
+    };
+    const spy = bars.get(BENCHMARK) ?? [];
+    const spyNow = priceNow(BENCHMARK)?.price ?? null;
+
+    const proposals: ProposalFacts[] = orders.map((o) => ({
+      id: o.id,
+      symbol: o.symbol.toUpperCase(),
+      intent: o.intent,
+      side: o.side,
+      direction: o.position.direction,
+      quantity: o.quantity,
+      analyst: o.position.analyst?.name ?? null,
+      analystId: o.position.analystId,
+      moveTo: moveOf(o.move)?.toAnalyst ?? null,
+      status: o.status,
+      proposed: wasProposed(o),
+      createdAt: o.createdAt.toISOString(),
+      proposedPrice: o.proposedPrice,
+      ...proposalPrices(o.createdAt, bars.get(o.symbol.toUpperCase()) ?? [], spy, priceNow(o.symbol.toUpperCase()), spyNow),
+      rationale: o.rationale,
+      rejectionMessage: o.rejectionMessage,
+      withdrawnReason: o.withdrawnReason,
+      filledPrice: o.filledPrice,
+      filledAt: o.filledAt?.toISOString() ?? null,
+      expiresAt: o.expiresAt?.toISOString() ?? null,
+    }));
+    const more = Math.max(0, total - proposals.length);
+
+    // The screen's rows: what each would do to its position at today's price.
+    const money = (n: number) => `${n < 0 ? "-" : "+"}$${Math.abs(n).toFixed(2)}`;
+    const items: ToolUIItem[] = orders.map((o) => {
+      const pos = o.position;
+      const currentPrice = priceNow(o.symbol.toUpperCase())?.price ?? pos.avgCost;
+      const isLong = pos.direction === "LONG";
+      const perShare = isLong ? currentPrice - pos.avgCost : pos.avgCost - currentPrice;
+      const parts: string[] = [pos.analyst?.name ?? "—", `${o.quantity} sh @ ~$${currentPrice.toFixed(2)}`];
+      parts.push(`pos P&L ${money(perShare * pos.quantity)} (${pos.avgCost > 0 ? ((perShare / pos.avgCost) * 100).toFixed(1) : "0.0"}%)`);
+      if (o.intent === "CLOSE" || o.intent === "PARTIAL_CLOSE") parts.push(`realizes ${money(perShare * o.quantity)}`);
+      if (o.status === "AWAITING_APPROVAL" && o.expiresAt) {
+        const hours = (o.expiresAt.getTime() - nowAt.getTime()) / 3_600_000;
+        parts.push(hours <= 0 ? "EXPIRED" : `expires in ${hours.toFixed(1)}h`);
+      } else if (o.status === "AWAITING_APPROVAL") {
+        parts.push(`waiting ${Math.max(0, (nowAt.getTime() - o.createdAt.getTime()) / 3_600_000).toFixed(1)}h`);
+      } else {
+        parts.push(o.status);
+      }
+      if (o.environment === "LIVE") parts.push("LIVE");
+      return { kind: "ticker" as const, ticker: o.symbol, tag: INTENT_TAG[o.intent ?? ""] ?? o.side, text: parts.join(" · ") };
+    });
+    const header = proposalsHeader(proposals.length, status, more);
+    items.unshift({ kind: "generic", text: header });
+
+    const data: ProposalsData = { items, status, proposals, more };
+    return { summary: header, data, sources: [] };
   },
 });
