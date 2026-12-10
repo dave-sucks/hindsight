@@ -50,8 +50,6 @@ import { prisma } from "@/lib/prisma";
 import type { ModelMessage } from "ai";
 import { buildRunInput } from "@/lib/agent/run-input";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { getDailyBars } from "@/lib/alpaca";
-import { sessionDay, watchedIn, type WatchMove } from "@/lib/agent/book";
 import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { BRIEF_FIELDS } from "@/lib/agent/analyst-brief";
 import { createResearchTools } from "@/lib/agent/tools";
@@ -325,7 +323,7 @@ async function accountRun(runId: string, run: { mode: string; startedAt: Date; e
   const schemaTickers = (body.text?.format?.schema as { properties?: { notes?: { items?: { properties?: { tickers?: { items?: { enum?: string[] } } } } } } } | undefined)?.properties?.notes?.items?.properties?.tickers?.items?.enum ?? [];
   const snap = snapshotOf(sentFacts.portfolio ?? "");
   const held = [...new Set(snap.held.map((h) => h.ticker))].sort();
-  const tickers = schemaTickers.length ? [...schemaTickers] : [...new Set([...held, ...bookTickers(sentFacts.the_book ?? sentFacts.the_cases ?? "")])].sort();
+  const tickers = schemaTickers.length ? [...schemaTickers] : [...new Set([...held, ...bookTickers(sentFacts.the_book ?? "")])].sort();
 
   // The facts the run wasn't sent, written now as of its moment, on the day's stocks.
   const ctxRun: ContextRun = { subject: { kind: "account", userId: run.userId, ...book }, now: run.startedAt, toolset: {} };
@@ -354,8 +352,6 @@ async function accountRun(runId: string, run: { mode: string; startedAt: Date; e
   const replies = reader ? readsIn(JSON.parse(thread?.content ?? "[]") as ModelMessage[]).filter((r) => r.toolName !== "get_theses") : [];
   if (replies.length) notes.push(`dayReads.replies: the run's ${replies.length} other reads (${[...new Set(replies.map((r) => r.toolName))].join(", ")}), each with its reply as recorded`);
 
-  // A watch's move, for a day whose cases were sent without it (gap g-reviewer-watch-moves): as its quote stood then.
-  const watchMoves = agent === "market_reviewer" && sentFacts.the_cases ? await movesAt(watchedIn(sentFacts.the_cases), run.startedAt, run.userId, env, notes) : null;
 
   const day = etDateOf(run.startedAt);
   const waitingTickers = [...new Set(snap.waiting.map((w) => w.ticker))];
@@ -380,31 +376,12 @@ async function accountRun(runId: string, run: { mode: string; startedAt: Date; e
     toolCtx: {},
     messages: [],
     ...(dayReads ? { dayReads: { get_theses: dayReads, ...(replies.length ? { replies } : {}) } } : {}),
-    ...(watchMoves ? { watchMoves } : {}),
   };
   const file = `scripts/hero-cases/${name}.json`;
   writeFileSync(file, caseJson(caseToWrite(name, out)));
   console.log(`${file}: ${record.name}, ${day}; the day's facts ${Object.keys(sentFacts).join(", ")}; written at the cut ${Object.keys(cutFacts).join(", ") || "none"}`);
   console.log(`the run then did: ${did.join(" | ") || "(no calls)"}`);
   for (const n of notes) console.log(`note: ${n}`);
-}
-
-/**
- * Each watch's move as its live quote stood at a moment: its last finished session against the close before
- * (getDailyBars drops a session until 4:20 PM ET), on that session's day. The morning's reviewer runs before the
- * open, when the quote is the last close; a run in the session would have had the move so far, which this does
- * not have.
- */
-async function movesAt(tickers: string[], at: Date, userId: string, env: Book, notes: string[]): Promise<Record<string, WatchMove>> {
-  const creds = (await resolveAlpacaCredentials(userId, env).catch(() => null)) ?? undefined;
-  const out: Record<string, WatchMove> = {};
-  for (const t of tickers) {
-    const bars = (await getDailyBars(t, 3, creds, at).catch(() => null))?.bars ?? [];
-    const [prev, last] = bars.slice(-2);
-    if (prev && last && prev.close > 0) out[t] = { pct: (last.close / prev.close - 1) * 100, on: sessionDay(Date.parse(`${last.date}T16:00:00-05:00`) / 1000) };
-  }
-  notes.push(`watchMoves: each watch's last finished session as of the run's moment, from Alpaca's daily bars, ${Object.keys(out).length} of ${tickers.length} watches`);
-  return out;
 }
 
 /** Each analyst's room as the day's snapshot had it: its holdings and its buys waiting take its slots; its trade size and limits are as they are today. */

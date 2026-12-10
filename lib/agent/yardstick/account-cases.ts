@@ -24,7 +24,9 @@ const RENAMED: Readonly<Record<string, ContextId>> = { manager_writeup: "account
  * (before it, Nov 19, its `the_book` was a one-line list of the theses); an
  * agent's `last_output` is the Portfolio Manager's write-up or the Market
  * Reviewer's `reviewer_last`; the Market Reviewer's `the_book` and
- * `the_cases` are one list, `the_cases` (2.5-5), so the day's two are joined.
+ * `the_cases` were one list (2.5-5) until Dec 10, when it took the stock
+ * table (`the_book`) and opens a stock's case with get_theses (ER-138): the
+ * day's two are joined and sent in the stock table's place.
  * The Portfolio Manager's write-up (`last_output`, then `manager_writeup`) is
  * today's `account_writeups` (docs/plans/TOOLS.md, PR 4): until Dec 10 it was
  * the only account agent's write-up kept, so it was the whole of that fact.
@@ -36,16 +38,16 @@ export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>)
     if (id === "last_output") facts[agent === "portfolio_manager" ? "account_writeups" : "reviewer_last"] = text;
     else if (id in RENAMED) facts[RENAMED[id]] = text;
     else if (id === "stock_table") facts.the_book = text;
-    else if (id === "the_book" && agent === "market_reviewer") continue;
+    else if ((id === "the_book" || id === "the_cases") && agent === "market_reviewer") continue;
     else if (id === "the_book" && sent.stock_table == null) {
       facts.the_book = text;
       notes.push("the_book: the day's was the one-line list of the theses, before the stock table (no prices, no 52-week high, no S&P comparison)");
     } else if (id in CONTEXT) facts[id as ContextId] = text;
     else notes.push(`${id}: no fact of that name today, left out`);
   }
-  if (agent === "market_reviewer" && sent.the_book != null) {
-    facts.the_cases = [sent.the_book, sent.the_cases].filter((x) => x != null).join("\n\n");
-    notes.push("the_cases: the day's the_book and the_cases, which expert review 2.5-5 made one list");
+  if (agent === "market_reviewer" && (sent.the_book != null || sent.the_cases != null)) {
+    facts.the_book = [sent.the_book, sent.the_cases].filter((x) => x != null).join("\n\n");
+    notes.push("the_book: the day's list of each stock's belief and KPIs (the_cases), before the Reviewer read the stock table and opened a case with get_theses (ER-138)");
   }
   return { facts, notes };
 }

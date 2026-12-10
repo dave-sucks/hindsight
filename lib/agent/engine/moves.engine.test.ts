@@ -127,7 +127,7 @@ describe("the instruction files", () => {
       // It moves a stock onto another playbook in the same words the two runs that trade read (the Dec 9 playbook reviews).
       chat: ["what-holds.md", "rules.md", "reading-stocks.md", "opinion-rules.md"],
       // Its notes land on a stock's Activity, so it reads how a note is written, and none of the rules for a run that decides (expert review F1-37).
-      market_reviewer: ["how-you-write.md"],
+      market_reviewer: ["reading-stocks.md", "how-you-write.md"],
       portfolio_digest: [],
       // Its write-up is read by you, so it reads how to write; it decides no trade (review 5.9-4).
       discovery_earnings_winners: ["how-you-write.md"],

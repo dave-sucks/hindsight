@@ -16,6 +16,10 @@ import { writeSharedNote } from "@/lib/agent/shared-notes.server";
 import { runAgent, type AgentRun, type AgentToRun, type RunAgentArgs, type RunFor } from "@/lib/agent/engine/run";
 import { MARKET_REVIEWER, reviewDay as day } from "@/lib/agent/engine/agents/market-reviewer";
 import { firstSentence } from "@/lib/portfolio/snapshot";
+import { createResearchTools } from "@/lib/agent/tools";
+import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
+import { accountCoverage } from "@/lib/agent/portfolio-manager/run";
+import type { ToolSet } from "ai";
 /** A belief is its first sentence, cut here. */
 const BELIEF_CHARS = 160;
 
@@ -89,12 +93,27 @@ export async function reviewerLastOutput(book: ReviewBook, now: Date): Promise<s
   ].join("\n\n");
 }
 
-/** What its run is given: its subject, the account, whose facts the engine reads (lib/agent/context/), and its stocks for its reply's schema. No tools of ours. */
-export async function reviewerArgs(book: Pick<RunFor, "accountId" | "environment" | "userId">, now: Date = new Date()): Promise<Omit<RunAgentArgs, "runId">> {
+/**
+ * What its run is given: its subject, the account, whose facts the engine reads (lib/agent/context/), its stocks
+ * for its reply's schema, and its one tool of ours, get_theses, made for its run as the Portfolio Manager's is
+ * (managerArgs): it opens the stocks a headline touches (Hindsight Issues ER-138).
+ */
+export async function reviewerArgs(book: Pick<RunFor, "accountId" | "environment" | "userId">, now: Date = new Date(), runId: string | null = null): Promise<Omit<RunAgentArgs, "runId">> {
+  const [alpacaCreds, coverage, stocks] = await Promise.all([resolveAlpacaCredentials(book.userId, book.environment), accountCoverage(book), reviewTickers(book)]);
+  const toolset = createResearchTools({
+    runId: runId ?? "",
+    userId: book.userId,
+    accountId: book.accountId,
+    runMode: REVIEWER_RUN_MODE,
+    subject: MARKET_REVIEWER.subject,
+    runEnvironment: book.environment,
+    alpacaCreds: alpacaCreds ?? undefined,
+    ...coverage,
+  }) as ToolSet;
   return {
-    input: { now, environment: book.environment, stocks: await reviewTickers(book) },
+    input: { now, environment: book.environment, stocks },
     subject: { kind: "account", userId: book.userId, accountId: book.accountId, environment: book.environment },
-    toolset: {},
+    toolset,
     source: "market-reviewer",
   };
 }
@@ -173,13 +192,13 @@ export async function keepReview(runId: string, run: AgentRun, book: RunFor): Pr
 export const REVIEWER_RUN: AgentToRun = {
   record: MARKET_REVIEWER,
   mode: REVIEWER_RUN_MODE,
-  args: (book) => reviewerArgs(book),
+  args: (book, runId) => reviewerArgs(book, new Date(), runId),
   thread: (run) => reviewThread(run),
   keep: keepReview,
 };
 
 /** The review with no run of its own (the wire test). Never throws. */
 export async function writeMarketReview(book: ReviewBook, opts: { now?: Date; runId?: string | null } = {}): Promise<MarketReview & { run: AgentRun }> {
-  const run = await runAgent(MARKET_REVIEWER, { ...(await reviewerArgs(book, opts.now)), runId: opts.runId ?? null });
+  const run = await runAgent(MARKET_REVIEWER, { ...(await reviewerArgs(book, opts.now, opts.runId ?? null)), runId: opts.runId ?? null });
   return { ...reviewOf(run), run };
 }

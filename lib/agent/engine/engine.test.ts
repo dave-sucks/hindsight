@@ -14,7 +14,7 @@ import { withToolsPr7Manager } from "./__fixtures__/tools-pr7-text";
 import { withNoWatchCapManager } from "./__fixtures__/no-watch-cap-text";
 import { withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withF1ManagerOwn, withF1ReviewerOwn } from "./__fixtures__/review-f1-rules-text";
-import { withF3ReviewerMoves, withF3ReviewerRatings, withReviewerHeadlines, withReviewerPremarket } from "./__fixtures__/review-f3-reviewer-text";
+import { withF3ReviewerMoves, withF3ReviewerRatings, withReviewerHeadlines, withReviewerPremarket, withReviewerStockTable } from "./__fixtures__/review-f3-reviewer-text";
 import { instructionText } from "./instructions";
 import { withReview25 } from "./__fixtures__/review-2-5-text";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
@@ -259,21 +259,22 @@ describe("the portfolio digest", () => {
 });
 
 describe("the Market Reviewer", () => {
-  it("is sent its old instructions; its context is the market numbers, the portfolio, the cases and its last digest and notes", async () => {
+  it("is sent its old instructions; its context is the market numbers, the portfolio, the stock table and its last digest and notes; it opens a stock with get_theses (ER-138)", async () => {
     const built = composeAgentRequest(MARKET_REVIEWER, { now: NOW, environment: "LIVE" }, {
       pieces: [
         { id: "market_numbers", text: "### Market numbers (as of 9:30 AM ET)\nn" },
         { id: "portfolio_snapshot", text: "### Portfolio snapshot\ns" },
       ],
-      context: { the_cases: "## The book, and what each case rests on\nc", this_week: null, headlines: "## Headlines on our stocks since the last close\nh", industries: "## Sectors and industries against the S&P\ni", reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nd" },
+      context: { the_book: "## The stock table\nc", this_week: null, headlines: "## Headlines on our stocks since the last close\nh", industries: "## Sectors and industries against the S&P\ni", reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nd" },
     });
     // Expert review F1-37: it opens with its job, loses the frame, and reads how a note is written (./__fixtures__/review-f1-rules-text.ts).
     // Expert review F3: a move out of the ordinary is a note, and so is a broker's rating change (./__fixtures__/review-f3-reviewer-text.ts); a move before the open too (g-reviewer-premarket); its headlines read first, a broker's view on a case's line noted (ER-108).
-    expect(built.instructions).toBe(`${withReviewerHeadlines(withReviewerPremarket(withF3ReviewerRatings(withF3ReviewerMoves(withF1ReviewerOwn(withMarketNote(withThesisFields(REVIEWER_GOLDEN.system)))))))}\n\n${instructionText("how-you-write.md")}`);
-    expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "The portfolio", "The book, and what each case rests on", "Headlines on our stocks", "Sectors and industries against the S&P", "The Market Reviewer's last digest and notes"]);
+    expect(built.instructions).toBe(`${withReviewerStockTable(withReviewerHeadlines(withReviewerPremarket(withF3ReviewerRatings(withF3ReviewerMoves(withF1ReviewerOwn(withMarketNote(withThesisFields(REVIEWER_GOLDEN.system))))))))}\n\n${instructionText("reading-stocks.md")}\n\n${instructionText("how-you-write.md")}`);
+    expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "The portfolio", "Our stocks", "Headlines on our stocks", "Sectors and industries against the S&P", "The Market Reviewer's last digest and notes"]);
     expect(built.message.startsWith(`${dateLine(NOW, "LIVE")}\n\n## Market and portfolio\n\n### Market numbers (as of`)).toBe(true);
-    expect(built.message.endsWith("\n\n## The book, and what each case rests on\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Sectors and industries against the S&P\ni\n\n## Your notes in the last 5 days\n- none\n\n## Your last digest\nd")).toBe(true);
-    expect(MARKET_REVIEWER.tools).toEqual(["web_search"]);
+    expect(built.message.endsWith("\n\n## The stock table\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Sectors and industries against the S&P\ni\n\n## Your notes in the last 5 days\n- none\n\n## Your last digest\nd")).toBe(true);
+    expect(MARKET_REVIEWER.tools).toEqual(["get_theses", "web_search"]);
+    expect(built.tools).toEqual(["get_theses", "web_search"]);
     expect(providerToolNames(MARKET_REVIEWER)).toEqual(["OpenAI's web search"]);
   });
 });

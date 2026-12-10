@@ -19,7 +19,6 @@ import { CHAT_CASES } from "@/lib/agent/engine/__fixtures__/chat-cases";
 import { MORNING_CASES, asRunInput } from "@/lib/agent/engine/__fixtures__/morning-run-cases";
 import { TRIGGER_CASES, TRIGGER_KICKOFF } from "@/lib/agent/engine/__fixtures__/trigger-run-cases";
 import { WRITER_CASES, WRITER_MESSAGE } from "@/lib/agent/engine/__fixtures__/writer-cases";
-import { casesText } from "@/lib/agent/book";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import type { AgentId, AgentRecord, BuiltNewest, BuiltRequest } from "@/lib/agent/engine/types";
 import { portfolioPieceText, type PortfolioPiece } from "@/lib/agent/portfolio-block";
@@ -53,14 +52,7 @@ const PIECES: PortfolioPiece[] = [
   { id: "portfolio_digest", text: "### Portfolio digest (written Wed, Nov 11, 8:00 PM ET)\nA quiet day." },
 ];
 
-/** The stand-in book's cases, as the Market Reviewer is given them: its two holdings and a watch, each with its belief and KPIs. */
-const CASES = casesText([
-  { ticker: "AAA", status: "HOLDING", analyst: "Case Analyst", belief: "The company sells a product people keep buying.", kpis: ["Repeat orders: on track above 60% of sales, broken under 50%. Read at each report"] },
-  { ticker: "BBB", status: "HOLDING", analyst: "Case Analyst", belief: "Its new line takes share.", kpis: ["New-line revenue: on track growing 20%+ a year, broken by a flat quarter"] },
-  { ticker: "CCC", status: "WATCHING", analyst: "Case Analyst", belief: "A strong quarter, and the base held.", kpis: [] },
-]);
-
-/** The stand-in stock table: the same three stocks, as the Portfolio Manager is given them. */
+/** The stand-in stock table: the stand-in book's two holdings and a watch, as the Portfolio Manager and the Market Reviewer are given them. */
 const TABLE = {
   asOf: "2026-11-11T21:00:00.000Z",
   rows: [
@@ -122,7 +114,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
         context: {
-          the_cases: CASES,
+          the_book: STOCKS,
           this_week: thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }),
           headlines: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD, new Map(["AAA", "BBB", "CCC"].map((t) => [t, STANDIN_PLACES.get(t) ?? null]))),

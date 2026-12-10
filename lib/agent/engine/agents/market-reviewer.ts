@@ -2,10 +2,13 @@
  * The Market Reviewer's record (docs/plans/AGENT_ENGINE.md): one run per
  * traded book at 9:00 AM ET (lib/agent/market-reviewer/run.ts,
  * lib/inngest/functions/market-reviewer.ts). One call with OpenAI's own web
- * search; its reply is the digest and its notes on our stocks. Its
- * instructions are its own text, the same on every run. Its context: the
- * market numbers, the portfolio, our stocks with what each case rests on
- * (one list, expert review 2.5-5), and its own last digest and notes.
+ * search and get_theses; its reply is the digest and its notes on our
+ * stocks. Its instructions are its own text, the same on every run. Its
+ * context: the market numbers, the portfolio, the stock table (every stock a
+ * line, as the Portfolio Manager reads it), and its own last digest and
+ * notes. It opens the stocks a headline touches with get_theses, together, at
+ * a row's depth (Hindsight Issues ER-138: a news desk scans the book as lines,
+ * then opens the cases a headline touches).
  * The schedule writes it no message: the date line is its start.
  */
 import { MODES } from "@/lib/agent/modes";
@@ -51,13 +54,14 @@ export const MARKET_REVIEWER: RunnableRecord = {
   subject: "account",
   // The morning runs' model.
   model: MODES["research-run"].model,
-  maxSteps: 1,
+  // Its searches run inside a step; a step for the stocks it opens, one more if what it finds needs another, and its reply.
+  maxSteps: 4,
   timeoutMs: 600_000,
   // Its thinking and its searches count against it.
   maxOutputTokens: 20_000,
   reply: { name: "market_review", schema: (input) => replySchema(input.stocks ?? []) },
   instructions: ["market-reviewer.md"],
-  context: ["market_numbers", "portfolio", "the_cases", "this_week", "headlines", "industries", "reviewer_last", "message"],
-  tools: ["web_search"],
+  context: ["market_numbers", "portfolio", "the_book", "this_week", "headlines", "industries", "reviewer_last", "message"],
+  tools: ["get_theses", "web_search"],
   output: "One reply (JSON): the digest, saved for the day, and its notes (tickers: one of the stocks in this run's book), each saved on the stocks it names. A high note starts a review on a stock only through a trigger the owner saved for it (Review on a high note).",
 };

@@ -89,8 +89,6 @@ import { afterTailoring, salePricesSaved, savedByWriter, withKeysPriced, writerI
 import { tailorMessage } from "@/lib/agent/run-thesis-writer";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
-import { casesAsSentToday, type WatchMove } from "@/lib/agent/book";
-import type { OffHoursMove } from "@/lib/market-data/off-hours-move";
 import { accountRequest, gradeManager, gradeReviewer, type Graded, type ManagerGrade, type ReviewerGrade, type ReviewNoteLike } from "@/lib/agent/yardstick/account-cases";
 import { LOOK_BACK_RUN_MODE } from "@/lib/agent/look-back/run";
 import { LOOK_BACK } from "@/lib/agent/engine/agents/look-back";
@@ -145,10 +143,6 @@ interface HeroCase {
    * the case was cut, as of the run's moment and on the day's stocks.
    */
   cutFacts?: DayFacts;
-  /** A Market Reviewer case: each watch's move as its quote stood at the run's moment (its last finished session), by ticker, for a day whose cases were sent without it. */
-  watchMoves?: Record<string, WatchMove>;
-  /** A Market Reviewer case: how each stock had traded since its last close at the run's moment (lib/market-data/off-hours-move.ts), for a day sent without it. */
-  offHoursMoves?: Record<string, OffHoursMove>;
   /** Its grade, set by hand from expert reviews 5.7 and 5.8 (the look back's from 12.1). */
   account?: ManagerGrade | ReviewerGrade | LookBackGrade;
   /**
@@ -960,9 +954,6 @@ function accountRequestOf(c: HeroCase, now: Date) {
   const p = c.promptArgs as { environment?: "PAPER" | "LIVE"; message?: string; stocks?: string[] };
   const input = { now, environment: p.environment ?? "LIVE", message: p.message || null, ...(p.stocks ? { stocks: p.stocks } : {}) };
   const facts = { ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) };
-  // The Market Reviewer's saved cases were sent every watch's KPIs whole: today's list leaves out a closing sentence that says only when a KPI is read (expert review F1-32).
-  // A day sent before a watch said how it moved takes the case's moves (gap g-reviewer-watch-moves).
-  if (record === MARKET_REVIEWER && facts.the_cases != null) facts.the_cases = casesAsSentToday(facts.the_cases, c.watchMoves, c.offHoursMoves);
   return { record, input, ...accountRequest(record, sentFactsToday(facts), input) };
 }
 
@@ -1105,7 +1096,8 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
         ? gradeLookBack(c.account as LookBackGrade, { writeup: said, calls })
         : gradeManager(c.account as ManagerGrade, { writeup: said, calls, held, thesisOf: (t) => (rows[t]?.id as string | undefined) ?? null });
     } else {
-      // Its one call, as its run makes it (runAgent): its reply is data, with OpenAI's web search.
+      // Its call, as its run makes it (runAgent): its reply is data, with OpenAI's web search. Its get_theses isn't
+      // given here: a Market Reviewer case has no day's rows to answer it from (Hindsight Issues ER-138).
       try {
         const r = await generateText({
           model,
