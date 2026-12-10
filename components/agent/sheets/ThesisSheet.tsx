@@ -60,10 +60,7 @@ import {
 } from "@/components/domain/analyst-consensus";
 import { SourceCitation } from "@/components/ai-elements/inline-citation";
 import { getThesisStatusDisplay, type ThesisStatus } from "@/lib/thesis-status";
-import { ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
-import Link from "next/link";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { Book02Icon } from "@hugeicons/core-free-icons";
+import { ArrowUpRight, ChevronDown, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConvictionChip, OutlookChip, StockRow, type Conviction } from "@/components/domain/thesis-header";
@@ -330,23 +327,13 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 
 /**
  * The stock's playbook, as a banner over its triggers (the owner, 2026-12-09): the triggers are the lines, the playbook
- * is the strategy they work together for. A frame (a border, a fading tint) around the banner: an icon square at the
- * left; at the right "Playbook · its name" (opens the playbook, read-only) and the analyst whose list it is from (its
- * page), then what this trade is going for (on a holding, how far it has come toward what its buy expected, else what
- * a buy on it expects). Hovered, the square turns into a chevron, like the trade banner's dot: a click opens the
- * playbook's paragraph. Every word is the playbook's own (lib/agent/knowledge/setups.ts); the banner adds none.
+ * is the strategy they work together for. A frame (a border, a fading tint) around the banner. Its title in the section
+ * labels' style, "Playbook · its name on its analyst", with a button at the right on hover that opens the playbook
+ * (read-only). Then one line: what this trade is going for (on a holding, how far it has come toward what its buy
+ * expected, else what a buy on it expects), then the playbook's paragraph, muted; a click on the line opens the rest,
+ * as an Activity row's does. Every word is the playbook's own (lib/agent/knowledge/setups.ts); the banner adds none.
  */
-function PlaybookBanner({
-  playbook,
-  analystName,
-  analystId,
-  price,
-}: {
-  playbook: NonNullable<ThesisDossier["playbook"]>;
-  analystName: string | null;
-  analystId: string | null;
-  price: number | null;
-}) {
+function PlaybookBanner({ playbook, analystName, price }: { playbook: NonNullable<ThesisDossier["playbook"]>; analystName: string | null; price: number | null }) {
   const [expanded, setExpanded] = useState(false);
   const [view, setView] = useState<PlaybookSetupView | null>(null);
   const [opening, start] = useTransition();
@@ -364,31 +351,26 @@ function PlaybookBanner({
   return (
     <>
       <div className="rounded-xl border bg-linear-to-b from-foreground/10 to-foreground/0 p-1">
-        <div className="group/banner flex cursor-pointer gap-3 rounded-lg border bg-card p-3" onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
-          <span className="relative flex size-10 shrink-0 items-center justify-center rounded-md border bg-background">
-            <HugeiconsIcon icon={Book02Icon} className="size-5 text-brand-blue group-hover/banner:invisible" />
-            <span aria-hidden className="absolute inset-0 hidden items-center justify-center text-muted-foreground group-hover/banner:flex">
-              {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
-            </span>
-          </span>
-          <div className="min-w-0 flex-1 space-y-0.5">
-            {/* -ml-2.5: the buttons' own padding, so their words line up with the line under them. */}
-            <div className="-ml-2.5 flex flex-wrap items-center" onClick={(e) => e.stopPropagation()}>
-              <Button variant="ghost" size="sm" onClick={open} disabled={opening}>
-                <span className="text-sm text-foreground">Playbook · {playbook.name}</span>
-              </Button>
-              {analystName && analystId ? (
-                <Button variant="ghost" size="sm" render={<Link href={`/analysts/${analystId}`} />} nativeButton={false}>
-                  <span className="text-sm font-normal text-muted-foreground">({analystName})</span>
+        <div className="group/banner space-y-1 rounded-lg border bg-card px-3 py-2">
+          <SectionLabel
+            action={
+              // Shown on hover; the row keeps its height either way.
+              <span className="opacity-0 transition-opacity group-hover/banner:opacity-100 focus-within:opacity-100">
+                <Button variant="ghost" size="icon-xs" onClick={open} disabled={opening} aria-label="Open playbook" title="Open playbook">
+                  <ArrowUpRight />
                 </Button>
-              ) : null}
-            </div>
-            {goingFor ? <p className="text-sm text-foreground tabular-nums">{goingFor}</p> : null}
-            {expanded ? <p className="pt-1 text-xs text-muted-foreground">{playbook.about}</p> : null}
-          </div>
+              </span>
+            }
+          >
+            Playbook · {playbook.name}
+            {analystName ? ` on ${analystName}` : ""}
+          </SectionLabel>
+          <p className={cn("cursor-pointer text-sm", !expanded && "line-clamp-1")} onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
+            {goingFor ? <span className="text-foreground tabular-nums">{goingFor}. </span> : null}
+            <span className="font-light text-muted-foreground">{playbook.about}</span>
+          </p>
         </div>
       </div>
-      {/* Outside the card: a portal still bubbles its clicks to the card in React, which would fold the banner. */}
       {view ? <PlaybookSheet setup={view} canEdit={false} open onOpenChange={(v) => !v && setView(null)} /> : null}
     </>
   );
@@ -948,7 +930,7 @@ export function ThesisBody({
       onChanged={refresh}
       streetMissing={!coverageLoading && coverage?.priceTargets == null}
       fired={firedMarks(quote?.needs ?? [], state.triggers)}
-      banner={state.playbook ? <PlaybookBanner playbook={state.playbook} analystName={state.analystName} analystId={state.analystId} price={quote?.currentPrice ?? null} /> : null}
+      banner={state.playbook ? <PlaybookBanner playbook={state.playbook} analystName={state.analystName} price={quote?.currentPrice ?? null} /> : null}
     />
   ) : null;
   const thesisContent = (

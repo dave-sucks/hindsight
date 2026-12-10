@@ -166,7 +166,7 @@ interface Props {
   streetMissing?: boolean;
   /** The triggers that put the stock in front of its analyst, by id (lib/thesis/fired-triggers.ts). */
   fired?: Record<string, FiredMark>;
-  /** Shown over the trigger rows: the stock's playbook, the strategy they work together for. */
+  /** Shown over the section's header: the stock's playbook, the strategy the triggers work together for. */
   banner?: ReactNode;
 }
 
@@ -228,13 +228,13 @@ export function ThesisTriggersSection({
 
   return (
     <div className="space-y-3">
+      {banner}
       <SectionLabel action={editable ? <AddTrigger level="THESIS" held={held} endpointBase={endpointBase} onChanged={onChanged} label="Add" size="xs" /> : null}>
         <span className="inline-flex items-center gap-1.5">
           <HugeiconsIcon icon={FlashIcon} className="size-3.5" />
           Triggers
         </span>
       </SectionLabel>
-      {banner}
       {shownTriggers.length === 0 ? (
         <p className="text-xs text-muted-foreground">
           {editableOnly
