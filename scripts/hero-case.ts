@@ -182,7 +182,7 @@ function isOn(call: Call, on: NonNullable<HeroCase["scoreOn"]>): boolean {
 }
 
 /** The tools a case may run for real: each only reads. */
-const READS = new Set(["get_portfolio_context", "get_theses", "list_proposals", "get_market_context", "get_stock_data", "get_sec_filings", "read_knowledge_library"]);
+const READS = new Set(["get_theses", "list_proposals", "get_market_context", "get_stock_data", "get_sec_filings", "read_knowledge_library"]);
 
 /**
  * What code fills in each call before the tool runs (defineTool's fromRun): a

@@ -49,7 +49,6 @@ export interface ToolContext {
    * for the duration of the run so a mid-run promotion can't split tool
    * calls across two Alpaca accounts. Drives:
    *  - place_trade: tag new Position/Order rows with this env
-   *  - get_portfolio_context: filter positions to this env
    *  - sell / add: refuse to operate on a position
    *    whose env differs from the run's env (defensive)
    * Defaults to PAPER when unset (older runs / builder / editor modes).

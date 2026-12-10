@@ -200,7 +200,6 @@ describe("the morning run", () => {
     // run gets them, in place of the index (the analyst block already names them).
     expect(now["message:playbook_rules"]).toBeUndefined();
     const setups = setupsForAnalyst((c.analyst as { setupIds?: string[] }).setupIds ?? []);
-    expect(now["message:playbook_index"]).toBeUndefined();
     expect(now["message:playbooks"]).toBe(analystPlaybooksText(setups, (id) => playbookTemplates(null, id), null) ?? undefined);
     expect(linesLeftBehind(rulesBlockThen(setups), now["message:playbooks"])).toEqual([]);
   });

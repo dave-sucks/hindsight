@@ -41,7 +41,7 @@ import { endRun, endingOf } from "@/lib/agent/run-end";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import { stockDataText } from "@/lib/agent/context/stock-data";
-import { analystPlaybooksText, playbookIndexText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
@@ -445,7 +445,6 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
       analyst_room: capacityLine(opts.room ?? null),
       // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
       playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
-      playbook_index: playbookIndexText(opts.setups ?? [], t ? (setup?.id ?? null) : null),
       the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,

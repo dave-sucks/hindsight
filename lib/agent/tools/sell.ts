@@ -107,8 +107,8 @@ export const sell = defineTool({
       // EDT/EVT NVDA cross-contamination pattern. Falls back to user-only
       // scope only when ctx.analystId is missing (legacy/manual paths).
       // Also scoped by environment — a LIVE run never operates on a PAPER
-      // position (and vice versa). get_portfolio_context already filters
-      // by env, but the model could synthesize a sale from prior
+      // position (and vice versa). The portfolio a run reads is already
+      // the run's env, but the model could synthesize a sale from prior
       // memory, so the lookup itself enforces it.
       const runEnvironment = ctx.runEnvironment ?? "PAPER";
       const position = await prisma.position.findFirst({

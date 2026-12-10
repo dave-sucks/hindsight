@@ -66,7 +66,6 @@ Where each number comes from:
 
 - You: the digest on the home page, on the digest card's **Portfolio** tab (the Market tab beside it holds the 9:00 [market digest](market-reviewer.md); the card opens on whichever was written last), and its run on /runs.
 - The agents whose context lists them, in the Market and portfolio reads: the [market numbers](market-reviewer.md#the-market-numbers), the latest 9:00 [market digest](market-reviewer.md), the snapshot, written fresh for that request, and the latest portfolio digest, each digest from the last 4 days and stamped with when it was written. The chat gets all four; the morning run all but the portfolio digest, since the snapshot is the account as of its request; the Portfolio Manager all but the portfolio digest, so it forms its own view; the Market Reviewer the numbers and the snapshot; every run about one stock (the trigger run, the post-trade write-up, After the buy, the Writer) the market numbers alone. The house rules tell them: where these and a stock's own row differ, the row is right; where the portfolio digest and the snapshot differ, the snapshot is right.
-- `get_portfolio_context`, the read morning runs and the chat call for the book: its value, cash, day and since-started figures, and each holding's price, value, share, day and gain since bought, are the snapshot's, so they match the block to the cent. It adds what the snapshot doesn't carry: days held, the distance from the high, the thesis id, buying power and the open risk, all at the snapshot's prices.
 
 <details>
 <summary>Technical details</summary>
@@ -85,9 +84,6 @@ Where each number comes from:
 
 #### The Market and portfolio reads
 `loadPieces` (`lib/agent/context/market-and-portfolio.ts`, over `loadPortfolioPieces` in `lib/agent/portfolio-block.ts`) reads them once per run, and the agent engine prints each one the agent's record lists under the one heading: the market numbers (`loadMarketNumbers`, `lib/market-data/load-market-numbers.ts`), the latest market digest (without its links, `withoutLinks`), the snapshot and the latest digest, under `## Market and portfolio`. The numbers and the snapshot are read in parallel, each given up after 15 seconds (5 in the chat) with one line saying it couldn't be read. The chat gets them on its newest message (its record is a conversation; `chatNewest`, `lib/agent/system-prompts/chat.ts`), so its system prompt stays cached.
-
-#### get_portfolio_context
-`lib/agent/tools/get-portfolio-context.ts` calls `loadPortfolioSnapshot` and matches each open position to the snapshot's holding by ticker. The open risk is `loadAccountRisk` given the snapshot, so its equity is the snapshot's value. Buying power is read from the broker (`getAccount`): the snapshot doesn't carry it.
 
 #### What was sent
 One `RunMessage` row with role `request` per call, shown by the Context panel (`lib/agent/run-requests.ts`, `components/agent/RunContext.tsx`).

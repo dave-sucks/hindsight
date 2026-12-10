@@ -26,7 +26,6 @@ import { eventWindowOf, getSetup } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
 import { withDiscoverySends, type Pick } from "./run";
 import { DISCOVERY_AGENTS } from "./agents";
-import { earningsCalendar } from "@/lib/agent/context/earnings-calendar";
 
 const NOW = new Date("2026-11-18T23:30:00Z");
 const KICKOFF = SCHEDULE.find((s) => s.agent === "discovery_earnings_winners")!.message!;
@@ -251,28 +250,5 @@ describe("its send, On", () => {
     for (const t of ["a", "b", "c", "d", "e", "f"]) results.push((await send(t)).ok);
     expect(results).toEqual([false, true, true, true, true, false]);
     expect(picks.map((p) => p.ticker)).toEqual(["C", "D", "E"]);
-  });
-});
-
-describe("the earnings calendar block", () => {
-  it("is get_earnings_calendar's own lines outside the book: reported in the last 7 days, reporting in the next 14", async () => {
-    const asked: unknown[] = [];
-    const tools = {
-      get_earnings_calendar: {
-        execute: async (input: { window: string }) => (
-          asked.push(input),
-          input.window === "reported"
-            ? { ok: true, data: { lines: [{ kind: "generic", text: "1 report 2026-11-11 → 2026-11-18 (discovery set)." }, { kind: "ticker", ticker: "ZS", tag: "2026-11-17", text: "EPS $0.90 vs $0.80 est — beat by 12.5%" }] } }
-            : { ok: false, error: "down" }
-        ),
-      },
-    } as unknown as ToolSet;
-    expect(await earningsCalendar(tools)).toBe(
-      "## The earnings calendar\n\nReported, last 7 days:\n1 report 2026-11-11 → 2026-11-18 (discovery set).\n- $ZS 2026-11-17: EPS $0.90 vs $0.80 est — beat by 12.5%\n\nReporting, next 14 days:\nThe calendar couldn't be read.",
-    );
-    expect(asked).toEqual([
-      { window: "reported", days: 7, scope: "universe" },
-      { window: "upcoming", days: 14, scope: "universe" },
-    ]);
   });
 });

@@ -254,8 +254,9 @@ gone reads that, not the inputs before the hooks.
 
 ## A case that runs a read
 
-A case may list read-only tools under `execute` (only `get_portfolio_context`,
-`get_theses`, `list_proposals`, `get_market_context` and `get_stock_data`).
+A case may list read-only tools under `execute` (only `get_theses`,
+`list_proposals`, `get_market_context`, `get_stock_data`, `get_sec_filings` and
+`read_knowledge_library`).
 When the model calls one, it runs for real, as the owner of the case's
 `source.runId`, on the account as it is today, and the model reads its
 real reply; every other call still gets the stub, which says nothing is run:

@@ -175,12 +175,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     sources: ["hindsight"],
     summary: "The analyst's book: every stock it holds or watches, each with its situations and the guidance for them. Ask for one stock to get its full thesis and history.",
   },
-  get_portfolio_context: {
-    name: "Portfolio",
-    kind: "book",
-    sources: ["hindsight", "alpaca"],
-    summary: "Open positions with the portfolio snapshot's price, day and gain, days held, distance from the high and the thesis id; the account's value, cash, day, buying power and open risk.",
-  },
   list_proposals: {
     name: "Waiting for you",
     kind: "book",

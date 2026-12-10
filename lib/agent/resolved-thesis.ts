@@ -50,7 +50,7 @@ export interface ResolvedEnvelope {
 
   /**
    * Unrealized gain % for HOLDING rows (direction-aware), so the agent sees
-   * P&L inline instead of cross-referencing get_portfolio_context. Null for
+   * P&L inline instead of cross-referencing the portfolio. Null for
    * non-held rows or when avgCost/quote is unavailable. (SCALE_INTO_WINNERS.md)
    */
   unrealizedGainPct: number | null;
@@ -260,7 +260,7 @@ export function buildResolvedEnvelope(args: {
   }
 
   // ── P&L on a held row ─────────────────────────────────────────────
-  // Gain% inline, so the agent doesn't have to join get_portfolio_context by
+  // Gain% inline, so the agent doesn't have to join the portfolio by
   // ticker. All that survived winner-signal.ts (deleted with the
   // RUNNING_WINNER flag); "how far to the target" went with the target
   // (a stock has triggers and nothing else, 2026-11-16).

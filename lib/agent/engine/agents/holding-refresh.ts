@@ -36,7 +36,7 @@ export const HOLDING_REFRESH: AgentRecord = {
   // The other analysts last: where the stock belongs when none of its own analyst's playbooks fits (g-writer-move).
   context: [...WRITER_CONTEXT, "the_trade", "other_analysts"],
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
-  tools: ["submit_thesis", "get_sec_filings", "read_knowledge_library"],
+  tools: ["submit_thesis", "get_sec_filings"],
   providerTools: ["web_search"],
   searchesPerCall: WEB_SEARCH_MAX_USES,
   // The run ends once its save goes through; then it edits the holding's triggers where the research changed one,

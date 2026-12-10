@@ -8,10 +8,6 @@
  *   record on it, for the runs that choose among them (the Writer, discovery).
  *   On a stock, the stock's own is named, with its record: it is in its own
  *   block (the_playbook), read once.
- * - playbook_index: the analyst's other playbooks as an index, each by its
- *   name and what it is. Any one in full is `read_knowledge_library`, which
- *   gives the same text: bulky or optional data is a tool (CLAUDE.md), the
- *   way a skill is listed by its description and read when it is used.
  *
  * Before 1.16-6 five facts each cut the same playbook a different way (the
  * Writer's, a holding's, what a buy looks like, the stock's own and the
@@ -24,8 +20,6 @@
 import { playbooksBlock, stockPlaybookText, type LineOnStock, type PlaybookStock } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { getSetup, setupsForAnalyst, type Setup } from "@/lib/agent/knowledge/setups";
-import { playbookLine } from "@/lib/agent/analyst-brief";
-import { playbookTitle } from "@/lib/agent/knowledge/setups";
 import type { ContextRun, Fact } from "./fact";
 import { analystOf, thesisOf } from "./rows";
 
@@ -34,19 +28,6 @@ type Templates = ((setupId: string) => Template[]) | null;
 /** The analyst's playbooks, each in full; `own`, the stock's, named with its record (it is the_playbook). */
 export function analystPlaybooksText(setups: readonly Setup[], templates: Templates, record: Record<string, string> | null, own: string | null = null): string | null {
   return playbooksBlock(setups, templates, record, own) || null;
-}
-
-/** The analyst's playbooks as an index, each by its name and what it is; on a stock, its own is named (it is the_playbook). None besides it: none. */
-export function playbookIndexText(setups: readonly Setup[], own: string | null = null): string | null {
-  const mine = own ? setups.find((s) => s.id === own.toUpperCase()) : undefined;
-  const rest = setups.filter((s) => s !== mine);
-  if (!rest.length) return null;
-  return [
-    mine ? "## Your other playbooks" : "## Your playbooks",
-    ...(mine ? [`${playbookTitle(mine)} is the stock's own, in its block.`] : []),
-    ...rest.map((s) => `- ${playbookLine(s)}`),
-    'Each one in full: `read_knowledge_library`, topic "setup", its id.',
-  ].join("\n");
 }
 
 /** The stock's playbook as every one-stock run reads it. */
@@ -68,16 +49,6 @@ async function analystPlaybooks(run: ContextRun, analystId: string, own: string 
 export const playbooks: Fact = {
   thesis: async (run) => analystPlaybooks(run, run.subject.analystId, (await thesisOf(run, run.subject.thesisId))?.setupId ?? null),
   analyst: (run) => analystPlaybooks(run, run.subject.analystId, null),
-};
-
-async function analystIndex(run: ContextRun, analystId: string, own: string | null): Promise<string | null> {
-  const a = await analystOf(run, analystId);
-  return a ? playbookIndexText(setupsForAnalyst(a.setupIds, a.setupOverrides), own) : null;
-}
-
-export const playbookIndex: Fact = {
-  thesis: async (run) => analystIndex(run, run.subject.analystId, (await thesisOf(run, run.subject.thesisId))?.setupId ?? null),
-  analyst: (run) => analystIndex(run, run.subject.analystId, null),
 };
 
 export const thePlaybook: Fact = {
