@@ -8,7 +8,7 @@
  * body differs from the direct call in two places:
  *   1. The instructions go as role "developer", not "system": the AI SDK's
  *      role for a gpt-5 model, and what every agent on the runner sends.
- *   2. `prompt_cache_key` is the run's id, as on every run on the runner.
+ *   2. `prompt_cache_key` is the agent and who it works for, kept 24 hours (openaiCache), as on every run on the runner.
  */
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";

@@ -19,7 +19,8 @@
       ]
      }
     ],
-    "prompt_cache_key": "run_pm_wire",
+    "prompt_cache_key": "portfolio_manager:acct:LIVE",
+    "prompt_cache_retention": "24h",
     "tools": [
      {
       "type": "function",
@@ -435,7 +436,8 @@
        ]
       }
      ],
-     "prompt_cache_key": "run_pm_wire",
+     "prompt_cache_key": "portfolio_manager:acct:LIVE",
+     "prompt_cache_retention": "24h",
      "tools": [
       {
        "type": "function",
