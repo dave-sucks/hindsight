@@ -50,7 +50,7 @@ it("a name no analyst in the book has is refused with the analysts that are on, 
   expect(db.store.researchRun.filter((r) => r.mode === "THESIS_WRITER")).toHaveLength(0);
 });
 
-it("the field is offered to every run: required on the chat with no analyst pinned, optional on the rest", async () => {
+it("the field is offered to every run that sees a stock: required on the chat with no analyst pinned, optional on the rest; a discovery run sends for its one analyst", async () => {
   let tool: (ctx: never) => { inputSchema: unknown } = () => ({ inputSchema: null });
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
@@ -60,7 +60,8 @@ it("the field is offered to every run: required on the chat with no analyst pinn
   const fields = (ctx: Record<string, unknown>) =>
     Object.keys((tool({ runId: "r", userId: "u", accountId: "a", groupId: (g: string) => g, ...ctx } as never).inputSchema as { shape: object }).shape);
   expect(fields({ runMode: "PRINCIPAL_CHAT" })).toContain("analyst_id");
-  for (const ctx of [{ runMode: "PRINCIPAL_CHAT", analystId: "an" }, { runMode: "MORNING_PLAN", analystId: "an" }, { runMode: "INTRADAY_TACTICAL", analystId: "an" }, { runMode: "DISCOVERY", analystId: "an" }]) {
+  for (const ctx of [{ runMode: "PRINCIPAL_CHAT", analystId: "an" }, { runMode: "MORNING_PLAN", analystId: "an" }, { runMode: "INTRADAY_TACTICAL", analystId: "an" }]) {
     expect(fields(ctx)).toContain("analyst_id");
   }
+  expect(fields({ runMode: "DISCOVERY", analystId: "an" })).not.toContain("analyst_id");
 });

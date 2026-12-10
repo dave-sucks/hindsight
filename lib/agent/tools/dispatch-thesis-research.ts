@@ -106,16 +106,19 @@ export const dispatchThesisResearch = defineTool({
       .describe("What the Writer reads first: why this stock, what you found (the numbers, the links), whose idea it is, and your own view. To ask for a new playbook on a stock we hold, name it, say why, and say which of its triggers should change; the Writer decides."),
     source_link: z.string().optional().describe("The link to the post or article the idea came from, when there is one."),
   }),
-  // Every run may name the analyst, by its name; the chat with no analyst pinned always does. Left out, a run with an
-  // analyst sends for its own (ETN 10-15). A run that sees a stock whose trade is another analyst's sends it there by
-  // name (hub row 1.16-8). The Portfolio Manager names one when two analysts hold or watch the stock (CRWD 11-19), or
-  // none does: a new watch. A trigger run sends its own stock (fromRun).
+  // Every run that sees a stock may name the analyst, by its name; the chat with no analyst pinned always does. Left
+  // out, a run with an analyst sends for its own (ETN 10-15). A run that sees a stock whose trade is another analyst's
+  // sends it there by name (hub row 1.16-8). The Portfolio Manager names one when two analysts hold or watch the stock
+  // (CRWD 11-19), or none does: a new watch. A discovery run finds stocks for its one analyst and files each pick under
+  // it (lib/agent/discovery/run.ts), so it sends for that analyst. A trigger run sends its own stock (fromRun).
   schemaFor: (ctx, schema) => {
     const mine = namesAnalyst(ctx)
       ? schema
       : isManagerRun(ctx)
         ? schema.extend({ analyst_id: z.string().optional().describe("The analyst, by its name in the stock table. Only for a stock no analyst holds or watches (the analyst it is for), or one more than one does (whose thesis to refresh).") })
-        : schema.extend({ analyst_id: z.string().optional().describe("Leave it out to send the stock for this analyst. To hand it to another analyst whose trade it is, that analyst's name, as the other analysts are listed.") });
+        : ctx.runMode === "DISCOVERY"
+          ? schema.omit({ analyst_id: true })
+          : schema.extend({ analyst_id: z.string().optional().describe("Leave it out to send the stock for this analyst. To hand it to another analyst whose trade it is, that analyst's name (the other analysts in the book, or list_analysts).") });
     return ctx.runMode === "INTRADAY_TACTICAL" ? mine.omit({ ticker: true }) : mine;
   },
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker } : null),
@@ -238,8 +241,9 @@ export const dispatchThesisResearch = defineTool({
           orderBy: { createdAt: "desc" },
           select: { id: true, status: true, createdAt: true },
         });
-    // A stock new to the analyst meets its settings: it is on, and the stock is in its universe.
-    const stop = live ? null : await newStockStop(analyst, T);
+    // A stock an agent sends to an analyst new to it meets that analyst's settings: it is on, and the stock is in its
+    // universe. The owner's own request in chat is his to make: `/research $X` always goes (chat.md, "Research").
+    const stop = live || ctx.runMode === "PRINCIPAL_CHAT" ? null : await newStockStop(analyst, T);
     if (stop) return { summary: `Dispatch refused for $${T}: ${stop}`, data: { childRunId: null, status: "FAILED" as const, note: stop }, sources: [] };
     const mode: "mint" | "refresh" = live ? "refresh" : "mint";
     const existingThesisId = live?.id;
