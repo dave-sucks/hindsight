@@ -386,7 +386,7 @@ export const placeTrade = defineTool({
       // for the decision, and the playbook's look trigger drives that work.
       // See docs/plans/REVIEW_REFRESH_CADENCE.md (P1-1).
       if (research && research.direction !== "LONG" && research.direction !== "SHORT") {
-        const msg = `${ticker} has no research yet: send it to the Writer (dispatch_thesis_research) to write it first, then buy it on the same thesis.`;
+        const msg = `${ticker} has no research yet: send it to the Writer to write it first, then buy it on the same thesis.`;
         return {
           summary: `Trade blocked: $${ticker} — no research yet (send it to the Writer first)`,
           data: {
@@ -415,7 +415,7 @@ export const placeTrade = defineTool({
             ticker,
             direction,
             "no playbook",
-            `Trade blocked: ${ticker} has no playbook, and the owner's setting Buys need a playbook is on. Send it to the Writer (dispatch_thesis_research) to pick one, then buy it.`,
+            `Trade blocked: ${ticker} has no playbook, and the owner's setting Buys need a playbook is on. Send it to the Writer to pick one, then buy it.`,
           );
         }
       }

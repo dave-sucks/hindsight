@@ -82,6 +82,16 @@ export function templateSentence(t: Template): string {
   return sentenceOf(t as unknown as Trigger).replace(/\{[A-Za-z0-9]+\}/g, (m) => (PLACEHOLDER_NAMES[m as Placeholder] ? `${m} (${PLACEHOLDER_NAMES[m as Placeholder]})` : m));
 }
 
+/** A template's trigger as one sentence in words, each key by its name ("Buy if above the base's high"): what a line left off the stock says. */
+export function templateWords(t: Template): string {
+  return sentenceOf(t as unknown as Trigger).replace(/\{[A-Za-z0-9]+\}/g, (m) => PLACEHOLDER_NAMES[m as Placeholder] ?? m);
+}
+
+/** A playbook line code didn't write on the stock, and why, in words: the Activity line and the tool's reply alike. */
+export function notWrittenLine(sentence: string, why: string): string {
+  return `The playbook's "${sentence}" is not on the stock, because ${why}.`;
+}
+
 /**
  * One of a playbook's lists of triggers, for an agent's prompt: one line each,
  * its reference, its sentence with each key, and its reason; then where each
@@ -277,7 +287,7 @@ export function holdingLineOps(templates: Template[] | null, stored: Trigger[], 
     if (template.writtenOn === "WATCH" || isTheFloorTemplate(template)) continue;
     const priced = pricedTemplate(template, at);
     if ("missing" in priced) {
-      notWritten.push({ op: "kept", id: "", text: `${ref} · ${templateSentence(template)} not written: ${missingKeys(priced.missing, at)}` });
+      notWritten.push({ op: "kept", id: "", text: notWrittenLine(templateWords(template), missingWords(priced.missing, at)) });
       continue;
     }
     const trigger: Trigger = { ...priced.trigger, id: mintId(), source: "DEFAULT" } as Trigger;
@@ -365,13 +375,18 @@ export function pricedTemplate(t: Template, at: FillPrices): { trigger: Omit<Tri
   return { trigger: { ...rest, predicate: fillTemplate(predicate, (m) => fillValue(m, at)!) as Trigger["predicate"], ...(isTheFloorTemplate(t) ? {} : { playbook: writtenOn }) } };
 }
 
+/** Why the keys have no number today, in words, each reason once ("the chart has no base"). */
+export function missingWords(missing: Placeholder[], at: FillPrices): string {
+  return [...new Set(missing.map((m) => noNumberWhy(m, at)))].join("; ");
+}
+
 /** Each key with no number today and why, in one clause ("{gapDayHigh}: the chart has no gap up…"). */
 export function missingKeys(missing: Placeholder[], at: FillPrices): string {
   return missing.map((m) => `${m}: ${noNumberWhy(m, at)}`).join("; ");
 }
 
 /** Why a line that reads the event date is not written on a stock with none. */
-export const NO_EVENT_DATE = "it reads the event date, and the stock has none: once the date is set, put it on by its reference";
+export const NO_EVENT_DATE = "it reads the event date, and the stock has none: once the date is set, put it on from the playbook";
 
 /**
  * A playbook's watch triggers, priced from the chart, each a stored trigger
@@ -388,11 +403,11 @@ export function playbookWatchTriggers(templates: Template[], chart: PriceStructu
   for (const { ref, template } of playbookRefs(templates)) {
     if (template.writtenOn !== "WATCH") continue;
     if (eventDate == null && triggersReadEventDate(null, [template])) {
-      notWritten.push({ ref, sentence: sentenceOf(template as unknown as Trigger), why: NO_EVENT_DATE, action: template.action });
+      notWritten.push({ ref, sentence: templateWords(template), why: NO_EVENT_DATE, action: template.action });
       continue;
     }
     const priced = pricedTemplate(template, at);
-    if ("missing" in priced) notWritten.push({ ref, sentence: sentenceOf(template as unknown as Trigger), why: missingKeys(priced.missing, at), action: template.action });
+    if ("missing" in priced) notWritten.push({ ref, sentence: templateWords(template), why: missingWords(priced.missing, at), action: template.action });
     else triggers.push(priced.trigger);
   }
   return { triggers, notWritten };

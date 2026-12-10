@@ -43,7 +43,7 @@ describe("a new watch gets every one of its playbook's watch triggers, priced fr
   it("a trigger whose key the chart doesn't have today is not written, and says why", () => {
     const w = writerPlaybookWrites({ direction: "LONG", setup_id: "BASE_BREAKOUT" }, pull, null, playbooks);
     expect(said(w.add)).toEqual(["Review every 7 days"]);
-    expect(w.notWritten.map((n) => n.reason)).toEqual(["{pivot}: the chart has no base; {pivotChase}: the chart has no base", "{baseLow}: the chart has no base"]);
+    expect(w.notWritten.map((n) => n.reason)).toEqual(["the chart has no base", "the chart has no base"]);
   });
 
   it("no playbook, a PASS, a stock we hold: nothing is written", () => {
@@ -92,7 +92,7 @@ describe("a playbook whose lines read the event date, on a stock with none", () 
     expect(w.add.length).toBeGreaterThan(0);
     const off = w.notWritten.filter((n) => n.reason.includes("reads the event date"));
     expect(off.length).toBe(event(playbooks("PRE_CATALYST").filter((t) => t.writtenOn === "WATCH") as never).length);
-    expect(off[0].reason).toBe("it reads the event date, and the stock has none: once the date is set, put it on by its reference");
+    expect(off[0].reason).toBe("it reads the event date, and the stock has none: once the date is set, put it on from the playbook");
   });
 
   it("with the date the save writes, or the one the stock has, they go on", () => {
