@@ -55,7 +55,6 @@ const afterBuy = (days: number): TemplateCondition => ({ watch: "from_date", is:
 const sell: TemplatePredicate = { watch: "price", is: "below", value: "{sellPrice}" };
 // A pre-catalyst buy fires only in the run-up: 70 to 21 calendar days before the event (expert review 1.8).
 const inTheRunUp: TemplateCondition = { watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 21 } };
-const trimAtHigh = (why: string, high: "{priorHigh}" | "{priorHighOrTwiceRisk}" = "{priorHigh}"): Template => ({ action: "TRIM", trimPct: 50, predicate: { watch: "price", is: "above", value: high }, rationale: why, writtenOn: "PROPOSAL" });
 const clock = (days: number, why: string): Template[] => [
   { action: "REVIEW", predicate: every(days), rationale: why, writtenOn: "WATCH" },
   { action: "REVIEW", predicate: every(days), rationale: "The watch's clock, kept on the holding.", writtenOn: "FILL" },
@@ -100,7 +99,8 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "STOP_WATCHING", predicate: under50OnVolume, rationale: "A close below the 50-day on volume ends the pullback.", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "A normal day's move (1 ATR) under the average bought, or under the buy if that is lower.", writtenOn: "PROPOSAL", floor: { line: { atrUnderBuyAverage: true }, closestAtr: 1 } },
     { action: "EXIT", predicate: under50OnVolume, rationale: "A close below the 50-day on volume: the pullback is over.", writtenOn: "FILL" },
-    trimAtHigh("The prior high the pullback came from."),
+    // Expert review 1.16-2: the prior high is a breakout point, not a sale: the agent holds, adds, or moves it to the base breakout.
+    { action: "REVIEW", fireMode: "ASK_NOW", predicate: above("{priorHigh}"), rationale: "The prior high the pullback came from, a breakout point: hold, add, or move it to Base breakout.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(10), rationale: "10 sessions to reclaim the prior high.", writtenOn: "FILL" },
   ],
   PEAD: [

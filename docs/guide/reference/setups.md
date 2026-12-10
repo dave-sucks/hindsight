@@ -190,7 +190,7 @@ Buy while the stock holds above the middle of a strong report day, sell under th
 
 `MA_PULLBACK`
 
-Buy the day a leader in a long uptrend, above its 200-day average, turns up within 2% of its rising 50-day average, the average its pullbacks have held. Sell a normal day's move under the 50-day, or on a heavy-volume down day that closes under it, and trim half back at the prior high; held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the 50-day its pullbacks have held is where they step in again.
+Buy the day a leader in a long uptrend, above its 200-day average, turns up within 2% of its rising 50-day average, the average its pullbacks have held. Sell a normal day's move under the 50-day, or on a heavy-volume down day that closes under it; back at the prior high, it is a breakout point, and the agent decides whether to hold, add or move it to Base breakout. Held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the 50-day its pullbacks have held is where they step in again.
 
 **What qualifies:**
 
@@ -223,7 +223,7 @@ Buy the day a leader in a long uptrend, above its 200-day average, turns up with
 **Triggers with the buy:**
 
 - Sell if below {sellPrice}. A normal day's move (1 ATR) under the average bought, or under the buy if that is lower.
-- Trim 50% if above {priorHigh}. The prior high the pullback came from.
+- Review if above {priorHigh}. The prior high the pullback came from, a breakout point: hold, add, or move it to Base breakout.
 
 **Triggers at the fill:**
 

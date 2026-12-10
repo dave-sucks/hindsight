@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-Buy the day a leader in a long uptrend, above its 200-day average, turns up within 2% of its rising 50-day average, the average its pullbacks have held. Sell a normal day's move under the 50-day, or on a heavy-volume down day that closes under it, and trim half back at the prior high; held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the 50-day its pullbacks have held is where they step in again.
+Buy the day a leader in a long uptrend, above its 200-day average, turns up within 2% of its rising 50-day average, the average its pullbacks have held. Sell a normal day's move under the 50-day, or on a heavy-volume down day that closes under it; back at the prior high, it is a breakout point, and the agent decides whether to hold, add or move it to Base breakout. Held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the 50-day its pullbacks have held is where they step in again.
 
 **What qualifies:**
 
@@ -39,7 +39,7 @@ Buy the day a leader in a long uptrend, above its 200-day average, turns up with
 **Triggers with the buy:**
 
 - Sell if below {sellPrice}. A normal day's move (1 ATR) under the average bought, or under the buy if that is lower.
-- Trim 50% if above {priorHigh}. The prior high the pullback came from.
+- Review if above {priorHigh}. The prior high the pullback came from, a breakout point: hold, add, or move it to Base breakout.
 
 **Triggers at the fill:**
 
@@ -63,11 +63,11 @@ Buy the day a leader in a long uptrend, above its 200-day average, turns up with
 | ESTC | Catalyst Event PM · catalyst | 6/8 (under its 50-day, behind the S&P over 3 months) | No; it carries no buy |
 | NVDA | taken off the playbook Nov 25 | 1/8 | No |
 
-**A trade, not a compounder.** A pullback trader sells a leader on a heavy-volume close under its 50-day (O'Neil's sell signal) and takes half at the prior high. A compounder holder sits through both. Compounder accumulation carries the same pullback buy with a compounder's sale rules, so a business held for years is written there, and this playbook's horizons are trade and target.
+**A trade, not a compounder.** A pullback trader sells a leader on a heavy-volume close under its 50-day (O'Neil's sell signal) and looks again at the prior high. A compounder holder sits through both. Compounder accumulation carries the same pullback buy with a compounder's sale rules, so a business held for years is written there, and this playbook's horizons are trade and target.
 
 **Buying the turn, not the touch.** Pullback traders buy the day the stock turns up off the average, not while it is still falling into it. A trigger works like an order: it fires once and is used up until a close finds it false. A buy on the touch alone fires mid-drop, and an analyst who passes then has lost the turn. So the buy is three conditions at once: within 2% of the 50-day, above the 200-day (Weinstein buys only in a stage 2 uptrend, above a rising 30-week average), and up 1% on the day. The run answering the buy checks the two things the trigger can't read: the 50-day still rising, and below-average volume on the pullback.
 
-**Selling.** The floor is one ATR under the average bought, or under the buy when that is lower. That gives the stock's normal daily range room under the line the trade leans on, and it is known the moment the buy fires, before the pullback's own low has formed. It is never wider than the analyst's widest stop (O'Neil's 7–8%); a deeper line puts the stop at the widest, and a stock too loose for even one ATR inside it is a pass (Minervini). Half comes off at the prior high, the first test; a buy that hasn't reclaimed it in 10 sessions is failing, so a review comes then.
+**Selling.** The floor is one ATR under the average bought, or under the buy when that is lower. That gives the stock's normal daily range room under the line the trade leans on, and it is known the moment the buy fires, before the pullback's own low has formed. It is never wider than the analyst's widest stop (O'Neil's 7–8%); a deeper line puts the stop at the widest, and a stock too loose for even one ATR inside it is a pass (Minervini). The prior high is the first test and a breakout point: a Review comes when the stock gets back to it, and the agent holds, adds, or moves the stock to Base breakout; nothing is sold there by itself. A buy that hasn't reclaimed it in 10 sessions is failing, so a review comes then.
 
 ## Decisions
 
@@ -78,6 +78,7 @@ Buy the day a leader in a long uptrend, above its 200-day average, turns up with
 - **Dec 2, 2026 (expert review 0.3).** "Never a stock under a falling 200-day average" is in the playbook's words. The review proposed the app refuse such a pick; the owner chose words over a block. Its buy already needs the stock above the 200-day, so a stock under a falling one is never bought by the trigger; the words keep the Writer from picking the playbook for it at all.
 - **Dec 3, 2026 (expert review 1.12-1, 1.12-6).** The playbook names its chart line and no % of its own. A buy's stop sits on that line when it is closer than the analyst's widest stop (its Stop when buying %); with no line on the chart, at the widest; with a deeper line, at the widest, and the buy's reply says how far inside the line it sits. A closer line is never widened.
 - **Dec 3, 2026 (gap g-heavy-close-up-day).** The heavy close under the 50-day, on the watch (Stop watching) and on the holding (the sale), also needs the stock down 1% or more on the day. Heavy volume on a day the stock closes up is buying, not the distribution the line is there to catch.
+- **Dec 9, 2026 (expert review 1.16-2).** The half trim at the prior high is a Review sent to the agent now. The prior high is a breakout point, and a trader there decides: hold, add, or move the stock to Base breakout. Nothing sells there by itself. Not replayed: a Review asks the agent, and the replay can't ask one.
 
 ## Open questions
 
