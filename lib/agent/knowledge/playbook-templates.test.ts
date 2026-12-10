@@ -160,7 +160,7 @@ describe("an account's playbooks", () => {
 describe("the triggers that come with the buy, priced from the chart and the buy", () => {
   /** A chart with every number a placeholder reads. */
   const FULL: PriceStructure = {
-    price: 100, base: { pivot: 105, low: 90 }, range: { high20: 106, low20: 92, high52w: 120, low52w: 70 },
+    price: 100, base: { pivot: 105, low: 90, lastContractionLow: 96 }, range: { high20: 106, low20: 92, high52w: 120, low52w: 70 },
     swings: { lastHigh: { price: 112, date: "2026-11-01" }, lastLow: { price: 93, date: "2026-11-06" } },
     flush: { low: { price: 88, date: "2026-10-20" }, higherLow: { price: 93, date: "2026-11-06" } },
     gaps: [{ date: "2026-11-03", direction: "UP", pct: 6, volumeRatio: 2, low: 95, mid: 97, high: 99 }],

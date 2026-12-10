@@ -10,7 +10,7 @@ A playbook's triggers say what it is looking for. A Review trigger's reason can 
 
 `BASE_BREAKOUT`
 
-Buy the day a stock in a long uptrend clears the high of a tight base of 4 or more weeks on heavy volume, at most 5% past it. Sell on a close back under the base's high, or the moment it trades under the base's low, and trim a third on the way up; held for weeks to months. A base that tightens under a clear ceiling means the sellers are used up, and a breakout on heavy volume is the big funds buying what is left.
+Buy the day a stock in a long uptrend clears the high of a tight base of 4 or more weeks on heavy volume, at most 5% past it. Sell on a close back under the base's high, or the moment it trades under the low of its last tight area (the base's last 10 sessions), and trim a third on the way up; held for weeks to months. A base that tightens under a clear ceiling means the sellers are used up, and a breakout on heavy volume is the big funds buying what is left.
 
 **What qualifies:**
 
@@ -41,7 +41,7 @@ Buy the day a stock in a long uptrend clears the high of a tight base of 4 or mo
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. The base's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the base's last tight stretch is the run's to name.
+- Sell if below {sellPrice}. The last tight area's low (the base's last 10 sessions), at least a normal day's move (1 ATR) under the buy.
 - Sell if below {pivot} · only on the close. A close back under the pivot is a failed breakout: sell it before the floor.
 - Trim 33% if above {pivotExpected}. A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.
 

@@ -300,7 +300,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Base breakout",
       about:
-        "Buy the day a stock in a long uptrend clears the high of a tight base of 4 or more weeks on heavy volume, at most 5% past it. Sell on a close back under the base's high, or the moment it trades under the base's low, and trim a third on the way up; held for weeks to months. A base that tightens under a clear ceiling means the sellers are used up, and a breakout on heavy volume is the big funds buying what is left.",
+        "Buy the day a stock in a long uptrend clears the high of a tight base of 4 or more weeks on heavy volume, at most 5% past it. Sell on a close back under the base's high, or the moment it trades under the low of its last tight area (the base's last 10 sessions), and trim a third on the way up; held for weeks to months. A base that tightens under a clear ceiling means the sellers are used up, and a breakout on heavy volume is the big funds buying what is left.",
       qualifies: [
         trendTemplate,
         "A base on the chart's Base line: 20+ sessions inside a 15% range, its last 10 sessions tighter than the base",

@@ -89,7 +89,7 @@ describe("the setup catalog", () => {
 
   // The stop a buy gets when it names none (playbookFloor) is its playbook's chart line in code: the key its words
   // name. The words name no % of their own: the analyst's widest stop holds it (expert review 1.12-1, 1.12-6).
-  const KEY_WORDS: Record<string, RegExp> = { "{swingLow}": /swing low/, "{baseLow}": /base's low/, "{gapDayLow}": /gap day's low/, "{reportDayLow}": /report day's low/, "{flagLow}": /flag's low/, "{higherLow}": /higher low/ };
+  const KEY_WORDS: Record<string, RegExp> = { "{swingLow}": /swing low/, "{baseLow}": /base's low/, "{tightLow}": /last tight area's low/, "{gapDayLow}": /gap day's low/, "{reportDayLow}": /report day's low/, "{flagLow}": /flag's low/, "{higherLow}": /higher low/ };
   it("prices the floor only from its own words, and every condition in them is in code", () => {
     const said = SETUPS.flatMap((s) => {
       const words = s.triggers.find((t) => t.action === "EXIT" && JSON.stringify(t.predicate).includes("{sellPrice}"))?.rationale ?? "";
@@ -109,7 +109,7 @@ describe("the setup catalog", () => {
       return [`${s.id} ${f.key}`];
     });
     expect(said).toEqual([
-      "BASE_BREAKOUT {baseLow}",
+      "BASE_BREAKOUT {tightLow}",
       "MOMENTUM_FLAG {flagLow}",
       "EPISODIC_PIVOT {gapDayLow}",
       "PEAD {reportDayLow}",

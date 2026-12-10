@@ -16,7 +16,8 @@ const TRV = {
   sma: { d20: { value: 371.38 }, d50: { value: 370.18 } },
   atr14: { dollars: 7.78, pct: 1.95 },
   swings: { lastLow: { price: 353.79, date: "2026-10-01" } },
-  base: { pivot: 398.7, low: 341.52 },
+  // Its last tight area is set at the base's low here, so the breakout's line sits deeper than the widest stop.
+  base: { pivot: 398.7, low: 341.52, lastContractionLow: 341.52 },
   range: { high20: 399.71, low20: 353.79 },
   gaps: [{ date: "2026-10-16", direction: "DOWN", pct: -3.62, volumeRatio: 2.56, low: 368.63, mid: 379.77, high: 390.91 }],
 } as unknown as PriceStructure;
@@ -34,7 +35,7 @@ describe("the stop a buy gets when it names none: the playbook's chart line, nev
     // TRV's base low $341.52 is 14.4% under the $398.95 buy; the analyst's widest is 10%: $359.06.
     const r = at("BASE_BREAKOUT");
     expect(price(r)).toBe(359.06);
-    expect("note" in r && r.note).toMatch(/widest, 10% under the buy at \$359\.06: the playbook's line \{baseLow\} .* is \$341\.52, 14\.4% under the buy, so the stop sits \$17\.54 above that line/);
+    expect("note" in r && r.note).toMatch(/widest, 10% under the buy at \$359\.06: the playbook's line \{tightLow\} .* is \$341\.52, 14\.4% under the buy, so the stop sits \$17\.54 above that line/);
     // The same buy for an 8% analyst sits at $367.03.
     expect(price(at("BASE_BREAKOUT", { widestPct: 8 }))).toBe(367.03);
     expect(price(at("COMPOUNDER_ACCUMULATION"))).toBe(359.06);
