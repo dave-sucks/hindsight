@@ -143,7 +143,7 @@ A desk has portfolio managers and a book of setups. The manager decides what to 
 9. **No conditions the model has to check against data.** "If the stock is held, …" belongs to code: the skill attached for a holding, or a field shown only on a holding.
 10. **Delete before adding.** A new sentence must say what an expert trader would do and why, and name the runs that showed the gap. If a fact the agent lacked would close the gap, add the fact instead.
 11. **Read the whole request the agent gets, not the diff.** A sentence that reads well alone can contradict one 3,000 characters earlier.
-12. **The cold read.** Every sentence must make sense to a smart trader who has never seen this app: no code names, constants, field names or file names, no shorthand, no sentence that needs another one to decode it. If the owner couldn't follow it on first read, the agent can't be trusted to either. The same test applies to everything written for the owner: each change on the hub reads "Today the app (or this agent) does X. We change it to Y. Because Z," naming an agent by what it does.
+12. **The cold read.** Every sentence must make sense to a smart trader who has never seen this app: no code names, constants, field names or file names, no shorthand, no sentence that needs another one to decode it. If the owner couldn't follow it on first read, the agent can't be trusted to either. The same test applies to everything written for the owner: each change on the Expert Review tracker reads "Today the app (or this agent) does X. We change it to Y. Because Z," naming an agent by what it does.
 
 ---
 
@@ -194,15 +194,15 @@ A new field fails the test suite until it has a row.
 
 ## 8. Reviewing a part, in the details
 
-The rules, screens, skills, tools and instructions are reviewed one part at a time, by sessions that take both perspectives (§1). One lead session runs the review (`/expert-review`). For each unit it starts a fresh session (`/expert-review-unit <unit>`), checks that session's work against this standard, keeps the Expert Review hub current, and brings each review to the owner. The owner starts the lead once, then decides on the hub and merges.
+The rules, screens, skills, tools and instructions are reviewed one part at a time, by sessions that take both perspectives (§1). One lead session runs the review (`/expert-review`). For each unit it starts a fresh session (`/expert-review-unit <unit>`), checks that session's work against this standard, keeps the Expert Review tracker current, and brings each review to the owner. The owner starts the lead once, then answers on the tracker and merges.
 
 **Where the review lives.** Instructions in the repo, state in one tracker, evidence linked from it, the way agent work is run:
 - **How a reviewer works** is this section and the two commands (`.claude/commands/expert-review.md`, `expert-review-unit.md`), versioned with the code.
-- **The review's state** is the Expert Review hub, an Artifact with its own database (https://claude.ai/artifact/DCARFDptxkCwyBhwDLhNbm): every investigation, every part's review with its changes, the owner's Yes, No or Comment on each, the gaps, and the loop. Sessions read and write it with the `ArtifactData` tool, so several reviews can run at once without editing one file.
-- **Evidence** (a replay's picks, an investigation's full report) is linked from its hub row, never left on its own.
+- **The review's state** is the Expert Review tracker, an Artifact with its own database (https://claude.ai/artifact/DCARFDptxkCwyBhwDLhNbm), in the task-tracker format: one table of issues under milestones, one status list (todo, working, pr, done, cancelled). Each review, each change it proposes, each gap and each investigation is one issue. A change that needs the owner's yes is assigned to him. He answers by status: Agent working is yes, Cancelled is no, anything else he writes in the issue's notes. Sessions read and write it with the artifact server's database tools, so several reviews can run at once without editing one file. The old hub's collections stay in the same database as the archive, read only.
+- **Notes are short:** a few plain lines on an issue, with links out. **Evidence** (a replay's picks, an investigation's full report) is linked from its issue, never left on its own and never pasted in.
 - **The reasoning behind a change** goes where the part is documented, its page in `docs/guide/`, so the next session and `/docs` read it beside the part.
 
-Every review is written in the same four shapes, set out in `expert-review-unit.md`: a review row (verdict, what's wrong, scoring, what later reviews need), one row per change (before, after, why, layer), one row per gap, and the lead's take. An investigation gets one row: the question, the answer in three lines, the key numbers, what it led to, and its report.
+Every review is written in the same shapes, set out in `expert-review-unit.md`: the review's issue (verdict, what's wrong, scoring, what later reviews need, the lead's take as one line), one issue per change (today, after, why, layer), and one issue per gap. An investigation is one issue: the question, the answer in two or three lines, the key numbers, and its report.
 
 **The order** follows how a trader thinks, so every edit flows one way:
 1. **The rulebook, or what we trade on:** the rules for everything, each playbook, and the book and market rules.
@@ -211,7 +211,7 @@ Every review is written in the same four shapes, set out in `expert-review-unit.
 4. **Actions:** each tool's fields, descriptions and refusals.
 5. **Jobs:** the shared files (`rules.md`, `research-rules.md`), then each agent's instructions, the chat first.
 
-A later layer quotes an earlier one; it never re-edits it. A unit that finds an earlier layer wrong writes it as a gap on the hub.
+A later layer quotes an earlier one; it never re-edits it. A unit that finds an earlier layer wrong writes it as a gap issue on the tracker.
 
 **Every part gets the same review.** No part is reviewed in bulk, or lightly because it is rare. The usage counts (`docs/plans/EXPERT_REVIEW_USAGE.md`: calls per tool, sends per context item, how often each situation and playbook occurs, fires per rule) are evidence a review reads, never how deep it goes. A part nothing used gets one more question: why not?
 - It is written so the agent can't tell when it applies.
@@ -245,7 +245,7 @@ Each playbook also asks what it would have found on the whole market, not only o
 
 Analyst units and playbook units read each other. A contradiction between them is decided in whichever unit comes first and quoted by the other.
 
-**What a unit produces.** First its proposed changes, one row each on the hub: a before → after for every item it would change, in the words, the numbers and the shape of the data an agent sees, field by field and sentence by sentence. Each change carries:
+**What a unit produces.** First its proposed changes, one issue each on the tracker: a before → after for every item it would change, in the words, the numbers and the shape of the data an agent sees, field by field and sentence by sentence. Each change carries:
 - the trader's reason, naming who works this way;
 - the framework check.
 
@@ -260,7 +260,7 @@ Nothing is built until the owner says yes to a change. Then the unit builds the 
 - a new agent, job or strategy, even one as large as "buy the day's top three movers on 3× volume before 10 and sell them by 3";
 - a change to an instruction or a rule outside its part.
 
-Each goes on the hub as a gap row: what it found, the evidence, and what it would take. Nothing is left out for being out of scope or too big. The lead brings each to the owner, who decides: build it, put it on the Roadmap, or no.
+Each goes on the tracker as an issue: what it found, the evidence, and what it would take. Nothing is left out for being out of scope or too big. The owner answers each the same way as a change: Agent working, Cancelled, or a note.
 
 **Reading.**
 - **Trading:**

@@ -1,6 +1,6 @@
-You are one review of the expert review. Read `docs/PRINCIPLES.md` in full. Then read the Expert Review hub, https://claude.ai/artifact/DCARFDptxkCwyBhwDLhNbm, through the `ArtifactData` tool (load it with ToolSearch): its `reviews` collection (your row and the rows of the reviews around yours, with their `handoff` notes), its `gaps` collection, and its `investigations`. The hub is the review's one home: what is reviewed, what was proposed, what the owner decided, what is still open. Do the review named in the arguments, the way §8 says, and nothing else. It has two steps, and the owner's yes comes between them.
+You are one review of the expert review. Read `docs/PRINCIPLES.md` in full. Then read the Expert Review tracker, https://claude.ai/artifact/DCARFDptxkCwyBhwDLhNbm (slug `62bca642-6ffe-4114-8ae9-1476aff7dd44`), through the artifact server's database tools (`db_get`, `db_query`, `db_write`; load them with ToolSearch): `db_get meta/schema` first and follow it, then your review's issue (the lead names its id), the issues in its milestone (`db_query issues` by `project`), and the Research milestone's issues. The tracker is the review's one home: what is reviewed, what was proposed, what the owner answered, what is still open. The old hub's collections (`reviews`, `changes`, `gaps`, `investigations`) are the archive: read them for history, never write them. Do the review named in the arguments, the way §8 says, and nothing else. It has two steps, and the owner's yes comes between them.
 
-**Step 1: the proposed changes, as rows on the hub.**
+**Step 1: the proposed changes, as issues on the tracker.**
 - Take both perspectives (§1) for every item: the expert trader in this style, and the agent architect.
 - Read the part whole, as the agent receives it: the words, the numbers, and the shape of the data.
 - For a playbook, review the set §8 names, together:
@@ -12,28 +12,28 @@ You are one review of the expert review. Read `docs/PRINCIPLES.md` in full. Then
 - Give the part a verdict as a whole (§8): keep with its fixes, delete with a trader's reason, or it matters more than its own fix can reach. A part nothing used gets the same review as any other, and the question of why.
 - For any change to a trigger, replay a crash day and a rally day and say what fires, when, and what stays silent.
 - Rest the case on how traders in that style work. The book is small, so a count from it only says how today's build behaves; quote one only where it helps, never as the reason for a change.
-- Build only what is inside your part. Everything bigger the review shows goes on the hub as a gap (below). Leave nothing out for being out of scope or too big.
+- Build only what is inside your part. Everything bigger the review shows goes on the tracker as a gap issue (below). Leave nothing out for being out of scope or too big.
 
-Write it to the hub, in these shapes and no others. Plain words, as `lib/agent/engine/agents/rules.md` "How you write" says; each field a sentence or two, never a paragraph.
+Write it to the tracker as issues, in these shapes and no others. Plain words, as `lib/agent/engine/agents/rules.md` "How you write" says. Notes are short: a few lines, then a link out to anything longer (an Artifact you publish, a file in the shared notes). Never an essay on an issue.
 
-The owner reads every row cold, without the code. Write each change as plain English he could repeat: `before` is what the app or agent does today ("When the agent that sets up a stock after a buy saves a buy line the price has already crossed, the app blocks it"), `after` is what it will do, `why` is the real-world reason. Name an agent by what it does, never by a code name, constant, field or file (no TRADE_NOW, FLOOR_LEFT, `said`), and never explain a change by quoting a fragment of it.
-- **Your review row**, `reviews/<number>` (`update` it; it exists):
-  - `verdict`: "Keep, with fixes", "Delete" or "Bigger than its own fix", then one clause why.
-  - `summary`: what's wrong, in trader terms, 2–3 lines, with one real stock and its numbers.
-  - `scoring`: the cases, runs and rough cost once he says yes.
-  - `handoff`: what later reviews will quote (names, fields, words you change).
-  - `raised`: the ids of the gaps you added or updated.
-  - `url` and `urlLabel`: only if a deep dive is needed as evidence (a replay, a table of every fire); an Artifact you publish and link. The rows stay the proposal.
-  - `status`: "your_call" once every change row is in.
-- **One row per change**, `changes/<number>-<n>` (`set`; n from 1): `review` (your number), `n`, `layer` ("Training", "Context", "Tool", "Your setting", "Playbook", or "Production action"), `title` (one line), `before`, `after`, `why` (the trader's reason, naming who works this way, and the framework check in a clause), `decision`: null. One change per row; a change he can't say yes or no to on its own is two rows.
-- **One row per gap**, `gaps/<id>` (a short kebab id): `kindLabel` ("Architecture", "Playbook", "Analyst", "Agent", "Instructions", "Tool", "Question", or "Your money"), `title`, `found` (one line), `evidence`, `proposal` (what it would take), `foundBy` (your number), `wentTo` (the review it belongs to, if any), `decision`: "open", and `needsYou`: true only for what only the owner can decide. Read the gaps first: a gap already there gets an `update` (add your evidence and number), never a second row.
-- Pin every write with `if_version` from your read. Write nothing else on the hub: the lead writes `take`, the other reviews' rows and "Where it stands".
+The owner reads every issue cold, without the code. Write each change as plain English he could repeat: what the app or agent does today ("When the agent that sets up a stock after a buy saves a buy line the price has already crossed, the app blocks it"), what it will do, and the real-world reason. Name an agent by what it does, never by a code name, constant, field or file (no TRADE_NOW, FLOOR_LEFT, `said`), and never explain a change by quoting a fragment of it.
+- **Your review issue** (it exists; `update` it with its `ifVersion`). Add to its `body`, don't rewrite the lead's lines:
+  - line 1, the verdict: "Keep, with fixes", "Delete" or "Bigger than its own fix", then one clause why;
+  - what's wrong, in trader terms, 2–3 lines, with one real stock and its numbers;
+  - "Scoring:" the cases, runs and rough cost once he says yes;
+  - "For later reviews:" what they will quote (names, fields, words you change), a line or two;
+  - links: a deep dive needed as evidence (a replay, a table of every fire), as an Artifact you publish. The issues stay the proposal.
+  It stays at `working`, assignee claude.
+- **One issue per change**, `issues/ER-<n>`: `title` (the change in one line), `status` "todo", `project` (your review's milestone), `assignee` "dave", `body` in four short lines: "Today: …", "After: …", "Why: …" (the trader's reason, naming who works this way, and the framework check in a clause), "Layer: Training | Context | Tool | Your setting | Playbook | Production action. From review <number>." One change per issue; a change he can't say yes or no to on its own is two issues.
+- **One issue per gap** (what the review finds beyond its part): `title`, `status` "todo", `project` (the milestone it belongs to), `body`: what was found, the evidence in a line or a link, what it would take, "From review <number>". `assignee` "dave" only for what only the owner can decide. Search the open issues first: a gap already there gets a line added to its notes, never a second issue.
+- New ids: read the highest `ER-<n>` first and count up from it; write all your new issues in one `db_write` (`set`, no `ifVersion`). If it is refused because an id exists, read again and renumber. Pin every `update` with `ifVersion` from your read, and send `updated` (ISO time) on every write.
+- Write nothing else on the tracker: the lead writes its take and the other reviews' issues. Never write the old collections.
 - Publish no page of your own for approval. Build nothing, commit nothing, open no PR. End your turn with your report.
 
-**Step 2, after the owner's decisions.**
-- Read your change rows: build only those with `decision: "yes"`, and read every `comment` (a yes with a comment means build it as the comment says). A row still null is not a yes.
+**Step 2, after the owner's answers.**
+- Read your change issues. Build only those he set to `working` (his yes); `cancelled` is a no; one still at `todo` assigned to him is not answered, so not a yes. Read every issue's notes: a yes with a note means build it as the note says. Reassign each one you build to claude.
 - Build them on your branch as one PR whose first line names its layer. Don't score (scoring runs once per set, §7, and the lead starts it). Don't merge.
 - The part's reasoning goes where the part is documented: its guide page in `docs/guide/` (a playbook's page in `docs/guide/playbooks/`, under Why, Decisions and Open questions), in the same PR, as "Keep the guide true" in `CLAUDE.md` says. No separate write-up.
-- Set your review row's `status` to "pr" and `pr` to the PR number.
+- Set your review issue and each change issue the PR builds to `pr`, with `pr` the PR number.
 
-End each step with a report for the lead: the hub rows you wrote (counts and ids), the verdict, the changes in one line each, the gaps you added or updated, and what later reviews must know.
+End each step with a report for the lead: the issues you wrote (counts and ids), the verdict, the changes in one line each, the gaps you added or updated, and what later reviews must know.
