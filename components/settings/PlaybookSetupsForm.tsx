@@ -42,12 +42,12 @@ import {
   type PlaybookSetupView,
 } from "@/lib/actions/playbook-settings.actions";
 import type { SetupOverride } from "@/lib/agent/knowledge/setup-overrides";
-import { floorLineWords } from "@/lib/agent/knowledge/setups";
+import { floorLineWords, PLACEHOLDER_NAMES, type Placeholder, type TemplateCondition, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
 
 /**
  * Every field of a playbook this page shows, by type (Dave, Dec 9: every playbook field shows on Settings → Playbook).
  * PlaybookSetupsForm.test checks each type has exactly these keys, so a new field fails until it is drawn here:
- * the words in the sheet; the id beside the name; each trigger's action, condition, reason, On fire and trim size in its
+ * the words in the sheet; the id as each row's key, said by its name; each trigger's action, condition, reason, On fire and trim size in its
  * pill, and when it is written as its group's label; the floor trigger's line and closest distance in its own block.
  */
 export const SHOWN = {
@@ -85,6 +85,14 @@ function numbersSentence(setup: PlaybookSetupView): string {
   return `${setup.templates.length} trigger${setup.templates.length === 1 ? "" : "s"}`;
 }
 
+/** A chart key reads as its name ("{pivot}" → "the base's high"), the words a trigger's sentence gives it. */
+function named(c: TemplateCondition): TemplateCondition {
+  return typeof c.value === "string" ? { ...c, value: (PLACEHOLDER_NAMES[c.value] ?? c.value) as Placeholder } : c;
+}
+export function inWords(p: TemplatePredicate): When {
+  return ("match" in p ? { ...p, conditions: p.conditions.map(named) } : named(p)) as unknown as When;
+}
+
 /** The playbook's triggers, read-only: one block per moment they are written, one row per action. */
 function PlaybookTriggers({ setup }: { setup: PlaybookSetupView }) {
   return (
@@ -98,7 +106,7 @@ function PlaybookTriggers({ setup }: { setup: PlaybookSetupView }) {
             <div key={on} className="space-y-1.5">
               <p className="text-xs text-muted-foreground">{WRITTEN_LABEL[on]}</p>
               {DIALOG_ACTIONS.filter((a) => mine.some((t) => t.action === a)).map((a) => (
-                <PillRow key={a} action={a} held={on !== "WATCH"} specs={mine.filter((t) => t.action === a).map((t) => ({ action: t.action, when: t.predicate as When, why: t.rationale, fireMode: t.fireMode, trimPct: t.trimPct }))} />
+                <PillRow key={a} action={a} held={on !== "WATCH"} specs={mine.filter((t) => t.action === a).map((t) => ({ action: t.action, when: inWords(t.predicate as TemplatePredicate), why: t.rationale, fireMode: t.fireMode, trimPct: t.trimPct }))} />
               ))}
             </div>
           );
@@ -128,7 +136,6 @@ function SetupRow({
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex items-center gap-2">
           <span className="truncate text-sm font-medium">{setup.words.name}</span>
-          <span className="shrink-0 font-mono text-xs text-muted-foreground">{setup.id}</span>
           {setup.overridden.length > 0 ? (
             <Badge variant="secondary">Changed</Badge>
           ) : null}
@@ -245,8 +252,7 @@ export function PlaybookSheet({
       <SheetContent side="right" size="lg" floating>
         <SheetHeader>
           <SheetTitle>
-            {setup.words.name}{" "}
-            <span className="font-mono text-xs font-normal text-muted-foreground">{setup.id}</span>
+            {setup.words.name}
           </SheetTitle>
           <SheetDescription>{setup.words.about}</SheetDescription>
         </SheetHeader>
