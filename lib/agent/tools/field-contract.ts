@@ -230,6 +230,17 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("message", "TEXT", { note: "The message the owner would send the chat, naming the analyst and the change; the chat opens with it in its box, unsent." }),
     f("why", "TEXT", { note: "One sentence with the evidence, shown beside the message." }),
   ],
+  /** A read the tools plan reshaped (docs/plans/TOOLS.md, PR 1): its filters, each a closed list, an identity or a date. */
+  list_proposals: [
+    f("status", "CHOSEN", { note: "The Order model's own values (ORDER_STATUSES, lib/agent/proposal-line.ts), and all." }),
+    f("intent", "CHOSEN", { note: "The Order model's own values (ORDER_INTENTS)." }),
+    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD; the schema refuses any other shape." }),
+    f("until", "JUDGED", { note: "As since." }),
+    f("analyst_id", "IDENTITY"),
+    f("ticker", "IDENTITY"),
+    f("detail", "CHOSEN"),
+    f("limit", "JUDGED", { note: "1 to 100, default 50; the reply says how many more and how to narrow." }),
+  ],
   /** The builder's and the editor's proposal (suggest-config.ts), one schema per mode. */
   suggest_config: [
     f("playbook", "CHOSEN", { note: "The builder's only: its setups, confidence, slots and fence are filled in from the playbook (playbookFields)." }),

@@ -194,7 +194,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Waiting for you",
     kind: "book",
     sources: ["hindsight"],
-    summary: "Trade proposals awaiting your approval, with the reason and how long each has waited. Read only: approving is yours.",
+    summary: "Trade proposals, waiting or answered, a line each: the price it was proposed at, your answer, the price now, the move since and the S&P since; in full, its reason and how it ended. Read only: approving is yours.",
   },
   list_analysts: {
     name: "Analysts",
@@ -212,7 +212,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Trade results",
     kind: "book",
     sources: ["hindsight"],
-    summary: "How closed trades did: win rate, average R, days held and give-back from the high, by setup and by analyst.",
+    summary: "How closed trades did: win rate, average R, days held and give-back from the high, by setup and by analyst; each trade beside the S&P over the same days.",
   },
   read_knowledge_library: {
     name: "Strategy library",

@@ -13,6 +13,9 @@
  *   target, a line the old save added by itself) is left out of the call.
  * - A recorded get_portfolio_context reply keeps the fields today's has and
  *   says its risk and market lines as today's do (no cap, no size advice).
+ * - A recorded list_proposals reply's proposals are today's facts, its lines
+ *   written by today's tool: one read before Dec 10 kept no price then and no
+ *   S&P, and its price now was the live price at its read.
  * - A situation is named by today's catalog: a renamed one by its new code
  *   (PROTECTIVE_SALE is SALE_FIRED), a retired one (PLAN_PROBLEM) left out.
  *   On a recorded read the row builder names the rest; in the book a run was
@@ -34,6 +37,7 @@ import { heatLine } from "@/lib/agent/portfolio-risk";
 import { computeRegime } from "@/lib/agent/regime";
 import { FIX_THESE_FIELDS, PASS_TAKES_NO_LOOK } from "@/lib/agent/thesis-research/decision";
 import { claimNow } from "@/lib/replay/rated";
+import { isProposalFacts, type ProposalFacts } from "@/lib/agent/proposal-line";
 
 type Part = { type: string; toolName?: string; toolCallId?: string; input?: unknown; output?: unknown } & Record<string, unknown>;
 type Row = Record<string, unknown>;
@@ -381,6 +385,51 @@ export function portfolioToday(value: Row): Row {
   };
 }
 
+// ── list_proposals: a reply's proposals as today's facts ─────────────────
+
+/** A recorded list_proposals reply's proposals, as the facts today's line is written from (lib/agent/proposal-line.ts). */
+export function proposalsToday(data: Row): ProposalFacts[] {
+  return (Array.isArray(data.proposals) ? (data.proposals as unknown[]) : []).flatMap((raw): ProposalFacts[] => {
+    if (isProposalFacts(raw)) return [raw];
+    const p = obj(raw);
+    if (!p || !str(p.orderId) || !str(p.symbol)) return [];
+    const pos = obj(p.position) ?? {};
+    const live = pos.priceIsLive === true ? num(pos.currentPrice) : null;
+    return [{
+      id: String(p.orderId),
+      symbol: String(p.symbol).toUpperCase(),
+      intent: str(p.intent),
+      side: str(p.side) ?? "",
+      direction: str(pos.direction),
+      quantity: num(p.quantity) ?? 0,
+      analyst: str(pos.analystName),
+      analystId: str(pos.analystId),
+      moveTo: null,
+      status: str(p.status) ?? "",
+      // The old read listed the approval queue: every row on it was a card.
+      proposed: true,
+      createdAt: str(p.proposedAt) ?? new Date(0).toISOString(),
+      proposedPrice: null,
+      closeBefore: null,
+      now: live != null ? { price: live, close: null } : null,
+      spSince: null,
+      rationale: str(p.rationale),
+      rejectionMessage: str(p.rejectionMessage),
+      withdrawnReason: null,
+      filledPrice: null,
+      filledAt: null,
+      expiresAt: str(p.expiresAt),
+    }];
+  });
+}
+
+/** A recorded list_proposals reply in today's shape. */
+export function listProposalsToday(value: Row): Row {
+  const data = obj(value.data);
+  if (!data || !Array.isArray(data.proposals)) return value;
+  return { ...value, data: { ...data, status: str(data.status) ?? "AWAITING_APPROVAL", proposals: proposalsToday(data), more: num(data.more) ?? 0 } };
+}
+
 // ── Calls to tools that still exist, in today's shapes ────────────────────
 
 /** An argument a tool renamed since a case was recorded, by tool. */
@@ -444,6 +493,7 @@ function resultToday(p: Part): Part {
   if (!value) return p;
   if (p.toolName === "get_theses" && obj(value.data)) return { ...p, output: { ...(p.output as Row), value: { ...value, data: getThesesDataToday(obj(value.data)!) } } };
   if (p.toolName === "get_portfolio_context") return { ...p, output: { ...(p.output as Row), value: portfolioToday(value) } };
+  if (p.toolName === "list_proposals") return { ...p, output: { ...(p.output as Row), value: listProposalsToday(value) } };
   // The save's refusal of a PASS with reviews, as today's says it of a PASS with a Review.
   if (p.toolName === "submit_thesis" && Array.isArray(value.errors)) {
     const errors = (value.errors as unknown[]).map((e) => (typeof e === "string" && /^triggers: a PASS stores no triggers/.test(e) ? PASS_TAKES_NO_LOOK : e));

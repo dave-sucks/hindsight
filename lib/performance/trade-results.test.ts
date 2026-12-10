@@ -6,7 +6,7 @@
  * PRAX +6.6% and SRRK −3.8% and CYTK −6.3% on the Catalyst seat, EME −8.8%
  * on the Compounder. Eight closes, four up: 50% win.
  */
-import { buildTradeResults, resultsHeadline, toTradeLine } from "./trade-results";
+import { buildTradeResults, resultsHeadline, toTradeLine, tradeLineText } from "./trade-results";
 import type { ClosedTrade } from "./setup-scorecard";
 
 const d = (s: string) => new Date(`${s}T16:00:00Z`);
@@ -119,5 +119,21 @@ describe("the numbers cannot disagree with themselves", () => {
   it("the book is always said, and an empty window says it too", () => {
     expect(resultsHeadline(buildTradeResults(BOOK), "since 2026-05-27", "PAPER")).toContain("on the paper book");
     expect(resultsHeadline(buildTradeResults([]), "in the last 7 days", "LIVE")).toBe("No closed trades in the last 7 days on the live book.");
+  });
+});
+
+describe("each trade beside the S&P over the same days (T-30)", () => {
+  const bar = (date: string, close: number) => ({ date, open: close, close });
+  // SPY's closes: the buy (Aug 13, noon ET) knew Aug 12's; the sale (Sep 14, noon ET) knew Sep 11's.
+  const spy = [bar("2026-08-12", 600), bar("2026-08-13", 601), bar("2026-09-11", 618), bar("2026-09-14", 620)];
+
+  it("the line carries the S&P from the last close the buy knew to the last close the sale knew", () => {
+    const line = toTradeLine(BOOK[0], spy);
+    expect(line.spMove).toBeCloseTo(618 / 600 - 1);
+    expect(tradeLineText(line)).toBe("LONG $53.90 → $51.83 (−3.8%) · 32d · Pre-catalyst run-up (PDUFA and dated binaries) · closed Sep 14 (stop) · −$192.51 · S&P +3.0% over the same days");
+  });
+
+  it("without the S&P's closes, it says so", () => {
+    expect(tradeLineText(toTradeLine(BOOK[0]))).toMatch(/S&P not priced over the same days$/);
   });
 });

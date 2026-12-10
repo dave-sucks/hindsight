@@ -13,14 +13,15 @@
  *   reply on each, joined. A search: the run's reply to the same search, or
  *   its newest on the same stock.
  * - **A gain** (a new shape that says more) is the recorded reply with what
- *   the database says as of the case's moment added. A proposal: its price
- *   then (`Order.proposedPrice`, else the last close before it), the last
- *   close at the moment, the move since and the S&P since, filtered from the
- *   run's read of every proposal. A closed trade: the S&P over its days. A
- *   stock passed on or dropped by the moment: when, why, the last close
- *   before it and the moves since. These lines are the replay's stand-ins
- *   (`proposalLine`, `tradeLine`) for the ones PR 1 of the tools plan gives
- *   the tools, swapped for them when PR 1 builds them.
+ *   the database says as of the case's moment added. A proposal: filtered
+ *   from the run's read of every proposal, its facts in today's shape
+ *   (./todays-words.ts) with its prices as of the moment
+ *   (`proposalPrices`), through the tool's own hook, so the model reads the
+ *   line the live tool writes (lib/agent/proposal-line.ts); the price now is
+ *   the last close at the moment. A closed trade: the S&P over its days
+ *   (`spMove`), its line the tool's. A stock passed on or dropped by the
+ *   moment: when, why, the last close before it and the moves since
+ *   (`passedLines`, the stand-in for PR 2's line).
  *   Prices are the stored daily bars (`DailyPrice`, SPY for the S&P), read
  *   up to the last close the moment knew (`lastCloseAt`).
  * - **Any other read** gets the run's reply to the same call.
@@ -31,8 +32,9 @@
  */
 import type { ModelMessage } from "ai";
 import { lastCloseAt, moveBetween, type DayBar } from "@/lib/discovery/pick-grades";
-import { etDateOf, etInstant } from "@/lib/market-data/intraday-window";
-import { getThesesDataToday } from "./todays-words";
+import { etDateOf } from "@/lib/market-data/intraday-window";
+import { dayBound, proposalPrices, proposalsHeader, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
+import { getThesesDataToday, listProposalsToday, proposalsToday } from "./todays-words";
 
 type Row = Record<string, unknown>;
 
@@ -318,96 +320,54 @@ const dateOf = (v: unknown): Date | null => {
   const d = v instanceof Date ? v : typeof v === "string" ? new Date(v) : null;
   return d && !Number.isNaN(d.getTime()) ? d : null;
 };
-/** A `since`/`until` bound: a New York date (the whole day) or a moment. */
-const bound = (v: unknown, end: boolean): Date | null => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) ? etInstant(v, end ? 24 * 60 - 1 : 0) : dateOf(v));
-
-/** What the replay adds to a proposal: its price then, the last close at the moment, and the moves since. */
-export interface PriceFacts {
-  priceThen: number | null;
-  priceThenIs: string | null;
-  priceNow: number | null;
-  priceNowOn: string | null;
-  moveSince: number | null;
-  spSince: number | null;
-}
-
-/** What a recorded proposal said as of its recording, not the case's moment: the line's price now stands for it. */
-const STALE_POSITION = ["currentPrice", "priceIsLive", "unrealizedPnl", "unrealizedPnlPct"];
-
-/**
- * A proposal's line as the replay gives it: the recorded proposal, its stale
- * prices dropped, with the facts the database gives as of the moment.
- * The replay's stand-in for the line PR 1 of the tools plan gives
- * `list_proposals` (docs/plans/TOOLS.md): when PR 1 builds the real line and
- * its S&P helper, this function becomes a call to them, so a case is never
- * scored against a shape the live tool doesn't send.
- */
-export function proposalLine(p: Row, facts: PriceFacts): Row {
-  const { wouldRealizePnl: _stale, ...rest } = p;
-  const position = rest.position && typeof rest.position === "object" ? Object.fromEntries(Object.entries(rest.position as Row).filter(([k]) => !STALE_POSITION.includes(k))) : rest.position;
-  return { ...rest, ...(position !== undefined ? { position } : {}), ...facts };
-}
-
-/** A closed trade's line as the replay gives it, with the S&P over its days: the stand-in for PR 1's, as `proposalLine`. */
-export function tradeLine(t: Row, spOver: number | null): Row {
-  return { ...t, spOver };
-}
 
 /**
  * Proposals filtered from the run's read of every proposal by the call's
- * filters, each with its price then, the last close at the moment, the move
- * since and the S&P since, from the database as of the moment.
+ * filters, each with its price then (`Order.proposedPrice`, else the last
+ * close before it), the last close at the moment, and the S&P since, from the
+ * database as of the moment, written by the tool's own hook.
  */
 async function proposals(input: Record<string, unknown>, state: FrozenState, hook: ModelHook, toolCallId: string): Promise<ModelOutput | null> {
-  const base = [...state.reads].reverse().find((r) => r.toolName === "list_proposals" && r.input.status === "all");
-  if (!base || !state.asOf) return sameCall("list_proposals", input, state, hook, toolCallId);
-  const recorded = ((base.output as { data?: { proposals?: Row[]; more?: unknown } })?.data ?? {}) as { proposals?: Row[]; more?: unknown };
-  // The run's read stopped at its own limit: there may be proposals it never saw.
-  const capped = (typeof recorded.more === "number" && recorded.more > 0) || (typeof base.input.limit === "number" && (recorded.proposals?.length ?? 0) >= base.input.limit);
-  const all = (recorded.proposals ?? []).filter((p) => (dateOf(p.proposedAt) ?? state.at) <= state.at);
+  const reads = [...state.reads].reverse().filter((r) => r.toolName === "list_proposals");
+  const base = reads.find((r) => r.input.status === "all");
+  if (!base || !state.asOf) {
+    // The run's reply to the same call, in today's shape.
+    const same = reads.find((r) => sameInput(r.input, input));
+    const out = (same?.output ?? null) as Row | null;
+    return same && out ? shaped(hook, listProposalsToday(out), input, toolCallId) : null;
+  }
+  const all = proposalsToday(((base.output as { data?: Row } | null)?.data ?? {}) as Row).filter((p) => (dateOf(p.createdAt) ?? state.at) <= state.at)
+    // Newest first, as the tool lists them.
+    .sort((x, y) => (dateOf(y.createdAt)?.getTime() ?? 0) - (dateOf(x.createdAt)?.getTime() ?? 0));
   const status = typeof input.status === "string" ? input.status : "AWAITING_APPROVAL";
-  const since = bound(input.since, false);
-  const until = bound(input.until, true);
+  const since = dayBound(typeof input.since === "string" ? input.since : undefined, false);
+  const until = dayBound(typeof input.until === "string" ? input.until : undefined, true);
   const kept = all.filter((p) => {
-    const at = dateOf(p.proposedAt);
-    const pos = (p.position ?? {}) as Row;
+    const at = dateOf(p.createdAt);
     return (
       (status === "all" || p.status === status) &&
       (input.intent == null || p.intent === input.intent) &&
       (input.ticker == null || p.symbol === String(input.ticker).toUpperCase()) &&
-      (input.analyst_id == null || pos.analystId === input.analyst_id) &&
-      (input.environment == null || p.environment === input.environment) &&
+      (input.analyst_id == null || p.analystId === input.analyst_id) &&
       (!since || (at != null && at >= since)) &&
       (!until || (at != null && at <= until))
     );
   });
   const limit = typeof input.limit === "number" ? input.limit : 50;
   const shown = kept.slice(0, limit);
-  const prices = await state.asOf.proposedPrices(shown.map((p) => String(p.orderId)));
-  const oldest = shown.reduce((a, p) => { const d = dateOf(p.proposedAt); return d && d < a ? d : a; }, state.at);
-  const bars = await state.asOf.bars([...new Set(shown.map((p) => String(p.symbol))), SPY], shiftDays(etDateOf(oldest), -7));
+  const saved = await state.asOf.proposedPrices(shown.map((p) => p.id));
+  const oldest = shown.reduce((a, p) => { const d = dateOf(p.createdAt); return d && d < a ? d : a; }, state.at);
+  const bars = await state.asOf.bars([...new Set(shown.map((p) => p.symbol)), SPY], shiftDays(etDateOf(oldest), -7));
   const spy = bars.get(SPY) ?? [];
-  const lines = shown.map((p) => {
-    const at = dateOf(p.proposedAt) ?? state.at;
-    const b = bars.get(String(p.symbol)) ?? [];
-    const proposed = prices.get(String(p.orderId)) ?? null;
-    // The last close the proposal could have known, the S&P's own rule, when its price wasn't saved.
-    const knew = lastCloseAt(b, at);
-    const priceThen = proposed ?? knew?.close ?? null;
-    const now = lastCloseAt(b, state.at);
-    return proposalLine(p, {
-      priceThen,
-      priceThenIs: proposed != null ? "the proposal price" : priceThen != null ? "the last close before it; the proposal price wasn't saved" : null,
-      priceNow: now?.close ?? null,
-      priceNowOn: now?.date ?? null,
-      moveSince: priceThen && now ? pct(now.close / priceThen - 1) : null,
-      spSince: pct(moveBetween(spy, at, state.at)),
-    });
+  // The price now is the last close the moment knew.
+  const nowOf = (b: readonly DayBar[]): PriceNow | null => { const c = lastCloseAt(b, state.at); return c ? { price: c.close, close: c.date } : null; };
+  const spyNow = nowOf(spy)?.price ?? null;
+  const facts: ProposalFacts[] = shown.map((p) => {
+    const b = bars.get(p.symbol) ?? [];
+    return { ...p, proposedPrice: saved.get(p.id) ?? p.proposedPrice, ...proposalPrices(dateOf(p.createdAt) ?? state.at, b, spy, nowOf(b), spyNow) };
   });
   const more = kept.length - shown.length;
-  const tail = more > 0 ? `; ${more}${capped ? " or more" : ""} more` : capped ? `; the run's read stopped at ${recorded.proposals?.length}, so there may be more` : "";
-  const summary = `${lines.length} proposal${lines.length === 1 ? "" : "s"} (${status})${tail}.`;
-  return shaped(hook, { ok: true, ui: "tool-ui", summary, data: { status, proposals: lines, ...(more > 0 ? { more } : {}) }, sources: [] }, input, toolCallId);
+  return shaped(hook, { ok: true, ui: "tool-ui", summary: proposalsHeader(facts.length, status, more), data: { status, proposals: facts, more }, sources: [] }, input, toolCallId);
 }
 
 /** The run's read of the closed trades (the same call's, else its newest), its trades filtered by the call's, each with the S&P over its days. */
@@ -422,10 +382,11 @@ async function tradeResults(input: Record<string, unknown>, state: FrozenState, 
   const recent = (results.recent ?? [])
     .filter((t) => (input.analyst == null || String(t.analyst).toLowerCase() === String(input.analyst).toLowerCase()) && (!since || (dateOf(t.closedAt) ?? state.at) >= since))
     .slice(0, typeof input.limit === "number" ? input.limit : undefined);
-  const opened = (t: Row) => new Date((dateOf(t.closedAt) ?? state.at).getTime() - Number(t.daysHeld ?? 0) * 86_400_000);
+  // A trade read before Dec 10 kept no buy date: its close less its days held.
+  const opened = (t: Row) => dateOf(t.openedAt) ?? new Date((dateOf(t.closedAt) ?? state.at).getTime() - Number(t.daysHeld ?? 0) * 86_400_000);
   const oldest = recent.reduce((a, t) => (opened(t) < a ? opened(t) : a), state.at);
   const spy = (await state.asOf.bars([SPY], shiftDays(etDateOf(oldest), -7))).get(SPY) ?? [];
-  const lines: Row[] = recent.map((t) => tradeLine(t, pct(moveBetween(spy, opened(t), dateOf(t.closedAt) ?? state.at))));
+  const lines: Row[] = recent.map((t) => ({ ...t, spMove: moveBetween(spy, opened(t), dateOf(t.closedAt) ?? state.at) }));
   const symbols = new Set(lines.map((t) => String(t.symbol)));
   const items = (out.data?.items ?? []).filter((i) => i.kind !== "ticker" || symbols.has(String(i.ticker)));
   // The run's totals are of every trade it read: kept only when the call's filters kept every one, so the two agree.

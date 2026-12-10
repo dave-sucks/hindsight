@@ -3,6 +3,13 @@ import { join } from "path";
 import { answerRead, frozenState, passedAsOf, readsIn, rowsSentIn, type AsOf, type ModelHook, type RecordedRead } from "./frozen-reads";
 import { sentFactToday } from "./todays-words";
 import type { DayBar } from "@/lib/discovery/pick-grades";
+import { listProposals } from "@/lib/agent/tools/list-proposals";
+import { readTradeResultsTool } from "@/lib/agent/tools/read-trade-results";
+
+jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+
+/** A tool's context, enough to build its hook. */
+const ctx = { runId: "r", userId: "u", accountId: "a", runMode: "PORTFOLIO_MANAGER", runEnvironment: "LIVE", groupId: (p: string) => p } as never;
 
 const bar = (date: string, close: number): DayBar => ({ date, open: close, close });
 
@@ -124,6 +131,7 @@ describe("get_stock_data and web_search, cut from the run's replies", () => {
 
 describe("list_proposals, gained from the database as of the moment", () => {
   const at = new Date("2026-12-09T21:00:00Z");
+  // As the tool recorded them before Dec 10: no price then, its price now the live price at its read.
   const all: RecordedRead = {
     toolName: "list_proposals",
     input: { status: "all", environment: "LIVE", limit: 100 },
@@ -131,9 +139,9 @@ describe("list_proposals, gained from the database as of the moment", () => {
       ok: true,
       data: {
         proposals: [
-          { orderId: "o1", symbol: "MU", intent: "EXIT", status: "EXPIRED", environment: "LIVE", proposedAt: "2026-12-04T15:00:00.000Z", position: { analystId: "a1", avgCost: 600, currentPrice: 690, priceIsLive: true, unrealizedPnl: 900, unrealizedPnlPct: 15 }, wouldRealizePnl: 900 },
-          { orderId: "o2", symbol: "NVDA", intent: "EXIT", status: "AWAITING_APPROVAL", environment: "LIVE", proposedAt: "2026-12-07T15:00:00.000Z", position: { analystId: "a2" } },
-          { orderId: "o3", symbol: "CSCO", intent: "ENTER", status: "AWAITING_APPROVAL", environment: "LIVE", proposedAt: "2026-12-10T15:00:00.000Z", position: { analystId: "a1" } },
+          { orderId: "o1", symbol: "MU", side: "SELL", intent: "CLOSE", quantity: 10, status: "EXPIRED", environment: "LIVE", proposedAt: "2026-12-04T15:00:00.000Z", position: { analystId: "a1", analystName: "Tech Leaders", direction: "LONG", avgCost: 600, currentPrice: 690, priceIsLive: true }, wouldRealizePnl: 900 },
+          { orderId: "o2", symbol: "NVDA", side: "SELL", intent: "CLOSE", quantity: 5, status: "REJECTED", rejectionMessage: "Hold it.", environment: "LIVE", proposedAt: "2026-12-07T15:00:00.000Z", position: { analystId: "a2", analystName: "Growth", direction: "LONG", avgCost: 90 } },
+          { orderId: "o3", symbol: "CSCO", side: "BUY", intent: "OPEN", quantity: 20, status: "AWAITING_APPROVAL", environment: "LIVE", proposedAt: "2026-12-10T15:00:00.000Z", position: { analystId: "a1" } },
         ],
       },
     },
@@ -147,33 +155,31 @@ describe("list_proposals, gained from the database as of the moment", () => {
       SPY: [bar("2026-12-03", 600), bar("2026-12-04", 603), bar("2026-12-07", 597), bar("2026-12-09", 606)],
     },
   });
-  const proposals = async (input: Record<string, unknown>) => ((await answerRead("list_proposals", input, frozenState({ at, reads: [all], asOf }), undefined, "c1"))?.value as { data: { proposals: Array<Record<string, unknown>> } }).data.proposals;
+  /** The tool's own hook, as the replay hands it. */
+  const hook: ModelHook = listProposals(ctx).toModelOutput as ModelHook;
+  const text = async (input: Record<string, unknown>, reads: RecordedRead[] = [all]) => String((await answerRead("list_proposals", input, frozenState({ at, reads, asOf }), hook, "c1"))?.value);
 
   it("filters the run's read of every proposal by the call's filters, and drops one after the moment", async () => {
-    expect((await proposals({ status: "all" })).map((p) => p.symbol)).toEqual(["MU", "NVDA"]);
-    expect((await proposals({ status: "EXPIRED", ticker: "mu" })).map((p) => p.symbol)).toEqual(["MU"]);
-    expect((await proposals({ status: "all", analyst_id: "a2" })).map((p) => p.symbol)).toEqual(["NVDA"]);
-    expect((await proposals({ status: "all", since: "2026-12-05" })).map((p) => p.symbol)).toEqual(["NVDA"]);
+    expect(await text({ status: "all" })).toMatch(/^2 proposals of every status, newest first\.\nNVDA .*\nMU /);
+    expect((await text({ status: "EXPIRED", ticker: "mu" })).split("\n").slice(1).map((l) => l.split(" ")[0])).toEqual(["MU"]);
+    expect((await text({ status: "all", analyst_id: "a2" })).split("\n").slice(1).map((l) => l.split(" ")[0])).toEqual(["NVDA"]);
+    expect((await text({ status: "all", since: "2026-12-05" })).split("\n").slice(1).map((l) => l.split(" ")[0])).toEqual(["NVDA"]);
   });
 
-  it("gives each its price then, the last close at the moment, the move since and the S&P since", async () => {
-    const [mu, nvda] = await proposals({ status: "all" });
-    expect(mu).toMatchObject({ priceThen: 700, priceThenIs: "the proposal price", priceNow: 770, priceNowOn: "2026-12-09", moveSince: 10 });
-    // SPY from the Dec 3 close (the last before the proposal, 10:00 ET Dec 4) to the Dec 9 close.
-    expect(mu.spSince).toBe(1);
-    expect(nvda).toMatchObject({ priceThen: 130, priceThenIs: "the last close before it; the proposal price wasn't saved", priceNow: 117, moveSince: -10 });
+  it("writes the tool's line: the price then, the answer, the last close at the moment, the move since and the S&P since", async () => {
+    const [, nvda, mu] = (await text({ status: "all" })).split("\n");
+    // SPY from the Dec 3 close (the last before the proposal, 10:00 ET Dec 4) to the Dec 9 close: +1.0%.
+    expect(mu).toBe("MU · Sell 10 sh · Tech Leaders · proposed Dec 4 at $700.00 · expired unanswered · $770.00 at Dec 9's close, +10.0% since; S&P +1.0% · id o1");
+    // NVDA's sale reads against its price then, never against what was paid.
+    expect(nvda).toBe("NVDA · Sell 5 sh · Growth · proposed Dec 7 at $130.00, Dec 4's close; the proposal price wasn't saved · declined · $117.00 at Dec 9's close, −10.0% since; S&P +0.5% · id o2");
   });
 
-  it("drops what the recording said as of its own time, beside the price now", async () => {
-    const [mu] = await proposals({ status: "all" });
-    expect(mu.position).toEqual({ analystId: "a1", avgCost: 600 });
-    expect(mu).not.toHaveProperty("wouldRealizePnl");
+  it("at full, adds how it ended", async () => {
+    expect(await text({ status: "REJECTED", detail: "full" })).toContain('declined: "Hold it."');
   });
 
-  it("says when the run's read stopped at its limit, so there may be more", async () => {
-    const capped: RecordedRead = { ...all, input: { status: "all", limit: 3 } };
-    const out = await answerRead("list_proposals", { status: "all", limit: 1 }, frozenState({ at, reads: [capped], asOf }), undefined, "c1");
-    expect((out?.value as { summary: string }).summary).toBe("1 proposal (all); 1 or more more.");
+  it("says how many more its limit left out", async () => {
+    expect((await text({ status: "all", limit: 1 })).split("\n")[0]).toBe("1 proposal of every status, newest first. 1 more: narrow with since, until or ticker.");
   });
 
   it("reads a date bound as New York's day, in summer time too", async () => {
@@ -181,29 +187,24 @@ describe("list_proposals, gained from the database as of the moment", () => {
       { orderId: "j1", symbol: "MU", status: "FILLED", proposedAt: "2026-07-01T03:30:00.000Z" }, // 11:30 PM ET Jun 30
       { orderId: "j2", symbol: "MU", status: "FILLED", proposedAt: "2026-07-01T04:30:00.000Z" }, // 12:30 AM ET Jul 1
     ] } } };
-    const out = await answerRead("list_proposals", { status: "all", since: "2026-07-01" }, frozenState({ at, reads: [july], asOf }), undefined, "c1");
-    expect((out?.value as { data: { proposals: Array<{ orderId: string }> } }).data.proposals.map((p) => p.orderId)).toEqual(["j2"]);
+    expect((await text({ status: "all", since: "2026-07-01" }, [july])).split("\n").slice(1).map((l) => l.split(" · ").at(-1))).toEqual(["id j2"]);
   });
 });
 
 describe("read_trade_results, the S&P over each trade", () => {
-  it("adds the S&P over each trade's days to the run's reply, its trades filtered by the call's", async () => {
+  it("adds the S&P over each trade's days to the run's reply, its trades filtered by the call's, in the tool's lines", async () => {
+    const trade = { analyst: "Tech Leaders", setup: "Breakout", direction: "LONG", entry: 100, close: 110, gainPct: 10, r: null, realizedPnl: null, closeReason: "STOP" };
     const read: RecordedRead = {
       toolName: "read_trade_results",
       input: { limit: 25 },
       output: { ok: true, summary: "2 trades", data: { results: { recent: [
-        { symbol: "MU", analyst: "Tech Leaders", closedAt: "2026-12-08T21:30:00.000Z", daysHeld: 5 },
-        { symbol: "IOT", analyst: "Growth", closedAt: "2026-12-02T20:00:00.000Z", daysHeld: 3 },
+        { ...trade, symbol: "MU", closedAt: "2026-12-08T21:30:00.000Z", daysHeld: 5 },
+        { ...trade, symbol: "IOT", analyst: "Growth", closedAt: "2026-12-02T20:00:00.000Z", daysHeld: 3 },
       ] }, items: [{ kind: "ticker", ticker: "MU" }, { kind: "ticker", ticker: "IOT" }] } },
     };
     const asOf = fakeAsOf({ bars: { SPY: [bar("2026-12-02", 600), bar("2026-12-03", 600), bar("2026-12-08", 630)] } });
-    const out = await answerRead("read_trade_results", { analyst: "tech leaders" }, frozenState({ at: new Date("2026-12-09T21:00:00Z"), reads: [read], asOf }), undefined, "c1");
-    const data = (out?.value as { data: { results: { recent: Array<Record<string, unknown>> }; items: unknown[] } }).data;
-    // SPY from the Dec 3 close (it was bought after the bell) to the Dec 8 close.
-    expect(data.results.recent).toEqual([{ symbol: "MU", analyst: "Tech Leaders", closedAt: "2026-12-08T21:30:00.000Z", daysHeld: 5, spOver: 5 }]);
-    expect(data.items).toEqual([{ kind: "ticker", ticker: "MU" }]);
-    // The run's totals were of both trades: they go, and the summary says what is listed.
-    expect(data.results).toEqual({ recent: data.results.recent });
-    expect((out?.value as { summary: string }).summary).toBe("1 closed trade by tech leaders, from the run's read of 2.");
+    const out = await answerRead("read_trade_results", { analyst: "tech leaders" }, frozenState({ at: new Date("2026-12-09T21:00:00Z"), reads: [read], asOf }), readTradeResultsTool(ctx).toModelOutput as ModelHook, "c1");
+    // The run's totals were of both trades: they go, and the first line says what is listed. SPY from the Dec 3 close (it was bought after the bell) to the Dec 8 close.
+    expect(out?.value).toBe("1 closed trade by tech leaders, from the run's read of 2.\nMU Win: LONG $100.00 → $110.00 (+10.0%) · 5d · Breakout · closed Dec 8 (stop) · S&P +5.0% over the same days");
   });
 });
