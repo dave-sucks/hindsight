@@ -11,6 +11,7 @@
  * next run.
  */
 import type { ToolSet } from "ai";
+import type { SubjectKind } from "@/lib/agent/context/bundles";
 import { prisma } from "@/lib/prisma";
 import { createResearchTools } from "@/lib/agent/tools";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
@@ -83,12 +84,14 @@ export interface ManagerResult {
  * What its run is given, for the agent runner (lib/agent/engine/run.ts): its
  * subject, the account, whose facts the engine reads (lib/agent/context/),
  * and the tools made for the run, under its limits. `tools` lets a dry run swap the
- * writes for ones that save nothing.
+ * writes for ones that save nothing. Any run across the whole account takes the
+ * same (the look back, lib/agent/look-back/run.ts), under its own `mode`: its
+ * tools know the run by its mode and act as an account run by its subject.
  */
 export async function managerArgs(
   book: ManagerBook,
   runId: string | null,
-  opts: { now?: Date; tools?: (real: ToolSet) => ToolSet } = {},
+  opts: { now?: Date; tools?: (real: ToolSet) => ToolSet; mode?: string; record?: { subject: SubjectKind } } = {},
 ): Promise<Omit<RunAgentArgs, "runId">> {
   const now = opts.now ?? new Date();
   const [alpacaCreds, coverage] = await Promise.all([resolveAlpacaCredentials(book.userId, book.environment), accountCoverage(book)]);
@@ -96,7 +99,9 @@ export async function managerArgs(
     runId: runId ?? "",
     userId: book.userId,
     accountId: book.accountId,
-    runMode: MANAGER_RUN_MODE,
+    runMode: opts.mode ?? MANAGER_RUN_MODE,
+    // The record's subject: the tools act as an account run by it (limits.ts `isAccountRun`).
+    subject: (opts.record ?? PORTFOLIO_MANAGER).subject,
     runEnvironment: book.environment,
     alpacaCreds: alpacaCreds ?? undefined,
     // Its coverage is the whole account's: the filings and earnings reads search every stock we hold and watch (expert review 5.7-8).

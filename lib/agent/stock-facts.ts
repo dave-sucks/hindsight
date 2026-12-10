@@ -47,6 +47,8 @@ export interface FactsContext extends WorkContext {
   slots: "rows" | "positions" | null;
   /** Activity lines a read asked for by id, read whole (get_theses' note_ids). */
   fullNotes?: readonly string[];
+  /** A read at a row's depth: each stock's Activity since the last look (lib/agent/stock-context.ts). */
+  sinceLastLook?: boolean;
 }
 
 /** A protective sale the principal declined or let lapse, the price still past the floor: what both doors show under this name. */
@@ -135,6 +137,7 @@ export async function loadStockFacts(theses: FactsRow[], ctx: FactsContext): Pro
         shares,
         now: notesAt,
         full: ctx.fullNotes?.length ? new Set(ctx.fullNotes) : undefined,
+        sinceLastLook: ctx.sinceLastLook,
       }),
     );
     needs.set(t.id, computeNeedsAction(input));

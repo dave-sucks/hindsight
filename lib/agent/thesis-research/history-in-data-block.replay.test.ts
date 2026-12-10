@@ -97,7 +97,7 @@ describe("PRAX: our history with the stock reaches the Writer's data block", () 
     expect(history).not.toContain("What we believed");
     // The Writer has no get_theses; every other agent is still pointed at it.
     expect(history).not.toContain("get_theses");
-    expect(String((await pullStockData("PRINCIPAL_CHAT")).result.data?.priorCoverage)).toContain('get_theses(tickers: ["PRAX"], status: ["RETIRED"], include_history: true)');
+    expect(String((await pullStockData("PRINCIPAL_CHAT")).result.data?.priorCoverage)).toContain('get_theses(tickers: ["PRAX"], status: ["RETIRED"], detail: "line")');
   });
 
   it("the pull prints it first, under its own heading, before the price", async () => {

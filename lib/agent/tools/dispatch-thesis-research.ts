@@ -21,7 +21,7 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
 import { findInFlightWriter } from "@/lib/agent/thesis-writer-dispatch";
-import { isManagerRun, newStockRefusal } from "@/lib/agent/portfolio-manager/limits";
+import { isAccountRun, newStockRefusal } from "@/lib/agent/portfolio-manager/limits";
 import { checkUniverse } from "@/lib/agent/universe";
 import { getStockGics } from "@/lib/universe/stock-gics";
 
@@ -114,7 +114,7 @@ export const dispatchThesisResearch = defineTool({
   schemaFor: (ctx, schema) => {
     const mine = namesAnalyst(ctx)
       ? schema
-      : isManagerRun(ctx)
+      : isAccountRun(ctx)
         ? schema.extend({ analyst_id: z.string().optional().describe("The analyst, by its name in the stock table. Only for a stock no analyst holds or watches (the analyst it is for), or one more than one does (whose thesis to refresh).") })
         : ctx.runMode === "DISCOVERY"
           ? schema.omit({ analyst_id: true })
@@ -140,7 +140,7 @@ export const dispatchThesisResearch = defineTool({
     let analystId: string | undefined = ctx.analystId;
     // The Portfolio Manager's brief on a stock nobody covers: the new watch's first Activity line.
     let newWatchBrief: string | null = null;
-    if (isManagerRun(ctx)) {
+    if (isAccountRun(ctx)) {
       const live = await prisma.thesis.findMany({
         where: { ticker: T, accountId: ctx.accountId, status: { in: ["HOLDING", "WATCHING", "PROMOTED"] } },
         orderBy: { createdAt: "desc" },
@@ -177,7 +177,7 @@ export const dispatchThesisResearch = defineTool({
     }
     // Any other run that names an analyst: one of this book's, by its name (or its id). An unknown name is refused with
     // the analysts that are on, never guessed (ETN 10-15's made-up slug).
-    const asked = !isManagerRun(ctx) ? args.analyst_id?.trim() : undefined;
+    const asked = !isAccountRun(ctx) ? args.analyst_id?.trim() : undefined;
     if (asked) {
       // The run's book: its own analyst, and the analysts trading the same book (paper or live).
       const sameBook = ctx.runEnvironment && !namesAnalyst(ctx) ? [{ tradingEnvironment: ctx.runEnvironment }, ...(ctx.analystId ? [{ id: ctx.analystId }] : [])] : null;

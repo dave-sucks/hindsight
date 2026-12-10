@@ -291,7 +291,7 @@ Approve. Any deviation is a finding.**
     Expression / proposal design says rejection messages flow back to the
     agent as `ThesisUpdate` rows so it can incorporate the feedback. If the
     principal rejected a proposal yesterday and the same analyst ran today,
-    confirm the agent's `get_theses(include_history: true)` call would have
+    confirm the agent's `get_theses(tickers: [...])` (in full, its raw log included) call would have
     surfaced the rejection. The agent's narration should reference the
     rejection if it tries the same trade again.
 

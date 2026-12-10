@@ -44,13 +44,15 @@ export function stockContextFor(args: {
   now?: Date;
   /** Activity lines a read asked for by id, read whole (get_theses' note_ids). */
   full?: ReadonlySet<string>;
+  /** A row's depth: Activity since the last look (stock-context.ts). */
+  sinceLastLook?: boolean;
 }): StockContext {
   const now = args.now ?? new Date();
   const covering = (args.notes ?? []).filter((n) => coversStock(n, { ticker: args.ticker }));
   const pinned = covering.filter((n) => isPinned(n, now)).slice(0, PINNED_PER_STOCK);
   const shown = new Set(pinned.map((n) => n.id));
   const inFeed = covering.filter((n) => !shown.has(n.id)).map((n) => noteLine(n, args.ticker));
-  const base = buildStockContext({ ticker: args.ticker, feed: activityFeed({ updates: [...args.rows, ...inFeed], orders: args.orders ?? [] }), now: args.now, full: args.full });
+  const base = buildStockContext({ ticker: args.ticker, feed: activityFeed({ updates: [...args.rows, ...inFeed], orders: args.orders ?? [] }), now: args.now, full: args.full, sinceLastLook: args.sinceLastLook });
   if (pinned.length === 0) return base;
   return { ...base, text: [pinnedBlock(args.ticker, pinned, args.shares ?? new Map()), base.text].filter(Boolean).join("\n") };
 }

@@ -17,6 +17,7 @@
 import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
 import { etDateOf, etInstant } from "@/lib/market-data/intraday-window";
 import { TRADE_ACTION_WORD, tradeActionOf } from "@/lib/trade-tag";
+import { isMarketOpen } from "@/lib/market-hours";
 
 /** Where an order stands: the Order model's own values (prisma/schema.prisma; APPROVED is an approved move). */
 export const ORDER_STATUSES = ["AWAITING_APPROVAL", "PENDING", "FILLED", "APPROVED", "REJECTED", "EXPIRED", "WITHDRAWN", "CANCELLED"] as const;
@@ -68,6 +69,20 @@ export interface ProposalFacts {
 export function proposalPrices(at: Date, bars: readonly DayBar[], spy: readonly DayBar[], now: PriceNow | null, spyNow: number | null): Pick<ProposalFacts, "closeBefore" | "now" | "spSince"> {
   const before = lastCloseAt(bars, at);
   return { closeBefore: before ? { date: before.date, close: before.close } : null, now, spSince: moveSince(spy, at, spyNow) };
+}
+
+/**
+ * The price now: a quote (live in the session, else its session's close), or
+ * the last stored close before `at`. One rule for every line that says the
+ * move since a day (a proposal's, a passed stock's).
+ */
+export function priceNowOf(quote: { c: number; t: number } | null | undefined, bars: readonly DayBar[], at: Date): PriceNow | null {
+  if (quote && quote.t > 0 && quote.c > 0) {
+    const when = new Date(quote.t * 1000);
+    return { price: quote.c, close: isMarketOpen(when) ? null : etDateOf(when) };
+  }
+  const last = lastCloseAt(bars, at);
+  return last ? { price: last.close, close: last.date } : null;
 }
 
 /** A `since` or `until` bound: a New York date, from the start of the day or to its end. */

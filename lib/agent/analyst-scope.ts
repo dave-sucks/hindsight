@@ -8,12 +8,12 @@ import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import { analystSlots, capacityFrom, slotRows, type SlotRow } from "@/lib/agent/slots";
 import type { AlpacaCredentials } from "@/lib/alpaca";
+import { isAccountRun } from "@/lib/agent/portfolio-manager/limits";
 
 type Book = "PAPER" | "LIVE";
 
-/** Runs made for the whole account, with no analyst of their own: each write acts for the stock's own analyst. */
-const ACCOUNT_WIDE: ReadonlySet<string> = new Set(["PRINCIPAL_CHAT", "PORTFOLIO_MANAGER"]);
-export const accountWide = (ctx: Pick<ToolContext, "runMode">): boolean => ACCOUNT_WIDE.has(ctx.runMode ?? "");
+/** Runs made for the whole account, with no analyst of their own (the chat, and every run whose record's subject is the account): each write acts for the stock's own analyst. */
+export const accountWide = (ctx: Pick<ToolContext, "runMode" | "subject">): boolean => ctx.runMode === "PRINCIPAL_CHAT" || isAccountRun(ctx);
 
 /** A thesis's analyst: the pinned one, else the analyst of the run that wrote it. */
 export const analystOf = (t: { researchRun?: { agentConfigId?: string | null } | null }, pinned?: string | null): string | null =>

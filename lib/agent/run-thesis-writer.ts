@@ -39,7 +39,7 @@
 
 import { endRun, endingOf } from "@/lib/agent/run-end";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
-import type { AnalystCapacity } from "@/lib/agent/capacity";
+import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import { stockDataText } from "@/lib/agent/context/stock-data";
 import { analystPlaybooksText, playbookIndexText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
@@ -441,7 +441,8 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
   const setup = t?.setupId ? (opts.setups?.find((s) => s.id === t.setupId) ?? getSetup(t.setupId, opts.analyst.setupOverrides ?? undefined) ?? null) : null;
   return {
     context: {
-      the_analyst: analystBrief(opts.analyst, opts.room ?? null),
+      the_analyst: analystBrief(opts.analyst),
+      analyst_room: capacityLine(opts.room ?? null),
       // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
       playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
       playbook_index: playbookIndexText(opts.setups ?? [], t ? (setup?.id ?? null) : null),

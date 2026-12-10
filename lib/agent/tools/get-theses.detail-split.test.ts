@@ -108,8 +108,8 @@ function thesisRow(over: Record<string, unknown>) {
     // A setup is named: a priced row with none is work now (DAV-292).
     setupId: "BASE_BREAKOUT",
     // A buy trigger and nothing else: no cadence rung, so nothing fires and
-    // no review is due → needsAction stays null → quiet row under
-    // "actionable".
+    // no review is due → needsAction stays null → a quiet line at a
+    // row's depth.
     triggers: [
       {
         id: "trig-buy",
@@ -143,11 +143,13 @@ function thesisRow(over: Record<string, unknown>) {
   };
 }
 
+/** A read of the list with no depth named reads it as the book does (lib/agent/context/the-book.ts): the work list as rows. */
+const asBook = (args: Record<string, unknown>): Record<string, unknown> => ((args.tickers as unknown[] | undefined)?.length || (args.ids as unknown[] | undefined)?.length || args.detail ? args : { ...args, detail: "row" });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function run(ctx: ToolContext, args: Record<string, unknown> = {}): Promise<any> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const tool = getTheses(ctx) as unknown as { execute: (a: any) => Promise<any> };
-  return tool.execute(args);
+  return tool.execute(asBook(args));
 }
 
 beforeEach(() => {
@@ -229,13 +231,13 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
     expect(res.data.quiet_theses).toHaveLength(0);
   });
 
-  it("detail: \"book\" override returns everything full even on MORNING_PLAN", async () => {
+  it("a list in full still sends a quiet stock as its line: the rows are the work list's, at the depth asked", async () => {
     mockThesisFindMany.mockResolvedValue([thesisRow({ id: "t_quiet", ticker: "QUIET" })]);
 
-    const res = await run(makeCtx("MORNING_PLAN"), { detail: "book" });
+    const res = await run(makeCtx("MORNING_PLAN"), { detail: "full" });
 
-    expect(res.data.theses).toHaveLength(1);
-    expect(res.data.quiet_theses).toHaveLength(0);
+    expect(res.data.theses).toHaveLength(0);
+    expect(res.data.quiet_theses).toHaveLength(1);
   });
 
   it("a ticker drill-down beats an explicit detail:\"actionable\" (review finding #4)", async () => {
@@ -243,7 +245,7 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
 
     const res = await run(makeCtx("MORNING_PLAN"), {
       tickers: ["QUIET"],
-      detail: "actionable",
+      detail: "row",
     });
 
     expect(res.data.theses).toHaveLength(1);
@@ -434,15 +436,16 @@ describe("get_theses detail split — the same default at every door (step 8)", 
     },
   );
 
-  it("detail: \"book\" lists every stock as a row, whoever reads", async () => {
+  it("a list of lines sends no row, whoever reads; a stock by name is a row", async () => {
     mockThesisFindMany.mockResolvedValue([
       thesisRow({ id: "t_quiet", ticker: "QUIET" }),
     ]);
 
-    const res = await run(makeCtx("PRINCIPAL_CHAT"), { detail: "book" });
-
-    expect(res.data.theses).toHaveLength(1);
-    expect(res.data.quiet_theses).toHaveLength(0);
+    const lines = await run(makeCtx("PRINCIPAL_CHAT"), { detail: "line" });
+    expect(lines.data.theses).toHaveLength(0);
+    expect(lines.data.stocks.rows).toHaveLength(1);
+    const named = await run(makeCtx("PRINCIPAL_CHAT"), { tickers: ["QUIET"] });
+    expect(named.data.theses).toHaveLength(1);
   });
 });
 

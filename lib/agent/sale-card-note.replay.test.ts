@@ -91,7 +91,7 @@ const ctxOf = (c: Case, extra: Row = {}) => ({ analystId: c.analyst.id, runMode:
 async function morningRead(rows: Record<string, Row[]>, c: Case) {
   const ticker = c.thesis.ticker;
   const { result, crashed } = await at(fx.at, () =>
-    replayTool("get-theses", "getTheses", { seed: rows, args: { detail: "actionable" }, ctx: ctxOf(c), quotes: { [ticker]: c.price } }),
+    replayTool("get-theses", "getTheses", { seed: rows, args: { detail: "row" }, ctx: ctxOf(c), quotes: { [ticker]: c.price } }),
   );
   if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
   const screen = result.data as { theses?: Row[]; quiet_theses?: Row[] };

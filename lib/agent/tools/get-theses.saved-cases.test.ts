@@ -39,7 +39,12 @@ function recordedReads(name: string): Read[] {
 const tool = getTheses({ runId: "r", userId: "u", analystId: "a", runMode: "MORNING_PLAN" } as never) as unknown as {
   toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: { data: Record<string, unknown> } };
 };
-const forModel = (read: Read) => tool.toModelOutput({ toolCallId: "c", input: read.input, output: read.output }).value.data;
+/** A recorded read of the whole list was the work list's read: today it is the book's, at a row's depth. */
+const today = (input: unknown) => {
+  const i = (input ?? {}) as Record<string, unknown[] | undefined>;
+  return i.tickers?.length || i.ids?.length ? input : { detail: "row" };
+};
+const forModel = (read: Read) => tool.toModelOutput({ toolCallId: "c", input: today(read.input), output: read.output }).value.data;
 
 const SHORT_KEYS = ["stock", "id", "situations", "said", "position", "proposal_waiting", "price", "floor_risk", "triggers", "belief", "assumptions", "would_prove_it_wrong", "bull_case", "bear_case", "conviction_rationale", "variant_view", "setup", "buyBlockedByFull", "heldThroughFloor", "supersededBy", "snapshot", "score", "chart", "research", "catalyst", "repeat", "note", "paper_record"];
 const FULL_ONLY = ["score_notes", "history"];

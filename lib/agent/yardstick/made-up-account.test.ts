@@ -132,6 +132,13 @@ describe("the account's text", () => {
       .toBe("  Declined sell 15 shares by you, Nov 3, 9:52 AM: (the owner's words, left out of a committed case)");
   });
 
+  it("leaves out the owner's notes in the book the cutter read raw, the cut day's; elsewhere they stay as before", () => {
+    const said = "  Note by the owner, Dec 4, 10:00 AM at $91.00: Hold it through the report.\n  Review by its analyst, Dec 3, 8:01 AM at $90.00: Fine.";
+    const out = madeUpAccount({ promptArgs: { book: { data: { theses: [{ context: said }] } } }, sentFacts: { the_book: said } }, F);
+    expect(out.promptArgs.book.data.theses[0].context).toBe("  Note by the owner, Dec 4, 10:00 AM at $91.00: (the owner's words, left out of a committed case)\n  Review by its analyst, Dec 3, 8:01 AM at $90.00: Fine.");
+    expect(out.sentFacts.the_book).toBe(said);
+  });
+
   it("scales a sale's result, what the floors risk and a holding with no floor", () => {
     expect(madeUpAccount("Sold Nov 30 at $250.00 for −$3,000 (−1.2%); you sold it. Since: the stock +3.6% from the sale price.", F))
       .toBe("Sold Nov 30 at $250.00 for −$1,500 (−1.2%); you sold it. Since: the stock +3.6% from the sale price.");

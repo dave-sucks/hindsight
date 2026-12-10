@@ -40,7 +40,7 @@ const fx = raw as unknown as {
   removedBuy: Listed;
 };
 
-const HEADER = "Activity on $ABT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes, and the owner's last decline. The owner's notes whole; of the rest, the newest 2 in full and the older by their first sentence.";
+const HEADER = "Activity on $ABT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes; and the owner's last answer on a trade, whatever its date. The owner's lines whole; of the rest, the newest 2 in full and the older by their first sentence.";
 /** As the app wrote it then; since Dec 4 (expert review 1.2-3) a % move reads "down 6%". */
 const REMOVED_BUY = "Buy if below 6% from the close 5 days ago";
 const inTodaysWords = (s: string) => s.replace(/\bbelow (\d+(?:\.\d+)?)% from/g, "down $1% from").replace(/\babove (\d+(?:\.\d+)?)% from/g, "up $1% from");
@@ -81,7 +81,7 @@ describe("the 10-07 08:00 read, the run that set the buy again", () => {
     expect(text).not.toContain("Edited by you");
     expect(text).not.toContain(REMOVED_BUY);
     expect(text).not.toContain(inTodaysWords(REMOVED_BUY));
-    expect(text.split("\n").slice(1, -1).map((l) => l.slice(0, l.indexOf(": ")))).toEqual(["  Review by its analyst, Oct 5, 8:04 AM at $97.50"]);
+    expect(text.split("\n").filter((l) => l.startsWith("  ")).map((l) => l.slice(0, l.indexOf(": ")))).toEqual(["  Review by its analyst, Oct 5, 8:04 AM at $97.50"]);
     expect(text).not.toBe(fx.runs.morning1007.said);
   });
 });
@@ -118,7 +118,7 @@ describe("the 10-08 08:00 read of ABT, through get_theses", () => {
           ],
           thesisUpdate: lines,
         } as never,
-        args: { detail: "actionable" },
+        args: { detail: "full" },
         ctx: { runMode: "MORNING_PLAN" },
         quotes: { ABT: price },
       });
@@ -134,7 +134,7 @@ describe("the 10-08 08:00 read of ABT, through get_theses", () => {
     expect(full).not.toBeNull();
     const said = (rowForModel(full!) as Record<string, unknown>).said as string;
     expect(said.startsWith(HEADER)).toBe(true);
-    expect(said.split("\n").slice(1, -1).map((l) => l.slice(0, l.indexOf(": ")))).toEqual([
+    expect(said.split("\n").filter((l) => l.startsWith("  ")).map((l) => l.slice(0, l.indexOf(": ")))).toEqual([
       "  Review by its analyst, Oct 7, 8:05 AM at $98.16",
       "  Review by its analyst, Oct 5, 8:04 AM at $97.50",
     ]);

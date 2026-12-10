@@ -27,6 +27,7 @@ export type InstructionFile = `${string}.md`;
 /** A fact an agent is given (./parts.ts): placed in its instructions or its first message, where its record lists it. */
 export type ContextId =
   | "the_analyst"
+  | "analyst_room"
   | "playbooks"
   | "playbook_index"
   | "the_playbook"

@@ -18,7 +18,7 @@ import { playbookIndex, playbooks, thePlaybook } from "./playbooks";
 import { reviewerLast } from "./reviewer-last";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
-import { theAnalyst } from "./the-analyst";
+import { analystRoom, theAnalyst } from "./the-analyst";
 import { theBook } from "./the-book";
 import { theCases } from "./the-cases";
 import { theStock } from "./the-stock";
@@ -35,6 +35,7 @@ export const PIECES: readonly ContextId[] = ["market_numbers", "market_digest", 
 /** Every other fact's loader, for each subject whose bundle has it. */
 export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest" | "portfolio" | "portfolio_digest">, Fact> = {
   the_analyst: theAnalyst,
+  analyst_room: analystRoom,
   playbooks,
   playbook_index: playbookIndex,
   the_playbook: thePlaybook,

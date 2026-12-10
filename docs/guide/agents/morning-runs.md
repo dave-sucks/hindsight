@@ -46,14 +46,14 @@ Its first message opens with the date line, then its context. The Market and por
 Its instructions say the first message already carries the book, the account and the market, so its first move is the first stock on its work list, not a read of what it was given (expert review 5.3-7). The book gives each stock at the size today needs:
 
 - **Every stock** is one line of the stock table, held stocks and watches in two groups with their own columns: a holding's weight, days held and floor, a watch's nearest buy, the move since it began and the price against its 20-day average (a leader that runs shows on it long before the 50-day), and for both the situation, the playbook, the price, the day's move and volume and the rest.
-- **A stock in a situation** is also a row, the same row whatever the situation (its situations by name, its Activity, the position and any proposal waiting, the price, the floor, every trigger with its id and, for a price line, its dollars today and how far the price is from it, the belief, the opinion, the KPIs, the reason for its conviction, the playbook's checks, the chart numbers and Wall Street's view), with that situation's instructions, once. An inherited rule that hasn't fired on a stock is said once above the rows, and the company comes when the run reads a stock by name. The fields are listed in the [Situations library](../reference/situations-library.md).
-- **The bull and bear cases** come only when a run asks for them (`include_research`).
+- **A stock in a situation** is also a row, the same row whatever the situation (its situations by name, its Activity since its analyst's last review (that review and every line since, however many of a kind), your notes from the last 45 days, and your last answer on a trade, an approval or a decline with or without words, whatever its date, the position and any proposal waiting with its reason's first sentence, the price, the floor, every trigger as its sentence with its id and, for a price line, its dollars today and how far the price is from it, the belief and the reason for its conviction by their first sentence, the opinion's first paragraph, the KPIs, the chart numbers and Wall Street's view), with that situation's instructions, once. An inherited rule that hasn't fired on a stock is said once above the rows. The fields are listed in the [Situations library](../reference/situations-library.md).
+- **A stock in full** comes when a run reads it by its ticker (`get_theses(tickers: [...])`): every trigger's reason, the whole texts, the company, the playbook's checks, the bull and bear cases, the 45 days of Activity and the newest lines of the raw log.
 
 <!-- asset: read-demo -->
 
 The sizes are the point. The whole book at full size is tens of thousands of tokens, re-sent on every step. Sized this way, the run's attention goes to the stocks that need it.
 
-It also reads the analyst's brief: your strategy, word for word, its rules on direction and size, and how many slots are free.
+It also reads the analyst's brief: your strategy, word for word, and its rules on direction and size. How many slots are free opens its first message (it changes between runs; the brief stays the same, so it caches).
 
 ## What it decides
 

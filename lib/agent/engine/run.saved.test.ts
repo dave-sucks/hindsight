@@ -120,7 +120,8 @@ it("a run whose first message carries the book saves the same read on the run fo
   const record: RunnableRecord = { ...RECORD, id: "discovery_earnings_winners", subject: "analyst", instructions: ["discovery-earnings-winners.md"], context: ["the_book", "message"] };
   const subject = { kind: "analyst" as const, userId: FOR.userId, accountId: FOR.accountId, environment: FOR.environment, analystId: FOR.analystId };
   await runAgentAsRun(agent({ record, args: () => ({ ...args(), subject, toolset: { get_theses } as never }) }), FOR);
-  expect(reads).toEqual([{}]);
+  // The book reads the work list as rows (lib/agent/context/the-book.ts, BOOK_READ).
+  expect(reads).toEqual([{ detail: "row" }]);
   expect(String(calls[0].prompt)).toContain("## Your book, as of 10:00 AM ET\n1 thesis (0 active, 1 watching).");
   expect(String(calls[0].prompt)).not.toContain('"cards"');
   expect(threads[0].opening).toEqual([{ role: "user", content: [{ type: "text", text: "Go." }] }]);

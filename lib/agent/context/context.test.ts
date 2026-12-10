@@ -86,14 +86,16 @@ describe("the analyst's room, where a buy is one of the choices", () => {
     position: [positionRow({ id: "p1", analystId: REPLAY_ANALYST_ID, symbol: "NVDA", status: "OPEN" })],
   };
 
+  // In the first message (docs/plans/TOOLS.md, the stable prefix): the analyst's text is the same on every run, with no room.
   it("on a stock it doesn't hold", async () => {
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.the_analyst.thesis!(thesisRun("WST", "t2") as never));
-    expect(text).toContain("Positions: 1 of 4 — 3 free.");
+    const [room, text] = await withDb(seed, async ({ FACTS }) => Promise.all([FACTS.analyst_room.thesis!(thesisRun("WST", "t2") as never), FACTS.the_analyst.thesis!(thesisRun("WST", "t2") as never)]));
+    expect(room).toBe("Positions: 1 of 4 — 3 free. It holds $NVDA.");
+    expect(text).not.toContain("Positions:");
   });
 
   it("not on a stock it holds: an add takes no new slot", async () => {
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.the_analyst.thesis!(thesisRun("NVDA", "t1") as never));
-    expect(text).not.toContain("Positions:");
+    const room = await withDb(seed, async ({ FACTS }) => FACTS.analyst_room.thesis!(thesisRun("NVDA", "t1") as never));
+    expect(room).toBeNull();
   });
 });
 
@@ -109,7 +111,8 @@ describe("reads through the run's own tools", () => {
     const text = await withDb({}, async ({ FACTS }) =>
       FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset } as never),
     );
-    expect(asked).toEqual([{}]);
+    // The work list as rows (lib/agent/context/the-book.ts, BOOK_READ).
+    expect(asked).toEqual([{ detail: "row" }]);
     expect(text).toBe('## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\n{"theses":[{"ticker":"NVDA"}],"quiet_theses":["WST · watching"]}');
   });
 
@@ -413,7 +416,7 @@ describe("the_book in the chat: pinned, the analyst's get_theses read; at the po
   it("pinned to an analyst, the chat gets its book as its get_theses read hands it to the model", async () => {
     const execute = jest.fn(async () => ({ ok: true, summary: "1 thesis (1 watching)", data: { theses: [{ ticker: "NVDA" }] } }));
     const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(REPLAY_ANALYST_ID, { get_theses: { execute } }) as never));
-    expect(execute).toHaveBeenCalledWith({}, expect.anything());
+    expect(execute).toHaveBeenCalledWith({ detail: "row" }, expect.anything());
     expect(text).toBe('## Your book, as of 9:00 AM ET\n1 thesis (1 watching)\n\n{"theses":[{"ticker":"NVDA"}]}');
   });
 

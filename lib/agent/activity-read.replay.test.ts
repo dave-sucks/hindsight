@@ -24,7 +24,7 @@ const lines = (rows: Stored[]): StoredLine[] => rows.map((r) => ({ ...r, timesta
 const day = (v: unknown) => (typeof v === "string" ? new Date(v) : null);
 const orders = fx.iot.orders.map((o) => ({ ...o, createdAt: day(o.createdAt), updatedAt: day(o.updatedAt), expiresAt: day(o.expiresAt), alpacaConfirmedAt: day(o.alpacaConfirmedAt) })) as unknown as ProposalOrder[];
 const iot = (extra: StoredLine[] = []) => stockContextFor({ ticker: "IOT", rows: [...lines(fx.iot.updates), ...extra], orders, now: new Date(fx.iot.readAt) }).text!;
-const body = (text: string) => text.split("\n").slice(1, -1);
+const body = (text: string) => text.split("\n").filter((l) => l.startsWith("  "));
 
 const DECLINE = "Waiting two more days before I decide.";
 
@@ -33,8 +33,8 @@ describe("IOT's Activity as every agent reads it", () => {
   const list = body(text);
 
   it("is one list between a line that says the rule and the way to the rest", () => {
-    expect(text.split("\n")[0]).toBe("Activity on $IOT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes, and the owner's last decline. The owner's notes whole; of the rest, the newest 2 in full and the older by their first sentence.");
-    expect(text.split("\n").at(-1)).toBe('A line in full: get_theses(tickers: ["IOT"], note_ids: ["<its id>"]). The raw log: include_history: true.');
+    expect(text.split("\n")[0]).toBe("Activity on $IOT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes; and the owner's last answer on a trade, whatever its date. The owner's lines whole; of the rest, the newest 2 in full and the older by their first sentence.");
+    expect(text.split("\n").at(-1)).toBe('A line in full: get_theses(tickers: ["IOT"], note_ids: ["<its id>"]).');
   });
 
   it("the last 3 reviews and the owner's decline, newest first, each the same sentence", () => {
@@ -57,7 +57,7 @@ describe("IOT's Activity as every agent reads it", () => {
   });
 
   it("the fires, the proposals' own steps and the reviews before the last three are not sent", () => {
-    expect(READ).toEqual({ review: 3, news: 3, note: 3, decline: 1 });
+    expect(READ).toEqual({ review: 3, news: 3, note: 3, answer: 1 });
     expect(list).toHaveLength(4);
     expect(text).not.toContain("Sell if below");
     expect(text).not.toContain("Proposed");
@@ -89,14 +89,15 @@ describe("the filter, on lines added to IOT's", () => {
     ]);
   });
 
-  it("a low-impact news note is not read, and nothing older than 45 days is", () => {
+  it("a low-impact news note is not read, and nothing older than 45 days is but the owner's last answer on a trade", () => {
     const low = iot([noteLine(news("low1", "2026-11-19T12:40:00Z", { impact: "low", effect: "neutral", body: "Background on the industry." }), "IOT")]);
     expect(low).not.toContain("Background on the industry.");
     expect(READ_DAYS).toBe(45);
-    // Read on Jan 2, IOT's Nov 18 review is the 45th day back and the rest are older.
+    // Read on Jan 2, IOT's Nov 18 review is the 45th day back and the rest are older; the owner's Nov 16 decline is read whatever its date (TOOLS.md §13).
     const later = stockContextFor({ ticker: "IOT", rows: lines(fx.iot.updates), orders, now: new Date("2027-01-02T12:00:00Z") }).text!;
-    expect(body(later).map((l) => l.slice(0, l.indexOf(": ")))).toEqual(["  Review by its analyst, Nov 18, 8:01 AM at $39.27"]);
-    expect(stockContextFor({ ticker: "IOT", rows: lines(fx.iot.updates), orders, now: new Date("2027-01-03T12:00:00Z") }).text).toBeNull();
+    expect(body(later).map((l) => l.slice(0, l.indexOf(": ")))).toEqual(["  Review by its analyst, Nov 18, 8:01 AM at $39.27", "  Declined sell 300 shares by the owner, Nov 16, 9:18 PM at $40.85"]);
+    const after = stockContextFor({ ticker: "IOT", rows: lines(fx.iot.updates), orders, now: new Date("2027-01-03T12:00:00Z") }).text!;
+    expect(body(after).map((l) => l.slice(0, l.indexOf(": ")))).toEqual(["  Declined sell 300 shares by the owner, Nov 16, 9:18 PM at $40.85"]);
   });
 
   it("the owner's note is a line; a trigger edit, by the owner or an agent, and a fire are not", () => {

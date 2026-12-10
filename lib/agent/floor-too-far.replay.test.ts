@@ -31,6 +31,8 @@ import {
 } from "@/lib/replay";
 import type { NeedsAction } from "@/lib/agent/needs-action";
 import type { FloorRisk } from "@/lib/agent/floor-risk";
+// The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
+import { BOOK_READ } from "@/lib/agent/context/the-book";
 
 type Row = Record<string, unknown>;
 const fx = raw as unknown as {
@@ -112,7 +114,7 @@ async function read(seed: ReturnType<typeof seed0930> | Row, opts: { at: Date; p
   try {
     return await replayTool("get-theses", "getTheses", {
       seed: seed as never,
-      args: {},
+      args: BOOK_READ,
       ctx: { runEnvironment: "LIVE", runMode: "MORNING_PLAN" },
       quotes: { CEG: opts.price },
       equity: opts.equity,

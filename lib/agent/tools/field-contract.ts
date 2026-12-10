@@ -241,6 +241,17 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("detail", "CHOSEN"),
     f("limit", "JUDGED", { note: "1 to 100, default 50; the reply says how many more and how to narrow." }),
   ],
+  /** One schema for every agent (docs/plans/TOOLS.md §3). */
+  get_theses: [
+    f("tickers", "IDENTITY"),
+    f("ids", "IDENTITY"),
+    f("status", "CHOSEN", { note: "The thesis statuses, any of them (T-31); left out, the stocks we hold and watch." }),
+    f("analyst", "IDENTITY", { note: "By name or id; on an analyst's run, its own only." }),
+    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD, for the stocks passed on or dropped; the schema refuses any other shape." }),
+    f("detail", "CHOSEN", { note: "line, row or full (DEPTHS, lib/agent/row-for-model.ts); left out, full by name and line for a list." }),
+    f("note_ids", "IDENTITY"),
+    f("limit", "JUDGED", { note: "1 to 50; on a list it cuts only the quiet stocks and the passed lines, with how many more." }),
+  ],
   /** The builder's and the editor's proposal (suggest-config.ts), one schema per mode. */
   suggest_config: [
     f("playbook", "CHOSEN", { note: "The builder's only: its setups, confidence, slots and fence are filled in from the playbook (playbookFields)." }),

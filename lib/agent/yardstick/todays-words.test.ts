@@ -110,6 +110,13 @@ describe("a saved case's recorded turns, in today's words", () => {
     for (const c of calls(partsOf(inTodaysWords(caseOf("ceg-plan-stands").messages ?? [], { keysOf })), "dispatch_thesis_research")) expect(c.input).toEqual({ ticker: expect.any(String), brief: expect.stringMatching(/^(EME is stale research|PLTR is flagged)/) });
   });
 
+  it("an old get_theses list call with no detail was the work list's read: today a row; one by name stays full (TOOLS.md §3)", () => {
+    const keysOf = (t: string) => (t === "get_theses" ? ["tickers", "ids", "status", "analyst", "since", "limit", "detail"] : null);
+    const call = (toolCallId: string, input: object): ModelMessage => ({ role: "assistant", content: [{ type: "tool-call", toolCallId, toolName: "get_theses", input }] } as ModelMessage);
+    const today = calls(partsOf(inTodaysWords([call("a", {}), call("b", { tickers: ["MU"] }), call("c", { detail: "book" }), call("d", { tickers: ["MU"], include_history: true })], { keysOf })), "get_theses");
+    expect(today.map((c) => c.input)).toEqual([{ detail: "row" }, { tickers: ["MU"] }, { detail: "full" }, { tickers: ["MU"], detail: "full" }]);
+  });
+
   it("SNDK's Writer: its PASS with two reviews keeps the report's review as its Review on the save, and the save's refusal says it as today's does", () => {
     const keysOf = (t: string) => (t === "submit_thesis" ? ["direction", "rationale", "core_belief", "kpis", "opinion", "conviction", "conviction_rationale", "review_after_next_report", "review_after_event", "review_why"] : null);
     const after = partsOf(inTodaysWords(caseOf("sndk-writer-pass-sent-back").messages ?? [], { keysOf }));

@@ -221,24 +221,13 @@ const shares = (n: number) => {
   const size = Math.abs(n);
   return `${Number.isInteger(size) ? size : size.toFixed(4)} share${size === 1 ? "" : "s"}${n < 0 ? " short" : ""}`;
 };
-/** A long reason cut at its last full sentence inside 280 characters, so the list stays short. */
-const gist = (note: string) => {
-  const flat = note.replace(/\s+/g, " ").trim();
-  if (flat.length <= 280) return flat;
-  const head = flat.slice(0, 280);
-  // A sentence ends at a lowercase letter, digit or closing mark before its stop; "U.S.", "Inc." and "vs." don't.
-  const ends = [...head.matchAll(/(?<!\b(?:Inc|Corp|Co|Ltd|vs|etc|Mr|Ms|Dr|St|e\.g|i\.e))[a-z0-9)%"'”’][.!?](?=\s)/g)].map((m) => m.index! + 2);
-  const cut = ends.filter((i) => i > 100).pop();
-  return cut ? head.slice(0, cut) : `${head.slice(0, head.lastIndexOf(" "))}…`;
-};
-
 /** A holding's 5- and 20-day moves, and its outlook and conviction, a word each. */
 function movesAndConviction(x: { move5dPct?: number | null; move20dPct?: number | null; conviction?: string | null; outlook?: string | null }): string {
   const moves = [x.move5dPct != null ? `5-day ${signedPct(x.move5dPct)}` : null, x.move20dPct != null ? `20-day ${signedPct(x.move20dPct)}` : null].filter(Boolean).join(", ");
   return `${moves ? ` · ${moves}` : ""}${x.outlook ? ` · outlook ${x.outlook.toLowerCase()}` : ""}${x.conviction ? ` · conviction ${x.conviction}` : ""}`;
 }
 
-/** A waiting trade: the stock, then the stock row's own words (lib/proposals/waiting-words.ts); a buy proposed before also says how often. */
+/** A waiting trade: the stock, then the stock row's own words (lib/proposals/waiting-words.ts); a buy proposed before also says how often; its reason by its first sentence (a read of the stock in full has it whole). */
 function waitingLine(p: SnapshotProposal, brief = false): string {
   const verb = waitingVerb(p.side, p.intent);
   // Another analyst's, on an analyst's own read: what waits and whose. Its reason is its own analyst's to weigh.
@@ -254,7 +243,7 @@ function waitingLine(p: SnapshotProposal, brief = false): string {
   });
   // A sale's history is its first sale on the holding, when that was read; otherwise, and on a buy, how many times and since when.
   const again = !(p.side === "SELL" && p.firstSale) && p.times > 1 ? `; proposed ${p.times} times since ${dayLabel(nyDay(new Date(p.firstProposed)))}` : "";
-  return `- ${p.ticker}: ${words}${again}${p.analyst ? ` · ${p.analyst}` : ""}` + (p.note ? `. Its reason: "${gist(p.note)}"` : "");
+  return `- ${p.ticker}: ${words}${again}${p.analyst ? ` · ${p.analyst}` : ""}` + (p.note ? `. Its reason: "${firstSentence(p.note)}"` : "");
 }
 
 function holdingLine(h: HoldingLine, dayName: string, brief = false): string {

@@ -252,13 +252,18 @@ function orderRows(rows: Row[], orderBy: unknown): Row[] {
   const clauses = (Array.isArray(orderBy) ? orderBy : [orderBy]) as Record<string, unknown>[];
   return [...rows].sort((a, b) => {
     for (const clause of clauses) {
-      for (const [field, dir] of Object.entries(clause)) {
-        if (dir !== "asc" && dir !== "desc") return unsupported("orderBy direction", { [field]: dir });
+      for (const [field, by] of Object.entries(clause)) {
+        // A direction, or Prisma's { sort, nulls } (nulls "first" or "last").
+        const sorted = by != null && typeof by === "object" ? (by as { sort?: unknown; nulls?: unknown }) : null;
+        const dir = sorted ? sorted.sort : by;
+        if (dir !== "asc" && dir !== "desc") return unsupported("orderBy direction", { [field]: by });
+        if (sorted && sorted.nulls !== undefined && sorted.nulls !== "first" && sorted.nulls !== "last") return unsupported("orderBy nulls", { [field]: by });
+        const nullsFirst = sorted?.nulls ? sorted.nulls === "first" : dir === "asc";
         const av = a[field];
         const bv = b[field];
         if (av == null && bv == null) continue;
-        if (av == null) return dir === "asc" ? -1 : 1;
-        if (bv == null) return dir === "asc" ? 1 : -1;
+        if (av == null) return nullsFirst ? -1 : 1;
+        if (bv == null) return nullsFirst ? 1 : -1;
         const c = cmp(av, bv);
         if (c !== 0) return dir === "asc" ? c : -c;
       }

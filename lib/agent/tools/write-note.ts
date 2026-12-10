@@ -20,7 +20,6 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { withTriggersNow, withoutCard } from "@/lib/agent/tools/thesis-reply";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
 import { reviewProblem } from "@/lib/agent/thesis-review";
-import { isManagerRun } from "@/lib/agent/portfolio-manager/limits";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { SHARED_NOTE_CHARS, type NoteAudience } from "@/lib/agent/shared-notes";
 import { writeSharedNote } from "@/lib/agent/shared-notes.server";

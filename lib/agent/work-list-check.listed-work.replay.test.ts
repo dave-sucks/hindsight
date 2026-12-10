@@ -127,7 +127,7 @@ async function at<T>(iso: string, fn: () => Promise<T>): Promise<T> {
 /** The run's verbatim opening read: the tickers it listed as work. */
 async function listedByTheRead(more: Fx["theses"] = []): Promise<{ listed: string[]; leftOut: string | undefined }> {
   const { result, crashed } = await at(READ_AT, () =>
-    replayTool("get-theses", "getTheses", { seed: seed(false, false, more), args: { limit: 25, detail: "actionable" }, ctx, quotes }),
+    replayTool("get-theses", "getTheses", { seed: seed(false, false, more), args: { limit: 25, detail: "row" }, ctx, quotes }),
   );
   expect(crashed).toBe(false);
   const data = result.data as { theses?: Array<{ ticker: string }>; left_out?: string };
@@ -221,7 +221,7 @@ describe("the same book with 15 more stocks: 28 stocks, and a read limited to 25
 
   it("keeps every stock in work when they alone outnumber the limit", async () => {
     const { result } = await at(READ_AT, () =>
-      replayTool("get-theses", "getTheses", { seed: seed(false, false, FILLERS), args: { limit: 4, detail: "actionable" }, ctx, quotes }),
+      replayTool("get-theses", "getTheses", { seed: seed(false, false, FILLERS), args: { limit: 4, detail: "row" }, ctx, quotes }),
     );
     const data = result.data as { theses: Array<{ ticker: string }>; quiet_theses: unknown[] };
     expect(data.theses.map((t) => t.ticker).sort()).toEqual(LISTED_NOW);

@@ -8,6 +8,7 @@
  * are how any analyst reads the calendar and the movers, on demand.
  */
 
+import type { SubjectKind } from "@/lib/agent/context/bundles";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
 import { getMarketContext } from "./get-market-context";
@@ -63,6 +64,8 @@ interface ToolCtx {
   podcastSegmentId?: string;
   /** ResearchRun.mode — needed for mode-specific tool gates. See ToolContext.runMode. */
   runMode?: string;
+  /** The record's subject — see ToolContext.subject. */
+  subject?: SubjectKind;
   watchlist?: string[];
   /** Open-position tickers (status=OPEN) for the analyst — fence bypass. */
   positionTickers?: string[];

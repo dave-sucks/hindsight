@@ -194,6 +194,15 @@ fact is written doesn't reach those 8 cases. To score such a change, build
 and score with `--rebuilt-facts`, which writes every fact with today's code
 from the case's inputs.
 
+A morning case's book is the exception: its inputs can't rebuild the run's
+own. The cutter saves the book as `get_theses` reads it at the cut
+(`promptArgs.book`), and that is the cut day's book, its stocks, prices and
+Activity as they were when the case was cut, not the run's. So a rebuild
+uses the book the run was sent (`sentFacts.the_book`, in today's words)
+wherever the run recorded it, and the cut day's raw book only where it
+recorded none. In a committed case the raw book is written like the rest:
+made-up figures and no owner's words (`caseToWrite`).
+
 ## The recorded turns
 
 A case's turns before its decision, and the facts its first message was sent
@@ -293,8 +302,8 @@ gives the tool's hook the same facts the tool builds
 `lib/performance/trade-results.ts`), so no case is scored against a shape
 the live tool doesn't send. A recorded reply from before Dec 10 is put in
 today's facts first (`proposalsToday`, `todays-words.ts`). A passed stock's
-line is still the replay's stand-in (`passedLines`), until PR 2 builds the
-real one. Prices are read only up to the case's
+line is the live tool's own (`lib/agent/passed-line.ts`), from the day's
+state (`passedFacts`, `frozen-reads.ts`). Prices are read only up to the case's
 own day, and a price then is the last close before the moment, the S&P's
 rule, unless the proposal's own price was saved. When the database fails,
 the stub answers the read and the replay says so.
@@ -341,7 +350,8 @@ back or Market Reviewer run cuts the whole run, from its start
 - **Its reads** (the Portfolio Manager's and the look back's `get_theses`)
   are answered from `dayReads`: every row read on the book that day, up to
   and in the run, and for each other stock its thesis id and status, marked
-  not recorded. The run's budget of watched stocks applies (`managerPick`).
+  not recorded. The run's budget applies as the tool applies it, every holding
+  and 8 other stocks a run (`watchBudget`, `lib/agent/portfolio-manager/limits.ts`).
   Its other reads are answered from the frozen state (above), the run's own
   in `dayReads.replies`; one nothing answers is not run, and its trades and
   notes are recorded, not executed.
