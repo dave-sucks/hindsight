@@ -48,6 +48,8 @@ import { cardEndsAt } from "@/lib/proposals/card-life";
 import { cardWaitDays } from "@/lib/proposals/maybe-await-approval";
 import { findInFlightWriter, requestWriterRun, writerRunRow, type WriterRunArgs } from "@/lib/agent/thesis-writer-dispatch";
 import { ProposalExecutionError } from "@/lib/proposals/execute";
+import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { endCard } from "@/lib/proposals/card-end";
 
 export { MOVE, moveOf, moveWords, moveBrief, type MoveCard } from "@/lib/proposals/move-card";
 
@@ -240,8 +242,8 @@ export async function approveMove(orderId: string, actorUserId: string): Promise
   };
   const now = new Date();
   const run = await prisma.$transaction(async (tx) => {
-    const { count } = await tx.order.updateMany({ where: { id: order.id, status: "AWAITING_APPROVAL" }, data: { status: "APPROVED" } });
-    if (count === 0) throw new ProposalExecutionError("NOT_AWAITING", `Order ${orderId} was answered already`);
+    const answered = await endCard(tx, { id: order.id, positionId: order.position.id, intent: order.intent }, { status: "APPROVED" }, now);
+    if (!answered.ended) throw new ProposalExecutionError("NOT_AWAITING", `Order ${orderId} was answered already`);
     await tx.position.update({ where: { id: order.position.id }, data: { analystId: to.id } });
     if (stake.watchId) await retireWatch(tx, stake.watchId, { ticker: order.symbol, from: card.fromAnalyst, now });
     const made = await tx.researchRun.create({ data: writerRunRow(writer), select: { id: true } });
@@ -258,7 +260,7 @@ export async function approveMove(orderId: string, actorUserId: string): Promise
     writerRunId = null;
     console.error(`[approveMove] ${order.symbol}: the Writer didn't start:`, err instanceof Error ? err.message : err);
     await prisma.researchRun.update({ where: { id: run.id }, data: { status: "FAILED" } }).catch(() => null);
-    await prisma.thesisUpdate.create({ data: { thesisId: thesis.id, type: "ACTED", summary: `${to.name}'s research on ${order.symbol} didn't start; send it from the stock` } }).catch(() => null);
+    await writeThesisUpdate({ thesisId: thesis.id, type: "ACTED", summary: `${to.name}'s research on ${order.symbol} didn't start; send it from the stock`, positionAtTime: null }, prisma).catch(() => null);
   }
   return { ok: true, orderId: order.id, positionId: order.position.id, intent: MOVE, toAnalyst: to.name, writerRunId };
 }
@@ -270,18 +272,19 @@ type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
  * beside it. Its waiting card is withdrawn with it, and a staged buy's position goes with its card.
  */
 async function retireWatch(tx: Tx, watchId: string, w: { ticker: string; from: string | null; now: Date }): Promise<void> {
-  const cards = await tx.order.findMany({ where: { thesisId: watchId, status: "AWAITING_APPROVAL" }, select: { id: true, positionId: true } });
+  const cards = await tx.order.findMany({ where: { thesisId: watchId, status: "AWAITING_APPROVAL" }, select: { id: true, positionId: true, intent: true } });
   for (const c of cards) {
-    await tx.order.updateMany({ where: { id: c.id, status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: `the stock moved here from ${w.from ?? "another analyst"}` } });
-    await tx.position.updateMany({ where: { id: c.positionId, status: "PENDING_APPROVAL" }, data: { status: "CANCELLED", closedAt: w.now, closeReason: "MANUAL" } });
+    await endCard(tx, c, { status: "WITHDRAWN", withdrawnReason: `the stock moved here from ${w.from ?? "another analyst"}` }, w.now);
   }
   await tx.thesis.update({ where: { id: watchId }, data: { status: "RETIRED", retiredReason: "REPLACED" } });
-  await tx.thesisUpdate.create({
-    data: {
+  await writeThesisUpdate(
+    {
       thesisId: watchId,
       type: "SUPERSEDED",
       summary: `Watch ended: ${w.ticker} moved here from ${w.from ?? "another analyst"} as a holding`,
       fieldChanges: { status: { from: "WATCHING", to: "RETIRED" }, retiredReason: { from: null, to: "REPLACED" } },
+      positionAtTime: null,
     },
-  });
+    tx,
+  );
 }

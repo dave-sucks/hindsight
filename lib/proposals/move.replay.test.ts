@@ -67,6 +67,8 @@ beforeEach(() => {
   db.order.create.mockResolvedValue({ id: "ord_move" });
   db.order.findUnique.mockResolvedValue(MOVE_ORDER);
   db.order.updateMany.mockResolvedValue({ count: 1 });
+  db.position.updateMany.mockResolvedValue({ count: 1 });
+  db.thesisUpdate.create.mockResolvedValue({ id: "update_1" });
   db.agentConfig.findFirst.mockResolvedValue({ id: "comp", name: "Quality Compounders", tradingEnvironment: "PAPER", enabled: true });
   db.thesis.findUnique.mockResolvedValue({ id: "t_mu", status: "HOLDING" });
   db.researchRun.create.mockResolvedValue({ id: "run_writer" });

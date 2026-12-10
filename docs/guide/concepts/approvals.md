@@ -68,6 +68,9 @@ An order's terms are on its row (`orderType` MARKET, LIMIT, STOP or STOP_LIMIT, 
 #### While it waits
 How long a card has left is `tradingDaysLeft` / `daysLeftWords` (`lib/proposals/card-life.ts`): the trading days from now through its end, today counted while its session is open. Where it stands at the last close is `closeAgainstWords` (`lib/proposals/card-close.ts`): the last completed session's close (`ChartFacts.lastClose`, from the 06:30 `TickerIndicators` snapshot) against `Order.firedLine`, the order's `limitPrice` and, on a buy, `Order.floor`. Both are read when they're shown, never stored: the stock's row (`proposal_waiting`, `lib/agent/row-for-model.ts`, fed by `PendingProposal` in `lib/agent/work-inputs.ts`) and the card (`closeAgainst` on the thesis route's pending proposal, shown by `ProposalStamp` in `components/domain/trade-summary.tsx`) say them in the same words. This is the close-pass record expert review 1.13-1 asked for, read from the close at read time rather than written at 16:20.
 
+#### How a card ends
+Every end goes through `endCard` (`lib/proposals/card-end.ts`): your approval or decline (`lib/proposals/execute.ts`, a move's in `lib/proposals/move.ts`), `withdraw_trade`, a newer card of the same stock (`lib/proposals/one-card.ts`), its watch ending (`lib/proposals/watch-ends.ts`), its time (`lib/inngest/functions/proposal-expiry.ts`), a Trade button order that wasn't sent (`lib/trading/manual-order.ts`), and an approval that finds nothing left to trade. The order leaves `AWAITING_APPROVAL` only if it still waits, so two answers can't both land; a buy taken down cancels the position it staged.
+
 #### Declines and lapses
 `lib/agent/declined-sale.ts` counts a decline (REJECTED) and a lapse (EXPIRED) apart; the row's `heldThroughFloor` carries both.
 

@@ -21,6 +21,7 @@
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { saveTriggers } from "@/lib/agent/triggers/save";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import {
   acceptedOps,
@@ -168,16 +169,9 @@ export async function armHeldLadderOnFill(opts: {
     const results = [...applied.results, ...(stopped?.results ?? [])];
     for (const r of stopped?.results ?? []) if (!r.ok) console.warn(`[armHeldLadderOnFill] ${opts.ticker}: stop when buying not set — ${r.reason}`);
 
-    await prisma.thesis.update({
-      where: { id: watchingThesis.id },
-      data: {
-        status: "HOLDING",
-        promotedAt: null,
-        triggers: nextTriggers as unknown as object,
-      },
-    });
-    await prisma.thesisUpdate.create({
-      data: {
+    await saveTriggers(prisma, watchingThesis.id, nextTriggers, { status: "HOLDING", promotedAt: null });
+    await writeThesisUpdate(
+      {
         thesisId: watchingThesis.id,
         type: "STATUS_CHANGED",
         summary: `Promoted ${opts.ticker} ${watchingThesis.direction} ${watchingThesis.status} → HOLDING on ${opts.via}`,
@@ -189,8 +183,10 @@ export async function armHeldLadderOnFill(opts: {
         tradeId: opts.positionId,
         // The price the buy was made at: stop when buying set its sale under it, and the fill moves it from here.
         priceAtTime: opts.fillPrice,
+        positionAtTime: null,
       },
-    });
+      prisma,
+    );
   } catch (err) {
     console.warn(
       `[armHeldLadderOnFill] ${opts.ticker} → HOLDING flip failed:`,

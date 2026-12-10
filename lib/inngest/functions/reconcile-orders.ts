@@ -43,6 +43,8 @@ import {
 import { randomUUID } from "node:crypto";
 import { acceptedOps, applyTriggerOps } from "@/lib/agent/triggers/ops";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
+import { saveTriggers } from "@/lib/agent/triggers/save";
+import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { autoStopFillOps, loadAutoStop } from "@/lib/trading/auto-stop";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
@@ -592,16 +594,18 @@ async function moveStopWhenBuyingToFill(
   if (!stopOps.length) return;
   const moved = applyTriggerOps({ stored, ops: stopOps, direction: thesis.direction, status: "HOLDING", actor: "SYSTEM", mintId: () => randomUUID() });
   // The moved sale is the holding's floor: the trigger is the only copy (g-floor-copy).
-  await tx.thesis.update({ where: { id: thesis.id }, data: { triggers: moved.triggers as unknown as object } });
-  await tx.thesisUpdate.create({
-    data: {
+  await saveTriggers(tx, thesis.id, moved.triggers);
+  await writeThesisUpdate(
+    {
       thesisId: thesis.id,
       type: "UPDATED",
       summary: `${thesis.ticker} stop when buying moved under what was paid — $${paidPrice.toFixed(2)}`,
       fieldChanges: { triggerOps: { from: null, to: acceptedOps(moved.results) } },
       priceAtTime: paidPrice,
+      positionAtTime: null,
     },
-  });
+    tx,
+  );
 }
 
 /**

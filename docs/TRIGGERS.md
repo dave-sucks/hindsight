@@ -538,7 +538,11 @@ but the price path only **evaluates during the regular session**:
 ## 8. Editing surfaces
 
 Once a thesis exists, its triggers change **one at a time**, through one
-function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242):
+function — `applyTriggerOps` in `lib/agent/triggers/ops.ts` (DAV-242) — and
+the list it leaves is saved by one write, `saveTriggers` in
+`lib/agent/triggers/save.ts` (the trigger check's fire-state stamps excepted).
+An analyst's or the account's rules take the same ops and are saved by
+`saveLevelRules` in `lib/actions/level-triggers.ts`:
 
 - **UI** — `lib/actions/thesis-edit.ts` + `/api/theses/[id]/triggers`:
   `applyTriggerAdd`, `applyTriggerReplace` (the dialog's Save: condition,
@@ -675,6 +679,7 @@ on the row's `fieldChanges.triggerOps`.
 
 - `lib/agent/triggers/condition/` — the condition shape (`types.ts`), one catalog entry per measure (`catalog.ts`, `measures/*`), the variables (`variables.ts`), the rules that read the catalog (`rules.ts`), the check (`read.ts`), the words (`describe.ts`), the form's checks (`check.ts`), what the save accepts (`valid.ts`), what a fire names (`facts.ts`, server-only) and comparing stored conditions (`stored.ts`)
 - `lib/agent/triggers/ops.ts` — the per-trigger write path (`applyTriggerOps` + `checkLadder`) every editor goes through once a thesis exists (§8)
+- `lib/agent/triggers/save.ts` — `saveTriggers`, the one write of a stock's trigger list once it exists (§8)
 - `lib/agent/triggers/types.ts` — the `Trigger` type
 - `lib/agent/triggers/stop-watching.ts` — a STOP_WATCHING fire on a watch: the thesis retires as DROPPED
 - `lib/agent/triggers/schema.ts` — the one Zod gate, and the condition a model writes (the measures listed from the catalog)

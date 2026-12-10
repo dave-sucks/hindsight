@@ -26,6 +26,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
+import { endCard } from "@/lib/proposals/card-end";
 import { cashProblem } from "@/lib/trading/margin";
 import {
   placeMarketOrder,
@@ -272,6 +273,8 @@ export async function approveProposal(
     });
     if (short) throw new ProposalExecutionError("NOT_ENOUGH_CASH", `${short} Nothing was bought.`);
   }
+  // The card this approval answers: it ends here, sent or taken down (lib/proposals/card-end.ts).
+  const card = { id: orderId, positionId: order.position.id, intent };
   const staged = await prisma.$transaction(async (tx) => {
     let submitQty = effectiveQty;
     if (intent === "ADD") {
@@ -288,15 +291,8 @@ export async function approveProposal(
       // book-health numbers and the scorecard are blind to them. The sale
       // path already refuses on the same ground; this is that rule for buys.
       if (buys.status !== "OPEN") {
-        const cancelled = await tx.order.updateMany({
-          where: { id: orderId, status: "AWAITING_APPROVAL" },
-          data: {
-            status: "CANCELLED",
-            alpacaConfirmedAt: promotedAt,
-            rejectionMessage: `Auto-cancelled — the ${order.symbol} position was closed before this add was approved.`,
-          },
-        });
-        if (cancelled.count === 0) {
+        const cancelled = await endCard(tx, card, { status: "CANCELLED", alpacaConfirmedAt: promotedAt, rejectionMessage: `Auto-cancelled — the ${order.symbol} position was closed before this add was approved.` }, promotedAt);
+        if (!cancelled.ended) {
           throw new ProposalExecutionError("NOT_AWAITING", `Order ${orderId} is no longer AWAITING_APPROVAL`);
         }
         return {
@@ -321,15 +317,8 @@ export async function approveProposal(
       const room = cap - buys.heldValue - buys.sentShares * price;
       const fits = price > 0 ? Math.floor(room / price) : 0;
       if (fits < 1) {
-        const cancelled = await tx.order.updateMany({
-          where: { id: orderId, status: "AWAITING_APPROVAL" },
-          data: {
-            status: "CANCELLED",
-            alpacaConfirmedAt: promotedAt,
-            rejectionMessage: `Auto-cancelled — ${order.symbol} is already at the most this analyst may hold in one stock ($${cap.toFixed(0)}).`,
-          },
-        });
-        if (cancelled.count === 0) {
+        const cancelled = await endCard(tx, card, { status: "CANCELLED", alpacaConfirmedAt: promotedAt, rejectionMessage: `Auto-cancelled — ${order.symbol} is already at the most this analyst may hold in one stock ($${cap.toFixed(0)}).` }, promotedAt);
+        if (!cancelled.ended) {
           throw new ProposalExecutionError("NOT_AWAITING", `Order ${orderId} is no longer AWAITING_APPROVAL`);
         }
         return {
@@ -353,15 +342,8 @@ export async function approveProposal(
       }
       submitQty = intent === "CLOSE" ? sales.held : Math.min(order.quantity, sales.sellable);
       if (submitQty <= 0) {
-        const cancelled = await tx.order.updateMany({
-          where: { id: orderId, status: "AWAITING_APPROVAL" },
-          data: {
-            status: "CANCELLED",
-            alpacaConfirmedAt: promotedAt,
-            rejectionMessage: `Auto-cancelled — no ${order.symbol} shares are left to sell.`,
-          },
-        });
-        if (cancelled.count === 0) {
+        const cancelled = await endCard(tx, card, { status: "CANCELLED", alpacaConfirmedAt: promotedAt, rejectionMessage: `Auto-cancelled — no ${order.symbol} shares are left to sell.` }, promotedAt);
+        if (!cancelled.ended) {
           throw new ProposalExecutionError("NOT_AWAITING", `Order ${orderId} is no longer AWAITING_APPROVAL`);
         }
         return {
@@ -376,9 +358,8 @@ export async function approveProposal(
     // A buy on a watch that has ended has nothing left to buy on: the card is withdrawn, never sent. Read under the
     // watch's lock, which the write that ends a watch also takes (lib/proposals/watch-ends.ts).
     if (intent === "OPEN" && order.thesisId && (await watchEndedForBuy(tx, order.thesisId))) {
-      const withdrawn = await tx.order.updateMany({ where: { id: orderId, status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: THE_WATCH_ENDED } });
-      if (withdrawn.count === 0) throw new ProposalExecutionError("NOT_AWAITING", `Order ${orderId} is no longer AWAITING_APPROVAL`);
-      await tx.position.updateMany({ where: { id: order.position.id, status: "PENDING_APPROVAL" }, data: { status: "CANCELLED", closedAt: promotedAt, closeReason: "MANUAL" } });
+      const withdrawn = await endCard(tx, card, { status: "WITHDRAWN", withdrawnReason: THE_WATCH_ENDED }, promotedAt);
+      if (!withdrawn.ended) throw new ProposalExecutionError("NOT_AWAITING", `Order ${orderId} is no longer AWAITING_APPROVAL`);
       return {
         kind: "cancelled" as const,
         cancelled: { code: "WATCH_ENDED" as const, message: `${order.symbol} is no longer watched, so its buy was withdrawn and nothing was bought.` },
@@ -386,16 +367,18 @@ export async function approveProposal(
     }
     const badTerms = orderTermsProblem(terms, { quantity: submitQty });
     if (badTerms) throw new ProposalExecutionError("BAD_TERMS", badTerms);
-    const flipped = await tx.order.updateMany({
-      where: { id: orderId, status: "AWAITING_APPROVAL" },
-      data: {
+    const flipped = await endCard(
+      tx,
+      card,
+      {
         status: "PENDING",
         alpacaSubmittedAt: promotedAt,
         ...termsColumns(terms),
         ...(submitQty !== order.quantity ? { quantity: submitQty } : {}),
       },
-    });
-    if (flipped.count === 0) {
+      promotedAt,
+    );
+    if (!flipped.ended) {
       throw new ProposalExecutionError(
         "NOT_AWAITING",
         `Order ${orderId} is no longer AWAITING_APPROVAL`,
@@ -644,23 +627,16 @@ export async function rejectProposal(
   const trimmedMessage = rejectionMessage?.trim() || null;
 
   await prisma.$transaction(async (tx) => {
-    await tx.order.update({
-      where: { id: orderId },
-      data: {
-        status: "REJECTED",
-        rejectionMessage: trimmedMessage,
-        alpacaConfirmedAt: rejectedAt,
-      },
-    });
     // For OPEN: the Position was staged as PENDING_APPROVAL. Cancel it so
     // the portfolio view doesn't show a phantom. For CLOSE/ADD/PARTIAL_CLOSE:
     // the Position stays OPEN — only the proposed order is rejected.
-    if (intent === "OPEN" && order.position.status === "PENDING_APPROVAL") {
-      await tx.position.update({
-        where: { id: order.position.id },
-        data: { status: "CANCELLED", closedAt: rejectedAt, closeReason: "MANUAL" },
-      });
-    }
+    const rejected = await endCard(
+      tx,
+      { id: orderId, positionId: order.position.id, intent },
+      { status: "REJECTED", rejectionMessage: trimmedMessage, alpacaConfirmedAt: rejectedAt },
+      rejectedAt,
+    );
+    if (!rejected.ended) throw new ProposalExecutionError("NOT_AWAITING", `Order ${orderId} is no longer AWAITING_APPROVAL`);
     await tx.positionEvent.create({
       data: {
         positionId: order.position.id,

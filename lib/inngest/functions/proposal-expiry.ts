@@ -30,6 +30,7 @@ import { findRelatedThesisId } from "@/lib/proposals/execute";
 import { getLiveQuotes } from "@/lib/market-data/live-quote";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { CARD_WAIT_DAYS_DEFAULT, cardEndsAt } from "@/lib/proposals/card-life";
+import { endCard } from "@/lib/proposals/card-end";
 import { sendCardEndedEmail } from "@/lib/emails/card-ended";
 
 // Every 30 min, every day: a card ends at a close, so it lapses by 4:30 PM ET.
@@ -115,30 +116,15 @@ export const proposalExpiry = inngest.createFunction(
           | "PARTIAL_CLOSE";
 
         await prisma.$transaction(async (tx) => {
-          await tx.order.update({
-            where: { id: order.id, status: "AWAITING_APPROVAL" },
-            data: { status: "EXPIRED" },
-          });
-          flippedOrders++;
-
           // Buy proposals leave a Position(PENDING_APPROVAL) row. Cancel
           // it so the portfolio queries stop seeing it. For close/add/trim
           // the Position is already OPEN and stays OPEN — only the order
           // expires.
-          if (
-            intent === "OPEN" &&
-            order.position.status === "PENDING_APPROVAL"
-          ) {
-            await tx.position.update({
-              where: { id: order.positionId },
-              data: {
-                status: "CANCELLED",
-                closedAt: now,
-                closeReason: "MANUAL",
-              },
-            });
-            cancelledPositions++;
-          }
+          const expiredCard = await endCard(tx, { id: order.id, positionId: order.positionId, intent }, { status: "EXPIRED" }, now);
+          // Answered since it was read: the step fails and is tried again, as the update that found no row did.
+          if (!expiredCard.ended) throw new Error(`Order ${order.id} is no longer AWAITING_APPROVAL`);
+          flippedOrders++;
+          if (expiredCard.cancelledPosition) cancelledPositions++;
 
           await tx.positionEvent.create({
             data: {

@@ -8,6 +8,7 @@ import { getLatestPricesWithMeta } from "@/lib/alpaca";
 import type { TradeStatus } from "@/lib/mock-data/trades";
 import { pickProposalOrder } from "@/lib/trade-status";
 import { reviewCadenceTrigger } from "@/lib/agent/triggers/defaults";
+import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { agentWatchDays } from "@/lib/agent/triggers/agent-watch";
 import { getAccountId } from "@/lib/auth/account";
 import { requireEditor } from "@/lib/auth/editor";
@@ -600,15 +601,19 @@ export async function createAnalystFromBuilder(
         ),
       );
 
-      await tx.thesisUpdate.createMany({
-        data: createdTheses.map((t) => ({
-          thesisId: t.id,
-          type: "CREATED",
-          summary: `Builder-seeded ${t.ticker} on analyst creation (awaiting first research)`,
-          fieldChanges: { status: { from: null, to: "WATCHING" } },
-          runId: builderRun.id,
-        })),
-      });
+      for (const t of createdTheses) {
+        await writeThesisUpdate(
+          {
+            thesisId: t.id,
+            type: "CREATED",
+            summary: `Builder-seeded ${t.ticker} on analyst creation (awaiting first research)`,
+            fieldChanges: { status: { from: null, to: "WATCHING" } },
+            runId: builderRun.id,
+            positionAtTime: null,
+          },
+          tx,
+        );
+      }
 
       console.log(
         `[analyst] Created ${createdTheses.length} null-direction watchlist theses for analyst ${newAnalyst.id}`,
@@ -848,16 +853,18 @@ export async function updateAnalystFromBuilder(
             select: { id: true },
           });
 
-          await prisma.thesisUpdate.create({
-            data: {
+          await writeThesisUpdate(
+            {
               thesisId: thesis.id,
               type: "CREATED",
               // A title, never a paragraph: the reason is the seed's sourceRationale.
               summary: `Editor added ${w.symbol} to watchlist (awaiting first research)`,
               fieldChanges: { status: { from: null, to: "WATCHING" } },
               runId: editorRun.id,
+              positionAtTime: null,
             },
-          });
+            prisma,
+          );
         }
       } catch (err) {
         console.error(
