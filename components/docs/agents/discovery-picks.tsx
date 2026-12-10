@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { GRADE_HORIZONS, type Horizon, type HorizonGrade, type HorizonSummary } from "@/lib/discovery/pick-grades";
+import { GRADE_HORIZONS, summaryLine, type HorizonGrade } from "@/lib/discovery/pick-grades";
 import type { AgentPickGrades } from "@/lib/discovery/pick-grades-load";
 import { MODE_LABEL } from "./discovery-controls";
 
@@ -20,16 +20,6 @@ const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1
 const tone = (x: number) => (x > 0 ? "text-positive" : x < 0 ? "text-negative" : "text-muted-foreground");
 const day = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const pickedDay = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit", timeZone: "America/New_York" });
-
-/** The line over every pick: per horizon, how many beat the S&P of those graded, and the average by how much. */
-export function summaryLine(count: number, summary: Record<Horizon, HorizonSummary>): string {
-  const parts = GRADE_HORIZONS.map((h) => {
-    const s = summary[h];
-    if (!s.graded) return `${h} days: none graded yet`;
-    return `${h} days: ${s.beat} of ${s.graded} beat it, ${pct(s.avgExcess ?? 0)} on average`;
-  });
-  return `${count} ${count === 1 ? "pick" : "picks"} against the S&P · ${parts.join(" · ")}`;
-}
 
 export function DiscoveryPicks({
   name,

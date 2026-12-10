@@ -270,6 +270,20 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("find", "TEXT", { note: "A phrase to find in each stock's newest filing of the form." }),
     f("part", "CHOSEN"),
   ],
+  /** One search over the evening screen table (docs/plans/TOOLS.md §3, PR 4). */
+  screen_stocks: [
+    f("filters", "JUDGED", { note: "{column, min, max} or {column, is}; a column not in the catalog, or a range on a yes/no column, is refused with the fix." }),
+    f("trends", "CHOSEN"),
+    f("sectors", "CHOSEN", { note: "The 11 GICS sectors." }),
+    f("industry_groups", "IDENTITY", { note: "GICS industry group names, matched in any case and punctuation; one not on the list is refused with the list (readIndustries)." }),
+    f("industries", "IDENTITY", { note: "GICS industry names, as industry_groups." }),
+    f("reports_within_days", "JUDGED", { note: "0 to 100 calendar days." }),
+    f("analyst_universe", "CHOSEN"),
+    f("exclude", "IDENTITY", { note: "Tickers; a match it hides is named in the reply." }),
+    f("sort_by", "IDENTITY", { note: "A number column or market_cap; another is refused with the fix." }),
+    f("sort", "CHOSEN"),
+    f("limit", "JUDGED", { note: "1 to 25; the reply says how many more and how to narrow." }),
+  ],
   /** The builder's and the editor's proposal (suggest-config.ts), one schema per mode. */
   suggest_config: [
     f("playbook", "CHOSEN", { note: "The builder's only: its setups, confidence, slots and fence are filled in from the playbook (playbookFields)." }),

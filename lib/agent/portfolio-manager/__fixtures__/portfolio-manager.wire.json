@@ -251,6 +251,122 @@
      },
      {
       "type": "function",
+      "name": "screen_stocks",
+      "description": "Screen every US stock as of the last close: the count matched and up to 25 with the numbers behind each.\nfilters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Columns, as the triggers compute them (pts = percentage points vs the S&P):\nVolume: volume (× its 20-day normal), dollar_volume ($ a day, 50-day average).\nMoves: move_today (% vs prior close), gap (% open vs prior close), move_5d, move_20d (% over that many sessions), adr (% usual daily range), move_vs_adr (today's move ÷ adr).\nTrend: vs_sma10, vs_sma21, vs_sma50, vs_sma150, vs_sma200 (% vs that average, + above), trend_template (of 8 checks passed), from_high52 (% below 52-week high, 0 = at it), days_since_high (sessions since that high), from_high20 (% below 20-day high, 0 = at it), base_days (sessions in its base), base_depth (% base depth), higher_low (% above the 60-day flush low), rsi (RSI 14), sma50_rising, sma200_rising (yes/no).\nStrength: strength_1m, strength_3m, strength_6m, strength_12m (pts over that span), strength_rank (1–99, 99 strongest, weighted to 3 months).\nLast report (the session that traded it): eps_surprise, revenue_surprise (% vs estimate), report_day_move (%), report_day_vs_sp (pts), report_day_volume (× normal), report_reaction (report_day_vs_sp × report_day_volume), sessions_since_report (0 = today).\nGrowth and margins, from SEC filings: revenue_growth (% latest quarter vs a year before), revenue_growth_ttm (% last 4 quarters vs the 4 before), eps_growth, eps_growth_ttm (diluted, the same two ways; missing after a year-ago loss), gross_margin, operating_margin (%, last 4 quarters), roe (% return on equity), fcf_margin (% of revenue, last fiscal year).\nSize: market_cap ($, 1e9 = $1B).\nsectors, industry_groups, industries: the stock's saved GICS place; one not classified yet matches none, and the reply counts those.\nsort_by: any number column (default strength_rank, highest first).\nNot in it: estimate revisions, forward estimates, fund holdings. Reports go back to Nov 8, 2026; a company with no 10-Q (a foreign filer) or no revenue line (most banks) has no growth or margins.",
+      "parameters": {
+       "$schema": "http://json-schema.org/draft-07/schema#",
+       "type": "object",
+       "properties": {
+        "filters": {
+         "type": "array",
+         "items": {
+          "type": "object",
+          "properties": {
+           "column": {
+            "type": "string"
+           },
+           "min": {
+            "type": "number"
+           },
+           "max": {
+            "type": "number"
+           },
+           "is": {
+            "type": "boolean"
+           }
+          },
+          "required": [
+           "column"
+          ],
+          "additionalProperties": false
+         }
+        },
+        "trends": {
+         "description": "Any of. UPTREND: above both averages, 50 over 200.",
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "UPTREND",
+           "PULLBACK_IN_UPTREND",
+           "BASING",
+           "DOWNTREND",
+           "BROKEN"
+          ]
+         }
+        },
+        "sectors": {
+         "description": "Any of.",
+         "type": "array",
+         "items": {
+          "type": "string",
+          "enum": [
+           "Energy",
+           "Materials",
+           "Industrials",
+           "Consumer Discretionary",
+           "Consumer Staples",
+           "Health Care",
+           "Financials",
+           "Information Technology",
+           "Communication Services",
+           "Utilities",
+           "Real Estate"
+          ]
+         }
+        },
+        "industry_groups": {
+         "description": "Any of, GICS industry group names (Semiconductors & Semiconductor Equipment, Software & Services, Banks).",
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "industries": {
+         "description": "Any of, GICS industry names (Software, Biotechnology, Aerospace & Defense).",
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "reports_within_days": {
+         "description": "Reports in the next N calendar days (0 = today).",
+         "type": "integer",
+         "minimum": 0,
+         "maximum": 100
+        },
+        "analyst_universe": {
+         "description": "Only this analyst's universe.",
+         "type": "boolean"
+        },
+        "exclude": {
+         "type": "array",
+         "items": {
+          "type": "string"
+         }
+        },
+        "sort_by": {
+         "type": "string"
+        },
+        "sort": {
+         "type": "string",
+         "enum": [
+          "desc",
+          "asc"
+         ]
+        },
+        "limit": {
+         "type": "integer",
+         "minimum": 1,
+         "maximum": 25
+        }
+       },
+       "additionalProperties": false
+      },
+      "strict": false
+     },
+     {
+      "type": "function",
       "name": "write_note",
       "description": "Writes your note on a stock: one line in its Activity that the owner and the next run on it read.",
       "parameters": {
@@ -727,6 +843,122 @@
       },
       {
        "type": "function",
+       "name": "screen_stocks",
+       "description": "Screen every US stock as of the last close: the count matched and up to 25 with the numbers behind each.\nfilters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Columns, as the triggers compute them (pts = percentage points vs the S&P):\nVolume: volume (× its 20-day normal), dollar_volume ($ a day, 50-day average).\nMoves: move_today (% vs prior close), gap (% open vs prior close), move_5d, move_20d (% over that many sessions), adr (% usual daily range), move_vs_adr (today's move ÷ adr).\nTrend: vs_sma10, vs_sma21, vs_sma50, vs_sma150, vs_sma200 (% vs that average, + above), trend_template (of 8 checks passed), from_high52 (% below 52-week high, 0 = at it), days_since_high (sessions since that high), from_high20 (% below 20-day high, 0 = at it), base_days (sessions in its base), base_depth (% base depth), higher_low (% above the 60-day flush low), rsi (RSI 14), sma50_rising, sma200_rising (yes/no).\nStrength: strength_1m, strength_3m, strength_6m, strength_12m (pts over that span), strength_rank (1–99, 99 strongest, weighted to 3 months).\nLast report (the session that traded it): eps_surprise, revenue_surprise (% vs estimate), report_day_move (%), report_day_vs_sp (pts), report_day_volume (× normal), report_reaction (report_day_vs_sp × report_day_volume), sessions_since_report (0 = today).\nGrowth and margins, from SEC filings: revenue_growth (% latest quarter vs a year before), revenue_growth_ttm (% last 4 quarters vs the 4 before), eps_growth, eps_growth_ttm (diluted, the same two ways; missing after a year-ago loss), gross_margin, operating_margin (%, last 4 quarters), roe (% return on equity), fcf_margin (% of revenue, last fiscal year).\nSize: market_cap ($, 1e9 = $1B).\nsectors, industry_groups, industries: the stock's saved GICS place; one not classified yet matches none, and the reply counts those.\nsort_by: any number column (default strength_rank, highest first).\nNot in it: estimate revisions, forward estimates, fund holdings. Reports go back to Nov 8, 2026; a company with no 10-Q (a foreign filer) or no revenue line (most banks) has no growth or margins.",
+       "parameters": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+         "filters": {
+          "type": "array",
+          "items": {
+           "type": "object",
+           "properties": {
+            "column": {
+             "type": "string"
+            },
+            "min": {
+             "type": "number"
+            },
+            "max": {
+             "type": "number"
+            },
+            "is": {
+             "type": "boolean"
+            }
+           },
+           "required": [
+            "column"
+           ],
+           "additionalProperties": false
+          }
+         },
+         "trends": {
+          "description": "Any of. UPTREND: above both averages, 50 over 200.",
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "UPTREND",
+            "PULLBACK_IN_UPTREND",
+            "BASING",
+            "DOWNTREND",
+            "BROKEN"
+           ]
+          }
+         },
+         "sectors": {
+          "description": "Any of.",
+          "type": "array",
+          "items": {
+           "type": "string",
+           "enum": [
+            "Energy",
+            "Materials",
+            "Industrials",
+            "Consumer Discretionary",
+            "Consumer Staples",
+            "Health Care",
+            "Financials",
+            "Information Technology",
+            "Communication Services",
+            "Utilities",
+            "Real Estate"
+           ]
+          }
+         },
+         "industry_groups": {
+          "description": "Any of, GICS industry group names (Semiconductors & Semiconductor Equipment, Software & Services, Banks).",
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "industries": {
+          "description": "Any of, GICS industry names (Software, Biotechnology, Aerospace & Defense).",
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "reports_within_days": {
+          "description": "Reports in the next N calendar days (0 = today).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+         },
+         "analyst_universe": {
+          "description": "Only this analyst's universe.",
+          "type": "boolean"
+         },
+         "exclude": {
+          "type": "array",
+          "items": {
+           "type": "string"
+          }
+         },
+         "sort_by": {
+          "type": "string"
+         },
+         "sort": {
+          "type": "string",
+          "enum": [
+           "desc",
+           "asc"
+          ]
+         },
+         "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 25
+         }
+        },
+        "additionalProperties": false
+       },
+       "strict": false
+      },
+      {
+       "type": "function",
        "name": "write_note",
        "description": "Writes your note on a stock: one line in its Activity that the owner and the next run on it read.",
        "parameters": {
@@ -1030,10 +1262,10 @@
      "chars": 388
     },
     {
-     "id": "manager_writeup",
-     "title": "The Portfolio Manager's last write-up",
+     "id": "account_writeups",
+     "title": "The account agents' last write-ups",
      "kind": "context",
-     "source": "lib/agent/portfolio-manager/run.ts (lastWriteup)",
+     "source": "lib/agent/portfolio-manager/run.ts (lastWriteups)",
      "where": "message",
      "sep": "\n\n",
      "chars": 106

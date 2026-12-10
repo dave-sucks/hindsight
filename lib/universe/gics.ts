@@ -593,6 +593,23 @@ export function gicsCodeOfName(name: string | null | undefined): GicsSubIndustry
   return n ? (n.code as GicsSubIndustryCode) : null;
 }
 
+/** An industry group or an industry by its name, matched as gicsSubIndustryNamed matches it; null for a name not on that level's list. */
+export function gicsNodeNamed(level: "industry group" | "industry", name: string | null | undefined): GicsNode | null {
+  if (!name) return null;
+  const key = nameKey(name);
+  return (level === "industry group" ? GICS_GROUP_NODES : GICS_INDUSTRY_NODES).find((n) => nameKey(n.name) === key) ?? null;
+}
+
+/** Every industry group, with its industries, under its sector, one line per sector: what a screen's refusal gives when a name didn't match. */
+export function gicsGroupsAndIndustriesBySectorText(): string {
+  return GICS_SECTOR_NODES.map(
+    (s) =>
+      `${s.name}: ${GICS_GROUP_NODES.filter((g) => g.code.startsWith(s.code))
+        .map((g) => `${g.name} (${GICS_INDUSTRY_NODES.filter((i) => i.code.startsWith(g.code)).map((i) => i.name).join("; ")})`)
+        .join("; ")}.`,
+  ).join("\n");
+}
+
 /** Every sub-industry name under its sector, one line per sector: what a refusal gives when no name matched (expert review F2-4, the second read). */
 export function gicsSubIndustriesBySectorText(): string {
   return GICS_SECTOR_NODES.map((s) => `${s.name}: ${GICS_SUB_INDUSTRY_NODES.filter((n) => n.code.startsWith(s.code)).map((n) => n.name).join("; ")}.`).join("\n");

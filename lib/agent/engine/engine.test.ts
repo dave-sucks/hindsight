@@ -62,7 +62,11 @@ jest.mock("@/lib/prisma", () => ({
   prisma: {
     portfolioDigest: { findFirst: (...a: unknown[]) => portfolioDigest(...a) },
     marketDigest: { findFirst: (...a: unknown[]) => marketDigest(...a) },
-    runEvent: { findFirst: async () => ({ message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z") }) },
+    runEvent: {
+      findFirst: async () => ({ message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z") }),
+      // The account agents' last write-ups: the Portfolio Manager's alone, as before the look back kept one.
+      findMany: async () => [{ id: "w1", message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z"), run: { mode: "PORTFOLIO_MANAGER" } }],
+    },
     thesis: { findMany: async () => theses },
     position: { findMany: async () => [] },
   },
@@ -201,7 +205,7 @@ describe("the Portfolio Manager", () => {
       "message:The portfolio",
       "message:Our stocks",
       "message:Sectors and industries against the S&P",
-      "message:The Portfolio Manager's last write-up",
+      "message:The account agents' last write-ups",
     ]);
     const cut = (where: "instructions" | "message", text: string) => byParts(built.parts.filter((p) => p.where === where), text)!;
     const rows = [...cut("instructions", built.instructions).parts, ...cut("message", built.message).parts];
@@ -211,14 +215,14 @@ describe("the Portfolio Manager", () => {
     expect(built.message.match(/^## Market and portfolio$/gm)).toHaveLength(1);
   });
 
-  it("has the tools its old run listed, in the same order, with web search and filings after its reads", () => {
-    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_theses", "get_stock_data", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
+  it("has the tools its old run listed, in the same order, with web search, filings and the screen after its reads", () => {
+    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_theses", "get_stock_data", "web_search", "get_sec_filings", "screen_stocks", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
   });
 
   it("a Market and portfolio read that can't be read prints its one line under the heading, as before", async () => {
     const built = composeAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, {
       pieces: [{ id: "unreadable", text: "The portfolio snapshot and the digest couldn't be read for this request." }],
-      context: { the_analyst: null, the_book: "## The stock table\nb", industries: null, manager_writeup: "## The Portfolio Manager's last write-up\nw" },
+      context: { the_analyst: null, the_book: "## The stock table\nb", industries: null, account_writeups: "## The Portfolio Manager's last write-up\nw" },
     });
     expect(built.message).toContain("\n\n## Market and portfolio\n\nThe portfolio snapshot and the digest couldn't be read for this request.\n\n## The stock table\n");
   });

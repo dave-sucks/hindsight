@@ -11,7 +11,9 @@ import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
 import { earningsCalendarFact } from "./earnings-calendar";
-import { managerWriteup, managerWriteupToday } from "./manager-writeup";
+import { accountWriteups } from "./account-writeups";
+import { discoveryPicks } from "./discovery-picks";
+import { managerWriteupToday } from "./manager-writeup";
 import { otherAnalysts } from "./other-analysts";
 import { theTrade } from "./the-trade";
 import { playbookIndex, playbooks, thePlaybook } from "./playbooks";
@@ -48,8 +50,9 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   headlines,
   industries,
   earnings_calendar: earningsCalendarFact,
-  manager_writeup: managerWriteup,
+  account_writeups: accountWriteups,
   manager_writeup_today: managerWriteupToday,
+  discovery_picks: discoveryPicks,
   reviewer_last: reviewerLast,
   other_analysts: otherAnalysts,
   the_trade: theTrade,

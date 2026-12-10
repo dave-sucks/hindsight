@@ -15,19 +15,26 @@ import type { DayFacts } from "./day-facts";
 
 export type AccountAgent = "portfolio_manager" | "market_reviewer" | "look_back";
 
+/** A fact a run was sent under a name it no longer has, and its name today. */
+const RENAMED: Readonly<Record<string, ContextId>> = { manager_writeup: "account_writeups" };
+
 /**
  * A run's facts in today's names. Expert review 2.5 (Dec 4) renamed and
  * folded some: the Portfolio Manager's `stock_table` is today's `the_book`
  * (before it, Nov 19, its `the_book` was a one-line list of the theses); an
- * agent's `last_output` is the Portfolio Manager's `manager_writeup` or the
- * Market Reviewer's `reviewer_last`; the Market Reviewer's `the_book` and
+ * agent's `last_output` is the Portfolio Manager's write-up or the Market
+ * Reviewer's `reviewer_last`; the Market Reviewer's `the_book` and
  * `the_cases` are one list, `the_cases` (2.5-5), so the day's two are joined.
+ * The Portfolio Manager's write-up (`last_output`, then `manager_writeup`) is
+ * today's `account_writeups` (docs/plans/TOOLS.md, PR 4): until Dec 10 it was
+ * the only account agent's write-up kept, so it was the whole of that fact.
  */
 export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>): { facts: DayFacts; notes: string[] } {
   const facts: DayFacts = {};
   const notes: string[] = [];
   for (const [id, text] of Object.entries(sent)) {
-    if (id === "last_output") facts[agent === "portfolio_manager" ? "manager_writeup" : "reviewer_last"] = text;
+    if (id === "last_output") facts[agent === "portfolio_manager" ? "account_writeups" : "reviewer_last"] = text;
+    else if (id in RENAMED) facts[RENAMED[id]] = text;
     else if (id === "stock_table") facts.the_book = text;
     else if (id === "the_book" && agent === "market_reviewer") continue;
     else if (id === "the_book" && sent.stock_table == null) {
@@ -119,10 +126,13 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
   const pieces: PortfolioPiece[] = [];
   const context: Partial<Record<ContextId, string | null>> = {};
   const missing: ContextId[] = [];
+  // A case cut before a rename keeps the day's name: read it under today's.
+  const renamedFrom = (id: ContextId) => Object.entries(RENAMED).find(([, now]) => now === id)?.[0];
   for (const e of [...record.instructions, ...record.context]) {
     if (e === "message" || isFile(e)) continue;
     const id = e as ContextId;
-    const text = facts[id] ?? null;
+    const was = renamedFrom(id);
+    const text = facts[id] ?? (was ? ((facts as Record<string, string | undefined>)[was] ?? null) : null);
     if (text == null) missing.push(id);
     const piece = PIECE_OF[id];
     if (piece) {

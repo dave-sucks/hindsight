@@ -38,7 +38,12 @@ export function writerOf(line: WrittenLine): string | null {
   // A line you made from a screen (your trigger edit, your Stop watching) is marked as yours.
   if ((line.fieldChanges as { source?: { to?: unknown } } | null)?.source?.to === "USER") return "you";
   if (!line.runId) return null;
-  return BY_RUN[line.runMode ?? ""] ?? null;
+  return runWriter(line.runMode);
+}
+
+/** A run's agent by the run's kind, as a sentence names it ("the Portfolio Manager", "the look back"); null for a kind with no name here. */
+export function runWriter(runMode: string | null | undefined): string | null {
+  return BY_RUN[runMode ?? ""] ?? null;
 }
 
 /** Who wrote it on the screen: an analyst's run by the analyst's name when the line carries it. */
