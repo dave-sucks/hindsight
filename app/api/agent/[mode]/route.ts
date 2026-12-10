@@ -9,7 +9,7 @@
  * System prompts live there too. The route just assembles and streams.
  */
 
-import { createUIMessageStream, createUIMessageStreamResponse, streamText, stepCountIs, hasToolCall, type ModelMessage, type ToolSet } from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse, streamText, stepCountIs, hasToolCall, type ModelMessage, type ToolSet, type UIMessage } from "ai";
 import { cachedMessages, cachedSystem, cachedTools, historyForModel } from "@/lib/agent/prompt-cache";
 import { hideOldLookups, withFirstMessage, withNewestParts } from "@/lib/agent/old-lookups";
 import { modelFor, toolsForModel } from "@/lib/agent/model";
@@ -30,7 +30,7 @@ import { READ_ONLY_RUN_MODES } from "@/lib/runs/modes";
 import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { analystScope } from "@/lib/agent/analyst-scope";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { saveRunThread } from "@/lib/agent/run-thread";
+import { loadSavedThread, saveTurn, turnOnThread } from "@/lib/agent/run-thread";
 import { CHAT_STATUS, COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { checkWorkList, workListMissing, workListReminder, type WorkScope } from "@/lib/agent/work-list-check";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
@@ -681,6 +681,12 @@ export async function POST(
     // defineTool factories — they don't need ToolContext).
     const tools: Record<string, unknown> = { ...filteredTools };
 
+    // A run's page saves its thread (below), and that thread is the record of the turns before this one: the
+    // browser's copy can hold an answer cut short by a Stop while the server finished and saved it (run-thread.ts).
+    const savesThread = (agentMode === "research-run" || agentMode === "podcast-segment-run" || agentMode === "principal") && !!runId;
+    const sent = (messages ?? []) as UIMessage[];
+    const history = savesThread ? turnOnThread(await loadSavedThread(runId!), sent).history : sent;
+
     // The book a morning run's first turn carries, saved for the top of its page and sent to the live page first.
     let bookShown: unknown = null;
     // A morning run's request: its facts read for the analyst, its book through this run's own get_theses.
@@ -690,7 +696,7 @@ export async function POST(
       systemPrompt = daily.instructions;
       // Another run's page (a trigger run, the Writer) keeps that run's own first message.
       if (savedMode === "MORNING_PLAN") firstMessage = daily.message;
-      if (firstMessage != null && !messages?.some((m: { role?: string }) => m.role === "assistant")) {
+      if (firstMessage != null && !history.some((m) => m.role === "assistant")) {
         bookShown = await bookOnScreen(contextRun);
         await saveShown(runId, bookShown);
       }
@@ -734,9 +740,9 @@ export async function POST(
       systemPrompt = chat.instructions;
       systemAgent = chat.agent;
       systemParts = [...chat.parts, ...newest.parts];
-      modelMessages = withNewestParts(await historyForModel(hideOldLookups(messages, askedAt), tools as ToolSet), newest.texts);
+      modelMessages = withNewestParts(await historyForModel(hideOldLookups(history, askedAt), tools as ToolSet), newest.texts);
     } else {
-      modelMessages = await historyForModel(messages, tools as ToolSet);
+      modelMessages = await historyForModel(history, tools as ToolSet);
       // The cron and the Run button send the morning run the same first message.
       if (firstMessage != null) modelMessages = withFirstMessage(modelMessages, firstMessage);
     }
@@ -951,9 +957,9 @@ export async function POST(
         // `parameters`; this adds to the turns before it.
         await recordTokenUsage(runId, tokenUsage, effectiveModel);
 
-        // Persist messages (run-thread.ts): the turns the client sent, as
-        // the screen holds them, then this turn's.
-        await saveRunThread(runId!, { opening: [...(messages ?? [])], messages: response?.messages, steps }, `agent/${agentMode}`);
+        // Persist messages (run-thread.ts): the saved thread, the person's new
+        // message, then this turn from the server's own finished stream.
+        await saveTurn(runId!, sent, { messages: response?.messages, steps }, `agent/${agentMode}`);
 
         // Per-analyst briefing deprecated (docs/plans/PORTFOLIO_DIGEST.md):
         // continuity now comes from the account-level PortfolioDigest read
