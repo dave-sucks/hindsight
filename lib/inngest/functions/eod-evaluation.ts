@@ -51,10 +51,6 @@ export const eodEvaluation = inngest.createFunction(
       });
     });
 
-    // An empty book still has to run Step 4. The last position closing during
-    // the day leaves nothing open at 5pm, and returning here skipped the very
-    // sweep that would have written its post-trade write-up (DAV-304).
-
     // Step 2: Batch-fetch current prices for all open tickers
     const prices = await step.run("fetch-eod-prices", async () => {
       const uniqueTickers = [...new Set(openPositions.map((p) => p.symbol))];
@@ -115,43 +111,6 @@ export const eodEvaluation = inngest.createFunction(
       openChecks++;
     }
 
-    // Step 4: Find positions closed TODAY and fire trade/closed event for any
-    //         that haven't been evaluated yet (no EVALUATED PositionEvent)
-    const closedToday = await step.run("load-closed-today", async () => {
-      const todayStart = etTradingDayDate();
-
-      return prisma.position.findMany({
-        where: {
-          status: "CLOSED",
-          closedAt: { gte: todayStart },
-        },
-        select: {
-          id: true,
-          symbol: true,
-          events: { where: { eventType: "EVALUATED" }, select: { id: true } },
-        },
-      });
-    });
-
-    // Fire trade/closed for positions that haven't been evaluated yet
-    const unevaluated = (
-      closedToday as Array<{
-        id: string;
-        symbol: string;
-        events: { id: string }[];
-      }>
-    ).filter((p) => p.events.length === 0);
-
-    for (const position of unevaluated) {
-      await step.sendEvent(`evaluate-${position.id}`, {
-        name: "trade/closed",
-        data: { positionId: position.id },
-      });
-    }
-
-    return {
-      openChecks,
-      closedEvaluations: unevaluated.length,
-    };
+    return { openChecks };
   }
 );

@@ -346,7 +346,6 @@ These are the canonical flows. If your code path doesn't fit one of these, it's 
 1. `price-monitor` hourly cron sees NVDA hit stop (or the agent decides to close, or `tactical-run` decides on an EXIT trigger).
 2. `close_position(thesis_id: nvda_id, reason: STOP_HIT)` → Alpaca close order.
 3. Position closes. Thesis ACTIVE → CLOSED. `ThesisUpdate(type='CLOSED')` written.
-4. `trade-evaluator` cron runs later, fills `position.agentEvaluation` with a post-mortem grading the trade against `coreBelief`, the `kpis` and the last opinion.
 
 ### Scenario F — Daily run finds $NVDA view broken before entry.
 
@@ -573,7 +572,6 @@ All ultimately produce Thesis rows; no parallel table.
 | **Tactical-run prompt** ([`intraday-tactical.ts`](../lib/agent/system-prompts/intraday-tactical.ts)) | The stock's row (`ROW_FIELDS`, `lib/agent/row-for-model.ts`): the company, the **belief, the opinion and the KPIs**, the triggers as their sentences, what we paid, the Activity. Plus the firing trigger and signal payload. | Validates the trigger, checks the KPIs and the opinion against today, then acts. |
 | **Discovery, in chat** ([`agents/chat.ts`](../lib/agent/engine/agents/chat.ts), the chat's record, its Batched discovery part) | The analyst's brief and fence; the discovery tools hide stocks it already watches or holds. | New coverage goes to the Writer (`dispatch_thesis_research`); a pass or a watch is `record_thesis`. |
 | **Trigger evaluator** ([`evaluate.ts`](../lib/agent/triggers/evaluate.ts)) | `triggers[]`, `nextReviewAt`, `createdAt`. | Pure predicate matching. No belief reading. PENDING and PASS rows have empty triggers and are naturally skipped. |
-| **Trade evaluator** ([`trade-evaluator.ts`](../lib/inngest/functions/trade-evaluator.ts)) | `direction`, **`coreBelief`, `kpis`, the opinion (`outlookReason`)**, `sourceSignalIds`. | A gpt-4o-mini post-mortem grades the trade against the belief: did each KPI stay on track while we held it, or did one break? |
 | **Briefing agent** | Run transcript + portfolio. | Doesn't crack open thesis-level belief fields today. Future enhancement. |
 | **ThesisSheet UI** ([`ThesisSheet.tsx`](../components/agent/sheets/ThesisSheet.tsx)) | direction, confidence, reasoning, bullets, risks, entry/target/stop, signal_types, fundamentals, status. Plus separate fetch for triggers/horizon/nextReviewAt via `/api/theses/[id]/triggers`. | Renders the trade card. |
 | **Analyst sidebar watchlist** ([`AnalystDetailClient.tsx`](../components/analysts/AnalystDetailClient.tsx) + [`WatchlistRow`](../components/ui/trade-row.tsx)) | `Thesis WHERE status='WATCHING'`. Each row renders ticker + price + the day's move ($ and %, same `GainPair` as a trade row) + a subline of "Awaiting review" (unresearched seed) or plain "Watching". Direction is not printed on the row — it only seeds the thesis sheet. | The watchlist UI. Remove action calls `removeWatchlistItem` → flips to ARCHIVED. |

@@ -218,8 +218,7 @@ export interface ThesisDossier {
   trades: { count: number; realized: number } | null;
   /** Analyst that authored the thesis. Null for manual/legacy runs. */
   analystName: string | null;
-  // Structural belief — load-bearing fields the trade-evaluator + tactical
-  // agent read. Surfaced to the sheet so the user can see what the agent
+  // Structural belief — load-bearing fields the tactical agent reads. Surfaced to the sheet so the user can see what the agent
   // actually committed to.
   /** What the company sells, to whom and how it makes money. The Writer's; null on rows written before 2026-11-03. */
   company: string | null;

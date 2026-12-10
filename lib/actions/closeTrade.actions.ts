@@ -9,7 +9,6 @@ import {
   type AlpacaCredentials,
   type AlpacaOrder,
 } from "@/lib/alpaca";
-import { inngest } from "@/lib/inngest/client";
 import { sendEmail } from "@/lib/email";
 import { getEmailRecipients } from "@/lib/emails/recipients";
 import { tradeClosedHtml } from "@/lib/emails/trade-closed";
@@ -562,18 +561,12 @@ export async function closeOpenPosition(
   //     direct fill just made moot. Fail-soft; never blocks the committed fill.
   await cancelOrphanedSellProposals(positionId, order.id);
 
-  // 5. Post-close side effects (non-fatal).
-  //
-  // Two parallel side effects intentionally:
-  //   (a) `trade/closed` Inngest event — consumed by `evaluateTrade`
-  //       (lib/inngest/functions/trade-evaluator.ts). Runs GPT-4o
-  //       post-trade evaluation and updates Monitor ROI counters. Not
-  //       responsible for email.
-  //   (b) Inline trade-closed email below — fire-and-forget so every
-  //       close path (agent close_position, manage_position full close,
-  //       an Auto-sell, user-UI close) emails exactly once. Inline (not its own Inngest
-  //       handler) prevents the double-send failure mode that would
-  //       come with a duplicate event delivery.
+  // 5. Post-close side effect (non-fatal): the trade-closed email below,
+  //    fire-and-forget so every close path (agent close_position,
+  //    manage_position full close, an Auto-sell, user-UI close) emails
+  //    exactly once. Inline (not its own Inngest handler) prevents the
+  //    double-send failure mode that would come with a duplicate event
+  //    delivery.
   //
   // Suppression: if the close happened inside a MORNING_PLAN run during
   // the morning-cron window (Mon-Fri 7-11 AM ET), the 11 AM digest
@@ -581,8 +574,6 @@ export async function closeOpenPosition(
   // monitor, user-UI, EOD-flatten, tactical-run agent closes) email
   // immediately. Gated on AgentConfig.emailAlerts for trade-closed too
   // so a "no emails for this analyst" opt-out actually means none.
-  await inngest.send({ name: "trade/closed", data: { positionId } });
-
   void (async () => {
     try {
       const run = runId

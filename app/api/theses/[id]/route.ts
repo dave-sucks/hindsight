@@ -108,8 +108,8 @@ export async function GET(
       // Fire bookkeeping for INHERITED rungs — resolveThesisLadder overlays
       // it so the sheet's "Fired …" line reads the same field at every level.
       triggerState: true,
-      // Structural belief fields (load-bearing — trade-evaluator reads these
-      // on close; tactical agent reads them on trigger fire). Surfaced to the
+      // Structural belief fields (load-bearing — the tactical agent reads
+      // them on trigger fire). Surfaced to the
       // sheet so the user can see what the agent actually committed to.
       company: true,
       coreBelief: true,

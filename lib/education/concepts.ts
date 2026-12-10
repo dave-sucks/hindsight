@@ -234,6 +234,6 @@ export const EMPTY_STATES: Record<string, EmptyStateConfig> = {
   "performance-empty": {
     concept: "trade",
     title: "No performance data",
-    description: "Performance charts populate as analysts complete trades. Win rate, accuracy reports, and sector breakdowns are calculated weekly.",
+    description: "Performance charts populate as analysts complete trades.",
   },
 };

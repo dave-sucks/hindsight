@@ -2,14 +2,12 @@ import { serve } from "inngest/next";
 import { inngest } from "@/lib/inngest/client";
 import { reconcileOrders } from "@/lib/inngest/functions/reconcile-orders";
 import { syncHeartbeat } from "@/lib/inngest/functions/sync-heartbeat";
-import { evaluateTrade } from "@/lib/inngest/functions/trade-evaluator";
 import { morningResearch } from "@/lib/inngest/functions/morning-research";
 import { eodEvaluation } from "@/lib/inngest/functions/eod-evaluation";
 import { vendorProbe } from "@/lib/inngest/functions/vendor-probe";
 import { indicatorSnapshot } from "@/lib/inngest/functions/indicator-snapshot";
 import { marketPrices } from "@/lib/inngest/functions/market-prices";
 import { dailyRunDigest } from "@/lib/inngest/functions/daily-run-digest";
-import { accuracyScorer } from "@/lib/inngest/functions/accuracy-scorer";
 import { triggerEvaluator } from "@/lib/inngest/functions/trigger-evaluator";
 import { tacticalRun } from "@/lib/inngest/functions/tactical-run";
 import { afterBuyRun } from "@/lib/inngest/functions/after-buy-run";
@@ -64,7 +62,6 @@ export const { GET, POST, PUT } = serve({
     // Hourly Alpaca↔DB drift detector. Writes one SyncHealthSnapshot row per run.
     // Restored 2026-05-11 after PR #238 deleted it — see /intelligence Health tab.
     syncHeartbeat,
-    evaluateTrade,
     morningResearch,
     eodEvaluation,
     // 11 AM ET Mon-Fri — per-owner digest of every analyst's morning activity
@@ -72,7 +69,6 @@ export const { GET, POST, PUT } = serve({
     // and trade-closed alerts fire immediately per-trade; this is the daily
     // roll-up scan-at-a-glance.
     dailyRunDigest,
-    accuracyScorer,
     // 6:25 AM ET Mon-Fri — market-data health: every vendor endpoint probed
     // with a mid-cap book name; emails when a source is empty or erroring
     // (DAV-239). Runs before the pipeline so the day starts with the answer.
