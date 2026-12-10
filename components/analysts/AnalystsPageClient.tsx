@@ -29,7 +29,7 @@ import {
 import { PnlBadge } from "@/components/ui/pnl-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TradeRow, TradeRowShell } from "@/components/ui/trade-row";
-import { deleteAnalyst } from "@/lib/actions/analyst.actions";
+import { retireAnalyst } from "@/lib/actions/analyst.actions";
 import type { AnalystListItem } from "@/lib/actions/analyst.actions";
 import { useAnalystPause } from "@/components/analysts/use-analyst-pause";
 import { BuilderShowcaseTrigger, BuilderShowcaseButton } from "@/components/domain/run-showcase-trigger";
@@ -75,7 +75,7 @@ function PlaceholderTradeRow() {
   );
 }
 
-function AnalystCard({ analyst, onDelete }: { analyst: AnalystListItem; onDelete: (id: string) => void }) {
+function AnalystCard({ analyst, onRetire }: { analyst: AnalystListItem; onRetire: (id: string) => void }) {
   const router = useRouter();
   const pause = useAnalystPause(analyst);
   const rawPrompt = analyst.description ?? analyst.analystPrompt ?? null;
@@ -152,8 +152,8 @@ function AnalystCard({ analyst, onDelete }: { analyst: AnalystListItem; onDelete
             >
               {pause.label}
             </DropdownMenuItem>
-            <DropdownMenuItem variant="destructive" onClick={() => onDelete(analyst.id)}>
-              Delete analyst
+            <DropdownMenuItem variant="destructive" onClick={() => onRetire(analyst.id)}>
+              Retire analyst
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -298,24 +298,24 @@ export default function AnalystsPageClient({
   analysts: AnalystListItem[];
 }) {
   const router = useRouter();
-  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
-  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [retireTarget, setRetireTarget] = useState<string | null>(null);
+  const [retireLoading, setRetireLoading] = useState(false);
 
-  const targetAnalyst = analysts.find((a) => a.id === deleteTarget);
+  const targetAnalyst = analysts.find((a) => a.id === retireTarget);
 
-  async function handleDelete() {
-    if (!deleteTarget) return;
-    setDeleteLoading(true);
+  async function handleRetire() {
+    if (!retireTarget) return;
+    setRetireLoading(true);
     try {
-      const res = await deleteAnalyst(deleteTarget);
+      const res = await retireAnalyst(retireTarget);
       if (res?.refused) throw new Error(res.refused);
-      toast.success("Analyst deleted");
-      setDeleteTarget(null);
-      router.refresh();
+      toast.success("Analyst retired");
+      setRetireTarget(null);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to delete analyst");
+      toast.error(err instanceof Error ? err.message : "Failed to retire analyst");
     } finally {
-      setDeleteLoading(false);
+      setRetireLoading(false);
+      router.refresh();
     }
   }
 
@@ -351,42 +351,43 @@ export default function AnalystsPageClient({
           instead of collapsing to its own content. */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 [grid-auto-rows:1fr]">
         {analysts.map((analyst) => (
-          <AnalystCard key={analyst.id} analyst={analyst} onDelete={setDeleteTarget} />
+          <AnalystCard key={analyst.id} analyst={analyst} onRetire={setRetireTarget} />
         ))}
         <NewAnalystCard />
       </div>
 
       <Dialog
-        open={!!deleteTarget}
-        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+        open={!!retireTarget}
+        onOpenChange={(open) => { if (!open) setRetireTarget(null); }}
       >
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle>Delete {targetAnalyst?.name ?? "Analyst"}</DialogTitle>
+            <DialogTitle>Retire {targetAnalyst?.name ?? "Analyst"}</DialogTitle>
             <DialogDescription>
-              This will permanently delete this analyst and all associated data:
-              runs, theses, trades, events, and briefings. Any open Alpaca
-              positions will be closed. This action cannot be undone.
+              It stops running and is left out of every other run. Its
+              watches end and its Paper shares are sold. Its runs, theses,
+              trades and Activity are kept. An analyst holding Live shares
+              can't be retired until they are sold.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setDeleteTarget(null)}
-              disabled={deleteLoading}
+              onClick={() => setRetireTarget(null)}
+              disabled={retireLoading}
             >
               Cancel
             </Button>
             <Button
               variant="destructive"
               size="sm"
-              onClick={handleDelete}
-              disabled={deleteLoading}
+              onClick={handleRetire}
+              disabled={retireLoading}
               className="gap-2"
             >
-              {deleteLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {deleteLoading ? "Deleting…" : "Delete Analyst"}
+              {retireLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {retireLoading ? "Retiring…" : "Retire Analyst"}
             </Button>
           </DialogFooter>
         </DialogContent>

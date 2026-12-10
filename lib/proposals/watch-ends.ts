@@ -1,11 +1,11 @@
 /**
  * A watch that ends takes its buys with it: nothing is left to buy on.
  *
- * A watch ends by four doors, each retiring the thesis: a Stop watching line
+ * A watch ends by five doors, each retiring the thesis: a Stop watching line
  * fires (lib/agent/triggers/stop-watching.ts), an analyst stops watching (the
  * stop_watching tool), an analyst passes on a stock it watches (record_thesis's
- * PASS), or you remove the stock from the watchlist (removeWatchlistItem). Each
- * does the same three things here:
+ * PASS), you remove the stock from the watchlist (removeWatchlistItem), or you
+ * retire its analyst (retireAnalyst). Each does the same three things here:
  *
  *   - before the watch ends, a buy working at the broker (approved, not filled)
  *     is cancelled there (`cancelWorkingBuys`). A buy that filled first makes
@@ -37,6 +37,7 @@ type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" 
 export const ANALYST_STOPPED_WATCHING = "its analyst stopped watching the stock";
 export const ANALYST_PASSED = "its analyst passed on the stock";
 export const YOU_REMOVED_THE_WATCH = "you stopped watching the stock";
+export const THE_ANALYST_WAS_RETIRED = "its analyst was retired";
 export const THE_WATCH_ENDED = "the watch ended before it was approved";
 
 /** The write that ends a watch found a buy approved or filled since its cancel: the write rolls back, and this says why. */
