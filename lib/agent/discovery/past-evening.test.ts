@@ -128,7 +128,7 @@ describe("the SEC as of that evening", () => {
   const call = (source = secFilingsAsOf(date), args: Record<string, unknown>): Promise<any> => (secFilingsOver(source)(ctx) as any).execute(args);
 
   it("searches a window that ends that evening and leaves out a filing dated after it", async () => {
-    const out = await call(undefined, { symbol: "NVDA", forms: ["8-K"], days: 30 });
+    const out = await call(undefined, { symbols: ["NVDA"], forms: ["8-K"], days: 30 });
     expect(urls[0]).toContain("startdt=2026-10-11&enddt=2026-11-10");
     expect(out.ok).toBe(true);
     expect(out.data.filings.map((f: { date: string }) => f.date)).toEqual(["2026-11-09"]);

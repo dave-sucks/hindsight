@@ -19,7 +19,7 @@ jest.mock("@/lib/agent/research-helpers", () => ({
   finnhub: jest.fn(async (path: string) => (path.startsWith("/stock/profile2") ? { data: { name: "Everpure Inc", finnhubIndustry: "Technology", exchange: "NYSE", country: "US" } } : { data: null })),
 }));
 jest.mock("@/lib/market-data/live-quote", () => ({
-  getLiveQuote: jest.fn(async () => ({ quote: { c: 112.51, t: Math.floor(Date.parse("2026-11-19T15:09:24Z") / 1000), pc: 100.74, d: 11.77, dp: 11.68, o: 106.3, h: 113.8, l: 103.5, source: "alpaca" } })),
+  getLiveQuotes: jest.fn(async (syms: string[]) => ({ [syms[0]]: { quote: { c: 112.51, t: Math.floor(Date.parse("2026-11-19T15:09:24Z") / 1000), pc: 100.74, d: 11.77, dp: 11.68, o: 106.3, h: 113.8, l: 103.5, source: "alpaca" } } })),
 }));
 const SESSION = { soFar: 0, lastRatio: 0, ratio: 0 };
 jest.mock("@/lib/alpaca", () => ({
@@ -53,17 +53,17 @@ afterEach(() => jest.useRealTimers());
 const read = async (ticker: string, soFar: number, ratio: number, lastRatio: number): Promise<any> => {
   Object.assign(SESSION, { soFar, ratio, lastRatio });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (getStockData({ runId: "chat_1119", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext) as any).execute({ ticker });
+  return (getStockData({ runId: "chat_1119", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext) as any).execute({ tickers: [ticker] });
 };
 
 describe("today's volume says it is part of a day (the owner's chat, 2026-11-19 10:09 ET)", () => {
   it("P: 0.48× after 39 minutes is a count so far, with the last session's 2.29× labelled as Nov 18's", async () => {
     at("2026-11-19T15:09:24Z");
     const out = await read("P", 1_516_014, 0.48, 2.29);
-    const today = out.data.technicals.today;
+    const today = out.data.stocks[0].technicals.today;
     expect(today).toMatchObject({ volumeSoFar: 1_516_014, volumeVsAvg20: 0.48, minutesIntoSession: 39, sessionMinutes: 390 });
     expect(today.volumeRead).toBe("so far today, 39 minutes into the 390-minute session: 0.48× a full day's 20-day average; the last full session (2026-11-18) was 2.29×");
-    const row: string = out.data.tickers[0].summary;
+    const row: string = out.data.items[0].text;
     expect(row).toContain("volume so far today, 39 minutes into the 390-minute session: 0.48× a full day's 20-day average");
     expect(row).not.toContain("normal today");
   });
@@ -71,13 +71,13 @@ describe("today's volume says it is part of a day (the owner's chat, 2026-11-19 
   it("PANW: today's 0.73× so far and the Nov 18 session's 2.74× read as two different days", async () => {
     at("2026-11-19T15:09:24Z");
     const out = await read("PANW", 5_021_367, 0.73, 2.74);
-    expect(out.data.technicals.today.volumeRead).toBe("so far today, 39 minutes into the 390-minute session: 0.73× a full day's 20-day average; the last full session (2026-11-18) was 2.74×");
+    expect(out.data.stocks[0].technicals.today.volumeRead).toBe("so far today, 39 minutes into the 390-minute session: 0.73× a full day's 20-day average; the last full session (2026-11-18) was 2.74×");
   });
 
   it("after the bell the day is whole, and says so", async () => {
     at("2026-11-19T21:30:00Z");
     const out = await read("P", 1_516_014, 0.48, 2.29);
-    expect(out.data.technicals.today).toMatchObject({ minutesIntoSession: 390, sessionMinutes: 390 });
-    expect(out.data.technicals.today.volumeRead).toBe("today's full session 0.48× its 20-day average; the last full session (2026-11-18) was 2.29×");
+    expect(out.data.stocks[0].technicals.today).toMatchObject({ minutesIntoSession: 390, sessionMinutes: 390 });
+    expect(out.data.stocks[0].technicals.today.volumeRead).toBe("today's full session 0.48× its 20-day average; the last full session (2026-11-18) was 2.29×");
   });
 });

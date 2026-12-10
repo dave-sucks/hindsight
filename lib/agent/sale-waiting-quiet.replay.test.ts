@@ -44,7 +44,7 @@ async function morningRead(c: Case, ticker: string) {
   try {
     const { result, crashed } = await replayTool("get-theses", "getTheses", {
       seed: seed(c, ticker),
-      args: { detail: "actionable" },
+      args: { detail: "row" },
       ctx: { runId: c.run.id, analystId: c.run.analystId, runEnvironment: "LIVE" },
       quotes: { [ticker]: c.price },
     });

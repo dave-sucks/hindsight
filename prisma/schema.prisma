@@ -927,7 +927,7 @@ model Position {
   accountId           String // scope: the Account this position belongs to
   // Snapshot of which Alpaca account this position lives in. Set at
   // place_trade time from the run's environment. Filters
-  // get_portfolio_context and the sync-heartbeat cron
+  // the portfolio snapshot and the sync-heartbeat cron
   // so paper and live inventories never mix. See docs/PROD_DEPLOYMENT_PLAN.md.
   environment         String                     @default("PAPER") // "PAPER" | "LIVE"
   symbol              String
@@ -936,7 +936,7 @@ model Position {
   // proposals awaiting human approval. On approve → OPEN. On reject /
   // expire → CANCELLED. Close proposals do NOT touch Position.status
   // (Position stays OPEN until the close fills). The sync-heartbeat and
-  // get_portfolio_context queries must filter PENDING_APPROVAL out.
+  // portfolio snapshot's queries must filter PENDING_APPROVAL out.
   // See docs/plans/TRADE_AS_PROPOSAL.md.
   status              String // "PENDING_APPROVAL" | "OPEN" | "CLOSED" | "CANCELLED"
   // Position sizing

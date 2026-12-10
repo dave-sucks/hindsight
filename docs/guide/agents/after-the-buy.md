@@ -8,7 +8,7 @@ It reads the stock's playbook's holding triggers and puts them on the stock, eac
 Model: gpt-5.4
 Starts: Minutes after a buy or an add fills
 Steps: Up to 15
-Tools: 9
+Tools: 4
 Saves: the holding's triggers, and the trade's note when it has none, or a note to you
 ```
 
@@ -71,6 +71,7 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 
 ## Decisions
 
+- **Dec 10, 2026 (the tools plan, `docs/plans/TOOLS.md` PR 5).** Its list is the four it uses: `get_stock_data`, `web_search`, `edit_triggers` and `write_note`. The filings, the catalyst calendar, `get_theses` and the playbook library left it: its stock's row and its analyst's playbooks are in its request in full.
 - **Dec 9, 2026 (the playbook reviews' smaller fixes).** It names the playbook that manages the holding by how it will be held, starting from its buy, in the Holding refresh's words: before, it named the playbook of the buy it was.
 - **Dec 9, 2026 (which playbook fits now).** It reads its analyst's playbooks in full, as the trigger run gets them, in place of the index: the analyst block already names them.
 - **Dec 9, 2026 (expert review 1.16-6).** It reads its analyst's other playbooks as an index (each by its name and what it is), any one in full through `read_knowledge_library`, in place of a line each of what its buy looks like (expert review F1-29's cut). One text a playbook: what the run files a holding by is the same text the buy was made from.
@@ -78,7 +79,7 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 
 ## Tools
 
-`get_stock_data`, `get_earnings_data`, `get_sec_filings`, `get_catalyst_calendar`, `web_search`, `get_theses`, `read_knowledge_library`, `edit_triggers` and `write_note`. No trade tools.
+`get_stock_data` (its reports included), `web_search`, `edit_triggers` and `write_note`. No trade tools.
 
 <details>
 <summary>Technical details</summary>

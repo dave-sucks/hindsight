@@ -49,7 +49,7 @@ async function morningRead(rows: Row[], falseAtCloseAt?: string) {
         researchRun: rows.filter((r) => r.runId).map((r) => ({ id: r.runId, mode: r.runMode, status: "COMPLETE", createdAt: new Date(r.timestamp), agentConfigId: fx.mu.analyst.id })),
         thesisUpdate: rows.map(({ runMode: _m, ...r }) => ({ ...r, thesisId: fx.mu.thesis.id, timestamp: new Date(r.timestamp) })),
       },
-      args: {},
+      args: { detail: "row" },
       ctx: { analystId: fx.mu.analyst.id, runMode: "MORNING_PLAN" },
       quotes: { MU: fx.mu.closes["2026-11-03"] },
     });

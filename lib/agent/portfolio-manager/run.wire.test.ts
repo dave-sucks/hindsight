@@ -38,7 +38,11 @@ jest.mock("@/lib/prisma", () => ({
   prisma: {
     portfolioDigest: { findFirst: async () => ({ narrative: "The account had a good day.", createdAt: new Date("2026-11-12T01:00:00Z") }) },
     marketDigest: { findFirst: async () => ({ digest: "### Market overview\n\nStocks rose.", createdAt: new Date("2026-11-11T12:40:00Z") }) },
-    runEvent: { findFirst: async () => ({ message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z") }) },
+    runEvent: {
+      findFirst: async () => ({ message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z") }),
+      // The account agents' last write-ups: the Portfolio Manager's alone, as before the look back kept one.
+      findMany: async () => [{ id: "w1", message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z"), run: { mode: "PORTFOLIO_MANAGER" } }],
+    },
     thesis: { findMany: async () => [{ ticker: "AAA", status: "HOLDING", coreBelief: "The company sells a product people keep buying.", triggers: [], researchRun: { agentConfig: { name: "Case Analyst" } } }] },
     // No open position; one analyst, so its room is in the first message (expert review 5.7-5).
     position: { findMany: async () => [], count: async () => 0, groupBy: async () => [] },

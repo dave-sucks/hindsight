@@ -1,11 +1,25 @@
 /**
- * get_stock_data — migrated to defineTool().
+ * get_stock_data — up to MAX_TICKERS stocks' data a call (docs/plans/TOOLS.md
+ * §2, "A stock's data"): each stock's price, the chart, the company, its
+ * reports with how it traded each, Wall Street's view and the valuation, in
+ * the words of the stock's data sent up front (`formatStockData`,
+ * lib/agent/thesis-research/format-data-block.ts). The model reads that text;
+ * the screen and the Writer's pull (pull-data.ts) read the JSON beside it.
  *
- * One stock's price, company, valuation, Wall Street's view and the chart
- * (lib/market-data/price-structure.ts: a year of daily bars read into
- * moving averages, ATR, swings, base, gaps, relative strength). Alpaca for
- * the live price and the bars, Finnhub for the profile and the reported EPS.
- * No headlines: news is the web search's (expert review 4.4-4).
+ * One source for each number: the price is the live quote
+ * (lib/market-data/live-quote.ts, one batched call a reply); every level the
+ * stock's row and the trigger check read is the 6:30 snapshot's
+ * (TickerIndicators, `chartOnSnapshot`), the rest of the chart is read from
+ * the bars through the same session. No annual statements (ER-91) and no
+ * headlines: news is the web search's (expert review 4.4-4).
+ *
+ * Vendor calls a stock: Finnhub's profile, its EPS history, its as-filed
+ * quarters and its earnings calendar (4; its recommendation trends only when
+ * the stored Street row has no rating split); Alpaca's daily bars (1); EDGAR's
+ * filing index (1, the results 8-Ks); Nasdaq's Street row when the stored one
+ * is a day old. Per reply: one batched Alpaca quote (the S&P's in it), one
+ * batched read of today's session, SPY's and the group funds' bars from their
+ * cache, and our history with all the stocks in one database query per kind.
  */
 
 import { z } from "zod";
@@ -14,25 +28,28 @@ import type { StreetFacts } from "@/lib/market-data/street-consensus";
 import { defineTool } from "@/lib/agent/define-tool";
 import { finnhub } from "@/lib/agent/research-helpers";
 import { getDailyBars, getTodaySessionBars } from "@/lib/alpaca";
-import {
-  computePriceStructure,
-  type PriceStructure,
-} from "@/lib/market-data/price-structure";
+import { computePriceStructure, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
 import { getBenchmarkBars, CHART_SESSIONS } from "@/lib/market-data/benchmark-bars";
-import { latestReport } from "@/lib/market-data/earnings-calendar";
 import { readPrice } from "@/lib/market-data/quote-age";
-import { getLiveQuote } from "@/lib/market-data/live-quote";
-import { checkUniverse } from "@/lib/agent/universe";
+import { getLiveQuotes, type LiveQuoteResult } from "@/lib/market-data/live-quote";
+import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
+import { chartOnSnapshot, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
+import { checkUniverse, type UniverseCheck } from "@/lib/agent/universe";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { gicsFundFor } from "@/lib/universe/gics";
 import { trailingPe } from "@/lib/agent/thesis-research/valuation";
-import type { UniverseCheck } from "@/lib/agent/universe";
-import {
-  getTickerHistory,
-  formatTickerHistory,
-  formatTickerHistoryShort,
-} from "@/lib/agent/context-bundle";
+import { getTickerHistories, formatTickerHistory, formatTickerHistoryShort, type TickerHistory } from "@/lib/agent/context-bundle";
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
+import { loadReports, REPORT_SESSIONS, type Reports } from "@/lib/agent/thesis-research/data/reports";
+import { coverageFrom, streetHasSplit } from "@/lib/agent/thesis-research/data/analyst-coverage";
+import { formatStockData } from "@/lib/agent/thesis-research/format-data-block";
+import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
+import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
+import { dayBound, priceNowOf } from "@/lib/agent/proposal-line";
+import type { ToolContext } from "@/lib/agent/tool-context";
+
+/** The most stocks one call reads; the rest are named, to ask for again. */
+export const MAX_TICKERS = 10;
 
 const NOT_CLASSIFIED_YET = "not classified yet";
 
@@ -42,7 +59,6 @@ function marketCapAt(profile: Record<string, unknown>, price: number | null): nu
   if (shares && price && price > 0) return shares * 1_000_000 * price;
   return typeof profile.marketCapitalization === "number" ? profile.marketCapitalization * 1_000_000 : null;
 }
-
 
 /**
  * Today's volume, saying what it is: a count so far is that many minutes of trading against a FULL
@@ -66,353 +82,339 @@ export function todayVolumeRead(
   return last?.ratio != null && last.date ? `${now}; the last full session (${last.date}) was ${last.ratio}×` : now;
 }
 
+const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+const dayWords = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+
+/**
+ * The move since a New York date against the S&P's: from the last close that
+ * day's morning knew (`lastCloseAt`) to the price now, the same math as a
+ * proposal's line (lib/agent/proposal-line.ts).
+ */
+export function sinceLine(since: string, at: Date, bars: readonly DayBar[], spy: readonly DayBar[], now: { price: number; close: string | null } | null, spyNow: number | null): string {
+  const then = lastCloseAt(bars, at);
+  const sp = moveSince(spy, at, spyNow);
+  if (!then || !now) return `Since ${dayWords(since)}: not priced (no stored close that day).`;
+  const to = now.close ? `${dayWords(now.close)}'s close $${now.price.toFixed(2)}` : `$${now.price.toFixed(2)} now`;
+  return `Since ${dayWords(since)}: ${signed(now.price / then.close - 1)}, from ${dayWords(then.date)}'s close $${then.close.toFixed(2)} to ${to}; the S&P ${sp != null ? signed(sp) : "not priced"}.`;
+}
+
+/** What a reply carries for each stock: the text the model reads and the JSON the screen and the Writer's pull read. */
+export interface StockDataEntry {
+  ticker: string;
+  text: string;
+  /** The screen's one line for it. */
+  chip: string;
+  /** Our history with the stock (formatTickerHistory), for the Writer's data block. */
+  priorCoverage?: string;
+  priceWarning?: string;
+  quote: { price: number; change: number; changePct: number; high: number | null; low: number | null; open: number | null; prevClose: number | null; asOf: string | null; ageMinutes: number | null; live: boolean } | null;
+  company: { name: string; sector: string; industry: string; marketCap: number | null; exchange: string; country: string } | null;
+  financials: { peTrailing: number | null };
+  technicals: (Omit<PriceStructure, "verdict"> & { volumeFeed: "sip" | "iex"; today: { volumeSoFar: number; volumeVsAvg20: number | null; minutesIntoSession: number | null; sessionMinutes: number | null; volumeRead: string | null; open: number | null; gapPct: number | null } | null }) | null;
+  analystConsensus: { buy: number; hold: number; sell: number; strongBuy: number; strongSell: number } | null;
+  priceTargets: { consensus: number; high: number; low: number; median: undefined; numAnalysts: number; asOf: string } | null;
+  reports: Reports | null;
+  universeCheck?: UniverseCheck;
+  apiErrors?: string[];
+}
+
+/** What one call shares across its stocks. */
+interface Shared {
+  now: Date;
+  quotes: Record<string, LiveQuoteResult>;
+  today: Record<string, { volume: number }>;
+  snapshots: Map<string, IndicatorSnapshot>;
+  gics: Map<string, StockGics>;
+  spy: DailyBar[] | undefined;
+  /** Our history with each stock, one batched read for the call (getTickerHistories); empty outside an analyst's run. */
+  histories: Map<string, TickerHistory>;
+  since: { ymd: string; at: Date; bars: Map<string, DayBar[]>; spyNow: number | null } | null;
+}
+
+async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promise<StockDataEntry> {
+  const T = ticker.toUpperCase();
+  const { now } = shared;
+  const quoteResult = shared.quotes[T] ?? { quote: null, error: "no quote" };
+  const quote = quoteResult.quote;
+  const place = shared.gics.get(T)?.place ?? null;
+  const fund = gicsFundFor(place?.subIndustry.code);
+
+  // Our history with this stock, attached to every read of it (the 2026-08-25 triage graded 13 names on a
+  // scout's record instead of ours). Account-wide (2026-08-27): another seat's trade is labelled with the seat.
+  const history = shared.histories.get(T) ?? null;
+
+  const [profileResult, street, own, sector] = await Promise.all([
+    finnhub(`/stock/profile2?symbol=${T}`, 2),
+    streetFor(T).catch(() => null as StreetFacts | null),
+    getDailyBars(T, REPORT_SESSIONS, ctx.alpacaCreds).catch((err) => {
+      console.warn(`[tool] get_stock_data: bars failed for ${T}:`, err instanceof Error ? err.message : err);
+      return null;
+    }),
+    fund ? getBenchmarkBars(fund.fund, ctx.alpacaCreds).catch(() => undefined) : Promise.resolve(undefined),
+  ]);
+  // Finnhub's monthly trend only where the stored row has no rating split.
+  const [reports, recs] = await Promise.all([
+    loadReports(T, own?.bars ?? null, now).catch(() => null),
+    streetHasSplit(street) ? Promise.resolve({ data: null as unknown }) : finnhub(`/stock/recommendation?symbol=${T}`, 2),
+  ]);
+
+  const errors: string[] = [];
+  if (quoteResult.error) errors.push(quoteResult.error);
+  if (profileResult.error) errors.push(profileResult.error);
+  const profile = profileResult.data as Record<string, unknown> | null;
+
+  // ── The chart: the bars through the snapshot's session, its levels the snapshot's ──
+  const snap = shared.snapshots.get(T) ?? null;
+  const bars = own ? (snap ? own.bars.filter((b) => b.date <= snap.asOf) : own.bars).slice(-CHART_SESSIONS) : null;
+  const tail = bars?.at(-1);
+  const lastBar = tail ? { price: tail.close, date: tail.date } : null;
+  let technicals: StockDataEntry["technicals"] = null;
+  const structure = bars
+    ? computePriceStructure({
+        bars,
+        price: quote?.c ?? null,
+        spyBars: shared.spy,
+        sectorBars: sector,
+        sectorEtf: fund?.fund ?? null,
+        sectorFundName: fund?.name ?? null,
+        report: reports?.latest ? { date: reports.latest.reportDate, hour: reports.latest.hour } : null,
+      })
+    : null;
+  if (structure && bars && own) {
+    // The chart's numbers without its one-word verdict (expert review 2.4): the averages, base, swings and trend checks say it.
+    const { verdict: _verdict, ...chart } = snap ? chartOnSnapshot(structure, snap) : structure;
+    void _verdict;
+    const todayBar = shared.today[T];
+    const recentVols = bars.slice(-20).map((b) => b.volume);
+    const avg20 = recentVols.length === 20 ? recentVols.reduce((a, b) => a + b, 0) / 20 : null;
+    const ratio = todayBar && avg20 ? Math.round((todayBar.volume / avg20) * 100) / 100 : null;
+    const progress = sessionProgress(now);
+    const open = quote?.o ?? null;
+    const prevClose = quote?.pc ?? null;
+    technicals = {
+      ...chart,
+      volumeFeed: own.feed,
+      today: todayBar
+        ? {
+            volumeSoFar: todayBar.volume,
+            volumeVsAvg20: ratio,
+            minutesIntoSession: progress?.minutes ?? null,
+            sessionMinutes: progress?.total ?? null,
+            volumeRead: todayVolumeRead(ratio, progress, { ratio: structure.volume.lastVsAvg20, date: tail?.date ?? null }),
+            open,
+            gapPct: open != null && prevClose ? Math.round(((open - prevClose) / prevClose) * 10000) / 100 : null,
+          }
+        : null,
+    };
+  } else if (own) console.warn(`[tool] get_stock_data: ${own.bars.length} bars for ${T} — too few for a chart.`);
+
+  // How old the price is, in words when it isn't live (lib/market-data/quote-age): NVDA 2026-09-14 read as
+  // above its 50-day while it traded below it, on a failed quote with nothing said.
+  const priceReading = readPrice({ ticker: T, quote, quoteError: quoteResult.error, lastClose: lastBar, now });
+  const quoteData = quote && quote.c
+    ? { price: quote.c, change: quote.d ?? 0, changePct: quote.dp ?? 0, high: quote.h, low: quote.l, open: quote.o, prevClose: quote.pc, asOf: priceReading.asOf, ageMinutes: priceReading.ageMinutes, live: priceReading.live }
+    : null;
+  // The sector and industry are the stock's saved GICS place, the one classification (expert review 1.14-2); never a vendor's word.
+  const company = profile && profile.name
+    ? {
+        name: profile.name as string,
+        sector: place?.sector.name ?? NOT_CLASSIFIED_YET,
+        industry: place?.industry.name ?? NOT_CLASSIFIED_YET,
+        marketCap: marketCapAt(profile, quote?.c ?? null),
+        exchange: (profile.exchange as string) ?? "",
+        country: (profile.country as string) ?? "",
+      }
+    : null;
+  const coverage = coverageFrom(street, recs.data, quote?.c ?? null);
+  const consensus = coverage.consensus
+    ? { buy: coverage.consensus.bullish, hold: coverage.consensus.neutral, sell: coverage.consensus.bearish, strongBuy: 0, strongSell: 0 }
+    : null;
+  const priceTargets = street
+    ? { consensus: street.targetAvg, high: street.targetHigh, low: street.targetLow, median: undefined, numAnalysts: street.analysts, asOf: street.asOf }
+    : null;
+
+  // The analyst's universe, said where the stock falls outside it; held and watched stocks pass in code.
+  let universeCheck: UniverseCheck | undefined;
+  if ((ctx.sectors?.length ?? 0) > 0 || (ctx.exclusionList?.length ?? 0) > 0 || ctx.marketCapMin != null || ctx.marketCapMax != null) {
+    universeCheck = checkUniverse(
+      { ticker: T, sector: place?.sector.name ?? null, marketCap: company?.marketCap ?? null },
+      {
+        sectors: ctx.sectors,
+        marketCapMin: ctx.marketCapMin ?? null,
+        marketCapMax: ctx.marketCapMax ?? null,
+        exclusionList: ctx.exclusionList,
+        positionTickers: ctx.positionTickers,
+        watchlistTickers: ctx.watchlist,
+      },
+    );
+  }
+
+  const since = shared.since
+    ? sinceLine(shared.since.ymd, shared.since.at, shared.since.bars.get(T) ?? [], shared.since.bars.get(BENCHMARK) ?? [], priceNowOf(quote, shared.since.bars.get(T) ?? [], now), shared.since.spyNow)
+    : null;
+
+  const priorCoverage = history ? formatTickerHistory(history) : null;
+  const marketCap = company?.marketCap ?? null;
+  const text = formatStockData({
+    ticker: T,
+    pulledAt: now,
+    history: priorCoverage,
+    stockData: {
+      ticker: T,
+      companyName: company?.name ?? null,
+      exchange: company?.exchange ?? null,
+      gics: shared.gics.get(T) ?? null,
+      // The Company line in GICS words only: the vendors' words are the Writer's, to pick a classification by.
+      classificationHints: null,
+      priceWarning: priceReading.warning,
+      quote: quoteData ? { current: quoteData.price, changePercent: quoteData.changePct, open: quoteData.open, dayHigh: quoteData.high, dayLow: quoteData.low, marketCap } : undefined,
+      technicals,
+      analystTargets: null,
+    },
+    reports,
+    analystCoverage: { ...coverage, errors: [] },
+    reportingCurrency: typeof profile?.currency === "string" ? profile.currency : null,
+    since,
+    outsideUniverse: universeCheck && !universeCheck.inUniverse ? universeCheck.failedReasons.join("; ") : null,
+  });
+
+  return {
+    ticker: T,
+    text,
+    ...(priorCoverage ? { priorCoverage } : {}),
+    ...(priceReading.warning ? { priceWarning: priceReading.warning } : {}),
+    quote: quoteData,
+    company,
+    financials: { peTrailing: trailingPe(quote?.c ?? null, reports?.quarterlyEps ?? []) },
+    technicals,
+    analystConsensus: consensus,
+    priceTargets,
+    reports,
+    ...(universeCheck ? { universeCheck } : {}),
+    ...(errors.length ? { apiErrors: errors } : {}),
+    chip: chipOf(T, history ? formatTickerHistoryShort(history) : null, company, priceReading.warningShort, technicals, coverage.consensus, reports),
+  };
+}
+
+/** The screen's line for a stock: what it is, the price's age when old, and the chart numbers the agent was handed. */
+function chipOf(
+  T: string,
+  prior: string | null,
+  company: StockDataEntry["company"],
+  warningShort: string | null,
+  t: StockDataEntry["technicals"],
+  consensus: { bullish: number; neutral: number; bearish: number } | null,
+  reports: Reports | null,
+): string {
+  const $ = (n: number) => `$${n.toFixed(2)}`;
+  const vs = (m: { value: number; pctFromPrice: number } | null | undefined, label: string) => (m ? `${label} ${$(m.value)} (${m.pctFromPrice >= 0 ? "+" : ""}${m.pctFromPrice.toFixed(1)}%)` : null);
+  const total = consensus ? consensus.bullish + consensus.neutral + consensus.bearish : 0;
+  const parts = [
+    prior,
+    warningShort ? `⚠ ${warningShort}` : null,
+    company ? `${company.name} · ${company.sector === NOT_CLASSIFIED_YET ? "industry not classified yet" : `${company.sector} › ${company.industry}`}` : T,
+    total > 0 ? `${Math.round((consensus!.bullish / total) * 100)}% Buy` : null,
+    t
+      ? [
+          vs(t.sma.d50, "50-day"),
+          vs(t.sma.d200, "200-day"),
+          t.base && !t.base.brokenOut ? `base breakout ${$(t.base.pivot)}` : null,
+          t.swings.lastLow ? `swing low ${$(t.swings.lastLow.price)}` : null,
+          t.atr14 ? `moves ${$(t.atr14.dollars)}/day` : null,
+          t.today?.volumeVsAvg20 != null ? `volume ${todayVolumeRead(t.today.volumeVsAvg20, t.today.sessionMinutes != null ? { minutes: t.today.minutesIntoSession ?? 0, total: t.today.sessionMinutes } : null)}` : null,
+        ].filter(Boolean).join(" · ")
+      : null,
+    reports?.nextReport ? `next report ${reports.nextReport.date}` : null,
+  ];
+  return parts.filter(Boolean).join(". ");
+}
+
+const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD");
+
 export const getStockData = defineTool({
   description:
-    "One stock's price, company, the P/E on the last four reported quarters, Wall Street's ratings and targets, and the chart: a year of daily bars read into moving averages (20/50/150/200-day with slope), ATR, swing high and low, the current base and its pivot, recent gaps, volume against its average, relative strength against SPY and the sector fund, and the trend checks. " +
-    "A stock with its row in your message already has its price, its averages, its range and Wall Street's view there: call this for a fresh quote before you trade it, for a stock with no row (a rival, a new name), or for the chart's swings, base and gaps the row doesn't carry. " +
-    "It has no news: the web search does.",
+    `Up to ${MAX_TICKERS} stocks' data in one call, each in the words of the stock's data sent up front: the price, the chart (a year of daily bars read into the 20/50/150/200-day averages with their direction, ATR, RSI, the 20-day and 52-week range, the last swing high and low, the base and its pivot, recent gaps, volume against its average, strength against the S&P and the group's fund, the trend checks), the company's GICS place, its last eight reports with how the stock traded each and the next one, Wall Street's ratings and targets, and the valuation at today's price. ` +
+    "The averages, range, ATR, RSI and strength against the S&P are this morning's snapshot, the numbers each stock's row and the triggers read. " +
+    "A stock with its row or its data in your message has its price as of the time given there, with its averages, its range and Wall Street's view: call this when you need a later price, for stocks with no row (a rival, a new name), or for the swings, base, gaps and reports the row doesn't carry. Ask for every stock you mean to read in one call. " +
+    "It has no news (the web search does) and no annual statements.",
   schema: z.object({
-    ticker: z.string().describe("Stock ticker symbol, e.g. AAPL"),
-    include_technicals: z
-      .boolean()
-      .optional()
-      .describe("Include the chart (price structure from a year of daily bars). Default true."),
+    tickers: z.array(z.string().min(1).max(10)).min(1).describe(`The stocks, e.g. ["AAPL", "MSFT"]: up to ${MAX_TICKERS} a call; past that, the reply names the rest to ask for again.`),
+    since: ymd.optional().describe("A New York date, YYYY-MM-DD: each stock's move since that day against the S&P's."),
   }),
   ui: "tool-ui" as const,
   groupId: "Researching",
 
-  progressLabel: (args) => `Pulling $${args.ticker.toUpperCase()}'s snapshot`,
-
-  // Our history leads the summary; `data.priorCoverage` is for the Writer's data block (pull-data.ts), so the model reads it once.
-  forModel: (result) => {
-    if (!result.ok) return result;
-    const data = result.data as Record<string, unknown> | undefined;
-    if (!data || !("priorCoverage" in data)) return result;
-    const { priorCoverage: _said, ...rest } = data;
-    void _said;
-    return { ...result, data: rest };
+  progressLabel: (args) => {
+    const names = (args.tickers ?? []).map((t) => `$${t.toUpperCase()}`);
+    return names.length === 1 ? `Pulling ${names[0]}'s snapshot` : `Pulling ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
   },
 
-  execute: async ({ ticker, include_technicals }, ctx) => {
-    const doTechnicals = include_technicals !== false;
+  // The model reads each stock's text; the JSON is the screen's and the Writer's pull's.
+  forModel: (result) => {
+    if (!result.ok) return result;
+    const data = result.data as { stocks?: Array<{ text?: unknown }>; more?: unknown } | undefined;
+    const texts = (data?.stocks ?? []).map((s) => (typeof s.text === "string" ? s.text : null)).filter((t): t is string => t != null);
+    if (!texts.length) return result;
+    return [...texts, ...(typeof data?.more === "string" ? [data.more] : [])].join("\n\n");
+  },
 
-    // ── Our history with THIS name, attached to the research call ────────
-    // This is the tool that runs on every candidate, so it is where "what
-    // happened last time we looked at this stock" belongs. Leaving it to a
-    // separate get_theses call the agent may or may not make is the exact
-    // shape of the 2026-08-25 failure: the triage graded 13 names, called
-    // no history tool at all, and scored them on a scout's public record
-    // instead of our own P&L.
-    //
-    // Covers what the book-level block cannot: names we researched and
-    // declined, or watched and dropped, without ever trading them.
-    // Fail-open — history is context, never a reason a data pull dies.
-    // Account-wide, not seat-only (principal's call, 2026-08-27): a name is
-    // a name. AKAM lost $396 on Catalyst and $675 on Momentum independently
-    // and neither run could see the other's result. Other seats' trades are
-    // labelled with the seat so a different mandate reads as evidence
-    // rather than a verdict.
-    const priorCoverage = ctx.analystId
-      ? await getTickerHistory({
-          analystId: ctx.analystId,
-          accountId: ctx.accountId,
-          ticker,
-        })
-      : null;
-    // The Writer reads this in its data block and has no get_theses to look the rest up with.
-    const priorCoverageNote = priorCoverage
-      ? formatTickerHistory(priorCoverage, { lookup: ctx.runMode !== "THESIS_WRITER" })
-      : null;
-    // The chat row gets a one-liner; the full paragraph goes to the model.
-    const priorCoverageChip = priorCoverage
-      ? formatTickerHistoryShort(priorCoverage)
-      : null;
+  execute: async ({ tickers, since }, ctx) => {
+    const asked = [...new Set(tickers.map((t) => t.trim().toUpperCase().replace(/^\$/, "")).filter(Boolean))];
+    const shown = asked.slice(0, MAX_TICKERS);
+    const left = asked.slice(MAX_TICKERS);
+    const now = new Date();
+    const sinceAt = dayBound(since, false);
 
-    // Candle data comes from Alpaca only (getDailyBars: SIP, IEX fallback).
-    // Finnhub `/stock/candle` requires the paid plan (403 on basic) and FMP
-    // is gone (2026-09-08).
-    const [quoteResult, profileResult, earningsResult, recsResult, priceTargetResult] =
-      await Promise.all([
-        getLiveQuote(ticker, { caller: "other", creds: ctx.alpacaCreds }),
-        finnhub(`/stock/profile2?symbol=${ticker}`, 2),
-        // The reported quarters' EPS: the P/E on the last four, as the valuation lines read it (expert review 2.4).
-        finnhub(`/stock/earnings?symbol=${ticker}`, 2),
-        finnhub(`/stock/recommendation?symbol=${ticker}`, 2),
-        // The Street's targets and rating split: the stored Nasdaq row (the
-        // same one every agent's row carries), pulled fresh when a day old.
-        streetFor(ticker).then((s) => ({ data: s, error: undefined as string | undefined })).catch((e: unknown) => ({ data: null, error: e instanceof Error ? e.message : "street" })),
-      ]);
-
-    const quote = quoteResult.quote;
-    // The stock's saved GICS place, read once for the fund and the universe check.
-    let gicsRead: Promise<StockGics | undefined> | null = null;
-    const savedGics = () =>
-      (gicsRead ??= getStockGics([ticker]).then((m) => m.get(ticker.toUpperCase())).catch(() => undefined));
-    const profile = profileResult.data as Record<string, unknown> | null;
-    const reported = Array.isArray(earningsResult.data) ? (earningsResult.data as Array<{ actual?: unknown; period?: unknown }>) : [];
-    const recommendations = recsResult.data;
-
-    const errors: string[] = [];
-    if (quoteResult.error) errors.push(quoteResult.error);
-    if (profileResult.error) errors.push(profileResult.error);
-    if (earningsResult.error) errors.push(earningsResult.error);
-
-    const latestRec = Array.isArray(recommendations)
-      ? (recommendations as Record<string, number>[])[0]
-      : null;
-
-    // ── The chart ──────────────────────────────────────────────────────────
-    // A year of completed daily sessions → lib/market-data/price-structure.ts.
-    // SPY and the sector ETF come from the shared benchmark cache. The live
-    // quote is the price distances are measured from. Fail-open: no bars, no
-    // chart block — never a reason the research call dies.
-    let techData:
-      | (Omit<PriceStructure, "verdict"> & {
-          volumeFeed: "sip" | "iex";
-          /**
-           * Today's session so far — the chart above is completed sessions
-           * only, so "is today's breakout on volume?" needs its own read
-           * (DAV-247 review: the tactical volume gate read a field #628
-           * removed). Consolidated volume, to the minute. Null
-           * before the first print or when the vendor didn't answer.
-           */
-          today: {
-            volumeSoFar: number;
-            /** volumeSoFar against a FULL day's 20-day average: during the session, part of a day against a whole one. */
-            volumeVsAvg20: number | null;
-            /** The minutes of trading volumeSoFar covers, of sessionMinutes (equal once the session is over). */
-            minutesIntoSession: number | null;
-            sessionMinutes: number | null;
-            /** What the number is, in words (todayVolumeRead). */
-            volumeRead: string | null;
-            open: number | null;
-            gapPct: number | null;
-          } | null;
-        })
-      | null = null;
-    let lastBar: { price: number; date: string } | null = null;
-    if (doTechnicals) {
-      // The stock's own group's fund, from its saved GICS place (expert review 1.14-9); none until it is classified.
-      const fund = gicsFundFor((await savedGics())?.place.subIndustry.code);
-      const sectorEtf = fund?.fund ?? null;
-      const [own, spy, sector, report] = await Promise.all([
-        getDailyBars(ticker, CHART_SESSIONS, ctx.alpacaCreds).catch((err) => {
-          console.warn(`[tool] get_stock_data: bars failed for ${ticker}:`, err instanceof Error ? err.message : err);
-          return null;
-        }),
-        getBenchmarkBars("SPY", ctx.alpacaCreds).catch(() => undefined),
-        sectorEtf ? getBenchmarkBars(sectorEtf, ctx.alpacaCreds).catch(() => undefined) : undefined,
-        latestReport(ticker).catch(() => null),
-      ]);
-      const tail = own?.bars.at(-1);
-      if (tail) lastBar = { price: tail.close, date: tail.date };
-      const structure = own
-        ? computePriceStructure({
-            bars: own.bars,
-            price: quote?.c ?? null,
-            spyBars: spy,
-            sectorBars: sector,
-            sectorEtf,
-            sectorFundName: fund?.name ?? null,
-            report: report ? { date: report.reportDate, hour: report.hour } : null,
-          })
-        : null;
-      if (structure && own) {
-        const todayBar = (await getTodaySessionBars([ticker.toUpperCase()]).catch(() => ({}) as Record<string, { volume: number }>))[ticker.toUpperCase()];
-        const recentVols = own.bars.slice(-20).map((b) => b.volume);
-        const avg20 = recentVols.length === 20 ? recentVols.reduce((a, b) => a + b, 0) / 20 : null;
-        const open = quote?.o ?? null;
-        const prevClose = quote?.pc ?? null;
-        const ratio = todayBar && avg20 ? Math.round((todayBar.volume / avg20) * 100) / 100 : null;
-        const progress = sessionProgress(new Date());
-        // The chart's numbers without its one-word verdict (expert review 2.4): the averages, base, swings and trend checks say it.
-        const { verdict: _verdict, ...chart } = structure;
-        techData = {
-          ...chart,
-          volumeFeed: own.feed,
-          today: todayBar
-            ? {
-                volumeSoFar: todayBar.volume,
-                volumeVsAvg20: ratio,
-                minutesIntoSession: progress?.minutes ?? null,
-                sessionMinutes: progress?.total ?? null,
-                volumeRead: todayVolumeRead(ratio, progress, { ratio: structure.volume.lastVsAvg20, date: tail?.date ?? null }),
-                open,
-                gapPct: open != null && prevClose ? Math.round(((open - prevClose) / prevClose) * 10000) / 100 : null,
-              }
-            : null,
-        };
-      }
-      else if (own) console.warn(`[tool] get_stock_data: ${own.bars.length} bars for ${ticker} — too few for a chart.`);
-    }
-
-    // ── Price targets ──────────────────────────────────────────────────────
-    const street = priceTargetResult.data as StreetFacts | null;
-    const targetsData = street
-      ? { consensus: street.targetAvg, high: street.targetHigh, low: street.targetLow, median: undefined as number | undefined, numAnalysts: street.analysts, asOf: street.asOf }
-      : null;
-
-    // ── Normalize data ─────────────────────────────────────────────────────
-    const fPct = (n: number | null | undefined) => n != null ? `${n >= 0 ? "+" : ""}${n.toFixed(2)}%` : "";
-    const fCompact = (n: number | null | undefined) => {
-      if (n == null) return "";
-      if (n >= 1e12) return `$${(n / 1e12).toFixed(1)}T`;
-      if (n >= 1e9) return `$${(n / 1e9).toFixed(1)}B`;
-      if (n >= 1e6) return `$${(n / 1e6).toFixed(0)}M`;
-      return `$${n.toLocaleString()}`;
+    // One batched quote, the S&P's in it: the price, the move since a date, and a passed stock's line all read it.
+    const [quotes, today, snapshots, gics, spy, sinceBars] = await Promise.all([
+      getLiveQuotes([...shown, BENCHMARK], { caller: "other", creds: ctx.alpacaCreds, now }),
+      getTodaySessionBars(shown, ctx.alpacaCreds, now).catch(() => ({}) as Record<string, { volume: number }>),
+      loadIndicatorSnapshots(shown, now).catch(() => new Map<string, IndicatorSnapshot>()),
+      getStockGics(shown).catch(() => new Map<string, StockGics>()),
+      getBenchmarkBars("SPY", ctx.alpacaCreds).catch(() => undefined),
+      sinceAt && since
+        ? loadDailyBars([...shown, BENCHMARK], new Date(Date.parse(`${since}T12:00:00Z`) - 10 * 86_400_000).toISOString().slice(0, 10)).catch(() => new Map<string, DayBar[]>())
+        : Promise.resolve(null),
+    ]);
+    // Our history with every stock asked, one query per kind for all of them.
+    const histories = ctx.analystId
+      ? await getTickerHistories({ analystId: ctx.analystId, accountId: ctx.accountId, tickers: shown, quotes }).catch(() => new Map<string, TickerHistory>())
+      : new Map<string, TickerHistory>();
+    const shared: Shared = {
+      now,
+      quotes,
+      today,
+      snapshots,
+      gics,
+      spy,
+      histories,
+      since:
+        sinceAt && since && sinceBars
+          ? { ymd: since, at: sinceAt, bars: sinceBars, spyNow: priceNowOf(quotes[BENCHMARK]?.quote, sinceBars.get(BENCHMARK) ?? [], now)?.price ?? null }
+          : null,
     };
-
-    // How old the price is, in words when it isn't live (lib/market-data/
-    // quote-age). A failed quote used to leave the chart measured from the
-    // last close with nothing said — NVDA 2026-09-14 read as above its
-    // 50-day while it was trading below it.
-    const priceReading = readPrice({ ticker, quote, quoteError: quoteResult.error, lastClose: lastBar, now: new Date() });
-    const quoteData = quote && quote.c
-      ? { price: quote.c, change: quote.d ?? 0, changePct: quote.dp ?? 0, high: quote.h, low: quote.l, open: quote.o, prevClose: quote.pc, asOf: priceReading.asOf, ageMinutes: priceReading.ageMinutes, live: priceReading.live }
-      : null;
-    // The sector and industry are the stock's saved GICS place, the one
-    // classification (expert review 1.14-2); never Finnhub's word.
-    const place = (await savedGics())?.place ?? null;
-    const companyData = profile && profile.name
-      ? {
-          name: profile.name as string,
-          sector: place?.sector.name ?? NOT_CLASSIFIED_YET,
-          industry: place?.industry.name ?? NOT_CLASSIFIED_YET,
-          marketCap: marketCapAt(profile, quote?.c ?? null),
-          exchange: (profile.exchange as string) ?? "",
-          country: (profile.country as string) ?? "",
-        }
-      : null;
-    // One number per fact (expert review 2.4): the P/E at the live price on the last four reported quarters, as the valuation lines give it.
-    const quarterlyEps = [...reported]
-      .sort((a, b) => String(b.period ?? "").localeCompare(String(a.period ?? "")))
-      .map((q) => (typeof q.actual === "number" ? q.actual : NaN))
-      .filter((n) => Number.isFinite(n));
-    const financialsData = { peTrailing: trailingPe(quote?.c ?? null, quarterlyEps) };
-    // The rating split from the same row as the targets; Finnhub's monthly trend only without one.
-    const consensusData = street && street.buy + street.hold + street.sell > 0
-      ? { buy: street.buy, hold: street.hold, sell: street.sell, strongBuy: 0, strongSell: 0 }
-      : latestRec
-        ? { buy: latestRec.buy, hold: latestRec.hold, sell: latestRec.sell, strongBuy: latestRec.strongBuy, strongSell: latestRec.strongSell }
-        : null;
-
-    // ── Summary ────────────────────────────────────────────────────────────
-    const sParts: string[] = [];
-    if (priceReading.warning) sParts.push(`⚠ ${priceReading.warning}`);
-    if (companyData?.name) sParts.push(`${ticker} — ${companyData.name}`);
-    else sParts.push(ticker);
-    if (quoteData) sParts.push(`$${quoteData.price} (${fPct(quoteData.changePct)})`);
-
-    const metaParts: string[] = [];
-    if (companyData) metaParts.push(place ? `${place.sector.name} › ${place.industry.name}` : "industry not classified yet");
-    if (companyData?.marketCap) metaParts.push(fCompact(companyData.marketCap));
-    if (financialsData.peTrailing != null) metaParts.push(`P/E ${financialsData.peTrailing.toFixed(1)} on the last four quarters`);
-    if (consensusData) {
-      const total = consensusData.strongBuy + consensusData.buy + consensusData.hold + consensusData.sell + consensusData.strongSell;
-      if (total > 0) metaParts.push(`${Math.round((consensusData.strongBuy + consensusData.buy) / total * 100)}% Buy`);
-    }
-    if (metaParts.length > 0) sParts.push(metaParts.join(" · "));
-    if (techData) {
-      const techParts: string[] = [];
-      if (techData.rsi14 != null) techParts.push(`RSI ${Math.round(techData.rsi14)}`);
-      if (techParts.length > 0) sParts.push(techParts.join(", "));
-    }
-
-    const tickerSummaryParts: string[] = [];
-    if (priceReading.warningShort) tickerSummaryParts.push(`⚠ ${priceReading.warningShort}`);
-    if (companyData?.name) tickerSummaryParts.push(companyData.name);
-    if (metaParts.length > 0) tickerSummaryParts.push(metaParts.join(" · "));
-    // The chart numbers the agent was handed, on the row — the same object it
-    // reads, so the row is proof of what it saw.
-    if (techData) {
-      const $ = (n: number) => `$${n.toFixed(2)}`;
-      const vs = (m: { value: number; pctFromPrice: number } | null | undefined, label: string) =>
-        m ? `${label} ${$(m.value)} (${m.pctFromPrice >= 0 ? "+" : ""}${m.pctFromPrice.toFixed(1)}%)` : null;
-      const chart = [
-        vs(techData.sma.d50, "50-day"),
-        vs(techData.sma.d200, "200-day"),
-        techData.base && !techData.base.brokenOut ? `base breakout ${$(techData.base.pivot)}` : null,
-        techData.swings.lastLow ? `swing low ${$(techData.swings.lastLow.price)}` : null,
-        techData.atr14 ? `moves ${$(techData.atr14.dollars)}/day` : null,
-        techData.today?.volumeVsAvg20 != null ? `volume ${todayVolumeRead(techData.today.volumeVsAvg20, techData.today.sessionMinutes != null ? { minutes: techData.today.minutesIntoSession ?? 0, total: techData.today.sessionMinutes } : null)}` : null,
-      ].filter(Boolean);
-      if (chart.length) tickerSummaryParts.push(chart.join(" · "));
-    }
-
-    // ── Universe check (informational) ──────────────────────────────────
-    // If the analyst has a Universe fence, check whether this ticker falls
-    // inside it. The result is included in the data payload so the agent
-    // sees "outside Universe — sector mismatch" in the tool result and can
-    // decide whether to proceed. This is belt-and-suspenders alongside the
-    // prompt-level enforcement.
-    let universeCheck: UniverseCheck | undefined;
-    const hasFence =
-      (ctx.sectors?.length ?? 0) > 0 ||
-      (ctx.exclusionList?.length ?? 0) > 0 ||
-      ctx.marketCapMin != null ||
-      ctx.marketCapMax != null;
-
-    if (hasFence) {
-      // The stock's saved GICS sector (expert review 1.14-2); none until
-      // it is classified. Held and watched stocks bypass the fence in code.
-      const saved = await savedGics();
-      universeCheck = checkUniverse(
-        {
-          ticker,
-          sector: saved?.place.sector.name ?? null,
-          marketCap: companyData?.marketCap ?? null,
-        },
-        {
-          sectors: ctx.sectors,
-          marketCapMin: ctx.marketCapMin ?? null,
-          marketCapMax: ctx.marketCapMax ?? null,
-          exclusionList: ctx.exclusionList,
-          positionTickers: ctx.positionTickers,
-          watchlistTickers: ctx.watchlist,
-        },
-      );
-      if (!universeCheck.inUniverse) {
-        sParts.push(`⚠ Outside Universe: ${universeCheck.failedReasons.join("; ")}`);
-      }
-    }
+    const stocks = await Promise.all(shown.map((t) => oneStock(t, ctx, shared)));
+    const more = left.length ? `${left.length} more not read (${left.join(", ")}): ask for them in another call.` : null;
 
     return {
-      // Prior coverage leads the summary. The model reads this line before
-      // it reads the price — which is the point.
-      summary:
-        (priorCoverageNote ? `[Our history with $${ticker}] ${priorCoverageNote} ` : "") +
-        sParts.join(". ") +
-        ".",
+      summary: `${stocks.length} stock${stocks.length === 1 ? "" : "s"}' data${more ? `; ${more}` : "."}`,
       data: {
-        ...(priorCoverageNote ? { priorCoverage: priorCoverageNote } : {}),
-        ...(priceReading.warning ? { priceWarning: priceReading.warning } : {}),
-        quote: quoteData,
-        company: companyData,
-        financials: financialsData,
-        technicals: techData,
-        analystConsensus: consensusData,
-        priceTargets: targetsData,
-        ...(universeCheck ? { universeCheck } : {}),
-        ...(errors.length > 0 ? { apiErrors: errors } : {}),
-        tickers: [
-          {
-            ticker,
-            tag: priorCoverageChip ? "Prior coverage" : "Research",
-            summary: priorCoverageChip
-              ? `${priorCoverageChip} ${tickerSummaryParts.join(". ")}`
-              : tickerSummaryParts.join(". "),
-          },
+        stocks,
+        ...(more ? { more } : {}),
+        items: [
+          ...stocks.map((s) => ({ kind: "ticker" as const, ticker: s.ticker, tag: s.priorCoverage ? "Prior coverage" : "Research", text: s.chip })),
+          ...(more ? [{ kind: "generic" as const, text: more }] : []),
         ],
       },
-      sources: [
-        quote?.source === "finnhub"
-          ? { provider: "Finnhub", title: `${ticker} Real-Time Quote`, url: "https://finnhub.io/docs/api/quote" }
-          : { provider: "Alpaca", title: `${ticker} Real-Time Quote`, url: "https://docs.alpaca.markets/reference/stocksnapshots-1" },
-        { provider: "Finnhub", title: `${ticker} Company Profile`, url: "https://finnhub.io/docs/api/company-profile2" },
-        { provider: "Finnhub", title: `${ticker} Reported Earnings`, url: "https://finnhub.io/docs/api/company-earnings" },
-        ...(consensusData ? [{ provider: "Finnhub", title: `${ticker} Analyst Consensus`, url: "https://finnhub.io/docs/api/recommendation-trends" }] : []),
-        ...(techData ? [{ provider: "Alpaca", title: `${ticker} One-Year Daily Bars`, url: "https://alpaca.markets/docs/api-references/market-data-api/stock-pricing-data/historical/" }] : []),
-      ],
+      sources: stocks.flatMap((s) => [
+        quotes[s.ticker]?.quote?.source === "finnhub"
+          ? { provider: "Finnhub", title: `${s.ticker} Real-Time Quote`, url: "https://finnhub.io/docs/api/quote" }
+          : { provider: "Alpaca", title: `${s.ticker} Real-Time Quote`, url: "https://docs.alpaca.markets/reference/stocksnapshots-1" },
+        { provider: "Finnhub", title: `${s.ticker} Company Profile`, url: "https://finnhub.io/docs/api/company-profile2" },
+        { provider: "Finnhub", title: `${s.ticker} Earnings`, url: "https://finnhub.io/docs/api/company-earnings" },
+        { provider: "SEC EDGAR", title: `${s.ticker} results filings (8-K item 2.02)`, url: `https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=${s.ticker}&type=8-K` },
+        ...(s.technicals ? [{ provider: "Alpaca", title: `${s.ticker} Daily Bars`, url: "https://alpaca.markets/docs/api-references/market-data-api/stock-pricing-data/historical/" }] : []),
+      ]),
     };
   },
 });

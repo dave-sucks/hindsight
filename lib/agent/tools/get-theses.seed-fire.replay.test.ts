@@ -31,8 +31,7 @@ const fire = thesisUpdateRow({ id: "cmv1066rq000006jy8l2isbdq", thesisId: MA_ID,
 
 type Model = { data: { theses: Array<Record<string, unknown>>; guidance?: Record<string, string> } };
 
-async function read(runMode: string, row = ma()): Promise<{ screen: Array<Record<string, unknown>>; model: Model["data"] }> {
-  const args = { limit: 50 };
+async function read(runMode: string, row = ma(), args: Record<string, unknown> = { limit: 50, detail: "row" }): Promise<{ screen: Array<Record<string, unknown>>; model: Model["data"] }> {
   const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: { thesis: [row], thesisUpdate: [fire] } as never, args, ctx: { runMode }, quotes: { MA: 575.85 } });
   if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
   let model: Model["data"] | undefined;
@@ -71,7 +70,8 @@ describe("MA 10-09: the strength wake fired on a seed with its own clock", () =>
   });
 
   it("a trigger run's own read of it carries the name and no text: its skill ends its instructions", async () => {
-    const trigger = await read("INTRADAY_TACTICAL", ma({ direction: "LONG" }));
+    // Its own read is by name (lib/agent/context/the-stock.ts).
+    const trigger = await read("INTRADAY_TACTICAL", ma({ direction: "LONG" }), { tickers: ["MA"] });
     expect(trigger.model.guidance).toBeUndefined();
     expect(trigger.model.theses[0]?.situations).toEqual(["Review · ahead of the S&P by 0 points or more over 6 months"]);
   });

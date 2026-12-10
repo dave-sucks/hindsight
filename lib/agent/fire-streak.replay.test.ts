@@ -30,6 +30,8 @@ import {
   REPLAY_ANALYST_ID,
   REPLAY_RUN_ID,
 } from "@/lib/replay";
+// The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
+import { BOOK_READ } from "@/lib/agent/context/the-book";
 
 /** The Compounder's rung, exactly as it is stored on the live account. */
 const REVIEW_RUNG_ID = "cf39ff35-5a15-43d4-a0f1-911cb5fd519b";
@@ -143,7 +145,7 @@ describe("DAV-323 — the run is told how long this has been asking", () => {
         position: [abtPosition()],
         thesisUpdate: abtLog(),
       },
-      args: {},
+      args: BOOK_READ,
       quotes: { ABT: PRICE },
     });
 
@@ -172,7 +174,7 @@ describe("DAV-323 — the run is told how long this has been asking", () => {
           fire(2),
         ],
       },
-      args: {},
+      args: BOOK_READ,
       quotes: { ABT: PRICE },
     });
 

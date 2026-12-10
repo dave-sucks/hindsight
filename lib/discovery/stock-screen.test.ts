@@ -1,15 +1,16 @@
 import { FIGURE_KEYS, formatValue, NUMERIC_FIELDS, runStockScreen, type ScreenArgs, type ScreenStock } from "./stock-screen";
 import { ScreenRowScalarFieldEnum } from "@/lib/generated/prisma/internal/prismaNamespace";
 
-const stock = (ticker: string, values: ScreenStock["values"], marketCap: number | null = 5e9, sector: string | null = "Information Technology"): ScreenStock => ({
-  ticker, asOf: "2026-12-07", close: 100, marketCap, sector, values,
+// PANW: Systems Software (45103020); MU and NVDA: Semiconductors (45301020); NEWCO not classified yet.
+const stock = (ticker: string, values: ScreenStock["values"], marketCap: number | null = 5e9, sector: string | null = "Information Technology", gicsSubIndustry: string | null = "45301020"): ScreenStock => ({
+  ticker, asOf: "2026-12-07", close: 100, marketCap, sector, gicsSubIndustry, values,
 });
 
 const table: ScreenStock[] = [
-  stock("PANW", { volumeRatio: 1.05, strength3M: 40.9, strengthRank: 96, sma200Rising: true, trend: "UPTREND", nextReportDate: "2027-02-15" }),
+  stock("PANW", { volumeRatio: 1.05, strength3M: 40.9, strengthRank: 96, sma200Rising: true, trend: "UPTREND", nextReportDate: "2027-02-15" }, 5e9, "Information Technology", "45103020"),
   stock("MU", { volumeRatio: 0.84, strength3M: -26.4, strengthRank: 90, sma200Rising: true, trend: "BROKEN", nextReportDate: "2026-12-17" }),
   stock("NVDA", { volumeRatio: 2.5, strength3M: -36.2, strengthRank: 28, sma200Rising: false, trend: "DOWNTREND", nextReportDate: "2027-02-23" }, 3e12),
-  stock("NEWCO", { volumeRatio: 3, strength3M: null, strengthRank: null, sma200Rising: null, trend: null }, null, null),
+  stock("NEWCO", { volumeRatio: 3, strength3M: null, strengthRank: null, sma200Rising: null, trend: null }, null, null, null),
 ];
 
 const args = (a: Partial<ScreenArgs>): ScreenArgs => ({ ranges: {}, booleans: {}, limit: 25, today: "2026-12-08", ...a });
@@ -50,17 +51,33 @@ describe("runStockScreen", () => {
     expect(a.unclassified).toBe(1);
   });
 
-  it("keeps to the analyst's universe, held and watched stocks inside it", () => {
+  it("filters by GICS industry group or industry, by code; a stock not classified yet is counted, not matched", () => {
+    // 4530: Semiconductors & Semiconductor Equipment (the group); 451030: Software (the industry).
+    expect(runStockScreen(table, args({ industries: ["4530"] })).shown.map((s) => s.ticker)).toEqual(["MU", "NVDA"]);
+    expect(runStockScreen(table, args({ industries: ["451030"] })).shown.map((s) => s.ticker)).toEqual(["PANW"]);
+    const both = runStockScreen(table, args({ industries: ["4530", "451030"], ranges: { volume: { min: 1 } } }));
+    expect(both.shown.map((s) => s.ticker)).toEqual(["PANW", "NVDA"]);
+    // NEWCO matched the volume filter and has no industry yet.
+    expect(both.unclassified).toBe(1);
+    // A stock that fails another filter isn't counted as having no industry.
+    expect(runStockScreen(table, args({ industries: ["4530"], ranges: { volume: { min: 5 } } })).unclassified).toBe(0);
+  });
+
+  it("keeps to the analyst's universe, held and watched stocks inside it, and counts the matches it hid", () => {
     const a = runStockScreen(table, args({ fence: { marketCapMax: 1e10, exclusionList: ["MU"], watchlistTickers: ["NVDA"] } }));
     expect(a.shown.map((s) => s.ticker).sort()).toEqual(["NEWCO", "NVDA", "PANW"]);
+    expect(a.hidden).toEqual({ excluded: [], outsideUniverse: 1 });
   });
 
   it("shows each stock with the filtered columns and the sort column", () => {
     expect(runStockScreen(table, args({ ranges: { volume: { min: 1 } } })).columns.map((c) => c.key)).toEqual(["volume", "strength_rank"]);
   });
 
-  it("leaves out excluded tickers", () => {
-    expect(runStockScreen(table, args({ exclude: ["panw"] })).matched).toBe(3);
+  it("leaves out excluded tickers, and names those that matched", () => {
+    const a = runStockScreen(table, args({ exclude: ["panw", "nvda"], booleans: { sma200_rising: true } }));
+    expect(a.matched).toBe(1);
+    // NVDA failed the filter, so it wasn't hidden.
+    expect(a.hidden).toEqual({ excluded: ["PANW"], outsideUniverse: 0 });
   });
 });
 

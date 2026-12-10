@@ -15,16 +15,11 @@ export interface PartDef {
 }
 
 /** The facts a record may send with an agent's instructions, where they were measured: the analyst, the playbooks, the stock's situations. */
-const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "playbook_index" | "the_playbook" | "situations", PartDef> = {
+const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
-    about: "The analyst it works for: its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each. The chat at the portfolio level and the Portfolio Manager read each analyst's room instead: on or paused, its slots against its limit, its trade size and the most in one stock.",
+    about: "The analyst it works for: its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each; the same on each of its runs. The chat at the portfolio level and the Portfolio Manager read each analyst's room instead: on or paused, its slots against its limit, its trade size and the most in one stock.",
     source: "lib/agent/analyst-brief.ts",
-  },
-  playbook_index: {
-    title: "The analyst's playbooks, an index",
-    about: "Each of the analyst's other playbooks by its name and what it is, the stock's own named; any one in full is read_knowledge_library, which gives the same text the_playbook does.",
-    source: "lib/agent/context/playbooks.ts (playbookIndexText; Settings → Playbooks)",
   },
   playbooks: {
     title: "The analyst's playbooks",
@@ -60,6 +55,11 @@ export const GROUP_HEADINGS = { market_and_portfolio: "## Market and portfolio" 
 /** Every fact an agent can be given, in its instructions or its first message. */
 export const CONTEXT: Record<ContextId, ContextDef> = {
   ...PLACED_IN_INSTRUCTIONS,
+  analyst_room: {
+    title: "The analyst's room",
+    about: "How full the analyst is: its positions and buys waiting against its limit, and the stocks it holds; on a stock it already holds, nothing (an add takes no slot).",
+    source: "lib/agent/capacity.ts (capacityLine), lib/agent/context/the-analyst.ts",
+  },
   market_numbers: {
     title: "Market numbers",
     about: "The S&P 500 and Nasdaq 100, the regime, the 11 sectors, VIXY and our stocks reporting soon, written by code for the request.",
@@ -119,20 +119,20 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "Each sector's SPDR fund and each industry fund in the GICS table, by its 3-month return against the S&P's, best to worst, with the stocks we hold or watch in each.",
     source: "lib/agent/context/industries.ts (lib/market-data/funds-board.ts: the 06:30 chart snapshot of each fund; each stock's saved GICS place)",
   },
-  earnings_calendar: {
-    title: "The earnings calendar",
-    about: "Who reported in the last 7 days and who reports in the next 14, outside the analyst's book, as get_earnings_calendar reads it.",
-    source: "lib/agent/discovery/run.ts (earningsCalendar)",
-  },
-  manager_writeup: {
-    title: "The Portfolio Manager's last write-up",
-    about: "What the Portfolio Manager wrote on its last run, with the day it wrote it: where the money is, its ranking, what it did.",
-    source: "lib/agent/portfolio-manager/run.ts (lastWriteup)",
+  account_writeups: {
+    title: "The account agents' last write-ups",
+    about: "The newest write-up of each account agent that keeps one (the Portfolio Manager, the look back), with the day each was written: the Portfolio Manager's ranking and what it did, the look back's findings on the week.",
+    source: "lib/agent/portfolio-manager/run.ts (lastWriteups)",
   },
   manager_writeup_today: {
     title: "What the Portfolio Manager wrote today",
     about: "The Portfolio Manager's write-up, only on the day it wrote one: on any other day nothing is sent.",
     source: "lib/agent/portfolio-manager/run.ts (todaysWriteup)",
+  },
+  discovery_picks: {
+    title: "The hunters' picks",
+    about: "Each discovery agent's line over all its picks against the S&P (5, 20 and 60 trading days held), then each pick it made in the last 7 days and each whose grade came due in them: the stock, the analyst it was for, the day, whether it went to research, and each horizon's result or due day.",
+    source: "lib/agent/context/discovery-picks.ts (lib/discovery/pick-grades-load.ts: DiscoveryPick and the stored daily prices)",
   },
   the_trade: {
     title: "The trade we're in",

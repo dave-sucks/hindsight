@@ -3,6 +3,10 @@
  *
  * Live Perplexity Sonar search, LIVE_SEARCH_BUDGET searches a run (the
  * same for every run), tracked via a module-level Map keyed by runId.
+ *
+ * The model reads each result as text: its headline, sentiment, summary and
+ * source names (`searchForModel`, docs/plans/TOOLS.md §0 point 6). The links
+ * stay on the screen's rows and in `sources`.
  */
 
 import { z } from "zod";
@@ -10,6 +14,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { searchSignals } from "@/lib/intelligence/sonar";
 import { toSourceRefs, sourceRefsToToolSources } from "@/lib/agent/tool-types";
 import type { SignalItem, WebSearchToolData } from "@/lib/agent/tool-types";
+import type { ToolResult } from "@/lib/agent/tool-result";
 
 // Per-run search count — keyed by runId to scope budget to the current run.
 const liveSearchCounts = new Map<string, number>();
@@ -19,6 +24,28 @@ export const LIVE_SEARCH_BUDGET = 5;
 const stockSearches = new Map<string, Set<string>>();
 /** The reply budget a search asks Sonar for. */
 export const SEARCH_REPLY_TOKENS = 4096;
+
+/** A source's name, else its site's: never its link. */
+function sourceName(r: { name: string; url: string }): string | null {
+  if (r.name.trim()) return r.name.trim();
+  try {
+    return new URL(r.url).hostname.replace(/^www\./, "");
+  } catch {
+    return null;
+  }
+}
+
+/** What the model reads of a search: the summary line, then each result's headline, sentiment, summary and source names. */
+export function searchForModel(result: ToolResult<unknown>): unknown {
+  if (!result.ok) return result;
+  const results = (result.data as { results?: SignalItem[] } | undefined)?.results ?? [];
+  if (!results.length) return result.summary;
+  const lines = results.map((r, i) => {
+    const names = [...new Set(r.sources.map(sourceName).filter((n): n is string => !!n))];
+    return `${i + 1}. ${r.headline}${r.sentiment ? ` (${r.sentiment.toLowerCase()})` : ""}\n${r.summary}${names.length ? `\nSources: ${names.join(", ")}` : ""}`;
+  });
+  return [result.summary, ...lines].join("\n\n");
+}
 
 export const webSearch = defineTool({
   description:
@@ -35,6 +62,7 @@ export const webSearch = defineTool({
       .describe("The stock, when this is its news search before a decision: one per stock per run, outside the run's search budget."),
   }),
   ui: "tool-ui" as const,
+  forModel: searchForModel,
 
   progressLabel: (args) => {
     const q = args.query.trim();

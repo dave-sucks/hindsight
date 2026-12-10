@@ -26,13 +26,12 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { getLiveQuotes } from "@/lib/market-data/live-quote";
-import { isMarketOpen } from "@/lib/market-hours";
 import { etDateOf } from "@/lib/market-data/intraday-window";
-import { lastCloseAt, type DayBar } from "@/lib/discovery/pick-grades";
+import type { DayBar } from "@/lib/discovery/pick-grades";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { wasProposed } from "@/lib/proposals/staged";
 import { moveOf } from "@/lib/proposals/move-card";
-import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, proposalPrices, proposalsHeader, proposalsText, proposedOn, type PriceNow, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
+import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, priceNowOf, proposalPrices, proposalsHeader, proposalsText, proposedOn, type PriceNow, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { answeredAt } from "@/lib/thesis/activity-feed";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 
@@ -146,15 +145,7 @@ export const listProposals = defineTool({
       ]);
     }
     /** The price now: the quote (live in the session, else its session's close), or the last stored close. */
-    const priceNow = (symbol: string): PriceNow | null => {
-      const q = quotes[symbol]?.quote;
-      if (q && q.t > 0) {
-        const at = new Date(q.t * 1000);
-        return { price: q.c, close: isMarketOpen(at) ? null : etDateOf(at) };
-      }
-      const last = lastCloseAt(bars.get(symbol) ?? [], nowAt);
-      return last ? { price: last.close, close: last.date } : null;
-    };
+    const priceNow = (symbol: string): PriceNow | null => priceNowOf(quotes[symbol]?.quote, bars.get(symbol) ?? [], nowAt);
     const spy = bars.get(BENCHMARK) ?? [];
     const spyNow = priceNow(BENCHMARK)?.price ?? null;
 

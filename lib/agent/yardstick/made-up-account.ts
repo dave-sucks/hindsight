@@ -93,6 +93,8 @@ const PRICE_BEFORE = /(?:\bat|\bto|\bnear|\baround|\babout|\bbelow|\babove|\bfro
 
 /** What stands where an owner's own words were. */
 const LEFT_OUT = "(the owner's words, left out of a committed case)";
+/** An owner's note as an Activity line has it (lib/agent/stock-context.ts), its words to the line's end or a written "\n" or "\"". */
+const OWNER_NOTE = /(Note by the owner, [A-Z][a-z]{2} \d{1,2}, \d{1,2}:\d{2} [AP]M(?: at \$[\d,.]+)?: )(?!\(paraphrased\))(?:(?!\\[n"])[^\n])+/g;
 /** Already not the owner's own words: a paraphrase, or left out. */
 const NOT_THE_WORDS = /paraphrased|left out of a committed case/i;
 
@@ -244,7 +246,9 @@ function walk(o: unknown, f: number, path: string[]): unknown {
   }
   if (typeof o === "string") {
     const key = path[path.length - 1] ?? "";
-    return madeUpJsonString(o, f, path) ?? madeUpText(o, f, /portfolio_digest|narrative/.test(key), path);
+    const made = madeUpJsonString(o, f, path) ?? madeUpText(o, f, /portfolio_digest|narrative/.test(key), path);
+    // The book the cutter read raw is the cut day's (scripts/hero-case-from-run.ts): the owner's notes in it are left out too.
+    return path[0] === "promptArgs" && path[1] === "book" ? made.replace(OWNER_NOTE, `$1${LEFT_OUT}`) : made;
   }
   return o;
 }

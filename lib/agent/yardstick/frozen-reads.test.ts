@@ -5,6 +5,7 @@ import { sentFactToday } from "./todays-words";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 import { listProposals } from "@/lib/agent/tools/list-proposals";
 import { readTradeResultsTool } from "@/lib/agent/tools/read-trade-results";
+import { thesesForModel } from "@/lib/agent/tools/get-theses";
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
@@ -95,9 +96,12 @@ describe("passed stocks, gained from the database as of the moment", () => {
   it("gives its day, why, the last close before it and the moves since", async () => {
     // Passed at 10:00 ET Dec 1: that day's close came after it, so the price then is Nov 30's.
     const asOf = fakeAsOf({ changes, bars: { AXGN: [bar("2026-11-30", 20), bar("2026-12-01", 22), bar("2026-12-09", 25)], SPY: [bar("2026-11-30", 600), bar("2026-12-01", 600), bar("2026-12-09", 612)] } });
-    const out = await answerRead("get_theses", { status: ["PASSED"] }, frozenState({ at, reads: [], asOf }), undefined, "c1");
+    // Through the tool's own hook: the line the live tool writes (lib/agent/passed-line.ts).
+    const hook: ModelHook = ({ input, output }) => ({ type: "json", value: { ...(output as object), data: thesesForModel((output as { data: Record<string, unknown> }).data, input as never) } });
+    const out = await answerRead("get_theses", { status: ["PASSED"] }, frozenState({ at, reads: [], asOf }), hook, "c1");
     expect((out?.value as { data: { passed: unknown[] } }).data.passed).toEqual([
-      { ticker: "AXGN", thesis_id: "t1", status: "PASSED", on: "2026-12-01", why: "Too extended.", closeThen: 20, priceNow: 25, moveSince: 25, spSince: 2 },
+      "1 stock passed on or dropped, newest first: the day and why, that day's close, the move since and the S&P since.",
+      'AXGN · passed Dec 1 at $20.00, Nov 30\'s close · "Too extended." · $25.00 at Dec 9\'s close, +25.0% since; S&P +2.0% · id t1',
     ]);
   });
 });
@@ -229,5 +233,18 @@ describe("read_trade_results, the S&P over each trade", () => {
     const out = await answerRead("read_trade_results", { analyst: "tech leaders" }, frozenState({ at: new Date("2026-12-09T21:00:00Z"), reads: [read], asOf }), readTradeResultsTool(ctx).toModelOutput as ModelHook, "c1");
     // The run's totals were of both trades: they go, and the first line says what is listed. SPY from the Dec 3 close (it was bought after the bell) to the Dec 8 close.
     expect(out?.value).toBe("1 closed trade by tech leaders, from the run's read of 2.\nMU Win: LONG $100.00 → $110.00 (+10.0%) · 5d · Breakout · closed Dec 8 (stop) · S&P +5.0% over the same days");
+  });
+});
+
+describe("get_stock_data for several stocks, from today's text and an old reports read (TOOLS.md PR 3)", () => {
+  const textHook: ModelHook = ({ output }) => ({ type: "text", value: output });
+  it("cuts each stock's part from a read of several, and adds a stock's recorded reports read after its data", async () => {
+    const reads: RecordedRead[] = [
+      { toolName: "get_stock_data", input: { tickers: ["MU", "NVDA"] }, output: "# $MU (Micron)\nMU text\n\n# $NVDA (NVIDIA)\nNVDA text" },
+      { toolName: "get_earnings_data", input: { ticker: "NVDA" }, output: "NVDA reports" },
+    ];
+    const state = frozenState({ at: new Date(), reads });
+    expect(await answerRead("get_stock_data", { tickers: ["NVDA"] }, state, textHook, "c1")).toEqual({ type: "text", value: "# $NVDA (NVIDIA)\nNVDA text\n\nNVDA reports" });
+    expect(await answerRead("get_stock_data", { tickers: ["MU"] }, state, textHook, "c1")).toEqual({ type: "text", value: "# $MU (Micron)\nMU text" });
   });
 });

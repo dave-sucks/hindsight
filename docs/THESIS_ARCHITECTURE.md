@@ -183,7 +183,7 @@ LONG/SHORT + PROMOTED   (held in paper, just promoted to live)
 
 PASS + ARCHIVED   [terminal at write — no transitions out]
   When the ticker is re-encountered later (next discovery cron, etc.),
-  the agent reads the prior PASS via get_theses(include_history) and
+  the agent reads the prior PASS via get_theses(tickers, status: ["PASSED"]) and
   mints a fresh thesis chained via parentThesisId. The old PASS stays
   ARCHIVED — it's history, not waking up.
 ```
@@ -315,7 +315,7 @@ These are the canonical flows. If your code path doesn't fit one of these, it's 
 3. `record_thesis({ ticker: 'AMD', direction: 'PASS', reasoning_summary: 'Extended past entry, RSI 78, no edge here', invalidation_conditions: ['Pullback to 50d MA with volume reset'] })`. Tool maps direction PASS → `status: 'ARCHIVED'` automatically.
 4. Thesis row terminal at write. ThesisUpdate `CREATED` written. **Not on the watchlist.** Visible on `/stocks/AMD` as institutional memory.
 5. Run summary bucket: **Researched, passed**.
-6. Three weeks later, $AMD hits a signal. Next discovery run calls `get_theses({ ticker: 'AMD', include_history: true })` → reads prior PASS reasoning. Conditions changed. Mints fresh `LONG + WATCHING` with `parent_thesis_id` chained to the ARCHIVED PASS.
+6. Three weeks later, $AMD hits a signal. Next discovery run calls `get_theses({ tickers: ['AMD'], status: ['PASSED'] })` → reads prior PASS reasoning. Conditions changed. Mints fresh `LONG + WATCHING` with `parent_thesis_id` chained to the ARCHIVED PASS.
 
 ### Scenario C — User manually adds $TSLA to an analyst's watchlist.
 
@@ -373,7 +373,7 @@ Two stages, in different runs. Mode allowlists forbid Daily/Tactical from mintin
 
 **Stage 2 — Sunday Discovery: SHORT view emerges.**
 1. Discovery re-encounters $NVDA via a fresh signal.
-2. Calls `get_theses({ ticker: 'NVDA', include_history: true })` → reads the prior INVALIDATED LONG thesis.
+2. Calls `get_theses({ tickers: ['NVDA'], status: ['RETIRED'] })` → reads the prior INVALIDATED LONG thesis.
 3. Researches the new SHORT setup.
 4. `record_thesis({ ticker: 'NVDA', direction: 'SHORT', status: 'WATCHING', parent_thesis_id: old_nvda, … })` — new row chained.
 
@@ -612,7 +612,7 @@ The redesign considered several larger changes that were deliberately NOT pursue
   - **`ARCHIVED` status** — terminal state for tickers removed from the watchlist without a trade. Covers PASS theses at write, manual UI removes, editor removes, and explicit "walk away" decisions (`change_status: 'ARCHIVED'`). Replaces the deleted `manage_watchlist` for all removal paths.
 - **`place_trade` auto-promotes WATCHING → ACTIVE (PR #265).** Atomic; the thesis flip, the held ladder, and ThesisUpdate audit row all happen in the same DB transaction as the Alpaca order. Closes the position-thesis desync class of bugs.
 - **The work-list check (was the `complete_run` preflight, PR #266).** A morning run ends COMPLETE only when every stock its read listed as work has its note or trade. See producers §The work-list check above.
-- **Killed "PASS WATCHING" as institutional memory.** PASS is always ARCHIVED at write. Institutional-memory value preserved via stock-page visibility + `get_theses(include_history)` + `parentThesisId` chains on re-encounter.
+- **Killed "PASS WATCHING" as institutional memory.** PASS is always ARCHIVED at write. Institutional-memory value preserved via stock-page visibility + `get_theses` (a named read is in full, its raw log included) + `parentThesisId` chains on re-encounter.
 
 The principle: **the system was fundamentally sound, not fundamentally broken.** Triggers were the right primitive; horizon was the right discriminator; the lifecycle states worked; the audit log worked. What was missing was structural-belief discipline, the promotion enum, surfacing in the daily-run prompt, the trade evaluator reading the belief, and a single watchlist store. Those have shipped.
 

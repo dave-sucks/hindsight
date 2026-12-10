@@ -241,8 +241,8 @@ export const morningResearch = inngest.createFunction(
         // Watchlist = WATCHING theses for this analyst (post-collapse).
         const watchlistSymbols = await getWatchlistSymbols(config.id);
 
-        // Snapshot the analyst's env onto the run so place_trade /
-        // get_portfolio_context route to the right Alpaca account.
+        // Snapshot the analyst's env onto the run so place_trade and
+        // the trade tools route to the right Alpaca account.
         const runEnvironment =
           (config.tradingEnvironment as "PAPER" | "LIVE") ?? "PAPER";
 

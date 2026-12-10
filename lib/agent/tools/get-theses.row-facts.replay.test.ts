@@ -57,7 +57,7 @@ const seed = () => ({
 
 type Tool = typeof import("@/lib/agent/tools/get-theses");
 
-async function read(args: { limit?: number; tickers?: string[] } = { limit: 50 }) {
+async function read(args: { limit?: number; tickers?: string[]; detail?: string } = { limit: 50, detail: "row" }) {
   const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed(), args, quotes: { AAA: 91, BBB: 33 } });
   if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
   const mod: Tool = await import("@/lib/agent/tools/get-theses");

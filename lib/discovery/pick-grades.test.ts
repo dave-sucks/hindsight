@@ -1,4 +1,4 @@
-import { entryIndex, gradePick, lastCloseAt, moveBetween, summarize, type DayBar } from "./pick-grades";
+import { entryIndex, gradePick, lastCloseAt, moveBetween, summarize, type DayBar, summaryLine } from "./pick-grades";
 
 // Mon Nov 2 .. Fri Nov 13 2026, ten sessions (no holidays).
 const DAYS = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13"];
@@ -96,5 +96,16 @@ describe("lastCloseAt and moveBetween", () => {
     // From Tue's close (102, a Wed-morning moment) to Fri's (110, a Fri-evening moment).
     expect(moveBetween(closes, new Date("2026-11-04T15:00:00Z"), new Date("2026-11-06T22:00:00Z"))).toBeCloseTo(110 / 102 - 1);
     expect(moveBetween(closes, MID_SESSION, new Date("2026-11-06T22:00:00Z"))).toBeNull();
+  });
+});
+
+describe("summaryLine", () => {
+  it("says, per horizon, how many beat the S&P of those graded and by how much on average", () => {
+    const summary = {
+      5: { graded: 2, beat: 1, avgExcess: 0.012, avgReturn: 0.02 },
+      20: { graded: 0, beat: 0, avgExcess: null, avgReturn: null },
+      60: { graded: 1, beat: 0, avgExcess: -0.05, avgReturn: -0.01 },
+    };
+    expect(summaryLine(3, summary)).toBe("3 picks against the S&P · 5 days: 1 of 2 beat it, +1.2% on average · 20 days: none graded yet · 60 days: 0 of 1 beat it, −5.0% on average");
   });
 });

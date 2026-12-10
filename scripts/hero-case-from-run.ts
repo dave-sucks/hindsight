@@ -36,6 +36,9 @@
  * Every case keeps the reads its run made after the cut, each call's input
  * and its reply (`dayReads.replies`): with the reads in its conversation,
  * they are what the replay answers a read with (lib/agent/yardstick/frozen-reads.ts).
+ * A morning case also keeps its book's read, raw (`promptArgs.book`, read at
+ * the cut as the run's loader reads it), so a rebuild writes the book at
+ * today's depths: from Dec 5 the book is in the first message, not a read.
  *
  * The repo is public: a case not named local-* is written with made-up
  * account figures and none of the owner's own words (caseToWrite,
@@ -69,6 +72,8 @@ import { analystRoomLines } from "@/lib/agent/analyst-scope";
 import { analystsText } from "@/lib/agent/system-prompts/chat";
 import { LOOK_BACK } from "@/lib/agent/engine/agents/look-back";
 import { readsIn } from "@/lib/agent/yardstick/frozen-reads";
+import { BOOK_READ } from "@/lib/agent/context/the-book";
+import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import type { SlotRow } from "@/lib/agent/slots";
 
 // The one-job tools since 2026-11-18 decide too, beside the old ones a case recorded before.
@@ -170,6 +175,14 @@ async function main() {
     const creds = (await resolveAlpacaCredentials(analyst.userId, env)) ?? undefined;
     promptArgs = { config: briefOf(analyst), runInput: await buildRunInput(analyst.id, analyst.userId, creds) };
     notes.push("promptArgs.runInput is the account as it is today, not on the run's day; the book the run was given is its first message, in sentFacts when the run kept it (a run from before Dec 5 read it with get_theses, and that read is in messages); the stocks it read after are in messages.");
+    // The book's read as the run's loader makes it (lib/agent/context/the-book.ts), saved raw so a rebuild (--rebuilt-facts) writes it at today's depths.
+    const tools = createResearchTools({ runId, userId: analyst.userId, accountId: analyst.accountId, analystId: analyst.id, runMode: "MORNING_PLAN", runEnvironment: env, alpacaCreds: creds, watchlist: watch, minConfidence: analyst.minConfidence, maxOpenPositions: analyst.maxOpenPositions } as never) as unknown as Record<string, { execute: (a: unknown, o: unknown) => Promise<{ ok: boolean; data?: Record<string, unknown> }> }>;
+    const book = await tools.get_theses.execute(BOOK_READ, { toolCallId: BOOK_CALL_ID, messages: [] });
+    if (book.ok) {
+      // The screen's cards are the rows again; the model never reads them.
+      promptArgs.book = { ...book, data: { ...book.data, cards: [] } };
+      notes.push("promptArgs.book is the analyst's book as get_theses read it at the cut (detail: row), not on the run's day: a rebuild (--rebuilt-facts) writes the book from it; the facts as sent are sentFacts.the_book");
+    }
   } else if (run.mode === "INTRADAY_TACTICAL") {
     mode = "tactical"; runMode = "INTRADAY_TACTICAL";
     if (!thesis) throw new Error(`no live thesis on ${ticker} for ${analyst.name}`);

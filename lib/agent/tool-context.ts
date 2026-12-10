@@ -5,6 +5,7 @@
  * Now exported so defineTool() and the unified route can share the type.
  */
 
+import type { SubjectKind } from "@/lib/agent/context/bundles";
 import type { FiredTrigger } from "@/lib/proposals/staged";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
@@ -34,13 +35,20 @@ export interface ToolContext {
    * ResearchRun.mode.
    */
   runMode?: string;
+  /**
+   * What the run's record is about (RunnableRecord.subject): "account" for a
+   * run across the whole account with no analyst of its own (the Portfolio
+   * Manager, the look back), whose writes act for each stock's own analyst
+   * (portfolio-manager/limits.ts, isAccountRun). Set by the runs that pass it
+   * from the record; unset elsewhere.
+   */
+  subject?: SubjectKind;
   alpacaCreds?: AlpacaCredentials;
   /**
    * Snapshot of the run's environment (ResearchRun.environment). Pinned
    * for the duration of the run so a mid-run promotion can't split tool
    * calls across two Alpaca accounts. Drives:
    *  - place_trade: tag new Position/Order rows with this env
-   *  - get_portfolio_context: filter positions to this env
    *  - sell / add: refuse to operate on a position
    *    whose env differs from the run's env (defensive)
    * Defaults to PAPER when unset (older runs / builder / editor modes).

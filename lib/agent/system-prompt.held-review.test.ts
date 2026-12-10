@@ -21,6 +21,8 @@ import { morningRunSent } from "@/lib/agent/__fixtures__/morning-run-sent";
 import type { RunInput } from "./run-input";
 import { situationText } from "./situation-skills";
 import { replayTool, thesisRow, positionRow, thesisUpdateRow } from "@/lib/replay";
+// The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
+import { BOOK_READ } from "@/lib/agent/context/the-book";
 
 const runInput = () =>
   ({
@@ -111,7 +113,7 @@ describe("get_theses — a held stock on the work list carries the list the prom
           }),
         ],
       },
-      args: {},
+      args: BOOK_READ,
       quotes: { CEG: 263.46 },
     });
 

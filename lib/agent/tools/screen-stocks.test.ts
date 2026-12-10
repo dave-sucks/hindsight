@@ -4,17 +4,22 @@ jest.mock("@/lib/agent/gate-rejections", () => ({ recordGateRejection: jest.fn()
 import { BOOLEAN_FIELDS, NUMERIC_FIELDS, type ScreenStock } from "@/lib/discovery/stock-screen";
 import { columnLines, readFilters, screenStocksOver } from "./screen-stocks";
 
-const stock = (ticker: string, values: ScreenStock["values"], marketCap: number | null = 5e9): ScreenStock => ({
-  ticker, asOf: "2026-12-07", close: 100, marketCap, sector: "Information Technology", values,
+// PANW: Systems Software; MU and NVDA: Semiconductors; NEWCO not classified yet.
+const stock = (ticker: string, values: ScreenStock["values"], marketCap: number | null = 5e9, gicsSubIndustry: string | null = "45301020"): ScreenStock => ({
+  ticker, asOf: "2026-12-07", close: 100, marketCap, sector: gicsSubIndustry ? "Information Technology" : null, gicsSubIndustry, values,
 });
 
 const table: ScreenStock[] = [
-  stock("PANW", { volumeRatio: 1.05, strengthRank: 96, sma200Rising: true, trend: "UPTREND" }),
+  stock("PANW", { volumeRatio: 1.05, strengthRank: 96, sma200Rising: true, trend: "UPTREND" }, 5e9, "45103020"),
   stock("MU", { volumeRatio: 0.84, strengthRank: 90, sma200Rising: true, trend: "BROKEN" }),
   stock("NVDA", { volumeRatio: 2.5, strengthRank: 28, sma200Rising: false, trend: "DOWNTREND" }, 3e12),
 ];
 
-type Reply = { ok: boolean; summary: string; data: { matched: number; stocks: { ticker: string; matched: Record<string, unknown> }[] } };
+type Reply = {
+  ok: boolean;
+  summary: string;
+  data: { matched: number; items: Array<{ kind: string; text?: string; columns?: string[]; rows?: Array<{ ticker: string; cells: string[] }> }>; stocks: { ticker: string; industry: string | null; matched: Record<string, unknown> }[] };
+};
 const screen = (args: Record<string, unknown>) =>
   (screenStocksOver({ table: async () => table, today: () => "2026-12-08" })({ runId: "r", userId: "u", groupId: () => "g" } as never) as unknown as {
     execute: (a: unknown, o: unknown) => Promise<Reply>;
@@ -66,5 +71,32 @@ describe("screen_stocks' filter list", () => {
 
   it("filters the trend word", async () => {
     expect((await screen({ trends: ["UPTREND", "BROKEN"] })).data.stocks.map((s) => s.ticker)).toEqual(["PANW", "MU"]);
+  });
+
+  it("filters by GICS industry group and industry by name, shows each stock's industry, and counts the stocks with none yet", async () => {
+    const withNew = [...table, stock("NEWCO", { volumeRatio: 3, strengthRank: 50, sma200Rising: true, trend: "UPTREND" }, 1e9, null)];
+    const over = (args: Record<string, unknown>) =>
+      (screenStocksOver({ table: async () => withNew, today: () => "2026-12-08" })({ runId: "r", userId: "u", groupId: () => "g" } as never) as unknown as {
+        execute: (a: unknown, o: unknown) => Promise<Reply>;
+      }).execute(args, { toolCallId: "t", messages: [] });
+    const r = await over({ industry_groups: ["semiconductors and semiconductor equipment"] });
+    expect(r.data.stocks.map((s) => [s.ticker, s.industry])).toEqual([["MU", "Semiconductors & Semiconductor Equipment"], ["NVDA", "Semiconductors & Semiconductor Equipment"]]);
+    expect(r.summary).toContain("1 more matched every other filter but have no industry yet");
+    const shown = r.data.items.find((i) => i.kind === "table")!;
+    expect(shown.columns!.slice(0, 4)).toEqual(["Close", "Mkt cap", "Sector", "Industry"]);
+    expect((await over({ industries: ["Software"] })).data.stocks.map((s) => s.ticker)).toEqual(["PANW"]);
+  });
+
+  it("refuses a name that isn't a GICS group or industry, with the list", async () => {
+    const r = await screen({ industries: ["AI Infrastructure"] });
+    expect(r.data.matched).toBe(0);
+    expect(r.summary).toContain("AI Infrastructure is not a GICS industry.");
+    expect(r.summary).toContain("Information Technology: Software & Services (IT Services; Software)");
+  });
+
+  it("says what it hid: a match on the exclude list by name", async () => {
+    const r = await screen({ exclude: ["MU", "NVDA"], filters: [{ column: "sma200_rising", is: true }] });
+    expect(r.data.stocks.map((s) => s.ticker)).toEqual(["PANW"]);
+    expect(r.summary).toContain("Hidden though they matched, as you asked (exclude): MU.");
   });
 });

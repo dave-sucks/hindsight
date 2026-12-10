@@ -671,7 +671,7 @@ export async function rejectProposal(
     });
   });
 
-  // The agent reads thesis history via get_theses(include_history: true)
+  // The agent reads thesis history via get_theses(tickers: [...]) in full
   // — the rationale text below is the durable signal it sees on its next
   // run. Verbatim user wording is preserved; structural metadata lives in
   // fieldChanges.
@@ -735,7 +735,7 @@ export async function rejectProposal(
 /**
  * Resolve the most recent thesis row associated with this (analyst, ticker)
  * pair. Used to attach PROPOSAL_APPROVED / PROPOSAL_REJECTED / EXPIRED audit
- * rows to the right thesis so the agent's get_theses(include_history) and the
+ * rows to the right thesis so the agent's get_theses read in full and the
  * thesis sheet's Activity tab see them.
  *
  * Two-step lookup: live statuses first, then the most recent thesis of ANY
