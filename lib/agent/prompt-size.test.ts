@@ -502,7 +502,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: daily +154, hub row 1.16-2: the pullback's words say the prior high is a Review, not a half trim (the morning run reads every playbook in full).
   // 2026-12-09: +107, ER-107: write_note's chat description lists the owner's decision on a stock among the yeses to a note.
   // 2026-12-10: +236, the tools plan PR 1 (T-30): list_proposals says its line (the price then, the answer, the price now, the moves since against the S&P) and takes since, until and detail, its status and intent the Order's own values (moves too), the run's own account; read_trade_results says each trade comes with the S&P over its days.
-  principal: 43_892,
+  // 2026-12-10: +123, the tools plan PR 1b: list_proposals' description says each line has when it was answered, a fill's price and what the answer made or lost.
+  principal: 44_015,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
