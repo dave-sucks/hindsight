@@ -48,11 +48,12 @@ describe("a run's facts in today's names", () => {
     expect(notes.join(" ")).toMatch(/one-line list/);
   });
 
-  it("the Market Reviewer's book and cases are today's one list, and its last output is reviewer_last", () => {
-    const { facts } = inTodaysNames("market_reviewer", { the_book: "## The book\n- CEG · …", the_cases: "## What each thesis rests on\n- CEG", last_output: "## Your notes" });
-    expect(facts.the_cases).toBe("## The book\n- CEG · …\n\n## What each thesis rests on\n- CEG");
+  it("the Market Reviewer's book and cases are sent in the stock table's place (ER-138), and its last output is reviewer_last", () => {
+    const { facts, notes } = inTodaysNames("market_reviewer", { the_book: "## The book\n- CEG · …", the_cases: "## What each thesis rests on\n- CEG", last_output: "## Your notes" });
+    expect(facts.the_book).toBe("## The book\n- CEG · …\n\n## What each thesis rests on\n- CEG");
     expect(facts.reviewer_last).toBe("## Your notes");
-    expect(facts.the_book).toBeUndefined();
+    expect(notes.join(" ")).toMatch(/get_theses/);
+    expect(notes.join(" ")).not.toMatch(/no fact of that name/);
   });
 
   it("a name no fact has today is left out and said", () => {
@@ -115,8 +116,8 @@ describe("today's request from the day's facts", () => {
   });
 
   it("builds the Market Reviewer's with its stocks for its reply", () => {
-    const { request, missing } = accountRequest(MARKET_REVIEWER, { the_cases: "## The book" }, { now: NOW, environment: "LIVE", stocks: ["CEG"] });
-    expect(request.message).toContain("## The book");
+    const { request, missing } = accountRequest(MARKET_REVIEWER, { the_book: "## The stock table" }, { now: NOW, environment: "LIVE", stocks: ["CEG"] });
+    expect(request.message).toContain("## The stock table");
     expect(missing).toContain("headlines");
   });
 });

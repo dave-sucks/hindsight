@@ -343,10 +343,7 @@ back or Market Reviewer run cuts the whole run, from its start
   the headlines (company news up to the moment) and the week (a report or
   filing after the moment is taken out, `weekAsOf`). Each analyst's room is
   counted from the day's snapshot, for the analysts with a morning run that
-  week, with their settings as they are today. A Market Reviewer day sent
-  before a watch's row said how it moved gets each watch's move as its quote
-  stood at the moment (its last finished session, from Alpaca's daily bars),
-  in `watchMoves`, put on the row at the replay (`casesAsSentToday`). A cut
+  week, with their settings as they are today. A cut
   that hits a vendor's rate limit prints a WARNING: cut it again later.
 - **Its reads** (the Portfolio Manager's and the look back's `get_theses`)
   are answered from `dayReads`: every row read on the book that day, up to

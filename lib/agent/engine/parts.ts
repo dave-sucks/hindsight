@@ -86,13 +86,8 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   the_book: {
     title: "Our stocks",
-    about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: its own stocks as its get_theses read gives them, a quiet stock one line, a stock in a situation its full row.",
+    about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, while the market is shut the move since the close, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: its own stocks as its get_theses read gives them, a quiet stock one line, a stock in a situation its full row.",
     source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
-  },
-  the_cases: {
-    title: "The book, and what each case rests on",
-    about: "Every stock we hold or watch, held then watched, each once: its analyst, the first sentence of its belief and its KPIs. A holding's KPIs are whole; a watch's leave out a closing sentence that says only when it is read.",
-    source: "lib/agent/book.ts (loadCases)",
   },
   the_stock: {
     title: "The stock",

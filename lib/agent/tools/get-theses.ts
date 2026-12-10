@@ -34,7 +34,7 @@ import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { stockTableLines, type StockTable } from "@/lib/agent/stock-table";
-import { lineContext, nextReports, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
+import { lineContext, nextReports, sinceCloseMoves, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
 import { lineStates } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
@@ -412,6 +412,7 @@ export const getTheses = defineTool({
             reports: await nextReports(resolverNow, theses.map((t) => t.ticker)),
             watchStarts: starts,
             places: await getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
+            sinceClose: await sinceCloseMoves(facts, theses.map((t) => t.ticker), { creds: ctx.alpacaCreds, now: resolverNow }),
           })
         : null;
 

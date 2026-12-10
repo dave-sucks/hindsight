@@ -65,3 +65,22 @@ export const withReviewerHeadlines = (text: string) => {
   if (!text.includes(SEARCH) || !text.includes(HEADLINES) || !text.includes(RATING)) throw new Error("the Market Reviewer text has no search line, no line on our stocks' headlines or no rating-change line");
   return text.replace(SEARCH, SEARCH_NOW).replace(HEADLINES, HEADLINES_NOW).replace(RATING, RATING_NOW);
 };
+
+/**
+ * Dec 10, 2026 (Hindsight Issues ER-138): it reads the stock table, a line a stock, and opens the stocks a headline
+ * or a move touches with get_theses, together, at a row's depth; the move since the close is the table's Since close.
+ */
+const TOOL = "## Your tool\nWeb search.";
+const TOOL_NOW = '## Your tools\nget_theses opens the stocks in the stock table: their belief and their KPIs, the lines that would prove each case right or wrong. When a headline or a move touches a stock we hold or watch, read that stock with get_theses before you judge it: the stocks a morning\'s news touches by name, together, in one call, at detail "row".\n\nWeb search.';
+const READ_FIRST = "Read those headlines first, our biggest positions first, against what each case rests on.";
+const READ_FIRST_NOW = "Read those headlines first, our biggest positions first, against what each case rests on, from the stocks you opened.";
+const KPIS = "Each stock's KPIs, what would prove its thesis right or wrong, are in your first message: read the news against those lines.";
+const KPIS_NOW = "Read the news against the stock's KPIs, what would prove its thesis right or wrong, from its get_theses read.";
+const SINCE = "(each stock's line says how it has traded since the last close, and on how many shares)";
+const SINCE_NOW = "(the stock table's Since close says how each stock has traded since the last close, and on how many shares)";
+
+/** The Market Reviewer's text as it reads since ER-138, on top of withReviewerHeadlines. */
+export const withReviewerStockTable = (text: string) => {
+  if (![TOOL, READ_FIRST, KPIS, SINCE].every((x) => text.includes(x))) throw new Error("the Market Reviewer text has no tool line, no headlines-first line, no KPI line or no since-close line");
+  return text.replace(TOOL, TOOL_NOW).replace(READ_FIRST, READ_FIRST_NOW).replace(KPIS, KPIS_NOW).replace(SINCE, SINCE_NOW);
+};

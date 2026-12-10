@@ -1,4 +1,5 @@
 import {
+  lastSessionDay,
   priorSessionCloseAt,
   etWeekday,
   etWeekdayName,
@@ -108,5 +109,16 @@ describe("priorSessionCloseAt — the close a quote's prevClose refers to", () =
   });
   it("winter time: 16:00 EST is 21:00 UTC", () => {
     expect(iso(priorSessionCloseAt(new Date("2026-12-02T15:00:00Z")))).toBe("2026-12-01T21:00:00.000Z");
+  });
+});
+
+describe("the last session that has opened (the stock table's Since close reads from its close)", () => {
+  it.each([
+    ["9:00 Tue before the bell", "2026-12-01T14:00:00Z", "2026-11-30"],
+    ["10:00 Tue in the session", "2026-12-01T15:00:00Z", "2026-12-01"],
+    ["Saturday", "2026-12-05T15:00:00Z", "2026-12-04"],
+    ["9:00 the Monday after Thanksgiving week", "2026-11-30T14:00:00Z", "2026-11-27"],
+  ])("the last session at %s is %s", (_when, now, day) => {
+    expect(lastSessionDay(new Date(now))).toBe(day);
   });
 });

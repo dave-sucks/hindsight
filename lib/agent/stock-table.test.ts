@@ -48,7 +48,8 @@ describe("the stock table", () => {
 
   it("names the analyst only on a read of more than one analyst's stocks, and a situation by its name", () => {
     const table = { asOf: null, rows: [row({ analyst: "PEAD Specialist", situations: ["a report", "a filing"] })] };
-    expect(groupsOf(table)[0].columns).toHaveLength(WATCH_COLUMNS.length);
+    // Every column but Since close, which is there only while the market is shut (ER-138).
+    expect(groupsOf(table)[0].columns).toEqual(WATCH_COLUMNS.filter((c) => c.key !== "sinceClosePct"));
     expect(stockTableLines(table)[3]).toContain("AAA | PEAD Specialist | not classified | a report, a filing | none | $10.50");
     expect(groupsOf({ asOf: null, rows: [luxe] })[0].columns.some((c) => c.key === "analyst")).toBe(false);
     expect(HELD_COLUMNS.some((c) => c.key === "move5dPct" || c.key === "offHighPct")).toBe(false);
@@ -72,5 +73,20 @@ describe("the stock table", () => {
     expect(stockTableNote({ asOf: "2026-11-23T20:25:00.000Z", rows: prax(0.7) })).toContain("355 minutes into the 390-minute session");
     expect(stockTableNote({ asOf: "2026-11-23T21:00:00.000Z", rows: prax(0.88) })).toContain("Prices as of Mon, Nov 23, 4:00 PM ET; Day and Volume are that session's, Volume against its 20-day normal.");
     expect(stockTableLines({ asOf: at10, rows: prax(0.08) })[3]).toContain("| +3.0% | 0.1x |");
+  });
+
+  // Dec 7 on the live account: MU fell 5.9% before the open on a broker's downgrade, on 1.5M shares, and its line said nothing (gap g-reviewer-premarket).
+  // The move since the close is the table's, for every reader, while the market is shut (Hindsight Issues ER-138).
+  it("has a Since close column only while the market is shut, the move and the shares since, said once in the note", () => {
+    const mu = row({ ticker: "MU", status: "held", price: 741.83, dayPct: 1.4, sinceClosePct: -5.9, sinceCloseShares: 1_520_000 });
+    const ndaq = row({ ticker: "NDAQ", price: 112.79, dayPct: 0.8, sinceClosePct: 0.02, sinceCloseShares: 850 });
+    const asOf = "2026-12-04T21:00:00.000Z";
+    const lines = stockTableLines({ asOf, rows: [mu, ndaq] });
+    expect(lines.find((l) => l.startsWith("Stock |"))).toContain("| Day | Since close | Volume |");
+    expect(lines.find((l) => l.startsWith("MU |"))).toContain("| +1.4% | -5.9% · 1.5M shares |");
+    expect(lines.find((l) => l.startsWith("NDAQ |"))).toContain("| 0.0% · 850 shares |");
+    expect(lines[0]).toContain("Since close: how the stock has traded since that close");
+    const open = stockTableLines({ asOf, rows: [row({ ticker: "MU", status: "held" })] });
+    expect(open.join("\n")).not.toContain("Since close");
   });
 });
