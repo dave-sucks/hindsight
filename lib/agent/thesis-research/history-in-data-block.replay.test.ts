@@ -138,7 +138,7 @@ describe("PRAX: our history with the stock reaches the Writer's data block", () 
     expect(history).toContain("(+6.6%), its floor sold it");
     // The ended thesis is its line, written by the one function get_theses writes it with (passedLine, TOOLS.md §2):
     // the day it was dropped, why, the last close it knew, the move since and the S&P since. No tool to call.
-    expect(history).toContain('Our last thesis on it: PRAX · dropped Oct 26 at $252.96, Oct 23\'s close · Replay Analyst · "Praxis closed at $252.96 on Oct." · $373.58 at Dec 9\'s close, +47.7% since; S&P −4.6% · id cmrof7ayc000s04juomotwdmh.');
+    expect(history).toContain('Our last thesis on it: PRAX · dropped Oct 26 at $252.96, Oct 23\'s close · Replay Analyst · "Praxis closed at $252.96 on Oct. 23, and the underlying regulatory picture remains constructive: the relutrigine extension was tied to a major amendment rather than a new clinical problem, the ulixacaltamide review is still on track for Jan. 29, and the company has reported clean FDA inspection feedback." · $373.58 at Dec 9\'s close, +47.7% since; S&P −4.6% · id cmrof7ayc000s04juomotwdmh.');
     expect(history).not.toContain("get_theses");
     // The record only (expert review 2.4): no belief and no orders.
     expect(history).not.toContain("What we believed");
