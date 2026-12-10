@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { formatSignedCurrency } from "@/lib/format";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 
 /**
@@ -67,8 +68,9 @@ export function PriceChange({
 
   // Both dollar and percent render as absolute values — the arrow icon +
   // color already convey direction, so a "-5.00% ↘" double-encodes. Sign
-  // shown only on the dollar prefix (+$X / -$X).
-  const dollarText = `${isUp ? "+" : "-"}$${Math.abs(dollarChange).toFixed(2)}`;
+  // shown only on the dollar prefix (+$X / -$X), with the thousands comma every
+  // other amount on the page has (formatSignedCurrency: "+$2,795.39", not "+$2795.39").
+  const dollarText = formatSignedCurrency(dollarChange);
   const percentText =
     percentChange != null ? `${Math.abs(percentChange).toFixed(2)}%` : null;
 
