@@ -1,4 +1,4 @@
-import { entryIndex, gradePick, summarize, type DayBar } from "./pick-grades";
+import { entryIndex, gradePick, lastCloseAt, moveBetween, summarize, type DayBar } from "./pick-grades";
 
 // Mon Nov 2 .. Fri Nov 13 2026, ten sessions (no holidays).
 const DAYS = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13"];
@@ -79,5 +79,22 @@ describe("summarize", () => {
     expect(s[5]).toMatchObject({ graded: 2, beat: 1 });
     expect(s[5].avgExcess).toBeCloseTo(0.03);
     expect(s[20]).toEqual({ graded: 0, beat: 0, avgExcess: null, avgReturn: null });
+  });
+});
+
+describe("lastCloseAt and moveBetween", () => {
+  const closes = bars(flat(5), [100, 102, 104, 98, 110]);
+  it("reads the last session that had closed by the moment: the day before during a session, that day's after the bell", () => {
+    expect(lastCloseAt(closes, MID_SESSION)).toBeNull();
+    expect(lastCloseAt(closes, new Date("2026-11-03T19:00:00Z"))?.date).toBe("2026-11-02");
+    // 4:30 PM ET on Tue Nov 3.
+    expect(lastCloseAt(closes, new Date("2026-11-03T21:30:00Z"))?.date).toBe("2026-11-03");
+    // A weekend reads Friday's.
+    expect(lastCloseAt(bars(flat(10), flat(10)), new Date("2026-11-14T15:00:00Z"))?.date).toBe("2026-11-13");
+  });
+  it("moves from one known close to the other, null without both", () => {
+    // From Tue's close (102, a Wed-morning moment) to Fri's (110, a Fri-evening moment).
+    expect(moveBetween(closes, new Date("2026-11-04T15:00:00Z"), new Date("2026-11-06T22:00:00Z"))).toBeCloseTo(110 / 102 - 1);
+    expect(moveBetween(closes, MID_SESSION, new Date("2026-11-06T22:00:00Z"))).toBeNull();
   });
 });

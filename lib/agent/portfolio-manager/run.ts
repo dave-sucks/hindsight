@@ -74,9 +74,8 @@ export interface ManagerResult {
   messages: unknown[];
   steps: RunStep[];
   toolCalls: Array<{ tool: string; input: unknown }>;
+  /** Its tokens, summed and request by request (`usage.steps`). */
   usage: TokenUsage;
-  /** Input tokens of each model request, in order. */
-  requests: number[];
   error?: string;
 }
 

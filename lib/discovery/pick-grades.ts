@@ -14,6 +14,10 @@
  *   calendar, so a session SPY hasn't stored yet is "not yet".
  *
  * Only the picks are graded: the list each agent chose from is not stored.
+ *
+ * The same bars say how a stock and the S&P moved between two moments
+ * (`lastCloseAt`, `moveBetween`): from the last close each moment could have
+ * known, so a proposal or a pass is measured against the market from then.
  */
 import { etDateOf, etMinutesOf } from "@/lib/market-data/intraday-window";
 
@@ -40,6 +44,22 @@ export interface PickGrade {
 }
 
 const OPEN_MINUTES = 9 * 60 + 30;
+const CLOSE_MINUTES = 16 * 60;
+
+/** The last close a moment could have known: the newest stored session that had closed (4:00 PM ET) by then; null with none. */
+export function lastCloseAt(bars: readonly DayBar[], at: Date): DayBar | null {
+  const day = etDateOf(at);
+  const closed = etMinutesOf(at) >= CLOSE_MINUTES;
+  for (let i = bars.length - 1; i >= 0; i--) if (bars[i].date < day || (closed && bars[i].date === day)) return bars[i];
+  return null;
+}
+
+/** How bars moved from the last close one moment knew to the last close another knew, a fraction (0.05 = +5%); null without both. */
+export function moveBetween(bars: readonly DayBar[], from: Date, to: Date): number | null {
+  const a = lastCloseAt(bars, from);
+  const b = lastCloseAt(bars, to);
+  return a && b && a.close > 0 ? b.close / a.close - 1 : null;
+}
 
 /** The first session whose open is at or after the pick, from the market's calendar (SPY's dates, ascending); -1 when it hasn't come. */
 export function entryIndex(pickedAt: Date, calendar: readonly string[]): number {

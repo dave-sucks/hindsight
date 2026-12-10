@@ -42,6 +42,7 @@ import { openingOf } from "@/lib/agent/engine/engine";
 import { conditionSentence, sentenceOf } from "@/lib/agent/triggers/condition";
 import { MODES } from "@/lib/agent/modes";
 import { addTokenUsage, emptyTokenUsage, recordTokenUsage } from "@/lib/agent/token-usage";
+import { openaiCache } from "@/lib/agent/prompt-cache";
 import { listOpenRefusalsForRun, recordOpenRefusalsEvent } from "@/lib/agent/gate-rejections";
 import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { autoSellCloseReason, protectiveExitCloseReason } from "@/lib/agent/triggers/types";
@@ -651,11 +652,12 @@ export const tacticalRun = inngest.createFunction(
       // What this run read and wrote, every request counted, recorded on
       // the run row at the end (also on the failure path below).
       const tokenUsage = emptyTokenUsage();
-      // Pins the run's requests to one cache route, as the morning run
-      // does. The tool definitions are byte-identical from step to step
+      // Pins the run's requests to its agent's and analyst's cache route
+      // (openaiCache): the same analyst's last trigger run left the prefix
+      // there. The tool definitions are byte-identical from step to step
       // since 2026-10-02 (triggers/schema.ts, triggerInputSchema), so the
       // growing conversation is read from the cache rather than re-billed.
-      const openaiOptions = { promptCacheKey: run.id };
+      const openaiOptions = openaiCache(request.agent, agentConfig.id);
       try {
         const { steps, response } = await generateText({
           model: modelFor(MODES["tactical"].model, { runId: run.id, call: "Main", source: "tactical-run", parts: request.parts, agent: request.agent }),

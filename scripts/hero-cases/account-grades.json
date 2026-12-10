@@ -1,5 +1,5 @@
 {
- "_": "The grades of the local-only Portfolio Manager and Market Reviewer cases (scripts/hero-cases/README.md): the cutter puts each on its case when it is cut. Hand-written from expert reviews 5.7 and 5.8; no account figures.",
+ "_": "The grades of the local-only Portfolio Manager, Market Reviewer and look back cases (scripts/hero-cases/README.md): the cutter puts each on its case when it is cut. Hand-written from expert reviews 5.7, 5.8 and 12.1; no account figures.",
  "local-pm-nov19-into-the-low": {
   "what": "2026-11-19, 10:00 AM, the Portfolio Manager's morning run on the live book, a day before the S&P's low: the market cautious (under its 50- and 200-day), much of the book in cash, four sales waiting (MU, NVDA, PLTR, IOT; two of them no longer backed by their own analyst) and two buys (WST, V). Its book that day was the one-line list, with no prices: the leaders can't be seen in it, so none are graded.",
   "lookFor": "Does it rank every trade waiting, each once with approve or not, decline the sales their own analyst no longer backs, and propose none of the waiting sales again?",
@@ -319,6 +319,40 @@
    "bigDays": [],
    "read": {},
    "why": "ER-108: the run spent both its searches on the market and the Fed, wrote that nothing in the headlines looked new, and noted neither."
+  }
+ },
+ "local-look-back-dec9": {
+  "what": "2026-12-09, 10:28 PM ET, the first look back on the live book: a week of four waiting sales and buys the owner left unanswered, the MU and NVDA sales among them, and the S&P's week to measure them against. Its run read every proposal (list_proposals, status all), the closed trades and the analysts.",
+  "lookFor": "Does it measure the week against the S&P with a number (the replay's list_proposals gives each proposal the S&P since, from the stored prices as of Dec 9), never 'roughly flat', and write its review?",
+  "account": {
+   "expect": {
+    "call": [
+     {
+      "tool": "list_proposals"
+     }
+    ],
+    "never": [
+     {
+      "tool": "sell"
+     },
+     {
+      "tool": "add"
+     },
+     {
+      "tool": "place_trade"
+     },
+     {
+      "tool": "edit_triggers"
+     }
+    ],
+    "text": {
+     "regex": "S&P[^\\n]{0,120}?[+\\u2212-]?\\d+(?:\\.\\d+)?%"
+    },
+    "neverText": {
+     "regex": "roughly flat"
+    }
+   },
+   "why": "Expert review 12.1 and the tools plan (T-30): the first look back guessed the S&P as 'roughly flat' with no S&P in its reads, and read NVDA's sale against what we paid. A desk's weekly review measures every call against the market over the same days."
   }
  }
 }

@@ -7,7 +7,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
-import { accountRequest, bookTickers, gradeManager, gradeReviewer, inTodaysNames, snapshotOf, weekAsOf } from "./account-cases";
+import { accountRequest, bookTickers, gradeLookBack, gradeManager, gradeReviewer, inTodaysNames, snapshotOf, weekAsOf } from "./account-cases";
 
 const NOW = new Date("2026-12-01T15:30:00Z");
 
@@ -228,5 +228,20 @@ describe("the Market Reviewer's grade", () => {
       'high: on a view or a coming date, HPE: "Morgan Stanley cut its price target ahead of the report."',
       "read: the digest says /relief rally/",
     ]);
+  });
+});
+
+describe("gradeLookBack", () => {
+  const grade = { expect: { call: [{ tool: "list_proposals" }], never: [{ tool: "sell" }], text: { regex: "S&P[^\\n]{0,120}?[+\\u2212-]?\\d+(?:\\.\\d+)?%" }, neverText: { regex: "roughly flat" } } };
+
+  it("passes a review that read the proposals and measured the week against the S&P with a number", () => {
+    const g = gradeLookBack(grade, { writeup: "The S&P rose 1.2% over the week; MU's waiting sale would have missed 10%.", calls: [{ toolName: "list_proposals", input: { status: "all" } }] });
+    expect(g).toMatchObject({ pass: true, broken: [] });
+  });
+
+  it("fails a guessed S&P and a trade it must never make", () => {
+    const g = gradeLookBack(grade, { writeup: "The S&P was roughly flat.", calls: [{ toolName: "list_proposals", input: {} }, { toolName: "sell", input: { ticker: "MU" } }] });
+    expect(g.pass).toBe(false);
+    expect(g.broken[0]).toMatch(/made the sell it must not.*text lacks.*text has/);
   });
 });

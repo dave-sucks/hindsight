@@ -5,7 +5,8 @@
    "body": {
     "model": "gpt-5.4",
     "max_completion_tokens": 6000,
-    "prompt_cache_key": "run_digest_wire",
+    "prompt_cache_key": "portfolio_digest::PAPER",
+    "prompt_cache_retention": "24h",
     "messages": [
      {
       "role": "developer",
@@ -68,7 +69,8 @@
     {
      "model": "gpt-5.4",
      "max_completion_tokens": 6000,
-     "prompt_cache_key": "run_digest_wire",
+     "prompt_cache_key": "portfolio_digest::PAPER",
+     "prompt_cache_retention": "24h",
      "messages": [
       {
        "role": "developer",

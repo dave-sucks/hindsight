@@ -16,7 +16,7 @@
  *   3. `include: ["web_search_call.action.sources"]`: the SDK asks for the
  *      search's sources back.
  *   4. `tool_choice: "auto"`, OpenAI's default, sent by the SDK.
- *   5. `prompt_cache_key` is the run's id, as on every run on the runner.
+ *   5. `prompt_cache_key` is the agent and who it works for, kept 24 hours (openaiCache), as on every run on the runner.
  */
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";

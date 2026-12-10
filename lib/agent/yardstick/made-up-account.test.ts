@@ -142,6 +142,23 @@ describe("the account's text", () => {
   });
 });
 
+describe("a holding's dollars in the row's and the agents' sentences", () => {
+  it("scales how far a holding is over its analyst's most in one stock", () => {
+    expect(madeUpAccount("20 sh at $500.00 → $600.00 (+20.0%), worth $12,000, 20.0% of the account; $2,000 over this analyst's $10,000 most in one stock, which limits new buys and adds, not a holding's size", F))
+      .toBe("10 sh at $500.00 → $600.00 (+20.0%), worth $6,000, 20.0% of the account; $1,000 over this analyst's $5,000 most in one stock, which limits new buys and adds, not a holding's size");
+  });
+
+  it("scales a holding's gain or loss in a note, and leaves a stock's own move alone", () => {
+    expect(madeUpAccount("Micron comes ten days before earnings. You own 30 shares, down about $600. If Micron retakes the floor, I hold.", F))
+      .toBe("Micron comes ten days before earnings. You own 15 shares, down about $300. If Micron retakes the floor, I hold.");
+    expect(madeUpAccount("The stock has failed, so you are down about $1,000 on 200 shares bought at $50.00.", F))
+      .toBe("The stock has failed, so you are down about $500 on 100 shares bought at $50.00.");
+    expect(madeUpAccount("Around $300 the position was up about $800, or 10%.", F)).toBe("Around $300 the position was up about $400, or 10%.");
+    expect(madeUpAccount("MU is down about $40 today on the downgrade.", F)).toBe("MU is down about $40 today on the downgrade.");
+    expect(madeUpAccount("You own 30 shares; the stock is up about $5 a share since the report.", F)).toBe("You own 15 shares; the stock is up about $5 a share since the report.");
+  });
+});
+
 describe("an owner's decline in a stock's Activity", () => {
   const row = (said: string, by = "0f0e0d0c-1111-4222-8333-444455556666") => ({
     type: "PROPOSAL_REJECTED",
