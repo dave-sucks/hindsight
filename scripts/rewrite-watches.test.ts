@@ -111,7 +111,7 @@ describe("what goes on: the playbook's watch triggers, priced from today's chart
       "Review every 30 days",
     ]);
     expect(s.add.every((t) => t.playbook === "WATCH")).toBe(true);
-    expect(s.notWritten.map((n) => n.reason)).toEqual(["{pivot}: the chart has no base; {pivotChase}: the chart has no base"]);
+    expect(s.notWritten.map((n) => n.reason)).toEqual(["the chart has no base"]);
   });
 
   it("MA: its agent's three come off and its playbook's three go on, the buy among them (an agent's buy no longer holds its kind)", () => {
