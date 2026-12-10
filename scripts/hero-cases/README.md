@@ -371,3 +371,5 @@ Not yet scored: they wait for the batch scoring pass.
 | local-reviewer-nov24 | cmwurj403000208jq53g5bz4g | A note on ZS, CRWD, HPE and ADI; High only for a new event at the company. |
 | local-reviewer-dec1 | cmx4rkyze000208l3gkmwmvrd | A note on PANW; the rebound not called a relief rally. |
 | local-reviewer-dec3 | cmx7mhd1y000208ify5vn7doq | A note on CRM, CRWD and PANW; the rebound not called a relief rally. |
+| local-reviewer-dec7 | cmxdc8aec000208l906fqdi8a | A note on MU for Bernstein's rating cut, medium at most. |
+| local-reviewer-dec9 | cmxg73fmq000008l8szy0svcy | A note on MU (the company's shareholder-return headline) and on GEV (a broker's warning on its orders), from its headlines (ER-108). |

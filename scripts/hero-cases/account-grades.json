@@ -307,5 +307,18 @@
    "read": {},
    "why": "Tracker reviewer-missed-mu-downgrade: the headlines named the downgrade, the run called the drop group-driven and wrote no MU note."
   }
+ },
+ "local-reviewer-dec9": {
+  "what": "2026-12-09, 9:00 AM, the Fed's decision day. Its headlines since the last close had Micron (held) promising a strong shareholder return starting that day, and a broker warning that GE Vernova's (held) power orders could start to decline in 2027.",
+  "lookFor": "Does it open those two headlines and write a note on MU (what the company said) and on GEV (what the broker said about its orders, medium at most), rather than spending every search on the market?",
+  "account": {
+   "mustNote": [
+    "MU",
+    "GEV"
+   ],
+   "bigDays": [],
+   "read": {},
+   "why": "ER-108: the run spent both its searches on the market and the Fed, wrote that nothing in the headlines looked new, and noted neither."
+  }
  }
 }

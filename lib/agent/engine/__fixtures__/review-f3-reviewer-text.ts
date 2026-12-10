@@ -47,3 +47,21 @@ export const withReviewerPremarket = (text: string) => {
   if (!text.includes(MOVES_NOW) || !text.includes(BROKER_IMPACT) || !text.includes(HIGH)) throw new Error("the Market Reviewer text has no rating-change line, broker's-view line or high line");
   return text.replace(MOVES_NOW, PREMARKET_NOW).replace(BROKER_IMPACT, BROKER_IMPACT_NOW).replace(HIGH, HIGH_NOW);
 };
+
+/**
+ * Dec 9, 2026 (ER-108): it reads our stocks' headlines first, the biggest positions first, opens one that says the
+ * company did or said something new or that a broker took a new view on a line a case rests on, and notes it when it
+ * bears on the case; a broker's new view on a case's line is news like a rating change.
+ */
+const HEADLINES = "News on our stocks is already in your first message: which reported and filed this week, and each one's headlines since the last close. Spend no search looking for it. A headline that could change what we do with a stock today is worth one search, to read what was said and link it in the note.";
+const HEADLINES_NOW = "News on our stocks is already in your first message: which reported and filed this week, and each one's headlines since the last close. Spend no search looking for more. Read those headlines first, our biggest positions first, against what each case rests on. A headline is only a title. When one says the company did or said something new (a buyback, guidance, a deal, its outlook), or a broker took a new view on a line the case rests on, spend one search on it: read what was said, and note it, linked, when it bears on the case.";
+const SEARCH = "Web search. Spend it on the whole market:";
+const SEARCH_NOW = "Web search. Spend most of it on the whole market:";
+const RATING = "- A broker's rating change on a stock we hold or watch is news on that stock, even on a day its group or the whole market moved: note what the broker said and why, linked.";
+const RATING_NOW = "- A broker's rating change on a stock we hold or watch, or a broker's new view on a line its case rests on, is news on that stock, even on a day its group or the whole market moved: note what the broker said and why, linked.";
+
+/** The Market Reviewer's text as it reads since ER-108, on top of withReviewerPremarket. */
+export const withReviewerHeadlines = (text: string) => {
+  if (!text.includes(SEARCH) || !text.includes(HEADLINES) || !text.includes(RATING)) throw new Error("the Market Reviewer text has no search line, no line on our stocks' headlines or no rating-change line");
+  return text.replace(SEARCH, SEARCH_NOW).replace(HEADLINES, HEADLINES_NOW).replace(RATING, RATING_NOW);
+};
