@@ -33,6 +33,8 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 import { TRIGGER_EDITS, VERDICTS, thesisFields } from "@/lib/agent/tools/thesis-fields";
 import { prisma } from "@/lib/prisma";
 import { analystOf, forTheStock } from "@/lib/agent/analyst-scope";
+// An account run's note is not the analyst's review (the clock keeps counting).
+import { isAccountRun } from "@/lib/agent/portfolio-manager/limits";
 import {
   parseTriggersResilient,
   triggersInputArraySchema,
@@ -248,8 +250,6 @@ function dryRunPassed(ticker: string, triggerOps: TriggerOpResult[], refusedFiel
 
 /** The morning run's door: its save has no price field; it reads the quote. */
 const isMorningRun = (ctx: { runMode?: string }) => ctx.runMode === "MORNING_PLAN";
-/** The Portfolio Manager's door: its note is not the analyst's review (the clock keeps counting). */
-const isManagerRun = (ctx: { runMode?: string }) => ctx.runMode === "PORTFOLIO_MANAGER";
 
 /**
  * The rule this save's line answers, kept on the line as it stands now
@@ -1333,7 +1333,7 @@ export async function saveThesis(
   // if it concluded nothing changed. If a run skips the thesis or crashes,
   // nothing is stamped and it stays due.
   // The Portfolio Manager's note is not the analyst's review: the stock's clock keeps counting.
-  if (isNote && patch.status !== "RETIRED" && patch.status !== "PASSED" && !isManagerRun(ctx)) {
+  if (isNote && patch.status !== "RETIRED" && patch.status !== "PASSED" && !isAccountRun(ctx)) {
     patch.lastReviewedAt = new Date();
   }
 
@@ -1428,8 +1428,8 @@ export async function saveThesis(
         sources: [],
       };
     }
-    const reviewedAt = isManagerRun(ctx) ? existing.lastReviewedAt : new Date();
-    if (!isManagerRun(ctx)) await prisma.thesis.update({ where: { id: existing.id }, data: { lastReviewedAt: reviewedAt } });
+    const reviewedAt = isAccountRun(ctx) ? existing.lastReviewedAt : new Date();
+    if (!isAccountRun(ctx)) await prisma.thesis.update({ where: { id: existing.id }, data: { lastReviewedAt: reviewedAt } });
 
     // Awaited (was void). Both the morning-research coverage gate and
     // the tactical-run close-out gate query ThesisUpdate immediately

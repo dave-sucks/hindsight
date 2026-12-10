@@ -73,7 +73,8 @@ import { FIX_THESE_FIELDS, validateThesisDecision } from "@/lib/agent/thesis-res
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
-import { bookReadText } from "@/lib/agent/context/the-book";
+import { BOOK_READ, bookReadText } from "@/lib/agent/context/the-book";
+import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import { cachedSystem, cachedTools } from "@/lib/agent/prompt-cache";
 import { toolsForModel } from "@/lib/agent/model";
 import { prisma } from "@/lib/prisma";
@@ -91,7 +92,8 @@ import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
 import { casesAsSentToday, type WatchMove } from "@/lib/agent/book";
 import type { OffHoursMove } from "@/lib/market-data/off-hours-move";
 import { accountRequest, gradeManager, gradeReviewer, type Graded, type ManagerGrade, type ReviewerGrade, type ReviewNoteLike } from "@/lib/agent/yardstick/account-cases";
-import { managerPick } from "@/lib/agent/portfolio-manager/limits";
+import { watchBudget } from "@/lib/agent/portfolio-manager/limits";
+import { LOOK_BACK_RUN_MODE } from "@/lib/agent/look-back/run";
 import { LOOK_BACK } from "@/lib/agent/engine/agents/look-back";
 import { gradeLookBack, type LookBackGrade } from "@/lib/agent/yardstick/account-cases";
 import { answerRead, frozenState, readsIn, type FrozenState, type ModelHook, type ModelOutput, type RecordedRead } from "@/lib/agent/yardstick/frozen-reads";
@@ -584,17 +586,25 @@ function bookReadOf(c: HeroCase, now: Date): string | null {
   const named = (input: unknown) => ["tickers", "ids"].some((k) => ((input as Record<string, unknown[] | undefined> | undefined)?.[k]?.length ?? 0) > 0);
   const whole = (p: Part & { input?: unknown }) => p.type === "tool-call" && p.toolName === "get_theses" && !named(p.input);
   const at = c.messages.findIndex((m) => m.role === "assistant" && parts(m).some(whole));
-  if (at < 0) return null;
+  // A run from Dec 5 on was given its book in its first message: the case saved the book's read when it was cut (scripts/hero-case-from-run.ts).
+  const shape = (describedTools(c).get_theses as { toModelOutput?: (o: { toolCallId: string; input: unknown; output: unknown }) => { value?: unknown } } | undefined)?.toModelOutput;
+  const asSent = (raw: { data?: Record<string, unknown> }, id: string) => {
+    // Its rows' situations by today's codes, as every other recorded read (lib/agent/yardstick/todays-words.ts).
+    const today = raw.data ? { ...raw, data: getThesesDataToday(raw.data) } : raw;
+    // As a live run's first message has it (lib/agent/context/the-book.ts): the read at the book's depth, in the model's shape, built by today's get_theses.
+    return bookReadText(((shape ? shape({ toolCallId: id, input: BOOK_READ, output: today }).value : today) as { summary?: string; data?: unknown }) ?? null, now);
+  };
+  // A run that recorded its book as sent is rebuilt from that book, its own day's; the book the cutter read raw is the
+  // cut day's (its accounts and Activity as they were when the case was cut), used only where the run recorded none.
+  const sentBook = c.sentFacts?.the_book;
+  const saved = (c.promptArgs as { book?: { data?: Record<string, unknown> } }).book;
+  if (at < 0) return sentBook ? sentFactToday(sentBook) : saved ? asSent(saved, BOOK_CALL_ID) : null;
   const call = parts(c.messages[at]).find(whole)!;
   const result = c.messages.slice(at + 1).flatMap(parts).find((p) => p.type === "tool-result" && p.toolCallId === call.toolCallId);
   c.messages = c.messages.map((m) => (Array.isArray(m.content) ? ({ ...m, content: parts(m).filter((p) => p.toolCallId !== call.toolCallId) } as ModelMessage) : m));
   const recorded = result?.output?.value as { data?: Record<string, unknown> } | undefined;
   if (!recorded) return bookReadText(null);
-  // Its rows' situations by today's codes, as every other recorded read (lib/agent/yardstick/todays-words.ts).
-  const raw = recorded.data ? { ...recorded, data: getThesesDataToday(recorded.data) } : recorded;
-  // As a live run's first message has it (lib/agent/context/the-book.ts): the read in the model's shape, built by today's get_theses.
-  const shape = (describedTools(c).get_theses as { toModelOutput?: (o: { toolCallId: string; input: unknown; output: unknown }) => { value?: unknown } } | undefined)?.toModelOutput;
-  return bookReadText(((shape ? shape({ toolCallId: String(call.toolCallId), input: {}, output: raw }).value : raw) as { summary?: string; data?: unknown }) ?? null, now);
+  return asSent(recorded, String(call.toolCallId));
 }
 
 /** A morning case's request, built by today's code from its inputs. */
@@ -668,13 +678,14 @@ async function frozenAnswer(t: { toolName: string; input?: unknown; toolCallId: 
  * case's moment, on the account of the run it was cut from.
  */
 async function frozenOf(c: HeroCase, now: Date, recorded: ModelMessage[]): Promise<FrozenState> {
-  const run = c.source?.runId ? await prisma.researchRun.findUnique({ where: { id: c.source.runId }, select: { accountId: true, environment: true } }).catch(() => null) : null;
+  const run = c.source?.runId ? await prisma.researchRun.findUnique({ where: { id: c.source.runId }, select: { accountId: true, environment: true, agentConfig: { select: { name: true } } } }).catch(() => null) : null;
   const sent = [c.sentFacts?.the_book, c.sentFacts?.the_stock].map((t) => (t ? sentFactToday(t) : null));
   return frozenState({
     at: now,
     reads: [...readsIn(recorded), ...(c.dayReads?.replies ?? [])],
     sent,
     asOf: run?.accountId ? asOfDatabase({ accountId: run.accountId, environment: run.environment === "LIVE" ? "LIVE" : "PAPER" }, now) : null,
+    analyst: run?.agentConfig?.name ?? null,
   });
 }
 
@@ -958,25 +969,30 @@ function accountRequestOf(c: HeroCase, now: Date) {
 /** The Portfolio Manager's or the look back's tools as its run builds them (managerArgs): its record's, made for its run, described and never run. */
 function managerTools(c: HeroCase, record: AgentRecord, held: string[], book: string[]): ToolSet {
   const env = (c.promptArgs as { environment?: string }).environment === "PAPER" ? "PAPER" : "LIVE";
-  const all = createResearchTools({ runId: "hero-case", userId: "hero", accountId: "hero", runMode: "PORTFOLIO_MANAGER", runEnvironment: env, positionTickers: held, watchlist: book } as never) as Record<string, { description?: string; inputSchema: unknown; toModelOutput?: unknown }>;
+  const runMode = record === LOOK_BACK ? LOOK_BACK_RUN_MODE : "PORTFOLIO_MANAGER";
+  const all = createResearchTools({ runId: "hero-case", userId: "hero", accountId: "hero", runMode, subject: "account", runEnvironment: env, positionTickers: held, watchlist: book } as never) as Record<string, { description?: string; inputSchema: unknown; toModelOutput?: unknown }>;
   return Object.fromEntries(record.tools.filter((n) => all[n]).map((n) => [n, { description: all[n].description, inputSchema: all[n].inputSchema, toModelOutput: all[n].toModelOutput }])) as ToolSet;
 }
 
 type ToModel = (o: { toolCallId: string; input: unknown; output: unknown }) => unknown;
 
 /**
- * A get_theses read in a Portfolio Manager replay: the day's rows the case
- * kept, under its run's budget of watched stocks (managerPick), in the shape
- * the model reads them. A stock whose row wasn't recorded that day comes
- * back with its thesis id and status only, and says so.
+ * A get_theses read by name in an account replay: the day's rows the case
+ * kept, under its run's budget of watched stocks (watchBudget,
+ * lib/agent/portfolio-manager/limits.ts), in the shape the model reads them.
+ * A stock whose row wasn't recorded that day comes back with its thesis id
+ * and status only, and says so. A read with no tickers (a list, or the stocks
+ * passed on or dropped) is answered from the case's frozen state instead.
  */
 async function dayRead(c: HeroCase, budget: object, call: { toolCallId: string; input: unknown }, shape: ToModel | undefined): Promise<unknown> {
   const rows = c.dayReads?.get_theses ?? {};
+  const asked = ((call.input ?? {}) as { tickers?: string[] }).tickers ?? [];
+  // As the tool answers an account run: every holding, and the other stocks its budget leaves room for (lib/agent/tools/get-theses.ts).
   const held = new Set(Object.values(rows).filter((r) => r.status === "HOLDING").map((r) => String(r.ticker)));
-  const pick = managerPick(budget, (call.input ?? {}) as { tickers?: string[] }, held);
+  const budgetPick = watchBudget(budget, asked, held);
+  const pick = { tickers: budgetPick.kept, note: budgetPick.note ?? null };
   const shaped = async (raw: object) => (shape ? await shape({ toolCallId: call.toolCallId, input: call.input, output: raw }) : { type: "json", value: raw }) as { type: string; value: Record<string, unknown> };
-  // As the tool answers a manager run past its budget (lib/agent/tools/get-theses.ts).
-  if (pick.refused) return JSON.parse(JSON.stringify(await shaped({ ok: true, ui: "tool-ui", summary: pick.refused, data: { count: 0, theses: [], manager: { note: pick.refused } }, sources: [] })));
+  if (budgetPick.refused) return JSON.parse(JSON.stringify(await shaped({ ok: true, ui: "tool-ui", summary: budgetPick.refused, data: { count: 0, theses: [], manager: { note: budgetPick.refused } }, sources: [] })));
   const full = pick.tickers.filter((t) => rows[t] && !rows[t].notRecorded).map((t) => rows[t]);
   const thin = pick.tickers.filter((t) => rows[t]?.notRecorded).map((t) => ({ ticker: t, thesis_id: rows[t].id, status: rows[t].status, analyst: rows[t].analyst }));
   const unknown = pick.tickers.filter((t) => !rows[t]);
@@ -1083,7 +1099,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
               type: "tool-result" as const,
               toolCallId: t.toolCallId,
               toolName: t.toolName,
-              output: (t.toolName === "get_theses" && !t.invalid
+              output: (t.toolName === "get_theses" && !t.invalid && ((t.input as { tickers?: string[] } | undefined)?.tickers?.length ?? 0) > 0
                 ? await dayRead(c, budget, t, (tools.get_theses as { toModelOutput?: ToModel } | undefined)?.toModelOutput)
                 : ((t.invalid ? null : await frozenAnswer(t, frozen, tools)) ??
                   { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: REPLAY_NOT_RUN } })) as { type: "json"; value: never },

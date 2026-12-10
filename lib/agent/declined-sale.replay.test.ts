@@ -23,6 +23,8 @@ import {
   daysAgo,
 } from "@/lib/replay";
 import { replayWorkList } from "@/lib/replay/replay";
+// The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
+import { BOOK_READ } from "@/lib/agent/context/the-book";
 
 const FLOOR = 41.4;
 const AVG_COST = 39.83;
@@ -116,7 +118,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
         position: [iotPosition()],
         order: [declinedSaleOrder()],
       },
-      args: {},
+      args: BOOK_READ,
       quotes: { IOT: PRICE_NEXT_DAY },
     });
 
@@ -134,7 +136,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
         position: [iotPosition()],
         order: [declinedSaleOrder({ closeReason: "TARGET" })],
       },
-      args: {},
+      args: BOOK_READ,
       quotes: { IOT: PRICE_NEXT_DAY },
     });
 

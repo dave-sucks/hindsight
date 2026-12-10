@@ -9,7 +9,7 @@
  */
 
 import type { Trigger } from "@/lib/agent/triggers/types";
-import type { AnalystCapacity } from "@/lib/agent/capacity";
+import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { isGroup, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
@@ -183,7 +183,8 @@ export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = {
   return composeAgentRequest(recordFor(args), { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
     pieces: args.portfolioPieces ?? null,
     context: {
-      the_analyst: analystBrief(args.analyst, args.capacity),
+      the_analyst: analystBrief(args.analyst),
+      analyst_room: capacityLine(args.capacity),
       the_playbook: args.playbooks || null,
       playbooks: args.analystPlaybooks || null,
       stock_data: args.stockData || null,

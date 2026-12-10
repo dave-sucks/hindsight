@@ -12,11 +12,11 @@
 import { replayTool, thesisRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
 
 /** get-theses's pure row builder, loaded without a database. */
-async function rowForModel(row: Record<string, unknown>, size: "short" | "full"): Promise<string | Record<string, unknown>> {
+async function rowForModel(row: Record<string, unknown>, size: "row" | "full"): Promise<string | Record<string, unknown>> {
   let out: string | Record<string, unknown> = "";
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    out = (await import("./get-theses")).rowForModel(row, size === "full" ? { research: true, history: true } : {});
+    out = (await import("./get-theses")).rowForModel(row, { depth: size });
   });
   return out;
 }
@@ -47,7 +47,7 @@ type Read = { data: { theses: Array<Record<string, unknown>>; quiet_theses?: Arr
 async function read(createdAgo: number, researchRun: Row[]): Promise<{ row: Record<string, unknown>; listed: boolean }> {
   const { result, crashed } = await replayTool("get-theses", "getTheses", {
     seed: { thesis: [seed(createdAgo)], researchRun } as never,
-    args: { limit: 50 },
+    args: { limit: 50, detail: "row" },
     ctx: { runMode: "MORNING_PLAN" },
     quotes: { MA: 560 },
   });

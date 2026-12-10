@@ -4,10 +4,11 @@
  * - The account: every stock the account holds and watches, one line each
  *   with the same columns (lib/agent/stock-table.ts), the table an analyst's
  *   run gets for its own stocks inside its get_theses read.
- * - An analyst, and the chat pinned to one: its own stocks as its get_theses
- *   read hands them to the model: a quiet stock one line, a stock in a
- *   situation its full row, and once what each situation asks. It is the
- *   read the morning run made first.
+ * - An analyst, and the chat pinned to one: its own stocks as get_theses
+ *   reads them at a row's depth (docs/plans/TOOLS.md §2): every stock a line
+ *   of the table, the work list (the stocks in a situation) also a row, the
+ *   rules every stock inherits once, and what each situation asks once. It
+ *   is the one loader that reads rows; a stock read by name is full.
  * The run page draws the same read at its top (lib/agent/book-card.ts).
  */
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
@@ -30,6 +31,9 @@ export function bookReadText(read: ModelRead | null, at?: Date): string {
   return read ? `${heading}\n${read.summary ?? ""}\n\n${JSON.stringify(read.data ?? {})}` : "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
 }
 
+/** The book's read: the work list as rows, every stock as a line (get_theses' detail). */
+export const BOOK_READ = { detail: "row" } as const;
+
 type Tool = { execute?: (input: unknown, options: unknown) => Promise<unknown>; toModelOutput?: (o: { output: unknown; input: unknown; toolCallId: string }) => { value?: unknown } };
 
 function read(run: ContextRun): Promise<BookRead | null> {
@@ -37,9 +41,9 @@ function read(run: ContextRun): Promise<BookRead | null> {
     const getTheses = run.toolset?.get_theses as Tool | undefined;
     try {
       if (!getTheses?.execute) throw new Error("the run has no get_theses to read it with");
-      const output = (await getTheses.execute({}, { toolCallId: BOOK_CALL_ID, messages: [] })) as { ok?: boolean };
+      const output = (await getTheses.execute(BOOK_READ, { toolCallId: BOOK_CALL_ID, messages: [] })) as { ok?: boolean };
       if (!output?.ok) return null;
-      const forModel = getTheses.toModelOutput ? getTheses.toModelOutput({ output, input: {}, toolCallId: BOOK_CALL_ID }).value : output;
+      const forModel = getTheses.toModelOutput ? getTheses.toModelOutput({ output, input: BOOK_READ, toolCallId: BOOK_CALL_ID }).value : output;
       return { forModel: forModel as ModelRead, onScreen: output };
     } catch (err) {
       console.warn("[context] the book's read failed:", err);

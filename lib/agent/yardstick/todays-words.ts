@@ -473,6 +473,17 @@ function callToday(p: Part, keysOf: (tool: string) => string[] | null): Part {
     const report = (a.triggers as Row[]).find((t) => t.action === "REVIEW" && obj(t.predicate)?.watch === "report");
     if (report) out.review = { after_next_report: true, why: str(report.rationale) ?? "The next report resets the view." };
   }
+  // A read of our stocks at its depth (docs/plans/TOOLS.md §3, Dec 10): the work list's read ("actionable", a list's
+  // default then, so a list with no detail too) is a row, the whole book ("book") and a read that asked for the research
+  // or the raw log are in full; history_limit is gone. The saved cases were all recorded before Dec 10: a list read
+  // recorded after it with no detail was a line, and a case cut from such a run needs its detail saved.
+  if (p.toolName === "get_theses" && keys.includes("detail")) {
+    const named = (Array.isArray(a.tickers) && a.tickers.length > 0) || (Array.isArray(a.ids) && a.ids.length > 0);
+    const old = str(a.detail) ?? (named ? null : "actionable");
+    const depth = old === "actionable" ? "row" : old === "book" || a.include_research === true || a.include_history === true ? "full" : old;
+    if (depth) out.detail = depth;
+    else delete out.detail;
+  }
   // The Writer's Review object, as today's three flat fields.
   const look = obj(out.review);
   if (keys.includes("review_after_next_report") && look) {

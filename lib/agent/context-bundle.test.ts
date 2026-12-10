@@ -106,7 +106,7 @@ describe("formatTickerHistory", () => {
     expect(out).toContain("sold Jul 16, 2026 at $66.24, 29 days later");
     // And the deep detail has to be one named call away, not a guess.
     expect(out).toContain('get_theses(tickers: ["XENE"]');
-    expect(out).toContain("include_history: true");
+    expect(out).toContain(`status: ["RETIRED"], detail: "line"`);
     expect(out).toContain("−$586 (-8.5%)");
     expect(out).toContain("Our last thesis on it: we sold it (long, conviction high");
     // Plain sentences (expert review F2-5): no capitals; the thesis id rides in the sentence that points at it, which the tools take.

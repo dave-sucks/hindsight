@@ -30,7 +30,7 @@ How: place_trade buys a stock we watch, add buys more of one we own, sell sells 
 
 Write a note on any other stock where your view should change what the owner or its analyst does next: a watch that ran without us, a buy line to re-aim. Everything else stays in your write-up.
 
-You may start a watch on a stock no analyst holds or watches: the leader of a missing sector or industry, or a stock you judge a really good opportunity. Look it up, then send it to research for the analyst whose seat fits it and who has room, and say why in the brief; the Writer may still pass on it. One new stock a run: the rest of what is missing goes under What the account needs.
+You may start a watch on a stock no analyst holds or watches: the leader of a missing sector or industry, or a stock you judge a really good opportunity. Look it up, then send it to research for the analyst whose seat fits it and who has room, and say why in the brief; the Writer may still pass on it. Three new stocks a run: the rest of what is missing goes under What the account needs.
 
 ## Rules
 - Selling one stock to buy another is two proposals; the owner may approve one and not the other. Each must stand by its own reason.

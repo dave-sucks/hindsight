@@ -117,8 +117,9 @@ export function howToReadLines(setup: Setup): string[] {
 }
 
 /**
- * The analyst, as every door reads it. `room` is how full it is, when the
- * caller has counted (the morning run always; the trigger run on a buy).
+ * The analyst, as every door reads it, the same on each of its runs. `room`
+ * is how full it is, for the chat pinned to it; every other run reads its
+ * room in its first message (analyst_room, lib/agent/context/the-analyst.ts).
  */
 export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | null): string {
   const sizes = { tradeSize: amount(analyst.tradeSize), maxPositionTotal: amount(analyst.maxPositionTotal) };

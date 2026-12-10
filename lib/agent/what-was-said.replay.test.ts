@@ -54,7 +54,7 @@ const fl = floorRaw as unknown as {
 const DECLINE = "cmu1ex281000104jq0w42txms";
 const DECLINE_ENDS = "Hard reject. If anything, today is a setup for the Secular Compounder to add, not exit.";
 const RAISE_THE_FLOOR = "hold and raise the floor under real structure (the 20-day low, the breakout level)";
-const HEADER = "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes, and the owner's last decline. The owner's notes whole; of the rest, the newest 2 in full and the older by their first sentence.";
+const HEADER = "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes; and the owner's last answer on a trade, whatever its date. The owner's lines whole; of the rest, the newest 2 in full and the older by their first sentence.";
 
 /** CEG's Activity lines before `at`, stored the way the database holds them (the run joined inline). */
 function linesBefore(at: string) {
@@ -109,7 +109,7 @@ function seed(thesis: typeof fx.thesis0918 | typeof fl.thesisBefore, at: string)
   };
 }
 
-async function morningRead(thesis: typeof fx.thesis0918 | typeof fl.thesisBefore, at: string, price: number) {
+async function morningRead(thesis: typeof fx.thesis0918 | typeof fl.thesisBefore, at: string, price: number, detail: "row" | "full" = "full") {
   jest.useFakeTimers({
     now: new Date(at),
     doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
@@ -117,7 +117,7 @@ async function morningRead(thesis: typeof fx.thesis0918 | typeof fl.thesisBefore
   try {
     const { result } = await replayTool("get-theses", "getTheses", {
       seed: seed(thesis, at) as never,
-      args: { detail: "actionable" },
+      args: { detail },
       ctx: { runEnvironment: "LIVE", runMode: "MORNING_PLAN" },
       quotes: { CEG: price },
       equity: fl.equity["2026-09-29"],
@@ -148,7 +148,7 @@ describe("the 09-18 morning run's read of CEG, through get_theses", () => {
     expect(full).not.toBeNull();
     const context = full!.context!;
     expect(context.startsWith(HEADER)).toBe(true);
-    const heads = context.split("\n").slice(1, -1).map((l) => l.slice(0, l.indexOf(": ")));
+    const heads = context.split("\n").filter((l) => l.startsWith("  ")).map((l) => l.slice(0, l.indexOf(": ")));
     expect(heads).toEqual([
       "  Review by its analyst, Sep 16, 8:07 AM at $259.89",
       "  Review by its analyst, Sep 14, 3:55 PM at $284.75",
@@ -165,6 +165,20 @@ describe("the 09-18 morning run's read of CEG, through get_theses", () => {
   });
 });
 
+describe("the 09-18 book of CEG, at a row's depth: since the last look (docs/plans/TOOLS.md §2)", () => {
+  it("its analyst's newest review and what is newer, and the owner's 09-14 decline whatever its date", async () => {
+    const { full } = await morningRead(fx.thesis0918, fx.runs.morning0918.readAt, fx.runs.morning0918.price, "row");
+    const context = full!.context!;
+    expect(context.startsWith("Activity on $CEG since its analyst's last review, newest first:")).toBe(true);
+    expect(context.split("\n").filter((l) => l.startsWith("  ")).map((l) => l.slice(0, l.indexOf(": ")))).toEqual([
+      "  Review by its analyst, Sep 16, 8:07 AM at $259.89",
+      "  Declined sell 30 shares by the owner, Sep 14, 11:43 AM",
+    ]);
+    expect(context).toContain(DECLINE_ENDS);
+    expect(context.split("\n").at(-1)).toBe('The 45 days and the raw log: get_theses(tickers: ["CEG"]).');
+  });
+});
+
 describe("the 09-30 morning read of CEG, through get_theses", () => {
   it("the 09-28 15%-off-the-high review is still open: the principal's cleanup is not an agent's answer", async () => {
     const { full, quiet } = await morningRead(fl.thesisBefore, fx.runs.morning0930.readAt, fx.runs.morning0930.price);
@@ -177,7 +191,7 @@ describe("the 09-30 morning read of CEG, through get_theses", () => {
     expect(context).not.toContain("Trailing 15% from high");
     expect(JSON.stringify(full!.inheritedTriggers)).toContain(RAISE_THE_FLOOR);
     expect(context).not.toContain("Trailing 8% from high");
-    expect(context).toContain('A line in full: get_theses(tickers: ["CEG"], note_ids: ["<its id>"]). The raw log: include_history: true.');
+    expect(context).toContain('A line in full: get_theses(tickers: ["CEG"], note_ids: ["<its id>"]).');
   });
 });
 

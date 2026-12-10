@@ -79,12 +79,13 @@ describe("open fires on CEG", () => {
 });
 
 describe("the block: the stock's Activity as one list", () => {
-  const body = (text: string | null) => text!.split("\n").slice(1, -1);
+  // The lines under the heading, less the line that says where the rest is, when there is one.
+  const body = (text: string | null) => text!.split("\n").slice(1).filter((l) => l.startsWith("  "));
 
   it("09-30 morning read: the last 3 reviews and the owner's decline, newest first", () => {
     const { text } = buildStockContext({ ticker: "CEG", feed: feedBefore("2026-09-30T12:04:25Z") });
     expect(text!.split("\n")[0]).toBe(
-      "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes, and the owner's last decline. The owner's notes whole; of the rest, the newest 2 in full and the older by their first sentence.",
+      "Activity on $CEG in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes; and the owner's last answer on a trade, whatever its date. The owner's lines whole; of the rest, the newest 2 in full and the older by their first sentence.",
     );
     expect(body(text).map((l) => l.slice(0, l.indexOf(": ")))).toEqual([
       "  Review by its analyst, Sep 28, 8:04 AM at $261.23",
@@ -99,7 +100,7 @@ describe("the block: the stock's Activity as one list", () => {
     // Expert review 5.3-8: the third review reads as its first sentence, its id the way to read it whole.
     const [, , third] = body(text);
     expect(third).toMatch(/^  Review by its analyst, Sep 23, 8:04 AM at \$263\.46: .+? … \[id [^\]]+\]$/);
-    expect(text!.split("\n").at(-1)).toBe('A line in full: get_theses(tickers: ["CEG"], note_ids: ["<its id>"]). The raw log: include_history: true.');
+    expect(text!.split("\n").at(-1)).toBe('A line in full: get_theses(tickers: ["CEG"], note_ids: ["<its id>"]).');
   });
 
   it("a line asked for by its id reads whole (get_theses' note_ids)", () => {
@@ -153,5 +154,41 @@ describe("the block: the stock's Activity as one list", () => {
     const fire = toFeedItem(byId("cmule97cz000004jzj66w096e"));
     const edit = toFeedItem(rows.find((r) => r.summary?.startsWith("Principal removed CEG trigger"))!);
     expect(buildStockContext({ ticker: "CEG", feed: [fire, edit] }).text).toBeNull();
+  });
+});
+
+describe("since the last look (docs/plans/TOOLS.md §2, §13), a stand-in stock", () => {
+  const NOW = new Date("2026-12-10T15:00:00Z");
+  const at = (iso: string) => new Date(iso);
+  const base = { summary: "", fieldChanges: null, priceAtTime: null, positionAtTime: null, triggerId: null, triggerAction: null, triggerCondition: null, signalIds: [], runId: null, runMode: null, tradeId: null, verdict: null, answersUpdateId: null, answersAt: null, noteId: null };
+  const review = (id: string, iso: string) => ({ ...base, id, timestamp: at(iso), type: "UPDATED", rationale: `Review ${id}.`, runId: `run_${id}`, runMode: "MORNING_PLAN" });
+  const news = (id: string, iso: string) => ({ ...base, id, timestamp: at(iso), type: "SHARED_NOTE", rationale: `News ${id}.`, runId: "mr", runMode: "MARKET_REVIEW", fieldChanges: { sharedNote: { to: { author: "MARKET_REVIEWER", impact: "high", effect: "weaker" } } } });
+  // The owner's answers on a trade: a sale declined with no words, months ago; a buy approved, no words.
+  const declined = { ...base, id: "order:o1:rejected", timestamp: at("2026-08-04T15:00:00Z"), type: "PROPOSAL_REJECTED", rationale: null };
+  const approved = { ...base, id: "order:o2:approved", timestamp: at("2026-12-04T15:00:00Z"), type: "PROPOSAL_APPROVED", rationale: null };
+  const read = (feed: object[], sinceLastLook: boolean) => buildStockContext({ ticker: "ZZZ", feed: feed as never, now: NOW, sinceLastLook }).text!;
+  const heads = (text: string) => text.split("\n").filter((l) => l.startsWith("  ")).map((l) => l.replace(/: .*$/, "").replace(/ \[id .*$/, ""));
+
+  it("the owner's last answer on a trade is read whatever its date, with no words, at a row's depth and in full", () => {
+    for (const sinceLastLook of [true, false]) {
+      const text = read([review("r1", "2026-12-01T13:00:00Z"), declined], sinceLastLook);
+      expect(heads(text)).toContain("  Declined by the owner, Aug 4, 11:00 AM");
+    }
+  });
+
+  it("only the last answer: an approval after it is the one read", () => {
+    const text = read([review("r1", "2026-12-08T13:00:00Z"), approved, declined], true);
+    expect(heads(text).filter((l) => / by the owner/.test(l))).toEqual(["  Approved by the owner, Dec 4, 10:00 AM"]);
+  });
+
+  it("at a row's depth, every line since the review, however many of a kind; the review before it is not", () => {
+    const feed = [news("n5", "2026-12-09T14:05:00Z"), news("n4", "2026-12-09T14:04:00Z"), news("n3", "2026-12-09T14:03:00Z"), news("n2", "2026-12-09T14:02:00Z"), news("n1", "2026-12-09T14:01:00Z"), review("r2", "2026-12-08T13:00:00Z"), review("r1", "2026-12-01T13:00:00Z")];
+    const row = read(feed, true);
+    expect(row.split("\n")[0]).toBe("Activity on $ZZZ since its analyst's last review, newest first: that review and every line since, 3 of the owner's notes from the last 45 days, and the owner's last answer on a trade, whatever its date. The owner's lines whole; of the rest, the newest 2 in full and the older by their first sentence.");
+    expect(heads(row).filter((l) => l.startsWith("  News"))).toHaveLength(5);
+    expect(row).toContain("Review r2.");
+    expect(row).not.toContain("Review r1.");
+    // In full, three of each kind.
+    expect(heads(read(feed, false)).filter((l) => l.startsWith("  News"))).toHaveLength(3);
   });
 });

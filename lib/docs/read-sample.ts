@@ -92,12 +92,12 @@ function asText(read: string | Row): string {
     .join("\n");
 }
 
-/** Each read as the model gets it, built from the one CRWD row: its line of the stock table, its row, and its row with the research and the history. The Writer's case is its own prompt block and is not built here. */
+/** Each read as the model gets it, built from the one CRWD row: its line of the stock table, its row, and the row in full. The Writer's case is its own prompt block and is not built here. */
 export function buildReadSamples(): { line: string; row: string; full: string } {
   return {
     // The stock's line of the stock table, under its group's name and column names.
     line: stockTableLines({ asOf: null, rows: [CRWD_LINE] }).slice(2).join("\n"),
-    row: asText(rowForModel(CRWD_ROW)),
-    full: asText(rowForModel(CRWD_ROW, { research: true, history: true })),
+    row: asText(rowForModel(CRWD_ROW, { depth: "row" })),
+    full: asText(rowForModel(CRWD_ROW, { depth: "full" })),
   };
 }

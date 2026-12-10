@@ -50,7 +50,7 @@ const held = (): Row => ({
   buyBlockedByFull: null,
   heldThroughFloor: null,
   unapprovedExitCount: 0,
-  history: [{ id: "u1", type: "REVIEWED" }],
+  history: [{ id: "u1", type: "REVIEWED", timestamp: "2026-10-06T13:01:00.000Z", summary: "Reviewed IOT", priceAtTime: 40.2, fieldChanges: { status: { to: "HOLDING" } } }],
   position: { quantity: 300, avgCost: 39.062, openedAt: "2026-10-01T17:28:24.000Z", peakPrice: 42.845 },
   proposals: [{ id: "o1", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: "2026-10-08T14:40:00.000Z" }],
   price: { current: 40.51, dayChangePct: -0.74, asOf: "2026-10-07T20:00:00.000Z" },
@@ -66,11 +66,11 @@ const quiet = (): Row => ({
 
 describe("the research line's write-up facts (step 12, part 1)", () => {
   const seed = { id: "t_x", ticker: "XYZ", status: "WATCHING", direction: null, horizon: "COMPOUNDER", situations: ["FIRST_RESEARCH"] };
-  const research = (row: Row, size: "short" | "full" = "full") => (rowForModel(row, size === "full" ? { research: true, history: true } : {}) as Row).research;
+  const research = (row: Row, size: "row" | "full" = "full") => (rowForModel(row, { depth: size }) as Row).research;
   it("a seed with no claim: no write-up yet, and the date when the last one failed", () => {
     expect(research(seed)).toBe("No write-up yet.");
     expect(research({ ...seed, writerRun: { status: "FAILED", startedAt: "2026-10-05T12:01:07.188Z" } })).toBe("No write-up yet; the last write-up failed 2026-10-05.");
-    expect(research({ ...seed, writerRun: { status: "FAILED", startedAt: "2026-10-05T12:01:07.188Z" } }, "short")).toBe("No write-up yet; the last write-up failed 2026-10-05.");
+    expect(research({ ...seed, writerRun: { status: "FAILED", startedAt: "2026-10-05T12:01:07.188Z" } }, "row")).toBe("No write-up yet; the last write-up failed 2026-10-05.");
     expect(research({ ...seed, writerRun: { status: "COMPLETE", startedAt: "2026-10-05T12:01:07.188Z" } })).toBe("No write-up yet.");
   });
   it("a stock with research whose newest write-up failed says both", () => {
@@ -79,7 +79,7 @@ describe("the research line's write-up facts (step 12, part 1)", () => {
   });
 });
 
-describe("the short row", () => {
+describe("the row in full", () => {
   const row = rowForModel(held()) as Row;
 
   it("has the keys in reading order and nothing that is empty", () => {
@@ -87,7 +87,7 @@ describe("the short row", () => {
       // Expert review 2.1 (Dec 2): the numbers first, then the case, then the Activity.
       "stock", "id", "situations", "price", "position", "triggers", "proposal_waiting",
       "setup", "repeat", "catalyst", "chart",
-      "belief", "research", "kpis", "conviction_rationale", "said",
+      "belief", "research", "kpis", "conviction_rationale", "bull_case", "bear_case", "said", "history",
     ]);
   });
 
@@ -152,7 +152,7 @@ describe("the short row", () => {
   });
 
   it("carries no score notes, no raw facts, no bookkeeping and no source tags", () => {
-    for (const k of ["bull_case", "bear_case", "snapshot", "bullCase", "bearCase", "convictionRationale", "outlookReason", "resolved", "needsAction", "triggerState", "researchAge", "unapprovedExitCount", "history", "inheritedTriggers", "proposals", "coreBelief", "context"]) {
+    for (const k of ["snapshot", "bullCase", "bearCase", "convictionRationale", "outlookReason", "resolved", "needsAction", "triggerState", "researchAge", "unapprovedExitCount", "inheritedTriggers", "proposals", "coreBelief", "context"]) {
       expect(row).not.toHaveProperty(k);
     }
     expect(JSON.stringify(row)).not.toMatch(/\[(STRUCTURED|WEB)/);
@@ -177,23 +177,43 @@ describe("the short row", () => {
   });
 });
 
-describe("the full row", () => {
-  it("is the row plus the bull and bear cases when the read asks for the research (the retired research summary is never sent), and the history when it asks for that", () => {
-    const row = rowForModel(held(), { research: true, history: true }) as Row;
+describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () => {
+  it("in full carries the bull and bear cases (the retired research summary is never sent) and the history", () => {
+    const row = rowForModel(held()) as Row;
     expect(row.bull_case).toEqual(["Clean beat: EPS +25%", "Upgrades"]);
     expect(row.bear_case).toEqual(["FCF margin guided lower"]);
     expect(row.conviction_rationale).toBe("All four signals clean.");
     expect("snapshot" in row).toBe(false);
     expect(row.research).toBe("Written 2026-10-05 at $39.55, 2 days ago.");
-    expect(row.history).toEqual([{ id: "u1", type: "REVIEWED" }]);
+    // Each line its time, what changed and the price then: no ids, no stored fields.
+    expect(row.history).toEqual(["Oct 6 09:01 ET · Reviewed IOT · at $40.20"]);
     // The cases sit with the view, after the numbers.
     expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("chart"));
     expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("conviction_rationale"));
   });
-  it("without a named read, carries no history", () => {
-    const row = rowForModel({ ...held(), situations: ["REVIEW_DUE"] }, { research: true }) as Row;
-    expect(row).not.toHaveProperty("history");
-    expect(row.bull_case).toBeDefined();
+
+  it("at a row's depth leaves the full-only fields out, cuts the long texts and drops the trigger reasons", () => {
+    const long = {
+      ...held(),
+      coreBelief: "IOT drifts to $47 within 60 days. Revisions keep coming.",
+      outlookReason: "Bullish at $40.51: the drift holds.\n\nThe second paragraph, the detail.",
+      proposals: [{ id: "o2", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: null, proposedPrice: 40.75, triggerIds: ["t_floor"], rationale: "The shelf broke on volume. A second sentence." }],
+    };
+    const row = rowForModel(long, { depth: "row" }) as Row;
+    for (const k of ["bull_case", "bear_case", "history", "company", "playbook_checks", "setup", "supersededBy", "paper_record"]) expect([k, k in row]).toEqual([k, false]);
+    // A cut text ends "…": the row says it is short of the whole.
+    expect(row.belief).toBe("IOT drifts to $47 within 60 days. …");
+    expect(row.opinion).toBe("Bullish at $40.51: the drift holds. …");
+    expect(String(row.proposal_waiting)).toMatch(/Its reason: The shelf broke on volume\. …$/);
+    expect(row.triggers).toEqual([
+      "Sell if below $40.80 · fired 10-07 10:40 ET [id t_fl]",
+      "Review if above $47 · set by hand [id t_ta]",
+      // An inherited rule that fired stays on its row, with its id and no reason; one that hasn't is said once above the rows.
+      "Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET [id acct]",
+    ]);
+    const full = rowForModel(long) as Row;
+    expect(full.belief).toBe(long.coreBelief);
+    expect(String(full.proposal_waiting)).toMatch(/A second sentence\.$/);
   });
 });
 
@@ -211,7 +231,7 @@ const FROZEN = Object.keys(research);
 
 describe("what nothing rewrites any more", () => {
   it("no row carries the research sections, named or not, review or not", () => {
-    for (const [codes, opts] of [[[], { research: true, history: true }], [["REVIEW_DUE"]], [["REVIEW_DUE"], { research: true }]] as const) {
+    for (const [codes, opts] of [[[], { depth: "full" }], [["REVIEW_DUE"]], [["REVIEW_DUE"], { depth: "row" }]] as const) {
       const row = rowForModel({ ...held(), ...research, situations: [...codes] }, opts) as Row;
       for (const k of FROZEN) expect([k, row[k]]).toEqual([k, undefined]);
     }
@@ -224,7 +244,7 @@ describe("the playbook on a row", () => {
     const row = rowForModel(withLines()) as Row;
     expect(row.playbook_checks).toEqual(["Post-earnings drift (PEAD): a summary.", "What qualifies: a beat.", "Manage: After +10%: 3 ATR under the high."]);
     expect(row).not.toHaveProperty("setup");
-    for (const k of ["history", "bear_case", ...FROZEN]) expect([k, k in row]).toEqual([k, false]);
+    for (const k of FROZEN) expect([k, k in row]).toEqual([k, false]);
   });
   it("is its one line when it has no checks to list", () => {
     const row = rowForModel(held()) as Row;
@@ -301,15 +321,14 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
     expect(rowForModel(watch) as Row).not.toHaveProperty("floor");
   });
 
-  it("on one analyst's list, leaves the company to a read by name and says an unfired inherited rule once, above the rows", () => {
+  it("at a row's depth, leaves the company to a read in full and says an unfired inherited rule once, above the rows", () => {
     const withCompany = { ...priced(), company: "Sells fleet telematics; revenue is subscription." };
-    const listed = rowForModel(withCompany, { list: true }) as Row;
+    const listed = rowForModel(withCompany, { depth: "row" }) as Row;
     expect(listed).not.toHaveProperty("company");
     expect(listed.triggers).not.toContain("Sell if 12% below the high since we bought · today $37.70, 6.9% under the price · inherited");
     // A rule that fired stays on its row with its id.
     expect((listed.triggers as string[]).some((t) => t.includes("[id acct]"))).toBe(true);
     expect(rowForModel(withCompany) as Row).toHaveProperty("company");
-    expect(rowForModel(withCompany, { list: true, research: true }) as Row).toHaveProperty("company");
     expect(inheritedOnce([withCompany, { ...quiet(), inheritedTriggers: [{ id: "a_buy", says: "Review if within 5 days before earnings", level: "ACCOUNT" }] }])).toEqual([
       "Every holding also inherits these rules from its analyst and the account: Sell if 12% below the high since we bought.",
       "Every watch also inherits these rules from its analyst and the account: Review if within 5 days before earnings.",

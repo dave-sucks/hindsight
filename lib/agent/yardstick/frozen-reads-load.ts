@@ -28,12 +28,15 @@ export function asOfDatabase(book: { accountId: string; environment: "PAPER" | "
       // Each change of a stock's status, read off its Activity: its own words and the status it went to.
       const rows = await prisma.thesisUpdate.findMany({
         where: { timestamp: { lte: at }, thesis: { accountId: book.accountId, researchRun: { environment: book.environment } } },
-        select: { thesisId: true, timestamp: true, fieldChanges: true, rationale: true, thesis: { select: { ticker: true } } },
+        select: { thesisId: true, timestamp: true, fieldChanges: true, rationale: true, thesis: { select: { ticker: true, researchRun: { select: { agentConfig: { select: { name: true } } } } } } },
         orderBy: { timestamp: "asc" },
       });
       return rows.flatMap((r): StatusChange[] => {
-        const to = (r.fieldChanges as { status?: { to?: unknown } } | null)?.status?.to;
-        return typeof to === "string" ? [{ thesisId: r.thesisId, ticker: r.thesis.ticker, at: r.timestamp, to, why: r.rationale }] : [];
+        const changes = r.fieldChanges as { status?: { to?: unknown }; retiredReason?: { to?: unknown } } | null;
+        const to = changes?.status?.to;
+        const retiredReason = typeof changes?.retiredReason?.to === "string" ? changes.retiredReason.to : null;
+        const analyst = r.thesis.researchRun?.agentConfig?.name ?? null;
+        return typeof to === "string" ? [{ thesisId: r.thesisId, ticker: r.thesis.ticker, at: r.timestamp, to, why: r.rationale, retiredReason, analyst }] : [];
       });
     },
   };

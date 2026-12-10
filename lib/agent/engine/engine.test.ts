@@ -9,6 +9,7 @@
  * The goldens were frozen from the old builders on the stand-in book
  * (lib/agent/__fixtures__): ./__fixtures__/*.golden.json.
  */
+import { withThreeNewStocks, withWaitingFirstSentence } from "./__fixtures__/tools-pr2-text";
 import { withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withF1ManagerOwn, withF1ReviewerOwn } from "./__fixtures__/review-f1-rules-text";
 import { withF3ReviewerMoves, withF3ReviewerRatings, withReviewerHeadlines, withReviewerPremarket } from "./__fixtures__/review-f3-reviewer-text";
@@ -142,7 +143,7 @@ describe("the Portfolio Manager", () => {
     // Expert review 2.3: the market line's new wording and its two new lines (./__fixtures__/review-2-3-text.ts).
     // Expert review 2.5-8: a waiting trade in the stock row's words (./__fixtures__/review-2-5-text.ts).
     // Expert review 5.8: the market line says what it measures (./__fixtures__/review-5-8-text.ts).
-    const market = withSectorNames(withReview58(withReview25(withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job"))))));
+    const market = withWaitingFirstSentence(withSectorNames(withReview58(withReview25(withGroupStrength(withReview23(between(old, "## Market and portfolio", "\n\n## Your job")))))));
     const job = old.slice(old.indexOf("## Your job"));
     // Its own text now names where the holdings and watches are (the one sentence that moved with them).
     const ownJob = job.replace(
@@ -175,7 +176,7 @@ describe("the Portfolio Manager", () => {
     const oldText = withFitsNowManager(withReview114Manager(withQueueNotes(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`))))))))));
     const rulesAt = oldText.indexOf("What the owner decides is final");
     expect(rulesAt).toBeGreaterThan(0);
-    expect(built.instructions).toBe(`${withF1ManagerOwn(oldText.slice(0, rulesAt))}${instructionText("rules.md")}`);
+    expect(built.instructions).toBe(`${withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt)))}${instructionText("rules.md")}`);
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));
@@ -226,7 +227,7 @@ describe("the Portfolio Manager", () => {
 describe("the portfolio digest", () => {
   it("is its old request with only the documented moves: the date line, the snapshot under its heading, and its text's corrections", async () => {
     const built = await buildAgentRequest(PORTFOLIO_DIGEST, { now: NOW, environment: "PAPER" }, { ...accountRun(), given: { snapshot: STANDIN_SNAPSHOT } });
-    expect(portfolioPieceText(STANDIN_SNAPSHOT)).toBe(`### Portfolio snapshot\n${withSectorNames(withReview25(DIGEST_GOLDEN.message))}`);
+    expect(portfolioPieceText(STANDIN_SNAPSHOT)).toBe(`### Portfolio snapshot\n${withWaitingFirstSentence(withSectorNames(withReview25(DIGEST_GOLDEN.message)))}`);
     const ownText = DIGEST_GOLDEN.system
       // It is given the Portfolio Manager's write-up on a day it ran, and may search the web.
       .replace(
@@ -244,7 +245,7 @@ describe("the portfolio digest", () => {
       );
     expect(built.instructions).toBe(ownText);
     // The Portfolio Manager's last write-up here is two days old: the digest is sent nothing of it (expert review F1-33; before, its instructions said to leave it out).
-    expect(built.message).toBe(`${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\n${withSectorNames(withReview25(DIGEST_GOLDEN.message))}`);
+    expect(built.message).toBe(`${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\n${withWaitingFirstSentence(withSectorNames(withReview25(DIGEST_GOLDEN.message)))}`);
     expect(built.tools).toEqual(["web_search"]);
   });
 });

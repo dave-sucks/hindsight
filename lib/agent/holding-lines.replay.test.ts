@@ -29,7 +29,7 @@ const templates = (id: string) => playbookTemplates(null, id);
 describe("what the Holding refresh reads of its analyst's playbooks", () => {
   // Dec 9 (#1393): its playbooks in full, as the trigger run gets them, in place of the index (the analyst block names them).
   it("the stock's own in its block, then the analyst's playbooks in full, as the Writer and the trigger run read them", () => {
-    expect(HOLDING_REFRESH.instructions).toEqual(["the_analyst", "holding-refresh.md", "the_playbook", "playbooks"]);
+    expect(HOLDING_REFRESH.instructions).toEqual(["the_analyst", "holding-refresh.md", "playbooks", "the_playbook"]);
     expect(HOLDING_REFRESH.tools).toContain("read_knowledge_library");
     expect(WRITER.instructions).toEqual(expect.arrayContaining(["the_playbook", "playbooks"]));
     expect(BUNDLES.thesis).not.toContain("holding_playbooks");

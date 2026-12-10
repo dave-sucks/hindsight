@@ -96,7 +96,7 @@ type Read = { row: Row | null; quiet: Row | null; modelRow: Row | null; modelLin
 /** The morning read of one stock: the screen's row or quiet entry, and what the model reads of it (the one row builder). */
 async function morningRead(seed: Record<string, Row[]>, when: string, ticker: string, price: number): Promise<Read> {
   return at(when, async () => {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed, args: { detail: "actionable" }, ctx: { runEnvironment: "LIVE" }, quotes: { [ticker]: price } });
+    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed, args: { detail: "row" }, ctx: { runEnvironment: "LIVE" }, quotes: { [ticker]: price } });
     if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
     const screen = result.data as { theses?: Row[]; quiet_theses?: Row[] };
     const row = screen.theses?.find((r) => r.ticker === ticker) ?? null;

@@ -144,6 +144,19 @@ describe("the field contract — every field on every write tool, in every mode"
     });
   });
 
+  // One schema for every agent (docs/plans/TOOLS.md §3, PR 2): each field has its row, a chosen one is a closed list.
+  describe("get_theses", () => {
+    const rows = new Map(FIELD_CONTRACT.get_theses.map((r) => [r.field, r]));
+    const closed = (p: Record<string, unknown>) => isClosedSet(p) || (p.type === "array" && isClosedSet(p.items as Record<string, unknown>));
+    for (const mode of ["MORNING_PLAN", "PORTFOLIO_MANAGER", "PRINCIPAL_CHAT"] as const) {
+      const props = (zodSchema(tools.getTheses(ctxFor(mode) as never).inputSchema as never).jsonSchema as JsonSchema).properties ?? {};
+      it(`${mode}: every field the model can pass has a row, and a CHOSEN one is a closed set`, () => {
+        expect(Object.keys(props).filter((f) => !rows.has(f))).toEqual([]);
+        expect(Object.keys(props).filter((f) => rows.get(f)?.kind === "CHOSEN" && !closed(props[f]))).toEqual([]);
+      });
+    }
+  });
+
   // A rule offered in a mode no longer has to be restated in that mode's
   // prompt: the tool's refusal carries it (step 3 of
   // docs/plans/AGENT_ARCHITECTURE.md). A marker a prompt does declare must

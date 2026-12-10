@@ -27,7 +27,7 @@ export const POST_TRADE_WRITEUP: AgentRecord = {
   maxSteps: MODES["tactical"].maxSteps,
   instructions: ["the_analyst", "post-trade-writeup.md"],
   // The stock's playbook: the trade came from one of its triggers, and the note says the case for it (the Dec 9 playbook review, F11).
-  context: ["market_numbers", "the_stock", "the_playbook", "message"],
+  context: ["analyst_room", "market_numbers", "the_stock", "the_playbook", "message"],
   tools: (MODES["tactical"].toolAllowlist ?? []).filter((name) => !NOT_ITS_TOOLS.has(name)),
   output: "One write_note on the stock, which becomes the reason on the trade.",
 };

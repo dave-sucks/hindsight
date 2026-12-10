@@ -14,7 +14,7 @@ const mu = (over: Row = {}): Row => ({
   company: "Micron makes memory chips.", coreBelief: "HBM supply stays short.", kpis: ["HBM margin holds", "A guidance cut"],
   convictionRationale: "The next report decides it.", outlookReason: "Volatile until Dec 17.",
   bullCase: { bullets: [{ text: "Contracted pricing." }] }, bearCase: { bullets: [{ text: "Cycle rolls over." }] }, snapshot: { text: "A long summary." },
-  context: "the Activity list", triggers: [{ id: "f", says: "Sell if below $804" }], history: [{ id: "u1" }],
+  context: "the Activity list", triggers: [{ id: "f", says: "Sell if below $804" }], history: [{ id: "u1", timestamp: "2026-11-02T15:00:00.000Z", summary: "Edited a trigger on MU" }],
   position: { quantity: 11, avgCost: 911.42, openedAt: "2026-10-01T14:00:00.000Z", peakPrice: 1100 }, price: { current: 708.2, dayChangePct: 19.1 },
   setup: { id: "COMPOUNDER_ACCUMULATION", name: "Compounder accumulation", lines: ["Fails on a guidance cut."] },
   situations: ["SALE_FIRED"], ...over,
@@ -29,13 +29,12 @@ describe("the row", () => {
     expect(sale).toEqual(expect.arrayContaining(["company", "kpis", "conviction_rationale", "opinion", "playbook_checks", "position"]));
   });
 
-  it("carries the long research and the raw history only when the read asks for them", () => {
-    const row = rowForModel(mu());
-    for (const k of ["bull_case", "bear_case", "history"]) expect([k, k in row]).toEqual([k, false]);
-    const asked = rowForModel(mu(), { research: true, history: true });
-    expect(asked).toMatchObject({ bull_case: ["Contracted pricing."], bear_case: ["Cycle rolls over."], history: [{ id: "u1" }] });
-    expect("snapshot" in asked).toBe(false);
-    expect("history" in rowForModel(mu(), { research: true })).toBe(false);
+  it("carries the long research and the raw history in full, never at a row's depth", () => {
+    const row = rowForModel(mu(), { depth: "row" });
+    for (const k of ["bull_case", "bear_case", "history", "company", "playbook_checks"]) expect([k, k in row]).toEqual([k, false]);
+    const full = rowForModel(mu());
+    expect(full).toMatchObject({ bull_case: ["Contracted pricing."], bear_case: ["Cycle rolls over."], history: ["Nov 2 10:00 ET · Edited a trigger on MU"] });
+    expect("snapshot" in full).toBe(false);
   });
 
   it("includes a field the stock has and leaves off one it doesn't: the position on a holding, the paper record on a promoted stock", () => {
@@ -59,6 +58,9 @@ describe("the row", () => {
     const keys = ROW_FIELDS.map((f) => f.key);
     expect(new Set(keys).size).toBe(keys.length);
     for (const f of ROW_FIELDS) expect([f.key, f.what.length > 0 && f.when.length > 0]).toEqual([f.key, true]);
-    expect(ROW_FIELDS.filter((f) => f.ask).map((f) => f.key)).toEqual(["bull_case", "bear_case", "history"]);
+    // Each field's depth (docs/plans/TOOLS.md §2): what a line, a row and only the full read carry.
+    expect(ROW_FIELDS.filter((f) => f.from === "line").map((f) => f.key)).toEqual(["stock", "id", "analyst", "situations", "price"]);
+    expect(ROW_FIELDS.filter((f) => f.from === "full").map((f) => f.key)).toEqual(["company", "playbook_checks", "setup", "bull_case", "bear_case", "supersededBy", "paper_record", "history"]);
+    expect(ROW_FIELDS.filter((f) => f.atRow).map((f) => f.key)).toEqual(["triggers", "proposal_waiting", "belief", "opinion", "conviction_rationale", "said"]);
   });
 });

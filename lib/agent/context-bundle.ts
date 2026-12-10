@@ -386,7 +386,9 @@ export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean }
     // Only for a reader that has get_theses (the Writer has not). Its id is what watch_again, write_note and edit_triggers take.
     if (opts.lookup !== false) {
       parts.push(
-        `The full ${open ? "" : "prior "}thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"], status: ["${t.status}"], include_history: true).`,
+        open
+          ? `The full thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"]).`
+          : `Its line, with the move since against the S&P: get_theses(tickers: ["${h.ticker}"], status: ["${t.status}"], detail: "line"). The full prior thesis (${t.id}), with its opinion, KPIs, triggers and Activity: the same without detail.`,
       );
     }
   }

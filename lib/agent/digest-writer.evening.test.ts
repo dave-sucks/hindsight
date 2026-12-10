@@ -73,11 +73,13 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe("the evening summary on Mon, Nov 23", () => {
-  it("is sent each waiting sale with its saved reason, then the Portfolio Manager's write-up from that day, for the live book", async () => {
+  it("is sent each waiting sale with its saved reason's first sentence, then the Portfolio Manager's write-up from that day, for the live book", async () => {
     await writeDigestNarrative(EVENING, null, BOOK);
     const message = sent[0].messages[1].content!;
     expect(message.startsWith("Mon, Nov 23, 2026, 8:00 PM ET, the LIVE account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n")).toBe(true);
-    expect(message).toContain(`- NVDA: sell 10 sh; proposed 30 times since Mon, Sep 14 · PEAD Specialist. Its reason: "${NVDA_REASON}"`);
+    expect(message).toContain(`- NVDA: sell 10 sh; proposed 30 times since Mon, Sep 14 · PEAD Specialist. Its reason: "${NVDA_REASON.slice(0, NVDA_REASON.indexOf(". ") + 1)}"`);
+    // The portfolio says a waiting trade's reason by its first sentence (docs/plans/TOOLS.md, PR 2); the stock in full has it whole.
+    expect(message).not.toContain("This is still company trouble");
     expect(message).toContain(`- PLTR: sell 20 sh; proposed 16 times since Fri, Oct 23 · Secular Compounder. Its reason: "${PLTR_REASON}"`);
     expect(message).toContain(`- IOT: sell 100 sh; proposed 17 times since Fri, Oct 16 · PEAD Specialist. Its reason: "${IOT_REASON}"`);
     expect(message.endsWith(`\n\n## What the Portfolio Manager wrote today\n${WRITEUP}`)).toBe(true);

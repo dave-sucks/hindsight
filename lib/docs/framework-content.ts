@@ -173,23 +173,23 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
   {
     id: "row",
     chip: "In a situation",
-    title: "Something is going on with this stock, or an agent opened it",
-    body: "A trigger fired or a clock came due: the floor broke, the price reached the buy, a report is close, a review is due. Or an agent asked for the stock by its ticker.",
+    title: "Something is going on with this stock",
+    body: "A trigger fired or a clock came due: the floor broke, the price reached the buy, a report is close, a review is due. The stock is on the run's work list.",
     points: [
-      "The same row every time, whatever the situation and whoever reads: an analyst's run, a trigger run, the Portfolio Manager, your chat.",
-      "A field is there always, or when the stock has it: the position on a holding, the paper record on a promoted stock, and a trade waiting for you, with when and at what price it was proposed, what made it and its reason. A waiting trade is a fact about the stock, not a situation: it comes with the stock whatever brought it up, and the run leaves it, withdraws it or proposes the trade it wants now, which replaces it.",
+      "The same row every time, whatever the situation: the numbers, the triggers as sentences, the belief and the conviction by their first sentence, the opinion's summary, and its Activity since its analyst last looked, with your own words and your last answer on a trade.",
+      "A field is there always, or when the stock has it: the position on a holding, and a trade waiting for you, with when and at what price it was proposed, what made it and its reason's first sentence. A waiting trade is a fact about the stock, not a situation: it comes with the stock whatever brought it up, and the run leaves it, withdraws it or proposes the trade it wants now, which replaces it.",
       "The situation changes one thing: which instructions are attached, once per read.",
     ],
   },
   {
     id: "full",
-    chip: "With the research",
-    title: "An agent asks for the long research",
-    body: "get_theses with a ticker and include_research: a look that re-reads the case itself.",
+    chip: "Opened by name",
+    title: "An agent opens the stock by its ticker",
+    body: "get_theses with a ticker: a trigger run's stock, the Writer's, a run that looks again at one stock.",
     points: [
-      "The row, plus the bull case and the bear case.",
-      "With include_history, every Activity line ever written on the stock, each with its id.",
-      "It is the longest read, so it comes only when asked for.",
+      "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does, the playbook's checks, the bull case and the bear case.",
+      "Its Activity from the last 45 days, and the newest lines of the raw log, each with its id.",
+      "It is the longest read, so it comes for a stock the run is about.",
     ],
   },
   {

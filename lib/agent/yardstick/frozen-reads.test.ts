@@ -5,6 +5,7 @@ import { sentFactToday } from "./todays-words";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 import { listProposals } from "@/lib/agent/tools/list-proposals";
 import { readTradeResultsTool } from "@/lib/agent/tools/read-trade-results";
+import { thesesForModel } from "@/lib/agent/tools/get-theses";
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
@@ -95,9 +96,12 @@ describe("passed stocks, gained from the database as of the moment", () => {
   it("gives its day, why, the last close before it and the moves since", async () => {
     // Passed at 10:00 ET Dec 1: that day's close came after it, so the price then is Nov 30's.
     const asOf = fakeAsOf({ changes, bars: { AXGN: [bar("2026-11-30", 20), bar("2026-12-01", 22), bar("2026-12-09", 25)], SPY: [bar("2026-11-30", 600), bar("2026-12-01", 600), bar("2026-12-09", 612)] } });
-    const out = await answerRead("get_theses", { status: ["PASSED"] }, frozenState({ at, reads: [], asOf }), undefined, "c1");
+    // Through the tool's own hook: the line the live tool writes (lib/agent/passed-line.ts).
+    const hook: ModelHook = ({ input, output }) => ({ type: "json", value: { ...(output as object), data: thesesForModel((output as { data: Record<string, unknown> }).data, input as never) } });
+    const out = await answerRead("get_theses", { status: ["PASSED"] }, frozenState({ at, reads: [], asOf }), hook, "c1");
     expect((out?.value as { data: { passed: unknown[] } }).data.passed).toEqual([
-      { ticker: "AXGN", thesis_id: "t1", status: "PASSED", on: "2026-12-01", why: "Too extended.", closeThen: 20, priceNow: 25, moveSince: 25, spSince: 2 },
+      "1 stock passed on or dropped, newest first: the day and why, that day's close, the move since and the S&P since.",
+      'AXGN · passed Dec 1 at $20.00, Nov 30\'s close · "Too extended." · $25.00 at Dec 9\'s close, +25.0% since; S&P +2.0% · id t1',
     ]);
   });
 });
