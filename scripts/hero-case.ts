@@ -58,7 +58,7 @@ import { buildPrincipalSystemPrompt } from "@/lib/agent/system-prompts/chat";
 import { bookReadText as analystStocksText } from "@/lib/agent/context/the-book";
 import { recordLine } from "@/lib/performance/setup-scorecard";
 import { SETUPS } from "@/lib/agent/knowledge/setups";
-import { recordFor, stockFromRead, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
+import { recordFor, stockDepth, stockFromRead, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -503,7 +503,8 @@ function tacticalArgs(c: HeroCase): any {
   // stock the old prompt was handed.
   // Its situations by today's codes (lib/agent/yardstick/todays-words.ts).
   const saved = rowToday((p.savedRow as Record<string, unknown> | undefined) ?? savedRowFromOldCase(p));
-  const stock = stockFromRead({ ok: true, data: { theses: [saved] } }, String(saved.id));
+  // At the depth the agent the fire wakes reads it (the trigger run's at a row's).
+  const stock = stockFromRead({ ok: true, data: { theses: [saved] } }, String(saved.id), stockDepth(recordFor({ autoTrade: p.autoTrade ?? null })));
   return {
     analyst: { ...a, analystPrompt: (a.analystPrompt ?? a.mandate ?? null) as string | null },
     stock: { ticker: String(saved.ticker), direction: (saved.direction as string | null) ?? null, row: stock?.row ?? null },
@@ -679,7 +680,7 @@ async function frozenAnswer(t: { toolName: string; input?: unknown; toolCallId: 
  */
 async function frozenOf(c: HeroCase, now: Date, recorded: ModelMessage[]): Promise<FrozenState> {
   const run = c.source?.runId ? await prisma.researchRun.findUnique({ where: { id: c.source.runId }, select: { accountId: true, environment: true, agentConfig: { select: { name: true } } } }).catch(() => null) : null;
-  const sent = [c.sentFacts?.the_book, c.sentFacts?.the_stock].map((t) => (t ? sentFactToday(t) : null));
+  const sent = [c.sentFacts?.the_book, c.sentFacts?.the_stock_row ?? c.sentFacts?.the_stock].map((t) => (t ? sentFactToday(t) : null));
   return frozenState({
     at: now,
     reads: [...readsIn(recorded), ...(c.dayReads?.replies ?? [])],

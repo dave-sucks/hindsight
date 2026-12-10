@@ -865,9 +865,10 @@ PR 1's own round (about 8 runs, under a dollar) is asked when it is ready.
   triggers" call (12%): the Writer's own review, ER-137.
 - **The Market Reviewer's cases** (49.7k characters): ER-138; ER-108
   was an attention miss, so a shorter list may help it.
-- **The trigger run's stock at `row` depth** would cut about a fifth more of
-  its input, but needs a depth on the record's tick, a new field: ER-139,
-  for the owner.
+- **The trigger run's stock at `row` depth** (about a fifth more of its
+  input): built Dec 10 as ER-139, with no new field: the trigger run ticks
+  `the_stock_row`, the same get_theses read at a row's depth
+  (`lib/agent/context/the-stock.ts`).
 - **Co-movement between holdings, and risk to reward for the PM:** judgment
   from the stock table and the industries; no new figure.
 - **The chart numbers computed twice** (`TickerIndicators` at 6:30 and

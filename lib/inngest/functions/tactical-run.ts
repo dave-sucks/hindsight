@@ -32,7 +32,7 @@ import { modelFor, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
 import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { fireMessage, recordFor } from "@/lib/agent/system-prompts/intraday-tactical";
+import { fireMessage, recordFor, stockDepth } from "@/lib/agent/system-prompts/intraday-tactical";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
@@ -613,8 +613,9 @@ export const tacticalRun = inngest.createFunction(
         toolset: allTools as ToolSet,
         given: pull ? { stockData: pull.rawDataBlock } : undefined,
       };
-      // The fire's message names the trigger's note only when the row (which carries it) couldn't be read.
-      const read = await readStock(contextRun as ContextRun<SubjectOf<"thesis">>);
+      // The stock read at the depth its record reads it (the trigger run's at a row's, the post-trade write-up's in
+      // full), once: its context reads the same. The fire's message names the trigger's note when the row doesn't.
+      const read = await readStock(contextRun as ContextRun<SubjectOf<"thesis">>, stockDepth(record));
       // The stock as its row was read, saved for the top of the run's page.
       await saveShown(run.id, await stockOnScreen(contextRun));
 

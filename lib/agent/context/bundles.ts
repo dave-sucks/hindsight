@@ -39,7 +39,7 @@ export const BUNDLES: Record<SubjectKind, readonly ContextId[]> = {
    * and the Holding refresh pick the stock's from, and After the buy files a holding by, each in its one text; and the other analysts in the book,
    * which the Holding refresh names when a stock we hold belongs with one.
    */
-  thesis: ["the_stock", "stock_data", "the_analyst", "analyst_room", "the_playbook", "playbooks", "situations", "market_numbers", "the_trade", "other_analysts"],
+  thesis: ["the_stock", "the_stock_row", "stock_data", "the_analyst", "analyst_room", "the_playbook", "playbooks", "situations", "market_numbers", "the_trade", "other_analysts"],
   /** An analyst: the analyst, its playbooks, its stocks, the market and the portfolio, what came out on its stocks this week, and the other analysts in the book, which its morning run names when a stock belongs with one. */
   analyst: ["the_analyst", "analyst_room", "playbooks", "the_book", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "this_week", "other_analysts"],
   /** The account: each analyst's room, the market, the portfolio, our stocks, what each case rests on, what came out on them this week and their headlines since the last close, the industries leading the market, what the account agents (the Portfolio Manager, the look back) and the Market Reviewer wrote last (the Portfolio Manager's also on its own, only on the day it was written), and the discovery agents' picks with their grades. */

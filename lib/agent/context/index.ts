@@ -22,7 +22,7 @@ import { stockData } from "./stock-data";
 import { analystRoom, theAnalyst } from "./the-analyst";
 import { theBook } from "./the-book";
 import { theCases } from "./the-cases";
-import { theStock } from "./the-stock";
+import { theStock, theStockRow } from "./the-stock";
 import { thisWeek } from "./this-week";
 import { headlines } from "./headlines";
 import { industries } from "./industries";
@@ -41,6 +41,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   the_playbook: thePlaybook,
   situations,
   the_stock: theStock,
+  the_stock_row: theStockRow,
   stock_data: stockData,
   the_book: theBook,
   the_cases: theCases,
