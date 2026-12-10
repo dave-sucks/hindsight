@@ -10,6 +10,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
+import { endCard } from "@/lib/proposals/card-end";
 
 /** A proposal past its expiry can't be approved, so from then on it waits for nothing (the sweeper marks it EXPIRED within 30 min). */
 export const notExpired = (now: Date) => ({ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] });
@@ -99,7 +100,7 @@ export async function cancelOrphanedSellProposals(
 ): Promise<number> {
   try {
     return await prisma.$transaction(async (tx) => {
-      const { count } = await tx.order.updateMany({
+      const waiting = await tx.order.findMany({
         where: {
           positionId,
           status: "AWAITING_APPROVAL",
@@ -107,12 +108,15 @@ export async function cancelOrphanedSellProposals(
           intent: { in: ["CLOSE", "PARTIAL_CLOSE", "ADD", "MOVE"] },
           ...(exceptOrderId ? { id: { not: exceptOrderId } } : {}),
         },
-        data: {
-          status: "CANCELLED",
-          alpacaConfirmedAt: new Date(),
-          rejectionMessage: `Auto-cancelled — ${why}.`,
-        },
+        select: { id: true, positionId: true, intent: true },
       });
+      // Each ends through the one card-ending write (./card-end.ts); none is a buy, so no staged position goes with it.
+      const now = new Date();
+      let count = 0;
+      for (const card of waiting) {
+        const { ended } = await endCard(tx, card, { status: "CANCELLED", alpacaConfirmedAt: now, rejectionMessage: `Auto-cancelled — ${why}.` }, now);
+        if (ended) count++;
+      }
       if (count > 0) {
         await tx.positionEvent.create({
           data: {

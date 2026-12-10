@@ -1594,7 +1594,10 @@ export async function saveThesis(
         ...(Object.keys(others).length > 0 ? { alsoSave: (tx: TriggerWriter) => writePatch(tx, others) } : {}),
       });
       if (out.refused) return { summary: out.refused, data: { ok: false, error: "watch_kept", message: out.refused }, sources: [] };
-      if (!out.ended) return { summary: `$${existing.ticker} is no longer watched: nothing changed.`, data: { ok: false, error: "not_watching" }, sources: [] };
+      if (!out.ended) {
+        const message = `$${existing.ticker} is no longer watched: nothing changed.`;
+        return { summary: message, data: { ok: false, error: "not_watching", message }, sources: [] };
+      }
     } else {
       const working = await cancelWorkingBuys(existing.id, ANALYST_STOPPED_WATCHING);
       if ("refused" in working) return { summary: working.refused, data: { ok: false, error: "buy_not_cancelled", message: working.refused }, sources: [] };
