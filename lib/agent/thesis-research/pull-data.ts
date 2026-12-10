@@ -10,10 +10,8 @@
 
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { describeCluster, fetchOpenMarketBuys, insiderCluster } from "@/lib/market-data/insider-cluster";
-import { fetchCalendarRows, latestReport } from "@/lib/market-data/earnings-calendar";
 import { searchCatalystEvents } from "@/lib/market-data/catalyst-calendar";
 import { pickCatalystOnFile, type CatalystOnFile } from "./catalyst-on-file";
-import { daysUntilReport } from "@/lib/agent/triggers/earnings";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import {
   formatDataBlock,
@@ -23,14 +21,13 @@ import {
 // createResearchTools (which would create a circular import via the
 // barrel); at call time each is instantiated with the caller's ctx. The rest
 // are the Writer's own loaders: no agent looks them up (expert review 4.4-1).
-import { getStockData } from "@/lib/agent/tools/get-stock-data";
+import { getStockData, type StockDataEntry } from "@/lib/agent/tools/get-stock-data";
 import { getSecFilings } from "@/lib/agent/tools/get-sec-filings";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { loadCompanyList, loadCompanySic } from "@/lib/market-data/sec-filings";
 import { loadFinancials } from "./data/financials-deep";
 import { loadAnalystCoverage } from "./data/analyst-coverage";
 import { loadInsiderActivity } from "./data/insider-activity";
-import { loadEarningsHistory } from "./data/earnings-history";
 import { loadPeers } from "./data/peers-with-metrics";
 import { finnhub } from "@/lib/agent/research-helpers";
 
@@ -60,35 +57,8 @@ function unwrap<T>(result: unknown): T | null {
   return (env.data ?? null) as T | null;
 }
 
-interface StockDataShape {
-  /** Our history with the stock (formatTickerHistory): our trades on it, the last thesis, other seats'. Absent when there is none. */
-  priorCoverage?: string;
-  quote?: {
-    price: number;
-    change: number;
-    changePct: number;
-    high: number;
-    low: number;
-    open: number;
-    prevClose: number;
-  } | null;
-  company?: {
-    name: string;
-    sector: string;
-    marketCap: number | null;
-    exchange: string;
-    country: string;
-  } | null;
-  financials?: { peTrailing: number | null } | null;
-  technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed: "sip" | "iex" }) | null;
-  priceTargets?: {
-    consensus?: number;
-    high?: number;
-    low?: number;
-    median?: number;
-    numAnalysts?: number;
-  } | null;
-}
+/** One stock's entry in get_stock_data's reply: its JSON, read here into the data block's input. */
+type StockDataShape = Partial<StockDataEntry>;
 
 export interface ThesisPullResult {
   /** Markdown ground-truth block the research model is grounded on. */
@@ -137,7 +107,7 @@ async function loadClassification(T: string): Promise<{ gics: StockGics | null; 
 export { pickCatalystOnFile, type CatalystOnFile } from "./catalyst-on-file";
 
 /**
- * Run the 7 parallel structured pulls and format the data block.
+ * Run the parallel structured pulls and format the data block.
  * Never throws — a total failure returns an (honest) empty-ish block
  * with every source listed in pullErrors.
  */
@@ -156,20 +126,18 @@ export async function pullThesisData(
     financialsRes,
     analystCovRes,
     insiderRes,
-    earningsHistRes,
     peersRes,
     filingsRes,
     catalystRes,
     classificationRes,
   ] = await Promise.allSettled([
-    stockTool.execute({ ticker: T, include_technicals: true }, SUB_TOOL_OPTS),
+    stockTool.execute({ tickers: [T] }, SUB_TOOL_OPTS),
     loadFinancials(T),
     loadAnalystCoverage(T, ctx.alpacaCreds),
     loadInsiderActivity(T, 90),
-    loadEarningsHistory(T, 8),
     // 3 peers: see the 2026-05-18 data-block trim note in git history.
     loadPeers(T, 3),
-    filingsTool.execute({ symbol: T }, SUB_TOOL_OPTS),
+    filingsTool.execute({ symbols: [T] }, SUB_TOOL_OPTS),
     // The company's own dated event, fenced to this one filer: one EDGAR
     // search and a filing or two, a second or so. Fail-open.
     searchCatalystEvents({ now: pulledAt, tickers: [T], eventWindowDays: [-60, 400], announcedWithinDays: 400, maxFilings: 6 }),
@@ -177,12 +145,13 @@ export async function pullThesisData(
   ]);
   const classification = classificationRes.status === "fulfilled" ? classificationRes.value : { gics: null, sic: null, finnhub: null };
 
-  const stockData =
-    stockRes.status === "fulfilled" ? unwrap<StockDataShape>(stockRes.value) : null;
+  const stockData: StockDataShape | null =
+    stockRes.status === "fulfilled" ? (unwrap<{ stocks?: StockDataEntry[] }>(stockRes.value)?.stocks?.[0] ?? null) : null;
   const financials: DataBlockInputs["financials"] = financialsRes.status === "fulfilled" ? financialsRes.value : null;
   const analystCoverage: DataBlockInputs["analystCoverage"] = analystCovRes.status === "fulfilled" ? analystCovRes.value : null;
   const insider: DataBlockInputs["insider"] = insiderRes.status === "fulfilled" ? insiderRes.value : null;
-  const earningsHistory: DataBlockInputs["earningsHistory"] = earningsHistRes.status === "fulfilled" ? earningsHistRes.value : null;
+  // The reports are get_stock_data's (./data/reports.ts): the one reports section, read once.
+  const reports: DataBlockInputs["reports"] = stockData?.reports ?? null;
   const peers: DataBlockInputs["peers"] = peersRes.status === "fulfilled" ? peersRes.value : null;
   const filings =
     filingsRes.status === "fulfilled"
@@ -210,6 +179,7 @@ export async function pullThesisData(
       sic: classification.sic,
     },
     description: null,
+    priceWarning: sd?.priceWarning ?? null,
     quote: sd?.quote
       ? {
           current: sd.quote.price ?? null,
@@ -230,30 +200,9 @@ export async function pullThesisData(
   const buys = await fetchOpenMarketBuys(T).catch(() => null);
   const clusterLine = buys ? describeCluster(insiderCluster(buys, 30)) : null;
 
-  // The last report's date — one Finnhub calendar call, fail-open. The EPS
-  // history above carries no report dates, so without this the writer can't
-  // tell whether a drift window is open (HPE 2026-09-15 was written as PEAD
-  // 13 days after the print). Counted the way the after-earnings trigger
-  // counts it, so the check and the trigger agree.
-  const lastReport = await latestReport(T, pulledAt)
-    .then((r) => (r ? { date: r.reportDate, daysAgo: -daysUntilReport(r, pulledAt) } : null))
-    .catch((): { failed: true } => ({ failed: true }));
-
-  // The next report's EPS estimate on the reported quarters' own basis (the
-  // valuation checks Nasdaq's consensus against it, valuation.ts). Fail-open.
-  const nextReportEps = await fetchCalendarRows({
-    symbol: T,
-    from: pulledAt.toISOString().slice(0, 10),
-    to: new Date(pulledAt.getTime() + 120 * 86_400_000).toISOString().slice(0, 10),
-  })
-    .then((rows) => rows.filter((r) => r.epsActual == null && r.epsEstimate != null).sort((a, b) => a.reportDate.localeCompare(b.reportDate))[0]?.epsEstimate ?? null)
-    .catch(() => null);
-
   const rawDataBlock = formatDataBlock({
-    nextReportEps,
     history: sd?.priorCoverage ?? null,
     insiderCluster: clusterLine,
-    lastReport,
     catalystOnFile: catalystLookupFailed ? { failed: true } : catalystOnFile,
     ticker: T,
     pulledAt,
@@ -261,7 +210,7 @@ export async function pullThesisData(
     financials,
     analystCoverage,
     insider,
-    earningsHistory,
+    reports,
     peers,
     filings,
   });
@@ -278,8 +227,8 @@ export async function pullThesisData(
   if (analystCovRes.status === "rejected") pullErrors.push("analyst_coverage");
   else if (!analystCoverage?.consensus) pullErrors.push("analyst_coverage(empty)");
   if (insiderRes.status === "rejected") pullErrors.push("insider");
-  if (earningsHistRes.status === "rejected") pullErrors.push("earnings_history");
-  else if (!earningsHistory || (earningsHistory.history?.length ?? 0) === 0) pullErrors.push("earnings_history(empty)");
+  if (stockData && !reports) pullErrors.push("earnings_history");
+  else if (stockData && reports && reports.reports.length === 0) pullErrors.push("earnings_history(empty)");
   if (peersRes.status === "rejected") pullErrors.push("peers");
   if (filingsRes.status === "rejected") pullErrors.push("filings");
 

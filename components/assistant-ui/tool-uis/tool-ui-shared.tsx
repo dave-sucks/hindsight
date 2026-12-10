@@ -87,7 +87,7 @@ function sourceUrl(s: ToolSource): string {
 /**
  * The same source cited by several sibling calls is one source.
  *
- * A group of seven `get_earnings_data` calls all cite Finnhub, which printed
+ * A group of seven `get_stock_data` calls all cite Finnhub, which printed
  * seven identical chip rows. Keyed on the resolved url so two spellings of the
  * same provider collapse too; first one wins, so the order is the order the
  * calls ran in.

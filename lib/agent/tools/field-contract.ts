@@ -252,6 +252,24 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("note_ids", "IDENTITY"),
     f("limit", "JUDGED", { note: "1 to 50; on a list it cuts only the quiet stocks and the passed lines, with how many more." }),
   ],
+  /** Several stocks a call (docs/plans/TOOLS.md §2, PR 3). */
+  get_stock_data: [
+    f("tickers", "IDENTITY", { note: "A list, never one value or a union (#771); up to MAX_TICKERS, the rest named in the reply." }),
+    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD; the schema refuses any other shape." }),
+  ],
+  /** One list of companies (#771: no symbol beside symbols, no string-or-array union). */
+  get_sec_filings: [
+    f("symbols", "IDENTITY"),
+    f("scope", "CHOSEN"),
+    f("forms", "IDENTITY", { note: "EDGAR's own form names." }),
+    f("items", "IDENTITY", { note: "8-K item codes." }),
+    f("tier", "CHOSEN"),
+    f("days", "JUDGED", { note: "1 to 365." }),
+    f("include_amendments", "CHOSEN"),
+    f("read", "IDENTITY", { note: "A filing's link or accession number." }),
+    f("find", "TEXT", { note: "A phrase to find in each stock's newest filing of the form." }),
+    f("part", "CHOSEN"),
+  ],
   /** The builder's and the editor's proposal (suggest-config.ts), one schema per mode. */
   suggest_config: [
     f("playbook", "CHOSEN", { note: "The builder's only: its setups, confidence, slots and fence are filled in from the playbook (playbookFields)." }),

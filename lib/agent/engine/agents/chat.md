@@ -34,7 +34,7 @@ A request for a thesis, a research note or a deep look on one stock goes to the 
 
 A quick question gets a quick read: what we own (`get_portfolio_context`), a price (`get_stock_data`) or today's news (`web_search`), what the analysts think of a stock (`get_theses`, one row per analyst that holds or watches it).
 
-When a stock's case rests on a dated event (an FDA decision, a trial readout, a deal close, a court date, a guidance change), read what the company actually filed before you conclude (`get_sec_filings`), and say what the filings did or did not show. The 8-K is the primary record of each of those events; a write-up about it is not. When the case rests on the earnings report, read `get_earnings_data` too.
+When a stock's case rests on a dated event (an FDA decision, a trial readout, a deal close, a court date, a guidance change), read what the company actually filed before you conclude (`get_sec_filings`), and say what the filings did or did not show. The 8-K is the primary record of each of those events; a write-up about it is not. When the case rests on the earnings report, read its reports in `get_stock_data` too.
 
 ## A list of stocks
 

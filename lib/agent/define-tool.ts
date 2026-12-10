@@ -7,19 +7,19 @@
  *   - Consistent ToolResult envelope (ok, ui, groupId, summary, data, sources)
  *
  * Usage:
- *   export const getEarningsData = defineTool({
- *     description: "Get earnings data for a ticker",
- *     schema: z.object({ ticker: z.string() }),
- *     ui: "ticker",
+ *   export const getEarningsCalendar = defineTool({
+ *     description: "Who reports this week",
+ *     schema: z.object({ days: z.number() }),
+ *     ui: "tool-ui",
  *     groupId: "research",
- *     execute: async ({ ticker }, ctx) => {
- *       const data = await fetchEarnings(ticker);
- *       return { summary: `Earnings for ${ticker}`, data, sources: [] };
+ *     execute: async ({ days }, ctx) => {
+ *       const data = await fetchCalendar(days);
+ *       return { summary: `Reports in the next ${days} days`, data, sources: [] };
  *     },
  *   });
  *
  *   // In the route:
- *   const tools = { get_earnings_data: getEarningsData(ctx) };
+ *   const tools = { get_earnings_calendar: getEarningsCalendar(ctx) };
  */
 
 import { tool, type ModelMessage } from "ai";

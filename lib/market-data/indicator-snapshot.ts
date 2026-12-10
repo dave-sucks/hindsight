@@ -210,6 +210,51 @@ export function chartFacts(snap: IndicatorSnapshot, price: number | null): Chart
 }
 
 /**
+ * A chart (price-structure.ts) with every level the snapshot keeps taken from
+ * the snapshot: the 20/50/150/200-day averages (their distance from the
+ * chart's price worked out again), the 50- and 200-day's direction, the 20-day
+ * and 52-week range, the ATR, RSI with the price as today's close, strength
+ * against SPY and the flush low. What the snapshot doesn't keep (the swings,
+ * the base, the gaps, volume, the report day, the group's fund) is the chart's
+ * own, read from the bars through the snapshot's session. The stock's row and
+ * the trigger check read the snapshot (`chartFacts`), so the stock's data gives
+ * the same number for each (AVGO's 50-day was 77 cents apart, docs/plans/TOOLS.md §0).
+ */
+export function chartOnSnapshot<T extends PriceStructure | Omit<PriceStructure, "verdict">>(chart: T, snap: IndicatorSnapshot): T {
+  const price = chart.price;
+  const r2 = (n: number) => Math.round(n * 100) / 100;
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+  const from = (v: number) => r2(((price - v) / v) * 100);
+  const avg = (own: PriceStructure["sma"]["d20"], value: number | null, slope?: Slope | null) =>
+    value != null && value > 0 ? { value: r2(value), slope: slope ?? own?.slope ?? "FLAT", pctFromPrice: from(value) } : own;
+  const rsiNow = price > 0 ? liveRsi(snap, price, 14) : null;
+  return {
+    ...chart,
+    sma: {
+      d20: avg(chart.sma.d20, snap.sma[20]),
+      d50: avg(chart.sma.d50, snap.sma[50], snap.smaSlope?.[50]),
+      d150: avg(chart.sma.d150, snap.sma[150]),
+      d200: avg(chart.sma.d200, snap.sma[200], snap.smaSlope?.[200]),
+    },
+    rsi14: rsiNow != null ? Math.round(rsiNow) : chart.rsi14,
+    atr14: snap.atr14 != null && price > 0 ? { dollars: r2(snap.atr14), pct: r2((snap.atr14 / price) * 100) } : chart.atr14,
+    range: {
+      high20: r2(snap.high20),
+      low20: r2(snap.low20),
+      high52w: r2(snap.high52w),
+      low52w: r2(snap.low52w),
+      pctBelow52wHigh: r1(((snap.high52w - price) / snap.high52w) * 100),
+      pctAbove52wLow: r1(((price - snap.low52w) / snap.low52w) * 100),
+    },
+    ...(snap.flush !== undefined ? { flush: snap.flush } : {}),
+    relativeStrength: {
+      ...chart.relativeStrength,
+      vsSpy: { m1: snap.rsVsSpy["1M"], m3: snap.rsVsSpy["3M"], m6: snap.rsVsSpy["6M"] },
+    },
+  };
+}
+
+/**
  * The share of a normal day's volume traded by each minute of the session.
  * Measured 2026-11-23 from Alpaca's SIP 1-minute bars: the median, over 995
  * stock-days (the book's 50 tickers, the 20 sessions Oct 26–Nov 20), of the

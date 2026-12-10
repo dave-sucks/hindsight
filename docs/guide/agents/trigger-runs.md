@@ -8,7 +8,7 @@ A fired trigger is the plan the analyst made with the research fresh. The run lo
 Model: gpt-5.4
 Starts: Minutes after a fire
 Steps: Up to 15
-Tools: 17
+Tools: 16
 Saves: a note, trigger edits, a trade or move proposal, a watch ended
 ```
 

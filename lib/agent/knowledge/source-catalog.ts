@@ -270,7 +270,7 @@ export const SOURCE_CATALOG: SourceEntry[] = [
     category: "DATA",
     quality: 4,
     bestFor: ["Earnings calendar", "EPS estimates", "Historical EPS"],
-    description: "API-driven earnings calendar. Powers our get_earnings_data tool.",
+    description: "API-driven earnings calendar. Powers the reports in our get_stock_data tool.",
   },
   {
     id: "FINNHUB_RECOMMENDATIONS",

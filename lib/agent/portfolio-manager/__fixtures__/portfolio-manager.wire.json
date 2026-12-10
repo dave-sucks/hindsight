@@ -98,22 +98,29 @@
      {
       "type": "function",
       "name": "get_stock_data",
-      "description": "One stock's price, company, the P/E on the last four reported quarters, Wall Street's ratings and targets, and the chart: a year of daily bars read into moving averages (20/50/150/200-day with slope), ATR, swing high and low, the current base and its pivot, recent gaps, volume against its average, relative strength against SPY and the sector fund, and the trend checks. A stock with its row in your message already has its price, its averages, its range and Wall Street's view there: call this for a fresh quote before you trade it, for a stock with no row (a rival, a new name), or for the chart's swings, base and gaps the row doesn't carry. It has no news: the web search does.",
+      "description": "Up to 10 stocks' data in one call, each in the words of the stock's data sent up front: the price, the chart (a year of daily bars read into the 20/50/150/200-day averages with their direction, ATR, RSI, the 20-day and 52-week range, the last swing high and low, the base and its pivot, recent gaps, volume against its average, strength against the S&P and the group's fund, the trend checks), the company's GICS place, its last eight reports with how the stock traded each and the next one, Wall Street's ratings and targets, and the valuation at today's price. The averages, range, ATR, RSI and strength against the S&P are this morning's snapshot, the numbers each stock's row and the triggers read. A stock with its row in your message already has its price, its averages, its range and Wall Street's view there: call this for a fresh quote before you trade it, for stocks with no row (a rival, a new name), or for the swings, base, gaps and reports the row doesn't carry. Ask for every stock you mean to read in one call. It has no news (the web search does) and no annual statements.",
       "parameters": {
        "$schema": "http://json-schema.org/draft-07/schema#",
        "type": "object",
        "properties": {
-        "ticker": {
-         "type": "string",
-         "description": "Stock ticker symbol, e.g. AAPL"
+        "tickers": {
+         "minItems": 1,
+         "type": "array",
+         "items": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 10
+         },
+         "description": "The stocks, e.g. [\"AAPL\", \"MSFT\"]: up to 10 a call; past that, the reply names the rest to ask for again."
         },
-        "include_technicals": {
-         "description": "Include the chart (price structure from a year of daily bars). Default true.",
-         "type": "boolean"
+        "since": {
+         "description": "A New York date, YYYY-MM-DD: each stock's move since that day against the S&P's.",
+         "type": "string",
+         "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         }
        },
        "required": [
-        "ticker"
+        "tickers"
        ],
        "additionalProperties": false
       },
@@ -156,17 +163,13 @@
      {
       "type": "function",
       "name": "get_sec_filings",
-      "description": "SEC filings from EDGAR. Search one company (`symbol`), several (`symbols`), your book (`scope`) or the market, by form (`forms`), 8-K item (`items`: \"5.02\" officer change, \"4.02\" past financials unreliable, \"2.01\" acquisition, \"8.01\"/\"7.01\" other events, where FDA outcomes land), `tier` and `days`. Each filing comes with the kind of event in plain words, its tier and a link: the kind, not what happened. New activist stakes (13D) come back grouped by who took them. `read` (a filing's `url` or accession number) returns that filing's text, capped at 12,000 characters; `part: \"press_release\"` reads its press release (EX-99), where an 8-K's detail usually is. Read a filing before you quote it, take a date from it or act on it, and quote only words the text contains; say so when a read failed or was cut. Market-wide results carry no company size: check it with get_stock_data.",
+      "description": "SEC filings from EDGAR. Search the companies you name (`symbols`), your book (`scope`) or the market, by form (`forms`), 8-K item (`items`: \"5.02\" officer change, \"4.02\" past financials unreliable, \"2.01\" acquisition, \"8.01\"/\"7.01\" other events, where FDA outcomes land), `tier` and `days`. Each filing comes with the kind of event in plain words, its tier and a link: the kind, not what happened. New activist stakes (13D) come back grouped by who took them. `read` (a filing's `url` or accession number) returns that filing's text, capped at 12,000 characters; `part: \"press_release\"` reads its press release (EX-99), where an 8-K's detail usually is. Read a filing before you quote it, take a date from it or act on it, and quote only words the text contains; say so when a read failed or was cut. `find` (a phrase, with `symbols` and `forms`) reads each stock's newest filing of those forms and returns the lines that hold the phrase, e.g. symbols [\"MRNA\", \"VRTX\"], forms [\"10-Q\", \"10-K\"], find \"cash and cash equivalents\": one call for every stock's figure. Market-wide results carry no company size: check it with get_stock_data.",
       "parameters": {
        "$schema": "http://json-schema.org/draft-07/schema#",
        "type": "object",
        "properties": {
-        "symbol": {
-         "description": "One company, e.g. MU.",
-         "type": "string"
-        },
         "symbols": {
-         "description": "Several companies at once.",
+         "description": "The companies, e.g. [\"MU\"] or [\"MRNA\", \"VRTX\"].",
          "maxItems": 50,
          "type": "array",
          "items": {
@@ -174,7 +177,7 @@
          }
         },
         "scope": {
-         "description": "'company': the symbol(s) given (the default when one is given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
+         "description": "'company': the symbols given (the default when any are given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
          "type": "string",
          "enum": [
           "company",
@@ -226,6 +229,12 @@
          "type": "string",
          "minLength": 18,
          "maxLength": 400
+        },
+        "find": {
+         "description": "A phrase to find in each stock's newest filing of the form in `forms` (needs `symbols` and `forms`), e.g. \"cash and cash equivalents\" in [\"10-Q\", \"10-K\"]: the lines that hold it, a few a stock. The other search fields are ignored.",
+         "type": "string",
+         "minLength": 2,
+         "maxLength": 100
         },
         "part": {
          "description": "With `read`: 'filing' = the filing's own document; 'press_release' = its press-release exhibit (EX-99). Default: the document the link points at, or the filing's own document for an accession number.",
@@ -565,22 +574,29 @@
       {
        "type": "function",
        "name": "get_stock_data",
-       "description": "One stock's price, company, the P/E on the last four reported quarters, Wall Street's ratings and targets, and the chart: a year of daily bars read into moving averages (20/50/150/200-day with slope), ATR, swing high and low, the current base and its pivot, recent gaps, volume against its average, relative strength against SPY and the sector fund, and the trend checks. A stock with its row in your message already has its price, its averages, its range and Wall Street's view there: call this for a fresh quote before you trade it, for a stock with no row (a rival, a new name), or for the chart's swings, base and gaps the row doesn't carry. It has no news: the web search does.",
+       "description": "Up to 10 stocks' data in one call, each in the words of the stock's data sent up front: the price, the chart (a year of daily bars read into the 20/50/150/200-day averages with their direction, ATR, RSI, the 20-day and 52-week range, the last swing high and low, the base and its pivot, recent gaps, volume against its average, strength against the S&P and the group's fund, the trend checks), the company's GICS place, its last eight reports with how the stock traded each and the next one, Wall Street's ratings and targets, and the valuation at today's price. The averages, range, ATR, RSI and strength against the S&P are this morning's snapshot, the numbers each stock's row and the triggers read. A stock with its row in your message already has its price, its averages, its range and Wall Street's view there: call this for a fresh quote before you trade it, for stocks with no row (a rival, a new name), or for the swings, base, gaps and reports the row doesn't carry. Ask for every stock you mean to read in one call. It has no news (the web search does) and no annual statements.",
        "parameters": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
-         "ticker": {
-          "type": "string",
-          "description": "Stock ticker symbol, e.g. AAPL"
+         "tickers": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+           "type": "string",
+           "minLength": 1,
+           "maxLength": 10
+          },
+          "description": "The stocks, e.g. [\"AAPL\", \"MSFT\"]: up to 10 a call; past that, the reply names the rest to ask for again."
          },
-         "include_technicals": {
-          "description": "Include the chart (price structure from a year of daily bars). Default true.",
-          "type": "boolean"
+         "since": {
+          "description": "A New York date, YYYY-MM-DD: each stock's move since that day against the S&P's.",
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
          }
         },
         "required": [
-         "ticker"
+         "tickers"
         ],
         "additionalProperties": false
        },
@@ -623,17 +639,13 @@
       {
        "type": "function",
        "name": "get_sec_filings",
-       "description": "SEC filings from EDGAR. Search one company (`symbol`), several (`symbols`), your book (`scope`) or the market, by form (`forms`), 8-K item (`items`: \"5.02\" officer change, \"4.02\" past financials unreliable, \"2.01\" acquisition, \"8.01\"/\"7.01\" other events, where FDA outcomes land), `tier` and `days`. Each filing comes with the kind of event in plain words, its tier and a link: the kind, not what happened. New activist stakes (13D) come back grouped by who took them. `read` (a filing's `url` or accession number) returns that filing's text, capped at 12,000 characters; `part: \"press_release\"` reads its press release (EX-99), where an 8-K's detail usually is. Read a filing before you quote it, take a date from it or act on it, and quote only words the text contains; say so when a read failed or was cut. Market-wide results carry no company size: check it with get_stock_data.",
+       "description": "SEC filings from EDGAR. Search the companies you name (`symbols`), your book (`scope`) or the market, by form (`forms`), 8-K item (`items`: \"5.02\" officer change, \"4.02\" past financials unreliable, \"2.01\" acquisition, \"8.01\"/\"7.01\" other events, where FDA outcomes land), `tier` and `days`. Each filing comes with the kind of event in plain words, its tier and a link: the kind, not what happened. New activist stakes (13D) come back grouped by who took them. `read` (a filing's `url` or accession number) returns that filing's text, capped at 12,000 characters; `part: \"press_release\"` reads its press release (EX-99), where an 8-K's detail usually is. Read a filing before you quote it, take a date from it or act on it, and quote only words the text contains; say so when a read failed or was cut. `find` (a phrase, with `symbols` and `forms`) reads each stock's newest filing of those forms and returns the lines that hold the phrase, e.g. symbols [\"MRNA\", \"VRTX\"], forms [\"10-Q\", \"10-K\"], find \"cash and cash equivalents\": one call for every stock's figure. Market-wide results carry no company size: check it with get_stock_data.",
        "parameters": {
         "$schema": "http://json-schema.org/draft-07/schema#",
         "type": "object",
         "properties": {
-         "symbol": {
-          "description": "One company, e.g. MU.",
-          "type": "string"
-         },
          "symbols": {
-          "description": "Several companies at once.",
+          "description": "The companies, e.g. [\"MU\"] or [\"MRNA\", \"VRTX\"].",
           "maxItems": 50,
           "type": "array",
           "items": {
@@ -641,7 +653,7 @@
           }
          },
          "scope": {
-          "description": "'company': the symbol(s) given (the default when one is given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
+          "description": "'company': the symbols given (the default when any are given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
           "type": "string",
           "enum": [
            "company",
@@ -693,6 +705,12 @@
           "type": "string",
           "minLength": 18,
           "maxLength": 400
+         },
+         "find": {
+          "description": "A phrase to find in each stock's newest filing of the form in `forms` (needs `symbols` and `forms`), e.g. \"cash and cash equivalents\" in [\"10-Q\", \"10-K\"]: the lines that hold it, a few a stock. The other search fields are ignored.",
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
          },
          "part": {
           "description": "With `read`: 'filing' = the filing's own document; 'press_release' = its press-release exhibit (EX-99). Default: the document the link points at, or the filing's own document for an accession number.",

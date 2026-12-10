@@ -97,6 +97,10 @@ describe("formatTickerHistory", () => {
         retiredReason: "SOLD",
         catalystDate: null,
         researchUpdatedAt: new Date("2026-08-04"),
+        ended: {
+          thesisId: "th_1", ticker: "XENE", status: "RETIRED", retiredReason: "SOLD", on: "2026-08-04T15:00:00.000Z", why: "The trial read out; the trade is done.",
+          analyst: "Catalyst Event PM", closeThen: { date: "2026-08-03", close: 61.1 }, now: { price: 55, close: null }, spSince: 0.02,
+        },
       },
     })!;
     expect(out).toContain("We traded it before, 2 closed positions");
@@ -104,14 +108,13 @@ describe("formatTickerHistory", () => {
     // "when we bought and when we sold" has to be answerable inline.
     expect(out).toContain("bought Jun 17, 2026 at $53.36");
     expect(out).toContain("sold Jul 16, 2026 at $66.24, 29 days later");
-    // And the deep detail has to be one named call away, not a guess.
-    expect(out).toContain('get_theses(tickers: ["XENE"]');
-    expect(out).toContain(`status: ["RETIRED"], detail: "line"`);
     expect(out).toContain("−$586 (-8.5%)");
-    expect(out).toContain("Our last thesis on it: we sold it (long, conviction high");
-    // Plain sentences (expert review F2-5): no capitals; the thesis id rides in the sentence that points at it, which the tools take.
+    // The ended thesis is its line, from the one function that writes it for get_theses too (TOOLS.md §2: one fact,
+    // one writer): the day, the price then, why, the move since and the S&P since, with the id the tools take.
+    expect(out).toContain('Our last thesis on it: XENE · sold Aug 4 at $61.10, Aug 3\'s close · Catalyst Event PM · "The trial read out; the trade is done." · now $55.00, −10.0% since; S&P +2.0% · id th_1.');
+    expect(out).not.toContain("get_theses");
+    // Plain sentences (expert review F2-5): no capitals.
     expect(out).not.toMatch(/WE |LAST THESIS/);
-    expect(out).toContain("The full prior thesis (th_1), with its opinion");
     // Who sold it, in the app's words: the floor's sale says so, and a sale the record calls MANUAL says nothing (an agent's own is saved so).
     expect(out).toContain("+$966 (+24.1%), its floor sold it.");
     expect(out).not.toMatch(/by hand|profit line/);
@@ -133,25 +136,29 @@ describe("formatTickerHistory", () => {
         retiredReason: null,
         catalystDate: null,
         researchUpdatedAt: null,
+        ended: {
+          thesisId: "th_2", ticker: "NUVL", status: "PASSED", retiredReason: null, on: "2026-11-12T15:00:00.000Z", why: "No entry: the base hasn't formed.",
+          analyst: null, closeThen: { date: "2026-11-11", close: 90 }, now: { price: 99, close: "2026-12-09" }, spSince: -0.01,
+        },
       },
     })!;
-    expect(out).toContain("Our last thesis on it: we passed on it.");
+    // The pass's day, price and reason are its line (lib/agent/passed-line.ts), said here, not pointed at.
+    expect(out).toContain('Our last thesis on it: NUVL · passed Nov 12 at $90.00, Nov 11\'s close · "No entry: the base hasn\'t formed." · $99.00 at Dec 9\'s close, +10.0% since; S&P −1.0% · id th_2.');
+    expect(out).not.toContain("get_theses");
     expect(out).not.toContain("Say what is different now");
   });
 
-  it("a stock we stopped watching says when, at what price and why, in the screens' words (5.10-5)", () => {
+  it("a dropped stock whose line couldn't be read says so, and writes no day or price of its own (TOOLS.md §2)", () => {
     const out = formatTickerHistory({
       ...noHistory,
       ticker: "NWND",
       thesis: {
         id: "th_n", status: "RETIRED", direction: "LONG", conviction: "MEDIUM", coreBelief: null, retiredReason: "DROPPED", catalystDate: null,
         researchUpdatedAt: new Date("2026-11-25"),
-        ended: { on: new Date("2026-12-03T15:30:00Z"), price: 169.56, reason: "The guide for next quarter missed and the market doubts the new product line is lifting growth yet." },
       },
     })!;
-    expect(out).toContain("Our last thesis on it: we stopped watching it on Dec 3, 2026 at $169.56 (long, conviction medium, researched Nov 25, 2026).");
-    expect(out).toContain("Why, as written then: The guide for next quarter missed");
-    expect(out).not.toMatch(/retired|dropped/);
+    expect(out).toContain("Our last thesis on it: we stopped watching it (th_n); its day and prices couldn't be read.");
+    expect(out).not.toMatch(/\$\d|Dec 3|as written then|get_theses/);
   });
 
   it("surfaces other seats on the account — a name is a name", () => {

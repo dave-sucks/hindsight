@@ -8,7 +8,7 @@ It reads the stock's playbook's holding triggers and puts them on the stock, eac
 Model: gpt-5.4
 Starts: Minutes after a buy or an add fills
 Steps: Up to 15
-Tools: 9
+Tools: 8
 Saves: the holding's triggers, and the trade's note when it has none, or a note to you
 ```
 
@@ -78,7 +78,7 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 
 ## Tools
 
-`get_stock_data`, `get_earnings_data`, `get_sec_filings`, `get_catalyst_calendar`, `web_search`, `get_theses`, `read_knowledge_library`, `edit_triggers` and `write_note`. No trade tools.
+`get_stock_data` (its reports included), `get_sec_filings`, `get_catalyst_calendar`, `web_search`, `get_theses`, `read_knowledge_library`, `edit_triggers` and `write_note`. No trade tools.
 
 <details>
 <summary>Technical details</summary>

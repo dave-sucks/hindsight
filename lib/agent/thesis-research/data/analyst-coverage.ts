@@ -13,6 +13,7 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 import { finnhub } from "@/lib/agent/research-helpers";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { streetFor } from "@/lib/market-data/street-consensus-store";
+import type { StreetFacts } from "@/lib/market-data/street-consensus";
 
 /** Finnhub /stock/recommendation row — one per month, newest first. */
 interface RecommendationRow {
@@ -38,8 +39,15 @@ export async function loadAnalystCoverage(ticker: string, creds?: ToolContext["a
 
   const errors: string[] = [];
   if (recsRes.error) errors.push(`recommendation: ${recsRes.error}`);
+  return { ticker: T, ...coverageFrom(street, recsRes.data, live.quote?.c ?? null), errors };
+}
 
-  const currentPrice = live.quote?.c ?? null;
+/**
+ * The coverage from the stored Street row, Finnhub's recommendation trends
+ * (its rows, newest month first; read only when the row has no split) and the
+ * price now: the one shape get_stock_data and the Writer's block write.
+ */
+export function coverageFrom(street: StreetFacts | null, recommendations: unknown, currentPrice: number | null) {
   const priceTargets = street
     ? {
         low: street.targetLow,
@@ -54,8 +62,8 @@ export async function loadAnalystCoverage(ticker: string, creds?: ToolContext["a
     : null;
 
   // Consensus from Finnhub's most-recent monthly recommendation snapshot.
-  const recRows = Array.isArray(recsRes.data)
-    ? (recsRes.data as RecommendationRow[])
+  const recRows = Array.isArray(recommendations)
+    ? (recommendations as RecommendationRow[])
     : [];
   const latestRec = recRows
     .slice()
@@ -72,7 +80,7 @@ export async function loadAnalystCoverage(ticker: string, creds?: ToolContext["a
 
   // One source with the row every agent reads: the Nasdaq split on the
   // stored StreetConsensus row; Finnhub's monthly trend only without one.
-  const split = street && street.buy + street.hold + street.sell > 0
+  const split = streetHasSplit(street)
     ? { bullish: street.buy, neutral: street.hold, bearish: street.sell, asOf: street.asOf }
     : latestRec
       ? { bullish: (latestRec.strongBuy ?? 0) + (latestRec.buy ?? 0), neutral: latestRec.hold ?? 0, bearish: (latestRec.sell ?? 0) + (latestRec.strongSell ?? 0), asOf: latestRec.period ?? null }
@@ -97,5 +105,10 @@ export async function loadAnalystCoverage(ticker: string, creds?: ToolContext["a
     }
   }
 
-  return { ticker: T, consensus, priceTargets, street, errors };
+  return { consensus, priceTargets, street };
+}
+
+/** The stored row carries the rating split: Finnhub's trends are then not read. */
+export function streetHasSplit(street: StreetFacts | null): street is StreetFacts {
+  return street != null && street.buy + street.hold + street.sell > 0;
 }

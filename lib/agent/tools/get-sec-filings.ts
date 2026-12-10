@@ -16,6 +16,11 @@
  * (lib/market-data/filing-text → readFilingText). The list says what kind of
  * event a filing is; only the text says what happened.
  *
+ * And one way to FIND: `find` takes the stocks, a form and a phrase, reads
+ * each stock's newest filing of that form and returns the lines that hold the
+ * phrase, with no link to pass back (docs/plans/TOOLS.md §3: the FDA dates
+ * agent made 10 calls for five cash figures).
+ *
  * The filing trigger reads the same search. The model gets each filing once
  * (`filingsForModel`): the screen's display rows repeat the data rows, so it
  * reads the rows, the first MODEL_CAP of them, and a count of the rest with
@@ -55,9 +60,11 @@ export const MODEL_CAP = 50;
  * the screen's display rows that repeat them; past MODEL_CAP, a count of the
  * rest and how to narrow. A filing's text (`read`) passes through whole.
  */
-export function filingsForModel(result: ToolResult<unknown>): ToolResult<unknown> {
+export function filingsForModel(result: ToolResult<unknown>): ToolResult<unknown> | string {
   if (!result.ok || !result.data || typeof result.data !== "object") return result;
   const d = result.data as Record<string, unknown>;
+  // A find's lines, as text: no links to pass back.
+  if (Array.isArray(d.found) && typeof d.text === "string") return d.text;
   const key = Array.isArray(d.rows) ? "rows" : Array.isArray(d.filings) ? "filings" : null;
   if (!key) return result;
   const { items: _items, filings: _filings, rows: _rows, ...rest } = d;
@@ -85,27 +92,34 @@ export function filingsForModel(result: ToolResult<unknown>): ToolResult<unknown
 export interface SecFilingsSource {
   now: () => Date;
   search: (q: FilingSearch) => Promise<FilingResults>;
-  read: (q: { ref: string; part?: "filing" | "press_release" }) => Promise<FilingReadResult>;
+  read: (q: { ref: string; part?: "filing" | "press_release"; whole?: boolean }) => Promise<FilingReadResult>;
 }
+
+/** The most lines `find` gives from one filing, and the characters of each. */
+export const FIND_LINES = 6;
+const FIND_LINE_CHARS = 320;
+/** How far back `find` looks for a stock's newest filing of the form: a 10-K is a year apart. */
+const FIND_DAYS = 400;
 
 export const secFilingsOver = (source: SecFilingsSource) => defineTool({
   description:
-    "SEC filings from EDGAR. Search one company (`symbol`), several (`symbols`), your book (`scope`) or the market, " +
+    "SEC filings from EDGAR. Search the companies you name (`symbols`), your book (`scope`) or the market, " +
     "by form (`forms`), 8-K item (`items`: \"5.02\" officer change, \"4.02\" past financials unreliable, \"2.01\" acquisition, " +
     "\"8.01\"/\"7.01\" other events, where FDA outcomes land), `tier` and `days`. Each filing comes with the kind of event " +
     "in plain words, its tier and a link: the kind, not what happened. New activist stakes (13D) come back grouped by who took them. " +
     `\`read\` (a filing's \`url\` or accession number) returns that filing's text, capped at ${FILING_TEXT_CAP.toLocaleString("en-US")} characters; ` +
     "`part: \"press_release\"` reads its press release (EX-99), where an 8-K's detail usually is. Read a filing before you " +
     "quote it, take a date from it or act on it, and quote only words the text contains; say so when a read failed or was cut. " +
+    "`find` (a phrase, with `symbols` and `forms`) reads each stock's newest filing of those forms and returns the lines that hold the phrase, " +
+    "e.g. symbols [\"MRNA\", \"VRTX\"], forms [\"10-Q\", \"10-K\"], find \"cash and cash equivalents\": one call for every stock's figure. " +
     "Market-wide results carry no company size: check it with get_stock_data.",
   schema: z.object({
-    symbol: z.string().optional().describe("One company, e.g. MU."),
-    symbols: z.array(z.string()).max(50).optional().describe("Several companies at once."),
+    symbols: z.array(z.string()).max(50).optional().describe('The companies, e.g. ["MU"] or ["MRNA", "VRTX"].'),
     scope: z
       .enum(["company", "coverage", "universe", "all"])
       .optional()
       .describe(
-        "'company': the symbol(s) given (the default when one is given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
+        "'company': the symbols given (the default when any are given). 'coverage': the stocks we hold or watch (the default otherwise). 'universe': the whole market minus those. 'all': the whole market.",
       ),
     forms: z
       .array(z.string().min(1).max(20))
@@ -140,6 +154,14 @@ export const secFilingsOver = (source: SecFilingsSource) => defineTool({
       .describe(
         'Read ONE filing\'s text instead of searching: its sec.gov link (the `url` on a filing row) or its accession number, e.g. "0001070081-26-000023". The search fields are ignored.',
       ),
+    find: z
+      .string()
+      .min(2)
+      .max(100)
+      .optional()
+      .describe(
+        "A phrase to find in each stock's newest filing of the form in `forms` (needs `symbols` and `forms`), e.g. \"cash and cash equivalents\" in [\"10-Q\", \"10-K\"]: the lines that hold it, a few a stock. The other search fields are ignored.",
+      ),
     part: z
       .enum(["filing", "press_release"])
       .optional()
@@ -153,10 +175,10 @@ export const secFilingsOver = (source: SecFilingsSource) => defineTool({
 
   progressLabel: (args) => {
     if (args.read) return args.part === "press_release" ? "Reading a filing's press release" : "Reading an SEC filing";
+    if (args.find) return `Finding "${args.find}" in ${(args.symbols ?? []).map((n) => `$${n.toUpperCase()}`).join(", ")}'s newest ${(args.forms ?? []).join(" or ")}`;
     const scope = resolveScope(args);
     if (scope === "company") {
-      const names = args.symbols?.length ? args.symbols : [args.symbol ?? ""];
-      return `Pulling SEC filings for ${names.map((n) => `$${n.toUpperCase()}`).join(", ")}`;
+      return `Pulling SEC filings for ${(args.symbols ?? []).map((n) => `$${n.toUpperCase()}`).join(", ")}`;
     }
     return scope === "coverage"
       ? "Pulling SEC filings on your book"
@@ -167,6 +189,7 @@ export const secFilingsOver = (source: SecFilingsSource) => defineTool({
 
   execute: async (args, ctx) => {
     if (args.read) return readResult(await source.read({ ref: args.read, part: args.part }));
+    if (args.find) return findResult(source, { symbols: args.symbols ?? [], forms: args.forms ?? [], phrase: args.find });
 
     const scope = resolveScope(args);
     const covered = bookTickers(ctx);
@@ -175,9 +198,9 @@ export const secFilingsOver = (source: SecFilingsSource) => defineTool({
 
     let tickers: string[] | undefined;
     if (scope === "company") {
-      tickers = [...(args.symbols ?? []), ...(args.symbol ? [args.symbol] : [])];
+      tickers = [...(args.symbols ?? [])];
       if (tickers.length === 0) {
-        return words('get_sec_filings with scope "company" needs a symbol or symbols.');
+        return words('get_sec_filings with scope "company" needs symbols.');
       }
     } else if (scope === "coverage") {
       tickers = [...covered];
@@ -253,9 +276,9 @@ export const getSecFilings = secFilingsOver({
 
 // ── Pieces ──────────────────────────────────────────────────────────────────
 
-function resolveScope(args: { scope?: Scope; symbol?: string; symbols?: string[] }): Scope {
+function resolveScope(args: { scope?: Scope; symbols?: string[] }): Scope {
   if (args.scope) return args.scope;
-  return args.symbol || args.symbols?.length ? "company" : "coverage";
+  return args.symbols?.length ? "company" : "coverage";
 }
 
 /** The analyst's book — the same coverage the earnings calendar uses. */
@@ -371,6 +394,82 @@ function readResult(r: FilingReadResult) {
         url: r.document.url,
       },
     ],
+  };
+}
+
+/** A table cell that is only a figure ("$", "88,260", "(", "12.5 %"): a filing's table can put each cell on its own line. */
+const FIGURE_CELL = /^[\s$€£¥()\-–—,.%\d]+$/;
+
+/**
+ * The lines of a text that hold a phrase (any case), each cut around it to FIND_LINE_CHARS, the first FIND_LINES
+ * of them, and how many there were. A table row whose cells come one a line (CGEM's 10-Q: "Cash and cash
+ * equivalents", "$", "88,260", "$", "88,332") is read as one line, its figures after its label.
+ */
+export function linesWith(text: string, phrase: string): { lines: string[]; total: number } {
+  const want = phrase.toLowerCase();
+  const rows = text.split("\n");
+  const all: string[] = [];
+  rows.forEach((l, i) => {
+    if (!l.toLowerCase().includes(want)) return;
+    const cells: string[] = [];
+    for (let k = i + 1; k < rows.length && cells.length < 8 && FIGURE_CELL.test(rows[k]); k++) cells.push(rows[k].trim());
+    all.push(cells.length ? `${l} ${cells.join(" ")}` : l);
+  });
+  const lines = all.slice(0, FIND_LINES).map((l) => {
+    const line = l.replace(/\s+/g, " ").trim();
+    if (line.length <= FIND_LINE_CHARS) return line;
+    const at = Math.max(0, line.toLowerCase().indexOf(want) - FIND_LINE_CHARS / 4);
+    return `${at > 0 ? "…" : ""}${line.slice(at, at + FIND_LINE_CHARS).trim()}…`;
+  });
+  return { lines, total: all.length };
+}
+
+/**
+ * Each stock's newest filing of the forms asked, read whole, and the lines
+ * that hold the phrase: what a search and a read a stock did in two calls each.
+ * The model reads the text; the screen gets a row a stock with its link.
+ */
+async function findResult(source: SecFilingsSource, q: { symbols: string[]; forms: string[]; phrase: string }) {
+  const symbols = [...new Set(q.symbols.map((t) => t.toUpperCase()))];
+  if (!symbols.length || !q.forms.length) {
+    return words(`find needs the stocks (symbols) and the form to read (forms, e.g. ["10-Q", "10-K"]) beside the phrase.`);
+  }
+  const forms = q.forms.map((f) => f.toUpperCase());
+  const res = await source.search({ tickers: symbols, forms, days: FIND_DAYS, now: source.now(), defaultForms: SYMBOL_FILING_FORMS, includeAmendments: false });
+  if (res.error) return words(`SEC filings unavailable — ${res.error}. Nothing was read, so nothing was found or not found.`, { error: res.error });
+  const what = forms.join(" or ");
+  const blocks = await Promise.all(
+    symbols.map(async (T) => {
+      const newest = res.filings.find((f) => f.ticker === T);
+      if (!newest) {
+        const unknown = res.unknownTickers.includes(T);
+        return { T, text: unknown ? `${T}: not on SEC's company list.` : `${T}: no ${what} in the last ${FIND_DAYS} days.`, url: null as string | null, date: null as string | null };
+      }
+      const eightK = /^8-K/i.test(newest.form);
+      let read = await source.read({ ref: newest.url, part: eightK ? "press_release" : "filing", whole: true });
+      if (!read.ok && eightK) read = await source.read({ ref: newest.url, part: "filing", whole: true });
+      const head = `${T} ${newest.form} filed ${newest.filedDate}`;
+      if (!read.ok) return { T, text: `${head}: not read — ${read.error}`, url: newest.url, date: newest.filedDate };
+      const { lines, total } = linesWith(read.text, q.phrase);
+      const body = lines.length
+        ? `${head}, ${total} line${total === 1 ? "" : "s"} with "${q.phrase}"${total > lines.length ? `, the first ${lines.length}` : ""}:\n${lines.map((l) => `  ${l}`).join("\n")}`
+        : `${head}: no line with "${q.phrase}" in its ${read.total.toLocaleString("en-US")} characters.`;
+      return { T, text: body, url: read.document.url, date: newest.filedDate };
+    }),
+  );
+  const header = `"${q.phrase}" in the newest ${what} of ${symbols.map((t) => `$${t}`).join(", ")}.`;
+  const text = [header, ...blocks.map((b) => b.text)].join("\n\n");
+  return {
+    summary: text,
+    data: {
+      text,
+      items: [
+        { kind: "generic" as const, text: header },
+        ...blocks.map((b) => ({ kind: "ticker" as const, ticker: b.T, tag: b.date ?? "none", text: b.text.split("\n").slice(1).join(" ").trim() || b.text })),
+      ],
+      found: blocks.map((b) => ({ ticker: b.T, filed: b.date, url: b.url })),
+    },
+    sources: blocks.flatMap((b) => (b.url ? [{ provider: "SEC EDGAR", title: `${b.T} ${what} ${b.date ?? ""}`.trim(), url: b.url }] : [])),
   };
 }
 

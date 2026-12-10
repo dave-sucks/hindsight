@@ -16,6 +16,9 @@
  *
  * On main this fails: the tool never asks Alpaca for a price, so all four
  * come back with no quote and the warning.
+ *
+ * Since Dec 10 (TOOLS.md PR 3) the tool takes `tickers` and replies with one
+ * entry a stock (`data.stocks`), its text the model reads and its row.
  */
 import { replayTool } from "@/lib/replay";
 import dailyBars from "./__fixtures__/chat-2026-09-14-daily-bars.json";
@@ -69,7 +72,7 @@ const barsFor = (ticker: Ticker) =>
 
 const lookup = (ticker: Ticker, alpaca: "up" | "down" = "up") =>
   replayTool("get-stock-data", "getStockData", {
-    args: { ticker },
+    args: { tickers: [ticker] },
     // The chat carried no analyst — it was the principal's.
     ctx: { analystId: undefined, runMode: "PRINCIPAL_CHAT" },
     mocks: {
@@ -109,16 +112,20 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
+type Stock = {
+  text: string;
+  quote: { price: number; prevClose: number; open: number; asOf: string; ageMinutes: number; live: boolean } | null;
+  priceWarning?: string;
+  apiErrors?: string[];
+  technicals: { price: number; sma: { d50: { value: number; pctFromPrice: number } } } | null;
+};
+const stockOf = (result: { data?: unknown }) => (result.data as { stocks: Stock[] }).stocks[0];
+
 describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spent", () => {
   it.each(Object.keys(TAPE) as Ticker[])("%s comes back with a live price and its age", async (ticker) => {
     const { result, crashed } = await lookup(ticker);
     expect(crashed).toBe(false);
-    const data = result.data as {
-      quote: { price: number; prevClose: number; open: number; asOf: string; ageMinutes: number; live: boolean } | null;
-      priceWarning?: string;
-      apiErrors?: string[];
-      technicals: { price: number } | null;
-    };
+    const data = stockOf(result);
 
     expect(data.quote).toMatchObject({
       price: TAPE[ticker].latestTrade.p,
@@ -138,11 +145,11 @@ describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spe
 
   it("NVDA reads below its 50-day — it was read as 2.68% above it", async () => {
     const { result } = await lookup("NVDA");
-    const d50 = (result.data as { technicals: { sma: { d50: { value: number; pctFromPrice: number } } } }).technicals.sma.d50;
+    const d50 = stockOf(result).technicals!.sma.d50;
     // The same 50-day the saved result carried: the bars are the real ones.
     expect(d50.value).toBe(212.58);
     expect(d50.pctFromPrice).toBe(-0.96);
-    const row = (result.data as { tickers: { summary: string }[] }).tickers[0].summary;
+    const row = (result.data as { items: { text: string }[] }).items[0].text;
     expect(row).toContain("50-day $212.58 (-1.0%)");
     expect(row).not.toContain("⚠");
   });
@@ -155,13 +162,15 @@ describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spe
 
   it("with Alpaca down as well, the words from that morning still lead the result", async () => {
     const { result } = await lookup("NVDA", "down");
-    const data = result.data as { quote: unknown; priceWarning?: string; apiErrors?: string[] };
+    const data = stockOf(result);
     expect(data.quote).toBeNull();
     expect(data.priceWarning).toBe(
       "Live price for $NVDA unavailable (the quote was rate-limited) — using the last close $218.29 (Fri, 09/11). " +
         "Distances to averages and levels are measured from that close, not today's price.",
     );
-    expect(String(result.summary).startsWith("⚠ Live price for $NVDA unavailable")).toBe(true);
+    // The model reads the stock's text: the warning is in it, and the row leads with it.
+    expect(data.text).toContain(data.priceWarning);
+    expect((result.data as { items: { text: string }[] }).items[0].text.startsWith("⚠ Live price unavailable")).toBe(true);
     expect(data.apiErrors?.[0]).toContain("Alpaca getSnapshots(1 symbols) 503");
     expect(data.apiErrors?.[0]).toContain(FINNHUB_429);
   });
