@@ -1,9 +1,13 @@
 /**
  * other_analysts: the other analysts trading the run's book (paper or live),
- * each with what it owns in its own words and its playbooks in a line each. A run on a stock we hold reads them to say which analyst the
- * stock belongs with when none of its own analyst's playbooks fits it
- * (g-writer-move); the move itself is a card the owner approves (propose_move,
- * lib/proposals/move.ts, which moves a holding only within its own book).
+ * each with what it owns in its own words and its playbooks in a line each.
+ * A run that sees a stock reads them to say which analyst the stock belongs
+ * with when none of its own analyst's playbooks fits it and one of another's
+ * does (g-writer-move; hub row 1.16-8, PANW's Dec 3 gap, a Tech Leaders
+ * trade on a PEAD Specialist watch). A holding moves by a card the owner
+ * approves (propose_move, lib/proposals/move.ts, within its own book); a
+ * watch is handed over by sending it to that analyst's Writer and stopping
+ * the watch (dispatch_thesis_research, stop_watching).
  *
  * The text is one pure function of the rows, so a replay or a test that has
  * them in hand writes it the same way (run-thesis-writer.ts `writerTexts`).
@@ -73,32 +77,41 @@ export function otherAnalystsText(analysts: readonly OtherAnalyst[], own: { tick
   ].join("\n\n");
 }
 
+/** The book's analysts and, when the run has a stock, which of them hold it. Null when they can't be read. */
+async function readOthers(b: { accountId: string; environment: "PAPER" | "LIVE"; analystId: string; ticker?: string | null }): Promise<string | null> {
+  const { prisma } = await import("@/lib/prisma");
+  const { loadSetupOverrides } = await import("@/lib/agent/knowledge/load-setup-overrides");
+  const { accountId, environment, analystId, ticker } = b;
+  // No line is better than no run: a failed read leaves the section out.
+  const [rows, setupOverrides, holders] = await Promise.all([
+    prisma.agentConfig
+      .findMany({
+        where: { accountId, tradingEnvironment: environment },
+        orderBy: { createdAt: "asc" },
+        select: { id: true, name: true, enabled: true, analystPrompt: true, setupIds: true },
+      })
+      .catch((err: unknown) => {
+        console.warn(`[context] the other analysts of ${analystId} couldn't be read:`, err instanceof Error ? err.message : err);
+        return null;
+      }),
+    loadSetupOverrides(accountId),
+    ticker
+      ? prisma.position.findMany({ where: { accountId, environment, symbol: ticker, status: "OPEN" }, select: { analystId: true } }).catch(() => [])
+      : Promise.resolve([] as Array<{ analystId: string }>),
+  ]);
+  if (!rows) return null;
+  const holding = new Set(holders.map((p) => p.analystId));
+  const own = rows.find((r) => r.id === analystId);
+  const others = rows.filter((r) => r.id !== analystId).map(({ id, ...r }) => ({ ...r, setupOverrides, holds: holding.has(id) }));
+  return otherAnalystsText(others, { ticker: ticker ?? undefined, setupIds: own?.setupIds ?? [] });
+}
+
+/**
+ * A run on one stock (the Holding refresh, the trigger run) reads them with
+ * who already holds its stock; an analyst's run (the morning run) reads them
+ * for its whole book. The text is the same function's either way.
+ */
 export const otherAnalysts: Fact = {
-  thesis: async (run) => {
-    const { prisma } = await import("@/lib/prisma");
-    const { loadSetupOverrides } = await import("@/lib/agent/knowledge/load-setup-overrides");
-    const { accountId, environment, analystId, ticker } = run.subject;
-    // No line is better than no run: a failed read leaves the section out.
-    const [rows, setupOverrides, holders] = await Promise.all([
-      prisma.agentConfig
-        .findMany({
-          where: { accountId, tradingEnvironment: environment },
-          orderBy: { createdAt: "asc" },
-          select: { id: true, name: true, enabled: true, analystPrompt: true, setupIds: true },
-        })
-        .catch((err: unknown) => {
-          console.warn(`[context] the other analysts of ${analystId} couldn't be read:`, err instanceof Error ? err.message : err);
-          return null;
-        }),
-      loadSetupOverrides(accountId),
-      ticker
-        ? prisma.position.findMany({ where: { accountId, environment, symbol: ticker, status: "OPEN" }, select: { analystId: true } }).catch(() => [])
-        : Promise.resolve([] as Array<{ analystId: string }>),
-    ]);
-    if (!rows) return null;
-    const holding = new Set(holders.map((p) => p.analystId));
-    const own = rows.find((r) => r.id === analystId);
-    const others = rows.filter((r) => r.id !== analystId).map(({ id, ...r }) => ({ ...r, setupOverrides, holds: holding.has(id) }));
-    return otherAnalystsText(others, { ticker, setupIds: own?.setupIds ?? [] });
-  },
+  thesis: async (run) => readOthers(run.subject),
+  analyst: async (run) => readOthers(run.subject),
 };

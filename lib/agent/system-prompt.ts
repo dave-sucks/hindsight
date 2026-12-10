@@ -60,7 +60,7 @@ export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, r
  * its room, the recorded Market and portfolio reads, its book (the
  * get_theses read a recorded run made first), the week, and its playbooks.
  */
-export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null): BuiltRequest {
+export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null): BuiltRequest {
   // How full this analyst is (DAV-292), counted the way place_trade counts: held positions plus buys awaiting approval.
   const queued = runInput.pendingApprovalCount ?? 0;
   const capacity = {
@@ -77,6 +77,8 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
       // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers; a replay has no record on them.
       playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id), null),
       this_week: thisWeekText(runInput.earnings, runInput.filings),
+      // The other analysts in the book, as their loader writes them (otherAnalystsText); a recorded case saved none.
+      other_analysts: otherAnalysts,
     },
   });
 }

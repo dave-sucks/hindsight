@@ -15,7 +15,7 @@ Each analyst is one way of trading, run by the agents. It has its own book of [t
 ## What makes one
 
 - **Strategy:** its edge in your words: what it buys, what it filters out, what it never does. Every agent reads it word for word.
-- **Universe:** the sectors and market-cap band it looks in, the sector read from each stock's saved GICS place (a stock not yet classified passes the sector check). Its exclusion list always wins. The industries and themes it hunts are words in its strategy.
+- **Universe:** the sectors and market-cap band it looks in, the sector read from each stock's saved GICS place (a stock not yet classified passes the sector check). Its exclusion list always wins. An agent sends it a stock it doesn't hold or watch only when it is on and the stock is inside its universe (`dispatch_thesis_research`, `newStockStop`): the refusal names the setting. Your own `/research` in chat always goes. The industries and themes it hunts are words in its strategy.
 - **Playbooks:** the kinds of trade it takes, chosen from the playbook below.
 - **Sizing:** its trade size (what a new buy spends) and the most it will hold in one stock, adds included. On each buy the agent picks full or half of the trade size, from its strategy's way of sizing and the playbook, and says why when it is half; code computes the dollars. An add is half the trade size, trimmed to the room left. The floor decides when we sell, never how much we buy.
 - **Slots:** how many stocks it may hold at once, 5 by default. When every slot is held or waiting for approval, a new buy is refused until one frees up. Adding to a stock it already holds needs no slot.

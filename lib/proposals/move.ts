@@ -89,7 +89,7 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
     select: { id: true, quantity: true, analystId: true, environment: true, userId: true, analyst: { select: { name: true } } },
   });
   if (held.length === 0) {
-    return { kind: "refused", message: `$${T} isn't a stock ${p.analystId ? "this analyst holds" : "we hold"}: only a holding moves by a card. For a watch, say in your note which analyst it belongs with.` };
+    return { kind: "refused", message: `$${T} isn't a stock ${p.analystId ? "this analyst holds" : "we hold"}: only a holding moves by a card. A watch is handed over: send it to that analyst's Writer by its name (dispatch_thesis_research), then stop watching it (stop_watching), saying whose trade it is.` };
   }
   if (held.length > 1) {
     return { kind: "refused", message: `$${T} is held by ${held.map((h) => `${h.analyst?.name ?? h.analystId} (${h.environment === "LIVE" ? "live" : "paper"})`).join(" and ")}: propose the move from the run of the one whose holding it is.` };
