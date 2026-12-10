@@ -73,6 +73,14 @@ export async function fetchRunCardRuns(opts: {
           thesis: { select: { ticker: true, status: true } },
         },
       },
+      // The Writer runs it sent stocks to: their saves are what this run produced.
+      childRuns: {
+        select: {
+          thesisUpdates: {
+            select: { type: true, thesis: { select: { ticker: true, status: true } } },
+          },
+        },
+      },
     },
     orderBy: { startedAt: "desc" },
     take,

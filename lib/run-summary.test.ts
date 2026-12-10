@@ -30,3 +30,22 @@ describe("the action line on a run that touched nothing", () => {
     expect(lineOf({ mode: "PORTFOLIO_DIGEST", status: "FAILED" })).toEqual(["Run failed"]);
   });
 });
+
+describe("a run that sent stocks to the Writer (ER-106)", () => {
+  const writer = (ticker: string, types: string[], status = "WATCHING") => ({
+    thesisUpdates: types.map((type) => ({ type, thesis: { ticker, status } })),
+  });
+
+  it("says the watches its Writer runs wrote, not 'No theses to walk'", () => {
+    const line = lineOf({ mode: "DISCOVERY", childRuns: [writer("NAVN", ["CREATED", "UPDATED"]), writer("AVAV", ["CREATED", "UPDATED"])] });
+    expect(line).toEqual(["Watching NAVN, AVAV"]);
+  });
+
+  it("a Writer's refresh of a stock it already had reads as an update", () => {
+    expect(lineOf({ mode: "MORNING_PLAN", childRuns: [writer("MU", ["UPDATED"], "HOLDING")] })).toEqual(["Updated MU"]);
+  });
+
+  it("a Writer run that wrote nothing adds nothing", () => {
+    expect(lineOf({ mode: "DISCOVERY", childRuns: [writer("X", [])] })).toEqual(["No theses to walk"]);
+  });
+});
