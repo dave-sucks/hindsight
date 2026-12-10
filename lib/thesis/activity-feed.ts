@@ -113,6 +113,26 @@ export interface ProposalOrder {
   move?: unknown;
 }
 
+/**
+ * When a proposal was answered: a decline's or an approval's time, the close it
+ * ran out at, the moment it was taken back; null while it waits. The time its
+ * outcome's Activity line carries, and the one list_proposals says
+ * (lib/agent/proposal-line.ts).
+ */
+export function answeredAt(o: Pick<ProposalOrder, "status" | "alpacaConfirmedAt" | "expiresAt" | "updatedAt">): Date | null {
+  switch (o.status) {
+    case "AWAITING_APPROVAL":
+      return null;
+    case "EXPIRED":
+      return o.expiresAt ?? o.updatedAt;
+    case "WITHDRAWN":
+      return o.updatedAt;
+    default:
+      // A decline, or an approval (at the broker, filled, a move made, cancelled after).
+      return o.alpacaConfirmedAt ?? o.updatedAt;
+  }
+}
+
 /** The steps of one order: a proposal's "Proposed" anchor, then its outcome when it has one; any other order's fill. */
 export function proposalSteps(o: ProposalOrder): FeedItem[] {
   const intent = o.intent ?? "OPEN";
@@ -154,15 +174,15 @@ export function proposalSteps(o: ProposalOrder): FeedItem[] {
     { ...base, id: `order:${o.id}:proposed`, timestamp: o.createdAt, type: "PROPOSAL_PROPOSED", summary: move ? `Proposed: ${moveWords(move, o.symbol)}` : `Proposed ${what}`, rationale: o.rationale },
   ];
   if (o.status === "REJECTED") {
-    steps.push({ ...base, id: `order:${o.id}:rejected`, timestamp: o.alpacaConfirmedAt ?? o.updatedAt, type: "PROPOSAL_REJECTED", summary: move ? `Rejected the ${what}` : `Rejected ${intent} proposal on ${o.symbol}${qty}`, rationale: o.rejectionMessage ?? null });
+    steps.push({ ...base, id: `order:${o.id}:rejected`, timestamp: answeredAt(o)!, type: "PROPOSAL_REJECTED", summary: move ? `Rejected the ${what}` : `Rejected ${intent} proposal on ${o.symbol}${qty}`, rationale: o.rejectionMessage ?? null });
   } else if (o.status === "EXPIRED") {
-    steps.push({ ...base, id: `order:${o.id}:expired`, timestamp: o.expiresAt ?? o.updatedAt, type: "PROPOSAL_EXPIRED", summary: move ? `The ${what} expired without decision` : `${intent} proposal on ${o.symbol} expired without decision`, rationale: null });
+    steps.push({ ...base, id: `order:${o.id}:expired`, timestamp: answeredAt(o)!, type: "PROPOSAL_EXPIRED", summary: move ? `The ${what} expired without decision` : `${intent} proposal on ${o.symbol} expired without decision`, rationale: null });
   } else if (o.status === "WITHDRAWN") {
     // Taken down before you answered, with why in words, whoever took it down (the close pass, a stop-watching fire).
-    steps.push({ ...base, id: `order:${o.id}:withdrawn`, timestamp: o.updatedAt, type: "PROPOSAL_WITHDRAWN", summary: o.withdrawnReason ? `Withdrawn: ${o.withdrawnReason}` : "Withdrawn", rationale: null });
+    steps.push({ ...base, id: `order:${o.id}:withdrawn`, timestamp: answeredAt(o)!, type: "PROPOSAL_WITHDRAWN", summary: o.withdrawnReason ? `Withdrawn: ${o.withdrawnReason}` : "Withdrawn", rationale: null });
   } else if (o.status !== "AWAITING_APPROVAL") {
     // PENDING / FILLED / CANCELLED after approval: the approve moment, with the real fill price when known.
-    steps.push({ ...base, ...fill, id: `order:${o.id}:approved`, timestamp: o.alpacaConfirmedAt ?? o.updatedAt, type: "PROPOSAL_APPROVED", summary: move ? `Moved ${o.symbol} to ${move.toAnalyst} on your approval` : `Approved ${what}`, rationale: null });
+    steps.push({ ...base, ...fill, id: `order:${o.id}:approved`, timestamp: answeredAt(o)!, type: "PROPOSAL_APPROVED", summary: move ? `Moved ${o.symbol} to ${move.toAnalyst} on your approval` : `Approved ${what}`, rationale: null });
   }
   return steps;
 }

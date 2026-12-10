@@ -1,20 +1,26 @@
 /**
  * The database a replayed case's gained reads are answered from
  * (./frozen-reads.ts), read-only: one account's book, as of the case's
- * moment. Orders' proposal prices, the stored daily bars
+ * moment. Orders' proposal prices, when they were proposed and answered
+ * (`answeredAt`, lib/thesis/activity-feed.ts) and their fills, the stored daily bars
  * (lib/discovery/pick-grades-load.ts) and the status changes on the book's
  * stocks up to the moment.
  */
 import { prisma } from "@/lib/prisma";
 import { loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { etDateOf } from "@/lib/market-data/intraday-window";
-import type { AsOf, StatusChange } from "./frozen-reads";
+import { answeredAt } from "@/lib/thesis/activity-feed";
+import type { AsOf, OrderAsOf, StatusChange } from "./frozen-reads";
 
 export function asOfDatabase(book: { accountId: string; environment: "PAPER" | "LIVE" }, at: Date): AsOf {
   return {
-    async proposedPrices(orderIds) {
-      const rows = await prisma.order.findMany({ where: { id: { in: orderIds } }, select: { id: true, proposedPrice: true } });
-      return new Map(rows.flatMap((r) => (r.proposedPrice != null ? [[r.id, r.proposedPrice] as [string, number]] : [])));
+    async orders(orderIds) {
+      const rows = await prisma.order.findMany({
+        where: { id: { in: orderIds } },
+        select: { id: true, status: true, proposedPrice: true, proposedAt: true, alpacaConfirmedAt: true, expiresAt: true, updatedAt: true, filledPrice: true, filledAt: true },
+      });
+      const iso = (d: Date | null) => d?.toISOString() ?? null;
+      return new Map(rows.map((r): [string, OrderAsOf] => [r.id, { proposedPrice: r.proposedPrice, proposedAt: iso(r.proposedAt), answeredAt: iso(answeredAt(r)), filledPrice: r.filledPrice, filledAt: iso(r.filledAt) }]));
     },
     // Up to the moment's own day: nothing stored later is read.
     bars: (tickers, from) => loadDailyBars(tickers, from, etDateOf(at)),

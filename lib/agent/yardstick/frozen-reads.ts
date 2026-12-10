@@ -33,7 +33,7 @@
 import type { ModelMessage } from "ai";
 import { lastCloseAt, moveBetween, type DayBar } from "@/lib/discovery/pick-grades";
 import { etDateOf } from "@/lib/market-data/intraday-window";
-import { dayBound, proposalPrices, proposalsHeader, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
+import { dayBound, proposalPrices, proposalsHeader, proposedOn, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { getThesesDataToday, listProposalsToday, proposalsToday } from "./todays-words";
 
 type Row = Record<string, unknown>;
@@ -66,13 +66,16 @@ export interface StatusChange {
 
 /** The database, read for the case's account as of its moment (./frozen-reads-load.ts). */
 export interface AsOf {
-  /** Each order's proposal price, by its id; an order saved before Nov 14 has none. */
-  proposedPrices(orderIds: string[]): Promise<Map<string, number>>;
+  /** Each order's facts the line reads that an old reply didn't keep, by its id: its proposal price (none before Nov 14), when it was proposed and answered, and its fill. */
+  orders(orderIds: string[]): Promise<Map<string, OrderAsOf>>;
   /** Each ticker's stored daily bars from a New York date on, ascending. */
   bars(tickers: string[], from: string): Promise<Map<string, DayBar[]>>;
   /** Every status change on the account's stocks up to the moment, oldest first. */
   statusChanges(): Promise<StatusChange[]>;
 }
+
+/** An order's facts as the database keeps them (`answeredAt` from lib/thesis/activity-feed.ts). */
+export type OrderAsOf = Pick<ProposalFacts, "proposedPrice" | "proposedAt" | "answeredAt" | "filledPrice" | "filledAt">;
 
 export interface FrozenState {
   /** The case's moment: nothing after it is read. */
@@ -324,8 +327,10 @@ const dateOf = (v: unknown): Date | null => {
 /**
  * Proposals filtered from the run's read of every proposal by the call's
  * filters, each with its price then (`Order.proposedPrice`, else the last
- * close before it), the last close at the moment, and the S&P since, from the
- * database as of the moment, written by the tool's own hook.
+ * close before it), when it was answered and its fill (none after the
+ * moment), the last close at the moment, and the S&P since, from the
+ * database as of the moment, written by the tool's own hook. A cancel order
+ * is no proposal.
  */
 async function proposals(input: Record<string, unknown>, state: FrozenState, hook: ModelHook, toolCallId: string): Promise<ModelOutput | null> {
   const reads = [...state.reads].reverse().filter((r) => r.toolName === "list_proposals");
@@ -336,14 +341,14 @@ async function proposals(input: Record<string, unknown>, state: FrozenState, hoo
     const out = (same?.output ?? null) as Row | null;
     return same && out ? shaped(hook, listProposalsToday(out), input, toolCallId) : null;
   }
-  const all = proposalsToday(((base.output as { data?: Row } | null)?.data ?? {}) as Row).filter((p) => (dateOf(p.createdAt) ?? state.at) <= state.at)
+  const all = proposalsToday(((base.output as { data?: Row } | null)?.data ?? {}) as Row).filter((p) => p.intent !== "CANCEL" && (dateOf(p.createdAt) ?? state.at) <= state.at)
     // Newest first, as the tool lists them.
     .sort((x, y) => (dateOf(y.createdAt)?.getTime() ?? 0) - (dateOf(x.createdAt)?.getTime() ?? 0));
   const status = typeof input.status === "string" ? input.status : "AWAITING_APPROVAL";
   const since = dayBound(typeof input.since === "string" ? input.since : undefined, false);
   const until = dayBound(typeof input.until === "string" ? input.until : undefined, true);
   const kept = all.filter((p) => {
-    const at = dateOf(p.createdAt);
+    const at = dateOf(proposedOn(p));
     return (
       (status === "all" || p.status === status) &&
       (input.intent == null || p.intent === input.intent) &&
@@ -355,8 +360,10 @@ async function proposals(input: Record<string, unknown>, state: FrozenState, hoo
   });
   const limit = typeof input.limit === "number" ? input.limit : 50;
   const shown = kept.slice(0, limit);
-  const saved = await state.asOf.proposedPrices(shown.map((p) => p.id));
-  const oldest = shown.reduce((a, p) => { const d = dateOf(p.createdAt); return d && d < a ? d : a; }, state.at);
+  const db = await state.asOf.orders(shown.map((p) => p.id));
+  // Nothing after the moment: an answer or a fill that came later is not read.
+  const known = (iso: string | null | undefined) => (iso && (dateOf(iso) ?? state.at) <= state.at ? iso : null);
+  const oldest = shown.reduce((a, p) => { const d = dateOf(proposedOn(p)); return d && d < a ? d : a; }, state.at);
   const bars = await state.asOf.bars([...new Set(shown.map((p) => p.symbol)), SPY], shiftDays(etDateOf(oldest), -7));
   const spy = bars.get(SPY) ?? [];
   // The price now is the last close the moment knew.
@@ -364,7 +371,20 @@ async function proposals(input: Record<string, unknown>, state: FrozenState, hoo
   const spyNow = nowOf(spy)?.price ?? null;
   const facts: ProposalFacts[] = shown.map((p) => {
     const b = bars.get(p.symbol) ?? [];
-    return { ...p, proposedPrice: saved.get(p.id) ?? p.proposedPrice, ...proposalPrices(dateOf(p.createdAt) ?? state.at, b, spy, nowOf(b), spyNow) };
+    const o = db.get(p.id);
+    // Its status is the run's read, as of the moment: only a filled one has a fill, only an answered one an answer.
+    const filled = p.status === "FILLED";
+    const q: ProposalFacts = {
+      ...p,
+      proposedPrice: o?.proposedPrice ?? p.proposedPrice,
+      proposedAt: o?.proposedAt ?? p.proposedAt ?? null,
+      answeredAt: p.status === "AWAITING_APPROVAL" ? null : known(o?.answeredAt ?? p.answeredAt),
+      filledPrice: filled ? (o?.filledPrice ?? p.filledPrice) : null,
+      filledAt: filled ? known(o?.filledAt ?? p.filledAt) : null,
+    };
+    const at = dateOf(proposedOn(q)) ?? state.at;
+    // The S&P over the same days as the move: from the fill once filled.
+    return { ...q, ...proposalPrices(at, b, spy, nowOf(b), spyNow, (q.filledPrice != null ? dateOf(q.filledAt) : null) ?? at) };
   });
   const more = kept.length - shown.length;
   return shaped(hook, { ok: true, ui: "tool-ui", summary: proposalsHeader(facts.length, status, more), data: { status, proposals: facts, more }, sources: [] }, input, toolCallId);

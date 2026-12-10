@@ -215,9 +215,14 @@ points at this line instead.
 `list_proposals` at `line`, one line each: ticker, side, shares, analyst;
 the date and price proposed (`Order.proposedPrice`; before Nov 14 that day's
 close, said in words: "$212.40, that day's close; the proposal price wasn't
-saved"); the owner's answer; the price now, the move since and the S&P
-since; its id. `full` adds its reason and how it ended. Status and intent
-take the `Order` model's own values (a move is a line like any trade).
+saved"); the owner's answer and when (the time its Activity line carries,
+`answeredAt`, lib/thesis/activity-feed.ts), and a fill's price; the price
+now, the move since (from the fill once filled) and the S&P over the same
+days; what the answer made or lost on its own shares, worked out when read;
+its id. `full` adds its reason and how it ended. Status and intent take the
+`Order` model's own values; a move has no price, so its line has none. The
+dates read `proposedAt`, else `createdAt`; a cancel order is not listed
+(PR 1b).
 
 ### A stock's data
 
