@@ -332,8 +332,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +130, playbook review §8 item 1 (Dave's yes): the trigger add field says buys at prices stack and a second floor or upside sale replaces the first.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: +65, the reviewers' fixes (#1393): propose_move says a playbook switch within the same analyst is the run that sees the stock, not the Writer.
-  // 2026-12-09: +217, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
-  "research-run": 29_674,
+  // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name as the other analysts in the book list it, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
+  "research-run": 29_669,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -407,8 +407,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +130, the same.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: +65, the same.
-  // 2026-12-09: +217, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
-  tactical: 29_065,
+  // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name as the other analysts in the book list it, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
+  tactical: 29_060,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -497,8 +497,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +130, the same.
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: −19, the Dec 9 playbook reviews' smaller fixes: watch_stock's look-again is a Review (review_price, review_after_next_report, review_event_date).
-  // 2026-12-09: +217, hub row 1.16-8 (change of owner): dispatch_thesis_research names the analyst by its name, and may on a pinned chat too.
-  principal: 43_554,
+  // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research names the analyst by its name, and may on a pinned chat too.
+  principal: 43_549,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

@@ -118,7 +118,7 @@ export const dispatchThesisResearch = defineTool({
         ? schema.extend({ analyst_id: z.string().optional().describe("The analyst, by its name in the stock table. Only for a stock no analyst holds or watches (the analyst it is for), or one more than one does (whose thesis to refresh).") })
         : ctx.runMode === "DISCOVERY"
           ? schema.omit({ analyst_id: true })
-          : schema.extend({ analyst_id: z.string().optional().describe("Leave it out to send the stock for this analyst. To hand it to another analyst whose trade it is, that analyst's name (the other analysts in the book, or list_analysts).") });
+          : schema.extend({ analyst_id: z.string().optional().describe("Leave it out to send the stock for this analyst. To hand it to another analyst whose trade it is, that analyst's name, as the other analysts in the book are listed.") });
     return ctx.runMode === "INTRADAY_TACTICAL" ? mine.omit({ ticker: true }) : mine;
   },
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker } : null),
