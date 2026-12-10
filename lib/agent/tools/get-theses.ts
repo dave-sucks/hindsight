@@ -249,6 +249,7 @@ export const getTheses = defineTool({
         ticker: true,
         direction: true,
         status: true,
+        retiredReason: true,
         coreBelief: true,
         company: true,
         bullCase: true,
@@ -637,6 +638,8 @@ export const getTheses = defineTool({
           // (a pass stores direction=null; status is the pass signal).
           | "RETIRED"
           | "PASSED",
+        // How a retired thesis ended (sold, stopped watching, replaced): the card's pill says it, as every pill does.
+        retired_reason: t.retiredReason ?? null,
         // PROMOTED-only context fields. Null on non-PROMOTED rows.
         promoted_at: t.promotedAt ? t.promotedAt.toISOString() : null,
         paper_tenure_days: t.paperTenureDays ?? null,

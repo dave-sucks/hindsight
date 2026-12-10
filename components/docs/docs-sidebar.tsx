@@ -33,7 +33,7 @@ const OUT: ReadonlyArray<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/", label: "Back to app", icon: House },
   { href: "/how-it-works", label: "How it works", icon: Workflow },
   { href: "/how-it-works/framework", label: "The Framework", icon: Layers },
-  { href: "/how-it-works/agents", label: "Agents", icon: Bot },
+  { href: "/agents?tab=agents", label: "Agents", icon: Bot },
 ];
 
 export function DocsSidebar() {

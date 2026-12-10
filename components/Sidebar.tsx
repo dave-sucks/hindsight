@@ -75,7 +75,7 @@ const MAIN_NAV: NavItem[] = [
     ? [{ href: '/podcasts', label: 'Podcasts', icon: Mic01Icon, tooltip: 'AI-generated podcasts (PoC)' }]
     : []),
   { href: '/market', label: 'Market', icon: Activity02Icon, tooltip: 'Earnings, filings, movers and signals' },
-  { href: '/runs', label: 'Runs', icon: AiAutoRotateIcon, tooltip: 'Research sessions' },
+  { href: '/agents', label: 'Agents', icon: AiAutoRotateIcon, tooltip: 'Your agents, their runs and the activity' },
 ];
 
 const PORTFOLIO_NAV: NavItem[] = [
@@ -107,6 +107,8 @@ export default function AppSidebar({
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/';
+    // A run's own page is still /runs/[id]: it lights Agents.
+    if (href === '/agents' && pathname.startsWith('/runs')) return true;
     return pathname.startsWith(href);
   };
 

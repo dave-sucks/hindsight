@@ -14,6 +14,7 @@ import {
 /** Map route segments to display labels */
 const ROUTE_LABELS: Record<string, string> = {
   analysts: "Analysts",
+  agents: "Agents",
   runs: "Runs",
   trades: "Trades",
   performance: "Performance",

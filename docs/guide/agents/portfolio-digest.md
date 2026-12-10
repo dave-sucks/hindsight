@@ -2,7 +2,7 @@
 
 **Your account's day, written at 8 PM from one snapshot of your portfolio.** It is given its instructions and, after the date line, the portfolio snapshot and, on a day the Portfolio Manager wrote, what it wrote. It may search the web for what happened to a holding that moved.
 
-It never trades. It is a run you can open on /runs, and its Context button shows exactly what the model was sent.
+It never trades. It is a run you can open on the Agents page (`/agents`), and its Context button shows exactly what the model was sent.
 
 ```facts
 Model: gpt-5.4

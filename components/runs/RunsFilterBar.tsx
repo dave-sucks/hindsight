@@ -37,8 +37,9 @@ export function RunsFilterBar({
       } else {
         next.set(key, value);
       }
+      next.delete("tab");
       const qs = next.toString();
-      router.push(qs ? `/runs?${qs}` : "/runs");
+      router.push(qs ? `/agents?${qs}` : "/agents");
     },
     [params, router],
   );
@@ -48,7 +49,7 @@ export function RunsFilterBar({
     ...analysts.map((a) => ({ value: a.id, label: a.name })),
   ];
   const modeItems = [
-    { value: ALL, label: "All types" },
+    { value: ALL, label: "All agents" },
     ...RUNS_MODE_OPTIONS.map((o) => ({ value: o.value, label: o.label })),
   ];
 
@@ -79,11 +80,11 @@ export function RunsFilterBar({
         value={selectedMode ?? ALL}
         onValueChange={(v) => updateParam("mode", v ?? ALL)}
       >
-        <SelectTrigger size="sm" aria-label="Filter by run type">
+        <SelectTrigger size="sm" aria-label="Filter by agent">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value={ALL}>All types</SelectItem>
+          <SelectItem value={ALL}>All agents</SelectItem>
           {RUNS_MODE_OPTIONS.map((o) => (
             <SelectItem key={o.value} value={o.value}>
               {o.label}

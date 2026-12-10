@@ -36,7 +36,7 @@ import type { CoverageData, CoverageRow } from "@/lib/actions/coverage.actions";
 
 // ─── Coverage Table (Feature B — docs/plans/PORTFOLIO_DIGEST.md) ──────────────
 
-type Tab = "trades" | "sold" | "watching" | "passed" | "stopped";
+type Tab = "trades" | "sold" | "watching" | "passed";
 /**
  * The four move columns. Desktop shows all four side by side; a phone shows
  * ONE of them, the one its tab names, and hides the other three. Each column
@@ -377,8 +377,8 @@ const COVERAGE_TABS: { value: Tab; label: string }[] = [
   { value: "trades", label: "Trades" },
   { value: "sold", label: "Sold" },
   { value: "watching", label: "Watching" },
+  // Passed holds the passes and the stopped watches together (the owner, 2026-12-10: one chip, not two).
   { value: "passed", label: "Passed" },
-  { value: "stopped", label: "Stopped watching" },
 ];
 
 export default function CoverageTable({ data }: { data: CoverageData }) {
@@ -403,9 +403,9 @@ export default function CoverageTable({ data }: { data: CoverageData }) {
     trades: "No open trades.",
     sold: "Nothing sold yet.",
     watching: "Nothing on the watchlist yet.",
-    passed: "Nothing passed on in the last 14 days.",
-    stopped: "Nothing stopped in the last 14 days.",
+    passed: "Nothing passed on or stopped in the last 14 days.",
   };
+  const rows = activeTab === "passed" ? [...data.passed, ...data.stopped].sort((a, b) => (a.anchorAt < b.anchorAt ? 1 : -1)) : data[activeTab];
 
   return (
     <div className="space-y-3">
@@ -431,18 +431,18 @@ export default function CoverageTable({ data }: { data: CoverageData }) {
       </div>
 
       <CoverageTab
-        rows={data[activeTab]}
+        rows={rows}
         tab={activeTab}
         mode={mode}
         emptyLabel={EMPTY_LABELS[activeTab]}
         onRowClick={handleRowClick}
       />
 
-      {/* Passed and Stopped watching hold the last 14 days (RECENT_DAYS, lib/actions/coverage.actions.ts); every one is on Performance, under Theses. */}
-      {(activeTab === "passed" || activeTab === "stopped") && (
+      {/* Passed holds the last 14 days (RECENT_DAYS, lib/actions/coverage.actions.ts); every pass and stop is on Performance, under Theses. */}
+      {activeTab === "passed" && (
         <div className="flex items-center justify-center gap-1 text-sm text-muted-foreground">
           <span>The last 14 days.</span>
-          <Button variant="link" size="sm" nativeButton={false} render={<Link href={`/performance?tab=theses&status=${activeTab}`} />}>
+          <Button variant="link" size="sm" nativeButton={false} render={<Link href="/performance?tab=theses" />}>
             See all
           </Button>
         </div>

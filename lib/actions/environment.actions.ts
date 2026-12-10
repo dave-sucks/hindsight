@@ -86,7 +86,7 @@ export async function setCurrentEnvironment(
   });
   revalidatePath("/");
   revalidatePath("/trades");
-  revalidatePath("/runs");
+  revalidatePath("/agents");
   revalidatePath("/performance");
   revalidatePath("/analysts");
   return { environment };

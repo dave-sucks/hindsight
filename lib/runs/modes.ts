@@ -1,19 +1,20 @@
 /**
- * Run mode catalog — shared between the /runs filter bar (client) and the
- * /runs page server component (for searchParam validation). Lives outside
- * the "use client" file so the server can iterate it at module load.
+ * Run mode catalog — shared between the Agents page's run filter (client)
+ * and the page itself (for searchParam validation). Lives outside the
+ * "use client" file so the server can iterate it at module load. Each mode
+ * is named by the agent whose runs it holds (lib/runs/agent-runs.ts).
  */
 
 export const RUNS_MODE_OPTIONS: { value: string; label: string }[] = [
-  { value: "MORNING_PLAN", label: "Morning" },
-  { value: "INTRADAY_TACTICAL", label: "Tactical" },
+  { value: "MORNING_PLAN", label: "Morning run" },
+  { value: "INTRADAY_TACTICAL", label: "Trigger run" },
+  { value: "THESIS_WRITER", label: "The Writer" },
+  { value: "AFTER_BUY", label: "After the buy" },
   { value: "DISCOVERY", label: "Discovery" },
-  { value: "THESIS_WRITER", label: "Thesis Research" },
-  { value: "PORTFOLIO_DIGEST", label: "Portfolio Digest" },
   { value: "MARKET_REVIEWER", label: "Market Reviewer" },
+  { value: "PORTFOLIO_DIGEST", label: "Portfolio Digest" },
   { value: "PORTFOLIO_MANAGER", label: "Portfolio Manager" },
   { value: "LOOK_BACK", label: "Look back" },
-  { value: "AFTER_BUY", label: "After the buy" },
 ];
 
 /** Runs made for the whole account rather than an analyst, by mode: the name their page and card show. */

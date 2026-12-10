@@ -105,7 +105,7 @@ export function RequestGrid({ data }: { data: FrameworkData }) {
         </div>
         <p className="text-sm text-muted-foreground">
           <span className="text-foreground">{agent.does}</span> {agent.runsWhen} Model {agent.model}, {steps(agent)}.{" "}
-          <Link href="/how-it-works/agents" className="inline-flex items-center gap-0.5 hover:text-foreground">
+          <Link href="/agents?tab=agents" className="inline-flex items-center gap-0.5 hover:text-foreground">
             Its record
             <ArrowUpRight className="size-3" />
           </Link>
