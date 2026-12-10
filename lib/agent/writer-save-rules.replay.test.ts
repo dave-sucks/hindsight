@@ -43,7 +43,7 @@ const SNDK_CHART = {
   range: { high20: 1733.28, low20: 1067.4, high52w: 2354.39, low52w: 183 },
   swings: { lastHigh: { price: 1909.48, date: "2026-09-22" }, lastLow: { price: 1659.02, date: "2026-09-28" } },
 };
-const SNDK = { ...belief, direction: "LONG", catalyst_date: "2027-01-27", review: { after_next_report: true, why: "Check whether the January 27 print produces a clean beat-and-raise with the gap held on volume." } } as ValidatedThesisDecision;
+const SNDK = { ...belief, direction: "LONG", catalyst_date: "2027-01-27", review_after_next_report: true, review_why: "Check whether the January 27 print produces a clean beat-and-raise with the gap held on volume." } as ValidatedThesisDecision;
 
 const CORT_CHART = {
   price: 67.79,
@@ -52,7 +52,7 @@ const CORT_CHART = {
   range: { high20: 115.73, low20: 67.09, high52w: 126.38, low52w: 28.66, pctBelow52wHigh: 46.4, pctAbove52wLow: 136.5 },
   swings: { lastHigh: { price: 122.8087, date: "2026-10-13" }, lastLow: { price: 108.412, date: "2026-09-18" } },
 };
-const CORT = { ...belief, direction: "LONG", setup_id: "PRE_CATALYST", catalyst_date: "2026-12-17", review: { after_event: true, why: "Review the day after the FDA decision: if approved, price the new setup on the post-approval chart." } } as ValidatedThesisDecision;
+const CORT = { ...belief, direction: "LONG", setup_id: "PRE_CATALYST", catalyst_date: "2026-12-17", review_after_event: true, review_why: "Review the day after the FDA decision: if approved, price the new setup on the post-approval chart." } as ValidatedThesisDecision;
 
 const MA_CHART = {
   price: 643.37,
@@ -71,7 +71,7 @@ describe("A. a watch the save leaves with nothing that can fire is saved, and th
   });
 
   it("the same view with no look-again goes to the save with nothing on it, and the reply after the save says when it comes back", () => {
-    const { review: _l, ...noLook } = SNDK;
+    const { review_after_next_report: _l, review_why: _w, ...noLook } = SNDK;
     void _l;
     const call = buildWriterSaveCall(args("SNDK"), pull(SNDK_CHART), noLook as ValidatedThesisDecision, null, playbooks);
     expect(call.toolName).toBe("record_thesis");

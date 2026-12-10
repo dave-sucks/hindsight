@@ -55,16 +55,21 @@ export const thesisDecisionSchema = z.object({
   conviction: W.conviction.optional(),
   conviction_rationale: W.conviction_rationale.optional(),
   prior_exit_acknowledgment: W.prior_exit.optional(),
-  review: z
-    .object({
-      after_next_report: z.boolean().optional().describe("A Review the day after the stock's next report."),
-      after_event: z.boolean().optional().describe("A Review the day after the stock's event date: give that date in catalyst_date."),
-      why: z.string().describe("What the Review is for: what you would look for then, in a sentence."),
-    })
+  // Three flat fields, not one object: Claude wrote the object's fields as nested parameter tags and the call failed
+  // (TMO, MP, NAVN, AVAV; 4 of 15 Writer runs that set it), as watch_stock's review_* fields never do.
+  review_after_next_report: z
+    .boolean()
     .optional()
     .describe(
-      "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+      "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass: true for a Review the day after the stock's next report. Or review_after_event; with either, review_why.",
     ),
+  review_after_event: z
+    .boolean()
+    .optional()
+    .describe(
+      "True for a Review the day after the stock's event date: give that date in catalyst_date. For a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+    ),
+  review_why: z.string().optional().describe("What the Review is for: what you would look for then, in a sentence."),
 });
 
 /**
@@ -80,6 +85,9 @@ export const heldDecisionSchema = thesisDecisionSchema.extend({
         "Naming another takes the old playbook's lines for a holding off and puts the new one's on, priced from today's chart; the floor stays where it is.",
     ),
 });
+
+/** The save's Review, as the decision carries it. */
+export type ReviewFields = Pick<z.input<typeof thesisDecisionSchema>, "review_after_next_report" | "review_after_event" | "review_why">;
 
 /** The decision as the model wrote it: the Holding refresh's may name NONE. */
 export type ThesisDecisionInput = Omit<z.input<typeof thesisDecisionSchema>, "setup_id"> & { setup_id?: z.input<typeof heldDecisionSchema>["setup_id"] };
@@ -116,19 +124,19 @@ export function submitThesisInput(held = false, setupIds: readonly string[] = []
 export const FIX_THESE_FIELDS = "Fix these fields and save again; your research note stands as written.";
 
 /** What the save says to a PASS sent with a Review (and to a recorded PASS with its reviews, in today's words: lib/agent/yardstick/todays-words.ts). */
-export const PASS_TAKES_NO_LOOK = "review: a PASS takes none. A view you would come back to is LONG or SHORT with no buy and this Review; or pass with none.";
+export const PASS_TAKES_NO_LOOK = "review_after_next_report / review_after_event: a PASS takes none. A view you would come back to is LONG or SHORT with no buy and this Review; or pass with none.";
 
 /**
- * The Review the save's `review` field writes (once named look_again), as watch_stock writes one: the day after the
+ * The Review the save's review_* fields write (once look_again, then review), as watch_stock writes one: the day after the
  * next report, or the day after the stock's event date (its catalystDate, so it
  * follows a re-dated event). Each fires once and has a slot of its own: a
  * review clock counts from the last review and slides with every note.
  * Null with none.
  */
-export function lookAgainTrigger(look: ThesisDecisionInput["review"]): Record<string, unknown> | null {
-  if (!look) return null;
-  const predicate = look.after_next_report ? LOOK_AFTER_REPORT : LOOK_AFTER_EVENT;
-  return { action: "REVIEW", predicate, rationale: look.why.trim() };
+export function lookAgainTrigger(d: ReviewFields): Record<string, unknown> | null {
+  if (!d.review_after_next_report && !d.review_after_event) return null;
+  const predicate = d.review_after_next_report ? LOOK_AFTER_REPORT : LOOK_AFTER_EVENT;
+  return { action: "REVIEW", predicate, rationale: (d.review_why ?? "").trim() };
 }
 
 /** "Review if within 1 day after earnings". */
@@ -224,11 +232,10 @@ export function validateThesisDecision(
   // widestStopProblem and normalDayLine), never on a watch's Stop watching line.
 
   // A Review on the save keeps a view: one of its two, with why, on a LONG or SHORT.
-  const look = d.review;
-  if (look) {
-    if (!look.after_next_report === !look.after_event) errors.push("review: give one of after_next_report or after_event, with why.");
-    else if (look.after_event && !d.catalyst_date) errors.push("review.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).");
-    if (!look.why?.trim()) errors.push("review.why: say what the Review is for, in a sentence.");
+  if (d.review_after_next_report || d.review_after_event || d.review_why?.trim()) {
+    if (!d.review_after_next_report === !d.review_after_event) errors.push("review_after_next_report / review_after_event: give one of them as true, with review_why.");
+    else if (d.review_after_event && !d.catalyst_date) errors.push("review_after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).");
+    if (!d.review_why?.trim()) errors.push("review_why: say what the Review is for, in a sentence.");
     if (d.direction === "PASS") errors.push(PASS_TAKES_NO_LOOK);
   }
 

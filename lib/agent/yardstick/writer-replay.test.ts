@@ -117,7 +117,7 @@ Moving averages — 20-day $284.20 (falling; price -1.5%) · 50-day $269.51 (ris
 
 describe("a view kept with a look-again (SNDK 2026-11-04)", () => {
   it("the save writes its one review beside nothing else, and the case reads it as a REVIEW trigger", () => {
-    const decision = { direction: "LONG", rationale: "r", horizon: "TARGET", review: { after_next_report: true, why: "Whether the January report confirms NAND pricing." } };
+    const decision = { direction: "LONG", rationale: "r", horizon: "TARGET", review_after_next_report: true, review_why: "Whether the January report confirms NAND pricing." };
     const saved = savedByWriter(decision, wc);
     expect(saved.triggers.map((t) => sentenceOf(t))).toEqual(["Review if within 1 trading day after the report's first trading day"]);
     const scored = writerInOldShape({ toolName: "submit_thesis", input: decision }, saved, afterTailoring(saved, decision, wc, []), wc, []);
