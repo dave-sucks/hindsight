@@ -47,7 +47,7 @@ LIVE analysts (PEAD, Catalyst) carry real money; weight their findings harder, b
   configs**: `WHERE "openedAt" >= '2026-05-27'`. Always also split **PAPER vs LIVE**.
 - **Exclude** `RECONCILE_DUPLICATE` and `PROMOTED` closes (true artifacts). **Include**
   `RECONCILED_FILL` as real exits (verify via the `Order` row if a number looks off).
-- `AccuracyReport` is **account-scoped, not per-analyst** (no `agentConfigId`) — limited use.
+- `AccuracyReport` and `Position.agentEvaluation` are no longer written (their jobs were deleted, T-35): read closed trades through `read_trade_results` instead.
 
 ## The roster + success metric (read, don't hardcode)
 

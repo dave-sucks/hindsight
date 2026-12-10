@@ -259,42 +259,6 @@ export const reconcileOrders = inngest.createFunction(
 );
 
 /**
- * A sale gets its post-trade write-up the moment it fills (DAV-304).
- *
- * `trade/closed` is what wakes the evaluator, and until now only
- * closeTrade.actions and the 5pm EOD sweep ever sent it. Every close that
- * lands through the approval seam — the principal approves a proposal, the
- * order goes to Alpaca, and THIS job applies the fill — waited for the
- * sweep. SMMT sold 2026-09-21 at 11:18 ET for +$1,157.94 and its write-up
- * appeared at 17:01, so for the rest of the trading day the best trade of
- * the month read as a sale nobody had graded.
- *
- * Fires only when the fill actually closed the position, and only when no
- * write-up exists yet. Fail-soft: a send that throws never turns a good
- * fill into a reconcile error.
- */
-async function maybeEvaluateClosedPosition(order: PendingOrderRow): Promise<void> {
-  if ((order.intent ?? (order.side === "BUY" ? "OPEN" : "CLOSE")) !== "CLOSE") return;
-  try {
-    const position = await prisma.position.findUnique({
-      where: { id: order.positionId },
-      select: {
-        status: true,
-        agentEvaluation: true,
-        events: { where: { eventType: "EVALUATED" }, select: { id: true }, take: 1 },
-      },
-    });
-    if (!position || position.status !== "CLOSED") return;
-    if (position.agentEvaluation != null || position.events.length > 0) return;
-    await inngest.send({ name: "trade/closed", data: { positionId: order.positionId } });
-  } catch (err) {
-    console.warn(
-      `[reconcile-orders] could not request the post-trade write-up for ${order.positionId}: ${err instanceof Error ? err.message : String(err)}`,
-    );
-  }
-}
-
-/**
  * A buy that fills here makes the stock a holding, the same move a sender
  * makes once the broker has the order (armHeldLadderOnFill): the watch
  * triggers off and the approved sale on. Without it, a buy whose send came back
@@ -571,12 +535,10 @@ async function applyFillByIntent(
     return true;
   });
 
-  // Outside the transaction, so a write-up is only requested for a fill that
-  // actually committed (DAV-304). Here rather than at the two call sites
-  // above: one place that knows a fill landed. The stock moves first, so the write-up reads it sold.
+  // Outside the transaction, so the stock moves only for a fill that actually
+  // committed. Here rather than at the two call sites above: one place that knows a fill landed.
   if (handled) await moveStockOntoHolding(order, fillPrice);
   if (handled) await moveStockOffHolding(order, fillPrice);
-  if (handled) await maybeEvaluateClosedPosition(order);
   // A filled trim or add uses up its trim or add triggers: the ones its proposal answered, and the stock's own that fired.
   if (handled && (order.intent === "PARTIAL_CLOSE" || order.intent === "ADD") && order.thesisId) {
     await takeOffFilled({ thesisId: order.thesisId, intent: order.intent, triggerIds: order.triggerIds ?? [], priceAtTime: fillPrice }).catch((err) =>
@@ -713,4 +675,4 @@ async function markOrderRejectedAndCancelPosition(
 
 // Re-export for tests that exercise the fill application directly, without
 // standing up Inngest (same pattern as trigger-evaluator's __test__).
-export const __test__ = { applyFillByIntent, applyFill, maybeEvaluateClosedPosition, stillLanding };
+export const __test__ = { applyFillByIntent, applyFill, stillLanding };
