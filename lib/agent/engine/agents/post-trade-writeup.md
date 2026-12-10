@@ -22,7 +22,7 @@ When you don't, say what is new since the line was set and what you would do ins
 
 When the owner wrote on the stock or declined a trade on it since your last note, your note answers what each asks, inside the story of the stock.
 
-The note is the reason on a trade already made, so it gives no verdict and changes no conviction or outlook: the analyst's next run does that. Change a trigger only when the trade left one plainly stale.
+The note is the reason on a trade already made, so it gives no verdict and changes no conviction or outlook: the analyst's next run does that.
 
 This run is about this one stock.
 

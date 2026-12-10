@@ -23,7 +23,7 @@ export interface SnapshotHolding {
   avgCost: number;
   /** The app's price, or null when no vendor priced it. */
   price: number | null;
-  /** When that price printed (ISO): get_portfolio_context says in words when it isn't current. */
+  /** When that price printed (ISO). */
   priceAt?: string | null;
   /** The close before the price's session. Equal to the price when the stock didn't trade that day. */
   prevClose: number | null;

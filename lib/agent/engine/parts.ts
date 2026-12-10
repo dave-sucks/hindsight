@@ -15,16 +15,11 @@ export interface PartDef {
 }
 
 /** The facts a record may send with an agent's instructions, where they were measured: the analyst, the playbooks, the stock's situations. */
-const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "playbook_index" | "the_playbook" | "situations", PartDef> = {
+const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
     about: "The analyst it works for: its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each; the same on each of its runs. The chat at the portfolio level and the Portfolio Manager read each analyst's room instead: on or paused, its slots against its limit, its trade size and the most in one stock.",
     source: "lib/agent/analyst-brief.ts",
-  },
-  playbook_index: {
-    title: "The analyst's playbooks, an index",
-    about: "Each of the analyst's other playbooks by its name and what it is, the stock's own named; any one in full is read_knowledge_library, which gives the same text the_playbook does.",
-    source: "lib/agent/context/playbooks.ts (playbookIndexText; Settings → Playbooks)",
   },
   playbooks: {
     title: "The analyst's playbooks",
@@ -123,11 +118,6 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     title: "Sectors and industries against the S&P",
     about: "Each sector's SPDR fund and each industry fund in the GICS table, by its 3-month return against the S&P's, best to worst, with the stocks we hold or watch in each.",
     source: "lib/agent/context/industries.ts (lib/market-data/funds-board.ts: the 06:30 chart snapshot of each fund; each stock's saved GICS place)",
-  },
-  earnings_calendar: {
-    title: "The earnings calendar",
-    about: "Who reported in the last 7 days and who reports in the next 14, outside the analyst's book, as get_earnings_calendar reads it.",
-    source: "lib/agent/discovery/run.ts (earningsCalendar)",
   },
   account_writeups: {
     title: "The account agents' last write-ups",

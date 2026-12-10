@@ -229,7 +229,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
   // 2026-12-09: +700, ER-107: chat saves the owner's decision on a stock we hold or watch as their note (what they decided and the reason they gave, after chat's advice), and never offers to approve or decline a trade.
   // 2026-12-10: +12, the tools plan PR 3: chat reads a stock's reports in get_stock_data (get_earnings_data is folded in).
-  chat: 17_803,
+  // 2026-12-10: +14, the tools plan PR 5: chat.md says what we own is in Market and portfolio, on each message (get_portfolio_context is deleted).
+  chat: 17_817,
 };
 
 /**
@@ -338,7 +339,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name as the other analysts in the book list it, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
   // 2026-12-10: −17, the tools plan PR 2: get_theses has one schema for every agent (tickers, ids, status, analyst, since, detail as line, row or full, note_ids, limit); include_research, include_history, history_limit and actionable | book are gone.
   // 2026-12-10: +291, the tools plan PR 3: get_stock_data reads up to 10 stocks (tickers, since) with their reports, get_earnings_data is gone, get_sec_filings takes symbols only and finds a phrase in each stock's newest filing of a form.
-  "research-run": 29_943,
+  // 2026-12-10: −1,353, the tools plan PR 5: read_knowledge_library leaves the list (its playbooks are up front in full); edit_triggers' schema is anyOf only, its chart keys said once and the line list on variable left to each measure.
+  "research-run": 28_590,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -415,7 +417,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name as the other analysts in the book list it, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
   // 2026-12-10: −17, the same.
   // 2026-12-10: +291, the same.
-  tactical: 29_334,
+  // 2026-12-10: −2,573, the tools plan PR 5: read_knowledge_library and get_catalyst_calendar leave the list; edit_triggers' schema as the morning run's.
+  tactical: 26_761,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -512,7 +515,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: −17, the tools plan PR 2 (the one get_theses).
   // 2026-12-10: +287, the tools plan PR 3: get_stock_data reads up to 10 stocks with their reports, get_earnings_data is gone, get_sec_filings takes symbols only and finds a phrase.
   // 2026-12-10: +464, the tools plan PR 4: screen_stocks filters by GICS industry group and industry (two fields) and says the place filters are the stock's saved GICS place.
-  principal: 44_749,
+  // 2026-12-10: −693, the tools plan PR 5: get_portfolio_context is deleted; edit_triggers' schema as the morning run's.
+  principal: 44_056,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

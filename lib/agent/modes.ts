@@ -135,9 +135,9 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     // existing book; minting NEW coverage is Discovery's job, done in chat.
     // record_thesis intentionally excluded.
     toolAllowlist: [
-      "read_knowledge_library",
       // Read. The account and the market numbers are in its first message, read
       // once: get_portfolio_context and get_market_context left (expert review 5.3-6).
+      // read_knowledge_library left 2026-12-10 (docs/plans/TOOLS.md §3): its playbooks are up front in full.
       "get_theses",
       "get_stock_data",
       "web_search",
@@ -240,17 +240,18 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     provider: "openai",
     maxSteps: 15,
     toolAllowlist: [
-      "read_knowledge_library",
-      // Read-only intel for validation. get_catalyst_calendar, web_search,
-      // get_theses and the two writer tools were not called once in 69 runs,
-      // and they stay: on the NVDA declined-sale case, taking them off the
-      // list took the run from 12 of 12 re-proposing the sale to 2 of 12, with
-      // 9 runs trying to delete the principal's trailing stop (2026-10-05,
+      // Read-only intel for validation. web_search, get_theses and the two
+      // writer tools were not called once in 69 runs, and they stay: on the
+      // NVDA declined-sale case, taking them off the list (with the catalyst
+      // calendar) took the run from 12 of 12 re-proposing the sale to 2 of 12,
+      // with 9 runs trying to delete the principal's trailing stop (2026-10-05,
       // four independent samples each). Their presence changes the answer.
+      // read_knowledge_library and get_catalyst_calendar left 2026-12-10
+      // (docs/plans/TOOLS.md §3): the playbooks are up front, and the calendar
+      // was not called once in 30 days of trigger runs.
       "get_stock_data",
       // get_market_context is not on it: the market numbers block carries the same numbers (2026-11-18).
       "get_sec_filings",
-      "get_catalyst_calendar",
       "web_search",
       "get_theses",
       // Action. A holding it ends is sold; a watch it ends is stopped (the owner's call, 2026-11-19).
@@ -306,12 +307,10 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "list_proposals",
       // ── Analyst-scoped reads ────────────────────────────────────────
       "get_theses",
-      "get_portfolio_context",
       "read_knowledge_library",
       // ── Live market data ───────────────────────────────────────────
-      // get_market_context is not on it: the market numbers on each message carry the same numbers (expert review F1,
-      // as on the trigger run since 2026-11-18 and the morning run since review 5.3-6). get_portfolio_context stays:
-      // open risk, buying power, each holding's fall from its high and its thesis id are in no message.
+      // get_market_context and get_portfolio_context are not on it: the market numbers and the portfolio on each
+      // message carry them (expert review F1; get_portfolio_context deleted 2026-12-10, docs/plans/TOOLS.md §3).
       "get_stock_data",
       "get_earnings_calendar",
       "get_market_movers",
@@ -348,9 +347,9 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // proceeding to act on the thesis.
       "wait_for_thesis_refresh",
     ] as const,
-    // suggest_config wires the side-panel diff for analyst edits — works
-    // with or without analyst scope.
-    hasSuggestConfig: true,
+    // suggest_config is the set-up chats' (the builder and the editor), not the chat's: the owner's answer
+    // to docs/plans/TOOLS.md §9 Q1 (ER-126, 2026-12-10).
+    hasSuggestConfig: false,
     maxDuration: 300,
   },
   // ── Podcast feature (PoC) ───────────────────────────────────────────────

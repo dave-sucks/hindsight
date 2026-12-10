@@ -891,34 +891,6 @@
          }
         },
         "additionalProperties": false
-       }
-      },
-      {
-       "name": "read_knowledge_library",
-       "description": "Reads an entry from the library: a playbook in full, the same text a run on a stock reads (what it is, what qualifies, how to read it, its rules and its lines); read a playbook in full before you buy on it or move a stock onto it. Or a situation (what an analyst finds out and what can follow when a stock is in one; read it before you act on a stock's situation), a trading style, or a research source. With no id you get the list; with an id, the whole entry.",
-       "input_schema": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "type": "object",
-        "properties": {
-         "topic": {
-          "type": "string",
-          "enum": [
-           "setup",
-           "situation",
-           "archetype",
-           "source"
-          ],
-          "description": "'setup': a playbook. 'situation': a situation, by its name on the stock's row. 'archetype': a trading style. 'source': a research source."
-         },
-         "id": {
-          "description": "The entry's id from the list (BASE_BREAKOUT, SEC_EDGAR). Leave it out for the list.",
-          "type": "string"
-         }
-        },
-        "required": [
-         "topic"
-        ],
-        "additionalProperties": false
        },
        "cache_control": {
         "type": "ephemeral"
@@ -1194,34 +1166,6 @@
            ]
           }
          },
-         "additionalProperties": false
-        }
-       },
-       {
-        "name": "read_knowledge_library",
-        "description": "Reads an entry from the library: a playbook in full, the same text a run on a stock reads (what it is, what qualifies, how to read it, its rules and its lines); read a playbook in full before you buy on it or move a stock onto it. Or a situation (what an analyst finds out and what can follow when a stock is in one; read it before you act on a stock's situation), a trading style, or a research source. With no id you get the list; with an id, the whole entry.",
-        "input_schema": {
-         "$schema": "http://json-schema.org/draft-07/schema#",
-         "type": "object",
-         "properties": {
-          "topic": {
-           "type": "string",
-           "enum": [
-            "setup",
-            "situation",
-            "archetype",
-            "source"
-           ],
-           "description": "'setup': a playbook. 'situation': a situation, by its name on the stock's row. 'archetype': a trading style. 'source': a research source."
-          },
-          "id": {
-           "description": "The entry's id from the list (BASE_BREAKOUT, SEC_EDGAR). Leave it out for the list.",
-           "type": "string"
-          }
-         },
-         "required": [
-          "topic"
-         ],
          "additionalProperties": false
         },
         "cache_control": {

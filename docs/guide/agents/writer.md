@@ -109,6 +109,7 @@ That evening the three refreshes still filed none. Each was told to name the pla
 
 ## Decisions
 
+- **Dec 10, 2026 (the tools plan, `docs/plans/TOOLS.md` PR 5).** The playbook library left the Holding refresh's list: its analyst's playbooks are in its request in full.
 - **Dec 9, 2026 (which playbook fits now, the reviewers' fixes).** The Holding refresh reads its analyst's playbooks in full, as the trigger run does, in place of the index. It puts none of a watch's buys on a holding (a watch's Reviews stay through the fill, #1400). When a stock changes how it is read is now every run's shared text (what holds every time): a move when the trade itself has changed, a second buy beside the first when it is the same trade with two ways in, a Review when waiting to see something, the thesis alone when the facts changed and the levels did not.
 - **Dec 9, 2026 (which playbook fits now).** The line for a setup you are waiting to see is every run's, not the Writer's alone: the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the right line for a setup still to come, its reason saying what you are waiting to see. The Writer's own text no longer says it (one home).
 - **Dec 9, 2026 (your yes: the watching playbooks deleted).** Tech leader watch, Report watch, Compounder watch and Event watch are gone: they were kinds of playbook, and every run re-reads a watch. The Writer names the playbook whose setup is forming, even when its buy is still ahead; there is no broader one to name.

@@ -238,5 +238,4 @@ function humanizeToolName(toolName: string): string {
 
 const TOOL_LABELS: Record<string, string> = {
   web_search: "Web search",
-  get_portfolio_context: "Current portfolio",
 };

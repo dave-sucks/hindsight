@@ -24,7 +24,7 @@ export const SWATCH: Record<PartId, { className: string; style?: CSSProperties }
 };
 
 /** The facts about the analyst it works for: its text, its playbooks, its record. */
-// playbook_record stays: an older saved request (before expert review 2.5-3) still names it, and keeps its color.
+// playbook_record and playbook_index stay: an older saved request (before expert review 2.5-3, before Dec 9) still names them, and keeps its color.
 const ANALYST_FACTS = new Set(["the_analyst", "playbooks", "playbook_index", "the_playbook", "playbook_record"]);
 
 /** A part's color, by what it is: the agent's own file, a shared file, a fact (the analyst's, the market and portfolio, the stock's situations, a read), the date line, the message. */

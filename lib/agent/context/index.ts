@@ -10,13 +10,12 @@ import { readsOf, type AgentRecord, type ContextId } from "@/lib/agent/engine/ty
 import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
-import { earningsCalendarFact } from "./earnings-calendar";
 import { accountWriteups } from "./account-writeups";
 import { discoveryPicks } from "./discovery-picks";
 import { managerWriteupToday } from "./manager-writeup";
 import { otherAnalysts } from "./other-analysts";
 import { theTrade } from "./the-trade";
-import { playbookIndex, playbooks, thePlaybook } from "./playbooks";
+import { playbooks, thePlaybook } from "./playbooks";
 import { reviewerLast } from "./reviewer-last";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
@@ -39,7 +38,6 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   the_analyst: theAnalyst,
   analyst_room: analystRoom,
   playbooks,
-  playbook_index: playbookIndex,
   the_playbook: thePlaybook,
   situations,
   the_stock: theStock,
@@ -49,7 +47,6 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   this_week: thisWeek,
   headlines,
   industries,
-  earnings_calendar: earningsCalendarFact,
   account_writeups: accountWriteups,
   manager_writeup_today: managerWriteupToday,
   discovery_picks: discoveryPicks,

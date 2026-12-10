@@ -8,7 +8,7 @@ A fired trigger is the plan the analyst made with the research fresh. The run lo
 Model: gpt-5.4
 Starts: Minutes after a fire
 Steps: Up to 15
-Tools: 16
+Tools: 14
 Saves: a note, trigger edits, a trade or move proposal, a watch ended
 ```
 
@@ -85,6 +85,7 @@ The run is one [review](../concepts/reviews.md) at one stock. It ends with at mo
 
 ## Decisions
 
+- **Dec 10, 2026 (the tools plan, `docs/plans/TOOLS.md` PR 5).** The playbook library and the catalyst calendar left its list: its analyst's playbooks are in its request in full, and the calendar was not called once in 30 days of trigger runs. The Auto write-up keeps `get_stock_data`, `web_search` and `write_note`: it writes the reason and changes nothing, so the trigger edits, the filings, `get_theses` and `stop_watching` left it. `edit_triggers` sends its condition once, with no `allOf`, so OpenAI's strict mode can read it; every call of Dec 1–9 parses to the same edit.
 - **Dec 9, 2026 (expert review 1.16-8, change of owner).** The run reads the other analysts in the book after the stock's data, each with what it owns and the playbooks it trades that this analyst doesn't, and may send a stock to another analyst by its name. A watch whose trade is another analyst's is handed over: sent to that analyst's Writer, then its own watch stopped. Before, a run could send a stock only to its own analyst, and `propose_move` refused a watch.
 - **Dec 9, 2026 (which playbook fits now).** A watch is read as it trades today, not through the playbook it was filed under: the Review, news and report skills ask what setup the stock is forming now (a base, a flag, a gap that held, a pullback) and which of the analyst's playbooks fits it, and a fired buy that ran too far for a floor reads what the stock is doing now and moves onto the playbook that fits, a pullback one of them. The run reads the analyst's playbooks in full in place of the index, and the stock's data and chart (the lines each playbook's buy is priced from) after its row. Of 20 watches that waited while their stock rose 15% or more since Sep 1, another playbook on the same analyst's list would have bought 4 that their own never did (`docs/plans/MISSING_PLAYBOOKS_2026-12-09.md`).
 - **Dec 9, 2026 (your yes: the watching playbooks deleted).** Tech leader watch, Report watch, Compounder watch and Event watch are gone: they were kinds of playbook, and every run re-reads a watch. A watch is on one of the eight playbooks, and a run that finds another fits moves it there.

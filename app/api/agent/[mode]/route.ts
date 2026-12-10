@@ -300,7 +300,7 @@ export async function POST(
         // unset, ctx.runEnvironment threads through as the *string* "PAPER"
         // (never undefined) — so a LIVE analyst's chat-initiated
         // sell / add silently no-op against the empty
-        // paper book, place_trade executes in paper, get_portfolio_context
+        // paper book, place_trade executes in paper, the portfolio read
         // shows an empty book, and dispatch_thesis_research stamps children
         // PAPER (the #380 symptom). Because the value is "PAPER" and not
         // nullish, a tool-level `ctx.runEnvironment ?? analyst.tradingEnvironment`
@@ -319,7 +319,7 @@ export async function POST(
         //
         // 2026-08-25: a Catalyst triage run in this exact scope graded 13
         // candidates without ever calling get_theses or
-        // get_portfolio_context, scored them on the scout's approval record
+        // reading the portfolio, scored them on the scout's approval record
         // instead of our P&L, and wrote 20 PASS rows. A tool the agent MAY
         // call is not context — hand it over.
         // Create or reuse a PRINCIPAL_CHAT ResearchRun for this scoped
@@ -704,7 +704,7 @@ export async function POST(
       systemAgent = daily.agent;
     }
     if (modeConfig.hasSuggestConfig) {
-      // The builder makes an analyst; the editor and the chat change one.
+      // The builder makes an analyst; the editor changes one.
       tools.suggest_config = suggestConfigFor(agentMode === "builder" ? "builder" : "editor");
     }
     if (agentMode === "podcast-builder" || agentMode === "podcast-editor") {

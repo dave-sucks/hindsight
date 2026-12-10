@@ -8,7 +8,7 @@ It acts on what changed and leaves the quiet stocks alone. Every trade it wants 
 Model: gpt-5.4
 Starts: Run days · 10:00 AM ET
 Steps: Up to 65
-Tools: 17
+Tools: 16
 Saves: a note on each stock, trigger edits, conviction, catalyst date, watch status, proposals
 ```
 

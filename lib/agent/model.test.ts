@@ -266,6 +266,7 @@ describe("the chat", () => {
     expect(asSent(only.record)).toEqual([net.sent[1]]);
     const categories = view!(only.record).categories;
     // Its instructions one row per part of its record, the conversation as it was, then the newest message: what rides on it, each part named, then your words.
+    // No tool menu here: the research tools are stubbed out, and suggest_config left the chat on 2026-12-10 (docs/plans/TOOLS.md §9 Q1).
     expect(categories.map((c) => c.name)).toEqual([
       "Its instructions (chat.md)",
       "First message",
@@ -276,9 +277,8 @@ describe("the chat", () => {
       "The portfolio",
       "Portfolio digest",
       "Newest message",
-      "Tool menu",
     ]);
-    expect(categories.map((c) => c.group)).toEqual(["Instructions", "Message", "Conversation", "Context", "Context", "Context", "Context", "Context", "Message", "Tools"]);
+    expect(categories.map((c) => c.group)).toEqual(["Instructions", "Message", "Conversation", "Context", "Context", "Context", "Context", "Context", "Message"]);
     const row = (name: string) => categories.find((c) => c.name === name)!.sections[0].text;
     expect(row("The date and account")).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the LIVE account\.$/);
     expect(row("Market numbers")).toMatch(/^## Market and portfolio\n\n### Market numbers \(as of .+\)/);
