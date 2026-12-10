@@ -141,10 +141,16 @@ export const listAnalysts = defineTool({
       );
     }
 
-    // Last completed run per analyst
+    // Last completed run per analyst. A COMPLETE run can lack completedAt
+    // (an old manual run), and Postgres sorts NULLs first on DESC, so one
+    // such row hid every real run ("last run no completed runs").
     const lastRuns = analystIds.length
       ? await prisma.researchRun.findMany({
-          where: { agentConfigId: { in: analystIds }, status: "COMPLETE" },
+          where: {
+            agentConfigId: { in: analystIds },
+            status: "COMPLETE",
+            completedAt: { not: null },
+          },
           orderBy: { completedAt: "desc" },
           distinct: ["agentConfigId"],
           select: { agentConfigId: true, completedAt: true },
