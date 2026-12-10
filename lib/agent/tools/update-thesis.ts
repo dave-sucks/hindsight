@@ -44,7 +44,7 @@ import {
   resolveThesisLadder,
 } from "@/lib/agent/triggers/load-levels";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { actionProblem, readsThePosition, sentenceOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
+import { actionProblem, conditionsOf, readsThePosition, sentenceOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
 import { getSetup, isNamedSetup, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine, stockPlaybookText } from "@/lib/agent/knowledge/playbooks";
@@ -1681,9 +1681,17 @@ export async function saveThesis(
  */
 function catalystDateMissing(row: Record<string, unknown>): string[] {
   const live = row.status !== "RETIRED" && row.status !== "PASSED";
-  return live && triggersReadEventDate(row.setupId as string | null) && row.catalystDate == null
-    ? [`${row.ticker}: the catalyst date is missing, and this playbook's triggers read the event date, so they cannot schedule around the event. Set catalyst_date to the date the company announced.`]
-    : [];
+  if (!live || row.catalystDate != null) return [];
+  // A line on the stock that reads the event date, whoever wrote it, can't fire with no date (ER-98, AVAV and ICE, Dec 9).
+  const dated = (parseTriggersResilient(row.triggers).triggers as Trigger[]).filter((t) => conditionsOf(t.predicate as When).some((c) => c.variable === "event"));
+  return [
+    ...(triggersReadEventDate(row.setupId as string | null)
+      ? [`${row.ticker}: the catalyst date is missing, and this playbook's triggers read the event date, so they cannot schedule around the event. Set catalyst_date to the date the company announced.`]
+      : []),
+    ...(dated.length
+      ? [`${row.ticker} has no event date, so ${dated.length === 1 ? "this line on it reads one and" : `these ${dated.length} lines on it read one and`} can't fire until it has one: ${dated.map((t) => `"${sentenceOf(t)}"`).join(", ")}. Set catalyst_date to the date the company announced, or write the line on a date the stock has (its next report).`]
+      : []),
+  ];
 }
 
 /** What we paid, on a held stock: the open position's average cost. */
