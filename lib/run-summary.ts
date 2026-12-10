@@ -80,6 +80,12 @@ export interface RunSummaryInput {
    *  on a particular caller — we degrade cleanly. */
   thesisUpdates?: RunSummaryInputThesisUpdate[];
   /**
+   * The Writer runs this run sent stocks to (ResearchRun.childRuns): what
+   * they wrote is what this run produced. A discovery run writes nothing
+   * itself; its watches are its Writers' saves.
+   */
+  childRuns?: { thesisUpdates: RunSummaryInputThesisUpdate[] }[];
+  /**
    * ResearchRun.mode — drives mode-specific summary shapes. Specifically
    * THESIS_WRITER runs are a single-ticker single-decision shape; the
    * daily-run "walked N theses" headline doesn't apply, and the empty-
@@ -249,7 +255,7 @@ export function buildRunSummary(run: RunSummaryInput): RunSummary {
   }
 
   // ── Lifecycle events (ThesisUpdate) ──────────────────────────────────
-  for (const u of run.thesisUpdates ?? []) {
+  for (const u of [...(run.thesisUpdates ?? []), ...childUpdates(run.childRuns)]) {
     if (!u.thesis?.ticker) continue;
     const t = u.thesis.ticker.toUpperCase();
 
@@ -356,6 +362,18 @@ export function buildRunSummary(run: RunSummaryInput): RunSummary {
     isFailed: run.status === "FAILED",
     tickerBadges: badges,
   };
+}
+
+/**
+ * What this run's Writer runs wrote. A Writer's first save of a stock is a
+ * CREATED row followed by an UPDATED one: the stock is new, so it reads as
+ * the new watch, not as an update.
+ */
+function childUpdates(children: RunSummaryInput["childRuns"]): RunSummaryInputThesisUpdate[] {
+  return (children ?? []).flatMap((c) => {
+    const created = new Set(c.thesisUpdates.filter((u) => u.type === "CREATED").map((u) => u.thesis?.ticker));
+    return c.thesisUpdates.filter((u) => u.type === "CREATED" || !created.has(u.thesis?.ticker));
+  });
 }
 
 function dedupe<T>(arr: T[]): T[] {
