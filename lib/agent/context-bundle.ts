@@ -58,7 +58,7 @@ export interface TickerTrade {
 
 export interface TickerHistory {
   ticker: string;
-  /** Most recent thesis on this ticker for this seat — ANY status. */
+  /** This seat's open thesis on the ticker, else its most recent of any status. */
   thesis: {
     id: string;
     status: string;
