@@ -121,7 +121,8 @@ describe("tickers are cleaned and each saved once", () => {
     await updateAnalystFromBuilder(COMPOUNDER.id, toApplyInput({ watchlist: [{ symbol: "VRT", reason: "Datacenter power." }] } as AgentConfigData));
     const line = activityLine.mock.calls[0][0].data;
     expect(line).toMatchObject({ type: "CREATED", summary: "Editor added VRT to watchlist (awaiting first research)" });
-    expect(line).not.toHaveProperty("rationale");
+    // Written through writeThesisUpdate, which stores an absent paragraph as null.
+    expect(line.rationale ?? null).toBeNull();
     // The reason stays on the seed itself.
     expect(thesisCreate.mock.calls[0][0].data).toMatchObject({ sourceRationale: "Datacenter power." });
     // Once, in sourceRationale: the old summary column (`snapshot`) left the schema 2026-12-02.

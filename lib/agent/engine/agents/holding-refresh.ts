@@ -32,12 +32,11 @@ export const HOLDING_REFRESH: AgentRecord = {
   // then the analyst's playbooks in full, the stock's own named, as the trigger run gets them (the analyst block already
   // names them, so no index). Shown each playbook's buy checklist as a holding's, MU, NVDA and CSCO were filed under none
   // on Dec 4 (g-holding-none): each one's text now has its lines for a stock we hold apart from its buy.
-  instructions: ["the_analyst", "holding-refresh.md", "the_playbook", "playbooks"],
+  instructions: ["the_analyst", "holding-refresh.md", "playbooks", "the_playbook"],
   // The other analysts last: where the stock belongs when none of its own analyst's playbooks fits (g-writer-move).
   context: [...WRITER_CONTEXT, "the_trade", "other_analysts"],
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
-  tools: ["submit_thesis", "get_sec_filings", "read_knowledge_library"],
-  providerTools: ["web_search"],
+  tools: ["web_search", "submit_thesis", "get_sec_filings"],
   searchesPerCall: WEB_SEARCH_MAX_USES,
   // The run ends once its save goes through; then it edits the holding's triggers where the research changed one,
   // and proposes moving the stock to another analyst when that analyst's playbook fits and none of its own does.

@@ -37,6 +37,7 @@ import {
 } from "@/lib/agent/triggers/ops";
 import type { Trigger, TriggerAction } from "@/lib/agent/triggers/types";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { saveTriggers } from "@/lib/agent/triggers/save";
 import { COPIED_RULE_CLEANUP } from "@/lib/agent/stock-context";
 import type { When } from "@/lib/agent/triggers/condition";
 import { levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
@@ -264,10 +265,7 @@ async function runPrincipalOp(
 
   const { summary } = audit(thesis, result.id);
   await prisma.$transaction(async (tx) => {
-    await tx.thesis.update({
-      where: { id: thesis.id },
-      data: { triggers: applied.triggers as unknown as object },
-    });
+    await saveTriggers(tx, thesis.id, applied.triggers);
     if (thesis.position) {
       await tx.positionEvent.create({
         data: {

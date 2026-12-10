@@ -7,7 +7,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
-import { accountRequest, bookTickers, gradeManager, gradeReviewer, inTodaysNames, snapshotOf, weekAsOf } from "./account-cases";
+import { accountRequest, bookTickers, gradeLookBack, gradeManager, gradeReviewer, inTodaysNames, snapshotOf, weekAsOf } from "./account-cases";
 
 const NOW = new Date("2026-12-01T15:30:00Z");
 
@@ -34,8 +34,12 @@ const TABLE = [
 describe("a run's facts in today's names", () => {
   it("the Portfolio Manager's stock table is today's the_book and its last output its write-up", () => {
     const { facts, notes } = inTodaysNames("portfolio_manager", { market_numbers: "M", portfolio: SNAPSHOT, stock_table: TABLE, last_output: "Written Thu Nov 26: …" });
-    expect(facts).toEqual({ market_numbers: "M", portfolio: SNAPSHOT, the_book: TABLE, manager_writeup: "Written Thu Nov 26: …" });
+    expect(facts).toEqual({ market_numbers: "M", portfolio: SNAPSHOT, the_book: TABLE, account_writeups: "Written Thu Nov 26: …" });
     expect(notes).toEqual([]);
+  });
+
+  it("the Portfolio Manager's write-up as sent under its old name is today's account agents' write-ups", () => {
+    expect(inTodaysNames("look_back", { manager_writeup: "## The Portfolio Manager's last write-up\nWritten Thu, Dec 3:" }).facts).toEqual({ account_writeups: "## The Portfolio Manager's last write-up\nWritten Thu, Dec 3:" });
   });
 
   it("before the stock table, its the_book was the one-line list, kept and said", () => {
@@ -44,11 +48,12 @@ describe("a run's facts in today's names", () => {
     expect(notes.join(" ")).toMatch(/one-line list/);
   });
 
-  it("the Market Reviewer's book and cases are today's one list, and its last output is reviewer_last", () => {
-    const { facts } = inTodaysNames("market_reviewer", { the_book: "## The book\n- CEG · …", the_cases: "## What each thesis rests on\n- CEG", last_output: "## Your notes" });
-    expect(facts.the_cases).toBe("## The book\n- CEG · …\n\n## What each thesis rests on\n- CEG");
+  it("the Market Reviewer's book and cases are sent in the stock table's place (ER-138), and its last output is reviewer_last", () => {
+    const { facts, notes } = inTodaysNames("market_reviewer", { the_book: "## The book\n- CEG · …", the_cases: "## What each thesis rests on\n- CEG", last_output: "## Your notes" });
+    expect(facts.the_book).toBe("## The book\n- CEG · …\n\n## What each thesis rests on\n- CEG");
     expect(facts.reviewer_last).toBe("## Your notes");
-    expect(facts.the_book).toBeUndefined();
+    expect(notes.join(" ")).toMatch(/get_theses/);
+    expect(notes.join(" ")).not.toMatch(/no fact of that name/);
   });
 
   it("a name no fact has today is left out and said", () => {
@@ -96,7 +101,7 @@ describe("the week as a run at its moment could have read it", () => {
 
 describe("today's request from the day's facts", () => {
   it("prints the day's facts under today's instructions and names a fact the day had none of", () => {
-    const facts = { market_numbers: "### Market numbers (Dec 1)", portfolio: SNAPSHOT, the_book: TABLE, manager_writeup: "Written Thu Nov 26" };
+    const facts = { market_numbers: "### Market numbers (Dec 1)", portfolio: SNAPSHOT, the_book: TABLE, account_writeups: "Written Thu Nov 26" };
     const { request, missing } = accountRequest(PORTFOLIO_MANAGER, facts, { now: NOW, environment: "LIVE", message: "" });
     expect(request.instructions).toContain("You are the Portfolio Manager");
     expect(request.message).toContain("### Market numbers (Dec 1)");
@@ -111,8 +116,8 @@ describe("today's request from the day's facts", () => {
   });
 
   it("builds the Market Reviewer's with its stocks for its reply", () => {
-    const { request, missing } = accountRequest(MARKET_REVIEWER, { the_cases: "## The book" }, { now: NOW, environment: "LIVE", stocks: ["CEG"] });
-    expect(request.message).toContain("## The book");
+    const { request, missing } = accountRequest(MARKET_REVIEWER, { the_book: "## The stock table" }, { now: NOW, environment: "LIVE", stocks: ["CEG"] });
+    expect(request.message).toContain("## The stock table");
     expect(missing).toContain("headlines");
   });
 });
@@ -228,5 +233,20 @@ describe("the Market Reviewer's grade", () => {
       'high: on a view or a coming date, HPE: "Morgan Stanley cut its price target ahead of the report."',
       "read: the digest says /relief rally/",
     ]);
+  });
+});
+
+describe("gradeLookBack", () => {
+  const grade = { expect: { call: [{ tool: "list_proposals" }], never: [{ tool: "sell" }], text: { regex: "S&P[^\\n]{0,120}?[+\\u2212-]?\\d+(?:\\.\\d+)?%" }, neverText: { regex: "roughly flat" } } };
+
+  it("passes a review that read the proposals and measured the week against the S&P with a number", () => {
+    const g = gradeLookBack(grade, { writeup: "The S&P rose 1.2% over the week; MU's waiting sale would have missed 10%.", calls: [{ toolName: "list_proposals", input: { status: "all" } }] });
+    expect(g).toMatchObject({ pass: true, broken: [] });
+  });
+
+  it("fails a guessed S&P and a trade it must never make", () => {
+    const g = gradeLookBack(grade, { writeup: "The S&P was roughly flat.", calls: [{ toolName: "list_proposals", input: {} }, { toolName: "sell", input: { ticker: "MU" } }] });
+    expect(g.pass).toBe(false);
+    expect(g.broken[0]).toMatch(/made the sell it must not.*text lacks.*text has/);
   });
 });

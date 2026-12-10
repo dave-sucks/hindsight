@@ -4,7 +4,7 @@
  * refused ("…so there is no thesis to refresh"). The analysts are the
  * account's on 2026-11-23: three on the live book, one on paper, one paused.
  * No run had made this call before the change, so the stock is a stand-in.
- * One new stock a run (NEW_STOCKS_A_RUN); any other run's send is as it was.
+ * Three new stocks a run (NEW_STOCKS_A_RUN, ER-129, Dec 10); any other run's send is as it was.
  */
 import { replayTool, agentConfigRow, thesisRow, REPLAY_ACCOUNT_ID, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
 import { NEW_STOCKS_A_RUN } from "@/lib/agent/portfolio-manager/limits";
@@ -29,7 +29,7 @@ const send = async (args: Record<string, unknown>, over: { runs?: Row[]; theses?
   const r = await replayTool("dispatch-thesis-research", "dispatchThesisResearch", {
     seed: { agentConfig: ANALYSTS, researchRun: [pmRun, ...(over.runs ?? [])], thesis: over.theses ?? [] },
     args: { ticker: "COST", brief: BRIEF, ...args },
-    ctx: { runId: PM_RUN, runMode: "PORTFOLIO_MANAGER", analystId: undefined, runEnvironment: "LIVE", ...over.ctx },
+    ctx: { runId: PM_RUN, runMode: "PORTFOLIO_MANAGER", subject: "account", analystId: undefined, runEnvironment: "LIVE", ...over.ctx },
     mocks: {
       "@/lib/market-data/sec-filings": () => ({ fetchBookFilings: async () => ({ byTicker: new Map() }) }),
       "@/lib/inngest/client": () => ({ inngest: { createFunction: () => ({}), send: async (e: { data: Record<string, unknown> }) => void events.push(e) } }),
@@ -65,13 +65,17 @@ describe("the Portfolio Manager's send on a stock no analyst holds or watches", 
     }
   });
 
-  it(`after ${NEW_STOCKS_A_RUN} new stock this run, the next is refused in a sentence, and a refresh still goes through`, async () => {
-    const sentCost = { id: "writer_cost", accountId: REPLAY_ACCOUNT_ID, status: "RUNNING", mode: "THESIS_WRITER", agentConfigId: SECULAR, parentRunId: PM_RUN, parameters: { ticker: "COST", mode: "mint" }, startedAt: new Date("2026-11-23T15:34:00Z"), completedAt: null };
-    const second = await send({ ticker: "PG", analyst_id: "Secular Compounder" }, { runs: [sentCost] });
-    expect(second.r.result.summary).toBe(
-      'Dispatch refused for $PG: You have sent your 1 new stock to research for this run (COST). Name $PG under "What the account needs" in your write-up.',
+  it(`after ${NEW_STOCKS_A_RUN} new stocks this run, the next is refused in a sentence, and a refresh still goes through`, async () => {
+    const sentOne = (ticker: string, minute: number) => ({ id: `writer_${ticker.toLowerCase()}`, accountId: REPLAY_ACCOUNT_ID, status: "RUNNING", mode: "THESIS_WRITER", agentConfigId: SECULAR, parentRunId: PM_RUN, parameters: { ticker, mode: "mint" }, startedAt: new Date(`2026-11-23T15:${minute}:00Z`), completedAt: null });
+    const sentCost = sentOne("COST", 34);
+    // Two sent: a third still goes.
+    const third = await send({ ticker: "PG", analyst_id: "Secular Compounder" }, { runs: [sentCost, sentOne("KO", 36)] });
+    expect(third.writer).toMatchObject({ agentConfigId: SECULAR });
+    const fourth = await send({ ticker: "PG", analyst_id: "Secular Compounder" }, { runs: [sentCost, sentOne("KO", 36), sentOne("CL", 38)] });
+    expect(fourth.r.result.summary).toMatch(
+      /^Dispatch refused for \$PG: You have sent 3 new stocks to research this run, the most a run may \((COST|KO|CL), (COST|KO|CL), (COST|KO|CL)\)\. Name \$PG under "What the account needs" in your write-up\.$/,
     );
-    expect(second.writer).toBeUndefined();
+    expect(fourth.writer).toBeUndefined();
 
     const held = thesisRow({ id: "nvda_hold", ticker: "NVDA", status: "HOLDING", direction: "LONG", analystId: SECULAR } as Partial<Row>);
     const refresh = await send({ ticker: "NVDA" }, { runs: [sentCost], theses: [held] });

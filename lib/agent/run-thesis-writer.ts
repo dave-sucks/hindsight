@@ -39,9 +39,9 @@
 
 import { endRun, endingOf } from "@/lib/agent/run-end";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
-import type { AnalystCapacity } from "@/lib/agent/capacity";
+import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import { stockDataText } from "@/lib/agent/context/stock-data";
-import { analystPlaybooksText, playbookIndexText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
@@ -441,10 +441,10 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
   const setup = t?.setupId ? (opts.setups?.find((s) => s.id === t.setupId) ?? getSetup(t.setupId, opts.analyst.setupOverrides ?? undefined) ?? null) : null;
   return {
     context: {
-      the_analyst: analystBrief(opts.analyst, opts.room ?? null),
+      the_analyst: analystBrief(opts.analyst),
+      analyst_room: capacityLine(opts.room ?? null),
       // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
       playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
-      playbook_index: playbookIndexText(opts.setups ?? [], t ? (setup?.id ?? null) : null),
       the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,
@@ -1520,7 +1520,7 @@ async function writerTailorPhase(input: {
       stopWhen: stepCountIs(TAILOR_MAX_STEPS),
       abortSignal: AbortSignal.timeout(TAILOR_TIMEOUT_MS),
     });
-    addTokenUsage(usage, res.totalUsage, res.steps.length);
+    for (const step of res.steps) addTokenUsage(usage, step.usage);
     const reply = (res.response?.messages ?? []) as ModelMessage[];
     messages.push(...reply);
     replies.push(...reply);

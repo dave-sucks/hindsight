@@ -13,6 +13,9 @@
  *   target, a line the old save added by itself) is left out of the call.
  * - A recorded get_portfolio_context reply keeps the fields today's has and
  *   says its risk and market lines as today's do (no cap, no size advice).
+ * - A recorded list_proposals reply's proposals are today's facts, its lines
+ *   written by today's tool: one read before Dec 10 kept no price then and no
+ *   S&P, and its price now was the live price at its read.
  * - A situation is named by today's catalog: a renamed one by its new code
  *   (PROTECTIVE_SALE is SALE_FIRED), a retired one (PLAN_PROBLEM) left out.
  *   On a recorded read the row builder names the rest; in the book a run was
@@ -34,6 +37,7 @@ import { heatLine } from "@/lib/agent/portfolio-risk";
 import { computeRegime } from "@/lib/agent/regime";
 import { FIX_THESE_FIELDS, PASS_TAKES_NO_LOOK } from "@/lib/agent/thesis-research/decision";
 import { claimNow } from "@/lib/replay/rated";
+import { isProposalFacts, type ProposalFacts } from "@/lib/agent/proposal-line";
 
 type Part = { type: string; toolName?: string; toolCallId?: string; input?: unknown; output?: unknown } & Record<string, unknown>;
 type Row = Record<string, unknown>;
@@ -381,6 +385,51 @@ export function portfolioToday(value: Row): Row {
   };
 }
 
+// ── list_proposals: a reply's proposals as today's facts ─────────────────
+
+/** A recorded list_proposals reply's proposals, as the facts today's line is written from (lib/agent/proposal-line.ts). */
+export function proposalsToday(data: Row): ProposalFacts[] {
+  return (Array.isArray(data.proposals) ? (data.proposals as unknown[]) : []).flatMap((raw): ProposalFacts[] => {
+    if (isProposalFacts(raw)) return [raw];
+    const p = obj(raw);
+    if (!p || !str(p.orderId) || !str(p.symbol)) return [];
+    const pos = obj(p.position) ?? {};
+    const live = pos.priceIsLive === true ? num(pos.currentPrice) : null;
+    return [{
+      id: String(p.orderId),
+      symbol: String(p.symbol).toUpperCase(),
+      intent: str(p.intent),
+      side: str(p.side) ?? "",
+      direction: str(pos.direction),
+      quantity: num(p.quantity) ?? 0,
+      analyst: str(pos.analystName),
+      analystId: str(pos.analystId),
+      moveTo: null,
+      status: str(p.status) ?? "",
+      // The old read listed the approval queue: every row on it was a card.
+      proposed: true,
+      createdAt: str(p.proposedAt) ?? new Date(0).toISOString(),
+      proposedPrice: null,
+      closeBefore: null,
+      now: live != null ? { price: live, close: null } : null,
+      spSince: null,
+      rationale: str(p.rationale),
+      rejectionMessage: str(p.rejectionMessage),
+      withdrawnReason: null,
+      filledPrice: null,
+      filledAt: null,
+      expiresAt: str(p.expiresAt),
+    }];
+  });
+}
+
+/** A recorded list_proposals reply in today's shape. */
+export function listProposalsToday(value: Row): Row {
+  const data = obj(value.data);
+  if (!data || !Array.isArray(data.proposals)) return value;
+  return { ...value, data: { ...data, status: str(data.status) ?? "AWAITING_APPROVAL", proposals: proposalsToday(data), more: num(data.more) ?? 0 } };
+}
+
 // ── Calls to tools that still exist, in today's shapes ────────────────────
 
 /** An argument a tool renamed since a case was recorded, by tool. */
@@ -390,7 +439,25 @@ const ARG_RENAMED: Readonly<Record<string, Record<string, string>>> = {
   // Dec 9: a look-again is a Review, in the Writer's field and in watch_stock's; the Writer's object is three flat review_* fields (below, in callToday).
   submit_thesis: { look_again: "review" },
   watch_stock: { look_again_price: "review_price", look_again_after_next_report: "review_after_next_report", look_again_event_date: "review_event_date" },
+  // Dec 10 (docs/plans/TOOLS.md PR 3): several stocks a call, and the filings' one list of companies.
+  get_stock_data: { ticker: "tickers" },
+  get_sec_filings: { symbol: "symbols" },
 };
+/** Arguments that became a list: a recorded one value is a list of one. */
+const NOW_A_LIST: ReadonlySet<string> = new Set(["get_stock_data.tickers", "get_sec_filings.symbols"]);
+/** A tool merged into another since a case was recorded: its calls are the other's, with its arguments renamed. */
+const TOOL_MERGED: Readonly<Record<string, { into: string; args: Record<string, string> }>> = {
+  // Dec 10: a stock's reports are part of its data (docs/plans/TOOLS.md §2).
+  get_earnings_data: { into: "get_stock_data", args: { ticker: "tickers" } },
+};
+
+/** A part of a merged tool's call or result, under the tool it was merged into. */
+function mergedToday(p: Part): Part {
+  const m = TOOL_MERGED[String(p.toolName)];
+  if (!m) return p;
+  const input = obj(p.input);
+  return { ...p, toolName: m.into, ...(input ? { input: Object.fromEntries(Object.entries(input).map(([k, v]) => [m.args[k] ?? k, v])) } : {}) };
+}
 /** A trigger's fields as edit_triggers took them before F2-1 (predicate, rationale, fireMode, level), by today's names. */
 const TRIGGER_FIELD: Readonly<Record<string, string>> = { predicate: "condition", rationale: "reason", fireMode: "fire_mode", level: "value" };
 
@@ -409,6 +476,11 @@ function callToday(p: Part, keysOf: (tool: string) => string[] | null): Part {
   const out: Row = {};
   for (const [k, v] of Object.entries(a)) {
     const name = renamed[k] ?? k;
+    if (NOW_A_LIST.has(`${p.toolName}.${name}`)) {
+      const list = [...(Array.isArray(out[name]) ? (out[name] as unknown[]) : []), ...(Array.isArray(v) ? v : v == null ? [] : [v])];
+      out[name] = [...new Set(list)];
+      continue;
+    }
     out[name] = ["add", "edit"].includes(name) && Array.isArray(v) ? v.map((t) => (obj(t) ? Object.fromEntries(Object.entries(obj(t)!).map(([f, x]) => [TRIGGER_FIELD[f] ?? f, x])) : t)) : v;
   }
   if (keys.includes("size") && out.size == null) out.size = "full";
@@ -423,6 +495,17 @@ function callToday(p: Part, keysOf: (tool: string) => string[] | null): Part {
   if (keys.includes("review_after_next_report") && Array.isArray(a.triggers) && out.review == null) {
     const report = (a.triggers as Row[]).find((t) => t.action === "REVIEW" && obj(t.predicate)?.watch === "report");
     if (report) out.review = { after_next_report: true, why: str(report.rationale) ?? "The next report resets the view." };
+  }
+  // A read of our stocks at its depth (docs/plans/TOOLS.md §3, Dec 10): the work list's read ("actionable", a list's
+  // default then, so a list with no detail too) is a row, the whole book ("book") and a read that asked for the research
+  // or the raw log are in full; history_limit is gone. The saved cases were all recorded before Dec 10: a list read
+  // recorded after it with no detail was a line, and a case cut from such a run needs its detail saved.
+  if (p.toolName === "get_theses" && keys.includes("detail")) {
+    const named = (Array.isArray(a.tickers) && a.tickers.length > 0) || (Array.isArray(a.ids) && a.ids.length > 0);
+    const old = str(a.detail) ?? (named ? null : "actionable");
+    const depth = old === "actionable" ? "row" : old === "book" || a.include_research === true || a.include_history === true ? "full" : old;
+    if (depth) out.detail = depth;
+    else delete out.detail;
   }
   // The Writer's Review object, as today's three flat fields.
   const look = obj(out.review);
@@ -444,6 +527,14 @@ function resultToday(p: Part): Part {
   if (!value) return p;
   if (p.toolName === "get_theses" && obj(value.data)) return { ...p, output: { ...(p.output as Row), value: { ...value, data: getThesesDataToday(obj(value.data)!) } } };
   if (p.toolName === "get_portfolio_context") return { ...p, output: { ...(p.output as Row), value: portfolioToday(value) } };
+  if (p.toolName === "list_proposals") return { ...p, output: { ...(p.output as Row), value: listProposalsToday(value) } };
+  // A one-stock reply from before Dec 10 (TOOLS.md PR 3) is kept as its run read it: its history was in its summary,
+  // and its hook took the copy in its data off (today's reply is text; the recorded JSON has no text to take).
+  if (p.toolName === "get_stock_data" && obj(value.data) && !Array.isArray(obj(value.data)!.stocks) && "priorCoverage" in obj(value.data)!) {
+    const { priorCoverage: _said, ...data } = obj(value.data)!;
+    void _said;
+    return { ...p, output: { ...(p.output as Row), value: { ...value, data } } };
+  }
   // The save's refusal of a PASS with reviews, as today's says it of a PASS with a Review.
   if (p.toolName === "submit_thesis" && Array.isArray(value.errors)) {
     const errors = (value.errors as unknown[]).map((e) => (typeof e === "string" && /^triggers: a PASS stores no triggers/.test(e) ? PASS_TAKES_NO_LOOK : e));
@@ -470,7 +561,7 @@ export function inTodaysWords(messages: ModelMessage[], opts: { chat?: boolean; 
       out.push(m);
       continue;
     }
-    const content = (m.content as Part[]).flatMap((p) => {
+    const content = (m.content as Part[]).map(mergedToday).flatMap((p) => {
       if (p.toolName !== "update_thesis") return [p.type === "tool-result" ? resultToday(p) : p.type === "tool-call" ? callToday(p, keysOf) : p];
       const id = String(p.toolCallId);
       if (p.type === "tool-call") {

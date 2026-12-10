@@ -20,7 +20,6 @@ export const PORTFOLIO_DIGEST: RunnableRecord = {
   // Its searches, then its reply.
   maxSteps: 6,
   timeoutMs: 300_000,
-  api: "chat",
   // A reasoning model: its thinking counts against this.
   maxOutputTokens: 6000,
   instructions: ["portfolio-digest.md"],

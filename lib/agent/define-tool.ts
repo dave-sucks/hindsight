@@ -7,19 +7,19 @@
  *   - Consistent ToolResult envelope (ok, ui, groupId, summary, data, sources)
  *
  * Usage:
- *   export const getEarningsData = defineTool({
- *     description: "Get earnings data for a ticker",
- *     schema: z.object({ ticker: z.string() }),
- *     ui: "ticker",
+ *   export const getEarningsCalendar = defineTool({
+ *     description: "Who reports this week",
+ *     schema: z.object({ days: z.number() }),
+ *     ui: "tool-ui",
  *     groupId: "research",
- *     execute: async ({ ticker }, ctx) => {
- *       const data = await fetchEarnings(ticker);
- *       return { summary: `Earnings for ${ticker}`, data, sources: [] };
+ *     execute: async ({ days }, ctx) => {
+ *       const data = await fetchCalendar(days);
+ *       return { summary: `Reports in the next ${days} days`, data, sources: [] };
  *     },
  *   });
  *
  *   // In the route:
- *   const tools = { get_earnings_data: getEarningsData(ctx) };
+ *   const tools = { get_earnings_calendar: getEarningsCalendar(ctx) };
  */
 
 import { tool, type ModelMessage } from "ai";
@@ -62,7 +62,8 @@ interface DefineToolOptions<TSchema extends z.ZodTypeAny, TData = unknown> {
    * saved run replays (`saveRunThread`); the model gets this. For copy
    * that exists only to render a card — the model never needs it, and it is
    * re-sent on every step that follows. `input` is the call's arguments, so
-   * what the model reads can depend on what it asked for.
+   * what the model reads can depend on what it asked for. A string is sent
+   * as text (a list's lines), anything else as JSON.
    */
   forModel?: (result: ToolResult<TData>, input: z.infer<TSchema> | undefined, ctx: ToolContext) => unknown;
   /** Which UI renderer handles this tool's result */
@@ -131,11 +132,12 @@ export function defineTool<TSchema extends z.ZodTypeAny, TData = unknown>(
       inputSchema: (options.schemaFor ? options.schemaFor(ctx, options.schema) : options.schema) as any,
       ...(options.forModel
         ? {
-            toModelOutput: ({ output, input }: { output: ToolResult<TData>; input: unknown }) => ({
-              type: "json" as const,
+            // A string is sent as text, anything else as JSON.
+            toModelOutput: ({ output, input }: { output: ToolResult<TData>; input: unknown }) => {
+              const value = options.forModel!(output, input as z.infer<TSchema> | undefined, ctx);
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
-              value: options.forModel!(output, input as z.infer<TSchema> | undefined, ctx) as any,
-            }),
+              return typeof value === "string" ? { type: "text" as const, value } : { type: "json" as const, value: value as any };
+            },
           }
         : {}),
       execute: async (given, callOptions?: { messages?: ModelMessage[] }): Promise<ToolResult<TData>> => {

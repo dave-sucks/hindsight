@@ -1,7 +1,7 @@
 /**
  * The last reports' EPS against the estimate and the revenue filed for each
  * quarter, with a BEAT/MISS/INLINE outcome: the Writer's data block's
- * Earnings History, and the history `get_earnings_data` gives (expert review
+ * Earnings History, and the reports get_stock_data gives (./reports.ts) (expert review
  * 4.4-1, 4.4-2). A loader, not a tool. Uses Finnhub
  * /stock/earnings for the EPS history and Finnhub's as-filed quarterly
  * statements for the revenue side (FMP removed 2026-09-08 — its tier
@@ -22,8 +22,8 @@ interface FinnhubEarningsRow {
   surprisePercent?: number;
 }
 
-
-function outcomeFor(actual: number | null | undefined, estimate: number | null | undefined): "BEAT" | "MISS" | "INLINE" | "UNK" {
+/** An EPS (or revenue) result against its estimate: a beat or a miss at 1% either way. */
+export function outcomeFor(actual: number | null | undefined, estimate: number | null | undefined): "BEAT" | "MISS" | "INLINE" | "UNK" {
   if (actual == null || estimate == null) return "UNK";
   if (estimate === 0) return actual > 0 ? "BEAT" : actual < 0 ? "MISS" : "INLINE";
   const surprisePct = ((actual - estimate) / Math.abs(estimate)) * 100;

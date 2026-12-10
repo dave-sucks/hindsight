@@ -12,7 +12,7 @@
 import { createUIMessageStream, createUIMessageStreamResponse, streamText, stepCountIs, hasToolCall, type ModelMessage, type ToolSet, type UIMessage } from "ai";
 import { cachedMessages, cachedSystem, cachedTools, historyForModel } from "@/lib/agent/prompt-cache";
 import { hideOldLookups, withFirstMessage, withNewestParts } from "@/lib/agent/old-lookups";
-import { modelFor, toolsForModel } from "@/lib/agent/model";
+import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { waitUntil } from "@vercel/functions";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
@@ -300,7 +300,7 @@ export async function POST(
         // unset, ctx.runEnvironment threads through as the *string* "PAPER"
         // (never undefined) — so a LIVE analyst's chat-initiated
         // sell / add silently no-op against the empty
-        // paper book, place_trade executes in paper, get_portfolio_context
+        // paper book, place_trade executes in paper, the portfolio read
         // shows an empty book, and dispatch_thesis_research stamps children
         // PAPER (the #380 symptom). Because the value is "PAPER" and not
         // nullish, a tool-level `ctx.runEnvironment ?? analyst.tradingEnvironment`
@@ -319,7 +319,7 @@ export async function POST(
         //
         // 2026-08-25: a Catalyst triage run in this exact scope graded 13
         // candidates without ever calling get_theses or
-        // get_portfolio_context, scored them on the scout's approval record
+        // reading the portfolio, scored them on the scout's approval record
         // instead of our P&L, and wrote 20 PASS rows. A tool the agent MAY
         // call is not context — hand it over.
         // Create or reuse a PRINCIPAL_CHAT ResearchRun for this scoped
@@ -647,6 +647,14 @@ export async function POST(
     const workAnalystId = resolvedAnalystId;
     if (morning && runId && workAnalystId) owes = async () => workListMissing(await checkWorkList(runId!, workAnalystId, work));
 
+    // Allow client to override model (validated to known model IDs).
+    // gpt-5.5 added 2026-05-15 alongside the research-run / tactical model
+    // swap. The in-chat model switcher uses this list to gate selections.
+    const ALLOWED_OVERRIDES = ["gpt-5.5", "gpt-4o", "gpt-4o-mini", "claude-sonnet-4-6", "claude-opus-4-6"];
+    const effectiveModel = (modelOverride && ALLOWED_OVERRIDES.includes(modelOverride))
+      ? modelOverride
+      : modeConfig.model;
+
     const allTools = createResearchTools({
       runId: runId || agentMode,
       userId: user.id,
@@ -668,13 +676,8 @@ export async function POST(
     });
 
     // Filter by allowlist if mode restricts tools
-    const filteredTools = modeConfig.toolAllowlist
-      ? Object.fromEntries(
-          modeConfig.toolAllowlist
-            .map((name) => [name, allTools[name as keyof typeof allTools]])
-            .filter(([, v]) => v != null),
-        )
-      : allTools;
+    // By name (lib/agent/model.ts): `web_search` is the model's own search, for the model this chat runs on.
+    const filteredTools = modeConfig.toolAllowlist ? toolsByName(effectiveModel, modeConfig.toolAllowlist, allTools) : allTools;
 
     // Layer in mode-specific "suggest" tools that aren't part of the
     // createResearchTools registry (they're plain `tool()` calls, not
@@ -704,7 +707,7 @@ export async function POST(
       systemAgent = daily.agent;
     }
     if (modeConfig.hasSuggestConfig) {
-      // The builder makes an analyst; the editor and the chat change one.
+      // The builder makes an analyst; the editor changes one.
       tools.suggest_config = suggestConfigFor(agentMode === "builder" ? "builder" : "editor");
     }
     if (agentMode === "podcast-builder" || agentMode === "podcast-editor") {
@@ -747,13 +750,6 @@ export async function POST(
       if (firstMessage != null) modelMessages = withFirstMessage(modelMessages, firstMessage);
     }
 
-    // Allow client to override model (validated to known model IDs).
-    // gpt-5.5 added 2026-05-15 alongside the research-run / tactical model
-    // swap. The in-chat model switcher uses this list to gate selections.
-    const ALLOWED_OVERRIDES = ["gpt-5.5", "gpt-4o", "gpt-4o-mini", "claude-sonnet-4-6", "claude-opus-4-6"];
-    const effectiveModel = (modelOverride && ALLOWED_OVERRIDES.includes(modelOverride))
-      ? modelOverride
-      : modeConfig.model;
     const effectiveProvider = effectiveModel.startsWith("claude") ? "anthropic" : "openai";
 
     const resolvedModel = modelFor(effectiveModel, { runId, call: "Message", source: `agent/${agentMode}`, replace: true, parts: systemParts, agent: systemAgent });

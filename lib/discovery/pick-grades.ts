@@ -14,6 +14,11 @@
  *   calendar, so a session SPY hasn't stored yet is "not yet".
  *
  * Only the picks are graded: the list each agent chose from is not stored.
+ *
+ * The same bars say how a stock and the S&P moved since a moment
+ * (`lastCloseAt`, `moveSince`, `moveBetween`): from the last close the moment
+ * could have known, so a proposal, a trade or a pass is measured against the
+ * market from then.
  */
 import { etDateOf, etMinutesOf } from "@/lib/market-data/intraday-window";
 
@@ -40,6 +45,30 @@ export interface PickGrade {
 }
 
 const OPEN_MINUTES = 9 * 60 + 30;
+const CLOSE_MINUTES = 16 * 60;
+
+/** The last close a moment could have known: the newest stored session that had closed (4:00 PM ET) by then; null with none. */
+export function lastCloseAt(bars: readonly DayBar[], at: Date): DayBar | null {
+  const day = etDateOf(at);
+  const closed = etMinutesOf(at) >= CLOSE_MINUTES;
+  for (let i = bars.length - 1; i >= 0; i--) if (bars[i].date < day || (closed && bars[i].date === day)) return bars[i];
+  return null;
+}
+
+/**
+ * How bars moved from the last close a moment knew to a price now, a fraction
+ * (0.05 = +5%); null without both. The S&P since a proposal is SPY's bars and
+ * SPY's price now.
+ */
+export function moveSince(bars: readonly DayBar[], from: Date, now: number | null | undefined): number | null {
+  const a = lastCloseAt(bars, from);
+  return a && a.close > 0 && now != null && now > 0 ? now / a.close - 1 : null;
+}
+
+/** How bars moved from the last close one moment knew to the last close another knew, a fraction (0.05 = +5%); null without both. */
+export function moveBetween(bars: readonly DayBar[], from: Date, to: Date): number | null {
+  return moveSince(bars, from, lastCloseAt(bars, to)?.close);
+}
 
 /** The first session whose open is at or after the pick, from the market's calendar (SPY's dates, ascending); -1 when it hasn't come. */
 export function entryIndex(pickedAt: Date, calendar: readonly string[]): number {
@@ -128,4 +157,16 @@ export function summarize(grades: readonly PickGrade[]): Record<Horizon, Horizon
     };
   }
   return out;
+}
+
+const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+
+/** The line over an agent's picks: per horizon, how many beat the S&P of those graded, and the average by how much. Its sheet on the Agents page and the look back's read of the hunters' picks say it the same way. */
+export function summaryLine(count: number, summary: Record<Horizon, HorizonSummary>): string {
+  const parts = GRADE_HORIZONS.map((h) => {
+    const s = summary[h];
+    if (!s.graded) return `${h} days: none graded yet`;
+    return `${h} days: ${s.beat} of ${s.graded} beat it, ${pct(s.avgExcess ?? 0)} on average`;
+  });
+  return `${count} ${count === 1 ? "pick" : "picks"} against the S&P · ${parts.join(" · ")}`;
 }

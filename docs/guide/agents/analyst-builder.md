@@ -8,7 +8,7 @@ It sets up the analysts the other agents work for. It never researches a stock i
 Model: gpt-4o
 Starts: When you build or edit one
 Steps: Up to 25
-Tools: 12
+Tools: 11
 Saves: A whole analyst, on your yes
 ```
 

@@ -35,7 +35,7 @@ export const FDA_DATES: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-fda-dates.md"],
-  context: ["the_book", "playbooks", "message"],
+  context: ["analyst_room", "the_book", "playbooks", "message"],
   tools: ["get_catalyst_calendar", "get_stock_data", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many dated decisions landed in its stretch and how many of them are in the analyst's universe, each stock it sent and why, and why it passed the rest.",
 };

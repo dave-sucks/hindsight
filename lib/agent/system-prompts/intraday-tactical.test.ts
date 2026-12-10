@@ -191,7 +191,9 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
 // researches. Replay: ETN, Secular Compounder, 2026-09-18 09:45 ET — the run
 // confirmed the buy by its setup, called place_trade, and only then learned
 // the analyst held 4 of 4. Since step 10 the room is a line of the analyst's
-// brief, and what a buy into a full analyst should do is the buy's paragraph on it.
+// brief (since TOOLS.md PR 2, the first line of the first message after the
+// date, so the brief stays the same on every run), and what a buy into a full
+// analyst should do is the buy's paragraph on it.
 describe("a trigger fire's request — the analyst's room on a buy fire", () => {
   const stock = { ticker: "ETN", direction: "LONG", row: row({ ticker: "ETN", status: "WATCHING", setupId: "COMPOUNDER_ACCUMULATION", position: null }) };
   it("a full analyst: the brief says so before the stock; what to do is the buy tool's refusal, in no skill", () => {
@@ -200,7 +202,7 @@ describe("a trigger fire's request — the analyst's room on a buy fire", () => 
       capacity: { open: 4, max: 4, held: ["ABT", "ASML", "CEG", "WST"] },
       situations: { codes: ["BUY_FIRED"], guidance: guidanceFor([{ code: "BUY_FIRED", held: false }]) },
     }));
-    expect(prompt).toContain("- Positions: 4 of 4 — this analyst is FULL. place_trade will refuse any new buy until one closes. It holds $ABT, $ASML, $CEG, $WST.");
+    expect(prompt).toContain("Positions: 4 of 4 — this analyst is FULL. place_trade will refuse any new buy until one closes. It holds $ABT, $ASML, $CEG, $WST.");
     expect(prompt.indexOf("this analyst is FULL")).toBeLessThan(prompt.indexOf("$ETN, its row (get_theses)"));
     expect(prompt).toContain(situationText("BUY_FIRED", false));
     expect(prompt).not.toContain("If the analyst is full");
@@ -209,7 +211,7 @@ describe("a trigger fire's request — the analyst's room on a buy fire", () => 
   });
   it("an analyst with room: the line only", () => {
     const prompt = triggerRunSent(makeArgs({ stock, capacity: { open: 4, max: 6, held: ["FIVE", "IOT", "MU", "NVDA"] } }));
-    expect(prompt).toContain("- Positions: 4 of 6 — 2 free.");
+    expect(prompt).toContain("Positions: 4 of 6 — 2 free.");
   });
   it("not a buy fire: no room line at all", () => {
     expect(triggerRunSent(makeArgs({ stock }))).not.toContain("Positions:");

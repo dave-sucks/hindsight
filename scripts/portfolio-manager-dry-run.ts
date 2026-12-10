@@ -52,7 +52,7 @@ async function main() {
   for (const c of out.toolCalls) console.log(`- ${c.tool} ${isWrite(c.tool) ? JSON.stringify(c.input, null, 2) : JSON.stringify(c.input)}`);
   console.log("\n===== WRITE-UP =====\n" + (out.writeup ?? `(none) ${out.error ?? ""}`));
   console.log("\n===== TOKENS =====\n" + JSON.stringify(out.usage));
-  console.log(`Each request's input: ${out.requests.join(", ")} (largest ${Math.max(0, ...out.requests)})`);
+  console.log(`Each request's input: ${out.usage.steps.map((s) => s.input).join(", ")} (largest ${Math.max(0, ...out.usage.steps.map((s) => s.input))})`);
 }
 
 main().then(

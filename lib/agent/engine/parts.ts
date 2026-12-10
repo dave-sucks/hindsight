@@ -15,16 +15,11 @@ export interface PartDef {
 }
 
 /** The facts a record may send with an agent's instructions, where they were measured: the analyst, the playbooks, the stock's situations. */
-const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "playbook_index" | "the_playbook" | "situations", PartDef> = {
+const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
-    about: "The analyst it works for: its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each. The chat at the portfolio level and the Portfolio Manager read each analyst's room instead: on or paused, its slots against its limit, its trade size and the most in one stock.",
+    about: "The analyst it works for: its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each; the same on each of its runs. The chat at the portfolio level and the Portfolio Manager read each analyst's room instead: on or paused, its slots against its limit, its trade size and the most in one stock.",
     source: "lib/agent/analyst-brief.ts",
-  },
-  playbook_index: {
-    title: "The analyst's playbooks, an index",
-    about: "Each of the analyst's other playbooks by its name and what it is, the stock's own named; any one in full is read_knowledge_library, which gives the same text the_playbook does.",
-    source: "lib/agent/context/playbooks.ts (playbookIndexText; Settings → Playbooks)",
   },
   playbooks: {
     title: "The analyst's playbooks",
@@ -60,6 +55,11 @@ export const GROUP_HEADINGS = { market_and_portfolio: "## Market and portfolio" 
 /** Every fact an agent can be given, in its instructions or its first message. */
 export const CONTEXT: Record<ContextId, ContextDef> = {
   ...PLACED_IN_INSTRUCTIONS,
+  analyst_room: {
+    title: "The analyst's room",
+    about: "How full the analyst is: its positions and buys waiting against its limit, and the stocks it holds; on a stock it already holds, nothing (an add takes no slot).",
+    source: "lib/agent/capacity.ts (capacityLine), lib/agent/context/the-analyst.ts",
+  },
   market_numbers: {
     title: "Market numbers",
     about: "The S&P 500 and Nasdaq 100, the regime, the 11 sectors, VIXY and our stocks reporting soon, written by code for the request.",
@@ -86,18 +86,18 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   the_book: {
     title: "Our stocks",
-    about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: its own stocks as its get_theses read gives them, a quiet stock one line, a stock in a situation its full row.",
+    about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, while the market is shut the move since the close, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: its own stocks as its get_theses read gives them, a quiet stock one line, a stock in a situation its full row.",
     source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
-  },
-  the_cases: {
-    title: "The book, and what each case rests on",
-    about: "Every stock we hold or watch, held then watched, each once: its analyst, the first sentence of its belief and its KPIs. A holding's KPIs are whole; a watch's leave out a closing sentence that says only when it is read.",
-    source: "lib/agent/book.ts (loadCases)",
   },
   the_stock: {
     title: "The stock",
     about: "The stock as every run reads it (get_theses): the belief, its triggers with ids, the position, the last notes, the chart and the Street, and what its playbook checks before a buy.",
     source: "lib/agent/row-for-model.ts (stockFromRead)",
+  },
+  the_stock_row: {
+    title: "The stock",
+    about: "The stock as every run reads it (get_theses), at a row's depth: the position, the floor and its triggers with ids (no reasons), a trade waiting, the chart, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_theses by name.",
+    source: "lib/agent/row-for-model.ts (stockFromRead, depth row)",
   },
   stock_data: {
     title: "The stock's data",
@@ -119,20 +119,20 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "Each sector's SPDR fund and each industry fund in the GICS table, by its 3-month return against the S&P's, best to worst, with the stocks we hold or watch in each.",
     source: "lib/agent/context/industries.ts (lib/market-data/funds-board.ts: the 06:30 chart snapshot of each fund; each stock's saved GICS place)",
   },
-  earnings_calendar: {
-    title: "The earnings calendar",
-    about: "Who reported in the last 7 days and who reports in the next 14, outside the analyst's book, as get_earnings_calendar reads it.",
-    source: "lib/agent/discovery/run.ts (earningsCalendar)",
-  },
-  manager_writeup: {
-    title: "The Portfolio Manager's last write-up",
-    about: "What the Portfolio Manager wrote on its last run, with the day it wrote it: where the money is, its ranking, what it did.",
-    source: "lib/agent/portfolio-manager/run.ts (lastWriteup)",
+  account_writeups: {
+    title: "The account agents' last write-ups",
+    about: "The newest write-up of each account agent that keeps one (the Portfolio Manager, the look back), with the day each was written: the Portfolio Manager's ranking and what it did, the look back's findings on the week.",
+    source: "lib/agent/portfolio-manager/run.ts (lastWriteups)",
   },
   manager_writeup_today: {
     title: "What the Portfolio Manager wrote today",
     about: "The Portfolio Manager's write-up, only on the day it wrote one: on any other day nothing is sent.",
     source: "lib/agent/portfolio-manager/run.ts (todaysWriteup)",
+  },
+  discovery_picks: {
+    title: "The hunters' picks",
+    about: "Each discovery agent's line over all its picks against the S&P (5, 20 and 60 trading days held), then each pick it made in the last 7 days and each whose grade came due in them: the stock, the analyst it was for, the day, whether it went to research, and each horizon's result or due day.",
+    source: "lib/agent/context/discovery-picks.ts (lib/discovery/pick-grades-load.ts: DiscoveryPick and the stored daily prices)",
   },
   the_trade: {
     title: "The trade we're in",

@@ -46,6 +46,9 @@ import { refusedOpLine, refusedTriggerOps } from "@/lib/agent/gate-rejections";
 import { resolveTriggerId, shortIds } from "@/lib/agent/triggers/short-id";
 import { analystPlaybookIds, notTheAnalystsPlaybook } from "@/lib/agent/thesis-research/decision";
 
+/** The chart keys a price may be, said once on the adds (the condition says which prices take one). */
+const CHART_KEYS = `A chart key is a price code fills with today's number: ${Object.keys(PLACEHOLDERS).join(", ")}.`;
+
 /** One of the stock's playbook triggers, by its reference as the playbook lists it; `reason`, as on any add (an old `rationale` reads). */
 const playbookTrigger = z
   .preprocess(
@@ -81,10 +84,7 @@ const schema = z.object({
     .array(addItem(ownTrigger))
     .max(20)
     .optional()
-    .describe(
-      `${TRIGGER_EDITS.add} Each is one of the stock's playbook triggers by its reference, or one of your own with its reason, ` +
-        `where a price may be a chart key code fills with today's number: ${Object.keys(PLACEHOLDERS).join(", ")}.`,
-    ),
+    .describe(`${TRIGGER_EDITS.add} ${CHART_KEYS}`),
   edit: z.array(triggerEditSchema(predicateInputSchema({ keys: true }), { keys: true })).optional().describe(TRIGGER_EDITS.edit),
   // Each op is an object with its reason, so a later field (a playbook reference, a key's value) is an addition, not a rename.
   remove: z
@@ -101,9 +101,9 @@ const schema = z.object({
     .enum([...SETUP_IDS, NO_SETUP_FITS])
     .optional()
     .describe(
-      "The playbook the stock is traded on. On a watch, NONE when none fits. On a stock we hold, the playbook that manages the trade we're in; NONE only when none can and your note says how it is managed until it is sold or moved. Send it alone, before the triggers you fit to it. " +
-        "On a watch, naming another playbook takes the old one's lines off and puts the new one's on, each priced from today's chart; a line that can't be priced today is left off, and the reply says which. NONE leaves a watch's lines as they are. " +
-        "On a stock we hold, naming another takes the old playbook's lines for a holding off and writes the new one's, priced from today's chart; the floor stays. The reply gives the new playbook: its rules and its lines, each marked on the stock or not.",
+      "The playbook the stock is traded on; on a stock we hold, the one that manages the trade we're in. NONE when none fits; on a holding, only when none can, and your note says how it is managed until it is sold or moved. Send it alone, before the triggers you fit to it. " +
+        "Naming another takes the old playbook's lines off (on a holding, its lines for a holding; the floor stays) and puts the new one's on, each priced from today's chart; a line that can't be priced today is left off, and the reply says which. NONE leaves a watch's lines as they are. " +
+        "The reply gives the new playbook: its rules and its lines, each marked on the stock or not.",
     ),
 });
 
@@ -117,10 +117,7 @@ const keyedSchema = schema.extend({
     .array(addItem(writerOwnTrigger))
     .max(20)
     .optional()
-    .describe(
-      `${TRIGGER_EDITS.add} Each is one of the stock's playbook triggers by its reference, or one of your own with its reason, ` +
-        `where a price is a line (the 50-day average) or a chart key code fills with today's number: ${Object.keys(PLACEHOLDERS).join(", ")}. Never a typed price.`,
-    ),
+    .describe(`${TRIGGER_EDITS.add} ${CHART_KEYS}`),
   edit: z.array(writerEdit).optional().describe(TRIGGER_EDITS.edit),
 });
 /** The Writer: the stock is the run's, and its decision names the playbook (its save writes the lines). */

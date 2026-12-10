@@ -45,10 +45,10 @@ const READ_ONLY = "cannot execute INSERT in a read-only transaction";
 
 const run = (id: string, status: string) => ({ id, mode: "AFTER_BUY", status, startedAt: FILLED, accountId: REPLAY_ACCOUNT_ID, parameters: { ticker: "KEYS", thesisId: THESIS, orderId: ORDER } });
 
-function keys(rows: { researchRun?: Row[]; thesisUpdate?: Row[] } = {}, thesis: Partial<Row> = {}) {
+function keys(rows: { researchRun?: Row[]; thesisUpdate?: Row[] } = {}, thesis: Partial<Row> = {}, analyst: Partial<Row> = {}) {
   db = prismaDouble({
     account: [accountRow({})],
-    agentConfig: [agentConfigRow({ id: ANALYST, name: "PEAD Specialist", tradingEnvironment: "LIVE" } as Partial<Row>)],
+    agentConfig: [agentConfigRow({ id: ANALYST, name: "PEAD Specialist", tradingEnvironment: "LIVE", ...analyst } as Partial<Row>)],
     thesis: [thesisRow({ id: THESIS, ticker: "KEYS", status: "HOLDING", direction: "LONG", analystId: ANALYST, triggers: [FLOOR], ...thesis } as Partial<Row>)],
     position: [positionRow({ id: POSITION, analystId: ANALYST, symbol: "KEYS", status: "OPEN", environment: "LIVE", quantity: 28, avgCost: 289.6286 } as Partial<Row>)],
     order: [{ id: ORDER, positionId: POSITION, userId: REPLAY_USER_ID, environment: "LIVE", symbol: "KEYS", side: "BUY", orderType: "MARKET", quantity: 28, status: "FILLED", intent: "OPEN", filledPrice: 289.6286, filledQty: 28, filledAt: FILLED, thesisId: THESIS, triggerIds: [], rationale: null, position: { analystId: ANALYST, avgCost: 289.6286, quantity: 28 }, decision: null }],
@@ -118,6 +118,12 @@ describe("After the buy fails, on KEYS's fill", () => {
     keys();
     mockEmail.mockResolvedValueOnce(false);
     await expect(tellBuy({ orderId: ORDER })).rejects.toThrow("didn't send");
+  });
+
+  it("a fill on a paused or retired analyst's stock starts no run: it runs nothing, as on every other door", async () => {
+    keys({}, {}, { enabled: false });
+    expect(await runAfterBuy(ORDER)).toEqual({ skipped: "its analyst is switched off" });
+    expect(mockRunAgentAsRun).not.toHaveBeenCalled();
   });
 
   it("the email names the stock and the floor it still has", async () => {

@@ -29,6 +29,7 @@
  * accepted sale swept the rest away afterwards.
  */
 import type { prisma } from "@/lib/prisma";
+import { endCard } from "@/lib/proposals/card-end";
 import { notExpired } from "@/lib/proposals/position-lock";
 
 type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
@@ -135,14 +136,8 @@ export async function makeRoomFor(
   const same: WaitingOrder | null = found ? { ...found, ...(adds.length ? { triggerIds: [...(found.triggerIds ?? []), ...adds] } : {}) } : null;
   const replaced = waiting.filter((o) => o !== found);
   for (const o of replaced) {
-    const { count } = await tx.order.updateMany({
-      where: { id: o.id, status: "AWAITING_APPROVAL" },
-      data: { status: "WITHDRAWN", withdrawnReason: `replaced by ${args.replacement}` },
-    });
     // A proposed buy staged a position that was never held; it goes with its card.
-    if (count > 0 && (o.intent ?? "OPEN") === "OPEN") {
-      await tx.position.updateMany({ where: { id: o.positionId, status: "PENDING_APPROVAL" }, data: { status: "CANCELLED", closedAt: now, closeReason: "MANUAL" } });
-    }
+    await endCard(tx, o, { status: "WITHDRAWN", withdrawnReason: `replaced by ${args.replacement}` }, now);
   }
   return { same, replaced };
 }

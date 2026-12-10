@@ -13,7 +13,8 @@
 import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { saveRunThread, type RunStep } from "@/lib/agent/run-thread";
-import { generateText, stepCountIs } from "ai";
+import { generateText, stepCountIs, type ToolSet } from "ai";
+import { toolsByName, toolsForModel } from "@/lib/agent/model";
 import { COMPLETED, endRun, endingOf, isTimeout } from "@/lib/agent/run-end";
 import { openai } from "@ai-sdk/openai";
 import { createResearchTools } from "@/lib/agent/tools";
@@ -117,9 +118,8 @@ export const podcastSegmentRun = inngest.createFunction(
         marketCapMin: null,
         marketCapMax: null,
       });
-      const tools = Object.fromEntries(
-        Object.entries(allTools).filter(([name]) => ALLOWLIST.has(name)),
-      );
+      // By name (lib/agent/model.ts): `web_search` is the model's own search.
+      const tools = toolsForModel(MODE.model, undefined, toolsByName(MODE.model, [...ALLOWLIST], allTools)) as ToolSet;
 
       // ── Run agent ──────────────────────────────────────────────────────────
       console.log(

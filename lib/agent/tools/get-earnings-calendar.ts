@@ -31,7 +31,7 @@ export const getEarningsCalendar = defineTool({
     "real companies first, then the biggest surprise: use this to find new stocks off this week's reports. " +
     "Three scopes: `scope: \"all\"` is every company reporting; `scope: \"universe\"` is the ones we don't hold or watch " +
     "(where new stocks come from); `scope: \"coverage\"` is only the stocks we hold or watch. Default is `coverage`. " +
-    "For one ticker's past reports and how it moved on each, use get_earnings_data instead.",
+    "For one stock's past reports and how it moved on each, use get_stock_data instead.",
   schema: z.object({
     days: z
       .number()

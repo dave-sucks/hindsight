@@ -8,11 +8,11 @@
  * are how any analyst reads the calendar and the movers, on demand.
  */
 
+import type { SubjectKind } from "@/lib/agent/context/bundles";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
 import { getMarketContext } from "./get-market-context";
 import { getStockData } from "./get-stock-data";
-import { getEarningsData } from "./get-earnings-data";
 import { getEarningsCalendar } from "./get-earnings-calendar";
 import { getMarketMovers } from "./get-market-movers";
 import { screenStocks } from "./screen-stocks";
@@ -26,7 +26,6 @@ import { dispatchThesisResearch } from "./dispatch-thesis-research";
 // THESIS_LIFECYCLE_FIX Phase 2 — polling wait for a dispatched refresh
 // to land before the parent agent proceeds.
 import { waitForThesisRefresh } from "./wait-for-thesis-refresh";
-import { webSearch } from "./web-search";
 import { recordThesis } from "./record-thesis";
 import { passOnStock } from "./pass-on-stock";
 import { watchStock } from "./watch-stock";
@@ -43,7 +42,6 @@ import { sell } from "./sell";
 import { withdrawTrade } from "./withdraw-trade";
 import { proposeMove } from "./propose-move";
 import { add } from "./add";
-import { getPortfolioContext } from "./get-portfolio-context";
 import { readKnowledgeLibrary } from "./read-knowledge-library";
 import { askQuestion } from "./ask-question";
 import { writeSegmentTranscript } from "./write-segment-transcript";
@@ -63,6 +61,8 @@ interface ToolCtx {
   podcastSegmentId?: string;
   /** ResearchRun.mode — needed for mode-specific tool gates. See ToolContext.runMode. */
   runMode?: string;
+  /** The record's subject — see ToolContext.subject. */
+  subject?: SubjectKind;
   watchlist?: string[];
   /** Open-position tickers (status=OPEN) for the analyst — fence bypass. */
   positionTickers?: string[];
@@ -110,7 +110,6 @@ export function createResearchTools(ctx: ToolCtx) {
   const toolsBase = {
     get_market_context: getMarketContext(newCtx),
     get_stock_data: getStockData(newCtx),
-    get_earnings_data: getEarningsData(newCtx),
     get_earnings_calendar: getEarningsCalendar(newCtx),
     get_market_movers: getMarketMovers(newCtx),
     screen_stocks: screenStocks(newCtx),
@@ -121,7 +120,6 @@ export function createResearchTools(ctx: ToolCtx) {
     // THESIS_RESEARCH_V2 — Phase 1.
     dispatch_thesis_research: dispatchThesisResearch(newCtx),
     wait_for_thesis_refresh: waitForThesisRefresh(newCtx),
-    web_search: webSearch(newCtx),
     record_thesis: recordThesis(newCtx),
     pass_on_stock: passOnStock(newCtx),
     watch_stock: watchStock(newCtx),
@@ -140,7 +138,6 @@ export function createResearchTools(ctx: ToolCtx) {
     withdraw_trade: withdrawTrade(newCtx),
     propose_move: proposeMove(newCtx),
     add: add(newCtx),
-    get_portfolio_context: getPortfolioContext(newCtx),
     read_knowledge_library: readKnowledgeLibrary(newCtx),
     ask_question: askQuestion(newCtx),
     // Podcast feature — see docs/PODCAST_PLAN.md.
@@ -162,7 +159,6 @@ export function createResearchTools(ctx: ToolCtx) {
 // ── Individual tool exports ────────────────────────────────────────────────────
 export { getMarketContext } from "./get-market-context";
 export { getStockData } from "./get-stock-data";
-export { getEarningsData } from "./get-earnings-data";
 export { getEarningsCalendar } from "./get-earnings-calendar";
 export { getMarketMovers } from "./get-market-movers";
 export { screenStocks } from "./screen-stocks";
@@ -174,7 +170,6 @@ export { getCatalystCalendar } from "./get-catalyst-calendar";
 export { dispatchThesisResearch } from "./dispatch-thesis-research";
 // THESIS_LIFECYCLE_FIX Phase 2.
 export { waitForThesisRefresh } from "./wait-for-thesis-refresh";
-export { webSearch } from "./web-search";
 export { recordThesis } from "./record-thesis";
 export { passOnStock } from "./pass-on-stock";
 export { watchStock } from "./watch-stock";
@@ -191,7 +186,6 @@ export { sell } from "./sell";
 export { withdrawTrade } from "./withdraw-trade";
 export { proposeMove } from "./propose-move";
 export { add } from "./add";
-export { getPortfolioContext } from "./get-portfolio-context";
 export { readKnowledgeLibrary } from "./read-knowledge-library";
 export { askQuestion } from "./ask-question";
 export { writeSegmentTranscript } from "./write-segment-transcript";

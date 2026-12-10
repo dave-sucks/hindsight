@@ -1,10 +1,10 @@
 /**
- * account-cases.ts — the yardstick's cases for the two agents of the whole
- * account, the Portfolio Manager and the Market Reviewer
+ * account-cases.ts — the yardstick's cases for the agents of the whole
+ * account, the Portfolio Manager, the Market Reviewer and the look back
  * (scripts/hero-case.ts replays them, scripts/hero-case-from-run.ts cuts
  * them): a run's facts as it was sent them, in today's names; what the day's
  * snapshot held and had waiting; the request today's record makes from them;
- * and each agent's grade, from expert reviews 5.7 and 5.8.
+ * and each agent's grade, from expert reviews 5.7, 5.8 and 12.1.
  */
 import { composeAgentRequest, PIECE_OF } from "@/lib/agent/engine/engine";
 import { CONTEXT } from "@/lib/agent/engine/parts";
@@ -13,32 +13,41 @@ import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { score, type Call, type Expect } from "./action";
 import type { DayFacts } from "./day-facts";
 
-export type AccountAgent = "portfolio_manager" | "market_reviewer";
+export type AccountAgent = "portfolio_manager" | "market_reviewer" | "look_back";
+
+/** A fact a run was sent under a name it no longer has, and its name today. */
+const RENAMED: Readonly<Record<string, ContextId>> = { manager_writeup: "account_writeups" };
 
 /**
  * A run's facts in today's names. Expert review 2.5 (Dec 4) renamed and
  * folded some: the Portfolio Manager's `stock_table` is today's `the_book`
  * (before it, Nov 19, its `the_book` was a one-line list of the theses); an
- * agent's `last_output` is the Portfolio Manager's `manager_writeup` or the
- * Market Reviewer's `reviewer_last`; the Market Reviewer's `the_book` and
- * `the_cases` are one list, `the_cases` (2.5-5), so the day's two are joined.
+ * agent's `last_output` is the Portfolio Manager's write-up or the Market
+ * Reviewer's `reviewer_last`; the Market Reviewer's `the_book` and
+ * `the_cases` were one list (2.5-5) until Dec 10, when it took the stock
+ * table (`the_book`) and opens a stock's case with get_theses (ER-138): the
+ * day's two are joined and sent in the stock table's place.
+ * The Portfolio Manager's write-up (`last_output`, then `manager_writeup`) is
+ * today's `account_writeups` (docs/plans/TOOLS.md, PR 4): until Dec 10 it was
+ * the only account agent's write-up kept, so it was the whole of that fact.
  */
 export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>): { facts: DayFacts; notes: string[] } {
   const facts: DayFacts = {};
   const notes: string[] = [];
   for (const [id, text] of Object.entries(sent)) {
-    if (id === "last_output") facts[agent === "portfolio_manager" ? "manager_writeup" : "reviewer_last"] = text;
+    if (id === "last_output") facts[agent === "portfolio_manager" ? "account_writeups" : "reviewer_last"] = text;
+    else if (id in RENAMED) facts[RENAMED[id]] = text;
     else if (id === "stock_table") facts.the_book = text;
-    else if (id === "the_book" && agent === "market_reviewer") continue;
+    else if ((id === "the_book" || id === "the_cases") && agent === "market_reviewer") continue;
     else if (id === "the_book" && sent.stock_table == null) {
       facts.the_book = text;
       notes.push("the_book: the day's was the one-line list of the theses, before the stock table (no prices, no 52-week high, no S&P comparison)");
     } else if (id in CONTEXT) facts[id as ContextId] = text;
     else notes.push(`${id}: no fact of that name today, left out`);
   }
-  if (agent === "market_reviewer" && sent.the_book != null) {
-    facts.the_cases = [sent.the_book, sent.the_cases].filter((x) => x != null).join("\n\n");
-    notes.push("the_cases: the day's the_book and the_cases, which expert review 2.5-5 made one list");
+  if (agent === "market_reviewer" && (sent.the_book != null || sent.the_cases != null)) {
+    facts.the_book = [sent.the_book, sent.the_cases].filter((x) => x != null).join("\n\n");
+    notes.push("the_book: the day's list of each stock's belief and KPIs (the_cases), before the Reviewer read the stock table and opened a case with get_theses (ER-138)");
   }
   return { facts, notes };
 }
@@ -119,10 +128,13 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
   const pieces: PortfolioPiece[] = [];
   const context: Partial<Record<ContextId, string | null>> = {};
   const missing: ContextId[] = [];
+  // A case cut before a rename keeps the day's name: read it under today's.
+  const renamedFrom = (id: ContextId) => Object.entries(RENAMED).find(([, now]) => now === id)?.[0];
   for (const e of [...record.instructions, ...record.context]) {
     if (e === "message" || isFile(e)) continue;
     const id = e as ContextId;
-    const text = facts[id] ?? null;
+    const was = renamedFrom(id);
+    const text = facts[id] ?? (was ? ((facts as Record<string, string | undefined>)[was] ?? null) : null);
     if (text == null) missing.push(id);
     const piece = PIECE_OF[id];
     if (piece) {
@@ -295,4 +307,16 @@ export function gradeReviewer(g: ReviewerGrade, run: { digest: string; notes: Re
       digestChars: run.digest.replace(/\(\[[^\]]*\]\([^)]*\)\)|\[[^\]]*\]\([^)]*\)/g, "").length,
     },
   };
+}
+
+/** The look back's grade (expert review 12.1): the calls and the words its write-up must or must never have (./action.ts). */
+export interface LookBackGrade {
+  expect: Expect;
+  why?: string;
+}
+
+/** A look back's run against its grade: its write-up and its calls, as the action grade reads any run's. */
+export function gradeLookBack(g: LookBackGrade, run: { writeup: string; calls: Call[] }): Graded {
+  const verdict = score(g.expect, run.calls, run.writeup, []);
+  return { pass: verdict.pass, broken: verdict.pass ? [] : [verdict.why], seen: { calls: run.calls.map((c) => c.toolName), writeupChars: run.writeup.length } };
 }

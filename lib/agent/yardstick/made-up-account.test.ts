@@ -132,6 +132,13 @@ describe("the account's text", () => {
       .toBe("  Declined sell 15 shares by you, Nov 3, 9:52 AM: (the owner's words, left out of a committed case)");
   });
 
+  it("leaves out the owner's notes in the book the cutter read raw, the cut day's; elsewhere they stay as before", () => {
+    const said = "  Note by the owner, Dec 4, 10:00 AM at $91.00: Hold it through the report.\n  Review by its analyst, Dec 3, 8:01 AM at $90.00: Fine.";
+    const out = madeUpAccount({ promptArgs: { book: { data: { theses: [{ context: said }] } } }, sentFacts: { the_book: said } }, F);
+    expect(out.promptArgs.book.data.theses[0].context).toBe("  Note by the owner, Dec 4, 10:00 AM at $91.00: (the owner's words, left out of a committed case)\n  Review by its analyst, Dec 3, 8:01 AM at $90.00: Fine.");
+    expect(out.sentFacts.the_book).toBe(said);
+  });
+
   it("scales a sale's result, what the floors risk and a holding with no floor", () => {
     expect(madeUpAccount("Sold Nov 30 at $250.00 for −$3,000 (−1.2%); you sold it. Since: the stock +3.6% from the sale price.", F))
       .toBe("Sold Nov 30 at $250.00 for −$1,500 (−1.2%); you sold it. Since: the stock +3.6% from the sale price.");
@@ -139,6 +146,23 @@ describe("the account's text", () => {
     expect(madeUpAccount("Sold yesterday at $30.12 for +$30 (+0.4%) on a manual.", F)).toBe("Sold yesterday at $30.12 for +$15 (+0.4%) on a manual.");
     expect(madeUpAccount("If every floor hit now, the account would lose 5.0% ($6,000). Biggest: MU $1,400, CEG $800, PLTR $500. No working floor: MU, about $20,000 held, its $700.00 floor passed; nothing sells it.", F))
       .toBe("If every floor hit now, the account would lose 5.0% ($3,000). Biggest: MU $700, CEG $400, PLTR $250. No working floor: MU, about $10,000 held, its $700.00 floor passed; nothing sells it.");
+  });
+});
+
+describe("a holding's dollars in the row's and the agents' sentences", () => {
+  it("scales how far a holding is over its analyst's most in one stock", () => {
+    expect(madeUpAccount("20 sh at $500.00 → $600.00 (+20.0%), worth $12,000, 20.0% of the account; $2,000 over this analyst's $10,000 most in one stock, which limits new buys and adds, not a holding's size", F))
+      .toBe("10 sh at $500.00 → $600.00 (+20.0%), worth $6,000, 20.0% of the account; $1,000 over this analyst's $5,000 most in one stock, which limits new buys and adds, not a holding's size");
+  });
+
+  it("scales a holding's gain or loss in a note, and leaves a stock's own move alone", () => {
+    expect(madeUpAccount("Micron comes ten days before earnings. You own 30 shares, down about $600. If Micron retakes the floor, I hold.", F))
+      .toBe("Micron comes ten days before earnings. You own 15 shares, down about $300. If Micron retakes the floor, I hold.");
+    expect(madeUpAccount("The stock has failed, so you are down about $1,000 on 200 shares bought at $50.00.", F))
+      .toBe("The stock has failed, so you are down about $500 on 100 shares bought at $50.00.");
+    expect(madeUpAccount("Around $300 the position was up about $800, or 10%.", F)).toBe("Around $300 the position was up about $400, or 10%.");
+    expect(madeUpAccount("MU is down about $40 today on the downgrade.", F)).toBe("MU is down about $40 today on the downgrade.");
+    expect(madeUpAccount("You own 30 shares; the stock is up about $5 a share since the report.", F)).toBe("You own 15 shares; the stock is up about $5 a share since the report.");
   });
 });
 

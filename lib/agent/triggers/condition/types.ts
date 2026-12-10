@@ -26,6 +26,7 @@ export type Watch =
   | "trend"
   | "higher_low"
   | "fund"
+  | "group_move"
   | "report"
   | "filing"
   | "insiders"

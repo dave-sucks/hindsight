@@ -23,16 +23,16 @@ import { fireLeft, tellFire, type FailedFire } from "@/lib/agent/triggers/lost-f
 import { retryThenTell } from "@/lib/inngest/retry-then-tell";
 import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
-import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { ruleOnTheLine, writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { generateText, stepCountIs, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { saveRunThread } from "@/lib/agent/run-thread";
-import { modelFor, toolsForModel } from "@/lib/agent/model";
+import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
 import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { fireMessage, recordFor } from "@/lib/agent/system-prompts/intraday-tactical";
+import { fireMessage, recordFor, stockDepth } from "@/lib/agent/system-prompts/intraday-tactical";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
@@ -42,6 +42,7 @@ import { openingOf } from "@/lib/agent/engine/engine";
 import { conditionSentence, sentenceOf } from "@/lib/agent/triggers/condition";
 import { MODES } from "@/lib/agent/modes";
 import { addTokenUsage, emptyTokenUsage, recordTokenUsage } from "@/lib/agent/token-usage";
+import { openaiCache } from "@/lib/agent/prompt-cache";
 import { listOpenRefusalsForRun, recordOpenRefusalsEvent } from "@/lib/agent/gate-rejections";
 import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { autoSellCloseReason, protectiveExitCloseReason } from "@/lib/agent/triggers/types";
@@ -367,39 +368,38 @@ export const tacticalRun = inngest.createFunction(
       for (const co of coFired) {
         // The rule as it fired, kept on the line so its title holds after the rule changes.
         const rule = findTriggerById(ladder as Trigger[], co.triggerId);
-        await prisma.thesisUpdate.create({
-          data: {
+        await writeThesisUpdate(
+          {
             thesisId: thesis.id,
             type: "TRIGGER_FIRED",
             summary: co.sentence,
-            rationale: null,
             triggerId: co.triggerId,
-            triggerAction: rule?.action ?? null,
-            ...(rule ? { triggerCondition: rule.predicate as object } : {}),
-            signalIds: [],
+            ...ruleOnTheLine(rule),
             runId: run.id,
             priceAtTime: fired.firedPrice ?? null,
+            positionAtTime: null,
           },
-        });
+          prisma,
+        );
       }
-      await prisma.thesisUpdate.create({
-        data: {
+      await writeThesisUpdate(
+        {
           thesisId: thesis.id,
           type: "TRIGGER_FIRED",
           summary,
           // An earnings fire carries its figures so the record says what
           // happened, not just that something did.
-          rationale: fired.firedContext ?? null,
+          rationale: fired.firedContext ?? undefined,
           triggerId: trigger.id,
-          triggerAction: trigger.action,
-          triggerCondition: trigger.predicate as object,
-          signalIds: [],
+          ...ruleOnTheLine(trigger),
           runId: run.id,
           // The quote that fired the predicate — rides in on the event so
           // the Activity tab's price stamps aren't cron-fires-only.
           priceAtTime: fired.firedPrice ?? null,
+          positionAtTime: null,
         },
-      });
+        prisma,
+      );
     });
 
     // The trade this fire leads to answers it and its co-fires, and keeps the line priced when it fired (staged.ts).
@@ -583,16 +583,8 @@ export const tacticalRun = inngest.createFunction(
       const allTools = await toolsFor({ protectiveExitReason, protectiveExitTriggerLabel, firedTrim, afterAutoTrade: !!auto });
 
       // The agent's own tools: the post-trade write-up has no trade tools, the Auto trade is made.
-      const allowlist = recordFor({ autoTrade: auto }).tools;
-      const tools = allowlist
-        ? Object.fromEntries(
-            allowlist
-              .map(
-                (name) => [name, allTools[name as keyof typeof allTools]] as const,
-              )
-              .filter(([, v]) => v != null),
-          )
-        : allTools;
+      // By name (lib/agent/model.ts): `web_search` is the model's own search.
+      const tools = toolsByName(MODES["tactical"].model, recordFor({ autoTrade: auto }).tools, allTools) as ToolSet;
 
       // What the run is about: the thesis. Its context (the analyst, the
       // stock's playbook, its row and situations, the market numbers) is read
@@ -612,8 +604,9 @@ export const tacticalRun = inngest.createFunction(
         toolset: allTools as ToolSet,
         given: pull ? { stockData: pull.rawDataBlock } : undefined,
       };
-      // The fire's message names the trigger's note only when the row (which carries it) couldn't be read.
-      const read = await readStock(contextRun as ContextRun<SubjectOf<"thesis">>);
+      // The stock read at the depth its record reads it (the trigger run's at a row's, the post-trade write-up's in
+      // full), once: its context reads the same. The fire's message names the trigger's note when the row doesn't.
+      const read = await readStock(contextRun as ContextRun<SubjectOf<"thesis">>, stockDepth(record));
       // The stock as its row was read, saved for the top of the run's page.
       await saveShown(run.id, await stockOnScreen(contextRun));
 
@@ -651,11 +644,12 @@ export const tacticalRun = inngest.createFunction(
       // What this run read and wrote, every request counted, recorded on
       // the run row at the end (also on the failure path below).
       const tokenUsage = emptyTokenUsage();
-      // Pins the run's requests to one cache route, as the morning run
-      // does. The tool definitions are byte-identical from step to step
+      // Pins the run's requests to its agent's and analyst's cache route
+      // (openaiCache): the same analyst's last trigger run left the prefix
+      // there. The tool definitions are byte-identical from step to step
       // since 2026-10-02 (triggers/schema.ts, triggerInputSchema), so the
       // growing conversation is read from the cache rather than re-billed.
-      const openaiOptions = { promptCacheKey: run.id };
+      const openaiOptions = openaiCache(request.agent, agentConfig.id);
       try {
         const { steps, response } = await generateText({
           model: modelFor(MODES["tactical"].model, { runId: run.id, call: "Main", source: "tactical-run", parts: request.parts, agent: request.agent }),

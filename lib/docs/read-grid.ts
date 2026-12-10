@@ -33,7 +33,7 @@ export const SITUATION_ORIGIN: Record<SituationCode, SituationOrigin> = {
 export function readKeys(): FrameworkRead["keys"] {
   return {
     line: [...LINE_KEYS],
-    row: ROW_FIELDS.filter((f) => !f.ask).map((f) => f.key),
+    row: ROW_FIELDS.filter((f) => f.from !== "full").map((f) => f.key),
     full: ROW_FIELDS.map((f) => f.key),
     writer: [...WRITER_KEYS],
   };

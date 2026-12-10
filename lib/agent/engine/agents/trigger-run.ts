@@ -9,7 +9,9 @@
  * rules). Sent with them: the analyst it works for before, the stock's
  * playbook after, then the analyst's playbooks in full, and the stock's situations last, because among the facts
  * they were followed less (the NVDA declined sale went from 6 of 6 to 3 of 6,
- * docs/plans/AGENT_ENGINE.md). Its context: the market numbers, the stock, and its
+ * docs/plans/AGENT_ENGINE.md). Its context: the market numbers, the stock at a row's depth (its triggers without
+ * their reasons, the belief by its first sentence, Activity since the last look: ER-139; the rest is get_theses by
+ * name, as reading-stocks.md teaches), and its
  * data and chart (the base, flag, swing, gap and report-day lines every playbook's buy is priced from).
  * Then the other analysts in the book, so a stock that is another analyst's trade can be handed to it (hub row 1.16-8).
  * Its message is the fire, from the trigger check.
@@ -26,19 +28,20 @@ export const TRIGGER_RUN: AgentRecord = {
   subject: "thesis",
   model: MODES["tactical"].model,
   maxSteps: MODES["tactical"].maxSteps,
-  // The stock's own playbook, its lines for where the stock is (a holding's on a holding, so a fire on one is judged
-  // against the plan written for it: MU's add fire, Dec 1, unit 5.4), each marked on the stock or not; a stock with
-  // none is told so (expert review 2.5-1). Then the analyst's playbooks in full, the stock's own named, so a run that asks
-  // which one fits what the stock is forming today reads each one's buy: 0 of 247 trigger runs since Nov 1 opened one from the index
-  // (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md). The stock's situations end the instructions.
-  instructions: ["the_analyst", "trigger-run.md", "the_playbook", "playbooks", "situations"],
+  // The analyst's playbooks in full, the stock's own named, so a run that asks which one fits what the stock is forming
+  // today reads each one's buy: 0 of 247 trigger runs since Nov 1 opened one from the index
+  // (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md). Then the stock's own playbook, its lines for where the stock is (a
+  // holding's on a holding, so a fire on one is judged against the plan written for it: MU's add fire, Dec 1, unit
+  // 5.4), each marked on the stock or not; a stock with none is told so (expert review 2.5-1). The stock's situations
+  // end the instructions: what is the stock's goes after what is shared, so the shared part caches (docs/plans/TOOLS.md).
+  instructions: ["the_analyst", "trigger-run.md", "playbooks", "the_playbook", "situations"],
   // The market numbers alone: the snapshot and the digests are the rest of the account (2026-11-18). The stock's
-  // position is on its row, the analyst's room in its text, and code sizes a buy.
+  // position is on its row, the analyst's room first (it moves between two runs), and code sizes a buy.
   // The stock's data and chart after its row (stock_data, pulled by the runner as After the buy's is), so a run that asks which
   // playbook fits what the stock is forming reads the lines each one is priced from (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md, item 6).
   // The other analysts after the stock: a stock whose setup is a trade on another analyst's playbook, and on none of its
   // own, belongs with that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["market_numbers", "the_stock", "stock_data", "other_analysts", "message"],
+  context: ["analyst_room", "market_numbers", "the_stock_row", "stock_data", "other_analysts", "message"],
   tools: MODES["tactical"].toolAllowlist ?? [],
   output: "One write_note on the stock (the reason on any trade it proposed), and at most one trade proposal.",
 };

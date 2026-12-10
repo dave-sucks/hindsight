@@ -29,7 +29,7 @@ jest.mock("@/lib/prisma", () => ({
     },
   },
 }));
-jest.mock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: (_id: string, use: Record<string, unknown>) => (models.push(use), "the-model") }));
+jest.mock("@/lib/agent/model", () => ({ toolsByName: jest.requireActual("@/lib/agent/model").toolsByName, WEB_SEARCH: "web_search", toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: (_id: string, use: Record<string, unknown>) => (models.push(use), "the-model") }));
 jest.mock("@/lib/agent/run-thread", () => ({
   saveRunThread: async (runId: string, t: { opening: unknown[]; messages: unknown }) => void threads.push({ runId, ...t }),
 }));
@@ -52,9 +52,9 @@ jest.mock("ai", () => ({
   },
 }));
 
-// Its one fact, its last output, read where the Portfolio Manager keeps it (lib/agent/context/last-output.ts).
-const lastWriteup = jest.fn(async () => "Bought nothing.");
-jest.mock("@/lib/agent/portfolio-manager/run", () => ({ lastWriteup: () => lastWriteup() }));
+// Its one fact, the account agents' last write-ups (lib/agent/context/account-writeups.ts).
+const lastWriteups = jest.fn(async () => "Bought nothing.");
+jest.mock("@/lib/agent/portfolio-manager/run", () => ({ lastWriteups: () => lastWriteups() }));
 
 import { runAgentAsRun, type AgentToRun, type RunAgentArgs } from "./run";
 import type { RunnableRecord } from "./types";
@@ -71,7 +71,7 @@ const RECORD: RunnableRecord = {
   timeoutMs: 1_000,
   // Any agent's instruction file: the runner reads it as the engine does.
   instructions: ["portfolio-digest.md"],
-  context: ["manager_writeup", "message"],
+  context: ["account_writeups", "message"],
   tools: [],
   output: "A reply.",
 };
@@ -120,7 +120,8 @@ it("a run whose first message carries the book saves the same read on the run fo
   const record: RunnableRecord = { ...RECORD, id: "discovery_earnings_winners", subject: "analyst", instructions: ["discovery-earnings-winners.md"], context: ["the_book", "message"] };
   const subject = { kind: "analyst" as const, userId: FOR.userId, accountId: FOR.accountId, environment: FOR.environment, analystId: FOR.analystId };
   await runAgentAsRun(agent({ record, args: () => ({ ...args(), subject, toolset: { get_theses } as never }) }), FOR);
-  expect(reads).toEqual([{}]);
+  // The book reads the work list as rows (lib/agent/context/the-book.ts, BOOK_READ).
+  expect(reads).toEqual([{ detail: "row" }]);
   expect(String(calls[0].prompt)).toContain("## Your book, as of 10:00 AM ET\n1 thesis (0 active, 1 watching).");
   expect(String(calls[0].prompt)).not.toContain('"cards"');
   expect(threads[0].opening).toEqual([{ role: "user", content: [{ type: "text", text: "Go." }] }]);
@@ -168,7 +169,7 @@ it("marks it FAILED, saying why, when its own save throws: a save that failed is
 });
 
 it("marks it FAILED, with the thread saved, when a block can't be read", async () => {
-  lastWriteup.mockRejectedValueOnce(new Error("no database"));
+  lastWriteups.mockRejectedValueOnce(new Error("no database"));
   const run = await runAgentAsRun(agent(), FOR);
   expect(run.status).toBe("FAILED");
   expect(run.error).toBe("no database");
@@ -177,7 +178,7 @@ it("marks it FAILED, with the thread saved, when a block can't be read", async (
 });
 
 describe("how the model is called, from the record", () => {
-  const DATA = { ...RECORD, api: "chat" as const, maxOutputTokens: 500, providerTools: ["web_search" as const], reply: { name: "the_reply", schema: () => ({ type: "object", properties: { said: { type: "string" } }, required: ["said"], additionalProperties: false }) } };
+  const DATA = { ...RECORD, api: "chat" as const, maxOutputTokens: 500, tools: ["web_search"], reply: { name: "the_reply", schema: () => ({ type: "object", properties: { said: { type: "string" } }, required: ["said"], additionalProperties: false }) } };
 
   it("takes its API, its budget, the provider's web search and its reply's schema, and hands back the reply parsed", async () => {
     reply = { text: '{"said":"hi"}', output: { said: "hi" } };
@@ -211,7 +212,7 @@ describe("how the model is called, from the record", () => {
 });
 
 describe("on Anthropic, and an agent with a save", () => {
-  const WRITER_LIKE = { ...RECORD, model: "claude-sonnet-4-6", tools: ["save"], providerTools: ["web_search" as const], searchesPerCall: 4, endsWith: "save" };
+  const WRITER_LIKE = { ...RECORD, model: "claude-sonnet-4-6", tools: ["web_search", "save"], searchesPerCall: 4, endsWith: "save" };
   const toolset = { save: { description: "Save.", execute: async () => ({ accepted: true }) } };
 
   it("marks its instructions and its last tool for the cache, puts the provider's search first with its cap, and stops once its save goes through", async () => {

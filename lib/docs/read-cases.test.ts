@@ -9,11 +9,11 @@ describe("the framework's read section follows row-for-model.ts", () => {
     for (const f of ROW_FIELDS) expect([f.key, sheetKeys.has(f.key)]).toEqual([f.key, true]);
     for (const k of [...LINE_KEYS, ...WRITER_KEYS]) expect([k, sheetKeys.has(k)]).toEqual([k, true]);
   });
-  it("the reads are distinct, each bigger than the last: the line, the row, the row with what a read can ask for", () => {
+  it("the reads are distinct, each bigger than the last: the line, the row, the stock in full", () => {
     const keys = readKeys();
     expect(fieldsLit(keys.row).size).toBeGreaterThan(fieldsLit(keys.line).size);
     expect(fieldsLit(keys.full).size).toBeGreaterThan(fieldsLit(keys.row).size);
-    expect(keys.full.filter((k) => !keys.row.includes(k))).toEqual(["bull_case", "bear_case", "history"]);
+    expect(keys.full.filter((k) => !keys.row.includes(k))).toEqual(["company", "playbook_checks", "setup", "bull_case", "bear_case", "supersededBy", "paper_record", "history"]);
     expect(READ_CASES.map((c) => c.id)).toEqual(["line", "row", "full", "writer"]);
   });
   it("the page's example line and its samples are what the builder makes of the CRWD row, never hand-written", () => {

@@ -17,8 +17,9 @@
 
 import { shouldFire, type EvaluationContext } from "../evaluate";
 import type { Trigger } from "../types";
-import type { Condition, VariableId } from "./types";
+import type { Condition, VariableId, When } from "./types";
 import { SHAPE_CHECKER } from "./read";
+import { conditionText } from "./describe";
 import { movePctOverSessions, volumeRatio, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { tradingDaysBetween } from "@/lib/market-hours";
 import { insiderCluster } from "@/lib/market-data/insider-cluster";
@@ -233,6 +234,41 @@ describe("the group's fund against its average (expert review 1.15, g-group-turn
   });
   it("reads false for a stock with no fund (not yet classified, or the fund's numbers didn't load)", () => {
     expect(SHAPE_CHECKER.holds(above, at(410, "INTRADAY", false))).toBe(false);
+  });
+});
+
+describe("the day's move against its group (Hindsight Issues ER-89)", () => {
+  // The fund's last close $100 (its snapshot's newest close); its price now sets its day.
+  const at = (stockDay: number | undefined, fundPrice: number | null, fund = true): EvaluationContext => {
+    const ctx = live(720);
+    const snapshot = { ...live(100).indicators!, closes: [...live(100).indicators!.closes.slice(0, -1), 100] };
+    return { ...ctx, latestQuote: { ...ctx.latestQuote!, changePct: stockDay as number }, fund: fund ? { symbol: "XLK", snapshot, price: fundPrice } : null };
+  };
+  const behind: Condition = { watch: "group_move", is: "below", value: 4 };
+  const ahead: Condition = { watch: "group_move", is: "above", value: 4 };
+  it("is the stock's % on the day less its fund's, in points, either way", () => {
+    // Its group down 3%, the stock down 7.5%: 4.5 points behind.
+    expect(SHAPE_CHECKER.holds(behind, at(-7.5, 97))).toBe(true);
+    // The stock down 6% with its group down 3%: 3 points, not 4.
+    expect(SHAPE_CHECKER.holds(behind, at(-6, 97))).toBe(false);
+    // Its whole group down 5%, the stock with it: nothing of its own.
+    expect(SHAPE_CHECKER.holds(behind, at(-5.2, 95))).toBe(false);
+    expect(SHAPE_CHECKER.holds(ahead, at(5, 101))).toBe(true);
+    expect(SHAPE_CHECKER.holds(ahead, at(4.9, 101))).toBe(false);
+  });
+  it("joins another condition through all, the one way two things are said together", () => {
+    const both = (c: Condition): When => ({ match: "all", conditions: [c, { watch: "price", is: "above", value: 1 }] });
+    expect(SHAPE_CHECKER.holds(both(behind), at(-7.5, 97))).toBe(true);
+    expect(SHAPE_CHECKER.holds(both(behind), at(-6, 97))).toBe(false);
+  });
+  it("reads as one sentence", () => {
+    expect(conditionText(behind)).toBe("behind its group's fund by 4 points or more on the day");
+    expect(conditionText(ahead)).toBe("ahead of its group's fund by 4 points or more on the day");
+  });
+  it("reads false for a stock with no fund (no group saved, or the fund's numbers didn't load), no fund price, or no move of its own", () => {
+    expect(SHAPE_CHECKER.holds(behind, at(-9, 97, false))).toBe(false);
+    expect(SHAPE_CHECKER.holds(behind, at(-9, null))).toBe(false);
+    expect(SHAPE_CHECKER.holds(behind, at(undefined, 97))).toBe(false);
   });
 });
 

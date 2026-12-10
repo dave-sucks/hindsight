@@ -33,6 +33,8 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 import { TRIGGER_EDITS, VERDICTS, thesisFields } from "@/lib/agent/tools/thesis-fields";
 import { prisma } from "@/lib/prisma";
 import { analystOf, forTheStock } from "@/lib/agent/analyst-scope";
+// An account run's note is not the analyst's review (the clock keeps counting).
+import { isAccountRun } from "@/lib/agent/portfolio-manager/limits";
 import {
   parseTriggersResilient,
   triggersInputArraySchema,
@@ -80,7 +82,8 @@ import {
 import { isYourEdit } from "@/components/agent/sheets/thesis-timeline-utils";
 import { claimNamesOldLevel } from "@/lib/agent/tools/claim-names-level";
 import { ruleOnTheLine } from "@/lib/agent/thesis-updates";
-import { ANALYST_STOPPED_WATCHING, WatchKept, endTheWatchsBuys } from "@/lib/proposals/watch-ends";
+import { ANALYST_STOPPED_WATCHING, WatchKept, cancelWorkingBuys, endTheWatchsBuys, endWatch } from "@/lib/proposals/watch-ends";
+import { saveTriggers, type TriggerWriter } from "@/lib/agent/triggers/save";
 import { openFires } from "@/lib/agent/stock-context";
 import { ACTIVITY_LINES } from "@/lib/agent/stock-context-for";
 import { reviewDue } from "@/lib/agent/needs-action";
@@ -248,8 +251,6 @@ function dryRunPassed(ticker: string, triggerOps: TriggerOpResult[], refusedFiel
 
 /** The morning run's door: its save has no price field; it reads the quote. */
 const isMorningRun = (ctx: { runMode?: string }) => ctx.runMode === "MORNING_PLAN";
-/** The Portfolio Manager's door: its note is not the analyst's review (the clock keeps counting). */
-const isManagerRun = (ctx: { runMode?: string }) => ctx.runMode === "PORTFOLIO_MANAGER";
 
 /**
  * The rule this save's line answers, kept on the line as it stands now
@@ -1333,7 +1334,7 @@ export async function saveThesis(
   // if it concluded nothing changed. If a run skips the thesis or crashes,
   // nothing is stamped and it stays due.
   // The Portfolio Manager's note is not the analyst's review: the stock's clock keeps counting.
-  if (isNote && patch.status !== "RETIRED" && patch.status !== "PASSED" && !isManagerRun(ctx)) {
+  if (isNote && patch.status !== "RETIRED" && patch.status !== "PASSED" && !isAccountRun(ctx)) {
     patch.lastReviewedAt = new Date();
   }
 
@@ -1428,8 +1429,8 @@ export async function saveThesis(
         sources: [],
       };
     }
-    const reviewedAt = isManagerRun(ctx) ? existing.lastReviewedAt : new Date();
-    if (!isManagerRun(ctx)) await prisma.thesis.update({ where: { id: existing.id }, data: { lastReviewedAt: reviewedAt } });
+    const reviewedAt = isAccountRun(ctx) ? existing.lastReviewedAt : new Date();
+    if (!isAccountRun(ctx)) await prisma.thesis.update({ where: { id: existing.id }, data: { lastReviewedAt: reviewedAt } });
 
     // Awaited (was void). Both the morning-research coverage gate and
     // the tactical-run close-out gate query ThesisUpdate immediately
@@ -1534,69 +1535,6 @@ export async function saveThesis(
   // Check-only call: every refusal above has had its chance.
   if (ctx.dryRun) return dryRunPassed(existing.ticker, opResults, refusedFields, kpiData);
 
-  // Apply. A watch that ends takes its buys in the same write (lib/proposals/watch-ends.ts): a waiting one is
-  // withdrawn, and one approved or filled since stop_watching's cancel keeps the watch, refused in words.
-  if (args.change_status === "ARCHIVED" && patch.status === "RETIRED") {
-    try {
-      await prisma.$transaction(async (tx) => {
-        await tx.thesis.update({ where: { id: existing.id }, data: patch as object });
-        await endTheWatchsBuys(tx, existing.id, ANALYST_STOPPED_WATCHING, new Date());
-      });
-    } catch (err) {
-      if (!(err instanceof WatchKept)) throw err;
-      return { summary: err.message, data: { ok: false, error: "watch_kept", message: err.message }, sources: [] };
-    }
-  } else try {
-    await prisma.thesis.update({
-      where: { id: existing.id },
-      data: patch as object,
-    });
-  } catch (updErr: unknown) {
-    // THESIS_RESEARCH_V2 fallback — mirrors record_thesis.ts. If the
-    // Prisma client is out of sync with the schema (e.g. the V2 columns
-    // haven't been regenerated locally), retry the update without those
-    // fields so the rest of the patch lands. Loud log so we notice if
-    // this fires in production — the schema migration shipped in
-    // PR #278 + PR-9 so it should never trigger, but the strip mirrors
-    // record_thesis's defense-in-depth.
-    const errMsg = updErr instanceof Error ? updErr.message : String(updErr);
-    const isUnknownArgError =
-      errMsg.includes("Unknown arg") ||
-      errMsg.includes("Unknown argument") ||
-      (errMsg.includes("researchUpdatedAt") && errMsg.includes("does not exist")) ||
-      (errMsg.includes("bullCase") && errMsg.includes("does not exist")) ||
-      (errMsg.includes("bearCase") && errMsg.includes("does not exist"));
-    const hasV2Field =
-      "researchUpdatedAt" in patch ||
-      "bullCase" in patch ||
-      "bearCase" in patch;
-    if (isUnknownArgError && hasV2Field) {
-      console.error(
-        `[tool] update_thesis V2 FALLBACK for ${existing.ticker}: stripping V2 research columns. Prisma client appears out of sync. Full error: ${errMsg}`,
-      );
-      const {
-        researchUpdatedAt: _rupdated,
-        bullCase: _bcase,
-        bearCase: _xcase,
-        ...fallbackPatch
-      } = patch;
-      void _rupdated;
-      void _bcase;
-      void _xcase;
-      await prisma.thesis.update({
-        where: { id: existing.id },
-        data: fallbackPatch as object,
-      });
-    } else {
-      throw updErr;
-    }
-  }
-
-  // Watchlist-collapse: Thesis is now the single store. WATCHING →
-  // terminal transitions automatically remove the thesis from the
-  // watchlist view (which is just `WHERE status='WATCHING'`). No
-  // mirror table to sync.
-
   // Build a punchy summary line for the timeline list view. The trigger
   // ops lead, one line each — a moved entry IS the entry change, not
   // "triggers updated" plus a separate column line.
@@ -1620,12 +1558,8 @@ export async function saveThesis(
       ? `${verb} ${existing.ticker}: ${summaryParts.join(", ")}`
       : `${verb} ${existing.ticker} thesis`;
 
-  // Awaited (was void). The tactical-run close-out gate and the
-  // morning-research coverage gate both query ThesisUpdate the moment
-  // the agent finishes; fire-and-forget races dropped the row past
-  // the gate's read horizon and false-failed legitimate runs.
-  await writeThesisUpdate({
-    thesisId: existing.id,
+  // The line this save writes on the stock's Activity.
+  const line = {
     type: updateType,
     summary,
     rationale: args.rationale,
@@ -1634,7 +1568,102 @@ export async function saveThesis(
     ...answered,
     priceAtTime: resolvedPriceAtTime,
     ...review,
-  });
+  };
+  // The save's columns; the trigger list, when the save changes it, through the stock's one write of its triggers.
+  const writePatch = async (db: TriggerWriter, data: typeof patch) => {
+    const { triggers, ...others } = data;
+    if (triggers !== undefined) await saveTriggers(db, existing.id, triggers as unknown as Trigger[], others as object);
+    else await db.thesis.update({ where: { id: existing.id }, data: others as object });
+  };
+
+  // Apply. A watch that ends goes through the one write that ends a watch (endWatch, lib/proposals/watch-ends.ts):
+  // its working buys cancelled at the broker, then the stock retired with its waiting buys withdrawn (one approved
+  // or filled since the cancel keeps the watch, refused in words), then this save's line. A stock we held whose
+  // position is gone retires the same way, in one write with its buys.
+  if (args.change_status === "ARCHIVED" && patch.status === "RETIRED") {
+    const { status: _s, retiredReason: _r, closedAt: _c, closeReason, ...others } = patch;
+    void _s;
+    void _r;
+    void _c;
+    if (existing.status === "WATCHING") {
+      const out = await endWatch({
+        thesisId: existing.id,
+        reason: (closeReason as string | null | undefined) ?? null,
+        buysWhy: ANALYST_STOPPED_WATCHING,
+        line,
+        ...(Object.keys(others).length > 0 ? { alsoSave: (tx: TriggerWriter) => writePatch(tx, others) } : {}),
+      });
+      if (out.refused) return { summary: out.refused, data: { ok: false, error: "watch_kept", message: out.refused }, sources: [] };
+      if (!out.ended) {
+        const message = `$${existing.ticker} is no longer watched: nothing changed.`;
+        return { summary: message, data: { ok: false, error: "not_watching", message }, sources: [] };
+      }
+    } else {
+      const working = await cancelWorkingBuys(existing.id, ANALYST_STOPPED_WATCHING);
+      if ("refused" in working) return { summary: working.refused, data: { ok: false, error: "buy_not_cancelled", message: working.refused }, sources: [] };
+      try {
+        await prisma.$transaction(async (tx) => {
+          await writePatch(tx, patch);
+          await endTheWatchsBuys(tx, existing.id, ANALYST_STOPPED_WATCHING, new Date());
+        });
+      } catch (err) {
+        if (!(err instanceof WatchKept)) throw err;
+        return { summary: err.message, data: { ok: false, error: "watch_kept", message: err.message }, sources: [] };
+      }
+      await writeThesisUpdate({ thesisId: existing.id, ...line });
+    }
+  } else {
+    try {
+      await writePatch(prisma, patch);
+    } catch (updErr: unknown) {
+      // THESIS_RESEARCH_V2 fallback — mirrors record_thesis.ts. If the
+      // Prisma client is out of sync with the schema (e.g. the V2 columns
+      // haven't been regenerated locally), retry the update without those
+      // fields so the rest of the patch lands. Loud log so we notice if
+      // this fires in production — the schema migration shipped in
+      // PR #278 + PR-9 so it should never trigger, but the strip mirrors
+      // record_thesis's defense-in-depth.
+      const errMsg = updErr instanceof Error ? updErr.message : String(updErr);
+      const isUnknownArgError =
+        errMsg.includes("Unknown arg") ||
+        errMsg.includes("Unknown argument") ||
+        (errMsg.includes("researchUpdatedAt") && errMsg.includes("does not exist")) ||
+        (errMsg.includes("bullCase") && errMsg.includes("does not exist")) ||
+        (errMsg.includes("bearCase") && errMsg.includes("does not exist"));
+      const hasV2Field =
+        "researchUpdatedAt" in patch ||
+        "bullCase" in patch ||
+        "bearCase" in patch;
+      if (isUnknownArgError && hasV2Field) {
+        console.error(
+          `[tool] update_thesis V2 FALLBACK for ${existing.ticker}: stripping V2 research columns. Prisma client appears out of sync. Full error: ${errMsg}`,
+        );
+        const {
+          researchUpdatedAt: _rupdated,
+          bullCase: _bcase,
+          bearCase: _xcase,
+          ...fallbackPatch
+        } = patch;
+        void _rupdated;
+        void _bcase;
+        void _xcase;
+        await writePatch(prisma, fallbackPatch);
+      } else {
+        throw updErr;
+      }
+    }
+
+    // Watchlist-collapse: Thesis is now the single store. WATCHING →
+    // terminal transitions automatically remove the thesis from the
+    // watchlist view (which is just `WHERE status='WATCHING'`). No
+    // mirror table to sync.
+
+    // Awaited (was void). The tactical-run close-out gate and the
+    // morning-research coverage gate both query ThesisUpdate the moment
+    // the agent finishes; fire-and-forget races dropped the row past
+    // the gate's read horizon and false-failed legitimate runs.
+    await writeThesisUpdate({ thesisId: existing.id, ...line });
+  }
   const catalystNotes = catalystDateMissing({ ...existing, ...patch });
   const means = [...claimNotes, ...catalystNotes];
   // Back on watch with no buy (step 12, part 3): the status landed and

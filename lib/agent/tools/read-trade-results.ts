@@ -14,21 +14,59 @@
  * Realized TRADE P&L only. Account return is measured against net
  * contributed capital (lib/portfolio/contributions.ts) because a deposit
  * raises equity without being a gain; the summary says so in words.
+ *
+ * Each trade carries the S&P over its days, from SPY's stored closes
+ * (`DailyPrice`, one read; no vendor call). The model reads the rows as text
+ * lines (`resultRows`, the same rows the screen draws).
  */
 
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { loadClosedTrades, SCORECARD_SINCE } from "@/lib/performance/load-setup-scorecard";
-import { buildTradeResults, resultsHeadline } from "@/lib/performance/trade-results";
+import { buildTradeResults, resultsHeadline, tradeLineText, type TradeResults } from "@/lib/performance/trade-results";
+import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
+import { etDateOf } from "@/lib/market-data/intraday-window";
 import { prisma } from "@/lib/prisma";
 
 /** Enough to answer "how are we doing" without pasting the whole book. */
 const MAX_RECENT = 25;
 
+type Row = { kind: "generic"; text: string } | { kind: "ticker"; ticker: string; tag?: string; text: string };
+
+/**
+ * The rows of a reply, under its first line: the playbooks, the analysts, and
+ * each trade. The screen draws them; the model reads them as lines. A replayed
+ * case's reply may carry only its trades.
+ */
+export function resultRows(r: Partial<TradeResults>, first: string): Row[] {
+  const recent = r.recent ?? [];
+  const rows: Row[] = [{ kind: "generic", text: first }];
+  if ((r.trades ?? recent.length) === 0) {
+    rows.push({ kind: "generic", text: "Nothing closed in this window. Open positions are not results: they are in the portfolio." });
+  }
+  for (const s of r.bySetup ?? []) {
+    rows.push({
+      kind: "generic",
+      text:
+        `${s.setup}: ${s.trades} trade${s.trades === 1 ? "" : "s"}, ${s.winRatePct}% win` +
+        (s.avgR != null ? `, ${s.avgR >= 0 ? "+" : ""}${s.avgR}R` : "") +
+        `, ${s.avgHoldDays}d held` +
+        (s.avgGiveBackPts != null ? `, ${s.avgGiveBackPts.toFixed(1)}pts given back from the peak` : ""),
+    });
+  }
+  if ((r.byAnalyst ?? []).length > 1) {
+    for (const a of r.byAnalyst ?? []) {
+      rows.push({ kind: "generic", text: `${a.analyst}: ${a.trades} trade${a.trades === 1 ? "" : "s"}, ${a.winRatePct}% win${a.avgR != null ? `, ${a.avgR >= 0 ? "+" : ""}${a.avgR}R` : ""}` });
+    }
+  }
+  for (const t of recent) rows.push({ kind: "ticker", ticker: t.symbol, tag: t.gainPct >= 0 ? "Win" : "Loss", text: tradeLineText(t) });
+  return rows;
+}
+
 export const readTradeResultsTool = defineTool({
   description:
     "How the closed trades did: how many won, the average gain in multiples of the risk, days held, how much each gave back from its high, and the dollars made or lost, " +
-    "overall, by playbook, by analyst, and the newest closed trades one by one. " +
+    "overall, by playbook, by analyst, and the newest closed trades one by one, each with the S&P over the same days. " +
     "Use it for 'how have my trades done', 'how is the PEAD analyst doing', 'which playbook is working', " +
     "'what did we sell last week'. It only reads. It reports the run's own account (PAPER unless the run is LIVE) and says which. It covers trades closed since May 27, 2026, when the analysts were rebuilt; " +
     "earlier trades ran on analysts that no longer exist. These are the trades' own gains and losses, not the account's return, " +
@@ -59,6 +97,14 @@ export const readTradeResultsTool = defineTool({
   }),
   ui: "tool-ui",
   groupId: "research",
+
+  // The model reads the rows as lines; the screen keeps its items.
+  forModel: (result) => {
+    if (!result.ok) return result;
+    const data = result.data as { results?: Partial<TradeResults> } | undefined;
+    if (!data?.results) return result;
+    return resultRows(data.results, result.summary ?? "").map((row) => (row.kind === "ticker" ? `${row.ticker} ${row.tag ?? ""}: ${row.text}` : row.text)).join("\n");
+  },
 
   execute: async (args, ctx) => {
     if (!ctx.accountId) {
@@ -97,50 +143,16 @@ export const readTradeResultsTool = defineTool({
       ? `in the last ${args.days} days`
       : `since ${SCORECARD_SINCE.toISOString().slice(0, 10)}`;
     const scope = [args.analyst, args.setup_id].filter(Boolean).join(" · ");
-    const r = buildTradeResults(trades, args.limit ?? 10);
+    const limit = args.limit ?? 10;
+    // SPY's closes from a week before the oldest trade listed opened: the S&P over each.
+    const listed = [...trades].sort((a, b) => b.closedAt.getTime() - a.closedAt.getTime()).slice(0, limit);
+    const oldest = listed.reduce((m, t) => (t.openedAt < m ? t.openedAt : m), new Date());
+    const spy = listed.length
+      ? ((await loadDailyBars([BENCHMARK], etDateOf(new Date(oldest.getTime() - 7 * 86_400_000))).catch(() => null))?.get(BENCHMARK) ?? [])
+      : [];
+    const r = buildTradeResults(trades, limit, spy);
     const headline = resultsHeadline(r, windowLabel);
-
-    const items: Array<{ kind: "generic"; text: string } | { kind: "ticker"; ticker: string; tag?: string; text: string }> = [
-      { kind: "generic", text: scope ? `${scope} — ${headline}` : headline },
-    ];
-    if (r.trades === 0) {
-      items.push({
-        kind: "generic",
-        text: "Nothing closed in this window. Open positions are not results — read those with get_portfolio_context.",
-      });
-    }
-    for (const s of r.bySetup) {
-      items.push({
-        kind: "generic",
-        text:
-          `${s.setup}: ${s.trades} trade${s.trades === 1 ? "" : "s"}, ${s.winRatePct}% win` +
-          (s.avgR != null ? `, ${s.avgR >= 0 ? "+" : ""}${s.avgR}R` : "") +
-          `, ${s.avgHoldDays}d held` +
-          (s.avgGiveBackPts != null ? `, ${s.avgGiveBackPts.toFixed(1)}pts given back from the peak` : ""),
-      });
-    }
-    if (r.byAnalyst.length > 1) {
-      for (const a of r.byAnalyst) {
-        items.push({
-          kind: "generic",
-          text: `${a.analyst}: ${a.trades} trade${a.trades === 1 ? "" : "s"}, ${a.winRatePct}% win${a.avgR != null ? `, ${a.avgR >= 0 ? "+" : ""}${a.avgR}R` : ""}`,
-        });
-      }
-    }
-    for (const t of r.recent) {
-      items.push({
-        kind: "ticker",
-        ticker: t.symbol,
-        tag: t.gainPct >= 0 ? "Win" : "Loss",
-        text:
-          `${t.direction} $${t.entry.toFixed(2)} → $${t.close.toFixed(2)} (${t.gainPct >= 0 ? "+" : ""}${t.gainPct}%` +
-          (t.r != null ? `, ${t.r >= 0 ? "+" : ""}${t.r}R` : "") +
-          `) · ${t.daysHeld}d · ${t.setup}` +
-          (t.closeReason ? ` · closed ${t.closeReason.toLowerCase()}` : "") +
-          (t.realizedPnl != null ? ` · ${t.realizedPnl >= 0 ? "+" : "−"}$${Math.abs(t.realizedPnl).toFixed(2)}` : ""),
-      });
-    }
-
-    return { summary: headline, data: { items, results: r }, sources: [] };
+    const first = scope ? `${scope} — ${headline}` : headline;
+    return { summary: first, data: { items: resultRows(r, first), results: r }, sources: [] };
   },
 });

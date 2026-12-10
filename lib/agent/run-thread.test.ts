@@ -112,9 +112,12 @@ describe("get_theses: the cards are for the screen", () => {
   });
 });
 
+/** The recorded call in today's words (lib/agent/yardstick/todays-words.ts): its "book" read is a read in full (docs/plans/TOOLS.md, PR 2). */
+const callToday = { ...trigger.call.input, detail: "full" };
+
 describe("the trigger run's saved thread (CYTK, 2026-08-28)", () => {
   it("keeps the card its get_theses read showed", async () => {
-    const { out } = await runOver(trigger.call.input, trigger.call.toolCallId, trigger.result);
+    const { out } = await runOver(callToday, trigger.call.toolCallId, trigger.result);
     expect(JSON.stringify(out.response.messages)).not.toContain('"cards"');
 
     const thread = JSON.parse(await save("run_cytk", { opening: [{ role: "user", content: "CYTK's trigger fired." }], messages: out.response.messages, steps: out.steps as never })) as Array<{ role: string; content: unknown }>;
@@ -123,7 +126,7 @@ describe("the trigger run's saved thread (CYTK, 2026-08-28)", () => {
   });
 
   it("rebuilds the messages from the steps when the SDK hands back none", async () => {
-    const { out } = await runOver(trigger.call.input, trigger.call.toolCallId, trigger.result);
+    const { out } = await runOver(callToday, trigger.call.toolCallId, trigger.result);
     expect(await save("run_tail", { opening: [], messages: [], steps: out.steps as never })).toContain('"cards"');
   });
 });

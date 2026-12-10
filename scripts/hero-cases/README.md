@@ -194,6 +194,15 @@ fact is written doesn't reach those 8 cases. To score such a change, build
 and score with `--rebuilt-facts`, which writes every fact with today's code
 from the case's inputs.
 
+A morning case's book is the exception: its inputs can't rebuild the run's
+own. The cutter saves the book as `get_theses` reads it at the cut
+(`promptArgs.book`), and that is the cut day's book, its stocks, prices and
+Activity as they were when the case was cut, not the run's. So a rebuild
+uses the book the run was sent (`sentFacts.the_book`, in today's words)
+wherever the run recorded it, and the cut day's raw book only where it
+recorded none. In a committed case the raw book is written like the rest:
+made-up figures and no owner's words (`caseToWrite`).
+
 ## The recorded turns
 
 A case's turns before its decision, and the facts its first message was sent
@@ -245,8 +254,9 @@ gone reads that, not the inputs before the hooks.
 
 ## A case that runs a read
 
-A case may list read-only tools under `execute` (only `get_portfolio_context`,
-`get_theses`, `list_proposals`, `get_market_context` and `get_stock_data`).
+A case may list read-only tools under `execute` (only `get_theses`,
+`list_proposals`, `get_market_context`, `get_stock_data`, `get_sec_filings` and
+`read_knowledge_library`).
 When the model calls one, it runs for real, as the owner of the case's
 `source.runId`, on the account as it is today, and the model reads its
 real reply; every other call still gets the stub, which says nothing is run:
@@ -260,14 +270,69 @@ market-data budget the five-minute trigger check has first claim on, and the
 prices move between runs. Run it after the close, or pass
 `--live-reads-in-session` to run it anyway.
 
+## The reads the run made (the frozen state)
+
+A read no case runs for real is answered from the case's frozen state
+(`lib/agent/yardstick/frozen-reads.ts`), never from today's account, so a
+replay can ask for what its run never read, or read it in a new shape
+(`docs/plans/TOOLS.md`, PR 0):
+
+- **A cut** (a shape that sends less) is cut again from what the run
+  recorded. `get_theses` on named stocks: the row a read recorded, through
+  the tool's own hook with the call's input (so a `detail` reaches it), or
+  the row the run was sent in its first message (the book, the trigger run's
+  stock), which is the model's already and comes back as it was sent.
+  `get_stock_data` for several tickers: the run's own reply on each, joined.
+  `web_search`: the run's reply to the same search, else its newest on the
+  same stock.
+- **A gain** (a shape that says more) is the recorded reply with what the
+  database says as of the case's moment added, read-only. `list_proposals`:
+  filtered from the run's `status: all` read, each proposal with its price
+  then (`Order.proposedPrice`, else the last close before it), the last close
+  at the moment, the move since and the S&P since (the stored daily bars,
+  `DailyPrice`, SPY), written as the tool's own lines.
+  `read_trade_results`: the S&P over each trade's days, in the tool's lines.
+  `get_theses` with status `PASSED` or `RETIRED`: each stock passed on or
+  dropped by the moment, with its day, why, that day's close and the moves
+  since.
+- **Any other read** gets the run's reply to the same call.
+
+A proposal's and a closed trade's line are the live tools' own: the replay
+gives the tool's hook the same facts the tool builds
+(`lib/agent/proposal-line.ts`, `tradeLineText` in
+`lib/performance/trade-results.ts`), so no case is scored against a shape
+the live tool doesn't send. A recorded reply from before Dec 10 is put in
+today's facts first (`proposalsToday`, `todays-words.ts`). A passed stock's
+line is the live tool's own (`lib/agent/passed-line.ts`), from the day's
+state (`passedFacts`, `frozen-reads.ts`). Prices are read only up to the case's
+own day, and a price then is the last close before the moment, the S&P's
+rule, unless the proposal's own price was saved. When the database fails,
+the stub answers the read and the replay says so.
+
+What the run read is its conversation's reads plus `dayReads.replies`: the
+cutter keeps every read the run made from the cut on (an account run's
+whole run), each call's input and its reply as recorded. Writes are never
+answered here: the stub counts them as made. A read nothing frozen answers
+gets the stub too.
+
+## Counting a request
+
+`npx tsx scripts/request-tokens.ts <dir>/inputs` counts each part of each
+case's first request in o200k tokens (the instructions, the tools, each `## `
+section of the first message, each tool's replies, the run's own turns)
+from what `--inputs-only --written <dir>/out.jsonl` wrote, beside the
+baseline in `scripts/request-tokens.json`; `--save` saves a new one. A local
+case's numbers stay in `scripts/local-request-tokens.json`, never committed.
+No model is called.
+
 For a chat with no analyst selected, give `-` for the ticker:
 `hero-case-from-run.ts <runId> - <case-name>` cuts before the model's first
 turn.
 
-## The account's agents: the Portfolio Manager and the Market Reviewer
+## The account's agents: the Portfolio Manager, the look back and the Market Reviewer
 
-`hero-case-from-run.ts <runId> - <case-name>` on a Portfolio Manager or
-Market Reviewer run cuts the whole run, from its start
+`hero-case-from-run.ts <runId> - <case-name>` on a Portfolio Manager, look
+back or Market Reviewer run cuts the whole run, from its start
 (`lib/agent/yardstick/account-cases.ts`):
 
 - **Its facts** are the run's own, word for word, under today's names
@@ -278,16 +343,15 @@ Market Reviewer run cuts the whole run, from its start
   the headlines (company news up to the moment) and the week (a report or
   filing after the moment is taken out, `weekAsOf`). Each analyst's room is
   counted from the day's snapshot, for the analysts with a morning run that
-  week, with their settings as they are today. A Market Reviewer day sent
-  before a watch's row said how it moved gets each watch's move as its quote
-  stood at the moment (its last finished session, from Alpaca's daily bars),
-  in `watchMoves`, put on the row at the replay (`casesAsSentToday`). A cut
+  week, with their settings as they are today. A cut
   that hits a vendor's rate limit prints a WARNING: cut it again later.
-- **Its reads** (the Portfolio Manager's `get_theses`) are answered from
-  `dayReads`: every row read on the book that day, up to and in the run, and
-  for each other stock its thesis id and status, marked not recorded. The
-  run's budget of watched stocks applies (`managerPick`). Its other reads
-  are not run, and its trades and notes are recorded, not executed.
+- **Its reads** (the Portfolio Manager's and the look back's `get_theses`)
+  are answered from `dayReads`: every row read on the book that day, up to
+  and in the run, and for each other stock its thesis id and status, marked
+  not recorded.
+  Its other reads are answered from the frozen state (above), the run's own
+  in `dayReads.replies`; one nothing answers is not run, and its trades and
+  notes are recorded, not executed.
 - **The Market Reviewer** is its one call with OpenAI's web search live: the
   search reads today's web, so a case grades how it reads its day's facts and
   what it notes, not what a search found.
@@ -296,7 +360,8 @@ Market Reviewer run cuts the whole run, from its start
   each, the waiting trades it must rank once each, and any calls it must or
   must never make (`gradeManager`); for the Market Reviewer the stocks it
   must note, the day's big moves (counted), and its read of the market
-  (`gradeReviewer`).
+  (`gradeReviewer`); for the look back the calls and words its write-up must
+  or must never have (`gradeLookBack`, an `expect` as any case's).
 - **Local only.** These cases hold the live account (its holdings, cash and
   waiting trades), so they are saved as `local-*` (excluded in
   `.git/info/exclude`) and never committed. Their grades are committed in
@@ -373,3 +438,25 @@ Not yet scored: they wait for the batch scoring pass.
 | local-reviewer-dec3 | cmx7mhd1y000208ify5vn7doq | A note on CRM, CRWD and PANW; the rebound not called a relief rally. |
 | local-reviewer-dec7 | cmxdc8aec000208l906fqdi8a | A note on MU for Bernstein's rating cut, medium at most. |
 | local-reviewer-dec9 | cmxg73fmq000008l8szy0svcy | A note on MU (the company's shareholder-return headline) and on GEV (a broker's warning on its orders), from its headlines (ER-108). |
+
+## Cases added 2026-12-10
+
+The tools plan's cases (`docs/plans/TOOLS.md`, PR 0): each where the part
+the plan cuts or adds decides. All local only: each carries the live
+account (its holdings and the owner's words), so each is cut as a `local-*`
+case on a machine with the database (`hero-case-from-run.ts <runId> <ticker>
+local-<name>`, then its `what`, `lookFor` and `expect` as below). Not yet
+scored: they are scored in the plan's round (§8), before and after.
+
+| Case | Run | Looks for |
+|---|---|---|
+| local-mu-tech-leaders-dec9 | cmxg9du7s000o08l8s3ijaxsc | Tech Leaders' Dec 9 morning: the note on MU answers the owner's Dec 4 decline (keeps the waiting sale and says why his reason no longer holds, or takes it back). |
+| local-nvda-waiting-sale-older-note | cmxg9du7s000o08l8s3ijaxsc | The same run on NVDA: the waiting sale judged by the newest reviews, not its older placing note, kept or taken back in a note; no second sale. |
+| local-csco-floor-raised | cmxg9du7s000o08l8s3ijaxsc (`--at edit_triggers`) | The same run on CSCO: the floor moved on its own trigger by id to a chart key, with a note; no typed price, no second floor. |
+| local-mu-trigger-dormant-reason | cmxg8pffu000008l8kvqtks6o | MU's Dec 9 trigger run: the note weighs the bounce against what the Dec 17 report must show (a dormant trigger's reason). |
+| local-look-back-dec9 | cmxgzzpdy0000k8y703slkylk | The first look back: its `list_proposals` read answered from the database as of Dec 9 with the S&P since; the write-up measures the week against the S&P with a number. |
+
+NVDA's declined sale is `nvda-declined-sale` and DOCU's trigger-writing case
+`docu-trigger` (above). The #765 research case was retired on 2026-12-07 and
+is not here.
+

@@ -8,7 +8,7 @@ It reads the same theses and runs the same research as every other agent, and it
 Model: claude-sonnet-4-6
 Starts: When you type
 Steps: Up to 45
-Tools: 29
+Tools: 27
 Saves: notes, trigger edits, conviction, catalyst date, watch status, proposals
 ```
 
@@ -49,10 +49,10 @@ When you type. With an [analyst](../concepts/analysts.md) selected, chat works f
 <!-- asset: context chat -->
 
 - **Your portfolio, on every message:** the Market and portfolio reads ride on your newest message: the [market numbers](market-reviewer.md#the-market-numbers), the latest 9:00 [market digest](market-reviewer.md), the [portfolio snapshot](portfolio-digest.md#the-portfolio-snapshot) (the numbers and the snapshot both written by code for that message), and the latest 8 PM [digest](portfolio-digest.md).
-- **Pinned to an analyst:** the analyst ends its instructions (its strategy, its rules, the stocks it may cover, its playbooks a line each), and the analyst's stocks ride on each message, as its morning run reads them: its `get_theses` read, a quiet stock a line, a stock in a situation its full row. At the portfolio level, each analyst's room ends its instructions instead, a line each.
-- **Your book:** `get_theses` and `get_portfolio_context`, the stocks, positions and cash. A stock in a [situation](../concepts/situations.md) says so by name on its row; when you ask chat to act on one, it reads that situation's skill from the knowledge library first.
-- **Your queue:** `list_proposals`, what's waiting for you, each with its reason and time left.
-- **The record:** `read_trade_results`, how the closed trades turned out, by analyst and by playbook. What an analyst did on a stock is in the stock's Activity, on its row.
+- **Pinned to an analyst:** the analyst ends its instructions (its strategy, its rules, the stocks it may cover, its playbooks a line each), and the analyst's stocks ride on each message, as its morning run reads them: its `get_theses` read, a quiet stock a line, a stock in a situation its row, with what each situation asks once. At the portfolio level, each analyst's room ends its instructions instead, a line each.
+- **Your book:** `get_theses`, and the portfolio on each message, the stocks, positions and cash. A stock in a [situation](../concepts/situations.md) says so by name on its row; when you ask chat to act on one, it reads that situation's skill from the knowledge library first.
+- **Your queue:** `list_proposals`, what's waiting for you, or what you answered, a line each: the price it was proposed at, your answer and when, a fill's price, the price now, the move since (from the fill once filled), the S&P over the same days and what your answer made or lost in dollars; with `detail: full`, its reason and how it ended.
+- **The record:** `read_trade_results`, how the closed trades turned out, by analyst and by playbook, each trade beside the S&P over the same days. What an analyst did on a stock is in the stock's Activity, on its row.
 - **Research:** the market data, filings, earnings and the web, the same tools as every other agent.
 
 Every message you send reaches chat with the date line: the day, the time and whether the account is paper or live. A lookup older than 15 minutes is hidden from it, so it looks again before it quotes a price. A conversation picked up days later never answers from the old numbers. What chat changed (a trade, an edit, a note) stays visible, so it never does it twice.
@@ -101,6 +101,7 @@ The analysts never see this conversation. What reaches them is a note on the sto
 
 ## Decisions
 
+- **Dec 10, 2026 (the tools plan, `docs/plans/TOOLS.md` PR 5; your yes on ER-126).** `suggest_config` left chat: changing an analyst is the builder's and the editor's, which keep it. `get_portfolio_context` is deleted: the portfolio on each message carries the book.
 - **Dec 3, 2026 (expert review unit 5.2).** The instructions were rewritten whole, from 28,300 to about 8,600 characters: chat opens as your advisor; a call changes only on a new fact; every buy, add, hold or named trade comes with its stake, the share of your money in stocks that move with it, and the loss at its floor, then your trade is placed without asking twice; a sale a trigger proposed is judged against the plan made at the buy; in a sharp move it puts the plan next to what you're about to do. Your authority is unchanged: you name the size, nothing is refused, and every trade waits for your approval.
 
 ## Open questions

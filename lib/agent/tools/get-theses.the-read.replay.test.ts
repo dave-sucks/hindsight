@@ -2,7 +2,7 @@
  * get-theses.the-read.replay.test.ts — what the model reads of get_theses
  * (docs/plans/AGENT_ARCHITECTURE.md, steps 4b, 4c and 8).
  *
- * In September, 27 of 40 morning opening reads asked for include_history on
+ * In September, 27 of 40 morning opening reads asked for the raw history on
  * the whole book because this tool's description invited it, and that turned
  * every row full: 180,000-330,000 characters re-sent on every later step. The
  * writer's research text rode on every full row too, as old as the writer's
@@ -96,20 +96,19 @@ async function read(args: Record<string, unknown>) {
 }
 
 describe("get_theses — the read", () => {
-  it("the opening read with include_history: the row, no history, no long research, and a dated research line", async () => {
-    const { model, modelRow } = await read({ include_history: true });
+  it("the book's read, at a row's depth: the row, no history, no long research, and a dated research line", async () => {
+    const { modelRow } = await read({ detail: "row" });
     expect(modelRow).toBeDefined();
     expect(modelRow.history).toBeUndefined();
     expect(modelRow.stock).toBe("SYK · watch · long · Base breakout · outlook bullish · conviction MEDIUM");
-    // The bull and bear cases and the research summary come only when the read asks for the research.
+    // The bull and bear cases come in full, with a read by name.
     for (const k of ["snapshot", "bull_case", "bear_case"]) expect([k, k in modelRow]).toEqual([k, false]);
     expect(String(modelRow.research)).toMatch(/^Written \d{4}-\d{2}-\d{2} at \$348\.00, 51 days ago\.$/);
     expect(modelRow).not.toHaveProperty("triggerState");
-    expect(String(model.historyNote)).toMatch(/named stocks/);
   });
 
-  it("asking for history on the whole book no longer sends every stock full", async () => {
-    const { model } = await read({ include_history: true });
+  it("a list in full still sends only the work list as rows", async () => {
+    const { model } = await read({ detail: "full" });
     // The quiet split stays on: the held stock with nothing due is one line, not a row.
     const full = (model.theses as Array<{ stock: string }>).map((t) => t.stock.split(" · ")[0]);
     // Every stock is a line of the stock table, held first; the quiet one is nowhere else.
@@ -121,8 +120,8 @@ describe("get_theses — the read", () => {
     expect(model.quiet_theses).toBeUndefined();
   });
 
-  it("a read of a named stock that asks for the research and the history gets both", async () => {
-    const { modelRow } = await read({ tickers: ["SYK"], include_history: true, include_research: true });
+  it("a read of a named stock is in full: the research and the history", async () => {
+    const { modelRow } = await read({ tickers: ["SYK"] });
     expect(Array.isArray(modelRow.history) && (modelRow.history as unknown[]).length).toBeGreaterThan(0);
     expect(modelRow).not.toHaveProperty("snapshot");
     expect(modelRow.bull_case).toEqual(["Hyperscaler power deals reprice the fleet."]);
@@ -130,8 +129,8 @@ describe("get_theses — the read", () => {
     expect(String(modelRow.research)).toMatch(/at \$348\.00/);
   });
 
-  it("the morning run's own list carries what each situation asks: its skill, the part for a stock we watch", async () => {
-    const { model, screenRow } = await read({});
+  it("a list with rows carries what each situation asks: its skill, the part for a stock we watch", async () => {
+    const { model, screenRow } = await read({ detail: "row" });
     // Keyed by the situation's name, the words its tag on the row opens with: the model reads no code.
     const sent = Object.keys(model.guidance as Record<string, string>);
     expect(sent).toContain("Review");
@@ -140,20 +139,23 @@ describe("get_theses — the read", () => {
     expect(JSON.stringify(model)).not.toMatch(/REVIEW_DUE|BUY_FIRED/);
   });
 
-  it("every other reader gets the situation's name on the row and no text: a read by ticker, the chat, a trigger run's own read", async () => {
+  it("one rule in every run: a read by ticker gets the situation's name on the row and no text, a list with rows its text whoever reads", async () => {
     const byTicker = await read({ tickers: ["SYK"] });
     expect(byTicker.model.guidance).toBeUndefined();
     expect(byTicker.modelRow.situations).toEqual(["Possible buy · below $340", "Review · every 30 days, 10 days overdue"]);
-    const list = await read({});
+    const list = await read({ detail: "row" });
+    const morning = Object.keys(list.as("MORNING_PLAN").guidance as object);
     for (const runMode of ["PRINCIPAL_CHAT", "INTRADAY_TACTICAL", "DISCOVERY"]) {
       const data = list.as(runMode);
-      expect([runMode, data.guidance]).toEqual([runMode, undefined]);
+      expect([runMode, Object.keys((data.guidance as object) ?? {})]).toEqual([runMode, morning]);
       expect(JSON.stringify(data.theses)).toContain("Review · every 30 days, 10 days overdue");
     }
+    // A list of lines carries no text: no row asks for one.
+    expect((await read({})).model.guidance).toBeUndefined();
   });
 
   it("the screen still gets the whole row, without the retired snapshot", async () => {
-    const { screenRow } = await read({ include_history: true });
+    const { screenRow } = await read({ detail: "row" });
     expect(screenRow).not.toHaveProperty("snapshot");
     expect(screenRow.bearCase).toEqual(bear);
   });

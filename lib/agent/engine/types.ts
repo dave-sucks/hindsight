@@ -27,8 +27,8 @@ export type InstructionFile = `${string}.md`;
 /** A fact an agent is given (./parts.ts): placed in its instructions or its first message, where its record lists it. */
 export type ContextId =
   | "the_analyst"
+  | "analyst_room"
   | "playbooks"
-  | "playbook_index"
   | "the_playbook"
   | "situations"
   | "market_numbers"
@@ -36,16 +36,16 @@ export type ContextId =
   | "portfolio"
   | "portfolio_digest"
   | "the_book"
-  | "the_cases"
   | "the_stock"
+  | "the_stock_row"
   | "stock_data"
   | "this_week"
   | "headlines"
   | "industries"
-  | "manager_writeup"
+  | "account_writeups"
   | "manager_writeup_today"
+  | "discovery_picks"
   | "reviewer_last"
-  | "earnings_calendar"
   | "other_analysts"
   | "the_trade";
 
@@ -69,9 +69,6 @@ export interface AgentInput {
   /** The stocks this run's book holds and watches, for a reply that may name only those (the Market Reviewer's notes). */
   stocks?: readonly string[];
 }
-
-/** The model provider's own tools a record can name. */
-export type ProviderToolId = "web_search";
 
 export interface AgentRecord {
   id: AgentId;
@@ -105,8 +102,6 @@ export interface AgentRecord {
   conversation?: true;
   /** The tools it may call, by name (lib/agent/tools). */
   tools: readonly string[];
-  /** The model provider's own tools it is given, by id (its web search); the page names them (providerToolNames). */
-  providerTools?: readonly ProviderToolId[];
   /** The most web searches one call makes (Anthropic's search; OpenAI's takes no cap). */
   searchesPerCall?: number;
   /** OpenAI's Chat Completions API instead of Responses. */
@@ -182,6 +177,6 @@ export const readsOf = (r: Pick<AgentRecord, "instructions" | "context">): Conte
   ...r.context.filter((c): c is ContextId => c !== "message"),
 ];
 
-/** The provider's own tools a record is given, named for the page: whose web search, and its cap. */
-export const providerToolNames = (r: Pick<AgentRecord, "model" | "providerTools" | "searchesPerCall">): string[] =>
-  (r.providerTools ?? []).map(() => `${r.model.startsWith("claude") ? "Anthropic" : "OpenAI"}'s web search${r.searchesPerCall ? `, up to ${r.searchesPerCall} searches` : ""}`);
+/** The model's own web search, when its record lists `web_search`, named for the page: whose, and its cap (lib/agent/model.ts `toolsByName`). */
+export const providerToolNames = (r: Pick<AgentRecord, "model" | "tools" | "searchesPerCall">): string[] =>
+  r.tools.includes("web_search") ? [`${r.model.startsWith("claude") ? "Anthropic" : "OpenAI"}'s web search${r.searchesPerCall ? `, up to ${r.searchesPerCall} searches` : ""}`] : [];

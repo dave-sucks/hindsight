@@ -22,7 +22,8 @@ jest.mock("@/lib/inngest/client", () => ({
     send: async (e: { name: string; data: Record<string, unknown> }) => void mockJob.sent.push(e),
   },
 }));
-jest.mock("@/lib/auth/account", () => ({ getOwnerUserId: async () => "user_owner" }));
+// The owner's account, for the Alpaca keys its get_theses reads with (ER-138).
+jest.mock("@/lib/auth/account", () => ({ getOwnerUserId: async () => "user_owner", getAccountId: async () => "account_live" }));
 // The one portfolio snapshot, stood in: made-up numbers, one holding.
 jest.mock("@/lib/portfolio/load-snapshot", () => {
   const { buildSnapshot } = jest.requireActual("@/lib/portfolio/snapshot");
@@ -181,7 +182,8 @@ describe("the 7:30 Market Reviewer", () => {
       text: { format: { type: string; strict: boolean; schema: { properties: { notes: { items: { properties: { tickers: { items: { enum: string[] } } } } } } } } };
     };
     expect(body.model).toBe("gpt-5.4");
-    expect(body.tools).toEqual([{ type: "web_search" }]);
+    // ER-138: its web search, and get_theses to open a stock a headline touches.
+    expect(body.tools).toEqual([{ type: "web_search" }, expect.objectContaining({ type: "function", name: "get_theses" })]);
     // Its reply is one JSON object, and a note may name only the stocks in its first message.
     expect(body.text.format).toMatchObject({ type: "json_schema", name: "market_review", strict: true });
     expect([...body.text.format.schema.properties.notes.items.properties.tickers.items.enum].sort()).toEqual(["ASML", "MU"]);
@@ -197,7 +199,7 @@ describe("the 7:30 Market Reviewer", () => {
     expect(body.input[0].content).toContain("The Market numbers in your first message are the index, sector and earnings numbers to use: search the web for what moved them, not for the numbers.");
     expect(body.input[0].content).toContain("Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one.");
     // Its first message: the date line, the market numbers and the portfolio snapshot's own text (as every agent's
-    // Market and portfolio reads print them), the cases (each stock's belief in a line and its KPIs), the book's headlines
+    // Market and portfolio reads print them), the stock table (a line a stock, ER-138), the book's headlines
     // since the last close (no report or filing this week, so no week), its notes (none yet), then its last digest. Nothing else.
     const snapshot = (await loadPortfolioSnapshot({ accountId: ACCOUNT, environment: "LIVE" })) as PortfolioSnapshot;
     expect(firstMessage).toBe(
@@ -220,17 +222,15 @@ describe("the 7:30 Market Reviewer", () => {
         "### Portfolio snapshot",
         snapshotText(snapshot),
         "",
-        // One list (expert review 2.5-5): each stock held then watched, once, with its analyst, its belief's first sentence and its KPIs (#1072); no buy lines.
-        "## The book, and what each case rests on",
-        "Holding (1):",
-        "- MU · Secular Compounder · Micron compounds for years as high-bandwidth memory stays scarce.",
-        "  - kpi one: on track at 10%+, broken under 5%, read at each report",
-        "  - kpi two: on track at 20%+, broken under 15%, read at each report",
-        "Watching (1):",
-        // A watch says its move on its price's session (gap g-reviewer-watch-moves); the stand-in closed flat.
-        "- ASML · 0.0% on Tue, Nov 10 · Secular Compounder · ASML compounds as High-NA EUV ramps.",
-        "  - kpi one: on track at 10%+, broken under 5%, read at each report",
-        "  - kpi two: on track at 20%+, broken under 15%, read at each report",
+        // ER-138: the stock table, a line a stock, where the cases were; the Reviewer opens a stock's belief and KPIs with get_theses.
+        "## The stock table",
+        "Every stock we hold and watch, a line each: Held, then Watching (a stock just moved from paper to live is in Watching), each sorted by the day's move, biggest rise first. Prices as of Tue, Nov 10, 4:00 PM ET; Day and Volume are that session's, Volume against its 20-day normal. Situation: why the stock is in front of its analyst now; — is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); \"met\": the price is already there; \"none\": no buy trigger. Since watch: the move since we started watching, and the days since. Held: days since we bought.",
+        "Held (1)",
+        "Stock | Analyst | Industry | Situation | Playbook | Price | Day | Volume | Weight | Held | Since buy | Floor | Off high since buy | vs S&P, 1-month | vs S&P, 3-month | vs 50-day | Outlook | Conviction | Next report | Waiting for you",
+        "MU | Secular Compounder | not classified | — | Base breakout | $650.00 | +0.0% | — | — | — | — | none | — | — | — | — | bullish | medium | Nov 17 · 6d | —",
+        "Watching (1)",
+        "Stock | Analyst | Industry | Situation | Playbook | Price | Day | Volume | Buy | Since watch | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 20-day | vs 50-day | Off 52w high | Outlook | Conviction | Next report | Waiting for you",
+        "ASML | Secular Compounder | not classified | — | Base breakout | $1,000.00 | +0.0% | — | none | — | — | — | — | — | — | — | bullish | medium | Nov 16 · 5d | —",
         "",
         // Expert review 5.8-2: each stock's headlines since the prior close that name it, the stocks with none counted in one line.
         "## Headlines on our stocks since the last close",
@@ -271,7 +271,7 @@ describe("the 7:30 Market Reviewer", () => {
       ["Context", "The date and account", "read"],
       ["Context", "Market numbers", "portfolio"],
       ["Context", "The portfolio", "portfolio"],
-      ["Context", "The book, and what each case rests on", "read"],
+      ["Context", "Our stocks", "read"],
       ["Context", "Headlines on our stocks", "read"],
       ["Context", "Sectors and industries against the S&P", "read"],
       ["Context", "The Market Reviewer's last digest and notes", "read"],
@@ -279,10 +279,10 @@ describe("the 7:30 Market Reviewer", () => {
     ]);
     const sent = (from: number, to: number) => view.categories.slice(from, to).map((c) => c.sections[0].text).join("\n\n");
     // Its instructions are its own words and the one file they import, each a section (expert review F1-37).
-    expect(view.categories[0].sections.map((c) => c.label)).toEqual(["market-reviewer.md", "@how-you-write.md"]);
+    expect(view.categories[0].sections.map((c) => c.label)).toEqual(["market-reviewer.md", "@reading-stocks.md", "market-reviewer.md", "@how-you-write.md"]);
     expect(view.categories[0].sections.map((c) => c.text).join("")).toBe(body.input[0].content);
     expect(sent(1, 8)).toBe(firstMessage);
-    expect(view.categories[8].sections.map((s) => s.label)).toEqual(["web_search"]);
+    expect(view.categories[8].sections.map((s) => s.label)).toEqual(["web_search", "get_theses"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.
     expect(thread).toContain("Searched the web 2 times: “why stocks rose Nov 11 2026” · “economic calendar November 2026 CPI PPI”. Tokens: 41,230 in, 3,118 out.");

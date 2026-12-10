@@ -13,6 +13,7 @@
 
 import type { RunInput } from "./run-input";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
+import { capacityLine } from "@/lib/agent/capacity";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
@@ -72,7 +73,8 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
   return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput, runInput.portfolioPieces) }, {
     pieces: runInput.portfolioPieces ?? null,
     context: {
-      the_analyst: analystBrief(analyst, capacity),
+      the_analyst: analystBrief(analyst),
+      analyst_room: capacityLine(capacity),
       the_book: book,
       // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers; a replay has no record on them.
       playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id), null),

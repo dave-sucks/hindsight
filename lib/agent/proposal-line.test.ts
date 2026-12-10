@@ -1,0 +1,123 @@
+/**
+ * A proposal's line, as list_proposals gives it to the model and a replayed
+ * case reads it (docs/plans/TOOLS.md §2). Made-up figures.
+ */
+import { proposalLine, proposalPrices, proposalsText, type ProposalFacts } from "./proposal-line";
+import type { DayBar } from "@/lib/discovery/pick-grades";
+
+const bar = (date: string, close: number): DayBar => ({ date, open: close, close });
+
+const sale: ProposalFacts = {
+  id: "ord1",
+  symbol: "NVDA",
+  intent: "CLOSE",
+  side: "SELL",
+  direction: "LONG",
+  quantity: 12,
+  analyst: "Tech Leaders",
+  analystId: "a1",
+  moveTo: null,
+  status: "REJECTED",
+  proposed: true,
+  createdAt: "2026-12-04T15:00:00.000Z",
+  proposedAt: "2026-12-04T15:00:00.000Z",
+  answeredAt: "2026-12-05T16:00:00.000Z",
+  proposedPrice: 180,
+  closeBefore: { date: "2026-12-03", close: 178 },
+  now: { price: 171, close: null },
+  spSince: 0.012,
+  rationale: "The floor broke on volume.",
+  rejectionMessage: "Hold through the report.",
+  withdrawnReason: null,
+  filledPrice: null,
+  filledAt: null,
+  expiresAt: "2026-12-09T21:00:00.000Z",
+};
+
+describe("a proposal's line", () => {
+  it("says the stock, side and shares, analyst, the date and price proposed, the answer and when, the price now, the moves since, what the answer made or lost and its id", () => {
+    // Declining the sale kept 12 shares that fell $9 each.
+    expect(proposalLine(sale)).toBe("NVDA · Sell 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · declined Dec 5 · now $171.00, −5.0% since; S&P +1.2% · declining it lost $108.00 · id ord1");
+    expect(proposalLine({ ...sale, now: { price: 190, close: null } })).toContain("declining it made $120.00");
+  });
+
+  it("dates it by its card's time, else when the order was saved", () => {
+    expect(proposalLine({ ...sale, proposedAt: "2026-12-07T15:00:00.000Z" })).toContain("proposed Dec 7 at");
+    expect(proposalLine({ ...sale, proposedAt: null })).toContain("proposed Dec 4 at");
+  });
+
+  it("a filled buy says both prices, measures the move from the fill, and what approving it made", () => {
+    const buy: ProposalFacts = { ...sale, intent: "OPEN", side: "BUY", status: "FILLED", filledPrice: 182, filledAt: "2026-12-05T16:00:01.000Z", now: { price: 191.1, close: null } };
+    expect(proposalLine(buy)).toBe("NVDA · Buy 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · approved Dec 5, filled at $182.00 · now $191.10, +5.0% since the fill; S&P +1.2% · approving it made $109.20 · id ord1");
+    expect(proposalLine({ ...buy, now: { price: 172, close: null } })).toContain("approving it lost $120.00");
+    // A filled sale saved what the price fell after it.
+    expect(proposalLine({ ...buy, intent: "CLOSE", side: "SELL", now: { price: 172, close: null } })).toContain("approving it made $120.00");
+    // A fill with no card: no answer, only the trade's own result.
+    expect(proposalLine({ ...buy, proposed: false, answeredAt: null })).toContain("· filled with no card at $182.00 · now $191.10, +5.0% since the fill; S&P +1.2% · the trade made $109.20 ·");
+  });
+
+  it("a buy not made: what declining or letting it run out made or lost", () => {
+    const buy: ProposalFacts = { ...sale, intent: "OPEN", side: "BUY", status: "EXPIRED", answeredAt: "2026-12-09T21:00:00.000Z" };
+    expect(proposalLine(buy)).toContain("· expired unanswered Dec 9 · now $171.00, −5.0% since; S&P +1.2% · letting it run out made $108.00 ·");
+    expect(proposalLine({ ...buy, status: "WITHDRAWN", answeredAt: "2026-12-06T15:00:00.000Z" })).toContain("withdrawn Dec 6 · now $171.00, −5.0% since; S&P +1.2% · taking it back made $108.00");
+  });
+
+  it("no dollars while it waits or sits at the broker", () => {
+    expect(proposalLine({ ...sale, status: "AWAITING_APPROVAL", answeredAt: null })).not.toMatch(/made|lost/);
+    expect(proposalLine({ ...sale, status: "PENDING" })).toContain("· approved Dec 5, at the broker · now $171.00, −5.0% since; S&P +1.2% · id ord1");
+  });
+
+  it("reads a sale against its price then, never against what was paid", () => {
+    expect(proposalLine(sale)).not.toMatch(/cost|paid|avg/i);
+  });
+
+  it("before the proposal price was saved, its price then is the last close before it, said in words", () => {
+    expect(proposalLine({ ...sale, proposedPrice: null })).toContain("proposed Dec 4 at $178.00, Dec 3's close; the proposal price wasn't saved");
+  });
+
+  it("after the bell, the price now is a close, said as one", () => {
+    expect(proposalLine({ ...sale, now: { price: 171, close: "2026-12-09" } })).toContain("$171.00 at Dec 9's close, −5.0% since");
+  });
+
+  it("at full, how it ended and its reason", () => {
+    expect(proposalLine(sale, "full")).toBe(
+      'NVDA · Sell 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · declined Dec 5: "Hold through the report." · now $171.00, −5.0% since; S&P +1.2% · declining it lost $108.00 · id ord1\n  Reason: The floor broke on volume.',
+    );
+    // Approved Friday after the bell, filled at Monday's open: the approval first, then the fill on its own day.
+    expect(proposalLine({ ...sale, status: "FILLED", answeredAt: "2026-12-04T21:30:00.000Z", filledPrice: 179.5, filledAt: "2026-12-07T14:30:05.000Z" }, "full")).toContain("approved Dec 4, filled at $179.50 on Dec 7");
+    expect(proposalLine({ ...sale, status: "EXPIRED", answeredAt: "2026-12-09T21:00:00.000Z" }, "full")).toContain("expired unanswered Dec 9");
+  });
+
+  it("a move has no price: its line says when it was proposed and answered, and none of the prices", () => {
+    expect(proposalLine({ ...sale, intent: "MOVE", side: "MOVE", moveTo: "Growth", status: "APPROVED", proposedPrice: null })).toBe("NVDA · Move to Growth · Tech Leaders · proposed Dec 4 · approved Dec 5 · id ord1");
+  });
+
+  it("a trim and a buy say so", () => {
+    expect(proposalLine({ ...sale, intent: "PARTIAL_CLOSE" })).toContain("· Trim 12 sh ·");
+    expect(proposalLine({ ...sale, intent: "OPEN", side: "BUY", status: "AWAITING_APPROVAL" })).toContain("· Buy 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · waiting for the owner ·");
+  });
+
+  it("the reply's first line says how many, and how to narrow it when the limit left some out", () => {
+    expect(proposalsText({ proposals: [sale], status: "REJECTED", more: 7 }).split("\n")[0]).toBe("1 proposal declined, newest first. 7 more: narrow with since, until or ticker.");
+    expect(proposalsText({ proposals: [], status: "AWAITING_APPROVAL", more: 0 })).toBe("Nothing waits for the owner.");
+  });
+});
+
+describe("a proposal's prices", () => {
+  it("the S&P from the last close the proposal knew to the price now; its price then from the close before it", () => {
+    const spy = [bar("2026-12-03", 600), bar("2026-12-04", 610)];
+    const stock = [bar("2026-12-03", 178), bar("2026-12-04", 181)];
+    // 10:00 AM ET Dec 4: the Dec 3 close is the last it knew.
+    expect(proposalPrices(new Date("2026-12-04T15:00:00Z"), stock, spy, { price: 171, close: null }, 612)).toEqual({
+      closeBefore: { date: "2026-12-03", close: 178 },
+      now: { price: 171, close: null },
+      spSince: 612 / 600 - 1,
+    });
+  });
+
+  it("once filled, the S&P from the last close before the fill", () => {
+    const spy = [bar("2026-12-03", 600), bar("2026-12-04", 610)];
+    // Proposed Dec 4, filled 10:00 AM ET Dec 5: the S&P from the Dec 4 close.
+    expect(proposalPrices(new Date("2026-12-04T15:00:00Z"), [], spy, null, 612, new Date("2026-12-05T15:00:00Z")).spSince).toBeCloseTo(612 / 610 - 1);
+  });
+});

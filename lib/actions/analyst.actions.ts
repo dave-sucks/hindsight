@@ -8,6 +8,7 @@ import { getLatestPricesWithMeta } from "@/lib/alpaca";
 import type { TradeStatus } from "@/lib/mock-data/trades";
 import { pickProposalOrder } from "@/lib/trade-status";
 import { reviewCadenceTrigger } from "@/lib/agent/triggers/defaults";
+import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { agentWatchDays } from "@/lib/agent/triggers/agent-watch";
 import { getAccountId } from "@/lib/auth/account";
 import { requireEditor } from "@/lib/auth/editor";
@@ -600,15 +601,19 @@ export async function createAnalystFromBuilder(
         ),
       );
 
-      await tx.thesisUpdate.createMany({
-        data: createdTheses.map((t) => ({
-          thesisId: t.id,
-          type: "CREATED",
-          summary: `Builder-seeded ${t.ticker} on analyst creation (awaiting first research)`,
-          fieldChanges: { status: { from: null, to: "WATCHING" } },
-          runId: builderRun.id,
-        })),
-      });
+      for (const t of createdTheses) {
+        await writeThesisUpdate(
+          {
+            thesisId: t.id,
+            type: "CREATED",
+            summary: `Builder-seeded ${t.ticker} on analyst creation (awaiting first research)`,
+            fieldChanges: { status: { from: null, to: "WATCHING" } },
+            runId: builderRun.id,
+            positionAtTime: null,
+          },
+          tx,
+        );
+      }
 
       console.log(
         `[analyst] Created ${createdTheses.length} null-direction watchlist theses for analyst ${newAnalyst.id}`,
@@ -697,79 +702,82 @@ export async function setAnalystPaused(id: string, paused: boolean): Promise<voi
   revalidatePath("/analysts");
 }
 
-// ── deleteAnalyst (cascade delete all related data) ─────────────────────────
+// ── retireAnalyst (switch it off, end its watches, keep its history) ─────────
 
-export async function deleteAnalyst(analystId: string): Promise<{ refused: string } | void> {
+/**
+ * Retire an analyst (ER-134): it is switched off (`enabled`, the switch every scheduled, trigger and event run
+ * reads), its watches end through the one write that ends a watch (`endWatch`, as stopped watching, with "The
+ * analyst was retired" as the reason), and its own Paper shares are sold as your click. Nothing is deleted: its
+ * runs, theses, trades, decisions and Activity stay. Refused while it holds Live shares: those are sold from
+ * their trades. A watch or a sale that can't be finished now is named in words; it is already switched off, and
+ * retiring it again finishes the rest.
+ */
+export async function retireAnalyst(analystId: string): Promise<{ refused: string } | void> {
   const { accountId } = await requireEditor();
 
-  // Verify ownership
   const config = await prisma.agentConfig.findFirst({
     where: { id: analystId, accountId },
+    select: { id: true, name: true, userId: true },
   });
   if (!config) throw new Error("Analyst not found");
 
-  // 1. Find all runs for this analyst
-  const runs = await prisma.researchRun.findMany({
-    where: { agentConfigId: analystId },
-    select: { id: true },
+  const open = await prisma.position.findMany({
+    where: { analystId, status: "OPEN" },
+    select: { id: true, symbol: true, environment: true },
   });
-  const runIds = runs.map((r) => r.id);
 
-  // 2. Find all positions for this analyst
-  const positions = await prisma.position.findMany({
-    where: { analystId },
-    select: { id: true, symbol: true, status: true, environment: true, quantity: true, direction: true },
-  });
-  const positionIds = positions.map((p) => p.id);
-
-  // A Live holding is sold from its trade, never by a delete: the rows went while the real shares stayed, sold with Paper keys (2026-11-19).
-  const live = positions.filter((p) => p.status === "OPEN" && p.environment !== "PAPER");
+  // A Live holding is sold from its trade, never by retiring its analyst (2026-11-19: Paper keys on Live shares).
+  const live = open.filter((p) => p.environment !== "PAPER");
   if (live.length > 0) {
-    return { refused: `${config.name} holds ${live.length} Live position${live.length === 1 ? "" : "s"} (${live.map((p) => p.symbol).join(", ")}). Close ${live.length === 1 ? "it" : "them"} before deleting this analyst.` };
+    return { refused: `${config.name} holds ${live.length} Live position${live.length === 1 ? "" : "s"} (${live.map((p) => p.symbol).join(", ")}). Close ${live.length === 1 ? "it" : "them"} before retiring this analyst.` };
+  }
+  const creds = open.length > 0 ? await resolveAlpacaCredentials(config.userId, "PAPER") : null;
+  if (open.length > 0 && !creds) {
+    return { refused: `${config.name} holds Paper positions and this account's Paper Alpaca keys could not be read. Save them again in Settings, then retire it.` };
   }
 
-  // 3. Sell its own open Paper shares, best effort (they may not exist at the broker).
-  //    Its own count, never the whole symbol: another analyst may hold the same stock.
-  const { closePositionPartial } = await import("@/lib/alpaca");
-  const creds = await resolveAlpacaCredentials(config.userId, "PAPER");
-  // Unreadable keys would leave every share at the broker with its row deleted.
-  if (!creds && positions.some((p) => p.status === "OPEN")) {
-    return { refused: `${config.name} holds Paper positions and this account's Paper Alpaca keys could not be read. Save them again in Settings, then delete it.` };
-  }
-  for (const pos of positions) {
-    if (pos.status !== "OPEN") continue;
-    const failed: { statusCode?: number } | null = await closePositionPartial(pos.symbol, pos.quantity, pos.direction === "SHORT" ? "buy" : "sell", creds, "PAPER").then(() => null, (e) => e ?? {});
-    // The broker turning the keys away is not "no such shares": stop before the rows go.
-    if (failed?.statusCode === 401 || failed?.statusCode === 403) {
-      return { refused: `Alpaca refused this account's Paper keys, so ${config.name}'s Paper shares were not sold. Save the keys again in Settings, then delete it.` };
+  // Off first: nothing of its starts while its shares sell and its watches end.
+  await prisma.agentConfig.update({ where: { id: analystId }, data: { enabled: false } });
+
+  const left: string[] = [];
+  // Its own Paper shares, each sold through the one sale path as your click: the trade, its thesis and its Activity are kept.
+  const { closeOpenPosition } = await import("@/lib/actions/closeTrade.actions");
+  for (const p of open) {
+    try {
+      await closeOpenPosition(p.id, "MANUAL", creds, "user");
+    } catch (err) {
+      left.push(`${p.symbol}'s Paper shares were not sold (${err instanceof Error ? err.message : String(err)}).`);
     }
   }
 
-  // 4. Find theses from those runs
-  const theses = await prisma.thesis.findMany({
-    where: { researchRunId: { in: runIds } },
-    select: { id: true },
+  // Its watches end the way your Stop watching ends one; their buys go with them.
+  const { THE_ANALYST_WAS_RETIRED, endWatch } = await import("@/lib/proposals/watch-ends");
+  const watches = await prisma.thesis.findMany({
+    where: { status: "WATCHING", researchRun: { agentConfigId: analystId } },
+    select: { id: true, ticker: true },
   });
-  const thesisIds = theses.map((t) => t.id);
+  for (const w of watches) {
+    const out = await endWatch({
+      thesisId: w.id,
+      reason: "The analyst was retired",
+      buysWhy: THE_ANALYST_WAS_RETIRED,
+      line: {
+        type: "STATUS_CHANGED",
+        summary: `You retired ${config.name}, so it stopped watching ${w.ticker}`,
+        // Yours, as your own Stop watching is (isYourEdit).
+        fieldChanges: { source: { from: null, to: "USER" } },
+      },
+    });
+    if (out.refused) left.push(out.refused);
+  }
 
-  // 5. Delete in dependency order (deepest first), all or nothing: a half-done delete
-  //    (2026-12-04, EV Catalyst: orders gone, positions kept) leaves trades with no history.
-  //    PositionManagementAction blocks a position's delete (onDelete: Restrict), so it goes first.
-  await prisma.$transaction([
-    prisma.positionEvent.deleteMany({ where: { positionId: { in: positionIds } } }),
-    prisma.positionManagementAction.deleteMany({ where: { positionId: { in: positionIds } } }),
-    prisma.tradeDecision.deleteMany({ where: { OR: [{ analystId }, { runId: { in: runIds } }] } }),
-    prisma.order.deleteMany({ where: { positionId: { in: positionIds } } }),
-    prisma.position.deleteMany({ where: { id: { in: positionIds } } }),
-    prisma.thesis.deleteMany({ where: { id: { in: thesisIds } } }),
-    // RunEvent and RunMessage cascade from ResearchRun (onDelete: Cascade)
-    prisma.researchRun.deleteMany({ where: { id: { in: runIds } } }),
-    prisma.agentConfig.delete({ where: { id: analystId } }),
-  ]);
-
+  revalidatePath(`/analysts/${analystId}`);
   revalidatePath("/analysts");
   revalidatePath("/trades");
   revalidatePath("/");
+  if (left.length > 0) {
+    return { refused: `${config.name} is switched off and runs nothing, but not all of it is done: ${left.join(" ")} Retire it again to finish.` };
+  }
 }
 
 // ── updateAnalystFromBuilder (apply AI-suggested config to existing analyst) ──
@@ -845,16 +853,18 @@ export async function updateAnalystFromBuilder(
             select: { id: true },
           });
 
-          await prisma.thesisUpdate.create({
-            data: {
+          await writeThesisUpdate(
+            {
               thesisId: thesis.id,
               type: "CREATED",
               // A title, never a paragraph: the reason is the seed's sourceRationale.
               summary: `Editor added ${w.symbol} to watchlist (awaiting first research)`,
               fieldChanges: { status: { from: null, to: "WATCHING" } },
               runId: editorRun.id,
+              positionAtTime: null,
             },
-          });
+            prisma,
+          );
         }
       } catch (err) {
         console.error(

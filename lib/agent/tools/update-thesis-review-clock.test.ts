@@ -16,6 +16,7 @@
 
 const mockThesisFindUnique = jest.fn();
 const mockThesisUpdate = jest.fn();
+const mockThesisUpdateMany = jest.fn().mockResolvedValue({ count: 1 });
 const mockPositionFindFirst = jest.fn().mockResolvedValue(null);
 const mockThesisUpdateFindFirst = jest.fn().mockResolvedValue(null);
 const mockWriteThesisUpdate = jest.fn().mockResolvedValue(undefined);
@@ -25,6 +26,7 @@ jest.mock("@/lib/prisma", () => {
     thesis: {
       findUnique: mockThesisFindUnique,
       update: mockThesisUpdate,
+      updateMany: mockThesisUpdateMany,
     },
     position: { findFirst: mockPositionFindFirst },
     thesisUpdate: { findFirst: mockThesisUpdateFindFirst },
@@ -170,13 +172,16 @@ describe("update_thesis — recording that we looked", () => {
 
   it("does not stamp a terminal transition", async () => {
     // Killing a thesis is not reviewing it, and a retired row has no cadence.
-    mockThesisFindUnique.mockResolvedValueOnce(makeRow({ lastReviewedAt: OVERDUE }));
+    mockThesisFindUnique.mockResolvedValueOnce(makeRow({ lastReviewedAt: OVERDUE })).mockResolvedValueOnce({ status: "WATCHING" });
     await makeTool().execute({
       thesis_id: "thesis_clock_1",
       rationale: "Bear case confirmed by the guidance cut; killing the watch.",
       change_status: "ARCHIVED",
     });
 
-    expect(updatedData().lastReviewedAt).toBeUndefined();
+    // The watch ends through endWatch (lib/proposals/watch-ends.ts): the write that retires it stamps no review.
+    expect(mockThesisUpdateMany).toHaveBeenCalled();
+    expect(mockThesisUpdateMany.mock.calls[0][0].data).toMatchObject({ status: "RETIRED", retiredReason: "DROPPED" });
+    for (const [c] of [...mockThesisUpdateMany.mock.calls, ...mockThesisUpdate.mock.calls]) expect(c.data.lastReviewedAt).toBeUndefined();
   });
 });

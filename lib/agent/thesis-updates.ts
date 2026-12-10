@@ -13,6 +13,10 @@
  *      thesis state change still landed; we just lost the log row.
  *      That's the right tradeoff: never lose a thesis transition because
  *      the activity log had a hiccup.
+ *   4. The transaction form: given the transaction (or any client) the line
+ *      is written with it and a failure throws, so a line written inside a
+ *      transaction lands or rolls back with the rest of it. A caller that
+ *      wants a lost line to be no loss catches it itself.
  *
  * The helper INTENTIONALLY does not update Thesis itself. That's the
  * caller's job. This keeps the data flow obvious: caller mutates Thesis,
@@ -33,7 +37,7 @@ export type ThesisUpdateType =
   | "STATUS_CHANGED"
   // Trade-as-Proposal — durable audit of the human-approval lifecycle
   // on agent-initiated buys/sells. The agent reads these on its next run
-  // via get_theses(include_history: true) and adapts (does not re-propose
+  // via get_theses(tickers: [...]), its raw log in full and adapts (does not re-propose
   // recently-rejected setups unless the stated reason has materially
   // changed). See docs/plans/TRADE_AS_PROPOSAL.md.
   | "PROPOSAL_APPROVED"
@@ -99,82 +103,20 @@ export function ruleOnTheLine(t: { action: string; predicate: unknown } | null |
   return t ? { triggerAction: t.action, triggerCondition: t.predicate } : {};
 }
 
+/** What the line is written with: the client, or the transaction it belongs to. */
+export type ThesisUpdateWriter = Pick<typeof prisma, "thesis" | "position" | "thesisUpdate">;
+
 /**
  * Write a single ThesisUpdate row. Returns the created row's id, or null
- * on failure (logged but never thrown — see header comment).
+ * on failure (logged but never thrown — see header comment). Given `db` (a
+ * transaction, or the client), it writes with it and a failure throws.
  */
-export async function writeThesisUpdate(
-  input: WriteThesisUpdateInput,
-): Promise<string | null> {
+export async function writeThesisUpdate(input: WriteThesisUpdateInput): Promise<string | null>;
+export async function writeThesisUpdate(input: WriteThesisUpdateInput, db: ThesisUpdateWriter): Promise<string>;
+export async function writeThesisUpdate(input: WriteThesisUpdateInput, db?: ThesisUpdateWriter): Promise<string | null> {
+  if (db) return createThesisUpdate(db, input);
   try {
-    // Resolve context if not supplied. Caller must pass priceAtTime
-    // explicitly when they have one — Position rows don't carry a
-    // live last-price in this schema, and we don't want this helper
-    // hitting the quote API on every write.
-    const priceAtTime = input.priceAtTime ?? null;
-    let positionAtTime = input.positionAtTime;
-
-    if (positionAtTime === undefined) {
-      const thesis = await prisma.thesis
-        .findUnique({
-          where: { id: input.thesisId },
-          select: { ticker: true, userId: true },
-        })
-        .catch(() => null);
-
-      if (thesis) {
-        const position = await prisma.position
-          .findFirst({
-            where: {
-              userId: thesis.userId,
-              symbol: thesis.ticker,
-              status: "OPEN",
-            },
-            select: { quantity: true, avgCost: true, peakPrice: true },
-            orderBy: { createdAt: "desc" },
-          })
-          .catch(() => null);
-
-        positionAtTime = position
-          ? {
-              qty: position.quantity,
-              avgCost: position.avgCost,
-              // Without a live quote we can't compute true unrealized P&L
-              // here; leave null. Callers that DO have a fresh price should
-              // pass positionAtTime explicitly with unrealizedPnL filled in.
-              unrealizedPnL: null,
-            }
-          : null;
-      }
-    }
-
-    const row = await prisma.thesisUpdate.create({
-      data: {
-        thesisId: input.thesisId,
-        type: input.type,
-        fieldChanges: (input.fieldChanges ?? {}) as object,
-        priceAtTime: priceAtTime ?? null,
-        positionAtTime: positionAtTime
-          ? (positionAtTime as unknown as object)
-          : positionAtTime === null
-            ? undefined // store as DB null via undefined
-            : undefined,
-        summary: input.summary,
-        rationale: input.rationale ?? null,
-        triggerId: input.triggerId ?? null,
-        signalIds: input.signalIds ?? [],
-        runId: input.runId ?? null,
-        ...(input.timestamp ? { timestamp: input.timestamp } : {}),
-        tradeId: input.tradeId ?? null,
-        verdict: input.verdict ?? null,
-        answersUpdateId: input.answersUpdateId ?? null,
-        triggerAction: input.triggerAction ?? null,
-        ...(input.triggerCondition != null ? { triggerCondition: input.triggerCondition as object } : {}),
-      },
-      select: { id: true },
-    });
-
-    return row.id;
+    return await createThesisUpdate(prisma, input);
   } catch (err) {
     // Don't throw — the calling thesis transition already happened. Log
     // loudly because every dropped update row is a hole in the timeline.
@@ -184,6 +126,77 @@ export async function writeThesisUpdate(
     );
     return null;
   }
+}
+
+async function createThesisUpdate(db: ThesisUpdateWriter, input: WriteThesisUpdateInput): Promise<string> {
+  // Resolve context if not supplied. Caller must pass priceAtTime
+  // explicitly when they have one — Position rows don't carry a
+  // live last-price in this schema, and we don't want this helper
+  // hitting the quote API on every write.
+  const priceAtTime = input.priceAtTime ?? null;
+  let positionAtTime = input.positionAtTime;
+
+  if (positionAtTime === undefined) {
+    const thesis = await db.thesis
+      .findUnique({
+        where: { id: input.thesisId },
+        select: { ticker: true, userId: true },
+      })
+      .catch(() => null);
+
+    if (thesis) {
+      const position = await db.position
+        .findFirst({
+          where: {
+            userId: thesis.userId,
+            symbol: thesis.ticker,
+            status: "OPEN",
+          },
+          select: { quantity: true, avgCost: true, peakPrice: true },
+          orderBy: { createdAt: "desc" },
+        })
+        .catch(() => null);
+
+      positionAtTime = position
+        ? {
+            qty: position.quantity,
+            avgCost: position.avgCost,
+            // Without a live quote we can't compute true unrealized P&L
+            // here; leave null. Callers that DO have a fresh price should
+            // pass positionAtTime explicitly with unrealizedPnL filled in.
+            unrealizedPnL: null,
+          }
+        : null;
+    }
+  }
+
+  const row = await db.thesisUpdate.create({
+    data: {
+      thesisId: input.thesisId,
+      type: input.type,
+      fieldChanges: (input.fieldChanges ?? {}) as object,
+      priceAtTime: priceAtTime ?? null,
+      positionAtTime: positionAtTime
+        ? (positionAtTime as unknown as object)
+        : positionAtTime === null
+          ? undefined // store as DB null via undefined
+          : undefined,
+      summary: input.summary,
+      rationale: input.rationale ?? null,
+      triggerId: input.triggerId ?? null,
+      signalIds: input.signalIds ?? [],
+      runId: input.runId ?? null,
+      ...(input.timestamp ? { timestamp: input.timestamp } : {}),
+      tradeId: input.tradeId ?? null,
+      verdict: input.verdict ?? null,
+      answersUpdateId: input.answersUpdateId ?? null,
+      triggerAction: input.triggerAction ?? null,
+      ...(input.triggerCondition != null ? { triggerCondition: input.triggerCondition as object } : {}),
+    },
+    select: { id: true },
+  });
+
+  return row.id;
 }
 
 /**

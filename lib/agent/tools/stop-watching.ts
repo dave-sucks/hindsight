@@ -3,7 +3,8 @@
  * the reason as its last line, as a fired Stop watching trigger retires it
  * (lib/agent/triggers/stop-watching.ts). A stock we never covered is passed on
  * with pass_on_stock; a stock we hold is sold. The rules are the save's
- * (`saveThesis`, update-thesis.ts).
+ * (`saveThesis`, update-thesis.ts), and the watch ends through the one write that
+ * ends a watch (`endWatch`, lib/proposals/watch-ends.ts).
  *
  * The reason is the stock's closing note: a closed stock takes no note after
  * it, so the full note goes here. Expert review 4.3-4: NTNX (Nov 24) and CRM
@@ -13,7 +14,6 @@ import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { inOwnWords, saveThesis } from "@/lib/agent/tools/update-thesis";
 import { withoutCard } from "@/lib/agent/tools/thesis-reply";
-import { ANALYST_STOPPED_WATCHING, cancelWorkingBuys } from "@/lib/proposals/watch-ends";
 
 const schema = z.object({
   thesis_id: z.string().describe("The stock's thesis id."),
@@ -34,17 +34,9 @@ export const stopWatching = defineTool({
   progressLabel: () => "Stopping the watch",
   forModel: withoutCard,
   execute: async (args, ctx) => {
+    // The save checks first (whose stock it is, whether it can end), then ends the watch through endWatch
+    // (lib/proposals/watch-ends.ts), which cancels its working buys before it retires the stock.
     const save = (c: typeof ctx) => saveThesis({ thesis_id: args.thesis_id, change_status: "ARCHIVED", rationale: args.reason }, c);
-    if (!ctx.dryRun) {
-      // The save checks first (whose stock it is, whether it can end): a buy is cancelled only on a watch that would end.
-      const check = await save({ ...ctx, dryRun: true });
-      // A watch that wouldn't end goes on to the save, which refuses it in its own words.
-      const d = check.data as { dry_run?: boolean; refused_fields?: Array<{ field: string }> };
-      if (d?.dry_run && !d.refused_fields?.some((r) => r.field === "change_status")) {
-        const working = await cancelWorkingBuys(args.thesis_id, ANALYST_STOPPED_WATCHING);
-        if ("refused" in working) return { summary: working.refused, data: { ok: false, error: "buy_not_cancelled", message: working.refused }, sources: [] };
-      }
-    }
     return inOwnWords(await save(ctx), "stop_watching");
   },
 });

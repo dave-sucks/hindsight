@@ -9,8 +9,9 @@
  *
  * Its instructions: look-back.md, which imports the rules. Its context: the
  * market and the portfolio, each analyst's room, our stocks (the stock
- * table), the industries against the S&P and the Portfolio Manager's last
- * write-up. The schedule writes it no message: the date line is its start.
+ * table), the industries against the S&P, the account agents' last write-ups
+ * (its own and the Portfolio Manager's) and the hunters' picks with their
+ * grades. The schedule writes it no message: the date line is its start.
  */
 import { MODES } from "@/lib/agent/modes";
 import type { RunnableRecord } from "../types";
@@ -27,7 +28,7 @@ export const LOOK_BACK: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["look-back.md"],
-  context: ["market_numbers", "portfolio", "the_analyst", "the_book", "industries", "manager_writeup", "message"],
+  context: ["market_numbers", "portfolio", "the_analyst", "the_book", "industries", "account_writeups", "discovery_picks", "message"],
   tools: [
     "list_proposals",
     "read_trade_results",
@@ -37,6 +38,7 @@ export const LOOK_BACK: RunnableRecord = {
     "list_analysts",
     "read_knowledge_library",
     "web_search",
+    "screen_stocks",
     "dispatch_thesis_research",
     "write_note",
     "suggest_chat",

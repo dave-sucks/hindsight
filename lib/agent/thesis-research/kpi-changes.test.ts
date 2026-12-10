@@ -17,6 +17,19 @@ describe("kpiChanges", () => {
     expect(kpiChanges([ARR, NRR], [ARR.toUpperCase().replace(/\.$/, ""), `  ${NRR} `], undefined)).toEqual({ struck: [], unexplained: [] });
   });
 
+  // Dec 9, 2026, WDAY's refresh (Hindsight Issues ER-137): both lines kept with their reading relabelled were handed back as dropped,
+  // and the Writer re-sent its whole decision to strike them "for clarity".
+  it("a KPI with the same name and a new reading is the same KPI, updated: neither struck nor dropped", () => {
+    const old = "Subscription revenue due over the next 12 months, growth from a year earlier: 12.3% in the October quarter. On track at 11% or more, broken under 10%.";
+    const now = "Subscription revenue due over the next 12 months, growth from a year earlier: 12.3% in Q3 FY27, down from 14.2%. On track at 11% or more, broken under 10%.";
+    expect(kpiChanges([old, ARR], [now, ARR.replace("$200M+", "$210M+ ($214M in Q3)")], [{ kpi: old, reason: "Rewritten to add the fiscal quarter label." }])).toEqual({ struck: [], unexplained: [] });
+  });
+
+  it("a KPI renamed is a different KPI: named when it leaves with no reason", () => {
+    const old = "Financing for its customer: on track with no third guarantee.";
+    expect(kpiChanges([old], ["Financing exposure: on track if the guarantees stay with two customers."], undefined).unexplained).toEqual([old]);
+  });
+
   it("a struck line carries its reason in its old wording; one left out with none is named", () => {
     const out = kpiChanges([ARR, NRR, FCF], [NRR], [{ kpi: "Net new ARR", reason: "Missed: $185M in the October quarter." }]);
     expect(out.struck).toEqual([{ kpi: ARR, reason: "Missed: $185M in the October quarter." }]);

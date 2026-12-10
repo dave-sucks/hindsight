@@ -86,6 +86,7 @@ export async function POST(
         err.code === "NOT_ENOUGH_CASH" ? 409 :
         err.code === "ALREADY_HELD" ? 409 :
         err.code === "RESEARCH_RUNNING" ? 409 :
+        err.code === "ANALYST_OFF" ? 409 :
         err.code === "BAD_TERMS" ? 422 :
         err.code === "EXPIRED" ? 410 :
         err.code === "ALPACA_REJECTED" ? 422 :

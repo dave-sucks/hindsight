@@ -130,6 +130,64 @@ describe("the field contract — every field on every write tool, in every mode"
     });
   });
 
+  // A read's filters: each has its row, and a chosen one is a closed list (docs/plans/TOOLS.md, PR 1).
+  describe("list_proposals", () => {
+    const rows = new Map(FIELD_CONTRACT.list_proposals.map((r) => [r.field, r]));
+    const props = (zodSchema(tools.listProposals(ctxFor("PORTFOLIO_MANAGER") as never).inputSchema as never).jsonSchema as JsonSchema).properties ?? {};
+
+    it("every field the model can pass has a row in the registry", () => {
+      expect(Object.keys(props).filter((f) => !rows.has(f))).toEqual([]);
+    });
+
+    it("a CHOSEN field is a closed set on the wire", () => {
+      expect(Object.keys(props).filter((f) => rows.get(f)?.kind === "CHOSEN" && !isClosedSet(props[f]))).toEqual([]);
+    });
+  });
+
+  // One schema for every agent (docs/plans/TOOLS.md §3, PR 2): each field has its row, a chosen one is a closed list.
+  describe("get_theses", () => {
+    const rows = new Map(FIELD_CONTRACT.get_theses.map((r) => [r.field, r]));
+    const closed = (p: Record<string, unknown>) => isClosedSet(p) || (p.type === "array" && isClosedSet(p.items as Record<string, unknown>));
+    for (const mode of ["MORNING_PLAN", "PORTFOLIO_MANAGER", "PRINCIPAL_CHAT"] as const) {
+      const props = (zodSchema(tools.getTheses(ctxFor(mode) as never).inputSchema as never).jsonSchema as JsonSchema).properties ?? {};
+      it(`${mode}: every field the model can pass has a row, and a CHOSEN one is a closed set`, () => {
+        expect(Object.keys(props).filter((f) => !rows.has(f))).toEqual([]);
+        expect(Object.keys(props).filter((f) => rows.get(f)?.kind === "CHOSEN" && !closed(props[f]))).toEqual([]);
+      });
+    }
+  });
+
+  // The research reads (docs/plans/TOOLS.md PR 3): each field has its row, a list is an array on the wire
+  // and never a union with one value (#771), and a chosen one is a closed set.
+  for (const [toolName, factory] of [["get_stock_data", tools.getStockData], ["get_sec_filings", tools.getSecFilings]] as const) {
+    describe(toolName, () => {
+      const rows = new Map(FIELD_CONTRACT[toolName].map((r) => [r.field, r]));
+      const props = (zodSchema(factory(ctxFor("PRINCIPAL_CHAT") as never).inputSchema as never).jsonSchema as JsonSchema).properties ?? {};
+      it("every field the model can pass has a row, and a CHOSEN one is a closed set", () => {
+        expect(Object.keys(props).filter((f) => !rows.has(f))).toEqual([]);
+        expect(Object.keys(props).filter((f) => rows.get(f)?.kind === "CHOSEN" && !isClosedSet(props[f]))).toEqual([]);
+      });
+      it("its stocks are one array: no single-value field beside it, no union", () => {
+        const list = toolName === "get_stock_data" ? "tickers" : "symbols";
+        expect(props[list]).toMatchObject({ type: "array", items: { type: "string" } });
+        expect(props[list]).not.toHaveProperty("anyOf");
+        expect(props[list]).not.toHaveProperty("oneOf");
+        expect(Object.keys(props)).not.toContain(toolName === "get_stock_data" ? "ticker" : "symbol");
+      });
+    });
+  }
+
+  // The screen (docs/plans/TOOLS.md PR 4): each field has its row, and a chosen one is a closed set (a list of one).
+  describe("screen_stocks", () => {
+    const rows = new Map(FIELD_CONTRACT.screen_stocks.map((r) => [r.field, r]));
+    const closed = (p: Record<string, unknown>) => isClosedSet(p) || (p.type === "array" && isClosedSet(p.items as Record<string, unknown>));
+    const props = (zodSchema(tools.screenStocks(ctxFor("PORTFOLIO_MANAGER") as never).inputSchema as never).jsonSchema as JsonSchema).properties ?? {};
+    it("every field the model can pass has a row, and a CHOSEN one is a closed set", () => {
+      expect(Object.keys(props).filter((f) => !rows.has(f))).toEqual([]);
+      expect(Object.keys(props).filter((f) => rows.get(f)?.kind === "CHOSEN" && !closed(props[f]))).toEqual([]);
+    });
+  });
+
   // A rule offered in a mode no longer has to be restated in that mode's
   // prompt: the tool's refusal carries it (step 3 of
   // docs/plans/AGENT_ARCHITECTURE.md). A marker a prompt does declare must

@@ -18,6 +18,8 @@ import { windowOpens } from "@/lib/agent/triggers/condition/read";
 import { lineCell, lineStates, type LineContext, type LineState } from "@/lib/agent/triggers/distance";
 import { conditionSentence, shapeOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { isMarketOpen, lastSessionDay } from "@/lib/market-hours";
+import { getOffHoursMoves, type OffHoursMove } from "@/lib/market-data/off-hours-move";
 
 /** The thesis columns a table row reads beyond the facts' own. */
 export type TableThesis = FactsRow & { conviction?: string | null; outlook?: string | null; setupId?: string | null; researchRun: { agentConfigId?: string | null; agentConfig?: { name: string | null } | null } | null };
@@ -124,6 +126,40 @@ export function floorCell(ladder: Trigger[], floorTriggerId: string | null | und
   return line && price != null ? lineCell(line, price) : "none";
 }
 
+/**
+ * While the market is shut, how each stock has traded since its last close (lib/market-data/off-hours-move.ts):
+ * the move a trader reads before the open (gap g-reviewer-premarket, MU down 5.9% before the open on Dec 7).
+ * Outside the session the facts' price is that close; only a close from the last session counts, so a stock
+ * that hasn't traded since (a halt) has none. A split since the close puts the close in today's shares, as the
+ * quote's own prior close is (live-quote.ts), so a 10-for-1 doesn't read as -90%. Empty in the session, and when
+ * the bars can't be read.
+ */
+export async function sinceCloseMoves(facts: StockFacts, tickers: string[], opts: { creds?: AlpacaCredentials; now?: Date } = {}): Promise<Map<string, OffHoursMove>> {
+  const now = opts.now ?? new Date();
+  if (isMarketOpen(now) || tickers.length === 0) return new Map();
+  try {
+    const { splitsFor, splitFactor } = await import("@/lib/market-data/live-quote");
+    const splits = await splitsFor(now, { caller: "other", creds: opts.creds });
+    const since = lastSessionDay(now);
+    const dayOf = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+    const today = dayOf(now);
+    const closes = new Map(
+      [...new Set(tickers)].flatMap((ticker) => {
+        const close = facts.load.livePrice[ticker];
+        const asOf = facts.load.priceAsOf[ticker];
+        const at = asOf ? new Date(asOf) : null;
+        if (!(close != null && close > 0) || !at || Number.isNaN(at.getTime()) || dayOf(at) < since) return [];
+        const up = ticker.toUpperCase();
+        return [[up, { close: close * splitFactor(splits[up] ?? [], dayOf(at), today), at }] as const];
+      }),
+    );
+    return await getOffHoursMoves(closes, now);
+  } catch (err) {
+    console.warn(`[stock-table] the moves since the close couldn't be read: ${err instanceof Error ? err.message : err}`);
+    return new Map();
+  }
+}
+
 /** The table for these stocks, off facts already loaded for them. */
 export function stockTableFromFacts(
   theses: TableThesis[],
@@ -135,6 +171,8 @@ export function stockTableFromFacts(
     watchStarts?: Map<string, { at: Date; price: number }>;
     /** Each stock's saved GICS place (getStockGics), for the Industry column; absent, every stock reads as not classified. */
     places?: Map<string, StockGics>;
+    /** While the market is shut, each stock's move since the close (sinceCloseMoves), by ticker. */
+    sinceClose?: Map<string, OffHoursMove>;
   },
 ): StockTable {
   const { load } = facts;
@@ -162,6 +200,7 @@ export function stockTableFromFacts(
       industry: opts.places?.get(t.ticker.toUpperCase())?.place.industry.name ?? null,
       price,
       dayPct: load.dayChange[t.ticker] ?? null,
+      ...(opts.sinceClose?.has(t.ticker.toUpperCase()) ? { sinceClosePct: opts.sinceClose.get(t.ticker.toUpperCase())!.pct, sinceCloseShares: opts.sinceClose.get(t.ticker.toUpperCase())!.shares } : {}),
       // Read at the price's own time: a stock with no print yet today still carries yesterday's whole day.
       volume: snap ? volumeRatio(snap, load.dayVolume[t.ticker], load.priceAsOf[t.ticker] ? new Date(load.priceAsOf[t.ticker]) : undefined) : null,
       move5dPct: snap && price != null ? movePctOverSessions(snap, price, 5) : null,
@@ -226,7 +265,8 @@ export async function loadStockTable(args: {
       watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id)),
       getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
     ]);
-    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, watchStarts: starts, places });
+    const sinceClose = await sinceCloseMoves(facts, theses.map((t) => t.ticker), { creds: args.alpacaCreds, now: args.now });
+    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, watchStarts: starts, places, sinceClose });
   } catch (err) {
     console.warn("[stock-table] the account's table couldn't be read:", err);
     return null;

@@ -11,6 +11,7 @@
  */
 
 import { buildScorecard, setupName, tradeR, type ClosedTrade } from "./setup-scorecard";
+import { moveBetween, type DayBar } from "@/lib/discovery/pick-grades";
 
 export interface TradeLine {
   symbol: string;
@@ -25,7 +26,10 @@ export interface TradeLine {
   daysHeld: number;
   realizedPnl: number | null;
   closeReason: string | null;
+  openedAt: Date;
   closedAt: Date;
+  /** The S&P (SPY) over the same days, a fraction: from the last close the buy knew to the last close the sale knew; null without the S&P's closes. */
+  spMove: number | null;
 }
 
 export interface TradeResults {
@@ -67,7 +71,8 @@ const days = (t: ClosedTrade) =>
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-export function toTradeLine(t: ClosedTrade): TradeLine {
+/** A closed trade's line; with SPY's stored closes (`DailyPrice`), the S&P over its days. */
+export function toTradeLine(t: ClosedTrade, spy?: readonly DayBar[]): TradeLine {
   return {
     symbol: t.symbol ?? "?",
     analyst: t.analyst,
@@ -80,11 +85,13 @@ export function toTradeLine(t: ClosedTrade): TradeLine {
     daysHeld: days(t),
     realizedPnl: t.realizedPnl ?? null,
     closeReason: t.closeReason ?? null,
+    openedAt: t.openedAt,
     closedAt: t.closedAt,
+    spMove: spy ? moveBetween(spy, t.openedAt, t.closedAt) : null,
   };
 }
 
-export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10): TradeResults {
+export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10, spy?: readonly DayBar[]): TradeResults {
   const wins = trades.filter((t) => gainPct(t) > 0).length;
   const rs = trades.map(rOf).filter((r): r is number => r != null);
   const withPnl = trades.filter((t) => t.realizedPnl != null);
@@ -121,7 +128,7 @@ export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10): Trad
     recent: [...trades]
       .sort((a, b) => b.closedAt.getTime() - a.closedAt.getTime())
       .slice(0, recentLimit)
-      .map(toTradeLine),
+      .map((t) => toTradeLine(t, spy)),
   };
 }
 
@@ -145,4 +152,23 @@ export function resultsHeadline(r: TradeResults, windowLabel: string, book?: str
       ? ` The dollars are the closing leg only: ${r.trimmedTrades} of these ${r.trimmedTrades === 1 ? "was" : "were"} trimmed first, and what those trims banked is not counted.`
       : "";
   return `${parts.join(" · ")}. Realized trade P&L, not the account's return.${caveat}`;
+}
+
+const day = (d: Date | string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+const pctWords = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}%`;
+
+/**
+ * One closed trade in words, beside its ticker: the buy and the sale, the
+ * gain, R, days held, playbook, the day it closed and how, the dollars, and
+ * the S&P over the same days. The chat's row and the model's line.
+ */
+export function tradeLineText(t: Pick<TradeLine, "direction" | "entry" | "close" | "gainPct" | "r" | "daysHeld" | "setup" | "closeReason" | "realizedPnl" | "closedAt"> & { spMove?: number | null }): string {
+  return (
+    `${t.direction} $${t.entry.toFixed(2)} → $${t.close.toFixed(2)} (${pctWords(t.gainPct)}` +
+    (t.r != null ? `, ${t.r >= 0 ? "+" : ""}${t.r}R` : "") +
+    `) · ${t.daysHeld}d · ${t.setup}` +
+    ` · closed ${day(t.closedAt)}${t.closeReason ? ` (${t.closeReason.toLowerCase()})` : ""}` +
+    (t.realizedPnl != null ? ` · ${t.realizedPnl >= 0 ? "+" : "−"}$${Math.abs(t.realizedPnl).toFixed(2)}` : "") +
+    ` · S&P ${t.spMove != null ? pctWords(t.spMove * 100) : "not priced"} over the same days`
+  );
 }

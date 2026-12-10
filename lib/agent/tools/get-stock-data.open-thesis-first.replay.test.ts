@@ -27,22 +27,25 @@ const history = async (theses: ReturnType<typeof thesisRow>[]) => {
   const { result, crashed } = await replayTool("get-stock-data", "getStockData", {
     seed: { agentConfig: [agentConfigRow({ name: "Tech Leaders" })], thesis: theses },
     ctx: { runMode: "MORNING_RESEARCH", analystId: REPLAY_ANALYST_ID, accountId: REPLAY_ACCOUNT_ID },
-    args: { ticker: "NVDA", include_technicals: true },
+    args: { tickers: ["NVDA"] },
     quotes: { NVDA: 132.82 },
   });
   expect(crashed).toBe(false);
-  return String(result.data?.priorCoverage);
+  return String((result.data as { stocks: Array<{ priorCoverage?: string }> }).stocks[0].priorCoverage);
 };
 
 describe("NVDA: our history names the open thesis over a newer ended one", () => {
   it("a holding with a newer retired thesis reads as a holding", async () => {
     const text = await history([holding, retired]);
     expect(text).toContain("Our thesis on it is a holding");
-    expect(text).not.toContain("stopped watching");
+    expect(text).not.toContain("dropped");
   });
 
   it("with no open thesis, the newest ended one is still told", async () => {
     const text = await history([retired]);
-    expect(text).toContain("Our last thesis on it: we stopped watching it");
+    // Its line, the one get_theses writes for it (no closes stored in the replay, so no price then).
+    expect(text).toContain("Our last thesis on it: NVDA · dropped Nov 25 · ");
+    expect(text).toContain("id thesis_nvda_retired");
+    expect(text).not.toContain("get_theses");
   });
 });

@@ -10,18 +10,18 @@ import { readsOf, type AgentRecord, type ContextId } from "@/lib/agent/engine/ty
 import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
-import { earningsCalendarFact } from "./earnings-calendar";
-import { managerWriteup, managerWriteupToday } from "./manager-writeup";
+import { accountWriteups } from "./account-writeups";
+import { discoveryPicks } from "./discovery-picks";
+import { managerWriteupToday } from "./manager-writeup";
 import { otherAnalysts } from "./other-analysts";
 import { theTrade } from "./the-trade";
-import { playbookIndex, playbooks, thePlaybook } from "./playbooks";
+import { playbooks, thePlaybook } from "./playbooks";
 import { reviewerLast } from "./reviewer-last";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
-import { theAnalyst } from "./the-analyst";
+import { analystRoom, theAnalyst } from "./the-analyst";
 import { theBook } from "./the-book";
-import { theCases } from "./the-cases";
-import { theStock } from "./the-stock";
+import { theStock, theStockRow } from "./the-stock";
 import { thisWeek } from "./this-week";
 import { headlines } from "./headlines";
 import { industries } from "./industries";
@@ -35,20 +35,20 @@ export const PIECES: readonly ContextId[] = ["market_numbers", "market_digest", 
 /** Every other fact's loader, for each subject whose bundle has it. */
 export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest" | "portfolio" | "portfolio_digest">, Fact> = {
   the_analyst: theAnalyst,
+  analyst_room: analystRoom,
   playbooks,
-  playbook_index: playbookIndex,
   the_playbook: thePlaybook,
   situations,
   the_stock: theStock,
+  the_stock_row: theStockRow,
   stock_data: stockData,
   the_book: theBook,
-  the_cases: theCases,
   this_week: thisWeek,
   headlines,
   industries,
-  earnings_calendar: earningsCalendarFact,
-  manager_writeup: managerWriteup,
+  account_writeups: accountWriteups,
   manager_writeup_today: managerWriteupToday,
+  discovery_picks: discoveryPicks,
   reviewer_last: reviewerLast,
   other_analysts: otherAnalysts,
   the_trade: theTrade,

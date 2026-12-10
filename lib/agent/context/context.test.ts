@@ -86,14 +86,16 @@ describe("the analyst's room, where a buy is one of the choices", () => {
     position: [positionRow({ id: "p1", analystId: REPLAY_ANALYST_ID, symbol: "NVDA", status: "OPEN" })],
   };
 
+  // In the first message (docs/plans/TOOLS.md, the stable prefix): the analyst's text is the same on every run, with no room.
   it("on a stock it doesn't hold", async () => {
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.the_analyst.thesis!(thesisRun("WST", "t2") as never));
-    expect(text).toContain("Positions: 1 of 4 — 3 free.");
+    const [room, text] = await withDb(seed, async ({ FACTS }) => Promise.all([FACTS.analyst_room.thesis!(thesisRun("WST", "t2") as never), FACTS.the_analyst.thesis!(thesisRun("WST", "t2") as never)]));
+    expect(room).toBe("Positions: 1 of 4 — 3 free. It holds $NVDA.");
+    expect(text).not.toContain("Positions:");
   });
 
   it("not on a stock it holds: an add takes no new slot", async () => {
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.the_analyst.thesis!(thesisRun("NVDA", "t1") as never));
-    expect(text).not.toContain("Positions:");
+    const room = await withDb(seed, async ({ FACTS }) => FACTS.analyst_room.thesis!(thesisRun("NVDA", "t1") as never));
+    expect(room).toBeNull();
   });
 });
 
@@ -109,7 +111,8 @@ describe("reads through the run's own tools", () => {
     const text = await withDb({}, async ({ FACTS }) =>
       FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset } as never),
     );
-    expect(asked).toEqual([{}]);
+    // The work list as rows (lib/agent/context/the-book.ts, BOOK_READ).
+    expect(asked).toEqual([{ detail: "row" }]);
     expect(text).toBe('## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\n{"theses":[{"ticker":"NVDA"}],"quiet_theses":["WST · watching"]}');
   });
 
@@ -413,7 +416,7 @@ describe("the_book in the chat: pinned, the analyst's get_theses read; at the po
   it("pinned to an analyst, the chat gets its book as its get_theses read hands it to the model", async () => {
     const execute = jest.fn(async () => ({ ok: true, summary: "1 thesis (1 watching)", data: { theses: [{ ticker: "NVDA" }] } }));
     const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(REPLAY_ANALYST_ID, { get_theses: { execute } }) as never));
-    expect(execute).toHaveBeenCalledWith({}, expect.anything());
+    expect(execute).toHaveBeenCalledWith({ detail: "row" }, expect.anything());
     expect(text).toBe('## Your book, as of 9:00 AM ET\n1 thesis (1 watching)\n\n{"theses":[{"ticker":"NVDA"}]}');
   });
 
@@ -459,16 +462,15 @@ describe("the_analyst in the chat at the portfolio level: each analyst's room", 
   });
 });
 
-describe("manager_writeup: the Portfolio Manager's last write-up as of the run", () => {
-  const writeup = (id: string, message: string, createdAt: Date, over: Record<string, unknown> = {}) => ({
+describe("account_writeups: the account agents' last write-ups as of the run, one each", () => {
+  const writeup = (id: string, message: string, createdAt: Date, mode = "PORTFOLIO_MANAGER") => ({
     id,
     runId: `run_${id}`,
     type: "portfolio_writeup",
     title: "Portfolio Manager write-up",
     message,
     createdAt,
-    run: { accountId: REPLAY_ACCOUNT_ID, environment: "PAPER", mode: "PORTFOLIO_MANAGER" },
-    ...over,
+    run: { accountId: REPLAY_ACCOUNT_ID, environment: "PAPER", mode },
   });
   const accountRun = { subject: { kind: "account" as const, ...IN_BOOK }, now: NOW };
 
@@ -480,14 +482,35 @@ describe("manager_writeup: the Portfolio Manager's last write-up as of the run",
         writeup("w_after", "A memo from after the run.", new Date("2026-11-19T15:00:00Z")),
       ],
     };
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.manager_writeup.account!(accountRun as never));
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.account_writeups.account!(accountRun as never));
     expect(text).toBe("## The Portfolio Manager's last write-up\nWritten Tue, Nov 17:\n\nThe memo as of the run.");
+  });
+
+  it("reads each account agent's newest, newest first: the Portfolio Manager reads the look back's, the look back the Portfolio Manager's (T-20)", async () => {
+    const seed = {
+      runEvent: [
+        writeup("pm_old", "The older memo.", new Date("2026-11-10T15:00:00Z")),
+        writeup("lb_old", "The week before's review.", new Date("2026-11-07T22:00:00Z"), "LOOK_BACK"),
+        writeup("lb_last", "Last Friday's review.", new Date("2026-11-13T22:00:00Z"), "LOOK_BACK"),
+        writeup("pm_last", "Tuesday's memo.", new Date("2026-11-17T15:00:00Z")),
+      ],
+    };
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.account_writeups.account!(accountRun as never));
+    expect(text).toBe(
+      "## The Portfolio Manager's last write-up\nWritten Tue, Nov 17:\n\nTuesday's memo.\n\n## The look back's last write-up\nWritten Fri, Nov 13:\n\nLast Friday's review.",
+    );
+  });
+
+  it("another book's write-ups are not this book's", async () => {
+    const other = { ...writeup("w_live", "The live book's memo.", new Date("2026-11-17T15:00:00Z")), run: { accountId: REPLAY_ACCOUNT_ID, environment: "LIVE", mode: "PORTFOLIO_MANAGER" } };
+    const text = await withDb({ runEvent: [other] }, async ({ FACTS }) => FACTS.account_writeups.account!(accountRun as never));
+    expect(text).toBe("## The account agents' last write-ups\nNone written yet.");
   });
 
   it("with only a write-up from after the run's now, says none is written yet", async () => {
     const seed = { runEvent: [writeup("w_after", "A memo from after the run.", new Date("2026-11-19T15:00:00Z"))] };
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.manager_writeup.account!(accountRun as never));
-    expect(text).toBe("## The Portfolio Manager's last write-up\nNone written yet.");
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.account_writeups.account!(accountRun as never));
+    expect(text).toBe("## The account agents' last write-ups\nNone written yet.");
   });
 
   it("manager_writeup_today: the write-up only on the day it was written; an older one sends nothing (expert review F1-33)", async () => {
@@ -496,5 +519,41 @@ describe("manager_writeup: the Portfolio Manager's last write-up as of the run",
     const older = { runEvent: [writeup("w_old", "The older memo.", new Date(NOW.getTime() - 2 * 86_400_000))] };
     expect(await withDb(older, async ({ FACTS }) => FACTS.manager_writeup_today.account!(accountRun as never))).toBeNull();
     expect(await withDb({ runEvent: [] }, async ({ FACTS }) => FACTS.manager_writeup_today.account!(accountRun as never))).toBeNull();
+  });
+});
+
+describe("discovery_picks: the hunters' picks as of the run, each hunter's line and its picks of the last 7 days", () => {
+  // NOW is Wed Nov 18, 9:00 AM ET: the last closed session is Tue Nov 17.
+  const accountRun = { subject: { kind: "account" as const, ...IN_BOOK }, now: NOW };
+  const bars = (ticker: string, closes: number[]) =>
+    ["2026-10-19", "2026-10-20", "2026-10-21", "2026-10-22", "2026-10-23", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13", "2026-11-16", "2026-11-17", "2026-11-18"].map((date, i) => ({ ticker, date, open: closes[i], close: closes[i] }));
+  const pick = (id: string, ticker: string, createdAt: string, mode: "ON" | "TRIAL" = "ON", agent = "discovery_earnings_winners") => ({ id, accountId: REPLAY_ACCOUNT_ID, runId: "r", agent, analystId: REPLAY_ANALYST_ID, ticker, mode, brief: "Why.", writerRunId: null, createdAt: new Date(createdAt) });
+  const seed = {
+    agentConfig: [analyst],
+    dailyPrice: [...bars("SPY", [100, 100, 100, 100, 101, 100, 100, 100, 100, 100, 101, 102, 150]), ...bars("AAA", [10, 10, 10, 10, 11, 10, 10, 10, 10, 10, 11, 12, 99]), ...bars("BBB", [20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 21, 22, 99])],
+    discoveryPick: [
+      // An old pick: bought Oct 19, its 5 days graded on Oct 23, before the week.
+      pick("p_old", "AAA", "2026-10-16T22:30:00Z"),
+      pick("p_week", "BBB", "2026-11-13T23:30:00Z", "TRIAL"),
+      pick("p_after", "AAA", "2026-11-18T23:30:00Z"),
+    ],
+  };
+
+  it("says each hunter's line over its picks made by then, and a line for each pick of the last 7 days or come due in them", async () => {
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.discovery_picks.account!(accountRun as never));
+    expect(text).toContain("## The hunters' picks");
+    expect(text).toContain("### Earnings winners: 2 picks against the S&P · 5 days: 1 of 1 beat it");
+    // Picked Fri Nov 13 after the close: bought at Mon Nov 16's open; its 5 days not yet stored.
+    expect(text).toContain("- BBB for Case Analyst, picked Nov 13, on Trial, not sent: 5 days due Nov 20 · 20 days due Dec 11 · 60 days due Feb 5");
+    // The pick made after the run's moment is not read.
+    expect(text).not.toContain("Nov 18,");
+    // The old pick's 5-day grade came due Oct 23, before the week: it has no line.
+    expect(text).not.toContain("- AAA");
+    // Nothing stored after the last closed session is read (Nov 18's 99s).
+    expect(text).not.toMatch(/\+[0-9]{3}/);
+  });
+
+  it("with no picks, says so", async () => {
+    expect(await withDb({ agentConfig: [analyst] }, async ({ FACTS }) => FACTS.discovery_picks.account!(accountRun as never))).toBe("## The hunters' picks\nNo discovery agent has picked a stock yet.");
   });
 });

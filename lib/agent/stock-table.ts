@@ -25,6 +25,9 @@ export interface StockTableRow {
   price: number | null;
   /** The price against the close of the session before it, in %. */
   dayPct: number | null;
+  /** While the market is shut, how it has traded since that close (lib/market-data/off-hours-move.ts): its move in %, and the shares since. Absent in the session. */
+  sinceClosePct?: number | null;
+  sinceCloseShares?: number | null;
   /** Volume so far ÷ the normal volume by this time of day (the note says how far in); after the close, the day's ÷ its 20-session average. */
   volume: number | null;
   move5dPct: number | null;
@@ -92,6 +95,15 @@ const PLAYBOOK: StockColumn = { key: "playbook", label: "Playbook", kind: "text"
 const INDUSTRY: StockColumn = { key: "industry", label: "Industry", kind: "text", cell: (r) => r.industry ?? "not classified" };
 const PRICE: StockColumn = { key: "price", label: "Price", kind: "money" };
 const DAY: StockColumn = { key: "dayPct", label: "Day", kind: "pct" };
+/** "1.5M", "17K", "850": shares as a cell says them. */
+const shareCount = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${Math.round(n / 1e3)}K` : String(Math.round(n)));
+/** "-5.9% · 1.5M shares": the move since the close and the shares traded since; a move that rounds to nothing is "0.0%". */
+const SINCE_CLOSE: StockColumn = {
+  key: "sinceClosePct",
+  label: "Since close",
+  kind: "pct",
+  cell: (r) => (r.sinceClosePct == null ? null : `${Math.abs(r.sinceClosePct) < 0.05 ? "0.0%" : signedPct(r.sinceClosePct)}${r.sinceCloseShares != null ? ` · ${shareCount(r.sinceCloseShares)} shares` : ""}`),
+};
 const VOLUME: StockColumn = { key: "volume", label: "Volume", kind: "times" };
 const VS_SPY_1M: StockColumn = { key: "vsSpy1M", label: "vs S&P, 1-month", kind: "pct" };
 const VS_SPY_3M: StockColumn = { key: "vsSpy3M", label: "vs S&P, 3-month", kind: "pct" };
@@ -109,7 +121,7 @@ const WAITING: StockColumn = { key: "waiting", label: "Waiting for you", kind: "
 
 /** A watch's columns, in order: where its buy is and what it has done since we started watching. */
 export const WATCH_COLUMNS: readonly StockColumn[] = [
-  STOCK, ANALYST, INDUSTRY, SITUATION, PLAYBOOK, PRICE, DAY, VOLUME,
+  STOCK, ANALYST, INDUSTRY, SITUATION, PLAYBOOK, PRICE, DAY, SINCE_CLOSE, VOLUME,
   { key: "buy", label: "Buy", kind: "text" },
   { key: "sinceWatchPct", label: "Since watch", kind: "pct", cell: (r) => (r.sinceWatchPct == null ? null : `${signedPct(r.sinceWatchPct)}${r.watchDays != null ? ` · ${r.watchDays}d` : ""}`) },
   { key: "move5dPct", label: "5-day", kind: "pct" },
@@ -120,7 +132,7 @@ export const WATCH_COLUMNS: readonly StockColumn[] = [
 
 /** A holding's columns, in order: its size, its age, its gain and where its floor is. */
 export const HELD_COLUMNS: readonly StockColumn[] = [
-  STOCK, ANALYST, INDUSTRY, SITUATION, PLAYBOOK, PRICE, DAY, VOLUME,
+  STOCK, ANALYST, INDUSTRY, SITUATION, PLAYBOOK, PRICE, DAY, SINCE_CLOSE, VOLUME,
   { key: "weightPct", label: "Weight", kind: "pct", cell: (r) => (r.weightPct == null ? null : `${r.weightPct.toFixed(1)}%`) },
   { key: "heldDays", label: "Held", kind: "text", cell: (r) => (r.heldDays == null ? null : `${r.heldDays}d`) },
   { key: "sinceBuyPct", label: "Since buy", kind: "pct" },
@@ -136,10 +148,14 @@ export interface StockGroup {
   rows: StockTableRow[];
 }
 
-/** The table's two groups, Held then Watching, each with its own columns; a group with no stock is left out. Analyst only when a row names one. */
+/** Since close is there only while the market is shut: some row has a move since the close. */
+const afterTheClose = (table: StockTable) => table.rows.some((r) => r.sinceClosePct != null);
+
+/** The table's two groups, Held then Watching, each with its own columns; a group with no stock is left out. Analyst only when a row names one; Since close only while the market is shut. */
 export function groupsOf(table: StockTable): StockGroup[] {
   const named = table.rows.some((r) => r.analyst);
-  const cols = (c: readonly StockColumn[]) => c.filter((x) => x.key !== "analyst" || named);
+  const shut = afterTheClose(table);
+  const cols = (c: readonly StockColumn[]) => c.filter((x) => (x.key !== "analyst" || named) && (x.key !== "sinceClosePct" || shut));
   const held = table.rows.filter((r) => r.status === "held");
   const watching = table.rows.filter((r) => r.status !== "held");
   return [
@@ -201,7 +217,7 @@ export function stockTableNote(table: StockTable): string {
       soFar
         ? `Prices as of ${at}, ${minutesIntoSession(soFar)}; Day and Volume are so far today, Volume against the normal volume by this time of day.`
         : `Prices${at ? ` as of ${at}` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`
-    }`,
+    }${afterTheClose(table) ? " Since close: how the stock has traded since that close (after hours, overnight, before the open), on how many shares; nothing trades on it." : ""}`,
     `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met": the price is already there; "none": no buy trigger. Since watch: the move since we started watching, and the days since. Held: days since we bought.`,
   ].join(" ");
 }

@@ -11,11 +11,23 @@
  * and one on each step's last message cache everything that repeats.
  *
  * A request to any other provider is returned unchanged.
+ *
+ * OpenAI caches by itself, but routes by a key: a request lands on a cache
+ * that holds its prefix only when it carries the key the last one did. The
+ * key is the agent and the analyst it works for (the book, for an agent of
+ * the whole account), never the run, so a trigger run reads the prefix the
+ * same analyst's last trigger run left, and the cache keeps it 24 hours
+ * (docs/plans/TOOLS.md, PR 0). It changes no text sent.
  */
 import { convertToModelMessages, type ModelMessage, type SystemModelMessage, type ToolSet, type UIMessage } from "ai";
 import { withoutBookCard } from "@/lib/agent/book-card";
 
 const EPHEMERAL = { anthropic: { cacheControl: { type: "ephemeral" as const } } };
+
+/** OpenAI's cache options for an agent working for one analyst, or for one book when it works for none: the same key on every run, kept 24 hours. */
+export function openaiCache(agent: string, workingFor: string): { promptCacheKey: string; promptCacheRetention: "24h" } {
+  return { promptCacheKey: `${agent}:${workingFor}`, promptCacheRetention: "24h" };
+}
 
 /** The system prompt, marked as the end of a cached prefix on Anthropic. */
 export function cachedSystem(provider: string, text: string): string | SystemModelMessage {

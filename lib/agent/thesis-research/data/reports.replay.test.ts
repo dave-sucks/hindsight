@@ -1,5 +1,7 @@
 /**
- * get-earnings-data.replay.test.ts — the next report is the scheduled one.
+ * reports.replay.test.ts — a stock's reports, as get_stock_data gives them
+ * (get_earnings_data's, folded in on Dec 10, TOOLS.md PR 3). The next report
+ * is the scheduled one.
  *
  * Production, 2026-10-07: asked by symbol alone, Finnhub's earnings calendar
  * answered JBL with one entry, the 2026-09-30 report, actuals in.
@@ -11,8 +13,27 @@
  * And the report days (expert review 4.4-2): each with how the stock traded
  * it, each day's EPS the row whose period ended within a quarter of it.
  */
-import { replayTool } from "@/lib/replay";
 import type { DailyBar } from "@/lib/market-data/price-structure";
+
+jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+jest.mock("@/lib/agent/research-helpers", () => ({
+  ...jest.requireActual("@/lib/agent/research-helpers"),
+  finnhub: jest.fn(async (path: string) =>
+    path.startsWith("/calendar/earnings")
+      ? doubles.calendarDown
+        ? { data: null, error: "Finnhub 429" }
+        : { data: path.includes("from=") ? doubles.windowed : SYMBOL_ONLY }
+      : path.startsWith("/stock/earnings")
+        ? { data: doubles.history }
+        : { data: null },
+  ),
+}));
+jest.mock("@/lib/market-data/report-moves", () => ({
+  ...jest.requireActual("@/lib/market-data/report-moves"),
+  loadResultsFilings: async () => doubles.filings,
+}));
+
+import { loadReports } from "./reports";
 
 const AT = new Date("2026-10-07T07:09:46Z");
 
@@ -38,14 +59,13 @@ const HISTORY = [
 const FILINGS = [{ acceptedAt: "2026-09-30T10:45:00Z" }, { acceptedAt: "2026-06-17T10:50:00Z" }];
 
 /** What the doubles answer; a case changes them, and each case starts from these. */
-let history: Array<Record<string, unknown>> = HISTORY;
-let filings: Array<{ acceptedAt: string }> | null = FILINGS;
-let calendarDown = false;
-afterEach(() => {
-  history = HISTORY;
-  filings = FILINGS;
-  calendarDown = false;
-});
+const doubles: { history: Array<Record<string, unknown>>; filings: Array<{ acceptedAt: string }> | null; calendarDown: boolean; windowed: Record<string, unknown> } = {
+  history: HISTORY,
+  filings: FILINGS,
+  calendarDown: false,
+  windowed: WINDOWED,
+};
+afterEach(() => Object.assign(doubles, { history: HISTORY, filings: FILINGS, calendarDown: false, windowed: WINDOWED }));
 
 /** Flat bars at $100 on 1M shares, with the Sep 30 session gapping to $108 and closing at $112 on 3M. */
 function bars(): DailyBar[] {
@@ -59,60 +79,68 @@ function bars(): DailyBar[] {
 }
 
 async function readJbl(windowed: Record<string, unknown> = WINDOWED, at: Date = AT) {
+  doubles.windowed = windowed;
   jest.useFakeTimers({
     now: at,
     doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
   });
   try {
-    return await replayTool("get-earnings-data", "getEarningsData", {
-      args: { ticker: "JBL" },
-      mocks: {
-        "@/lib/agent/research-helpers": () => ({
-          ...jest.requireActual("@/lib/agent/research-helpers"),
-          finnhub: jest.fn(async (path: string) =>
-            path.startsWith("/calendar/earnings")
-              ? calendarDown
-                ? { data: null, error: "Finnhub 429" }
-                : { data: path.includes("from=") ? windowed : SYMBOL_ONLY }
-              : path.startsWith("/stock/earnings")
-                ? { data: history }
-                : { data: null },
-          ),
-        }),
-        "@/lib/market-data/report-moves": () => ({ ...jest.requireActual("@/lib/market-data/report-moves"), loadResultsFilings: async () => filings }),
-        "@/lib/alpaca": () => ({ ...jest.requireActual("@/lib/alpaca"), getDailyBars: async () => ({ feed: "sip", bars: bars() }) }),
-      },
-    });
+    const r = await loadReports("JBL", bars(), at);
+    return { ...r, said: [r.lastLine, r.nextLine, r.countLine, r.moveLine, ...r.notes].filter(Boolean).join(" ") };
   } finally {
     jest.useRealTimers();
   }
 }
 
-describe("get_earnings_data — JBL as read on 2026-10-07", () => {
+describe("a stock's reports — JBL as read on 2026-10-07", () => {
   it("the next report is the scheduled 2026-12-15, not the 2026-09-30 one already reported", async () => {
-    const { result, crashed } = await readJbl();
-    expect(crashed).toBe(false);
-    expect(result.data?.nextReport).toMatchObject({ date: "2026-12-15", epsEstimate: 3.6822, revenueEstimate: 10143582802 });
-    expect(result.summary).toContain("Next report 2026-12-15");
-    expect(result.summary).not.toMatch(/Next report 2026-09-30/);
+    const result = await readJbl();
+    expect(result.nextReport).toMatchObject({ date: "2026-12-15", epsEstimate: 3.6822, revenueEstimate: 10143582802 });
+    expect(result.said).toContain("Next report 2026-12-15");
+    expect(result.said).not.toMatch(/Next report 2026-09-30/);
   });
 
   it("today is Eastern: at 21:30 ET a report dated today and not yet out is still the next one", async () => {
     const tonight = { ...PAST, date: "2026-10-07", hour: "amc", epsActual: null, revenueActual: null };
-    const { result } = await readJbl({ earningsCalendar: [tonight, PAST] }, new Date("2026-10-08T01:30:00Z"));
-    expect(result.data?.nextReport).toMatchObject({ date: "2026-10-07", when: "after the close", epsEstimate: 4.109 });
+    const result = await readJbl({ earningsCalendar: [tonight, PAST] }, new Date("2026-10-08T01:30:00Z"));
+    expect(result.nextReport).toMatchObject({ date: "2026-10-07", when: "after the close", epsEstimate: 4.109 });
   });
 
   it("with nothing scheduled, it says when it last reported and that no date is out", async () => {
-    const { result } = await readJbl({ earningsCalendar: [PAST] });
-    expect(result.data?.nextReport).toBeNull();
-    expect(result.summary).toContain("Last reported 2026-09-30; the next date isn't announced");
+    const result = await readJbl({ earningsCalendar: [PAST] });
+    expect(result.nextReport).toBeNull();
+    expect(result.said).toContain("The next report date isn't announced.");
+  });
+
+  // HPE 2026-09-15: the per-quarter rows carry no report dates, so the Writer could not tell the print was 13 days
+  // old and wrote it as a day-1–3 drift. The day count is the after-earnings trigger's.
+  it("says when the last report was and how many days ago", async () => {
+    const result = await readJbl();
+    expect(result.lastLine).toBe("Last report: 2026-09-30, 7 days ago.");
+  });
+  it("says none, or that the calendar failed — never a failure shown as none", async () => {
+    expect((await readJbl({ earningsCalendar: [] })).lastLine).toBe("Last report: none on the calendar in the last 100 days.");
+    doubles.calendarDown = true;
+    expect((await readJbl()).lastLine).toBe("Last report: unknown — the calendar call failed, so the day count since the report is not available.");
+  });
+
+  it("counts the last four reports and judges each one, as the Writer's Earnings History did", async () => {
+    const result = await readJbl();
+    expect(result.countLine).toBe("Last 4 reports: 3 beats, 1 in line, 0 misses.");
+    expect(result.reports[0].outcome).toBe("BEAT");
+  });
+
+  it("every EPS row is said: the quarters no report day took follow, with no move", async () => {
+    const result = await readJbl();
+    expect(result.reports.map((r) => r.reported)).toEqual(["2026-09-30 before the open", "2026-06-17 before the open", "quarter ended Mar 2026", "quarter ended Dec 2025"]);
+    expect(result.reports[2]).toMatchObject({ eps: { actual: 2.69 }, move: null });
+    expect(result.quarterlyEps).toEqual([4.4, 3.16, 2.69, 2.85]);
   });
 
   it("each report day carries its EPS, its revenue and how the stock traded it", async () => {
-    const { result } = await readJbl();
-    const reports = result.data?.reports as Array<Record<string, unknown>>;
-    expect(reports).toHaveLength(2);
+    const result = await readJbl();
+    const reports = result.reports;
+    expect(reports.filter((r) => r.tradedOn)).toHaveLength(2);
     // The newest: the calendar's latest report, its revenue against the estimate, gap +8% and close +12% on 3× its volume.
     expect(reports[0]).toMatchObject({
       reported: "2026-09-30 before the open",
@@ -123,66 +151,58 @@ describe("get_earnings_data — JBL as read on 2026-10-07", () => {
     });
     // The one before: the next EPS row in order, flat on its day.
     expect(reports[1]).toMatchObject({ reported: "2026-06-17 before the open", eps: { actual: 3.16, estimate: 3.1303 }, move: { gapPct: 0, closePct: 0 } });
-    expect(result.data?.averageMovePct).toBe(6);
-    expect(result.summary).toContain("On its last 2 report days it closed 6% from the prior close on average");
+    expect(result.averageMovePct).toBe(6);
+    expect(result.said).toContain("On its last 2 report days it closed 6% from the prior close on average");
   });
 
   it("a history that hasn't caught up with the latest report: that day takes the calendar's EPS, and no day takes the quarter before's", async () => {
-    history = HISTORY.slice(1);
-    const { result } = await readJbl();
-    const reports = result.data?.reports as Array<Record<string, unknown>>;
+    doubles.history = HISTORY.slice(1);
+    const result = await readJbl();
+    const reports = result.reports;
     expect(reports[0]).toMatchObject({ reported: "2026-09-30 before the open", eps: { actual: 4.4, estimate: 4.109, surprisePct: 7.1 } });
     expect(reports[1]).toMatchObject({ reported: "2026-06-17 before the open", eps: { actual: 3.16 } });
   });
 
   it("with no report days (a 6-K filer, or EDGAR down), the EPS rows still come, with no move", async () => {
-    filings = [];
-    const { result } = await readJbl();
-    const reports = result.data?.reports as Array<Record<string, unknown>>;
+    doubles.filings = [];
+    const result = await readJbl();
+    const reports = result.reports;
     expect(reports).toHaveLength(4);
     expect(reports[0]).toMatchObject({ reported: "quarter ended Sep 2026", tradedOn: null, eps: { actual: 4.4 }, move: null });
-    expect(result.summary).toContain("no results 8-Ks");
-    filings = null;
+    expect(result.said).toContain("no results 8-Ks");
+    doubles.filings = null;
     const down = await readJbl();
-    expect(down.result.data?.reports).toHaveLength(4);
-    expect(down.result.summary).toContain("couldn't be read from EDGAR");
+    expect(down.reports).toHaveLength(4);
+    expect(down.said).toContain("couldn't be read from EDGAR");
   });
 
   it("a calendar that couldn't be read says so, never \"no report scheduled\"", async () => {
-    calendarDown = true;
-    const { result, crashed } = await readJbl();
-    expect(crashed).toBe(false);
-    expect(result.summary).toContain("The earnings calendar couldn't be read");
-    expect(result.summary).not.toContain("No report scheduled");
+    doubles.calendarDown = true;
+    const result = await readJbl();
+    expect(result.said).toContain("The earnings calendar couldn't be read");
+    expect(result.said).not.toContain("No report scheduled");
   });
 
   it("the calendar's EPS and the history's match within a cent: a rounding difference doesn't move the quarters", async () => {
-    history = [{ ...HISTORY[0], actual: 4.399 }, ...HISTORY.slice(1)];
-    const { result } = await readJbl();
-    const reports = result.data?.reports as Array<Record<string, unknown>>;
+    doubles.history = [{ ...HISTORY[0], actual: 4.399 }, ...HISTORY.slice(1)];
+    const result = await readJbl();
+    const reports = result.reports;
     expect(reports[0]).toMatchObject({ reported: "2026-09-30 before the open", eps: { actual: 4.399 } });
     expect(reports[1]).toMatchObject({ eps: { actual: 3.16 } });
   });
 
   it("two results filings in the latest quarter: the one on the calendar's report date is the day", async () => {
     // A second 2.02 8-K two weeks after the Sep 30 report.
-    filings = [{ acceptedAt: "2026-10-14T20:30:00Z" }, ...FILINGS];
-    const { result } = await readJbl();
-    const reports = result.data?.reports as Array<Record<string, unknown>>;
+    doubles.filings = [{ acceptedAt: "2026-10-14T20:30:00Z" }, ...FILINGS];
+    const result = await readJbl();
+    const reports = result.reports;
     expect(reports[0]).toMatchObject({ reported: "2026-09-30 before the open", eps: { actual: 4.4 } });
   });
 
   it("a quarter with no estimate says so instead of failing the read", async () => {
-    history = [{ ...HISTORY[0], estimate: null, surprisePercent: undefined }, ...HISTORY.slice(1)];
-    const { result, crashed } = await readJbl();
-    expect(crashed).toBe(false);
-    const reports = result.data?.reports as Array<{ eps: { estimate: number | null } }>;
-    expect(reports[0].eps.estimate).toBeNull();
-  });
-
-  it("the model reads the rows once: the screen's lines stay off it", async () => {
-    const { result, modelSaw } = await readJbl();
-    expect((result.data as Record<string, unknown>).items).toBeDefined();
-    expect(((modelSaw as { data: Record<string, unknown> }).data).items).toBeUndefined();
+    doubles.history = [{ ...HISTORY[0], estimate: null, surprisePercent: undefined }, ...HISTORY.slice(1)];
+    const result = await readJbl();
+    const reports = result.reports;
+    expect(reports[0].eps?.estimate).toBeNull();
   });
 });

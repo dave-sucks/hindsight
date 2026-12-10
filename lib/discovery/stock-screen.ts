@@ -7,13 +7,15 @@
 
 import { checkUniverse, type UniverseFence } from "@/lib/agent/universe";
 
-/** One stock as the screen reads it: its table row, market cap and GICS sector (null when not classified yet). */
+/** One stock as the screen reads it: its table row, market cap, and its saved GICS place (sector and sub-industry code; null when not classified yet). */
 export interface ScreenStock {
   ticker: string;
   asOf: string;
   close: number;
   marketCap: number | null;
   sector: string | null;
+  /** Its saved GICS sub-industry code (`StockInfo.gicsSubIndustry`), every coarser level read from it (lib/universe/gics.ts). */
+  gicsSubIndustry?: string | null;
   values: Record<string, number | boolean | string | null>;
 }
 
@@ -105,6 +107,8 @@ export interface ScreenArgs {
   trend?: string[];
   marketCap?: RangeFilter;
   sectors?: string[];
+  /** GICS industry groups (4-digit codes) or industries (6-digit), any of: a stock matches when its sub-industry is under one. */
+  industries?: string[];
   /** Report in the next N calendar days. */
   reportsWithinDays?: number;
   /** The run's analyst's universe (its sectors, market-cap band, exclusion list). */
@@ -121,8 +125,10 @@ export interface ScreenAnswer {
   shown: ScreenStock[];
   /** The columns each shown stock is shown with: every filtered column and the sort column. */
   columns: NumericField[];
-  /** Stocks left out only because they have no GICS sector yet, when a sector filter was given. */
+  /** Stocks that matched every other filter but have no GICS industry yet, when a sector, group or industry filter was given. */
   unclassified: number;
+  /** What it hid: stocks that matched every filter but were left out, those on the exclude list by name, those outside the analyst's universe by count. */
+  hidden: { excluded: string[]; outsideUniverse: number };
 }
 
 const inRange = (v: unknown, r: RangeFilter): boolean =>
@@ -130,14 +136,21 @@ const inRange = (v: unknown, r: RangeFilter): boolean =>
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 
-/** Apply the filters, sort and cut. A stock missing a filtered number does not match it. */
+/**
+ * Apply the filters, sort and cut. A stock missing a filtered number does not
+ * match it. A stock that matched every filter but is on the exclude list, or
+ * outside the analyst's universe, is hidden and counted; one that matched
+ * every other filter but has no GICS industry yet, when a sector, group or
+ * industry was asked, is counted too.
+ */
 export function runStockScreen(stocks: ScreenStock[], args: ScreenArgs): ScreenAnswer {
   const numeric = NUMERIC_FIELDS.filter((f) => args.ranges[f.key]);
   const exclude = new Set((args.exclude ?? []).map((t) => t.toUpperCase()));
   const sectors = args.sectors?.length ? new Set(args.sectors) : null;
+  const industries = args.industries?.length ? args.industries : null;
   let unclassified = 0;
-  const matched = stocks.filter((s) => {
-    if (exclude.has(s.ticker)) return false;
+  const hidden = { excluded: [] as string[], outsideUniverse: 0 };
+  const passes = (s: ScreenStock): boolean => {
     for (const f of numeric) if (!inRange(s.values[f.column], args.ranges[f.key])) return false;
     for (const b of BOOLEAN_FIELDS) if (args.booleans[b.key] != null && s.values[b.column] !== args.booleans[b.key]) return false;
     if (args.trend?.length && !args.trend.includes(String(s.values.trend))) return false;
@@ -148,9 +161,25 @@ export function runStockScreen(stocks: ScreenStock[], args: ScreenArgs): ScreenA
       const d = daysBetween(args.today, next);
       if (d < 0 || d > args.reportsWithinDays) return false;
     }
-    if (args.fence && !checkUniverse({ ticker: s.ticker, sector: s.sector, marketCap: s.marketCap }, args.fence).inUniverse) return false;
-    if (sectors && !(s.sector && sectors.has(s.sector))) {
-      if (!s.sector) unclassified++;
+    return true;
+  };
+  const matched = stocks.filter((s) => {
+    if (!passes(s)) return false;
+    const classified = !!s.sector && (!industries || !!s.gicsSubIndustry);
+    if ((sectors || industries) && classified) {
+      if (sectors && !sectors.has(s.sector!)) return false;
+      if (industries && !industries.some((code) => s.gicsSubIndustry!.startsWith(code))) return false;
+    }
+    if (exclude.has(s.ticker)) {
+      hidden.excluded.push(s.ticker);
+      return false;
+    }
+    if (args.fence && !checkUniverse({ ticker: s.ticker, sector: s.sector, marketCap: s.marketCap }, args.fence).inUniverse) {
+      hidden.outsideUniverse++;
+      return false;
+    }
+    if ((sectors || industries) && !classified) {
+      unclassified++;
       return false;
     }
     return true;
@@ -175,7 +204,7 @@ export function runStockScreen(stocks: ScreenStock[], args: ScreenArgs): ScreenA
   const shownColumns = [...numeric];
   const sortCol = sortField ?? (args.sort?.by === "market_cap" ? null : NUMERIC_FIELDS.find((f) => f.key === "strength_rank")!);
   if (sortCol && !shownColumns.includes(sortCol)) shownColumns.push(sortCol);
-  return { total: stocks.length, matched: matched.length, shown: matched.slice(0, args.limit), columns: shownColumns, unclassified };
+  return { total: stocks.length, matched: matched.length, shown: matched.slice(0, args.limit), columns: shownColumns, unclassified, hidden };
 }
 
 /** One number for the table: rounded, with its unit. */

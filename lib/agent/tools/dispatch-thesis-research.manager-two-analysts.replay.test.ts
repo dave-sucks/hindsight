@@ -29,7 +29,7 @@ const send = (args: Record<string, unknown>, theses: Row[] = CRWD) =>
   replayTool("dispatch-thesis-research", "dispatchThesisResearch", {
     seed: { agentConfig: ANALYSTS, researchRun: [pmRun], thesis: theses },
     args: { ticker: "CRWD", brief: BRIEF, ...args },
-    ctx: { runId: PM_RUN, runMode: "PORTFOLIO_MANAGER", analystId: undefined, runEnvironment: "LIVE" },
+    ctx: { runId: PM_RUN, runMode: "PORTFOLIO_MANAGER", subject: "account", analystId: undefined, runEnvironment: "LIVE" },
     mocks: noEdgar,
   });
 const writerOf = (r: Awaited<ReturnType<typeof send>>) => r.db.store.researchRun.find((x) => x.mode === "THESIS_WRITER");

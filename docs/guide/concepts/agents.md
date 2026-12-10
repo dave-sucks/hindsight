@@ -46,7 +46,7 @@ A chat has no status: it is a conversation, and each answer stands on its own. A
 
 ## How a change is checked
 
-A change to an agent is scored before it merges. The yardstick replays real decisions: each case is a recorded run up to one decision (`scripts/hero-cases/`, cut from real runs). Today's code builds the request, the real model answers, and the tools are described but never run. A run passes when its calls and words match what the right answer does (`scripts/hero-case.ts`). The pass rate before and after goes in the PR.
+A change to an agent is scored before it merges. The yardstick replays real decisions: each case is a recorded run up to one decision (`scripts/hero-cases/`, cut from real runs). Today's code builds the request, the real model answers, and the tools are described but never run: a read is answered from the run's recorded replies and the database as of the run's moment, and a write is never run. A run passes when its calls and words match what the right answer does (`scripts/hero-case.ts`). The pass rate before and after goes in the PR.
 
 Scoring costs money, so: build every case's request free with `--inputs-only`, on both sides of the change; score only the cases whose request changed; reuse the baseline's saved results; run each case 4 times, 8 only for one on a knife edge. A case has to be faithful to its moment: nothing dated after the run goes into it.
 

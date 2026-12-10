@@ -36,7 +36,7 @@ const prompt = () =>
 describe("the built prompt names the sold-stock review; the answers arrive as guidance", () => {
   it("says every stock sold that no run has answered is work today, in plain words and with no field name (expert review F1-20)", () => {
     const p = prompt();
-    expect(p).toContain("Every stock shown in a situation, and every stock sold that no run has answered.");
+    expect(p).toContain("Every stock shown in a situation, each as a row, and every stock sold that no run has answered.");
     expect(p).not.toMatch(/`sold_to_review`|`theses`|`guidance`/);
   });
 
@@ -57,7 +57,8 @@ describe("the built prompt names the sold-stock review; the answers arrive as gu
   // The paragraph it sits in still has to say what it said before.
   it("leaves the rest of the book paragraph intact", () => {
     const p = prompt();
-    expect(p).toContain("Take them one at a time, and finish each, its decision and its note, before you read the next: each situation's text says what to find out and what can follow.");
+    // Since Dec 10 (TOOLS.md PR 7) the list's reads come first, in one call each; each stock is still finished before the next.
+    expect(p).toContain("Then take the stocks one at a time, and finish each, its decision and its note, before the next: each situation's text says what to find out and what can follow.");
     expect(p).toContain("The other lines are quiet stocks, not today's work.");
   });
 });

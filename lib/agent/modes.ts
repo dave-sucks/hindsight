@@ -135,13 +135,12 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     // existing book; minting NEW coverage is Discovery's job, done in chat.
     // record_thesis intentionally excluded.
     toolAllowlist: [
-      "read_knowledge_library",
       // Read. The account and the market numbers are in its first message, read
       // once: get_portfolio_context and get_market_context left (expert review 5.3-6).
+      // read_knowledge_library left 2026-12-10 (docs/plans/TOOLS.md §3): its playbooks are up front in full.
       "get_theses",
       "get_stock_data",
       "web_search",
-      "get_earnings_data",
       "get_sec_filings",
       // get_earnings_calendar, get_market_movers and get_catalyst_calendar
       // left 2026-10-03: never called in a month of runs. The earnings on
@@ -190,10 +189,9 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_earnings_calendar",
       "get_market_context",
       "get_stock_data",
-      "get_earnings_data",
       "get_sec_filings",
       "get_catalyst_calendar",
-      // Live web search (five searches a run)
+      // The model's own web search (toolsByName, lib/agent/model.ts)
       "web_search",
       // The analysts the user already has, so a new one isn't a copy.
       "list_analysts",
@@ -216,7 +214,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_earnings_calendar",
       "get_market_context",
       "get_stock_data",
-      "get_earnings_data",
       // Live web search — same tool the builder has. Used sparingly (budget-
       // limited) to check something beyond the inbox, e.g. "what are the
       // best-in-class EV charging tickers right now".
@@ -243,15 +240,17 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     provider: "openai",
     maxSteps: 15,
     toolAllowlist: [
-      "read_knowledge_library",
       // Read-only intel for validation. get_catalyst_calendar, web_search,
       // get_theses and the two writer tools were not called once in 69 runs,
       // and they stay: on the NVDA declined-sale case, taking them off the
       // list took the run from 12 of 12 re-proposing the sale to 2 of 12, with
       // 9 runs trying to delete the principal's trailing stop (2026-10-05,
       // four independent samples each). Their presence changes the answer.
+      // So the catalyst calendar stays though TOOLS.md §3 took it off: with no
+      // scored round (the owner, 2026-12-10) that removal can't be checked.
+      // read_knowledge_library left 2026-12-10 (docs/plans/TOOLS.md §3): the
+      // playbooks are up front, and it was not in that set.
       "get_stock_data",
-      "get_earnings_data",
       // get_market_context is not on it: the market numbers block carries the same numbers (2026-11-18).
       "get_sec_filings",
       "get_catalyst_calendar",
@@ -310,14 +309,11 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "list_proposals",
       // ── Analyst-scoped reads ────────────────────────────────────────
       "get_theses",
-      "get_portfolio_context",
       "read_knowledge_library",
       // ── Live market data ───────────────────────────────────────────
-      // get_market_context is not on it: the market numbers on each message carry the same numbers (expert review F1,
-      // as on the trigger run since 2026-11-18 and the morning run since review 5.3-6). get_portfolio_context stays:
-      // open risk, buying power, each holding's fall from its high and its thesis id are in no message.
+      // get_market_context and get_portfolio_context are not on it: the market numbers and the portfolio on each
+      // message carry them (expert review F1; get_portfolio_context deleted 2026-12-10, docs/plans/TOOLS.md §3).
       "get_stock_data",
-      "get_earnings_data",
       "get_earnings_calendar",
       "get_market_movers",
       "screen_stocks",
@@ -353,9 +349,9 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // proceeding to act on the thesis.
       "wait_for_thesis_refresh",
     ] as const,
-    // suggest_config wires the side-panel diff for analyst edits — works
-    // with or without analyst scope.
-    hasSuggestConfig: true,
+    // suggest_config is the set-up chats' (the builder and the editor), not the chat's: the owner's answer
+    // to docs/plans/TOOLS.md §9 Q1 (ER-126, 2026-12-10).
+    hasSuggestConfig: false,
     maxDuration: 300,
   },
   // ── Podcast feature (PoC) ───────────────────────────────────────────────

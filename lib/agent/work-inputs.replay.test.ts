@@ -14,6 +14,8 @@
  */
 import { replayWorkList } from "@/lib/replay/replay";
 import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_RUN_ID } from "@/lib/replay";
+// The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
+import { BOOK_READ } from "@/lib/agent/context/the-book";
 
 const DAY = 86_400_000;
 const ago = (days: number) => new Date(Date.now() - days * DAY);
@@ -42,7 +44,7 @@ const QUOTES = { AAA: 91, BBB: 40, CCC: 20, DDD: 70 };
 
 describe("one feed: the read and the work-list check", () => {
   it("get_theses leads each stock with its flag", async () => {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed(), args: {}, quotes: QUOTES });
+    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed(), args: BOOK_READ, quotes: QUOTES });
     expect(crashed).toBe(false);
     const rows = (result.data?.theses ?? []) as Array<{ ticker: string; needsAction?: { kind: string } | null }>;
     const lead = Object.fromEntries(rows.map((r) => [r.ticker, r.needsAction?.kind ?? null]));
@@ -50,7 +52,7 @@ describe("one feed: the read and the work-list check", () => {
   });
 
   it("the work-list check owes every stock the read listed: the fire, both clocks and the gain", async () => {
-    const read = await replayTool("get-theses", "getTheses", { seed: seed(), args: {}, quotes: QUOTES });
+    const read = await replayTool("get-theses", "getTheses", { seed: seed(), args: BOOK_READ, quotes: QUOTES });
     const listed = ((read.result.data?.theses ?? []) as Array<{ ticker: string }>).map((r) => r.ticker).sort();
     const check = await replayWorkList({ seed: seed(), quotes: QUOTES });
     expect(check.failed).toBeNull();
@@ -86,7 +88,7 @@ describe("a trigger on the day's move reads the day's change", () => {
     },
   });
   const leadOn = async (dp: number) => {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: dayMoveSeed(), args: {}, quotes: { EEE: 100 + dp }, mocks: upOnTheDay(dp) });
+    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: dayMoveSeed(), args: BOOK_READ, quotes: { EEE: 100 + dp }, mocks: upOnTheDay(dp) });
     expect(crashed).toBe(false);
     const row = ((result.data?.theses ?? []) as Array<{ ticker: string; needsAction?: { kind: string; triggerId?: string } | null }>).find((r) => r.ticker === "EEE");
     return row?.needsAction ?? null;

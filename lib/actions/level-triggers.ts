@@ -27,6 +27,7 @@ import { defaultNote } from "@/lib/agent/triggers/note";
 import type { FireMode } from "@/lib/agent/triggers/fire-mode";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import type { Trigger, TriggerAction } from "@/lib/agent/triggers/types";
+import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { ThesisEditError, buildPrincipalTrigger } from "@/lib/actions/thesis-edit";
 import type { When } from "@/lib/agent/triggers/condition";
 import { triggerSchema } from "@/lib/agent/triggers/schema";
@@ -164,12 +165,7 @@ export async function addLevelTrigger(
   }
 
   const created = buildLevelTrigger(level, input);
-
-  const next = [...existing, created];
-  if (!triggersArraySchema.safeParse(next).success) {
-    throw new ThesisEditError("INVALID", "That would exceed the 20-trigger cap.");
-  }
-  await target.write(next);
+  await saveLevelRules(target, existing, { op: "add", trigger: created }, { refused: "That would exceed the 20-trigger cap." }, ctx);
   return created;
 }
 
@@ -210,16 +206,8 @@ export async function replaceLevelTrigger(
   const updated: Trigger = sameSlot
     ? { ...kept, predicate: built.predicate, action: built.action, fireMode: built.fireMode, trimPct: built.trimPct, source: built.source }
     : built;
-  const next = existing.map((t) => (t.id === triggerId ? updated : t));
-  if (!triggersArraySchema.safeParse(next).success) {
-    throw new ThesisEditError("INVALID", "That trigger isn't valid at this level.");
-  }
-  await target.write(next);
-  // A changed condition or action is a new rule to fire: on every stock it fires when it is true. Its fire
-  // time on each stock lives in that stock's triggerState (the filings and reports it fired for stay).
-  if (sameSlot && changed && level !== "MARKET") {
-    await prisma.$executeRaw`UPDATE "Thesis" SET "triggerState" = CASE WHEN jsonb_typeof("triggerState" -> ${triggerId}) = 'object' THEN jsonb_set("triggerState", ARRAY[${triggerId}]::text[], ("triggerState" -> ${triggerId}) - 'firedAt' - 'falseAtCloseAt') ELSE "triggerState" - ${triggerId} END WHERE "triggerState" ? ${triggerId}`;
-  }
+  // A changed condition or action is a new rule to fire: on every stock it fires when it is true.
+  await saveLevelRules(target, existing, { op: "replace", id: triggerId, trigger: updated }, { refused: "That trigger isn't valid at this level.", clearFires: sameSlot && changed && level !== "MARKET" }, ctx);
   return updated;
 }
 
@@ -237,5 +225,30 @@ export async function deleteLevelTrigger(
       `Trigger ${triggerId} not found at this level.`,
     );
   }
-  await target.write(existing.filter((t) => t.id !== triggerId));
+  await saveLevelRules(target, existing, { op: "remove", id: triggerId }, {}, ctx);
+}
+
+/** An op on an analyst's or the account's rules: the stock's own op type (./ops), the three a Settings save makes. */
+type LevelRuleOp = Extract<TriggerOp, { op: "add" | "replace" | "remove" }>;
+
+/**
+ * The one write of an analyst's or the account's rules (and the account's market triggers): the op applied to the
+ * list the caller read, checked against the list's shape and cap (`refused` says why it can't be saved), and saved.
+ * `clearFires` clears the rule's fire time on each of this account's stocks, where it lives in the stock's
+ * triggerState (the filings and reports it fired for stay), so a changed rule fires on each when it is true.
+ */
+async function saveLevelRules(
+  target: LevelTarget,
+  existing: Trigger[],
+  op: LevelRuleOp,
+  opts: { refused?: string; clearFires?: boolean },
+  ctx: LevelTriggerContext,
+): Promise<void> {
+  const next =
+    op.op === "add" ? [...existing, op.trigger] : op.op === "replace" ? existing.map((t) => (t.id === op.id ? op.trigger : t)) : existing.filter((t) => t.id !== op.id);
+  if (opts.refused && !triggersArraySchema.safeParse(next).success) throw new ThesisEditError("INVALID", opts.refused);
+  await target.write(next);
+  if (op.op === "replace" && opts.clearFires) {
+    await prisma.$executeRaw`UPDATE "Thesis" SET "triggerState" = CASE WHEN jsonb_typeof("triggerState" -> ${op.id}) = 'object' THEN jsonb_set("triggerState", ARRAY[${op.id}]::text[], ("triggerState" -> ${op.id}) - 'firedAt' - 'falseAtCloseAt') ELSE "triggerState" - ${op.id} END WHERE "accountId" = ${ctx.accountId} AND "triggerState" ? ${op.id}`;
+  }
 }

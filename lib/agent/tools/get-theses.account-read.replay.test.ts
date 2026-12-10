@@ -46,7 +46,10 @@ function seed() {
 
 type Data = { theses: Array<Record<string, unknown>>; quiet_theses: Array<Record<string, unknown>>; left_out?: string; sold_to_review?: unknown };
 
-async function read(args: Record<string, unknown>, ctx: Record<string, unknown> = {}) {
+/** A read of the list with no depth named reads it as the book does (lib/agent/context/the-book.ts): the work list as rows. */
+const asBook = (args: Record<string, unknown>): Record<string, unknown> => ((args.tickers as unknown[] | undefined)?.length || (args.ids as unknown[] | undefined)?.length || args.detail ? args : { ...args, detail: "row" });
+async function read(asked: Record<string, unknown>, ctx: Record<string, unknown> = {}) {
+  const args = asBook(asked);
   const { result } = await replayTool("get-theses", "getTheses", {
     seed: seed() as never,
     args,
@@ -68,27 +71,27 @@ const byId = (d: Data, id: string) => all(d).find((t) => t.id === id)!;
 
 describe("get_theses with no analyst: each stock with its own analyst", () => {
   it("inherits its own analyst's rules: the PEAD trail on PEAD's NVDA, not on the Compounder's", async () => {
-    const { screen } = await read({ detail: "book" });
+    const { screen } = await read({ tickers: ["NVDA", "MU"] });
     const inherited = (id: string) => ((byId(screen, id).inheritedTriggers ?? []) as Array<{ id: string }>).map((t) => t.id);
     expect(inherited("t_nvda_pead")).toContain("pead_trail");
     expect(inherited("t_nvda_comp")).not.toContain("pead_trail");
   });
 
   it("counts its own analyst's position, never the other's on the same ticker", async () => {
-    const { screen } = await read({ detail: "book" });
+    const { screen } = await read({ tickers: ["NVDA", "MU"] });
     expect(byId(screen, "t_nvda_pead").position).toMatchObject({ quantity: 10, avgCost: 200 });
     expect(byId(screen, "t_nvda_comp").position).toMatchObject({ quantity: 5, avgCost: 150 });
   });
 
   // One card per stock (2026-12-01): a buy waiting for the owner holds nothing back, so MU's live buy is raised the same.
   it("raises MU's live buy with its analyst's buy waiting", async () => {
-    const { screen } = await read({ detail: "book" });
+    const { screen } = await read({ tickers: ["NVDA", "MU"] });
     const lead = byId(screen, "t_mu_pead").needsAction as { kind?: string; action?: string } | null;
     expect(lead?.action).toBe("ENTER");
   });
 
   it("is superseded only by its own analyst's newer row", async () => {
-    const { screen } = await read({ detail: "book" });
+    const { screen } = await read({ tickers: ["NVDA", "MU"] });
     const superseded = (id: string) => (byId(screen, id).resolved as { supersededBy?: unknown } | null)?.supersededBy ?? null;
     expect(superseded("t_nvda_pead")).toBeNull();
   });
@@ -113,7 +116,7 @@ describe("get_theses with no analyst: each stock with its own analyst", () => {
   });
 
   it("carries no buy-blocked-full fact and no sold_to_review: both need one analyst", async () => {
-    const { screen, model } = await read({ detail: "book" });
+    const { screen, model } = await read({ detail: "full" });
     for (const t of all(screen)) expect(t.buyBlockedByFull ?? null).toBeNull();
     expect(screen.sold_to_review).toBeUndefined();
     expect(model.sold_to_review).toBeUndefined();

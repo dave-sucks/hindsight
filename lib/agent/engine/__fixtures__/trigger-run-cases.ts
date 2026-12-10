@@ -35,7 +35,8 @@ const saved = (status: string, t: Trigger, extra: Record<string, unknown> = {}) 
   triggers: [{ id: t.id, says: sentenceOf(t), rationale: t.rationale }],
   ...extra,
 });
-const row = (status: string, t: Trigger, extra: Record<string, unknown> = {}) => rowForModel(saved(status, t, extra)) as Record<string, unknown>;
+// At the depth the agent the fire wakes reads it: the trigger run's at a row's, the post-trade write-up's in full.
+const row = (status: string, t: Trigger, extra: Record<string, unknown> = {}, depth: "row" | "full" = "row") => rowForModel(saved(status, t, extra), { depth }) as Record<string, unknown>;
 
 /** The Market and portfolio block's text the old builder was given, and its parts the engine is given. */
 export const TRIGGER_PIECES = [
@@ -46,7 +47,7 @@ export const TRIGGER_PIECES = [
 ];
 
 const analyst = { name: "Case Analyst", analystPrompt: "You buy companies whose sales keep growing.", setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"] };
-const stock = (status: string, t: Trigger, extra: Record<string, unknown> = {}) => ({ ticker: "CASE", direction: "LONG", row: row(status, t, extra) });
+const stock = (status: string, t: Trigger, extra: Record<string, unknown> = {}, depth: "row" | "full" = "row") => ({ ticker: "CASE", direction: "LONG", row: row(status, t, extra, depth) });
 
 export const TRIGGER_CASES = {
   trail_sale: { analyst, stock: stock("HOLDING", trail), trigger: trail, position: { peakPrice: 162.7 }, fired: { price: 141.2 }, pieces: TRIGGER_PIECES },
@@ -69,7 +70,7 @@ export const TRIGGER_CASES = {
     // The stock's own playbook, its watch lines marked on the stock or not (expert review 2.5-1).
     playbooks: thePlaybookText({ ticker: "CASE", held: false, triggers: [review] }, getSetup("BASE_BREAKOUT")!, (id: string) => playbookTemplates(null, id)),
   },
-  auto_sale: { analyst, stock: stock("HOLDING", sale), trigger: sale, position: { peakPrice: 162.7 }, fired: { price: 100.6 }, autoTrade: { line: "The sale of 60 shares is waiting for your approval." }, pieces: TRIGGER_PIECES },
+  auto_sale: { analyst, stock: stock("HOLDING", sale, {}, "full"), trigger: sale, position: { peakPrice: 162.7 }, fired: { price: 100.6 }, autoTrade: { line: "The sale of 60 shares is waiting for your approval." }, pieces: TRIGGER_PIECES },
   trim_principal_note: { analyst, stock: stock("HOLDING", trim), trigger: trim, position: { peakPrice: 151 }, fired: { price: 150.2 } },
   add_held: { analyst, stock: stock("HOLDING", add), trigger: add, position: { peakPrice: 120 }, fired: { price: 118 } },
   row_unread: { analyst, stock: { ticker: "CASE", direction: "LONG", row: null }, trigger: sale, position: { peakPrice: 130 }, fired: { price: null } },

@@ -27,7 +27,7 @@ function edgar(search: () => Response) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const run = async (): Promise<any> =>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (getSecFilings({ runId: "r", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext) as any).execute({ symbol: "mu" });
+  (getSecFilings({ runId: "r", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext) as any).execute({ symbols: ["mu"] });
 
 beforeEach(() => {
   __resetCikCache();

@@ -1,24 +1,17 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
-import { WATCHES_A_RUN, managerPick } from "./limits";
+import { NEW_STOCKS_A_RUN, isAccountRun, newStockRefusal } from "./limits";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { buildSnapshot, snapshotText, firstSentence } from "@/lib/portfolio/snapshot";
 
-const names = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `T${from + i}`);
-const HELD = new Set(["V", "CEG"]);
-
-describe("the Portfolio Manager's get_theses", () => {
-  it("needs tickers: the whole account is not returned", () => {
-    expect(managerPick({}, {}, HELD).refused).toMatch(/Name the stocks by ticker/);
+describe("an account run", () => {
+  it("is keyed on the record's subject, the account", () => {
+    expect(isAccountRun({ subject: "account" })).toBe(true);
+    expect(isAccountRun({})).toBe(false);
   });
 
-  it("returns any holding, and a limited number of watched stocks a run", () => {
-    const ctx = {};
-    const first = managerPick(ctx, { tickers: ["v", "CEG", ...names(40)] }, HELD);
-    expect(first.tickers).toEqual(["V", "CEG", ...names(WATCHES_A_RUN)]);
-    expect(first.note).toMatch(new RegExp(`Not returned: T${WATCHES_A_RUN}`));
-    // A later call gets no new watch; a holding and a watch already asked about come back.
-    expect(managerPick(ctx, { tickers: names(5, 20) }, HELD).refused).toBeTruthy();
-    expect(managerPick(ctx, { tickers: ["t0", "V"] }, HELD).tickers).toEqual(["T0", "V"]);
+  it("sends up to three new stocks to research a run, and says so in the plural (ER-129)", () => {
+    expect(NEW_STOCKS_A_RUN).toBe(3);
+    expect(newStockRefusal(["A", "B", "C"], "D")).toBe('You have sent 3 new stocks to research this run, the most a run may (A, B, C). Name $D under "What the account needs" in your write-up.');
   });
 
   it("gets a holding and a watch with the same fields, the row every agent gets, without the long research", () => {
@@ -28,8 +21,8 @@ describe("the Portfolio Manager's get_theses", () => {
       triggers: [{ id: "t1", says: "Sell if below $150" }], latestEarnings: { bullets: [{ text: "Beat." }, { text: "Raised." }, { text: "A third bullet." }] },
       context: "the one list",
     };
-    const held = rowForModel({ ...row, status: "HOLDING" }) as Record<string, unknown>;
-    const watch = rowForModel({ ...row, status: "WATCHING" }) as Record<string, unknown>;
+    const held = rowForModel({ ...row, status: "HOLDING" }, { depth: "row" }) as Record<string, unknown>;
+    const watch = rowForModel({ ...row, status: "WATCHING" }, { depth: "row" }) as Record<string, unknown>;
     expect(Object.keys(held)).toEqual(Object.keys(watch));
     expect(held).toMatchObject({ kpis: ["Supply stays short", "Orders fall"], conviction_rationale: "Backlog is signed.", said: "the one list" });
     for (const k of ["bull_case", "bear_case", "snapshot", "latestEarnings", "situations"]) expect(held[k]).toBeUndefined();
@@ -37,9 +30,9 @@ describe("the Portfolio Manager's get_theses", () => {
 });
 
 describe("its trades and notes have no count of their own (expert review 5.7-6, 5.7-9)", () => {
-  it("the limits file holds only the read and research budgets: no proposal count and no note rule", () => {
+  it("the limits file holds only the research budget: no proposal count and no note rule", () => {
     const limits = jest.requireActual("./limits") as Record<string, unknown>;
-    expect(Object.keys(limits).sort()).toEqual(["NEW_STOCKS_A_RUN", "WATCHES_A_RUN", "isManagerRun", "managerPick", "managerReadSchema", "newStockRefusal"]);
+    expect(Object.keys(limits).sort()).toEqual(["NEW_STOCKS_A_RUN", "isAccountRun", "newStockRefusal"]);
   });
 });
 

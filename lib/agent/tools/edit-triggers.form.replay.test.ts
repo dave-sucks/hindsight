@@ -60,6 +60,7 @@ const EACH: Record<string, { sent: object; saved: object }> = {
   trend: { sent: { watch: "trend", is: "above", value: "sma50" }, saved: { watch: "trend", is: "above", variable: "sma50" } },
   higher_low: { sent: { watch: "higher_low", value: 3 }, saved: { watch: "higher_low", value: 3 } },
   fund: { sent: { watch: "fund", is: "above", value: "sma50" }, saved: { watch: "fund", is: "above", variable: "sma50" } },
+  group_move: { sent: { watch: "group_move", is: "below", value: 4 }, saved: { watch: "group_move", is: "below", value: 4 } },
   report: { sent: { watch: "report", is: "before", value: 3 }, saved: { watch: "report", is: "before", value: 3 } },
   filing: { sent: { watch: "filing", value: "item 5.02" }, saved: { watch: "filing", variable: "item:5.02" } },
   insiders: { sent: { watch: "insiders", value: 2, settings: { days: 90 } }, saved: { watch: "insiders", value: 2, settings: { days: 90 } } },

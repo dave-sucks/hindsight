@@ -9,7 +9,7 @@ import type { AgentMode } from "@/lib/agent/modes";
 
 export type DocsAgentId = "morning" | "trigger" | "chat" | "writer" | "builder";
 export type ToolKind = "market" | "book" | "thesis" | "trade" | "run";
-export type ToolSource = "alpaca" | "finnhub" | "sec" | "perplexity" | "anthropic" | "hindsight" | "inngest";
+export type ToolSource = "alpaca" | "finnhub" | "sec" | "openai" | "anthropic" | "hindsight" | "inngest";
 
 export interface DocsAgent {
   id: DocsAgentId;
@@ -53,7 +53,7 @@ export const TOOL_SOURCES: Record<ToolSource, string> = {
   alpaca: "Alpaca",
   finnhub: "Finnhub",
   sec: "SEC EDGAR",
-  perplexity: "Perplexity",
+  openai: "OpenAI",
   anthropic: "Anthropic",
   hindsight: "Hindsight",
   inngest: "Inngest",
@@ -88,16 +88,18 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
   get_stock_data: {
     name: "Stock data",
     kind: "market",
-    sources: ["alpaca", "finnhub"],
-    summary: "Live price, company profile, key financials, the chart and analyst ratings for one stock: a fresh quote before a trade, a stock with no row in front of the agent, or the chart its row lacks. No news: that is the web search's.",
+    sources: ["alpaca", "finnhub", "sec", "hindsight"],
+    summary: "Up to 10 stocks a call, each in the words of the stock's data sent up front: the live price, the chart, the company's GICS place, its last eight reports with how the stock traded each and the next one, Wall Street's ratings and targets, and the valuation. With a date, each stock's move since then against the S&P. No news (that is the web search's) and no annual statements.",
     resources: [
-      { source: "alpaca", title: "Live price", description: "The current price with the time it printed, the change and the day's range.", endpoint: "/v2/stocks/snapshots?symbols={ticker}", example: "NVDA $134.23 +2.1%" },
-      { source: "finnhub", title: "Company profile", description: "Name, sector, market cap, exchange.", endpoint: "/stock/profile2?symbol={ticker}", example: "NVIDIA Corp · Technology · $3.3T" },
-      { source: "finnhub", title: "Key financials", description: "P/E, P/B, beta, 52-week range, EPS.", endpoint: "/stock/metric?symbol={ticker}&metric=all", example: "P/E 65.2 · Beta 1.68 · 52W $75–$153" },
-      { source: "alpaca", title: "Technical setup", description: "RSI, moving averages, volume and trend from daily bars. Today's volume is a count so far, N minutes into the session, against a full day's average, beside the last session's.", endpoint: "/v2/stocks/bars?symbols={ticker}&timeframe=1Day", example: "RSI 58 · Above the 20-day · Volume so far today, 39 minutes in: 0.48× a full day's average" },
-      { source: "finnhub", title: "Wall Street ratings", description: "Buy, hold and sell ratings.", endpoint: "/stock/recommendation?symbol={ticker}", example: "Strong buy 38 · Buy 6 · Hold 3" },
+      { source: "alpaca", title: "Live price", description: "The current price with the time it printed, the change and the day's range, one call for every stock in the read.", endpoint: "/v2/stocks/snapshots?symbols={tickers}", example: "NVDA $134.23 +2.1%" },
+      { source: "hindsight", title: "This morning's chart numbers", description: "The averages, range, ATR, RSI and strength against the S&P, from the 6:30 snapshot (TickerIndicators): the numbers the stock's row and the triggers read.", endpoint: "TickerIndicators", example: "50-day $121.40 (rising; price +10.6%)" },
+      { source: "alpaca", title: "The rest of the chart", description: "Swings, the base and its pivot, gaps, volume and the report day, from a year of daily bars through the same session. Today's volume is a count so far, N minutes into the session, against a full day's average, beside the last session's.", endpoint: "/v2/stocks/{ticker}/bars?timeframe=1Day", example: "Base — 34 sessions: pivot $128.10 · volume so far today, 39 minutes in: 0.48× a full day's average" },
+      { source: "finnhub", title: "Company profile", description: "Name, exchange, shares outstanding (the market cap at the live price); the sector and industry are the stock's saved GICS place.", endpoint: "/stock/profile2?symbol={ticker}", example: "NVIDIA Corp · Semiconductors · $3.3T" },
+      { source: "finnhub", title: "Reports", description: "The next report with its estimates (the earnings calendar), the last reports' EPS against the estimate (the plan gives four) and the filed revenue.", endpoint: "/calendar/earnings?symbol={ticker} · /stock/earnings?symbol={ticker}", example: "Next report Mar 26 after the close, EPS est $0.84" },
+      { source: "sec", title: "Report days", description: "The company's results 8-Ks (item 2.02), with the minute SEC accepted each, and the stock's gap, close and volume on the session that traded it.", endpoint: "data.sec.gov/submissions/CIK{cik}.json", example: "2026-11-23 before the open: EPS $0.34 vs $0.32 est (+7.1%) · traded 2026-11-23: gap +4.1%, close +2.0%, volume 2.8× normal" },
+      { source: "finnhub", title: "Wall Street ratings", description: "The stored Nasdaq row's targets and rating split; Finnhub's monthly trend only when the row has no split.", endpoint: "StreetConsensus · /stock/recommendation?symbol={ticker}", example: "Consensus: BUY · 44 analysts · Targets: Avg $175.00" },
     ],
-    notes: ["Price targets and forward estimates are on no data plan we hold. The tool says so instead of guessing."],
+    notes: ["Forward revenue estimates and annual statements are not on it (ER-91). The tool says what it couldn't read instead of guessing."],
   },
   get_market_context: {
     name: "Market context",
@@ -110,18 +112,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
       { source: "finnhub", title: "Earnings density", description: "How many companies report in the next five days.", endpoint: "/calendar/earnings", example: "47 companies reporting · elevated" },
     ],
     notes: ["No economic calendar: neither vendor we pay for serves one, and the reply says so; Fed, jobs and inflation dates come from the web search."],
-  },
-  get_earnings_data: {
-    name: "Earnings for one stock",
-    kind: "market",
-    sources: ["finnhub", "sec", "alpaca"],
-    summary: "One stock's last eight reports, each with EPS against the estimate, revenue and how the stock traded the report day (gap, close, volume against normal), then the next report's date and estimates.",
-    resources: [
-      { source: "finnhub", title: "Next report date", description: "When, before or after the market, with EPS and revenue estimates.", endpoint: "/calendar/earnings?symbol={ticker}", example: "Reports Mar 26 after the close · EPS est. $0.84" },
-      { source: "finnhub", title: "EPS track record", description: "The last four reports' EPS, actual against expected (the plan's limit).", endpoint: "/stock/earnings?symbol={ticker}", example: "EPS $0.34 vs $0.32 est (+7.1%)" },
-      { source: "sec", title: "Report days", description: "The company's results 8-Ks (item 2.02), with the minute SEC accepted each: before the open, in the session or after the close.", endpoint: "data.sec.gov/submissions/CIK{cik}.json", example: "Nov 23 before the open" },
-      { source: "alpaca", title: "The move on each", description: "Two years of daily bars: the report day's gap and close against the prior close, and its volume against the 20 sessions before.", endpoint: "/v2/stocks/{ticker}/bars?timeframe=1Day", example: "gap −5.1%, close −8.9%, volume 4.6× normal" },
-    ],
   },
   get_earnings_calendar: {
     name: "Earnings calendar",
@@ -159,21 +149,22 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "SEC filings",
     kind: "market",
     sources: ["sec"],
-    summary: "Recent filings for one company: annual and quarterly reports, material events and insider trades. It can read a filing's text.",
+    summary: "Recent filings for one company or several: annual and quarterly reports, material events and insider trades. It can read a filing's text, or find a phrase in each stock's newest filing of a form in one call.",
     resources: [
       { source: "sec", title: "Company lookup", description: "Finds the SEC CIK identifier.", endpoint: "sec.gov/files/company_tickers_exchange.json", example: "NVDA → CIK 0001045810" },
       { source: "sec", title: "Recent filings", description: "The last 8 filings: annuals, quarterlies, material events, insider trades.", endpoint: "data.sec.gov/submissions/CIK{cik}.json", example: "8-K Mar 15 · Form 4, insider sale of 50K shares" },
       { source: "sec", title: "Filing text", description: "The words of one filing or its press-release exhibit, cleaned, with 8-K items labelled.", endpoint: "sec.gov/Archives/edgar/data/{cik}/{accession}/{document}", example: "[Item 8.01, other events] On September 21, 2026, the Company…" },
+      { source: "sec", title: "Find in the newest filing", description: "For each stock named, its newest filing of one form, and the lines of it that hold a phrase.", endpoint: "sec.gov/Archives/edgar/data/{cik}/{accession}/{document}", example: "MRNA 10-Q filed 2026-11-06: Cash and cash equivalents $1,927 …" },
     ],
   },
   web_search: {
     name: "Web search",
     kind: "market",
-    sources: ["perplexity", "anthropic"],
-    summary: "Live web search. Most agents use Perplexity Sonar; the Writer uses Claude's own web search. Each run has a search budget.",
+    sources: ["openai", "anthropic"],
+    summary: "The model's own web search, the way you ask ChatGPT or Claude a question and it searches: OpenAI's on a GPT agent, Anthropic's on a Claude one. The model searches inside its call as often as it needs; the Writer's is capped at 4 searches. Every agent that lists web_search gets it (toolsByName, lib/agent/model.ts; ER-132).",
     resources: [
-      { source: "perplexity", title: "Sonar web search", description: "Real-time web search with recency filtering. A reply that can't be read is a failed search, said as one and not counted against the budget, never \"0 results\".", endpoint: "searchSignals(query, { recency })", example: "5 results · sentiment: bullish" },
-      { source: "anthropic", title: "Claude web search", description: "The Writer's searches, run by Claude inside its research call.", endpoint: "anthropic.tools.webSearch({ maxUses: 4 })" },
+      { source: "openai", title: "OpenAI web search", description: "The GPT agents' searches, run by OpenAI inside the call (the Responses API).", endpoint: "openai.tools.webSearch({})" },
+      { source: "anthropic", title: "Claude web search", description: "The Claude agents' searches (the Writer, the holding refresh, chat), run by Claude inside the call.", endpoint: "anthropic.tools.webSearch_20250305({ maxUses })" },
     ],
   },
 
@@ -184,17 +175,11 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     sources: ["hindsight"],
     summary: "The analyst's book: every stock it holds or watches, each with its situations and the guidance for them. Ask for one stock to get its full thesis and history.",
   },
-  get_portfolio_context: {
-    name: "Portfolio",
-    kind: "book",
-    sources: ["hindsight", "alpaca"],
-    summary: "Open positions with the portfolio snapshot's price, day and gain, days held, distance from the high and the thesis id; the account's value, cash, day, buying power and open risk.",
-  },
   list_proposals: {
     name: "Waiting for you",
     kind: "book",
     sources: ["hindsight"],
-    summary: "Trade proposals awaiting your approval, with the reason and how long each has waited. Read only: approving is yours.",
+    summary: "Trade proposals, waiting or answered, a line each: the price it was proposed at, your answer, the price now, the move since and the S&P since; in full, its reason and how it ended. Read only: approving is yours.",
   },
   list_analysts: {
     name: "Analysts",
@@ -212,7 +197,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Trade results",
     kind: "book",
     sources: ["hindsight"],
-    summary: "How closed trades did: win rate, average R, days held and give-back from the high, by setup and by analyst.",
+    summary: "How closed trades did: win rate, average R, days held and give-back from the high, by setup and by analyst; each trade beside the S&P over the same days.",
   },
   read_knowledge_library: {
     name: "Strategy library",

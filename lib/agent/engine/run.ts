@@ -7,12 +7,12 @@
  *
  * Every call keeps its request on the run (lib/agent/model.ts). The same
  * refused call sent a third time ends the loop (lib/agent/repeat-refusal.ts). An OpenAI call asks for
- * strict tool schemas and, on a run, caches its prompt under the run's id;
+ * strict tool schemas and, on a run, caches its prompt under its agent and analyst (openaiCache);
  * an Anthropic call marks its instructions and its last tool for the cache.
  * A call ends at its step limit, its time limit, or once its save goes
  * through (the record's `endsWith`); one cut short hands back what it did.
  * How the model is called sits beside the model on the record: the API, the
- * reply's budget, the provider's own tools (its web search) and the reply's
+ * reply's budget, its searches a call on Anthropic and the reply's
  * JSON schema when the reply is data.
  *
  * `runAgentAsRun` runs an agent as a saved run: it opens the run, runs the
@@ -20,11 +20,9 @@
  * its proposals and its status), the same way for every agent.
  */
 import { generateText, jsonSchema, NoObjectGeneratedError, Output, stepCountIs, type ToolSet } from "ai";
-import { openai } from "@ai-sdk/openai";
-import { anthropic } from "@ai-sdk/anthropic";
 import { prisma } from "@/lib/prisma";
-import { modelFor, toolsForModel } from "@/lib/agent/model";
-import { cachedMessages, cachedSystem, cachedTools } from "@/lib/agent/prompt-cache";
+import { modelFor, toolsByName, toolsForModel, WEB_SEARCH } from "@/lib/agent/model";
+import { cachedMessages, cachedSystem, cachedTools, openaiCache } from "@/lib/agent/prompt-cache";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { addTokenUsage, emptyTokenUsage, recordTokenUsage, type TokenUsage } from "@/lib/agent/token-usage";
@@ -37,16 +35,13 @@ import { etDateOf } from "@/lib/market-data/intraday-window";
 import { openingOf } from "./engine";
 import { buildAgentRequest } from "./build";
 import type { ContextRun, Subject } from "@/lib/agent/context";
-import type { AgentInput, BuiltRequest, ProviderToolId, RunnableRecord } from "./types";
+import type { AgentInput, BuiltRequest, RunnableRecord } from "./types";
 
 type Provider = "anthropic" | "openai";
 const providerOf = (model: string): Provider => (model.startsWith("claude") ? "anthropic" : "openai");
 
-/** The provider's own tools a record can name, made for the record's provider. */
-const PROVIDER_TOOLS: Record<ProviderToolId, (provider: Provider, record: RunnableRecord) => unknown> = {
-  web_search: (provider, record) =>
-    provider === "anthropic" ? anthropic.tools.webSearch_20250305(record.searchesPerCall ? { maxUses: record.searchesPerCall } : {}) : openai.tools.webSearch({}),
-};
+/** Who a run works for, for its cache key: its analyst, or its book when it works for none. */
+const workingFor = (s: Subject): string => ("analystId" in s && s.analystId ? s.analystId : `${s.accountId}:${s.environment}`);
 
 /** A step as the runner reads it. */
 interface StepLike {
@@ -85,9 +80,8 @@ export interface AgentRun {
   messages: unknown[];
   steps: RunStep[];
   toolCalls: Array<{ tool: string; input: unknown }>;
+  /** Its tokens, summed and request by request (`usage.steps`), as its run keeps them. */
   usage: TokenUsage;
-  /** Input tokens of each model request, in order. */
-  requests: number[];
   /** Each step's text, in order: everything it wrote, not only its last reply. */
   texts: string[];
   /** A reply that is data (the record's `reply`), parsed. */
@@ -102,14 +96,12 @@ export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Prom
   const request = await buildAgentRequest(record, args.input, run);
   // What its first message carried (the book, or the one stock), saved for the top of its page.
   await saveShown(args.runId, (await bookOnScreen(run)) ?? (await stockOnScreen(run)));
-  const picked = Object.fromEntries(request.tools.map((name) => [name, args.toolset[name]])) as ToolSet;
+  // Its tools by name (lib/agent/model.ts): the model's own web search first, then ours, wrapped by the run.
+  const { [WEB_SEARCH]: search, ...picked } = toolsByName(record.model, request.tools, args.toolset, record.searchesPerCall);
   const provider = providerOf(record.model);
-  const provided = Object.fromEntries((record.providerTools ?? []).map((id) => [id, PROVIDER_TOOLS[id](provider, record)]));
-  // The provider's tools first: on Anthropic the cache mark goes on the last tool.
-  const tools = cachedTools(provider, toolsForModel(record.model, record.api, { ...provided, ...(args.wrapTools ? args.wrapTools(picked) : picked) })) as ToolSet;
+  const tools = cachedTools(provider, toolsForModel(record.model, record.api, { ...(search ? { [WEB_SEARCH]: search } : {}), ...(args.wrapTools ? args.wrapTools(picked as ToolSet) : picked) })) as ToolSet;
   const reply = record.reply ? Output.object({ schema: jsonSchema(record.reply.schema(args.input)), name: record.reply.name }) : undefined;
   const usage = emptyTokenUsage();
-  const requests: number[] = [];
   // What the call has done so far, kept step by step so a call cut short still hands it back.
   let soFar: { messages: unknown[]; steps: StepLike[] } = { messages: [], steps: [] };
   const fromSteps = (steps: StepLike[]) => ({
@@ -117,7 +109,7 @@ export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Prom
     toolCalls: steps.flatMap((s) => (s.toolCalls ?? []).map((c) => ({ tool: c.toolName, input: c.input }))),
     texts: steps.flatMap((s) => (s.text?.trim() ? [s.text] : [])),
   });
-  const done = (out: Partial<AgentRun>): AgentRun => ({ request, text: null, messages: [], steps: [], toolCalls: [], texts: [], usage, requests, ...out });
+  const done = (out: Partial<AgentRun>): AgentRun => ({ request, text: null, messages: [], steps: [], toolCalls: [], texts: [], usage, ...out });
   const saved = ({ steps }: { steps: ReadonlyArray<StepLike> }) =>
     Boolean(record.endsWith && steps.at(-1)?.toolResults?.some((r) => r.toolName === record.endsWith && wentThrough(r.output)));
   try {
@@ -128,14 +120,13 @@ export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Prom
       tools,
       ...(reply ? { output: reply } : {}),
       ...(record.maxOutputTokens ? { maxOutputTokens: record.maxOutputTokens } : {}),
-      ...(args.runId ? { providerOptions: { openai: { promptCacheKey: args.runId } } } : {}),
+      ...(args.runId ? { providerOptions: { openai: openaiCache(request.agent, workingFor(args.subject)) } } : {}),
       stopWhen: [stepCountIs(record.maxSteps), repeatRefusalGuard.stopWhen, saved],
       // Each step's messages with the last one marked, so the next step reads the conversation so far from the cache (Anthropic; the chat does the same).
       prepareStep: ({ messages }) => ({ messages: cachedMessages(provider, messages) }),
       abortSignal: AbortSignal.timeout(record.timeoutMs),
       onStepFinish(step) {
         addTokenUsage(usage, step.usage);
-        requests.push(step.usage?.inputTokens ?? 0);
         // A step's messages are the whole call's so far: replace, never append.
         soFar = { messages: step.response?.messages ?? soFar.messages, steps: [...soFar.steps, step as unknown as StepLike] };
       },
@@ -237,7 +228,7 @@ export async function runAgentAsRun(agent: AgentToRun, target: RunFor, message?:
   } catch (err) {
     const error = err instanceof Error ? err.message : String(err);
     console.warn(`[${source}] run ${runId} couldn't start: ${error}`);
-    done = { request: { agent: record.id, instructions: "", message: "", parts: [], tools: [] }, text: null, messages: [], steps: [], toolCalls: [], texts: [], usage: emptyTokenUsage(), requests: [], error };
+    done = { request: { agent: record.id, instructions: "", message: "", parts: [], tools: [] }, text: null, messages: [], steps: [], toolCalls: [], texts: [], usage: emptyTokenUsage(), error };
   }
   // The opening is what a person reads in the first message; a first message that is all context has none.
   const said = openingOf(done.request);

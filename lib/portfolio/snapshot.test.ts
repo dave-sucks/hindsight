@@ -2,7 +2,7 @@
  * The portfolio snapshot: the one set of numbers the digest and the agents
  * read. Stand-in amounts (lib/agent/__fixtures__/portfolio-snapshot-standin.ts).
  */
-import { betaLine, buildSnapshot, snapshotText, type SnapshotTrade } from "./snapshot";
+import { betaLine, buildSnapshot, firstSentence, snapshotText, type SnapshotTrade } from "./snapshot";
 import { STANDIN_INPUTS, STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
 
 const fill = (side: "BUY" | "SELL", ticker: string, shares: number, price: number, prevClose: number | null = 100): SnapshotTrade => ({
@@ -105,7 +105,7 @@ describe("the snapshot's text", () => {
       "",
       "Waiting for the owner's approval (proposals, not trades, until approved):",
       // A waiting trade in the stock row's words: when and at what price it was placed, the move since; a sale also its first on the holding (expert review 2.5-8).
-      '- BBB: sell 50 sh, placed Nov 11 09:40 ET at $305.00: -1.6% since, $250 less on these shares; first proposed Oct 20 at $340.00, 9 sales proposed since: -11.8% since, $2,000 less on these shares · Analyst Two. Its reason: "BBB closed under your sell line again, and I proposed selling all 50 shares. Nothing new broke at the company today."',
+      '- BBB: sell 50 sh, placed Nov 11 09:40 ET at $305.00: -1.6% since, $250 less on these shares; first proposed Oct 20 at $340.00, 9 sales proposed since: -11.8% since, $2,000 less on these shares · Analyst Two. Its reason: "BBB closed under your sell line again, and I proposed selling all 50 shares."',
       '- CCC: buy 10 sh, placed Nov 11 09:35 ET at $120.40: +0.5% since, $6 more on these shares · Analyst One. Its reason: "CCC crossed your buy level after a strong quarter."',
     ]);
   });
@@ -145,11 +145,24 @@ describe("the snapshot's text", () => {
     expect(live.split("\n")[2]).toMatch(/^Today: /);
   });
 
-  it("cuts a long reason at its last full sentence, never inside an abbreviation", () => {
+  it("says a waiting reason by its first sentence (docs/plans/TOOLS.md, PR 2)", () => {
     const note =
       "Palantir is bouncing today, but the stock is still being repriced after earnings because bookings slowed even as revenue and guidance went up, and I would hold rather than approve the sale. The company did raise full-year guidance and U.S. commercial revenue grew again, which keeps the reason we own it intact for now.";
     const s = snapshotText(buildSnapshot({ ...STANDIN_INPUTS, waiting: [{ ...STANDIN_INPUTS.waiting[0], note }] }));
     expect(s).toContain('Its reason: "Palantir is bouncing today, but the stock is still being repriced after earnings because bookings slowed even as revenue and guidance went up, and I would hold rather than approve the sale."');
+  });
+
+  it("never ends the first sentence inside an abbreviation", () => {
+    const note = "The company raised full-year guidance and U.S. commercial revenue grew again, which keeps the reason we own it intact. Hold.";
+    const s = snapshotText(buildSnapshot({ ...STANDIN_INPUTS, waiting: [{ ...STANDIN_INPUTS.waiting[0], note }] }));
+    expect(s).toContain('Its reason: "The company raised full-year guidance and U.S. commercial revenue grew again, which keeps the reason we own it intact."');
+    expect(firstSentence("Constellation is the largest U.S. nuclear generator. A second sentence.")).toBe("Constellation is the largest U.S. nuclear generator.");
+  });
+
+  it("skips a month, a company's suffix and an initial, and ends at an acronym (ER-141)", () => {
+    expect(firstSentence("The trial reads out on Oct. 14, per the filing. A second sentence.")).toBe("The trial reads out on Oct. 14, per the filing.");
+    expect(firstSentence("Apple Inc. and J. Smith agree. More.")).toBe("Apple Inc. and J. Smith agree.");
+    expect(firstSentence("Approval came from the FDA. The stock rose.")).toBe("Approval came from the FDA.");
   });
 });
 

@@ -10,6 +10,8 @@
  */
 import { readUIMessageStream, type ToolSet, type UIMessage, type UIMessageChunk } from "ai";
 import { replayTool, thesisRow } from "@/lib/replay";
+// The book's read: the work list as rows, every other stock as a line (docs/plans/TOOLS.md, PR 2).
+import { BOOK_READ } from "./context/the-book";
 import { normalizeToolResult } from "@/lib/agent/tool-result";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
 import { historyForModel } from "@/lib/agent/prompt-cache";
@@ -86,7 +88,7 @@ async function events() {
 
 describe("one read, two versions", () => {
   it("the first message gets the rows under the time it was read; the run's event holds the screen's read", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: {}, quotes: { CEG: 260 } });
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: BOOK_READ, quotes: { CEG: 260 } });
     const { asked, tool } = await getThesesOver(result);
     const run = runWith(tool);
     const { theBook, bookOnScreen } = await import("./context/the-book");
@@ -99,7 +101,7 @@ describe("one read, two versions", () => {
 
     const onScreen = await bookOnScreen(run);
     expect(onScreen).toBe(result);
-    expect(asked).toEqual([{}]);
+    expect(asked).toEqual([BOOK_READ]);
   });
 
   it("the table on the page is the text the model was sent, stock for stock: one read feeds both", async () => {
@@ -108,7 +110,7 @@ describe("one read, two versions", () => {
       thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING", direction: "LONG" }),
       thesisRow({ id: "t_now", ticker: "NOW", status: "WATCHING", direction: "LONG" }),
     ];
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: {}, quotes: { CEG: 260, MU: 700, NOW: 900 } });
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: BOOK_READ, quotes: { CEG: 260, MU: 700, NOW: 900 } });
     const { asked, tool } = await getThesesOver(result);
     const run = runWith(tool);
     const { theBook, bookOnScreen } = await import("./context/the-book");
@@ -138,7 +140,7 @@ describe("one read, two versions", () => {
     // A stock in a situation is a full row in the text too.
     for (const r of shown.filter((x) => x.situations.length > 0)) expect(JSON.stringify(sent.theses)).toContain(r.ticker);
     // One read: get_theses ran once for both.
-    expect(asked).toEqual([{}]);
+    expect(asked).toEqual([BOOK_READ]);
   });
 
   it("the saved thread has no get_theses call: the replay opens with the run's own first message", async () => {
@@ -148,7 +150,7 @@ describe("one read, two versions", () => {
   });
 
   it("the saved read is what ThesisCardRenderer's read table draws: the stocks' cards, as the event's JSON keeps them", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: {}, quotes: { CEG: 260 } });
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: BOOK_READ, quotes: { CEG: 260 } });
     const shown = normalizeToolResult("get_theses", JSON.parse(JSON.stringify(result))) as { ok: true; data: { cards: Array<{ ticker: string }> } };
     expect(shown.ok).toBe(true);
     expect(shown.data.cards.map((c) => c.ticker)).toEqual(["CEG"]);
@@ -176,7 +178,7 @@ describe("a follow-up on a run saved before Dec 5 (its card in the thread) hands
   const card = (output: unknown) => ({ type: "tool-get_theses", toolCallId: BOOK_CALL_ID, state: "output-available", input: {}, output }) as unknown as UIMessage["parts"][number];
 
   it("a saved run's card, its own message, is left out", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: {}, quotes: { CEG: 260 } });
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: BOOK_READ, quotes: { CEG: 260 } });
     const { tool } = await getThesesOver(result);
     const tools = { get_theses: tool } as unknown as ToolSet;
     const oldCard = [
@@ -189,7 +191,7 @@ describe("a follow-up on a run saved before Dec 5 (its card in the thread) hands
   });
 
   it("a live run's card, first in its message, is left out", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: {}, quotes: { CEG: 260 } });
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: BOOK_READ, quotes: { CEG: 260 } });
     const { tool } = await getThesesOver(result);
     const tools = { get_theses: tool } as unknown as ToolSet;
     const live = { ...step, parts: [card(result), ...step.parts] };
@@ -243,14 +245,16 @@ describe("a trigger run's one stock", () => {
   });
 
   it("the page gets the stock's read as the run's context made it, read once", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"] }, quotes: { CEG: 260 } });
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"], detail: "row" }, quotes: { CEG: 260 } });
     const { asked, tool } = await getThesesOver(result);
     const run = stockRun(tool);
     const { readStock, stockOnScreen } = await import("./context/the-stock");
     expect(await stockOnScreen(run)).toBeNull();
+    // The trigger run reads it at a row's depth (ER-139); its situations, read after with no depth, take the same read.
+    await readStock(run as never, "row");
     await readStock(run as never);
     expect(await stockOnScreen(run)).toBe(result);
-    expect(asked).toEqual([{ tickers: ["CEG"] }]);
+    expect(asked).toEqual([{ tickers: ["CEG"], detail: "row" }]);
   });
 
   it("nothing for the page when the read failed", async () => {
@@ -272,7 +276,7 @@ describe("the saved read (the Agent work tab counts its situations, lib/performa
       }),
       thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING", direction: "LONG" }),
     ];
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: {}, quotes: { CEG: 260, MU: 700 } });
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: BOOK_READ, quotes: { CEG: 260, MU: 700 } });
     const read = result as { data: Record<string, Array<Record<string, unknown>>> };
     const saved = shownPayload(result);
     const d = (saved as { data: Record<string, Array<Record<string, unknown>>> }).data;

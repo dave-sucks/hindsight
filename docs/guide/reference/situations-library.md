@@ -8,7 +8,7 @@ This file is built from `SITUATIONS` in `lib/agent/situations.ts`, the skill fil
 
 1. A situation is raised by one of your triggers firing, or by one of three checks in the code. Nothing else raises one, and nothing is stored: it is worked out each time the stock is read (`situationsFor`).
 2. The stock shows one tag, the same on its line of the stock table, on its page and on the row an agent reads: the decision on the table, then why. A trigger's action is the decision and its condition is the why ("Possible sell · below $804", "Review · every 30 days"). A check in the code shows its name and its fact ("Floor to fix · 2.1% of the account below here"). An agent's row puts the situation's code in front.
-3. The situation does one thing: it picks the text below. The text goes to the run that answers. The morning run's list carries one `guidance` entry per situation on the day's list, however many stocks share it. A trigger run gets its stock's texts with the fire. No other read carries a text; the chat reads one from the knowledge library when it is asked to act.
+3. The situation does one thing: it picks the text below. The text goes to the run that answers. A list of our stocks read at a row's depth (the book every analyst's run is given) carries one `guidance` entry per situation on the list, however many stocks share it. A trigger run gets its stock's texts with the fire. A stock read by name carries its situations' names, not their texts; the chat reads one from the knowledge library when it is asked to act.
 4. A text can have a part for a stock we hold and a part for a stock we watch. A run is sent the part that fits its stock, whole and as written. No code writes or changes a word of it.
 
 ## The situations, and what raises each
@@ -29,7 +29,7 @@ This file is built from `SITUATIONS` in `lib/agent/situations.ts`, the skill fil
 
 ## What every stock in a situation carries
 
-The same row, whatever the situation and whoever reads it. A stock an agent opens by its ticker gets the same row. To stop sending a field, delete its line in `ROW_FIELDS`.
+The same row, whatever the situation and whoever reads it, at one of two depths: the work list's row, and the row in full that a stock opened by its ticker gets. To stop sending a field, delete its line in `ROW_FIELDS`.
 
 **On every row:**
 
@@ -38,21 +38,20 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 | `stock` | The ticker, held or watch, the direction, the playbook by name (or that it has none), the outlook and conviction |
 | `id` | The thesis id a note or a trade names |
 | `price` | The price, the day's move and when it printed |
-| `triggers` | Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids, then the ones it inherits (on one analyst's list, an inherited rule that hasn't fired is said once above the rows) |
+| `triggers` | Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids and the reason each was written, then the ones it inherits |
 | `chart` | This morning's averages (the 50-day's direction), range, how far the price is from the 52-week high, RSI, the ATR in dollars and as a % of the price, strength against the S&P and volume |
 | `belief` | The belief |
 | `opinion` | The analyst's full view of the stock at today's price; its first paragraph is the summary |
 | `research` | When the research was written and at what price |
 | `kpis` | The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read |
 | `conviction_rationale` | Why the conviction is what it is |
-| `said` | Its Activity: the last 3 reviews, 3 news notes, 3 of the owner's notes and the owner's last decline, from the last 45 days |
+| `said` | Its Activity from the last 45 days: the last 3 reviews, 3 news notes, 3 of the owner's notes; and the owner's last answer on a trade (an approval or a decline, with words or none) whatever its date |
 | `street` | Wall Street's ratings, target range and EPS consensus |
 
 **Only on a stock it applies to:**
 
 | Field | What it is | Sent when |
 |---|---|---|
-| `company` | What the company sells, to whom and how it makes money | the read names the stock (by ticker or id) or asks for the research; one analyst's list leaves it off |
 | `analyst` | The analyst that covers it | the read covers more than one analyst |
 | `situations` | Each situation it is in, as its tag: the decision on the table, then why | it is in one |
 | `watched` | When we started watching it, the price then, and the move since | it is watched |
@@ -62,23 +61,35 @@ The same row, whatever the situation and whoever reads it. A stock an agent open
 | `floor_risk` | How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price | it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell |
 | `proposal_waiting` | A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it, its order, the trading days it has left, the last close against the line it fired on, its limit and a buy's floor, and its reason | one waits |
 | `waiting_elsewhere` | A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor | one waits |
-| `playbook_checks` | What its playbook checks, and on a watch the triggers that come with the buy | its playbook is named |
-| `setup` | Its playbook's name | its playbook has no checks to list |
 | `buyBlockedByFull` | Its buy can't go through: its analyst holds its limit of stocks | it is watched, its buy fired and its analyst is full |
 | `heldThroughFloor` | The owner declined its sale or let it lapse: how often, their words, the low since | it is held, that happened in the last 7 days and the price is still past the floor |
 | `repeat` | That the same trigger has fired again with nothing changed since | it has |
 | `catalyst` | Its event date | its thesis has one, or its playbook needs one and it is missing |
 | `last_report` | Its last report: what the company reported against the estimates, and how the report day (the first session that traded it) went: its move against the S&P's, its volume against normal, its low, middle and high | it reported in the last 10 trading days |
-| `supersededBy` | The newer thesis that replaced it | one did |
-| `paper_record` | Its record on paper: days held, the gain, the reviews | it was promoted to live |
 
-**Only when the agent asks for it:**
+**Shorter at a row's depth (the work list):**
+
+| Field | At a row |
+|---|---|
+| `triggers` | each of its own as its sentence with its id, no reason; an inherited rule only when it fired, the rest said once above the rows |
+| `proposal_waiting` | its reason by its first sentence |
+| `belief` | its first sentence |
+| `opinion` | its first paragraph, the summary |
+| `conviction_rationale` | its first sentence |
+| `said` | since the last look: its analyst's newest review and every line since, however many, 3 of the owner's notes from the 45 days, and the owner's last answer on a trade whatever its date |
+
+**Only in full (a stock read by name):**
 
 | Field | What it is |
 |---|---|
+| `company` | What the company sells, to whom and how it makes money |
+| `playbook_checks` | What its playbook checks, and on a watch the triggers that come with the buy |
+| `setup` | Its playbook's name |
 | `bull_case` | The bull case |
 | `bear_case` | The bear case |
-| `history` | The raw Activity log |
+| `supersededBy` | The newer thesis that replaced it |
+| `paper_record` | Its record on paper: days held, the gain, the reviews |
+| `history` | The newest lines of the raw Activity log, each its time and what changed, newest first |
 
 ## Promoted to live
 

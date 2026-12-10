@@ -111,7 +111,10 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
   // trigger run stopped writing triggers at all (0 of 8 re-priced, 3 bought into the dip); as `anyOf`, 8 of 8. The
   // model now sees one form (F2-1), and the branches check it.
   const check = z.union(branches);
-  const stored = conditionForm(keys, noTypedPrices).transform((sent, ctx): Condition => {
+  // The form's name and line go on the outermost schema, the one the group and the union name, so each is a plain
+  // `$ref` to it: a wrapper around a named schema renders as `allOf`, which OpenAI's strict mode refuses.
+  const form = conditionForm(keys, noTypedPrices);
+  const stored = form.schema.transform((sent, ctx): Condition => {
     const c = withChoicesNamed(sent);
     const read = check.safeParse(c);
     if (!read.success) {
@@ -127,7 +130,7 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
       return z.NEVER;
     }
     return toStored(read.data as AgentCondition);
-  });
+  }).meta({ id: "Condition", description: form.description });
   // Two or more conditions that must all hold. "Either one" is two triggers.
   const group = z
     .object({
@@ -179,24 +182,22 @@ function conditionForm(keys: boolean, noTypedPrices: boolean) {
   }
   if (settings.close) settings.close = z.boolean().optional().describe("true: waits for the day's close (read at 4:20 PM ET).");
   const price = noTypedPrices ? "a line or a chart key, never a typed price" : keys ? "a $ price, a line or a chart key" : "a $ price or a line";
-  const fromLines = [...new Set(STOCK_MEASURES.filter((m) => m.variables?.mode === "from").flatMap(lineIds))].join(", ");
   const perMeasure = STOCK_MEASURES.map((m) => `- ${m.id}: ${m.takes ?? m.shape}${linesOf(m)}`).join("\n");
-  return z
-    .preprocess(
-      withoutStrays,
-      z.object({
-        watch: z.enum(ids),
-        is: z.enum(dirs).optional(),
-        value: z.union([z.number(), z.string()]).optional(),
-        variable: z.string().optional().describe(`The line a % or a count is measured from: ${fromLines}.`),
-        settings: z.object(settings).optional(),
-      }),
-    )
-    .describe(
-      `One condition. What each measure takes, and in what unit (a field it doesn't list, leave out):\n${perMeasure}\n` +
-        `A price's value is ${price}.`,
-    )
-    .meta({ id: "Condition" });
+  const schema = z.preprocess(
+    withoutStrays,
+    z.object({
+      watch: z.enum(ids),
+      is: z.enum(dirs).optional(),
+      value: z.union([z.number(), z.string()]).optional(),
+      // Each measure's line names its own lines; this says only what the field is.
+      variable: z.string().optional().describe("The line a % or a count is measured from."),
+      settings: z.object(settings).optional(),
+    }),
+  );
+  return {
+    schema,
+    description: `One condition. What each measure takes, and in what unit (a field it doesn't list, leave out):\n${perMeasure}\n` + `A price's value is ${price}.`,
+  };
 }
 
 /**
@@ -455,8 +456,8 @@ export const EDIT_CONDITION = "A new condition, replacing the old one whole: to 
 
 /** Each action, said once: the tool's `Action` definition, which an add and an edit both name. */
 export const actionField = triggerActionSchema.meta({ id: "Action", description: TRIGGER_ACTION_WORDS });
-/** Each On fire choice, said once: the tool's `FireMode` definition. */
-export const fireModeField = z.enum(FIRE_MODES).meta({ id: "FireMode", description: FIRE_MODE_WORDS });
+/** Each On fire choice, said once: the tool's `FireMode` definition. Optional on every trigger, and named as such, so a use is a plain `$ref`. */
+export const fireModeField = z.enum(FIRE_MODES).optional().meta({ id: "FireMode", description: FIRE_MODE_WORDS });
 
 /**
  * The names a trigger's fields had before adding and changing shared theirs (expert review F2-2), read as the
@@ -508,7 +509,7 @@ export function triggerAddSchema<E extends z.ZodRawShape>(condition: ConditionSc
       z.object({
         condition,
         action: actionField,
-        fire_mode: fireModeField.optional(),
+        fire_mode: fireModeField,
         reason: z.string().min(1).describe("Why, in one sentence: the note the owner reads. What happens when it fires is its action and fire mode, never this note."),
         ...((extra ?? {}) as E),
       }),
@@ -568,8 +569,9 @@ export function triggerEditSchema(condition: ConditionSchema, opts: { keys?: boo
         condition: condition.optional().describe(EDIT_CONDITION),
         value: number.optional().describe(`A new number: ${unit}. To put a price on a line (the 50-day average), send a new condition.`),
         close: z.boolean().optional().describe("true: it waits for the day's close (read at 4:20 PM ET); false: it fires during the day."),
-        action: actionField.optional(),
-        fire_mode: fireModeField.optional(),
+        // The action's words are its definition's, on the add: a named schema behind `.optional()` renders as `allOf`.
+        action: triggerActionSchema.optional(),
+        fire_mode: fireModeField,
         reason: z.string().optional().describe("Your reason, needed when the number or the condition changes."),
       }),
     )

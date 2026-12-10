@@ -14,6 +14,7 @@
  */
 
 import { randomUUID } from "crypto";
+import { endCard } from "@/lib/proposals/card-end";
 import { prisma } from "@/lib/prisma";
 import { loadUseMargin, waitingBuys, type Waiting } from "@/lib/trading/margin";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
@@ -445,19 +446,8 @@ export async function placeManualOrder(opts: {
     // Anything else left the staged rows unsent: take them down, so no
     // proposal you never asked for is left in the queue.
     await prisma.$transaction(async (tx) => {
-      await tx.order.updateMany({
-        where: { id: orderId, status: "AWAITING_APPROVAL" },
-        data: { status: "CANCELLED", alpacaConfirmedAt: now, rejectionMessage: `Manual order not sent: ${message}` },
-      });
-      if (plan.intent === "OPEN") {
-        const ord = await tx.order.findUnique({ where: { id: orderId }, select: { positionId: true } });
-        if (ord) {
-          await tx.position.updateMany({
-            where: { id: ord.positionId, status: "PENDING_APPROVAL" },
-            data: { status: "CANCELLED", closedAt: now, closeReason: "MANUAL" },
-          });
-        }
-      }
+      const ord = await tx.order.findUnique({ where: { id: orderId }, select: { positionId: true } });
+      if (ord) await endCard(tx, { id: orderId, positionId: ord.positionId, intent: plan.intent }, { status: "CANCELLED", alpacaConfirmedAt: now, rejectionMessage: `Manual order not sent: ${message}` }, now);
     });
     await undoLong();
     return { ok: false, error: message };

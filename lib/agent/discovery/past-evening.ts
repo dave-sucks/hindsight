@@ -9,14 +9,18 @@
  * (screenRowsAsOf, lib/market-data/screen-table.ts); one stock's data is its
  * table row, its last 20 sessions and its reports through that day; the
  * calendar is the stored reports around that day; a web search sees only
- * pages published by that evening, over its recency (a day by default, as
- * the real one); the SEC's filings are those filed by that day, and a filing
+ * pages published by that evening, over its recency (a day by default),
+ * through Perplexity's date filter: the model's own search, every agent's
+ * since ER-132, can't be held to a past day, so the test keeps its own
+ * search under the same name (lib/agent/model.ts `toolsByName` gives a
+ * toolset's own `web_search` first); the SEC's filings are those filed by that day, and a filing
  * filed after it is not read. The analyst, its playbooks and its book are read as they
  * are today. Each stand-in has its real tool's description and inputs and
  * answers in its envelope (ToolResult), so the agent is sent what it is sent
  * on a real evening; only the answers are cut to that day.
  */
 import { tool, type ToolSet } from "ai";
+import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { searchSignals } from "@/lib/intelligence/sonar";
 import { screenStocksOver } from "@/lib/agent/tools/screen-stocks";
@@ -113,13 +117,17 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
   const standIns: Record<string, () => unknown> = {
     screen_stocks: () => screenStocksOver({ table: async () => table, today: () => date })(ctx as never),
     get_sec_filings: () => secFilingsOver(secFilingsAsOf(date))(ctx as never),
-    get_stock_data: () => standIn<{ ticker: string }>(real, "get_stock_data", async ({ ticker }) => {
-      const t = ticker.toUpperCase();
-      const [bars, reports] = await Promise.all([
-        prisma.dailyPrice.findMany({ where: { ticker: t, date: { lte: date } }, orderBy: { date: "desc" }, take: 20 }),
-        reportsOf({ symbol: t }),
-      ]);
-      return `${stockAsOfText(t, byTicker.get(t), bars.reverse(), reports, date)}\n\nAs of a past evening: no Wall Street ratings or targets, no P/E.`;
+    get_stock_data: () => standIn<{ tickers: string[] }>(real, "get_stock_data", async ({ tickers }) => {
+      const texts = await Promise.all(
+        [...new Set(tickers.map((x) => x.toUpperCase()))].map(async (t) => {
+          const [bars, reports] = await Promise.all([
+            prisma.dailyPrice.findMany({ where: { ticker: t, date: { lte: date } }, orderBy: { date: "desc" }, take: 20 }),
+            reportsOf({ symbol: t }),
+          ]);
+          return stockAsOfText(t, byTicker.get(t), bars.reverse(), reports, date);
+        }),
+      );
+      return `${texts.join("\n\n")}\n\nAs of a past evening: no Wall Street ratings or targets, no P/E.`;
     }),
     get_earnings_calendar: () => standIn<{ window?: "reported" | "upcoming"; days?: number; scope?: "universe" | "coverage" | "all" }>(
       real,
@@ -133,11 +141,19 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
         return `${rows.length} ${window === "reported" ? `reported in the ${days} days to ${date}` : `report in the ${days} days after ${date}`}:\n${shown.slice(0, 60).join("\n")}${rows.length > 60 ? `\n…and ${rows.length - 60} more` : ""}`;
       },
     ),
-    web_search: () => standIn<{ query: string; recency?: string }>(real, "web_search", async ({ query, recency = "day" }) => {
+  };
+  const search = tool({
+    description: "Searches the web for what is happening now: breaking news, recent developments, or a niche topic.",
+    inputSchema: z.object({
+      query: z.string().describe("What to search for: name the company or ticker and what you want to know about it."),
+      recency: z.enum(["hour", "day", "week", "month"]).optional().describe("How recent the results should be. Default: day."),
+    }),
+    execute: async ({ query, recency = "day" }): Promise<ToolResult> => {
       const back = RECENCY_DAYS[recency] ?? 1;
       const out = await searchSignals(query, { between: { after: addDays(date, -back), before: addDays(date, 1) }, model: "sonar", maxTokens: 1024 });
-      return out.signals.length ? out.signals.map((s) => `${s.headline}: ${s.summary}`).join("\n\n") : `Nothing found in the ${back === 1 ? "day" : `${back} days`} to ${date}.`;
-    }),
-  };
-  return Object.fromEntries(Object.entries(standIns).filter(([name]) => name in real).map(([name, make]) => [name, make()])) as ToolSet;
+      const text = out.signals.length ? out.signals.map((s) => `${s.headline}: ${s.summary}`).join("\n\n") : `Nothing found in the ${back === 1 ? "day" : `${back} days`} to ${date}.`;
+      return { ok: true, ui: "tool-ui", summary: text, data: { items: [{ kind: "generic", text }] }, sources: [] };
+    },
+  });
+  return { ...Object.fromEntries(Object.entries(standIns).filter(([name]) => name in real).map(([name, make]) => [name, make()])), web_search: search } as ToolSet;
 }

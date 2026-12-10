@@ -49,6 +49,7 @@ import { createToolContext } from "@/lib/agent/tool-context";
 import { dispatchThesisResearch } from "@/lib/agent/tools/dispatch-thesis-research";
 import { findInFlightWriter } from "@/lib/agent/thesis-writer-dispatch";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { saveTriggers } from "@/lib/agent/triggers/save";
 import { writerPlaybookWrites, type WriterPlaybooks } from "@/lib/agent/run-thesis-writer";
 import { isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
@@ -159,7 +160,7 @@ async function clear(thesisId: string, entry: Omit<Entry, "cleared" | "at">, jou
     appendFileSync(journalPath, `${JSON.stringify({ at: new Date().toISOString(), ...entry, cleared: off })}\n`);
     if (!off.length) return null;
     const applied = applyTriggerOps({ stored, ops: off.map((t) => ({ op: "remove" as const, id: t.id })), direction: thesis.direction, status: thesis.status, actor: "SYSTEM", mintId: () => randomUUID() });
-    await tx.thesis.update({ where: { id: thesisId }, data: { triggers: applied.triggers as unknown as object[] } });
+    await saveTriggers(tx, thesisId, applied.triggers);
     return { off, applied };
   });
   if (!done) return { off: [] };
@@ -182,7 +183,7 @@ export async function putBack(thesisId: string, cleared: Trigger[], why: string)
     const ops = [...stored.filter(clearable).map((t) => ({ op: "remove" as const, id: t.id })), ...cleared.map((t) => ({ op: "add" as const, trigger: t }))];
     if (!ops.length) return null;
     const applied = applyTriggerOps({ stored, ops, direction: thesis.direction, status: thesis.status, actor: "SYSTEM", mintId: () => randomUUID() });
-    await tx.thesis.update({ where: { id: thesisId }, data: { triggers: applied.triggers as unknown as object[] } });
+    await saveTriggers(tx, thesisId, applied.triggers);
     return applied;
   });
   if (!done) return 0;
@@ -214,7 +215,7 @@ async function stampOn(thesisId: string, adds: Array<Record<string, unknown>>): 
     const applied = applyTriggerOps({ stored, ops: triggers.map((t) => ({ op: "add" as const, trigger: t })), direction: thesis.direction, status: thesis.status, actor: "SYSTEM", mintId: () => randomUUID() });
     const refused = applied.results.filter((r) => !r.ok);
     if (refused.length || applied.results.length !== triggers.length) return { refused: refused.map((r) => `${r.text}: ${r.reason}`).join("; ") || "not all of them landed" };
-    await tx.thesis.update({ where: { id: thesisId }, data: { triggers: applied.triggers as unknown as object[] } });
+    await saveTriggers(tx, thesisId, applied.triggers);
     return { applied };
   });
   if (!done.applied) return { ok: false, why: done.refused ?? "not all of them landed" };

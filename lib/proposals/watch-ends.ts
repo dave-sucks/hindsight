@@ -1,11 +1,11 @@
 /**
  * A watch that ends takes its buys with it: nothing is left to buy on.
  *
- * A watch ends by four doors, each retiring the thesis: a Stop watching line
+ * A watch ends by five doors, each retiring the thesis: a Stop watching line
  * fires (lib/agent/triggers/stop-watching.ts), an analyst stops watching (the
  * stop_watching tool), an analyst passes on a stock it watches (record_thesis's
- * PASS), or you remove the stock from the watchlist (removeWatchlistItem). Each
- * does the same three things here:
+ * PASS), you remove the stock from the watchlist (removeWatchlistItem), or you
+ * retire its analyst (retireAnalyst). Each does the same three things here:
  *
  *   - before the watch ends, a buy working at the broker (approved, not filled)
  *     is cancelled there (`cancelWorkingBuys`). A buy that filled first makes
@@ -28,6 +28,7 @@
  * Nothing here sells: a holding's shares are sold only by a sale.
  */
 import { prisma } from "@/lib/prisma";
+import { endCard } from "@/lib/proposals/card-end";
 import { cancelPosition } from "@/lib/actions/closeTrade.actions";
 import { writeThesisUpdate, type WriteThesisUpdateInput } from "@/lib/agent/thesis-updates";
 
@@ -37,6 +38,7 @@ type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" 
 export const ANALYST_STOPPED_WATCHING = "its analyst stopped watching the stock";
 export const ANALYST_PASSED = "its analyst passed on the stock";
 export const YOU_REMOVED_THE_WATCH = "you stopped watching the stock";
+export const THE_ANALYST_WAS_RETIRED = "its analyst was retired";
 export const THE_WATCH_ENDED = "the watch ended before it was approved";
 
 /** The write that ends a watch found a buy approved or filled since its cancel: the write rolls back, and this says why. */
@@ -91,13 +93,10 @@ export async function cancelWorkingBuys(thesisId: string, why: string): Promise<
  */
 export async function endTheWatchsBuys(tx: TransactionClient, thesisId: string, why: string, now: Date): Promise<number> {
   const { ticker, where } = await itsBuys(tx, thesisId);
-  const waiting = await tx.order.findMany({ where: { ...where, status: "AWAITING_APPROVAL" }, select: { id: true, positionId: true } });
+  const waiting = await tx.order.findMany({ where: { ...where, status: "AWAITING_APPROVAL" }, select: { id: true, positionId: true, intent: true } });
   let withdrawn = 0;
   for (const o of waiting) {
-    const { count } = await tx.order.updateMany({ where: { id: o.id, status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: why } });
-    if (count === 0) continue;
-    withdrawn++;
-    await tx.position.updateMany({ where: { id: o.positionId, status: "PENDING_APPROVAL" }, data: { status: "CANCELLED", closedAt: now, closeReason: "MANUAL" } });
+    if ((await endCard(tx, o, { status: "WITHDRAWN", withdrawnReason: why }, now)).ended) withdrawn++;
   }
   const live = await tx.order.findFirst({
     where: { AND: [where, { status: { in: ["PENDING", "FILLED"] }, position: { status: "OPEN" } }] },
@@ -128,11 +127,13 @@ export async function watchEndedForBuy(tx: TransactionClient, thesisId: string):
 export async function endWatch(args: {
   thesisId: string;
   /** Saved on the thesis as why it ended: the reason, or the trigger's sentence. */
-  reason: string;
+  reason: string | null;
   /** Why its buys go, in a few words, on a cancelled or withdrawn buy. */
   buysWhy: string;
   /** The stock's Activity line, beside the status change this adds. */
   line: Omit<WriteThesisUpdateInput, "thesisId" | "fieldChanges"> & { fieldChanges?: WriteThesisUpdateInput["fieldChanges"] };
+  /** The rest of the caller's save on the stock (an agent's research save), in the same transaction. */
+  alsoSave?: (tx: TransactionClient) => Promise<void>;
 }): Promise<{ ended: boolean; refused?: string }> {
   const thesis = await prisma.thesis.findUnique({ where: { id: args.thesisId }, select: { status: true } });
   if (thesis?.status !== "WATCHING") return { ended: false };
@@ -144,8 +145,9 @@ export async function endWatch(args: {
     count = await prisma.$transaction(async (tx) => {
       const { count: n } = await tx.thesis.updateMany({
         where: { id: args.thesisId, status: "WATCHING" },
-        data: { status: "RETIRED", retiredReason: "DROPPED", closedAt: now, closeReason: args.reason.slice(0, 500) },
+        data: { status: "RETIRED", retiredReason: "DROPPED", closedAt: now, closeReason: args.reason?.slice(0, 500) ?? null },
       });
+      if (n > 0 && args.alsoSave) await args.alsoSave(tx);
       // Its waiting buys withdrawn; one approved or filled since the cancel rolls this back.
       if (n > 0) await endTheWatchsBuys(tx, args.thesisId, args.buysWhy, now);
       return n;

@@ -18,6 +18,7 @@
 import { prisma } from "@/lib/prisma";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
+import { loadGroupFunds } from "@/lib/market-data/group-funds";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 import { parseTriggersResilient } from "./schema";
 import { conditionHolds, type EvaluationContext } from "./evaluate";
@@ -56,6 +57,8 @@ export async function readNow(
   const indicators = shapes.some((w) => readsSource(w, "snapshot"))
     ? ((await loadIndicatorSnapshots([thesis.ticker], now).catch(() => null))?.get(thesis.ticker) ?? null)
     : null;
+  // The stock's group fund and its price now, as the trigger check reads it (trigger-evaluator.ts): none, and its lines say so.
+  const fund = shapes.some((w) => readsSource(w, "fund")) ? await groupFundNow(thesis.ticker, now, who.alpacaCreds ?? undefined) : null;
   const position = thesis.status === "HOLDING" && who.analystId && shapes.some((w) => readsThePosition(w))
     ? await prisma.position.findFirst({ where: { analystId: who.analystId, symbol: thesis.ticker, status: "OPEN" }, select: { avgCost: true, peakPrice: true, openedAt: true }, orderBy: { openedAt: "desc" } }).catch(() => null)
     : null;
@@ -63,6 +66,7 @@ export async function readNow(
     read: {
       latestQuote: { price: quote.c, changePct: quote.dp ?? 0, prevClose: quote.pc ?? undefined },
       indicators,
+      fund,
       position: position ? { avgCost: position.avgCost != null ? Number(position.avgCost) : null, peakPrice: position.peakPrice != null ? Number(position.peakPrice) : null, openedAt: position.openedAt } : null,
       thesis: { createdAt: thesis.createdAt, lastReviewedAt: thesis.lastReviewedAt, catalystDate: thesis.catalystDate, direction: thesis.direction },
       now,
@@ -72,6 +76,14 @@ export async function readNow(
     status: thesis.status,
     ticker: thesis.ticker,
   };
+}
+
+/** A stock's group fund with its price now; null when it has none, or its numbers or price didn't load. */
+async function groupFundNow(ticker: string, now: Date, creds: AlpacaCredentials | undefined): Promise<EvaluationContext["fund"]> {
+  const f = (await loadGroupFunds([ticker], now).catch(() => null))?.get(ticker);
+  if (!f) return null;
+  const price = (await getLiveQuote(f.symbol, { caller: "other", creds }).catch(() => null))?.quote?.c;
+  return typeof price === "number" && price > 0 ? { symbol: f.symbol, snapshot: f.snapshot, price } : null;
 }
 
 /**
@@ -118,16 +130,24 @@ function whenItFires(t: Trigger): string {
 /** What a chart-reading line says when the stock has no chart numbers yet: silence would read as "not true". */
 export const NO_CHART_YET = "can't be checked until the chart numbers load at 6:30 AM";
 
-/** A line that reads the chart (an average, a swing low), read with no chart numbers for the stock. */
-const unreadChart = (t: Trigger, read: EvaluationContext) => {
-  if (read.indicators != null) return false;
+/** What a line that reads the stock's group fund says when there is none to read: it doesn't fire until there is (ER-89). */
+export const NO_GROUP_FUND = "can't be checked: the stock has no group fund to read (no GICS industry saved for it, or the fund's numbers didn't load), so it doesn't fire";
+
+/** A line whose condition reads a source the read doesn't have. */
+const reads = (t: Trigger, source: "snapshot" | "fund") => {
   try {
     const w = shapeOf(t.predicate);
-    return w != null && readsSource(w, "snapshot");
+    return w != null && readsSource(w, source);
   } catch {
     return false;
   }
 };
+
+/** A line that reads the chart (an average, a swing low), read with no chart numbers for the stock. */
+const unreadChart = (t: Trigger, read: EvaluationContext) => read.indicators == null && reads(t, "snapshot");
+
+/** A line that reads the stock's group fund (its level, or the day's move against it), read with no fund for the stock. */
+const unreadFund = (t: Trigger, read: EvaluationContext) => read.fund == null && reads(t, "fund");
 
 /**
  * A buy or add's move from yesterday's close, in numbers: its line today and tomorrow's after a close at today's
@@ -159,7 +179,7 @@ export function triggersNow(input: { ticker: string; status: string; direction: 
   const lines = triggers.map((t) => {
     const at = triggerLine(t, read);
     // A stock new to the book has no chart numbers until 6:30 AM (LLY, Dec 1: saved at 12:37 AM, its "Buy if above the 50-day" already true and unsaid).
-    const parts = [at?.words, ...dayMoves(t, read), holds.has(t.id) ? whenItFires(t) : null, unreadChart(t, read) ? NO_CHART_YET : null].filter(Boolean);
+    const parts = [at?.words, ...dayMoves(t, read), holds.has(t.id) ? whenItFires(t) : null, unreadChart(t, read) ? NO_CHART_YET : unreadFund(t, read) ? NO_GROUP_FUND : null].filter(Boolean);
     return `${sentenceOf(t)}${parts.length ? `: ${parts.join("; ")}` : ""}.`;
   });
   const out = [`${ticker} now, $${price.toFixed(2)}:`, ...(lines.length ? lines : ["No triggers of its own."])];

@@ -137,7 +137,7 @@ describe("any filing type, anywhere", () => {
 describe("review — one company, several, or the whole book", () => {
   it("one company's officer changes over a named window", async () => {
     const urls = edgar(bookCompanies, [book]);
-    const out = await run({ symbol: "MU", items: ["5.02"], days: 30 });
+    const out = await run({ symbols: ["MU"], items: ["5.02"], days: 30 });
     expect(urls[0]).toContain("ciks=0000723125");
     expect(urls[0]).toContain('q="Item 5.02"');
     const start = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
@@ -156,7 +156,7 @@ describe("review — one company, several, or the whole book", () => {
 
   it("with no filter, a company search is its watched filings and periodic reports, 90 days", async () => {
     const urls = edgar(bookCompanies, [book]);
-    const out = await run({ symbol: "nvda" });
+    const out = await run({ symbols: ["nvda"] });
     expect(urls[0]).toContain("forms=8-K,NT 10-K,NT 10-Q,SCHEDULE 13D,424B5,S-3,10-K,10-Q");
     expect(out.data.filings.map((f: { date: string }) => f.date)).toEqual(["2026-09-03", "2026-08-26", "2026-08-17"]);
   });
@@ -169,8 +169,8 @@ describe("saying what happened", () => {
     expect(out.summary).toMatch(/^SEC filings unavailable — EDGAR search returned 500\. This is not "nothing filed"\./);
   });
 
-  it("an empty book and a company call without a symbol say so instead of throwing", async () => {
+  it("an empty book and a company call without symbols say so instead of throwing", async () => {
     expect((await run({ scope: "coverage" })).summary).toContain("your coverage is empty");
-    expect((await run({ scope: "company" })).summary).toContain("needs a symbol");
+    expect((await run({ scope: "company" })).summary).toContain("needs symbols");
   });
 });
