@@ -6,13 +6,17 @@
  *
  * The line: ticker, side, shares, analyst; the date and price proposed (the
  * order's `proposedPrice`; on one saved before Nov 14, the last close before
- * it, said in words); the owner's answer; the price now, the move since and
- * the S&P since; its id. `full` adds its reason and how it ended.
+ * it, said in words); the owner's answer and when (`answeredAt`,
+ * lib/thesis/activity-feed.ts, the time its Activity line carries), and a
+ * fill's price; the price now, the move since and the S&P since; what the
+ * answer made or lost on its own shares; its id. `full` adds its reason and
+ * how it ended. A move to another analyst has no price: its line says none.
  *
- * Every move since is from the price then, and the S&P's from the last close
- * the proposal could have known (`lastCloseAt`, `moveSince`,
- * lib/discovery/pick-grades.ts), to the price now: the live price in the
- * session, the last close after the bell.
+ * Every move since is from the price then (a fill's, once filled), and the
+ * S&P's from the last close before the same moment (`lastCloseAt`,
+ * `moveSince`, lib/discovery/pick-grades.ts), to the price now: the live
+ * price in the session, the last close after the bell. The dollars are worked
+ * out when read, from the same prices.
  */
 import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
 import { etDateOf, etInstant } from "@/lib/market-data/intraday-window";
@@ -47,14 +51,18 @@ export interface ProposalFacts {
   status: string;
   /** It went through the approval seam (`wasProposed`, lib/proposals/staged.ts): a card the owner answers. */
   proposed: boolean;
-  /** When it was proposed (ISO). */
+  /** When the order was saved (ISO). */
   createdAt: string;
+  /** When it was staged as a card (`Order.proposedAt`, since Dec 1); absent on a reply saved before Dec 11. */
+  proposedAt?: string | null;
+  /** When the owner answered it, or it ran out or was taken back (`answeredAt`, lib/thesis/activity-feed.ts); absent on a reply saved before Dec 11. */
+  answeredAt?: string | null;
   /** The live price the run read when it proposed it; null before Nov 14. */
   proposedPrice: number | null;
   /** The last close before it (`lastCloseAt`): its price then when the proposal price wasn't saved. */
   closeBefore: { date: string; close: number } | null;
   now: PriceNow | null;
-  /** The S&P (SPY) since it was proposed, a fraction. */
+  /** The S&P (SPY) since it was proposed (filled, once filled), a fraction. */
   spSince: number | null;
   rationale: string | null;
   rejectionMessage: string | null;
@@ -64,10 +72,17 @@ export interface ProposalFacts {
   expiresAt: string | null;
 }
 
-/** A proposal's prices, from the stored daily bars of its stock and of SPY and the prices now. */
-export function proposalPrices(at: Date, bars: readonly DayBar[], spy: readonly DayBar[], now: PriceNow | null, spyNow: number | null): Pick<ProposalFacts, "closeBefore" | "now" | "spSince"> {
+/** When it was proposed: its card's time, else when the order was saved. The line's date, and what since and until read. */
+export const proposedOn = <T extends string | Date>(p: { proposedAt?: T | null; createdAt: T }): T => p.proposedAt ?? p.createdAt;
+
+/**
+ * A proposal's prices, from the stored daily bars of its stock and of SPY and the prices now: its price then from the
+ * last close before it was proposed (`at`), and the S&P from the last close before the move is measured from (`from`:
+ * its fill once filled, else when it was proposed).
+ */
+export function proposalPrices(at: Date, bars: readonly DayBar[], spy: readonly DayBar[], now: PriceNow | null, spyNow: number | null, from: Date = at): Pick<ProposalFacts, "closeBefore" | "now" | "spSince"> {
   const before = lastCloseAt(bars, at);
-  return { closeBefore: before ? { date: before.date, close: before.close } : null, now, spSince: moveSince(spy, at, spyNow) };
+  return { closeBefore: before ? { date: before.date, close: before.close } : null, now, spSince: moveSince(spy, from, spyNow) };
 }
 
 /** A `since` or `until` bound: a New York date, from the start of the day or to its end. */
@@ -81,26 +96,28 @@ const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixe
 const day = (v: string) =>
   (/^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00Z`) : new Date(etDateOf(v) + "T12:00:00Z")).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
-/** The owner's answer, in words; at `full`, how it ended with its dates and words. */
+/** The owner's answer and when, in words, with a fill's price; at `full`, how it ended with its dates and words. */
 function answerOf(p: ProposalFacts, detail: ProposalDetail): string {
   const full = detail === "full";
+  const on = p.answeredAt ? ` ${day(p.answeredAt)}` : "";
+  const fill = p.filledPrice != null ? ` at ${money(p.filledPrice)}${full && p.filledAt ? ` on ${day(p.filledAt)}` : ""}` : "";
   switch (p.status) {
     case "AWAITING_APPROVAL":
       return `waiting for the owner${full && p.expiresAt ? `, until ${day(p.expiresAt)}'s close` : ""}`;
     case "PENDING":
-      return p.proposed ? "approved, at the broker" : "at the broker";
+      return p.proposed ? `approved${on}, at the broker` : "at the broker";
     case "FILLED":
-      return `${p.proposed ? "approved, filled" : "filled with no card"}${full && p.filledPrice != null ? ` at ${money(p.filledPrice)}${p.filledAt ? ` on ${day(p.filledAt)}` : ""}` : ""}`;
+      return p.proposed ? `approved${on}, filled${fill}` : `filled with no card${fill}`;
     case "APPROVED":
-      return "approved";
+      return `approved${on}`;
     case "REJECTED":
-      return `declined${full && p.rejectionMessage?.trim() ? `: "${p.rejectionMessage.trim()}"` : ""}`;
+      return `declined${on}${full && p.rejectionMessage?.trim() ? `: "${p.rejectionMessage.trim()}"` : ""}`;
     case "EXPIRED":
-      return `expired unanswered${full && p.expiresAt ? ` on ${day(p.expiresAt)}` : ""}`;
+      return `expired unanswered${on}`;
     case "WITHDRAWN":
-      return `withdrawn${full && p.withdrawnReason?.trim() ? `: ${p.withdrawnReason.trim()}` : ""}`;
+      return `withdrawn${on}${full && p.withdrawnReason?.trim() ? `: ${p.withdrawnReason.trim()}` : ""}`;
     case "CANCELLED":
-      return "cancelled";
+      return `cancelled${on}`;
     default:
       return p.status.toLowerCase();
   }
@@ -113,16 +130,50 @@ function priceThen(p: ProposalFacts): { price: number | null; words: string } {
   return { price: null, words: "a price not saved" };
 }
 
+/** Each answer, in words: the subject of what it made or lost. Waiting, at the broker or a move made has none yet. */
+const ANSWER_WORDS: Readonly<Record<string, string>> = {
+  FILLED: "approving it",
+  REJECTED: "declining it",
+  EXPIRED: "letting it run out",
+  WITHDRAWN: "taking it back",
+  CANCELLED: "its cancel",
+};
+
+/**
+ * What the answer made or lost on the proposal's own shares, at the price now: a filled trade against its fill (shares
+ * bought gain as the price rises, shares sold as it falls), one not made against its price then, the other way round.
+ */
+function dollarsOf(p: ProposalFacts, then: number | null): string | null {
+  const who = ANSWER_WORDS[p.status];
+  const filled = p.status === "FILLED";
+  const from = filled ? p.filledPrice : then;
+  // An order that was never a card had no answer: only its fill made or lost anything.
+  if (!who || from == null || !p.now || (!p.proposed && !filled)) return null;
+  const bought = String(p.side).toUpperCase() === "BUY";
+  const made = (bought === filled ? 1 : -1) * p.quantity * (p.now.price - from);
+  return `${filled && !p.proposed ? "the trade" : who} ${made >= 0 ? "made" : "lost"} ${money(Math.abs(made))}`;
+}
+
 /** One proposal, one line; `full` adds its reason on the next. */
 export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"): string {
   const action = tradeActionOf(p.intent, p.side, p.direction);
-  const what = action === "MOVE" ? `Move to ${p.moveTo ?? "another analyst"}` : `${action ? TRADE_ACTION_WORD[action] : p.side} ${p.quantity} sh`;
+  const proposed = `proposed ${day(proposedOn(p))}`;
+  if (action === "MOVE") {
+    // A move to another analyst trades no shares: no price, no S&P, no dollars.
+    const line = [p.symbol, `Move to ${p.moveTo ?? "another analyst"}`, p.analyst ?? "no analyst", proposed, answerOf(p, detail), `id ${p.id}`].join(" · ");
+    return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
+  }
+  const what = `${action ? TRADE_ACTION_WORD[action] : p.side} ${p.quantity} sh`;
   const then = priceThen(p);
+  // Once filled, the move is from the fill.
+  const filled = p.status === "FILLED" && p.filledPrice != null;
+  const from = filled ? p.filledPrice : then.price;
   const now = p.now
-    ? `${p.now.close ? `${money(p.now.price)} at ${day(p.now.close)}'s close` : `now ${money(p.now.price)}`}${then.price ? `, ${signed(p.now.price / then.price - 1)} since` : ""}`
+    ? `${p.now.close ? `${money(p.now.price)} at ${day(p.now.close)}'s close` : `now ${money(p.now.price)}`}${from ? `, ${signed(p.now.price / from - 1)} since${filled ? " the fill" : ""}` : ""}`
     : "no price now";
   const sp = `S&P ${p.spSince != null ? signed(p.spSince) : "not priced"}`;
-  const line = [p.symbol, what, p.analyst ?? "no analyst", `proposed ${day(p.createdAt)} at ${then.words}`, answerOf(p, detail), `${now}; ${sp}`, `id ${p.id}`].join(" · ");
+  const dollars = dollarsOf(p, then.price);
+  const line = [p.symbol, what, p.analyst ?? "no analyst", `${proposed} at ${then.words}`, answerOf(p, detail), `${now}; ${sp}`, ...(dollars ? [dollars] : []), `id ${p.id}`].join(" · ");
   return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
 }
 

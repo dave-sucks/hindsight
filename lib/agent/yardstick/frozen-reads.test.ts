@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
-import { answerRead, frozenState, passedAsOf, readsIn, rowsSentIn, type AsOf, type ModelHook, type RecordedRead } from "./frozen-reads";
+import { answerRead, frozenState, passedAsOf, readsIn, rowsSentIn, type AsOf, type ModelHook, type OrderAsOf, type RecordedRead } from "./frozen-reads";
 import { sentFactToday } from "./todays-words";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 import { listProposals } from "@/lib/agent/tools/list-proposals";
@@ -14,11 +14,11 @@ const ctx = { runId: "r", userId: "u", accountId: "a", runMode: "PORTFOLIO_MANAG
 const bar = (date: string, close: number): DayBar => ({ date, open: close, close });
 
 /** A database as of a moment, from fixed rows. */
-function fakeAsOf(o: { prices?: Record<string, number>; bars?: Record<string, DayBar[]>; changes?: Awaited<ReturnType<AsOf["statusChanges"]>> }): AsOf & { asked: string[][] } {
+function fakeAsOf(o: { prices?: Record<string, number>; orders?: Record<string, OrderAsOf>; bars?: Record<string, DayBar[]>; changes?: Awaited<ReturnType<AsOf["statusChanges"]>> }): AsOf & { asked: string[][] } {
   const asked: string[][] = [];
   return {
     asked,
-    proposedPrices: async (ids) => new Map(ids.flatMap((id) => (o.prices?.[id] != null ? [[id, o.prices[id]] as [string, number]] : []))),
+    orders: async (ids) => new Map(ids.flatMap((id) => (o.orders?.[id] ? [[id, o.orders[id]] as [string, OrderAsOf]] : o.prices?.[id] != null ? [[id, { proposedPrice: o.prices[id], filledPrice: null, filledAt: null }] as [string, OrderAsOf]] : []))),
     bars: async (tickers, from) => {
       asked.push(tickers);
       return new Map(tickers.map((t) => [t, (o.bars?.[t] ?? []).filter((b) => b.date >= from)]));
@@ -169,9 +169,32 @@ describe("list_proposals, gained from the database as of the moment", () => {
   it("writes the tool's line: the price then, the answer, the last close at the moment, the move since and the S&P since", async () => {
     const [, nvda, mu] = (await text({ status: "all" })).split("\n");
     // SPY from the Dec 3 close (the last before the proposal, 10:00 ET Dec 4) to the Dec 9 close: +1.0%.
-    expect(mu).toBe("MU · Sell 10 sh · Tech Leaders · proposed Dec 4 at $700.00 · expired unanswered · $770.00 at Dec 9's close, +10.0% since; S&P +1.0% · id o1");
+    expect(mu).toBe("MU · Sell 10 sh · Tech Leaders · proposed Dec 4 at $700.00 · expired unanswered · $770.00 at Dec 9's close, +10.0% since; S&P +1.0% · letting it run out made $700.00 · id o1");
     // NVDA's sale reads against its price then, never against what was paid.
-    expect(nvda).toBe("NVDA · Sell 5 sh · Growth · proposed Dec 7 at $130.00, Dec 4's close; the proposal price wasn't saved · declined · $117.00 at Dec 9's close, −10.0% since; S&P +0.5% · id o2");
+    expect(nvda).toBe("NVDA · Sell 5 sh · Growth · proposed Dec 7 at $130.00, Dec 4's close; the proposal price wasn't saved · declined · $117.00 at Dec 9's close, −10.0% since; S&P +0.5% · declining it lost $65.00 · id o2");
+  });
+
+  it("adds from the database when it was proposed and answered, and a fill, never one after the moment", async () => {
+    const reads: RecordedRead[] = [{ toolName: "list_proposals", input: { status: "all" }, output: { data: { proposals: [
+      { orderId: "f1", symbol: "MU", side: "BUY", intent: "OPEN", quantity: 10, status: "FILLED", proposedAt: "2026-12-04T15:00:00.000Z", position: { analystName: "Tech Leaders" } },
+      { orderId: "f2", symbol: "NVDA", side: "SELL", intent: "CLOSE", quantity: 5, status: "REJECTED", proposedAt: "2026-12-04T15:00:00.000Z", position: { analystName: "Growth" } },
+      { orderId: "f3", symbol: "NVDA", side: "SELL", intent: "CANCEL", quantity: 5, status: "FILLED", proposedAt: "2026-12-04T15:00:00.000Z" },
+    ] } } }];
+    const db = fakeAsOf({
+      orders: {
+        f1: { proposedPrice: 700, proposedAt: "2026-12-04T15:00:00.000Z", answeredAt: "2026-12-04T16:00:00.000Z", filledPrice: 704, filledAt: "2026-12-04T16:00:01.000Z" },
+        // Answered after the moment in the database: not read.
+        f2: { proposedPrice: 130, proposedAt: "2026-12-04T15:00:00.000Z", answeredAt: "2026-12-10T15:00:00.000Z", filledPrice: null, filledAt: null },
+      },
+      bars: { MU: [bar("2026-12-03", 690), bar("2026-12-04", 700), bar("2026-12-09", 770)], NVDA: [bar("2026-12-03", 131), bar("2026-12-09", 117)], SPY: [bar("2026-12-03", 600), bar("2026-12-04", 603), bar("2026-12-09", 606)] },
+    });
+    const out = String((await answerRead("list_proposals", { status: "all" }, frozenState({ at, reads, asOf: db }), hook, "c1"))?.value);
+    const [head, mu, nvda] = out.split("\n");
+    // The cancel order is no proposal.
+    expect(head).toBe("2 proposals of every status, newest first.");
+    // SPY from the Dec 3 close (the last before the 11:00 ET fill) to Dec 9's: +1.0%.
+    expect(mu).toBe("MU · Buy 10 sh · Tech Leaders · proposed Dec 4 at $700.00 · approved Dec 4, filled at $704.00 · $770.00 at Dec 9's close, +9.4% since the fill; S&P +1.0% · approving it made $660.00 · id f1");
+    expect(nvda).toContain("· declined · ");
   });
 
   it("at full, adds how it ended", async () => {

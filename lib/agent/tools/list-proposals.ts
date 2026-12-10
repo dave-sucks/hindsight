@@ -12,8 +12,10 @@
  * human — deliberately no write tool here. See docs/plans/TRADE_AS_PROPOSAL.md.
  *
  * The model reads one line a proposal (lib/agent/proposal-line.ts, the same
- * line a replayed case reads): the price then, the owner's answer, the price
- * now, the move since and the S&P since. The screen keeps its rows. Vendor
+ * line a replayed case reads): the price then, the owner's answer and when,
+ * a fill's price, the price now, the move since and the S&P since, and what
+ * the answer made or lost. The screen keeps its rows. A cancel order (intent
+ * CANCEL) is no proposal and is not listed. Vendor
  * calls a reply: one batched live quote for every stock and SPY (Alpaca's
  * snapshot; Finnhub only for a symbol Alpaca can't price), and one read of the
  * stored closes (`DailyPrice`).
@@ -30,7 +32,8 @@ import { lastCloseAt, type DayBar } from "@/lib/discovery/pick-grades";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { wasProposed } from "@/lib/proposals/staged";
 import { moveOf } from "@/lib/proposals/move-card";
-import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, proposalPrices, proposalsHeader, proposalsText, type PriceNow, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
+import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, proposalPrices, proposalsHeader, proposalsText, proposedOn, type PriceNow, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
+import { answeredAt } from "@/lib/thesis/activity-feed";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 
 /** Display tag per intent — TRIM reads better than PARTIAL_CLOSE in a chip. */
@@ -54,7 +57,7 @@ interface ProposalsData {
 
 export const listProposals = defineTool({
   description:
-    "The trades proposed to the owner, one line each: the stock, side and shares, analyst, the date and price proposed, his answer, the price now, the move since and the S&P since, and its id. " +
+    "The trades proposed to the owner, one line each: the stock, side and shares, analyst, the date and price proposed, his answer and when, the fill's price, the price now, the move since (from the fill once filled) and the S&P over the same days, what his answer made or lost in dollars on its shares, and its id. " +
     "No status: the ones waiting now. A status: the ones he answered (REJECTED declined, EXPIRED let run out, WITHDRAWN taken back by its analyst, FILLED approved). detail full adds each one's reason and how it ended. " +
     "It reads the run's own account, and only reads: approving or declining is the owner's, on the card.",
   schema: z.object({
@@ -98,6 +101,8 @@ export const listProposals = defineTool({
 
     // Order carries userId + positionId but NOT accountId — scope through
     // the position relation. (Getting this wrong is what broke read_database.)
+    // A date bound reads when it was proposed: its card's time, else when the order was saved (proposedOn).
+    const range = since || until ? { ...(since ? { gte: since } : {}), ...(until ? { lte: until } : {}) } : null;
     const where = {
       position: {
         accountId: ctx.accountId,
@@ -107,7 +112,11 @@ export const listProposals = defineTool({
       ...(args.intent ? { intent: args.intent } : {}),
       ...(args.ticker ? { symbol: args.ticker.toUpperCase() } : {}),
       ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
-      ...(since || until ? { createdAt: { ...(since ? { gte: since } : {}), ...(until ? { lte: until } : {}) } } : {}),
+      AND: [
+        // A cancel order is no proposal.
+        { OR: [{ intent: null }, { intent: { not: "CANCEL" } }] },
+        ...(range ? [{ OR: [{ proposedAt: range }, { proposedAt: null, createdAt: range }] }] : []),
+      ],
     };
     const [orders, total] = await Promise.all([
       prisma.order.findMany({
@@ -128,7 +137,7 @@ export const listProposals = defineTool({
     let bars = new Map<string, DayBar[]>();
     let quotes: Awaited<ReturnType<typeof getLiveQuotes>> = {};
     if (orders.length > 0) {
-      const oldest = orders[orders.length - 1].createdAt;
+      const oldest = new Date(Math.min(...orders.map((o) => proposedOn(o).getTime())));
       const from = etDateOf(new Date(oldest.getTime() - 7 * 86_400_000));
       const creds = ctx.alpacaCreds ?? (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER")) ?? undefined;
       [bars, quotes] = await Promise.all([
@@ -162,8 +171,11 @@ export const listProposals = defineTool({
       status: o.status,
       proposed: wasProposed(o),
       createdAt: o.createdAt.toISOString(),
+      proposedAt: o.proposedAt?.toISOString() ?? null,
+      answeredAt: wasProposed(o) ? (answeredAt(o)?.toISOString() ?? null) : null,
       proposedPrice: o.proposedPrice,
-      ...proposalPrices(o.createdAt, bars.get(o.symbol.toUpperCase()) ?? [], spy, priceNow(o.symbol.toUpperCase()), spyNow),
+      // The S&P over the same days as the move: from the fill once filled.
+      ...proposalPrices(proposedOn(o), bars.get(o.symbol.toUpperCase()) ?? [], spy, priceNow(o.symbol.toUpperCase()), spyNow, (o.status === "FILLED" && o.filledPrice != null ? o.filledAt : null) ?? proposedOn(o)),
       rationale: o.rationale,
       rejectionMessage: o.rejectionMessage,
       withdrawnReason: o.withdrawnReason,
