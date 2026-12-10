@@ -35,9 +35,12 @@ function endOfDay(day: string | undefined): Date | null {
 
 const F = thesisFields();
 
-/** The analyst's note, in a run. */
+/**
+ * The analyst's note, in a run. What a note holds is How you write's to say: the field listed a paragraph's parts too,
+ * and notes that only restated a waiting sale came out as paragraphs where one line was asked (ER-90, Dec 7).
+ */
 const RUN_NOTE =
-  "Your note, written by How you write: what happened to the company and the stock and why, and whether it touches why we own it. When this run proposed or placed a trade, the note is that trade's reason, written by \"A trade's reason\" in How you write.";
+  "Your note on the company and the stock, written by How you write. When this run proposed or placed a trade, the note is that trade's reason, written by \"A trade's reason\" in How you write.";
 
 const schema = z.object({
   thesis_id: z.string().optional().describe("The stock's thesis id."),
