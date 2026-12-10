@@ -265,10 +265,12 @@ export function parseSearchHits(hits: EftsHit[], tickerByCik: Map<string, string
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 
 /**
- * One search request, retried once on a server error or throttle. EDGAR's
- * search returns an intermittent 500 on longer windows (measured
- * 2026-09-15: the same 45-day query failed, then passed); the book's
- * 4-day query passed 12 of 12.
+ * One search request, tried again on a server error or throttle: after 1
+ * second, then after 5 more. EDGAR's search returns an intermittent 500
+ * (measured 2026-09-15: the same 45-day query failed, then passed). From
+ * Dec 2 to 9, 2026, eight company searches failed both tries one second
+ * apart while the same runs' searches a minute later passed: the blip
+ * outlasts one second, so the last try waits longer.
  */
 async function searchOnce(url: string): Promise<Response> {
   const get = () =>
@@ -277,16 +279,19 @@ async function searchOnce(url: string): Promise<Response> {
       signal: AbortSignal.timeout(15_000),
       cache: "no-store",
     });
-  const first = await get();
-  if (first.status < 500 && first.status !== 429) return first;
-  await new Promise((r) => setTimeout(r, RETRY_DELAY_MS));
-  return get();
+  let res = await get();
+  for (const wait of RETRY_WAITS_MS) {
+    if (res.status < 500 && res.status !== 429) return res;
+    await new Promise((r) => setTimeout(r, wait));
+    res = await get();
+  }
+  return res;
 }
 
-/** Test seam. */
-export let RETRY_DELAY_MS = 1_000;
+/** The waits before each retry. Test seam: `__setRetryDelay`. */
+let RETRY_WAITS_MS = [1_000, 5_000];
 export function __setRetryDelay(ms: number): void {
-  RETRY_DELAY_MS = ms;
+  RETRY_WAITS_MS = RETRY_WAITS_MS.map(() => ms);
 }
 
 /** Space between search pages — well inside SEC's 10 requests a second. */

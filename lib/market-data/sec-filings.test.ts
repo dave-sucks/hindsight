@@ -51,15 +51,22 @@ describe("fetchBookFilings", () => {
     expect(read.error).toBe("EDGAR search returned 429");
   });
 
-  it("an intermittent 500 is retried once", async () => {
+  it("an intermittent 500 is tried again, twice", async () => {
     let n = 0;
     const calls = mockFetch(() =>
-      ++n === 1 ? new Response('{"message": "Internal server error"}', { status: 500 }) : new Response(JSON.stringify(fixture), { status: 200 }),
+      ++n <= 2 ? new Response('{"message": "Internal server error"}', { status: 500 }) : new Response(JSON.stringify(fixture), { status: 200 }),
     );
     const read = await fetchBookFilings({ tickers: ["MU"], now: new Date("2026-09-15T15:00:00Z"), lookbackDays: 45 });
     expect(read.error).toBeUndefined();
-    expect(calls.filter((c) => c.includes("efts.sec.gov"))).toHaveLength(2);
+    expect(calls.filter((c) => c.includes("efts.sec.gov"))).toHaveLength(3);
     expect(read.byTicker.get("MU")).toHaveLength(1);
+  });
+
+  it("a 500 on all three tries is an error in words", async () => {
+    const calls = mockFetch(() => new Response('{"message": "Internal server error"}', { status: 500 }));
+    const read = await fetchBookFilings({ tickers: ["MU"], now: new Date("2026-09-15T15:00:00Z") });
+    expect(read.error).toBe("EDGAR search returned 500");
+    expect(calls.filter((c) => c.includes("efts.sec.gov"))).toHaveLength(3);
   });
 
   it("an unreachable ticker list is an error too", async () => {
