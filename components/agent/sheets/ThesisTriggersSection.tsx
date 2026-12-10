@@ -7,7 +7,7 @@
  * trigger, locked for an analyst or account rule it inherits.
  * docs/plans/TRIGGER_TYPES.md §7.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { carriesNumber, rowLabel, shapeOf } from "@/lib/agent/triggers/condition";
 import { AddTrigger } from "@/components/agent/triggers/TriggerDialog";
 import { SectionLabel } from "@/components/domain/section-label";
@@ -166,6 +166,8 @@ interface Props {
   streetMissing?: boolean;
   /** The triggers that put the stock in front of its analyst, by id (lib/thesis/fired-triggers.ts). */
   fired?: Record<string, FiredMark>;
+  /** Shown over the section's header: the stock's playbook, the strategy the triggers work together for. */
+  banner?: ReactNode;
 }
 
 export function ThesisTriggersSection({
@@ -178,6 +180,7 @@ export function ThesisTriggersSection({
   onChanged,
   streetMissing,
   fired,
+  banner,
 }: Props) {
   const [internalData, setInternalData] = useState<ThesisDossier | null>(null);
   const data = dataProp !== undefined ? dataProp : internalData;
@@ -225,6 +228,7 @@ export function ThesisTriggersSection({
 
   return (
     <div className="space-y-3">
+      {banner}
       <SectionLabel action={editable ? <AddTrigger level="THESIS" held={held} endpointBase={endpointBase} onChanged={onChanged} label="Add" size="xs" /> : null}>
         <span className="inline-flex items-center gap-1.5">
           <HugeiconsIcon icon={FlashIcon} className="size-3.5" />

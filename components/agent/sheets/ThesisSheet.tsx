@@ -60,7 +60,7 @@ import {
 } from "@/components/domain/analyst-consensus";
 import { SourceCitation } from "@/components/ai-elements/inline-citation";
 import { getThesisStatusDisplay, type ThesisStatus } from "@/lib/thesis-status";
-import { ChevronDown, ExternalLink } from "lucide-react";
+import { ArrowUpRight, ChevronDown, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConvictionChip, OutlookChip, StockRow, type Conviction } from "@/components/domain/thesis-header";
@@ -326,10 +326,15 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 }
 
 /**
- * The stock's playbook: its name, with Open playbook for the whole of it (the Settings sheet, read-only); what it is; on a
- * holding, how far this trade has come toward what its buy expected, else what a buy on it expects.
+ * The stock's playbook, as a banner over its triggers (the owner, 2026-12-09): the triggers are the lines, the playbook
+ * is the strategy they work together for. A frame (a border, a fading tint) around the banner. Its title in the section
+ * labels' style, "Playbook · its name on its analyst", with a button at the right on hover that opens the playbook
+ * (read-only). Then one line: what this trade is going for (on a holding, how far it has come toward what its buy
+ * expected, else what a buy on it expects), then the playbook's paragraph, muted; a click on the line opens the rest,
+ * as an Activity row's does. Every word is the playbook's own (lib/agent/knowledge/setups.ts); the banner adds none.
  */
-function PlaybookSection({ playbook, price }: { playbook: NonNullable<ThesisDossier["playbook"]>; price: number | null }) {
+function PlaybookBanner({ playbook, analystName, price }: { playbook: NonNullable<ThesisDossier["playbook"]>; analystName: string | null; price: number | null }) {
+  const [expanded, setExpanded] = useState(false);
   const [view, setView] = useState<PlaybookSetupView | null>(null);
   const [opening, start] = useTransition();
   const open = () =>
@@ -341,26 +346,33 @@ function PlaybookSection({ playbook, price }: { playbook: NonNullable<ThesisDoss
         toast.error("Couldn't open the playbook. Try again.");
       }
     });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const goingFor = playbook.trade ? expectationLine(playbook.trade, price, today) : playbook.expects ? `A buy expects ${playbook.expects}` : null;
   return (
-    <div className="space-y-2">
-      <SectionLabel
-        action={
-          <Button size="xs" variant="outline" onClick={open} disabled={opening}>
-            Open playbook
-          </Button>
-        }
-      >
-        Playbook
-      </SectionLabel>
-      <p className={cn(READING_TEXT.body, "font-medium")}>{playbook.name}</p>
-      <p className={READING_TEXT.body}>{playbook.about}</p>
-      {playbook.trade ? (
-        <p className={cn(READING_TEXT.body, "tabular-nums")}>{expectationLine(playbook.trade, price, new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" }))}</p>
-      ) : playbook.expects ? (
-        <p className={cn(READING_TEXT.body, "tabular-nums")}>A buy expects {playbook.expects}.</p>
-      ) : null}
+    <>
+      <div className="rounded-xl border bg-linear-to-b from-foreground/10 to-foreground/0 p-1">
+        <div className="group/banner space-y-1 rounded-lg border bg-card px-3 py-2">
+          <SectionLabel
+            action={
+              // Shown on hover; the row keeps its height either way.
+              <span className="opacity-0 transition-opacity group-hover/banner:opacity-100 focus-within:opacity-100">
+                <Button variant="ghost" size="icon-xs" onClick={open} disabled={opening} aria-label="Open playbook" title="Open playbook">
+                  <ArrowUpRight />
+                </Button>
+              </span>
+            }
+          >
+            Playbook · {playbook.name}
+            {analystName ? ` on ${analystName}` : ""}
+          </SectionLabel>
+          <p className={cn("cursor-pointer text-sm", !expanded && "line-clamp-1")} onClick={() => setExpanded((v) => !v)} aria-expanded={expanded}>
+            {goingFor ? <span className="text-foreground tabular-nums">{goingFor}. </span> : null}
+            <span className="font-light text-muted-foreground">{playbook.about}</span>
+          </p>
+        </div>
+      </div>
       {view ? <PlaybookSheet setup={view} canEdit={false} open onOpenChange={(v) => !v && setView(null)} /> : null}
-    </div>
+    </>
   );
 }
 
@@ -369,18 +381,15 @@ function PlaybookSection({ playbook, price }: { playbook: NonNullable<ThesisDoss
  * sheet, the trade page and the stock page: our view of the stock, top to
  * bottom. The work flag; the fold (the opinion with its outlook and
  * conviction, the core belief, the KPIs, why the conviction); the triggers;
- * the playbook they came from; the Agent insights. What is about the company,
+ * under the banner of the playbook they work together for; the Agent insights. What is about the company,
  * whatever we think of it, is the Company tab.
  */
 function ThesisView({
   state,
   triggers,
   insights,
-  price,
 }: {
   state: ThesisDossier;
-  /** Today's price, for how far a holding has come toward what its buy expected. */
-  price: number | null;
   /** The stock's triggers. */
   triggers: ReactNode;
   /** The newest Activity lines with a paragraph. */
@@ -395,10 +404,6 @@ function ThesisView({
       </div>
 
       {triggers}
-
-      {state.playbook ? (
-        <PlaybookSection playbook={state.playbook} price={price} />
-      ) : null}
 
       {insights}
     </>
@@ -925,11 +930,11 @@ export function ThesisBody({
       onChanged={refresh}
       streetMissing={!coverageLoading && coverage?.priceTargets == null}
       fired={firedMarks(quote?.needs ?? [], state.triggers)}
+      banner={state.playbook ? <PlaybookBanner playbook={state.playbook} analystName={state.analystName} price={quote?.currentPrice ?? null} /> : null}
     />
   ) : null;
   const thesisContent = (
     <ThesisView
-      price={quote?.currentPrice ?? null}
       state={state}
       triggers={triggers}
       insights={
