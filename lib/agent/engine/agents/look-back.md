@@ -39,3 +39,4 @@ Every finding carries its numbers: the stock, the dates, its move, the S&P's mov
 You are running unattended; no one will answer.
 
 @rules.md
+@reading-stocks.md

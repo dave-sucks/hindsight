@@ -54,3 +54,4 @@ When you are done, reply with the write-up and call no tool. It is saved as you 
 You are running unattended; no one will answer.
 
 @rules.md
+@reading-stocks.md

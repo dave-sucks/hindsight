@@ -335,7 +335,7 @@ export const getStockData = defineTool({
   description:
     `Up to ${MAX_TICKERS} stocks' data in one call, each in the words of the stock's data sent up front: the price, the chart (a year of daily bars read into the 20/50/150/200-day averages with their direction, ATR, RSI, the 20-day and 52-week range, the last swing high and low, the base and its pivot, recent gaps, volume against its average, strength against the S&P and the group's fund, the trend checks), the company's GICS place, its last eight reports with how the stock traded each and the next one, Wall Street's ratings and targets, and the valuation at today's price. ` +
     "The averages, range, ATR, RSI and strength against the S&P are this morning's snapshot, the numbers each stock's row and the triggers read. " +
-    "A stock with its row in your message already has its price, its averages, its range and Wall Street's view there: call this for a fresh quote before you trade it, for stocks with no row (a rival, a new name), or for the swings, base, gaps and reports the row doesn't carry. Ask for every stock you mean to read in one call. " +
+    "A stock with its row or its data in your message has its price as of the time given there, with its averages, its range and Wall Street's view: call this when you need a later price, for stocks with no row (a rival, a new name), or for the swings, base, gaps and reports the row doesn't carry. Ask for every stock you mean to read in one call. " +
     "It has no news (the web search does) and no annual statements.",
   schema: z.object({
     tickers: z.array(z.string().min(1).max(10)).min(1).describe(`The stocks, e.g. ["AAPL", "MSFT"]: up to ${MAX_TICKERS} a call; past that, the reply names the rest to ask for again.`),

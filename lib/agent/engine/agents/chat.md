@@ -51,4 +51,5 @@ Lead with the answer, then what it rests on. One paragraph is usually enough; a 
 @what-holds.md
 
 @rules.md
+@reading-stocks.md
 @opinion-rules.md

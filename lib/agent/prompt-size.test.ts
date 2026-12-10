@@ -82,7 +82,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
   // 2026-12-10: −1, the tools plan PR 2 (the stable prefix): the analyst's room line leaves the analyst's text for the first message.
   // 2026-12-10: +635, the tools plan PR 7 (training): the rules say how a stock comes (a line, a row, in full) and to read every stock you need in one call (+315); How you write's one line when nothing changed since your last note (ER-90, +103); the morning run reads what its work list needs before its first decision and its watches together in one call, replacing "read down" (+217).
-  daily: 39_230,
+  // 2026-12-10: −10, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
+  daily: 39_220,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -142,7 +143,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
   // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
   // 2026-12-10: +577, the tools plan PR 7 (training): the rules' reads (+315) and How you write's one line (+103), as the morning run; the trigger run's stock data is live as of its time, read again only for a later price (+159).
-  tactical: 13_265,
+  // 2026-12-10: +206, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
+  tactical: 13_471,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -192,7 +194,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +64, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md) (+200 in the rules, −136 out of the Writer's text).
   // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
   // 2026-12-10: +418, the tools plan PR 7 (training): the rules' reads (+315) and How you write's one line (+103).
-  writer: 14_746,
+  // 2026-12-10: −272, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full (the Writer no longer gets it).
+  writer: 14_474,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -234,7 +237,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +12, the tools plan PR 3: chat reads a stock's reports in get_stock_data (get_earnings_data is folded in).
   // 2026-12-10: +14, the tools plan PR 5: chat.md says what we own is in Market and portfolio, on each message (get_portfolio_context is deleted).
   // 2026-12-10: +418, the tools plan PR 7 (training): the same.
-  chat: 18_235,
+  // 2026-12-10: +185, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
+  chat: 18_420,
 };
 
 /**
@@ -345,7 +349,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +291, the tools plan PR 3: get_stock_data reads up to 10 stocks (tickers, since) with their reports, get_earnings_data is gone, get_sec_filings takes symbols only and finds a phrase in each stock's newest filing of a form.
   // 2026-12-10: −1,353, the tools plan PR 5: read_knowledge_library leaves the list (its playbooks are up front in full); edit_triggers' schema is anyOf only, its chart keys said once and the line list on variable left to each measure.
   // 2026-12-10: −61, the tools plan PR 7 (training): write_note's note field points at How you write and no longer lists a note's parts (ER-90).
-  "research-run": 28_529,
+  // 2026-12-10: +35, the PR 7 review: get_theses reads several stocks in full a call; get_stock_data names a later price, not a fresh quote.
+  "research-run": 28_564,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -424,7 +429,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +291, the same.
   // 2026-12-10: −1,353, the tools plan PR 5: read_knowledge_library leaves the list; edit_triggers' schema as the morning run's. The catalyst calendar stays (the Oct 5 NVDA evidence in modes.ts).
   // 2026-12-10: −61, the same.
-  tactical: 27_920,
+  // 2026-12-10: +35, the same.
+  tactical: 27_955,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -522,7 +528,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +287, the tools plan PR 3: get_stock_data reads up to 10 stocks with their reports, get_earnings_data is gone, get_sec_filings takes symbols only and finds a phrase.
   // 2026-12-10: +464, the tools plan PR 4: screen_stocks filters by GICS industry group and industry (two fields) and says the place filters are the stock's saved GICS place.
   // 2026-12-10: −693, the tools plan PR 5: get_portfolio_context is deleted; edit_triggers' schema as the morning run's.
-  principal: 44_056,
+  // 2026-12-10: +35, the same.
+  principal: 44_091,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
