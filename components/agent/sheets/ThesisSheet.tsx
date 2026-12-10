@@ -16,7 +16,6 @@ import { toast } from "sonner";
 import { expectationLine } from "@/lib/thesis/expectation-line";
 import { getPlaybookSettings, type PlaybookSetupView } from "@/lib/actions/playbook-settings.actions";
 import { useLivePoll } from "@/hooks/useLivePoll";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { EarningsCard } from "@/components/domain/earnings-card";
 import { ThesisChart } from "@/components/domain/thesis-chart";
 import { PriceChange } from "@/components/ui/price-change";
@@ -59,7 +58,7 @@ import {
   researchCitationSources,
 } from "@/components/domain/analyst-consensus";
 import { SourceCitation } from "@/components/ai-elements/inline-citation";
-import { getThesisStatusDisplay, type ThesisStatus } from "@/lib/thesis-status";
+import type { ThesisStatus } from "@/lib/thesis-status";
 import { ArrowUpRight, ChevronDown, ExternalLink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -93,6 +92,8 @@ export type ThesisCardData = {
   // P1-24: PASSED is the researched-declined status (a pass now stores
   // direction=null). Threaded so the sheet's isPass keys on status.
   status?: "HOLDING" | "RETIRED" | "WATCHING" | "PROMOTED" | "PASSED";
+  /** How a RETIRED thesis ended (SOLD, DROPPED, REPLACED): its pill's word (lib/thesis-status.ts). */
+  retired_reason?: string | null;
   created_at?: string;
   /** Days between the agent's reviews; null = a plain watch (DAV-225). */
   agent_watch_days?: number | null;
@@ -326,7 +327,7 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 }
 
 /**
- * The stock's playbook, as a banner over its triggers (the owner, 2026-12-09): the triggers are the lines, the playbook
+ * The stock's playbook, as a banner under its triggers (the owner, 2026-12-09): the triggers are the lines, the playbook
  * is the strategy they work together for. A frame (a border, a fading tint) around the banner. Its title in the section
  * labels' style, "Playbook · its name on its analyst", with a button at the right on hover that opens the playbook
  * (read-only). Then one line: what this trade is going for (on a holding, how far it has come toward what its buy
@@ -381,7 +382,7 @@ function PlaybookBanner({ playbook, analystName, price }: { playbook: NonNullabl
  * sheet, the trade page and the stock page: our view of the stock, top to
  * bottom. The work flag; the fold (the opinion with its outlook and
  * conviction, the core belief, the KPIs, why the conviction); the triggers;
- * under the banner of the playbook they work together for; the Agent insights. What is about the company,
+ * with the playbook they work together for under them; the Agent insights. What is about the company,
  * whatever we think of it, is the Company tab.
  */
 function ThesisView({
@@ -475,46 +476,6 @@ function CompanyView({
 
       {cards}
     </>
-  );
-}
-
-// ── TerminalStatusAlert ─────────────────────────────────────────────────
-// Renders a single Alert when the thesis is in a terminal state. Tells
-// the user *why* the thesis ended + when, so the rest of the sheet
-// (entry levels, triggers, etc.) reads as history rather than as live
-// state. Added 2026-05-18 (THESIS_CLEANUP PR-2) — both reasons were
-// fetched but never rendered.
-function TerminalStatusAlert({
-  status,
-  retiredReason,
-  closedAt,
-  closeReason,
-}: {
-  status: ThesisStatus | undefined;
-  retiredReason: string | null;
-  closedAt: string | null;
-  closeReason: string | null;
-}) {
-  // A watch that ended with no trade to show (Stopped watching): when and why. A sale has its trade (TradeBlock owns
-  // it) and a replaced thesis its newer one, so neither gets this. The old INVALIDATED rows were relabeled Dec 8.
-  if (status !== "RETIRED" || retiredReason !== "DROPPED") return null;
-  const date = closedAt;
-  const reason = closeReason;
-  if (!date && !reason) return null;
-  // The status's own word, as its pill says it (lib/thesis-status.ts): "Stopped watching · Dec 3".
-  const title = getThesisStatusDisplay(status, retiredReason).label;
-  const formattedDate = date
-    ? new Date(date).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      })
-    : null;
-  return (
-    <Alert>
-      <AlertTitle>{title}{formattedDate ? ` · ${formattedDate}` : ""}</AlertTitle>
-      {reason ? <AlertDescription>{reason}</AlertDescription> : null}
-    </Alert>
   );
 }
 
@@ -1087,14 +1048,6 @@ export function ThesisSheetBody({ thesis_id, ticker }: ThesisSheetBodyProps) {
 
   return (
     <div className="px-4 pb-6 pt-3 space-y-4">
-      {/* Stopped watching only: why the thesis
-          ended + when, so the rest reads as history. Returns null otherwise. */}
-      <TerminalStatusAlert
-        status={state.status as ThesisStatus}
-        retiredReason={state.retiredReason ?? null}
-        closedAt={state.closedAt ?? null}
-        closeReason={state.closeReason ?? null}
-      />
       <div className="space-y-3">
         <ThesisHeader
           ticker={ticker}

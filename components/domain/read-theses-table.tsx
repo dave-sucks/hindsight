@@ -41,7 +41,7 @@ function ThesisReadRow({
   proposal: TradeTag | null;
   onClick: () => void;
 }) {
-  const status = getThesisStatusDisplay(thesis.status);
+  const status = getThesisStatusDisplay(thesis.status, thesis.retired_reason);
   const summary = thesis.reasoning_summary?.trim() || "—";
   const needsAction = thesis.needs_action ?? null;
   const flag = needsAction ? needsActionFlag(needsAction) : null;
