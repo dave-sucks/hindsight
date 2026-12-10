@@ -226,7 +226,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +1,356, the Dec 9 playbook reviews' smaller fixes: chat imports what-holds, the words every analyst run reads on moving a stock between playbooks (+1,164), with its new sentence on the same call and a stock that ran past its buy (+192).
   // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
   // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
-  chat: 17_091,
+  // 2026-12-09: +700, ER-107: chat saves the owner's decision on a stock we hold or watch as their note (what they decided and the reason they gave, after chat's advice), and never offers to approve or decline a trade.
+  chat: 17_791,
 };
 
 /**
@@ -499,7 +500,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: −19, the Dec 9 playbook reviews' smaller fixes: watch_stock's look-again is a Review (review_price, review_after_next_report, review_event_date).
   // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research names the analyst by its name, and may on a pinned chat too.
   // 2026-12-09: daily +154, hub row 1.16-2: the pullback's words say the prior high is a Review, not a half trim (the morning run reads every playbook in full).
-  principal: 43_549,
+  // 2026-12-09: +107, ER-107: write_note's chat description lists the owner's decision on a stock among the yeses to a note.
+  principal: 43_656,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
