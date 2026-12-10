@@ -240,18 +240,20 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     provider: "openai",
     maxSteps: 15,
     toolAllowlist: [
-      // Read-only intel for validation. web_search, get_theses and the two
-      // writer tools were not called once in 69 runs, and they stay: on the
-      // NVDA declined-sale case, taking them off the list (with the catalyst
-      // calendar) took the run from 12 of 12 re-proposing the sale to 2 of 12,
-      // with 9 runs trying to delete the principal's trailing stop (2026-10-05,
+      // Read-only intel for validation. get_catalyst_calendar, web_search,
+      // get_theses and the two writer tools were not called once in 69 runs,
+      // and they stay: on the NVDA declined-sale case, taking them off the
+      // list took the run from 12 of 12 re-proposing the sale to 2 of 12, with
+      // 9 runs trying to delete the principal's trailing stop (2026-10-05,
       // four independent samples each). Their presence changes the answer.
-      // read_knowledge_library and get_catalyst_calendar left 2026-12-10
-      // (docs/plans/TOOLS.md §3): the playbooks are up front, and the calendar
-      // was not called once in 30 days of trigger runs.
+      // So the catalyst calendar stays though TOOLS.md §3 took it off: with no
+      // scored round (the owner, 2026-12-10) that removal can't be checked.
+      // read_knowledge_library left 2026-12-10 (docs/plans/TOOLS.md §3): the
+      // playbooks are up front, and it was not in that set.
       "get_stock_data",
       // get_market_context is not on it: the market numbers block carries the same numbers (2026-11-18).
       "get_sec_filings",
+      "get_catalyst_calendar",
       "web_search",
       "get_theses",
       // Action. A holding it ends is sold; a watch it ends is stopped (the owner's call, 2026-11-19).

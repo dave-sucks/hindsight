@@ -417,8 +417,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name as the other analysts in the book list it, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
   // 2026-12-10: −17, the same.
   // 2026-12-10: +291, the same.
-  // 2026-12-10: −2,573, the tools plan PR 5: read_knowledge_library and get_catalyst_calendar leave the list; edit_triggers' schema as the morning run's.
-  tactical: 26_761,
+  // 2026-12-10: −1,353, the tools plan PR 5: read_knowledge_library leaves the list; edit_triggers' schema as the morning run's. The catalyst calendar stays (the Oct 5 NVDA evidence in modes.ts).
+  tactical: 27_981,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
