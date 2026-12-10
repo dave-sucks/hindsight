@@ -162,3 +162,33 @@ export const groupFund: MeasureDef = {
   takes: "is above or below: its group's fund (its GICS industry's, else its sector's) against the average in value, sma20, sma50 or sma200. settings.close.",
   shape: "A group's fund is above or below its own 20-, 50- or 200-day average; it can wait for the close.",
 };
+
+/**
+ * The day's move against its group (Hindsight Issues ER-89): the stock's % on the day less its group fund's
+ * (its GICS industry's, else its sector's, as the group's fund measure reads it), in points. A stock that
+ * falls 4% with its whole industry has had the industry's day, not its own (Dec 4: "down 4% on 2× volume"
+ * woke seven looks on holdings when their groups fell, and none traded). With volume it joins through
+ * `match: "all"`. A stock with no group saved has no fund, and it doesn't hold.
+ */
+export const groupMove: MeasureDef = {
+  id: "group_move",
+  // The fund's last close and its price now; the stock's snapshot, which the fire's figures sit beside.
+  reads: ["snapshot", "fund"],
+  type: "indicator",
+  label: "vs. its group",
+  buttons: [
+    { is: "below", label: "Behind", means: "the stock's move on the day is that many points or more under its group fund's (its GICS industry's, else its sector's)" },
+    { is: "above", label: "Ahead", means: "the stock's move on the day is that many points or more over its group fund's" },
+  ],
+  value: { suffix: "points on the day", placeholder: "4", range: { what: "The move against its group", unit: " points", over: 0, max: 50 } },
+  // "behind its group's fund by 4 points or more on the day"
+  says: (c) => `${c.is === "above" ? "ahead of" : "behind"} its group's fund by ${c.value ?? 0} points or more on the day`,
+  why: (c) => `${c.is === "above" ? "ahead of" : "behind"} its group by ${c.value ?? 0} points on the day`,
+  // A stock moving apart from its group is a sign something happened to it: its review is news, as heavy volume's is.
+  wakes: () => "NEWS",
+  rises: (c) => (c.is === "above" ? true : c.is === "below" ? false : null),
+  fresh: () => ({ watch: "group_move", is: "below" }),
+  fits: (c) => c.value != null && (c.is === "above" || c.is === "below"),
+  takes: "is below (behind) or above (ahead); value: points between its % on the day and its group fund's.",
+  shape: "The move against its group is behind or ahead of its group's fund by a number of points on the day.",
+};

@@ -54,6 +54,14 @@ export function windowOpens(w: When, eventDate: Date | null | undefined): string
   return null;
 }
 
+/** The stock's % on the day less its group fund's, in points; null without the stock's move, the fund, or the fund's price now. */
+export function moveAgainstGroup(ctx: Pick<EvaluationContext, "latestQuote" | "fund">): number | null {
+  const stock = ctx.latestQuote?.changePct;
+  const f = ctx.fund;
+  const fund = f && f.price != null ? movePctOverSessions(f.snapshot, f.price, 1) : null;
+  return typeof stock === "number" && Number.isFinite(stock) && fund != null ? stock - fund : null;
+}
+
 const isLong = (ctx: EvaluationContext) => ctx.thesis.direction !== "SHORT";
 const setting = (c: Condition, key: string) => c.settings?.[key];
 /** "Only on the close" waits for the 16:20 pass, on every measure that offers it. */
@@ -191,6 +199,15 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
       const price = f.price ?? f.snapshot.closes.at(-1) ?? null;
       if (line == null || price == null) return false;
       return c.is === "above" ? price > line : c.is === "below" ? price < line : false;
+    },
+  },
+
+  group_move: {
+    // The stock's move on the day (the quote's, the close's on the close pass) less its group fund's, in points.
+    holds: (c, ctx) => {
+      const against = moveAgainstGroup(ctx);
+      if (against == null || c.value == null) return false;
+      return c.is === "above" ? against >= c.value : c.is === "below" ? against <= -c.value : false;
     },
   },
 

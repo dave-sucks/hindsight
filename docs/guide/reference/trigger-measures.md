@@ -125,7 +125,7 @@ Takes: is near (within) value % of an average or high52; below or above by value
 
 ## Indicator
 
-The chart's own numbers: volume, strength against the S&P, gaps, which way an average is heading, a higher low, the group's fund. Read from the chart numbers computed at 6:30 AM each trading day: moving averages, highs and lows, strength against the S&P, recent gaps, the 60-day low and the higher low after it (the newest swing low since, 5 sessions each side, that no low has gone under; a price under it takes it away), and the stock's group fund (its GICS industry's, else its sector's) against the fund's own 20-, 50- or 200-day average, the fund's own numbers from the same morning. They sit next to the live price on every pass. Volume and gaps also read today's volume so far. During the session a volume trigger compares it with the normal volume by that time of day; after the close, the whole day's with the 20-day average.
+The chart's own numbers: volume, strength against the S&P, gaps, which way an average is heading, a higher low, the group's fund, the day's move against the group. Read from the chart numbers computed at 6:30 AM each trading day: moving averages, highs and lows, strength against the S&P, recent gaps, the 60-day low and the higher low after it (the newest swing low since, 5 sessions each side, that no low has gone under; a price under it takes it away), and the stock's group fund (its GICS industry's, else its sector's) against the fund's own 20-, 50- or 200-day average, the fund's own numbers from the same morning; the day's move against the group is the stock's % on the day less that fund's, from the live price of each. They sit next to the live price on every pass. Volume and gaps also read today's volume so far. During the session a volume trigger compares it with the normal volume by that time of day; after the close, the whole day's with the 20-day average.
 
 ### Volume
 
@@ -232,6 +232,22 @@ Takes: is above or below: its group's fund (its GICS industry's, else its sector
 
   ```json
   {"action":"REVIEW","predicate":{"watch":"fund","is":"above","variable":"sma20","settings":{"close":true}}}
+  ```
+
+### vs. its group
+
+`watch: "group_move"` · is: `below` / `above` · value: more than 0 and up to 50 points · reads: snapshot, fund
+
+`is`: below fires once the stock's move on the day is that many points or more under its group fund's (its GICS industry's, else its sector's); above fires once the stock's move on the day is that many points or more over its group fund's.
+
+Takes: is below (behind) or above (ahead); value: points between its % on the day and its group fund's.
+
+**Examples:**
+
+- "Review if behind its group's fund by 4 points or more on the day". Down 4 points more than its group on the day: something happened to the company, not to its industry. A stock that falls with its whole group has had the group's day.
+
+  ```json
+  {"action":"REVIEW","predicate":{"watch":"group_move","is":"below","value":4}}
   ```
 
 ## Earnings
