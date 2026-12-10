@@ -1,10 +1,12 @@
 /**
  * An account's discovery picks with their grades (./pick-grades.ts), by
- * agent, for each discovery agent's sheet on the Agents page. Reads
- * `DiscoveryPick` and the stored daily prices (`DailyPrice`), nothing else.
+ * agent: each discovery agent's sheet on the Agents page, and the look back's
+ * read of the hunters' picks (lib/agent/context/discovery-picks.ts), as of
+ * its run. Reads `DiscoveryPick` and the stored daily prices (`DailyPrice`),
+ * nothing else.
  */
 import { prisma } from "@/lib/prisma";
-import { etDateOf } from "@/lib/market-data/intraday-window";
+import { etDateOf, etMinutesOf } from "@/lib/market-data/intraday-window";
 import { gradePick, summarize, type DayBar, type Horizon, type HorizonSummary, type PickGrade } from "./pick-grades";
 
 /** The most picks read for one account: a year of a few agents' runs. */
@@ -44,10 +46,24 @@ export interface AgentPickGrades {
   summary: Record<Horizon, HorizonSummary>;
 }
 
-/** Each agent's picks in one account, newest first, graded, keyed by the agent's id; an agent with none is left out. */
-export async function loadPickGrades(accountId: string): Promise<Record<string, AgentPickGrades>> {
+/** The last session whose close a moment could have known (4:00 PM ET): its own day after the close, else the day before. */
+function lastClosedDay(at: Date): string {
+  const day = etDateOf(at);
+  if (etMinutesOf(at) >= 16 * 60) return day;
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/**
+ * Each agent's picks in one account, newest first, graded, keyed by the
+ * agent's id; an agent with none is left out. With `at`, as a run at that
+ * moment would have read them: the picks made by then, graded on the
+ * sessions closed by then.
+ */
+export async function loadPickGrades(accountId: string, at?: Date): Promise<Record<string, AgentPickGrades>> {
   const picks = await prisma.discoveryPick.findMany({
-    where: { accountId },
+    where: { accountId, ...(at ? { createdAt: { lte: at } } : {}) },
     select: { id: true, agent: true, analystId: true, ticker: true, mode: true, brief: true, createdAt: true },
     orderBy: { createdAt: "desc" },
     take: PICKS_READ,
@@ -55,7 +71,7 @@ export async function loadPickGrades(accountId: string): Promise<Record<string, 
   if (!picks.length) return {};
   const from = etDateOf(picks[picks.length - 1].createdAt);
   // From the oldest pick's date: its buy is that session or a later one.
-  const byTicker = await loadDailyBars([...picks.map((p) => p.ticker), BENCHMARK], from);
+  const byTicker = await loadDailyBars([...picks.map((p) => p.ticker), BENCHMARK], from, at ? lastClosedDay(at) : undefined);
   const spy = byTicker.get(BENCHMARK) ?? [];
   const out: Record<string, AgentPickGrades> = {};
   for (const p of picks) {

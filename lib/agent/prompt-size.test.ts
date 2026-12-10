@@ -511,7 +511,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +123, the tools plan PR 1b: list_proposals' description says each line has when it was answered, a fill's price and what the answer made or lost.
   // 2026-12-10: −17, the tools plan PR 2 (the one get_theses).
   // 2026-12-10: +287, the tools plan PR 3: get_stock_data reads up to 10 stocks with their reports, get_earnings_data is gone, get_sec_filings takes symbols only and finds a phrase.
-  principal: 44_285,
+  // 2026-12-10: +464, the tools plan PR 4: screen_stocks filters by GICS industry group and industry (two fields) and says the place filters are the stock's saved GICS place.
+  principal: 44_749,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

@@ -17,7 +17,13 @@
  * is done here, never by the model reading rows. The filters and their
  * semantics are lib/discovery/stock-screen.ts.
  *
- * One table read (about 5,600 rows) plus market caps and GICS sectors; no
+ * A sector, an industry group or an industry is the stock's saved GICS place
+ * (lib/universe/gics.ts), never a vendor's word: a stock not classified yet
+ * can't match one, and the reply counts those that matched everything else.
+ * It also says what it hid: a match on the exclude list, by name, and a match
+ * outside the analyst's universe, by count.
+ *
+ * One table read (about 5,600 rows) plus market caps and GICS places; no
  * vendor call. Renders through the generic ToolUIRenderer as a table.
  */
 
@@ -25,7 +31,7 @@ import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { getStockGics } from "@/lib/universe/stock-gics";
-import { GICS_SECTORS } from "@/lib/universe/gics";
+import { GICS_SECTORS, gicsGroupsAndIndustriesBySectorText, gicsNodeNamed, gicsPlace } from "@/lib/universe/gics";
 import { nyDate } from "@/lib/market-data/market-prices";
 import {
   ABSENT,
@@ -78,6 +84,8 @@ const schema = z.object({
     .optional(),
   trends: z.array(z.enum(TRENDS)).optional().describe("Any of. UPTREND: above both averages, 50 over 200."),
   sectors: z.array(z.enum(GICS_SECTORS)).optional().describe("Any of."),
+  industry_groups: z.array(z.string()).optional().describe("Any of, GICS industry group names (Semiconductors & Semiconductor Equipment, Software & Services, Banks)."),
+  industries: z.array(z.string()).optional().describe("Any of, GICS industry names (Software, Biotechnology, Aerospace & Defense)."),
   reports_within_days: z.number().int().min(0).max(100).optional().describe("Reports in the next N calendar days (0 = today)."),
   analyst_universe: z.boolean().optional().describe("Only this analyst's universe."),
   exclude: z.array(z.string()).optional(),
@@ -88,12 +96,12 @@ const schema = z.object({
 
 type Args = z.infer<typeof schema>;
 
-/** Every row of the table with its market cap and GICS sector. */
+/** Every row of the table with its market cap and GICS place. */
 async function loadTable(): Promise<ScreenStock[]> {
   return withCapsAndSectors(await prisma.screenRow.findMany());
 }
 
-/** Table rows with each stock's market cap (today's listing) and GICS sector. */
+/** Table rows with each stock's market cap (today's listing) and saved GICS place (its sector and sub-industry code). */
 export async function withCapsAndSectors(rows: ReadonlyArray<{ ticker: string; asOf: string; close: number; computedAt?: Date }>): Promise<ScreenStock[]> {
   if (rows.length === 0) return [];
   const tickers = rows.map((r) => r.ticker);
@@ -108,6 +116,7 @@ export async function withCapsAndSectors(rows: ReadonlyArray<{ ticker: string; a
     close,
     marketCap: cap.get(ticker) ?? null,
     sector: gics.get(ticker)?.place.sector.name ?? null,
+    gicsSubIndustry: gics.get(ticker)?.place.subIndustry.code ?? null,
     values: values as ScreenStock["values"],
   }));
 }
@@ -145,6 +154,21 @@ export function readFilters(filters: Args["filters"]): { ranges: Record<string, 
   return { ranges: rest, booleans, marketCap, problems };
 }
 
+/** The industry groups and industries asked, read as GICS codes; a name on neither list is said, with the list. */
+export function readIndustries(args: Pick<Args, "industry_groups" | "industries">): { codes: string[]; problems: string[] } {
+  const codes: string[] = [];
+  const problems: string[] = [];
+  for (const [level, names] of [["industry group", args.industry_groups], ["industry", args.industries]] as const) {
+    for (const name of names ?? []) {
+      const node = gicsNodeNamed(level, name);
+      if (node) codes.push(node.code);
+      else problems.push(`${name} is not a GICS ${level}.`);
+    }
+  }
+  if (problems.length) problems.push(`The GICS industry groups, each with its industries, by sector:\n${gicsGroupsAndIndustriesBySectorText()}`);
+  return { codes, problems };
+}
+
 /** What was asked, in words, for the headline. */
 function filtersSaid(args: Args, read: ReturnType<typeof readFilters>): string {
   const between = (r: RangeFilter, fmt: (n: number) => string) =>
@@ -155,6 +179,8 @@ function filtersSaid(args: Args, read: ReturnType<typeof readFilters>): string {
   if (args.trends?.length) parts.push(`trend ${args.trends.join("/")}`);
   if (read.marketCap) parts.push(`market cap${between(read.marketCap, (n) => formatValue(n, "$"))}`);
   if (args.sectors?.length) parts.push(args.sectors.join(", "));
+  if (args.industry_groups?.length) parts.push(args.industry_groups.join(", "));
+  if (args.industries?.length) parts.push(args.industries.join(", "));
   if (args.reports_within_days != null) parts.push(`reports within ${args.reports_within_days} days`);
   if (args.analyst_universe) parts.push("in this analyst's universe");
   return parts.length ? parts.join("; ") : "no filter";
@@ -172,7 +198,8 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
     "Screen every US stock as of the last close: the count matched and up to 25 with the numbers behind each.\n" +
     "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Columns, as the triggers compute them (pts = percentage points vs the S&P):\n" +
     columnLines() +
-    "\nsort_by: any number column (default strength_rank, highest first).\n" +
+    "\nsectors, industry_groups, industries: the stock's saved GICS place; one not classified yet matches none, and the reply counts those.\n" +
+    "sort_by: any number column (default strength_rank, highest first).\n" +
     "Not in it: estimate revisions, forward estimates, fund holdings. Reports go back to Nov 8, 2026; a company with no 10-Q (a foreign filer) or no revenue line (most banks) has no growth or margins.",
   schema,
   ui: "tool-ui" as const,
@@ -187,6 +214,8 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
       return { summary: text, data: { items: [{ kind: "generic" as const, text }], matched: 0, total: 0, stocks: [] }, sources: [] };
     }
     const read = readFilters(args.filters);
+    const places = readIndustries(args);
+    read.problems.push(...places.problems);
     if (args.sort_by != null && !SORT_KEYS.includes(args.sort_by)) read.problems.push(`sort_by ${args.sort_by} is not a number column: name one from the list, or market_cap.`);
     if (read.problems.length) {
       const text = `Nothing screened. ${read.problems.join(" ")}`;
@@ -198,6 +227,7 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
       trend: args.trends,
       marketCap: read.marketCap,
       sectors: args.sectors,
+      industries: places.codes,
       reportsWithinDays: args.reports_within_days,
       fence: args.analyst_universe
         ? {
@@ -225,26 +255,32 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
       answer.matched > answer.shown.length
         ? `${answer.matched - answer.shown.length} more not shown. Narrow with a tighter range on a filter you used, a market_cap min, a sector, or a strength_rank min.`
         : null;
-    const unclassified = answer.unclassified > 0 ? `${answer.unclassified} more would have matched but have no GICS sector yet.` : null;
+    const unclassified = answer.unclassified > 0 ? `${answer.unclassified} more matched every other filter but have no industry yet (no GICS place saved), so no sector, group or industry can be checked on them.` : null;
+    const hid = [
+      answer.hidden.excluded.length ? `Hidden though they matched, as you asked (exclude): ${answer.hidden.excluded.join(", ")}.` : null,
+      answer.hidden.outsideUniverse > 0 ? `Hidden though they matched: ${answer.hidden.outsideUniverse} outside this analyst's universe (its sectors, market-cap band or exclusion list).` : null,
+    ].filter((x): x is string => x != null);
 
     const cols = answer.columns;
     // A company figure is as of its latest quarter filed: show which, so an old one is seen.
     const quarter = cols.some((c) => FIGURE_KEYS.has(c.key));
     const quarterOf = (s: ScreenStock) => (typeof s.values.lastQuarterEnd === "string" ? s.values.lastQuarterEnd : null);
+    const industryOf = (s: ScreenStock) => gicsPlace(s.gicsSubIndustry)?.industry.name ?? null;
     const items = [
       { kind: "generic" as const, text: headline },
       ...(answer.shown.length
         ? [
             {
               kind: "table" as const,
-              columns: ["Close", "Mkt cap", "Sector", ...cols.map((c) => c.key), ...(quarter ? ["Quarter"] : [])],
-              align: [0, 1, ...cols.map((_, i) => i + 3)],
+              columns: ["Close", "Mkt cap", "Sector", "Industry", ...cols.map((c) => c.key), ...(quarter ? ["Quarter"] : [])],
+              align: [0, 1, ...cols.map((_, i) => i + 4)],
               rows: answer.shown.map((s) => ({
                 ticker: s.ticker,
                 cells: [
                   `$${s.close.toFixed(2)}`,
                   formatValue(s.marketCap, "$"),
                   s.sector ?? "—",
+                  industryOf(s) ?? "—",
                   ...cols.map((c) => formatValue(s.values[c.column], c.unit)),
                   ...(quarter ? [quarterOf(s) ?? "—"] : []),
                 ],
@@ -254,11 +290,12 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
         : []),
       ...(narrow ? [{ kind: "generic" as const, text: narrow }] : []),
       ...(unclassified ? [{ kind: "generic" as const, text: unclassified }] : []),
+      ...hid.map((text) => ({ kind: "generic" as const, text })),
       { kind: "generic" as const, text: ABSENT },
     ];
 
     return {
-      summary: [headline, narrow, unclassified].filter(Boolean).join(" "),
+      summary: [headline, narrow, unclassified, ...hid].filter(Boolean).join(" "),
       data: {
         items,
         asOf,
@@ -269,6 +306,7 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
           close: s.close,
           marketCap: s.marketCap,
           sector: s.sector,
+          industry: industryOf(s),
           matched: Object.fromEntries(cols.map((c) => [c.key, s.values[c.column] ?? null])),
           ...(quarter ? { quarterEnded: quarterOf(s) } : {}),
         })),

@@ -52,9 +52,9 @@ jest.mock("ai", () => ({
   },
 }));
 
-// Its one fact, its last output, read where the Portfolio Manager keeps it (lib/agent/context/last-output.ts).
-const lastWriteup = jest.fn(async () => "Bought nothing.");
-jest.mock("@/lib/agent/portfolio-manager/run", () => ({ lastWriteup: () => lastWriteup() }));
+// Its one fact, the account agents' last write-ups (lib/agent/context/account-writeups.ts).
+const lastWriteups = jest.fn(async () => "Bought nothing.");
+jest.mock("@/lib/agent/portfolio-manager/run", () => ({ lastWriteups: () => lastWriteups() }));
 
 import { runAgentAsRun, type AgentToRun, type RunAgentArgs } from "./run";
 import type { RunnableRecord } from "./types";
@@ -71,7 +71,7 @@ const RECORD: RunnableRecord = {
   timeoutMs: 1_000,
   // Any agent's instruction file: the runner reads it as the engine does.
   instructions: ["portfolio-digest.md"],
-  context: ["manager_writeup", "message"],
+  context: ["account_writeups", "message"],
   tools: [],
   output: "A reply.",
 };
@@ -169,7 +169,7 @@ it("marks it FAILED, saying why, when its own save throws: a save that failed is
 });
 
 it("marks it FAILED, with the thread saved, when a block can't be read", async () => {
-  lastWriteup.mockRejectedValueOnce(new Error("no database"));
+  lastWriteups.mockRejectedValueOnce(new Error("no database"));
   const run = await runAgentAsRun(agent(), FOR);
   expect(run.status).toBe("FAILED");
   expect(run.error).toBe("no database");
