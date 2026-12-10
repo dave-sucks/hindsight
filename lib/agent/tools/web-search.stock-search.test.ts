@@ -42,3 +42,28 @@ describe("one news search per stock, outside the run's budget", () => {
     expect((await search({ query: "IOT guidance", ticker: "IOT" })).data?.budgetUsed).toBe(1);
   });
 });
+
+describe("what the model reads of a search: text, no links", () => {
+  it("each result's headline, sentiment, summary and source names; the links stay in the data", async () => {
+    const { searchForModel } = jest.requireActual("./web-search") as typeof import("./web-search");
+    const result = {
+      ok: true as const,
+      ui: "tool-ui" as const,
+      summary: "Found 1 result for \"IOT news\".",
+      data: {
+        results: [
+          {
+            headline: "Samsara raises its full-year guide",
+            summary: "Revenue rose 30%; the company lifted its outlook.",
+            tickers: ["IOT"], themes: [], sentiment: "BULLISH", urgency: "MEDIUM",
+            sources: [{ name: "Reuters", url: "https://www.reuters.com/a" }, { name: "", url: "https://www.bloomberg.com/b" }],
+          },
+        ],
+      },
+      sources: [],
+    };
+    const text = searchForModel(result as never) as string;
+    expect(text).toBe('Found 1 result for "IOT news".\n\n1. Samsara raises its full-year guide (bullish)\nRevenue rose 30%; the company lifted its outlook.\nSources: Reuters, bloomberg.com');
+    expect(text).not.toContain("https://");
+  });
+});

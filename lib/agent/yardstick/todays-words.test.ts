@@ -117,6 +117,28 @@ describe("a saved case's recorded turns, in today's words", () => {
     expect(today.map((c) => c.input)).toEqual([{ detail: "row" }, { tickers: ["MU"] }, { detail: "full" }, { tickers: ["MU"], detail: "full" }]);
   });
 
+  it("PR 3 of TOOLS.md: a recorded stock read takes a list, get_earnings_data is get_stock_data, a filings symbol is symbols", () => {
+    const keysOf = (t: string) => (({ get_stock_data: ["tickers", "since"], get_sec_filings: ["symbols", "forms", "find"] }) as Record<string, string[]>)[t] ?? null;
+    const call = (toolCallId: string, toolName: string, input: object): ModelMessage => ({ role: "assistant", content: [{ type: "tool-call", toolCallId, toolName, input }] } as ModelMessage);
+    const parts = partsOf(
+      inTodaysWords(
+        [
+          call("a", "get_stock_data", { ticker: "MU", include_technicals: true }),
+          call("b", "get_earnings_data", { ticker: "NVDA" }),
+          call("c", "get_sec_filings", { symbol: "VRTX", symbols: ["MRNA"], forms: ["10-Q"] }),
+        ],
+        { keysOf },
+      ),
+    );
+    expect(calls(parts, "get_stock_data").map((c) => c.input)).toEqual([{ tickers: ["MU"] }, { tickers: ["NVDA"] }]);
+    expect(calls(parts, "get_earnings_data")).toEqual([]);
+    expect(calls(parts, "get_sec_filings")[0].input).toEqual({ symbols: ["VRTX", "MRNA"], forms: ["10-Q"] });
+    // A recorded one-stock reply is what its run read: the history in its summary, not again in its data.
+    const result: ModelMessage = { role: "tool", content: [{ type: "tool-result", toolCallId: "a", toolName: "get_stock_data", output: { type: "json", value: { ok: true, summary: "[Our history with $MU] …", data: { priorCoverage: "…", quote: { price: 1 } } } } }] } as ModelMessage;
+    const out = (inTodaysWords([result])[0].content as unknown as Array<{ output: { value: { data: Record<string, unknown> } } }>)[0].output.value.data;
+    expect(out).toEqual({ quote: { price: 1 } });
+  });
+
   it("SNDK's Writer: its PASS with two reviews keeps the report's review as its Review on the save, and the save's refusal says it as today's does", () => {
     const keysOf = (t: string) => (t === "submit_thesis" ? ["direction", "rationale", "core_belief", "kpis", "opinion", "conviction", "conviction_rationale", "review_after_next_report", "review_after_event", "review_why"] : null);
     const after = partsOf(inTodaysWords(caseOf("sndk-writer-pass-sent-back").messages ?? [], { keysOf }));

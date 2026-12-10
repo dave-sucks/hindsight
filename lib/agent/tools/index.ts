@@ -13,7 +13,6 @@ import type { AlpacaCredentials } from "@/lib/alpaca";
 
 import { getMarketContext } from "./get-market-context";
 import { getStockData } from "./get-stock-data";
-import { getEarningsData } from "./get-earnings-data";
 import { getEarningsCalendar } from "./get-earnings-calendar";
 import { getMarketMovers } from "./get-market-movers";
 import { screenStocks } from "./screen-stocks";
@@ -113,7 +112,6 @@ export function createResearchTools(ctx: ToolCtx) {
   const toolsBase = {
     get_market_context: getMarketContext(newCtx),
     get_stock_data: getStockData(newCtx),
-    get_earnings_data: getEarningsData(newCtx),
     get_earnings_calendar: getEarningsCalendar(newCtx),
     get_market_movers: getMarketMovers(newCtx),
     screen_stocks: screenStocks(newCtx),
@@ -165,7 +163,6 @@ export function createResearchTools(ctx: ToolCtx) {
 // ── Individual tool exports ────────────────────────────────────────────────────
 export { getMarketContext } from "./get-market-context";
 export { getStockData } from "./get-stock-data";
-export { getEarningsData } from "./get-earnings-data";
 export { getEarningsCalendar } from "./get-earnings-calendar";
 export { getMarketMovers } from "./get-market-movers";
 export { screenStocks } from "./screen-stocks";

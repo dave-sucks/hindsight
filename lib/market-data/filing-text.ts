@@ -272,9 +272,10 @@ async function cikOf(accession: string): Promise<{ cik: string } | { error: stri
 /**
  * Read one document of one filing: the filing itself, or its press-release
  * exhibit. Two requests for a link, three for an accession number. Fails in
- * words — a read that didn't happen never comes back as empty text.
+ * words — a read that didn't happen never comes back as empty text. `whole`
+ * returns the document uncut, for a search of it (get_sec_filings' `find`).
  */
-export async function readFilingText(q: { ref: string; part?: "filing" | "press_release" }): Promise<FilingReadResult> {
+export async function readFilingText(q: { ref: string; part?: "filing" | "press_release"; whole?: boolean }): Promise<FilingReadResult> {
   const ref = parseFilingRef(q.ref);
   if (!ref) {
     return fail(
@@ -330,7 +331,7 @@ export async function readFilingText(q: { ref: string; part?: "filing" | "press_
   // Item sections are an 8-K's own structure; an exhibit or a 10-Q is left as written.
   const isEightK = wanted === main && /^8-K/i.test(header.form);
   const labelled = isEightK ? labelItems(clean) : { text: clean, sections: [], trimmed: false };
-  const { text, shown, cut } = capped(labelled.text);
+  const { text, shown, cut } = q.whole ? { text: labelled.text, shown: labelled.text.length, cut: false } : capped(labelled.text);
 
   return {
     ok: true,

@@ -10,17 +10,21 @@
  * reasoned about NVDA as if above its 50-day.
  *
  * On main this test fails: no warning in the result, none in the row.
+ * Since Dec 10 (TOOLS.md PR 3) the quote is the live-quote module's one
+ * batched read; the model reads each stock's text.
  */
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/agent/research-helpers", () => ({
   finnhub: jest.fn(async (path: string) => {
-    if (path.startsWith("/quote")) return { data: null, error: "Finnhub /quote rate limited (429) after 2 retries" };
     if (path.startsWith("/stock/profile2")) {
       return { data: { name: "NVIDIA Corp", finnhubIndustry: "Semiconductors", marketCapitalization: 5_300_000, exchange: "NASDAQ", country: "US" } };
     }
     return { data: null };
   }),
+}));
+jest.mock("@/lib/market-data/live-quote", () => ({
+  getLiveQuotes: jest.fn(async () => ({ NVDA: { quote: null, error: "Finnhub /quote rate limited (429) after 2 retries" } })),
 }));
 jest.mock("@/lib/alpaca", () => {
   // 260 sessions ending on NVDA's real Friday close: $218.29 on 2026-09-11.
@@ -50,29 +54,29 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const run = async (): Promise<any> =>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (getStockData({ runId: "chat_0914", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext) as any).execute({ ticker: "NVDA" });
+  (getStockData({ runId: "chat_0914", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext) as any).execute({ tickers: ["NVDA"] });
 
 describe("NVDA, 2026-09-14 chat — the live quote was rate-limited", () => {
   it("the result tells the agent, in words, that the price is Friday's close", async () => {
     const out = await run();
     expect(out.ok).toBe(true);
-    expect(out.data.priceWarning).toBe(
+    const warning =
       "Live price for $NVDA unavailable (the quote was rate-limited) — using the last close $218.29 (Fri, 09/11). " +
-        "Distances to averages and levels are measured from that close, not today's price.",
-    );
-    // The model reads the summary first — the warning leads it.
-    expect(out.summary.startsWith("⚠ Live price for $NVDA unavailable")).toBe(true);
+      "Distances to averages and levels are measured from that close, not today's price.";
+    expect(out.data.stocks[0].priceWarning).toBe(warning);
+    // The model reads the stock's text: the warning is in its Snapshot.
+    expect(out.data.stocks[0].text).toContain(warning);
   });
 
   it("the row shows the same line", async () => {
     const out = await run();
-    expect(out.data.tickers[0].summary.startsWith("⚠ Live price unavailable — using Fri, 09/11 close $218.29")).toBe(true);
+    expect(out.data.items[0].text.startsWith("⚠ Live price unavailable — using Fri, 09/11 close $218.29")).toBe(true);
   });
 
   it("the row carries the chart numbers the agent was handed, from the same result", async () => {
     const out = await run();
-    const t = out.data.technicals;
-    const row: string = out.data.tickers[0].summary;
+    const t = out.data.stocks[0].technicals;
+    const row: string = out.data.items[0].text;
     expect(row).toContain(`50-day $${t.sma.d50.value.toFixed(2)}`);
     expect(row).toContain(`200-day $${t.sma.d200.value.toFixed(2)}`);
     expect(row).toMatch(/volume (so far today|today).* 0\.44× /);

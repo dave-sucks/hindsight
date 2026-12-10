@@ -157,6 +157,26 @@ describe("the field contract — every field on every write tool, in every mode"
     }
   });
 
+  // The research reads (docs/plans/TOOLS.md PR 3): each field has its row, a list is an array on the wire
+  // and never a union with one value (#771), and a chosen one is a closed set.
+  for (const [toolName, factory] of [["get_stock_data", tools.getStockData], ["get_sec_filings", tools.getSecFilings]] as const) {
+    describe(toolName, () => {
+      const rows = new Map(FIELD_CONTRACT[toolName].map((r) => [r.field, r]));
+      const props = (zodSchema(factory(ctxFor("PRINCIPAL_CHAT") as never).inputSchema as never).jsonSchema as JsonSchema).properties ?? {};
+      it("every field the model can pass has a row, and a CHOSEN one is a closed set", () => {
+        expect(Object.keys(props).filter((f) => !rows.has(f))).toEqual([]);
+        expect(Object.keys(props).filter((f) => rows.get(f)?.kind === "CHOSEN" && !isClosedSet(props[f]))).toEqual([]);
+      });
+      it("its stocks are one array: no single-value field beside it, no union", () => {
+        const list = toolName === "get_stock_data" ? "tickers" : "symbols";
+        expect(props[list]).toMatchObject({ type: "array", items: { type: "string" } });
+        expect(props[list]).not.toHaveProperty("anyOf");
+        expect(props[list]).not.toHaveProperty("oneOf");
+        expect(Object.keys(props)).not.toContain(toolName === "get_stock_data" ? "ticker" : "symbol");
+      });
+    });
+  }
+
   // A rule offered in a mode no longer has to be restated in that mode's
   // prompt: the tool's refusal carries it (step 3 of
   // docs/plans/AGENT_ARCHITECTURE.md). A marker a prompt does declare must

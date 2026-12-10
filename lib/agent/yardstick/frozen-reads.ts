@@ -109,7 +109,11 @@ export interface ModelOutput {
 /** A tool's model hook (`forModel`, as the SDK calls it). */
 export type ModelHook = ((o: { toolCallId: string; input: unknown; output: unknown }) => unknown) | undefined;
 
-/** The reads a replay answers from the frozen state. Every other tool is a write or acts, and gets the stub. */
+/**
+ * The reads a replay answers from the frozen state. Every other tool is a write or acts, and gets the stub.
+ * get_earnings_data was merged into get_stock_data on Dec 10 (docs/plans/TOOLS.md §2): a run's recorded read of
+ * it is kept, and answers get_stock_data for its stock beside the run's read of the stock's data.
+ */
 export const FROZEN_READS: ReadonlySet<string> = new Set([
   "get_theses", "get_stock_data", "web_search", "get_sec_filings", "get_earnings_data", "list_proposals", "read_trade_results",
   "list_analysts", "read_analyst_config", "get_market_context", "get_portfolio_context", "read_knowledge_library",
@@ -300,23 +304,49 @@ export function passedAsOf(changes: readonly StatusChange[], at: Date): Passed[]
 
 const tickersOf = (input: Record<string, unknown>): string[] => [...listOf(input.tickers), ...listOf(input.ticker), ...listOf(input.symbol)].map((t) => t.toUpperCase());
 
-/** Each ticker's data from the run's own reply on it, joined: text one after another, JSON as a list. */
+/** One stock's part of a get_stock_data text reply: from its heading ("# $MU (…") to the next stock's. */
+function stockBlock(text: string, ticker: string): string | null {
+  const blocks = text.split(/\n\n(?=# \$)/);
+  return blocks.find((b) => b.startsWith(`# $${ticker} (`) || b.startsWith(`# $${ticker}\n`)) ?? null;
+}
+
+/**
+ * A stock's data from the run's own replies on it: its newest read of the stock's data (its part of a read of
+ * several, from a text reply), and its read of the reports when the run made one before they were merged.
+ */
+async function repliesOn(t: string, state: FrozenState, hook: ModelHook, toolCallId: string): Promise<ModelOutput[]> {
+  const reads = [...state.reads].reverse();
+  const out: ModelOutput[] = [];
+  for (const r of reads) {
+    if (r.toolName !== "get_stock_data" || !tickersOf(r.input).includes(t)) continue;
+    if (typeof r.output === "string") {
+      const block = tickersOf(r.input).length === 1 ? r.output : stockBlock(r.output, t);
+      if (block) {
+        out.push({ type: "text", value: block });
+        break;
+      }
+    } else if (tickersOf(r.input).length === 1) {
+      out.push(await shaped(hook, r.output, r.input, toolCallId));
+      break;
+    }
+  }
+  const reports = reads.find((r) => r.toolName === "get_earnings_data" && tickersOf(r.input)[0] === t);
+  if (reports) out.push(JSON.parse(JSON.stringify({ type: typeof reports.output === "string" ? "text" : "json", value: reports.output })) as ModelOutput);
+  return out;
+}
+
+/** Each ticker's data from the run's own replies on it, joined: text one after another, JSON as a list. */
 async function stockData(input: Record<string, unknown>, state: FrozenState, hook: ModelHook, toolCallId: string): Promise<ModelOutput | null> {
   const asked = [...new Set(tickersOf(input))];
   if (!asked.length) return null;
-  const replies = await Promise.all(
-    asked.map(async (t) => {
-      const read = [...state.reads].reverse().find((r) => r.toolName === "get_stock_data" && tickersOf(r.input).length === 1 && tickersOf(r.input)[0] === t);
-      return read ? { ticker: t, out: await shaped(hook, read.output, read.input, toolCallId) } : { ticker: t, out: null };
-    }),
-  );
-  const found = replies.filter((r): r is { ticker: string; out: ModelOutput } => r.out != null);
-  const notRecorded = replies.filter((r) => r.out == null).map((r) => r.ticker);
+  const replies = await Promise.all(asked.map(async (t) => ({ ticker: t, outs: await repliesOn(t, state, hook, toolCallId) })));
+  const found = replies.flatMap((r) => r.outs.map((out) => ({ ticker: r.ticker, out })));
+  const notRecorded = replies.filter((r) => r.outs.length === 0).map((r) => r.ticker);
   if (!found.length) return null;
   if (found.length === 1 && !notRecorded.length) return found[0].out;
   const missing = notRecorded.length ? `${notRecorded.join(", ")}: no data on ${notRecorded.length === 1 ? "it" : "them"} was recorded in this case.` : "";
   if (found.every((r) => r.out.type === "text")) return { type: "text", value: [...found.map((r) => String(r.out.value)), missing].filter(Boolean).join("\n\n") };
-  return { type: "json", value: { ok: true, summary: [`${found.length} stocks' data, as the run read each.`, missing].filter(Boolean).join(" "), data: { stocks: found.map((r) => r.out.value), ...(notRecorded.length ? { notRecorded } : {}) } } };
+  return { type: "json", value: { ok: true, summary: [`${replies.length - notRecorded.length} stocks' data, as the run read each.`, missing].filter(Boolean).join(" "), data: { stocks: found.map((r) => r.out.value), ...(notRecorded.length ? { notRecorded } : {}) } } };
 }
 
 const queryOf = (input: Record<string, unknown>) => String(input.query ?? "").trim().toLowerCase().replace(/\s+/g, " ");

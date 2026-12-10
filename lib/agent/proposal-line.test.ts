@@ -83,7 +83,8 @@ describe("a proposal's line", () => {
     expect(proposalLine(sale, "full")).toBe(
       'NVDA · Sell 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · declined Dec 5: "Hold through the report." · now $171.00, −5.0% since; S&P +1.2% · declining it lost $108.00 · id ord1\n  Reason: The floor broke on volume.',
     );
-    expect(proposalLine({ ...sale, status: "FILLED", filledPrice: 179.5, filledAt: "2026-12-04T15:01:00.000Z" }, "full")).toContain("approved Dec 5, filled at $179.50 on Dec 4");
+    // Approved Friday after the bell, filled at Monday's open: the approval first, then the fill on its own day.
+    expect(proposalLine({ ...sale, status: "FILLED", answeredAt: "2026-12-04T21:30:00.000Z", filledPrice: 179.5, filledAt: "2026-12-07T14:30:05.000Z" }, "full")).toContain("approved Dec 4, filled at $179.50 on Dec 7");
     expect(proposalLine({ ...sale, status: "EXPIRED", answeredAt: "2026-12-09T21:00:00.000Z" }, "full")).toContain("expired unanswered Dec 9");
   });
 

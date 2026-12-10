@@ -12,6 +12,9 @@
  * relative strength) is printed with its dollar value.
  */
 
+// The reports' line comes from their loader's module, which reads the database.
+jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+
 import { formatDataBlock, insiderDays } from "./format-data-block";
 import { computePriceStructure, type DailyBar } from "@/lib/market-data/price-structure";
 
@@ -52,7 +55,7 @@ function inputs(technicals: unknown) {
     financials: null,
     analystCoverage: null,
     insider: null,
-    earningsHistory: null,
+    reports: null,
     peers: null,
     filings: null,
   };
@@ -108,19 +111,30 @@ describe("formatDataBlock — the chart, in dollars", () => {
   });
 });
 
-describe("formatDataBlock — the last report's date (HPE 2026-09-15)", () => {
-  // The per-quarter table carries no report dates, so the writer could not
-  // tell that HPE's print was 13 days old and wrote it as a day-1–3 drift.
-  it("says when the last report was and how many days ago", () => {
-    const out = formatDataBlock({ ...inputs(null), lastReport: { date: "2026-09-02", daysAgo: 13 } });
-    expect(out).toContain("Last report: 2026-09-02, 13 days ago.");
+describe("formatDataBlock — one reports section, get_stock_data's (Dec 10)", () => {
+  // The Writer's block had its own Earnings History read beside the reports get_stock_data now carries: one section,
+  // from one source (./data/reports.ts), its last report and day count first (HPE 2026-09-15).
+  const reports = {
+    nextReport: null,
+    latest: null,
+    reports: [{ reported: "2026-09-02 after the close", tradedOn: "2026-09-03", quarter: "quarter ended Jul 2026", eps: { actual: 0.62, estimate: 0.58, surprisePct: 6.9 }, revenue: null, outcome: "BEAT" as const, move: null }],
+    quarterlyEps: [0.62],
+    averageMovePct: null,
+    lastLine: "Last report: 2026-09-02, 13 days ago.",
+    nextLine: "The next report date isn't announced.",
+    countLine: "Last 1 report: 1 beat, 0 in line, 0 misses.",
+    moveLine: null,
+    notes: [],
+  };
+  const out = formatDataBlock({ ...inputs(null), reports });
+  it("prints the reports once, under Earnings History, the last report's day count first", () => {
+    expect(out.match(/## Earnings History/g)).toHaveLength(1);
+    expect(out).not.toContain("## Reports");
+    expect(out).toContain("## Earnings History\n\nLast report: 2026-09-02, 13 days ago.\nThe next report date isn't announced.\nLast 1 report: 1 beat");
+    expect(out).toContain("EPS $0.62 vs $0.58 est (+6.9%), a beat");
   });
-  it("says none, or that the call failed — never a failure shown as none", () => {
-    expect(formatDataBlock({ ...inputs(null), lastReport: null })).toContain("Last report: none on the calendar in the last 100 days.");
-    expect(formatDataBlock({ ...inputs(null), lastReport: { failed: true } })).toContain("Last report: unknown — the calendar call failed");
-  });
-  it("prints nothing about it when the caller didn't ask", () => {
-    expect(formatDataBlock(inputs(null))).not.toContain("Last report:");
+  it("says the reports couldn't be read when they couldn't", () => {
+    expect(formatDataBlock(inputs(null))).toContain("## Earnings History\n\n(reports unavailable)");
   });
 });
 
@@ -130,7 +144,7 @@ describe("formatDataBlock — the valuation at today's price (blind test 2026-11
   const out = formatDataBlock({
     ...inputs(null),
     stockData: { ticker: "ACN", quote: { current: 247.7, changePercent: -1.1, marketCap: 247.7 * 590.74e6 } } as never,
-    earningsHistory: { history: [3.29, 3.8, 2.93, 3.94].map((actual, i) => ({ quarter: `Q${4 - i}`, reportedAt: null, revenue: { actual: null, estimate: null, surprisePct: null }, eps: { actual, estimate: actual, surprisePct: 0 }, outcome: "INLINE" as const })), beats: 0, misses: 0 },
+    reports: { quarterlyEps: [3.29, 3.8, 2.93, 3.94], nextReport: null, latest: null, reports: [], averageMovePct: null, lastLine: "", nextLine: "", countLine: null, moveLine: null, notes: [] },
     analystCoverage: { consensus: null, priceTargets: null, street: { epsFiscalYear: 14.68, epsNextQuarter: 3.9 } as never },
   });
   it("prints each multiple with what it divides by", () => {

@@ -141,7 +141,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_theses",
       "get_stock_data",
       "web_search",
-      "get_earnings_data",
       "get_sec_filings",
       // get_earnings_calendar, get_market_movers and get_catalyst_calendar
       // left 2026-10-03: never called in a month of runs. The earnings on
@@ -190,7 +189,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_earnings_calendar",
       "get_market_context",
       "get_stock_data",
-      "get_earnings_data",
       "get_sec_filings",
       "get_catalyst_calendar",
       // Live web search (five searches a run)
@@ -216,7 +214,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_earnings_calendar",
       "get_market_context",
       "get_stock_data",
-      "get_earnings_data",
       // Live web search — same tool the builder has. Used sparingly (budget-
       // limited) to check something beyond the inbox, e.g. "what are the
       // best-in-class EV charging tickers right now".
@@ -251,7 +248,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // 9 runs trying to delete the principal's trailing stop (2026-10-05,
       // four independent samples each). Their presence changes the answer.
       "get_stock_data",
-      "get_earnings_data",
       // get_market_context is not on it: the market numbers block carries the same numbers (2026-11-18).
       "get_sec_filings",
       "get_catalyst_calendar",
@@ -317,7 +313,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // as on the trigger run since 2026-11-18 and the morning run since review 5.3-6). get_portfolio_context stays:
       // open risk, buying power, each holding's fall from its high and its thesis id are in no message.
       "get_stock_data",
-      "get_earnings_data",
       "get_earnings_calendar",
       "get_market_movers",
       "screen_stocks",

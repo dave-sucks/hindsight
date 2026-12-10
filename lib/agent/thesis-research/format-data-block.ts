@@ -6,8 +6,11 @@
  * Input: the unwrapped data payloads from the 5 new data tools plus
  * get_stock_data and get_sec_filings. Output: ~3-5KB of markdown.
  *
- * Used by the bake-off dev page (Phase 0) and will be used by the
- * thesis-writer pipeline (run-thesis-writer.ts Phase P).
+ * Two writers share its sections: `formatDataBlock`, the stock's data sent up
+ * front (the Writer, the holding refresh, the trigger run, After the buy), and
+ * `formatStockData`, get_stock_data's reply for each stock it reads: the same
+ * words for the same facts, without the annual statements, insiders, peers and
+ * filings, and with the reports' days (docs/plans/TOOLS.md §2).
  */
 
 import { FLUSH_LOOKBACK, type PriceStructure, type ReportDay } from "@/lib/market-data/price-structure";
@@ -15,6 +18,7 @@ import { epsDetail, type StreetFacts } from "@/lib/market-data/street-consensus"
 import { trailingPe, valuationLines } from "@/lib/agent/thesis-research/valuation";
 import type { StockGics } from "@/lib/universe/stock-gics";
 import { insiderDays } from "@/lib/agent/thesis-research/data/insider-activity";
+import { reportLine, type Reports } from "@/lib/agent/thesis-research/data/reports";
 
 interface StockDataInput {
   ticker: string;
@@ -34,8 +38,10 @@ interface StockDataInput {
     /** Shares outstanding × the live price. */
     marketCap?: number | null;
   };
-  /** The chart (lib/market-data/price-structure.ts) + which feed its volume came from. */
-  technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed?: "sip" | "iex" }) | null;
+  /** How old the price is, in words, when it isn't live (lib/market-data/quote-age.ts); absent when it is. */
+  priceWarning?: string | null;
+  /** The chart (lib/market-data/price-structure.ts) + which feed its volume came from, and today's session so far. */
+  technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed?: "sip" | "iex"; today?: { volumeRead: string | null; gapPct: number | null } | null }) | null;
   analystTargets?: {
     consensus?: number;
     high?: number;
@@ -132,22 +138,6 @@ interface InsiderInput {
   }[];
 }
 
-interface EarningsHistoryInput {
-  history: {
-    quarter: string;
-    /** The quarter's last day (YYYY-MM-DD). */
-    periodEnd?: string;
-    reportedAt: string | null;
-    revenue: { actual: number | null; estimate: number | null; surprisePct: number | null };
-    eps: { actual: number; estimate: number | null; surprisePct: number | null };
-    outcome: "BEAT" | "MISS" | "INLINE" | "UNK";
-  }[];
-  beats: number;
-  inLine?: number;
-  misses: number;
-  errors?: string[];
-}
-
 interface PeersInput {
   peers: string[];
   comparison: {
@@ -181,7 +171,15 @@ export interface DataBlockInputs {
   financials: FinancialsInput | null;
   analystCoverage: AnalystCoverageInput | null;
   insider: InsiderInput | null;
-  earningsHistory: EarningsHistoryInput | null;
+  /**
+   * The stock's reports (./data/reports.ts), get_stock_data's: the last report
+   * and how many days ago (a drift window is read off it: HPE 2026-09-15 was
+   * written as PEAD 13 days after the print), the next with its estimates, the
+   * beats over the last four, each report with how the stock traded it. One
+   * section, the same as every agent's get_stock_data reply. Null when they
+   * couldn't be read.
+   */
+  reports: Reports | null;
   peers: PeersInput | null;
   filings: FilingsInput | null;
   /**
@@ -190,17 +188,6 @@ export interface DataBlockInputs {
    * DAV-252.
    */
   insiderCluster?: string | null;
-  /**
-   * The last report's date and how many days ago it was, from the earnings
-   * calendar. The per-quarter table has no report dates (the EPS history
-   * endpoint doesn't carry them), so without this line the writer cannot
-   * tell whether a drift window is open — HPE 2026-09-15 was written as
-   * PEAD 13 days after the print. Undefined → not printed; null → "none
-   * in the last 100 days"; { failed } → said so, never shown as none.
-   */
-  lastReport?: { date: string; daysAgo: number } | { failed: true } | null;
-  /** The next report's EPS estimate from the earnings calendar, on the reported quarters' basis; for the valuation. */
-  nextReportEps?: number | null;
   /**
    * The dated event the company announced in its own filing (a PDUFA date
    * from an 8-K), read from EDGAR. Undefined → not printed; null → none on
@@ -280,7 +267,12 @@ function buildSnapshot(s: StockDataInput): string {
         : "";
     lines.push(`Current: $${q.current.toFixed(2)}${chg}${range}`);
   }
+  if (s.priceWarning) lines.push(s.priceWarning);
   if (q?.marketCap != null) lines.push(`Market cap: ${fmtDollar(q.marketCap, { compact: true })} (shares outstanding × the price)`);
+  const today = s.technicals?.today;
+  if (today?.volumeRead || today?.gapPct != null) {
+    lines.push(`Today — ${[today.gapPct != null ? `opened ${fmtPct(today.gapPct, 2)} from the last close` : null, today.volumeRead ? `volume ${today.volumeRead}` : null].filter(Boolean).join(" · ")}`);
+  }
 
   if (lines.length === 0) lines.push("(snapshot unavailable)");
 
@@ -540,47 +532,6 @@ export function reportDayText(r: ReportDay): string {
   return `${r.date} (the report came ${when}; ${ago}): closed ${sp(r.pct)}%${spy}, opened ${sp(r.openPct)}%${vol}; low ${$(r.low)} · middle ${$(r.mid)} · high ${$(r.high)}`;
 }
 
-function buildEarnings(
-  e: EarningsHistoryInput | null,
-  lastReport?: { date: string; daysAgo: number } | { failed: true } | null,
-): string {
-  const lines: string[] = [];
-  if (lastReport !== undefined) {
-    lines.push(
-      lastReport == null
-        ? "Last report: none on the calendar in the last 100 days."
-        : "failed" in lastReport
-          ? "Last report: unknown — the calendar call failed, so the day count since the report is not available."
-          : `Last report: ${lastReport.date}, ${lastReport.daysAgo} day${lastReport.daysAgo === 1 ? "" : "s"} ago.`,
-    );
-  }
-  if (!e) return [...lines, "(earnings history unavailable)"].join("\n");
-  if (e.history.length === 0) {
-    return [...lines, `(no earnings history${e.errors?.length ? ` — ${e.errors.join("; ")}` : ""})`].join("\n");
-  }
-  // Counted plainly, over the last four reports (expert review 2.4).
-  const last4 = e.history.slice(0, 4);
-  const count = (o: string) => last4.filter((q) => q.outcome === o).length;
-  lines.push(`Last ${last4.length} report${last4.length === 1 ? "" : "s"}: ${count("BEAT")} beat${count("BEAT") === 1 ? "" : "s"}, ${count("INLINE")} in line, ${count("MISS")} miss${count("MISS") === 1 ? "" : "es"}.`);
-  // Each quarter by the month it ended; the newest by its report date when the calendar gave it.
-  const reported = lastReport && !("failed" in lastReport) ? lastReport.date : null;
-  const OUTCOME: Record<string, string> = { BEAT: "a beat", MISS: "a miss", INLINE: "in line", UNK: "no estimate to judge" };
-  e.history.forEach((q, i) => {
-    const revText =
-      q.revenue.actual != null && q.revenue.estimate != null
-        ? `; revenue ${fmtDollar(q.revenue.actual, { compact: true })} vs ${fmtDollar(q.revenue.estimate, { compact: true })} expected (${fmtPct(q.revenue.surprisePct, 1)})`
-        : q.revenue.actual != null
-          ? `; revenue ${fmtDollar(q.revenue.actual, { compact: true })} (filed; no estimate on plan)`
-          : "";
-    const epsSurprise = q.eps.surprisePct != null ? `, ${fmtPct(q.eps.surprisePct, 1)}` : "";
-    const when = q.reportedAt ?? (i === 0 && reported && (!q.periodEnd || q.periodEnd < reported) ? reported : null);
-    const label = when ? `Reported ${new Date(`${when}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })} (${q.quarter})` : q.quarter.charAt(0).toUpperCase() + q.quarter.slice(1);
-    lines.push(`${label}: EPS $${q.eps.actual.toFixed(2)}${q.eps.estimate != null ? ` vs $${q.eps.estimate.toFixed(2)} expected` : ", no estimate"}${epsSurprise}${revText}, ${OUTCOME[q.outcome] ?? q.outcome}`);
-  });
-  if (e.errors && e.errors.length > 0) lines.push(`(partial — ${e.errors.join("; ")})`);
-  return lines.join("\n");
-}
-
 function buildAnalystCoverage(a: AnalystCoverageInput | null): string {
   if (!a) return "(analyst coverage unavailable)";
   const lines: string[] = [];
@@ -607,22 +558,26 @@ function buildAnalystCoverage(a: AnalystCoverageInput | null): string {
 }
 
 /** The stock's multiples at today's price, worked out by code (valuation.ts). */
-function buildValuation(inputs: DataBlockInputs): string | null {
-  const price = inputs.stockData.quote?.current ?? null;
-  const street = inputs.analystCoverage?.street ?? null;
-  const annual = inputs.financials?.annual ?? [];
-  const last = annual.length ? annual[annual.length - 1] : null;
+function buildValuation(v: {
+  price: number | null;
+  marketCap: number | null;
+  street: StreetFacts | null;
+  quarterlyEps: number[];
+  nextReportEps: number | null;
+  reportingCurrency: string | null;
+  lastYear: { year: string; revenue: number | null; freeCashFlow: number | null } | null;
+}): string | null {
   const body = valuationLines({
-    price,
-    marketCap: inputs.stockData.quote?.marketCap ?? null,
-    quarterlyEps: (inputs.earningsHistory?.history ?? []).map((q) => q.eps.actual).filter((n) => Number.isFinite(n)),
-    epsFiscalYear: street?.epsFiscalYear ?? null,
-    epsNextQuarter: street?.epsNextQuarter ?? null,
-    nextQuarterEstimate: inputs.nextReportEps ?? null,
-    reportingCurrency: inputs.financials?.reportingCurrency ?? null,
-    lastYear: last ? { year: last.year, revenue: last.revenue, freeCashFlow: last.freeCashFlow } : null,
+    price: v.price,
+    marketCap: v.marketCap,
+    quarterlyEps: v.quarterlyEps,
+    epsFiscalYear: v.street?.epsFiscalYear ?? null,
+    epsNextQuarter: v.street?.epsNextQuarter ?? null,
+    nextQuarterEstimate: v.nextReportEps,
+    reportingCurrency: v.reportingCurrency,
+    lastYear: v.lastYear,
   });
-  return body && price != null ? `## Valuation at $${price.toFixed(2)}\n\n${body}` : null;
+  return body && v.price != null ? `## Valuation at $${v.price.toFixed(2)}\n\n${body}` : null;
 }
 
 /** An insider day's dollars: a summed day runs to millions, and "$5M" for $4.54M hides a third of a million. */
@@ -722,18 +677,28 @@ function buildFilings(f: FilingsInput | null): string {
 
 // ── Main exporter ───────────────────────────────────────────────────────────
 
+/** The stock's heading: its ticker and name, and that its data is live as of the pull (docs/plans/TOOLS.md §4). */
+function heading(T: string, company: string, pulledAt: Date): string {
+  const at = `${pulledAt.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })} at ${pulledAt.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })} ET`;
+  return `# $${T} (${company})\n\nThe stock's data, live as of ${at}.`;
+}
+
+/** Our own record leads, read before the price. */
+function historySection(T: string, history: string | null | undefined): string | null {
+  return history?.trim() ? `## Our history with $${T}\n\n${history.trim()}` : null;
+}
+
 export function formatDataBlock(inputs: DataBlockInputs): string {
   const { ticker, pulledAt, stockData } = inputs;
   const T = ticker.toUpperCase();
   const company = stockData.companyName ?? T;
-  const pulledStr = `${pulledAt.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })} at ${pulledAt.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })} ET`;
 
   const sections: string[] = [];
 
-  sections.push(`# $${T} (${company})\n\nThe stock's data, pulled ${pulledStr}.`);
+  sections.push(heading(T, company, pulledAt));
 
-  // Our own record leads, as in get_stock_data's summary: read before the price.
-  if (inputs.history?.trim()) sections.push(`## Our history with $${T}\n\n${inputs.history.trim()}`);
+  const history = historySection(T, inputs.history);
+  if (history) sections.push(history);
 
   sections.push(`## Snapshot\n\n${buildSnapshot(stockData)}`);
 
@@ -743,14 +708,24 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
 
   sections.push(`## Financials, Annual + Forward Estimates\n\n${buildFinancials(inputs.financials)}`);
 
-  sections.push(`## Earnings History\n\n${buildEarnings(inputs.earningsHistory, inputs.lastReport)}`);
+  sections.push(`## Earnings History\n\n${buildReports(inputs.reports)}`);
 
   const eventOnFile = buildEventOnFile(inputs.catalystOnFile);
   if (eventOnFile) sections.push(`## Event date on file\n\n${eventOnFile}`);
 
   sections.push(`## Analyst Coverage\n\n${buildAnalystCoverage(inputs.analystCoverage)}`);
 
-  const valuation = buildValuation(inputs);
+  const annual = inputs.financials?.annual ?? [];
+  const last = annual.length ? annual[annual.length - 1] : null;
+  const valuation = buildValuation({
+    price: stockData.quote?.current ?? null,
+    marketCap: stockData.quote?.marketCap ?? null,
+    street: inputs.analystCoverage?.street ?? null,
+    quarterlyEps: inputs.reports?.quarterlyEps ?? [],
+    nextReportEps: inputs.reports?.nextReport?.epsEstimate ?? null,
+    reportingCurrency: inputs.financials?.reportingCurrency ?? null,
+    lastYear: last ? { year: last.year, revenue: last.revenue, freeCashFlow: last.freeCashFlow } : null,
+  });
   if (valuation) sections.push(valuation);
 
   sections.push(
@@ -763,11 +738,65 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
   sections.push(
     `## Peer Comparison\n\n${buildPeers(inputs.peers, T, {
       marketCap: stockData.quote?.marketCap ?? null,
-      pe: trailingPe(ownPrice, (inputs.earningsHistory?.history ?? []).map((q) => q.eps.actual).filter((n) => Number.isFinite(n))),
+      pe: trailingPe(ownPrice, inputs.reports?.quarterlyEps ?? []),
     })}`,
   );
 
   sections.push(`## Recent SEC Filings\n\n${buildFilings(inputs.filings)}`);
 
+  return sections.join("\n\n");
+}
+
+// ── get_stock_data's reply ──────────────────────────────────────────────────
+
+export interface StockDataReplyInputs {
+  ticker: string;
+  pulledAt: Date;
+  /** Our history with the stock (formatTickerHistory); null when there is none. */
+  history?: string | null;
+  stockData: StockDataInput;
+  /** The reports (./data/reports.ts); null when they couldn't be read. */
+  reports: Reports | null;
+  analystCoverage: AnalystCoverageInput | null;
+  /** The currency the company reports in (Finnhub's profile), for the valuation. */
+  reportingCurrency?: string | null;
+  /** The move since a date against the S&P's, one line; absent when no date was asked. */
+  since?: string | null;
+  /** Why the stock is outside the analyst's universe, when it is. */
+  outsideUniverse?: string | null;
+}
+
+function buildReports(r: Reports | null): string {
+  if (!r) return "(reports unavailable)";
+  return [r.lastLine, r.nextLine, ...(r.countLine ? [r.countLine] : []), ...(r.moveLine ? [r.moveLine] : []), ...r.reports.map(reportLine), ...r.notes].join("\n");
+}
+
+/**
+ * One stock's data as get_stock_data gives it: the sections of the data block
+ * that carry its content (the price, the chart, the company, the reports, Wall
+ * Street, the valuation), in the same words.
+ */
+export function formatStockData(inputs: StockDataReplyInputs): string {
+  const { ticker, pulledAt, stockData } = inputs;
+  const T = ticker.toUpperCase();
+  const sections: string[] = [heading(T, stockData.companyName ?? T, pulledAt)];
+  const history = historySection(T, inputs.history);
+  if (history) sections.push(history);
+  if (inputs.outsideUniverse) sections.push(`Outside the analyst's universe: ${inputs.outsideUniverse}.`);
+  sections.push(`## Snapshot\n\n${buildSnapshot(stockData)}${inputs.since ? `\n${inputs.since}` : ""}`);
+  sections.push(`## Price structure\n\n${buildPriceStructure(stockData)}`);
+  sections.push(`## Company\n\n${buildCompany(stockData)}`);
+  sections.push(`## Earnings History\n\n${buildReports(inputs.reports)}`);
+  sections.push(`## Analyst Coverage\n\n${buildAnalystCoverage(inputs.analystCoverage)}`);
+  const valuation = buildValuation({
+    price: stockData.quote?.current ?? null,
+    marketCap: stockData.quote?.marketCap ?? null,
+    street: inputs.analystCoverage?.street ?? null,
+    quarterlyEps: inputs.reports?.quarterlyEps ?? [],
+    nextReportEps: inputs.reports?.nextReport?.epsEstimate ?? null,
+    reportingCurrency: inputs.reportingCurrency ?? null,
+    lastYear: null,
+  });
+  if (valuation) sections.push(valuation);
   return sections.join("\n\n");
 }

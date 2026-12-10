@@ -113,13 +113,17 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
   const standIns: Record<string, () => unknown> = {
     screen_stocks: () => screenStocksOver({ table: async () => table, today: () => date })(ctx as never),
     get_sec_filings: () => secFilingsOver(secFilingsAsOf(date))(ctx as never),
-    get_stock_data: () => standIn<{ ticker: string }>(real, "get_stock_data", async ({ ticker }) => {
-      const t = ticker.toUpperCase();
-      const [bars, reports] = await Promise.all([
-        prisma.dailyPrice.findMany({ where: { ticker: t, date: { lte: date } }, orderBy: { date: "desc" }, take: 20 }),
-        reportsOf({ symbol: t }),
-      ]);
-      return `${stockAsOfText(t, byTicker.get(t), bars.reverse(), reports, date)}\n\nAs of a past evening: no Wall Street ratings or targets, no P/E.`;
+    get_stock_data: () => standIn<{ tickers: string[] }>(real, "get_stock_data", async ({ tickers }) => {
+      const texts = await Promise.all(
+        [...new Set(tickers.map((x) => x.toUpperCase()))].map(async (t) => {
+          const [bars, reports] = await Promise.all([
+            prisma.dailyPrice.findMany({ where: { ticker: t, date: { lte: date } }, orderBy: { date: "desc" }, take: 20 }),
+            reportsOf({ symbol: t }),
+          ]);
+          return stockAsOfText(t, byTicker.get(t), bars.reverse(), reports, date);
+        }),
+      );
+      return `${texts.join("\n\n")}\n\nAs of a past evening: no Wall Street ratings or targets, no P/E.`;
     }),
     get_earnings_calendar: () => standIn<{ window?: "reported" | "upcoming"; days?: number; scope?: "universe" | "coverage" | "all" }>(
       real,

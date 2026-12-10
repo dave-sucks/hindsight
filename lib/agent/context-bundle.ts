@@ -8,6 +8,8 @@
 
 import { soldByWords } from "@/lib/agent/sold-review";
 import { RETIRED_LABEL } from "@/lib/thesis-status";
+import { passedLine, type PassedFacts } from "@/lib/agent/passed-line";
+import type { LiveQuoteResult } from "@/lib/market-data/live-quote";
 
 export function returnPctOf(p: {
   direction: string | null;
@@ -68,12 +70,8 @@ export interface TickerHistory {
     retiredReason: string | null;
     catalystDate: Date | null;
     researchUpdatedAt: Date | null;
-    /**
-     * A thesis no longer open: the day its status was set, the price then and the reason as it was written
-     * (the pass's note, the closing note of a stopped watch). Absent on an open one. Expert review 5.10-5: an
-     * analyst meeting a stock again starts from the last verdict and asks what changed since.
-     */
-    ended?: { on: Date; price: number | null; reason: string | null } | null;
+    /** A thesis passed on or dropped: its line's facts (lib/agent/passed-line-load.ts), the one writer of when, why and the prices. */
+    ended?: PassedFacts | null;
   } | null;
   /** THIS seat's closed positions on the ticker, most recent first. */
   trades: TickerTrade[];
@@ -104,10 +102,6 @@ const THESIS_SELECT = {
   retiredReason: true,
   catalystDate: true,
   researchUpdatedAt: true,
-  closedAt: true,
-  closeReason: true,
-  invalidReason: true,
-  updatedAt: true,
 } as const;
 
 export async function getTickerHistory(args: {
@@ -116,123 +110,90 @@ export async function getTickerHistory(args: {
   accountId?: string | null;
   ticker: string;
 }): Promise<TickerHistory> {
-  const ticker = args.ticker.toUpperCase();
-  const unread: TickerHistory = {
-    ticker,
-    thesis: null,
-    trades: [],
-    otherSeatTrades: [],
-    openPosition: null,
-    otherSeatCoverage: [],
-    loaded: false,
-  };
+  const T = args.ticker.toUpperCase();
+  return (await getTickerHistories({ ...args, tickers: [T] })).get(T)!;
+}
+
+/** Closed trades shown per stock, ours and other seats' each. */
+const TRADES_SHOWN = 5;
+const CLOSED_TRADE = { status: "CLOSED", closeReason: { notIn: ["RECONCILE_DUPLICATE", "PROMOTED"] } };
+const TRADE_SELECT = {
+  symbol: true,
+  direction: true,
+  avgCost: true,
+  closePrice: true,
+  realizedPnl: true,
+  outcome: true,
+  closeReason: true,
+  closeSource: true,
+  openedAt: true,
+  closedAt: true,
+  analystId: true,
+} as const;
+
+/**
+ * Our history with several stocks at once: one query per kind across all of
+ * them (an `in` list), never one per stock. `quotes` are the prices now when
+ * the caller holds them (get_stock_data's one batched quote, SPY's among
+ * them), for a passed or dropped thesis's line.
+ */
+export async function getTickerHistories(args: {
+  analystId: string;
+  accountId?: string | null;
+  tickers: string[];
+  quotes?: Record<string, LiveQuoteResult>;
+}): Promise<Map<string, TickerHistory>> {
+  const tickers = [...new Set(args.tickers.map((t) => t.toUpperCase()))];
+  const unread = (ticker: string): TickerHistory => ({ ticker, thesis: null, trades: [], otherSeatTrades: [], openPosition: null, otherSeatCoverage: [], loaded: false });
+  const out = new Map(tickers.map((t) => [t, unread(t)]));
+  if (!tickers.length) return out;
 
   try {
     const { prisma } = await import("@/lib/prisma");
-    const [openThesis, newestThesis, ownClosed, otherClosed, open, otherTheses, names] =
-      await Promise.all([
-      // The seat's open thesis when it has one, else its newest. Newest
-      // alone read a retired Nov 18 NVDA thesis over the Aug 30 holding, and
-      // told Tech Leaders "we stopped watching it" on 33 shares (Dec 9).
-      prisma.thesis.findFirst({
-        where: { ticker, researchRun: { agentConfigId: args.analystId }, status: { in: ["WATCHING", "HOLDING", "PROMOTED"] } },
+    const [theses, ownClosed, otherClosed, open, otherTheses, names] = await Promise.all([
+      // Every thesis of the seat on these stocks, newest first: each stock's open one when it has one, else its
+      // newest. Newest alone read a retired Nov 18 NVDA thesis over the Aug 30 holding, and told Tech Leaders "we
+      // stopped watching it" on 33 shares (Dec 9).
+      prisma.thesis.findMany({
+        where: { ticker: { in: tickers }, researchRun: { agentConfigId: args.analystId } },
         orderBy: { createdAt: "desc" },
-        select: THESIS_SELECT,
+        select: { ...THESIS_SELECT, ticker: true },
       }),
-      prisma.thesis.findFirst({
-        where: { ticker, researchRun: { agentConfigId: args.analystId } },
-        orderBy: { createdAt: "desc" },
-        select: THESIS_SELECT,
-      }),
-      // THIS seat's own trades, fetched separately and unconditionally.
-      // Fetching the account's trades in one capped query and splitting
-      // afterwards loses our own rows on a heavily-traded name: MU already
-      // has 10 closes across 5 seats, so a busier desk's recent activity
-      // could push this seat's own history out of the window — and that is
-      // the single most important line in the block.
+      // THIS seat's own trades, apart from other seats': one capped query across the account would lose our own
+      // rows on a busy name (MU had 10 closes across 5 seats), and ours is the most important line.
       prisma.position.findMany({
-        where: {
-          analystId: args.analystId,
-          symbol: ticker,
-          status: "CLOSED",
-          closeReason: { notIn: ["RECONCILE_DUPLICATE", "PROMOTED"] },
-        },
+        where: { analystId: args.analystId, symbol: { in: tickers }, ...CLOSED_TRADE },
         orderBy: { closedAt: "desc" },
-        take: 5,
-        select: {
-          direction: true,
-          avgCost: true,
-          closePrice: true,
-          realizedPnl: true,
-          outcome: true,
-          closeReason: true,
-          closeSource: true,
-          openedAt: true,
-          closedAt: true,
-          analystId: true,
-        },
+        select: TRADE_SELECT,
       }),
-      // Other seats on the same account, separately capped.
       args.accountId
         ? prisma.position.findMany({
-            where: {
-              accountId: args.accountId,
-              analystId: { not: args.analystId },
-              symbol: ticker,
-              status: "CLOSED",
-              closeReason: { notIn: ["RECONCILE_DUPLICATE", "PROMOTED"] },
-            },
+            where: { accountId: args.accountId, analystId: { not: args.analystId }, symbol: { in: tickers }, ...CLOSED_TRADE },
             orderBy: { closedAt: "desc" },
-            take: 5,
-            select: {
-              direction: true,
-              avgCost: true,
-              closePrice: true,
-              realizedPnl: true,
-              outcome: true,
-              closeReason: true,
-              closeSource: true,
-              openedAt: true,
-              closedAt: true,
-              analystId: true,
-            },
+            select: TRADE_SELECT,
           })
         : Promise.resolve([]),
-      prisma.position.findFirst({
-        where: { analystId: args.analystId, symbol: ticker, status: "OPEN" },
-        select: { quantity: true, avgCost: true, openedAt: true },
+      prisma.position.findMany({
+        where: { analystId: args.analystId, symbol: { in: tickers }, status: "OPEN" },
+        select: { symbol: true, quantity: true, avgCost: true, openedAt: true },
       }),
       args.accountId
         ? prisma.thesis.findMany({
             where: {
-              ticker,
+              ticker: { in: tickers },
               status: { in: ["WATCHING", "HOLDING", "PROMOTED"] },
-              researchRun: {
-                agentConfig: {
-                  accountId: args.accountId,
-                  id: { not: args.analystId },
-                },
-              },
+              researchRun: { agentConfig: { accountId: args.accountId, id: { not: args.analystId } } },
             },
             orderBy: { createdAt: "desc" },
-            select: { status: true, researchRun: { select: { agentConfigId: true } } },
+            select: { ticker: true, status: true, researchRun: { select: { agentConfigId: true } } },
           })
         : Promise.resolve([]),
-      args.accountId
-        ? prisma.agentConfig.findMany({
-            where: { accountId: args.accountId },
-            select: { id: true, name: true },
-          })
-        : Promise.resolve([]),
+      args.accountId ? prisma.agentConfig.findMany({ where: { accountId: args.accountId }, select: { id: true, name: true } }) : Promise.resolve([]),
     ]);
 
-    const thesis = openThesis ?? newestThesis;
     const nameById = new Map(names.map((n) => [n.id, n.name]));
     const toTrade = (c: (typeof ownClosed)[number]): TickerTrade => ({
-      analystName:
-        c.analystId === args.analystId
-          ? null
-          : (nameById.get(c.analystId) ?? "another analyst"),
+      analystName: c.analystId === args.analystId ? null : (nameById.get(c.analystId) ?? "another analyst"),
       openedAt: c.openedAt,
       closedAt: c.closedAt,
       heldDays: heldDaysOf(c.openedAt, c.closedAt),
@@ -244,65 +205,59 @@ export async function getTickerHistory(args: {
       closeReason: c.closeReason,
       closeSource: c.closeSource,
     });
-
-    // A thesis no longer open: the line that set its status says when, at what price and, on a pass, why.
-    const done = thesis && !LIVE.has(String(thesis.status));
-    const endLine = done
-      ? await prisma.thesisUpdate.findFirst({
-          where: { thesisId: thesis.id, fieldChanges: { path: ["status", "to"], equals: String(thesis.status) } },
-          orderBy: { timestamp: "desc" },
-          select: { timestamp: true, priceAtTime: true, rationale: true },
-        }).catch(() => null)
-      : null;
-    const ended = done
-      ? {
-          on: endLine?.timestamp ?? thesis.closedAt ?? thesis.updatedAt,
-          price: endLine?.priceAtTime ?? null,
-          reason: thesis.closeReason?.trim() || thesis.invalidReason?.trim() || endLine?.rationale?.trim() || null,
-        }
-      : null;
-
-    return {
-      ticker,
-      loaded: true,
-      thesis: thesis
-        ? {
-            id: thesis.id,
-            status: String(thesis.status),
-            direction: thesis.direction,
-            conviction: thesis.conviction,
-            coreBelief: thesis.coreBelief,
-            retiredReason: thesis.retiredReason,
-            catalystDate: thesis.catalystDate,
-            researchUpdatedAt: thesis.researchUpdatedAt,
-            ended,
-          }
-        : null,
-      trades: ownClosed.map(toTrade),
-      otherSeatTrades: otherClosed.map(toTrade),
-      otherSeatCoverage: [
-        ...new Set(
-          otherTheses.map((t) => {
-            const id = t.researchRun.agentConfigId;
-            const who = (id && nameById.get(id)) || "another analyst";
-            return `${who} (${statusWords(String(t.status))})`;
-          }),
-        ),
-      ],
-      openPosition: open
-        ? {
-            quantity: open.quantity,
-            avgCost: open.avgCost,
-            openedAt: open.openedAt,
-          }
-        : null,
+    const shownOf = <R extends { symbol: string }>(rows: R[], T: string) => rows.filter((r) => r.symbol.toUpperCase() === T).slice(0, TRADES_SHOWN);
+    const thesisOf = (T: string) => {
+      const mine = theses.filter((t) => t.ticker.toUpperCase() === T);
+      return mine.find((t) => LIVE.has(String(t.status))) ?? mine[0] ?? null;
     };
+
+    // A passed or dropped thesis is told by its line, from the one loader (one query per kind for all of them).
+    const ended = tickers.map(thesisOf).filter((t): t is NonNullable<typeof t> => t != null && !LIVE.has(String(t.status)));
+    const { loadPassedFacts } = await import("@/lib/agent/passed-line-load");
+    const lines = ended.length
+      ? await loadPassedFacts({ id: { in: ended.map((t) => t.id) } }, { limit: ended.length, quotes: args.quotes }).catch(() => ({ lines: [] as PassedFacts[] }))
+      : { lines: [] as PassedFacts[] };
+    const lineById = new Map(lines.lines.map((l) => [l.thesisId, l]));
+
+    for (const T of tickers) {
+      const thesis = thesisOf(T);
+      const position = open.find((o) => o.symbol.toUpperCase() === T);
+      out.set(T, {
+        ticker: T,
+        loaded: true,
+        thesis: thesis
+          ? {
+              id: thesis.id,
+              status: String(thesis.status),
+              direction: thesis.direction,
+              conviction: thesis.conviction,
+              coreBelief: thesis.coreBelief,
+              retiredReason: thesis.retiredReason,
+              catalystDate: thesis.catalystDate,
+              researchUpdatedAt: thesis.researchUpdatedAt,
+              ...(LIVE.has(String(thesis.status)) ? {} : { ended: lineById.get(thesis.id) ?? null }),
+            }
+          : null,
+        trades: shownOf(ownClosed, T).map(toTrade),
+        otherSeatTrades: shownOf(otherClosed, T).map(toTrade),
+        otherSeatCoverage: [
+          ...new Set(
+            otherTheses
+              .filter((t) => t.ticker.toUpperCase() === T)
+              .map((t) => {
+                const id = t.researchRun.agentConfigId;
+                const who = (id && nameById.get(id)) || "another analyst";
+                return `${who} (${statusWords(String(t.status))})`;
+              }),
+          ),
+        ],
+        openPosition: position ? { quantity: position.quantity, avgCost: position.avgCost, openedAt: position.openedAt } : null,
+      });
+    }
+    return out;
   } catch (err) {
-    console.warn(
-      `[context-bundle] ticker history FAILED for ${ticker}:`,
-      err instanceof Error ? err.message : err,
-    );
-    return unread;
+    console.warn(`[context-bundle] ticker history FAILED for ${tickers.join(", ")}:`, err instanceof Error ? err.message : err);
+    return out;
   }
 }
 
@@ -326,7 +281,7 @@ export function heldDaysOf(
  * nothing rather than assert "no prior coverage," which would be a false
  * statement in the failure case.
  */
-export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean } = {}): string | null {
+export function formatTickerHistory(h: TickerHistory): string | null {
   if (!h.loaded) return null;
   if (
     !h.thesis &&
@@ -373,23 +328,14 @@ export function formatTickerHistory(h: TickerHistory, opts: { lookup?: boolean }
       t.researchUpdatedAt ? `researched ${fmtDay(t.researchUpdatedAt)}` : null,
       t.catalystDate ? `its event date ${fmtDay(t.catalystDate)}` : null,
     ].filter(Boolean);
-    // A thesis still open is ours now; a passed or ended one was the last, with when, the price then and why.
-    const open = LIVE.has(String(t.status));
-    if (open) {
+    // A thesis still open is ours now. A passed or ended one is its line, written by the one function that writes
+    // it for get_theses too (passedLine, lib/agent/passed-line.ts; docs/plans/TOOLS.md §2): when, why, that day's
+    // close, the move since and the S&P since. Its id, on the line, is what watch_again, write_note and edit_triggers take.
+    if (LIVE.has(String(t.status))) {
       parts.push(`Our thesis on it is ${statusWords(String(t.status), t.retiredReason)}${facts.length ? `: ${facts.join(", ")}` : ""}.`);
+      parts.push(`The full thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"]).`);
     } else {
-      const e = t.ended;
-      const when = e ? ` on ${fmtDay(e.on)}${e.price != null ? ` at $${e.price.toFixed(2)}` : ""}` : "";
-      parts.push(`Our last thesis on it: we ${endedVerb(String(t.status), t.retiredReason)}${when}${facts.length ? ` (${facts.join(", ")})` : ""}.`);
-      if (e?.reason) parts.push(`Why, as written then: ${clip(e.reason)}`);
-    }
-    // Only for a reader that has get_theses (the Writer has not). Its id is what watch_again, write_note and edit_triggers take.
-    if (opts.lookup !== false) {
-      parts.push(
-        open
-          ? `The full thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"]).`
-          : `Its line, with the move since against the S&P: get_theses(tickers: ["${h.ticker}"], status: ["${t.status}"], detail: "line"). The full prior thesis (${t.id}), with its opinion, KPIs, triggers and Activity: the same without detail.`,
-      );
+      parts.push(t.ended ? `Our last thesis on it: ${passedLine(t.ended)}.` : `Our last thesis on it: we ${endedVerb(String(t.status), t.retiredReason)} (${t.id}); its day and prices couldn't be read.`);
     }
   }
 
@@ -438,15 +384,6 @@ function endedVerb(status: string, retiredReason?: string | null): string {
   if (retiredReason === "SOLD") return "sold it";
   if (retiredReason === "REPLACED") return "replaced it with a newer thesis";
   return "ended it";
-}
-
-/** A written reason, whole up to about 600 characters, else cut at the last sentence that fits. */
-function clip(text: string, max = 600): string {
-  const t = text.replace(/\s+/g, " ").trim();
-  if (t.length <= max) return t;
-  const cut = t.slice(0, max);
-  const end = cut.lastIndexOf(". ");
-  return end > 200 ? cut.slice(0, end + 1) : `${cut.trimEnd()}...`;
 }
 
 /**

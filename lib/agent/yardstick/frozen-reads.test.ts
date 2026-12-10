@@ -235,3 +235,16 @@ describe("read_trade_results, the S&P over each trade", () => {
     expect(out?.value).toBe("1 closed trade by tech leaders, from the run's read of 2.\nMU Win: LONG $100.00 → $110.00 (+10.0%) · 5d · Breakout · closed Dec 8 (stop) · S&P +5.0% over the same days");
   });
 });
+
+describe("get_stock_data for several stocks, from today's text and an old reports read (TOOLS.md PR 3)", () => {
+  const textHook: ModelHook = ({ output }) => ({ type: "text", value: output });
+  it("cuts each stock's part from a read of several, and adds a stock's recorded reports read after its data", async () => {
+    const reads: RecordedRead[] = [
+      { toolName: "get_stock_data", input: { tickers: ["MU", "NVDA"] }, output: "# $MU (Micron)\nMU text\n\n# $NVDA (NVIDIA)\nNVDA text" },
+      { toolName: "get_earnings_data", input: { ticker: "NVDA" }, output: "NVDA reports" },
+    ];
+    const state = frozenState({ at: new Date(), reads });
+    expect(await answerRead("get_stock_data", { tickers: ["NVDA"] }, state, textHook, "c1")).toEqual({ type: "text", value: "# $NVDA (NVIDIA)\nNVDA text\n\nNVDA reports" });
+    expect(await answerRead("get_stock_data", { tickers: ["MU"] }, state, textHook, "c1")).toEqual({ type: "text", value: "# $MU (Micron)\nMU text" });
+  });
+});

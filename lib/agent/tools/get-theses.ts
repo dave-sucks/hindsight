@@ -55,17 +55,13 @@ import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { WATCHES_A_RUN, isAccountRun, watchBudget } from "@/lib/agent/portfolio-manager/limits";
-import { endedOn, passedHeader, passedLine, passedPrices, type PassedFacts } from "@/lib/agent/passed-line";
-import { dayBound, priceNowOf } from "@/lib/agent/proposal-line";
-import { getLiveQuotes } from "@/lib/market-data/live-quote";
+import { passedHeader, passedLine, type PassedFacts } from "@/lib/agent/passed-line";
+import { ENDED_STATUSES, loadPassedFacts } from "@/lib/agent/passed-line-load";
+import { dayBound } from "@/lib/agent/proposal-line";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
-import { etDateOf } from "@/lib/market-data/intraday-window";
-import type { DayBar } from "@/lib/discovery/pick-grades";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
 const LIVE_STATUSES = ["HOLDING", "WATCHING", "PROMOTED"] as const;
-const ENDED_STATUSES = ["PASSED", "RETIRED"] as const;
 const STATUS_VALUES = [...LIVE_STATUSES, ...ENDED_STATUSES] as const;
 /** How many raw Activity lines a stock read in full carries, newest first. */
 const HISTORY_LINES = 5;
@@ -901,30 +897,11 @@ function passedCard(p: PassedFacts) {
   };
 }
 
-/** The status change that passed on or dropped each stock, read off its Activity: its words, and a retirement's reason. */
-async function endingsOf(ids: string[]): Promise<Map<string, { at: Date; why: string | null; retiredReason: string | null }>> {
-  const rows = ids.length
-    ? await prisma.thesisUpdate.findMany({
-        where: { thesisId: { in: ids }, OR: ENDED_STATUSES.map((to) => ({ fieldChanges: { path: ["status", "to"], equals: to } })) },
-        orderBy: { timestamp: "desc" },
-        select: { thesisId: true, timestamp: true, rationale: true, fieldChanges: true },
-      })
-    : [];
-  const out = new Map<string, { at: Date; why: string | null; retiredReason: string | null }>();
-  for (const r of rows) {
-    if (out.has(r.thesisId)) continue;
-    const reason = (r.fieldChanges as { retiredReason?: { to?: unknown } } | null)?.retiredReason?.to;
-    out.set(r.thesisId, { at: r.timestamp, why: r.rationale?.replace(/^\[USER\]\s*/, "") || null, retiredReason: typeof reason === "string" ? reason : null });
-  }
-  return out;
-}
-
 /**
  * The stocks passed on or dropped that a read asks for, newest first, `limit`
- * of them and how many more: each with the day and why, the last close it
- * knew, the price now and the S&P since (lib/agent/passed-line.ts). One batched
- * quote for the prices now (the live price in the session, the last close
- * after the bell), as list_proposals reads them.
+ * of them and how many more (the one loader, lib/agent/passed-line-load.ts):
+ * each with the day and why, the last close it knew, the price now and the
+ * S&P since.
  */
 async function passedRead(
   args: Args,
@@ -933,7 +910,6 @@ async function passedRead(
   analystId: string | null,
   limit: number,
 ): Promise<{ lines: PassedFacts[]; more: number }> {
-  const since = dayBound(args.since, false);
   const where: object = {
     userId: ctx.userId,
     status: { in: statuses },
@@ -941,46 +917,8 @@ async function passedRead(
     ...(args.tickers?.length ? { ticker: { in: args.tickers.map((t) => t.toUpperCase()), mode: "insensitive" as const } } : {}),
     ...(args.ids?.length ? { id: { in: args.ids } } : {}),
   };
-  const found = await prisma.thesis.findMany({
-    where,
-    select: { id: true, ticker: true, status: true, retiredReason: true, closedAt: true, closeReason: true, invalidReason: true, updatedAt: true, researchRun: { select: { agentConfig: { select: { name: true } } } } },
-  });
-  // One date for a pass or a drop, the replay's too (lib/agent/passed-line.ts, endedOn): a pass is written with no
-  // closedAt, and its updatedAt moves on any later edit. Filtered, sorted and cut on that date.
-  const endings = await endingsOf(found.map((r) => r.id));
-  const dated = found.map((r) => ({ r, on: endedOn({ changedAt: endings.get(r.id)?.at, closedAt: r.closedAt, updatedAt: r.updatedAt }) }));
-  const all = dated.filter((x) => !since || x.on >= since).sort((a, b) => b.on.getTime() - a.on.getTime());
-  const rows = all.slice(0, limit).map((x) => x.r);
-  const total = all.length;
-  if (rows.length === 0) return { lines: [], more: Math.max(0, total) };
-  const onById = new Map(all.map((x) => [x.r.id, x.on]));
-  const onOf = (r: (typeof rows)[number]) => onById.get(r.id)!;
-  const symbols = [...new Set(rows.map((r) => r.ticker.toUpperCase()))];
-  const nowAt = new Date();
-  const oldest = rows.reduce((a, r) => (onOf(r) < a ? onOf(r) : a), nowAt);
   const creds = ctx.alpacaCreds ?? (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER").catch(() => null)) ?? undefined;
-  const [bars, quotes] = await Promise.all([
-    loadDailyBars([...symbols, BENCHMARK], etDateOf(new Date(oldest.getTime() - 7 * 86_400_000))).catch(() => new Map<string, DayBar[]>()),
-    getLiveQuotes([...symbols, BENCHMARK], { caller: "other", creds, now: nowAt }).catch(() => ({}) as Awaited<ReturnType<typeof getLiveQuotes>>),
-  ]);
-  const now = (symbol: string) => priceNowOf(quotes[symbol]?.quote, bars.get(symbol) ?? [], nowAt);
-  const spy = bars.get(BENCHMARK) ?? [];
-  const spyNow = now(BENCHMARK)?.price ?? null;
-  const lines: PassedFacts[] = rows.map((r) => {
-    const T = r.ticker.toUpperCase();
-    const ending = endings.get(r.id);
-    return {
-      thesisId: r.id,
-      ticker: T,
-      status: r.status as PassedFacts["status"],
-      retiredReason: r.retiredReason ?? ending?.retiredReason ?? null,
-      on: onOf(r).toISOString(),
-      why: r.closeReason ?? ending?.why ?? r.invalidReason ?? null,
-      analyst: r.researchRun?.agentConfig?.name ?? null,
-      ...passedPrices(onOf(r), bars.get(T) ?? [], spy, now(T), spyNow),
-    };
-  });
-  return { lines, more: Math.max(0, total - lines.length) };
+  return loadPassedFacts(where, { limit, since: dayBound(args.since, false), creds });
 }
 
 /**
