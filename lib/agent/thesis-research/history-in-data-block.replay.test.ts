@@ -123,6 +123,13 @@ async function pullWith(stockReply: unknown): Promise<ThesisPullResult> {
 // Every replay here reads the same rows: getTickerHistory loads the database with a dynamic import, which
 // jest's module isolation does not reset, so a second replay in this file would read the first one's rows.
 describe("PRAX: our history with the stock reaches the Writer's data block", () => {
+  // The replay's quote is stamped with the clock, and the line says "now" in the session and the day's close after the bell:
+  // the clock is Dec 9 at 16:30 ET, after its bell, so the price now is Dec 9's close. Only the date is pinned; timers run.
+  beforeAll(() => {
+    jest.useFakeTimers({ now: new Date("2026-12-09T21:30:00Z"), doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
+  });
+  afterAll(() => jest.useRealTimers());
+
   it("get_stock_data, as the Writer's pull calls it, reads our trade and the October thesis", async () => {
     const { result, crashed } = await pullStockData("THESIS_WRITER");
     expect(crashed).toBe(false);
