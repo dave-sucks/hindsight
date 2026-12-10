@@ -270,16 +270,26 @@ export function snapshotWhen(s: Pick<PortfolioSnapshot, "day" | "live" | "at">):
   return s.live ? `${dayLabel(s.day)}, ${etTime(new Date(s.at))} ET (market open, latest prices)` : `${dayLabel(s.day)} at the close`;
 }
 
-const NOT_AN_END = new Set(["Inc", "Corp", "Co", "Ltd", "vs", "etc", "Mr", "Ms", "Dr", "St", "U.S", "e.g", "i.e"]);
+/** Words whose period doesn't end a sentence: a company's suffix, a title, a month ("Oct. 14"), "No. 1". */
+const NOT_AN_END = new Set([
+  "Inc", "Corp", "Co", "Ltd", "vs", "etc", "Mr", "Ms", "Dr", "St", "Jr", "Sr", "No", "approx", "e.g", "i.e",
+  "Jan", "Feb", "Mar", "Apr", "Jun", "Jul", "Aug", "Sep", "Sept", "Oct", "Nov", "Dec",
+]);
 
-/** A text's first sentence, whole. "U.S." and "Inc." don't end one. */
+/**
+ * A text's first sentence, whole: the one cut every reader uses (the
+ * snapshot's waiting reasons, a row's belief, a stock's older Activity lines,
+ * a passed stock's why). "Oct.", "Inc.", "U.S." and an initial ("J.") don't
+ * end one; "the FDA." does.
+ */
 export function firstSentence(text: string | null | undefined): string | null {
   const flat = text?.replace(/\s+/g, " ").trim();
   if (!flat) return null;
   for (const m of flat.matchAll(/[.!?](?=\s)/g)) {
     const before = flat.slice(0, m.index);
     const word = before.split(" ").pop() ?? "";
-    if (/[a-z0-9)%"'”’]$/.test(before) && !NOT_AN_END.has(word)) return flat.slice(0, m.index + 1);
+    const abbreviation = NOT_AN_END.has(word) || /^[A-Z]$/.test(word) || (m[0] === "." && word.includes("."));
+    if (/[A-Za-z0-9)%"'”’]$/.test(before) && !abbreviation) return flat.slice(0, m.index + 1);
   }
   return flat;
 }

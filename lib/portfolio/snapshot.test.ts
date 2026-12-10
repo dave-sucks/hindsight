@@ -158,6 +158,12 @@ describe("the snapshot's text", () => {
     expect(s).toContain('Its reason: "The company raised full-year guidance and U.S. commercial revenue grew again, which keeps the reason we own it intact."');
     expect(firstSentence("Constellation is the largest U.S. nuclear generator. A second sentence.")).toBe("Constellation is the largest U.S. nuclear generator.");
   });
+
+  it("skips a month, a company's suffix and an initial, and ends at an acronym (ER-141)", () => {
+    expect(firstSentence("The trial reads out on Oct. 14, per the filing. A second sentence.")).toBe("The trial reads out on Oct. 14, per the filing.");
+    expect(firstSentence("Apple Inc. and J. Smith agree. More.")).toBe("Apple Inc. and J. Smith agree.");
+    expect(firstSentence("Approval came from the FDA. The stock rose.")).toBe("Approval came from the FDA.");
+  });
 });
 
 describe("the holdings by sector and industry (expert review 1.14-4)", () => {
