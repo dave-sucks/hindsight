@@ -3,7 +3,6 @@ import { inngest } from "@/lib/inngest/client";
 import { reconcileOrders } from "@/lib/inngest/functions/reconcile-orders";
 import { syncHeartbeat } from "@/lib/inngest/functions/sync-heartbeat";
 import { morningResearch } from "@/lib/inngest/functions/morning-research";
-import { eodEvaluation } from "@/lib/inngest/functions/eod-evaluation";
 import { vendorProbe } from "@/lib/inngest/functions/vendor-probe";
 import { indicatorSnapshot } from "@/lib/inngest/functions/indicator-snapshot";
 import { marketPrices } from "@/lib/inngest/functions/market-prices";
@@ -63,7 +62,6 @@ export const { GET, POST, PUT } = serve({
     // Restored 2026-05-11 after PR #238 deleted it — see /intelligence Health tab.
     syncHeartbeat,
     morningResearch,
-    eodEvaluation,
     // 11 AM ET Mon-Fri — per-owner digest of every analyst's morning activity
     // (new positions, closed positions, material thesis changes). Trade-opened
     // and trade-closed alerts fire immediately per-trade; this is the daily
