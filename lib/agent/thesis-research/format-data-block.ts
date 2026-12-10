@@ -18,7 +18,7 @@ import { epsDetail, type StreetFacts } from "@/lib/market-data/street-consensus"
 import { trailingPe, valuationLines } from "@/lib/agent/thesis-research/valuation";
 import type { StockGics } from "@/lib/universe/stock-gics";
 import { insiderDays } from "@/lib/agent/thesis-research/data/insider-activity";
-import { reportLine, type Reports } from "@/lib/agent/thesis-research/data/reports";
+import type { ReportRow, Reports } from "@/lib/agent/thesis-research/data/reports";
 
 interface StockDataInput {
   ticker: string;
@@ -764,6 +764,29 @@ export interface StockDataReplyInputs {
   since?: string | null;
   /** Why the stock is outside the analyst's universe, when it is. */
   outsideUniverse?: string | null;
+}
+
+/** One report in a line: "2026-11-23 before the open (quarter ended …): EPS $0.34 vs $0.32 est (+7.1%) · revenue $1.58B vs $1.56B est · traded 2026-11-23: gap +4.1%, close +2.0%, volume 2.8× normal". */
+const OUTCOME: Record<string, string> = { BEAT: "a beat", MISS: "a miss", INLINE: "in line", UNK: "no estimate to judge" };
+const signedPct = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
+const usd = (n: number) => `$${n.toFixed(2)}`;
+const big = (n: number) => (Math.abs(n) >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : `$${(n / 1e6).toFixed(0)}M`);
+
+export function reportLine(r: ReportRow): string {
+  const head = `${r.reported}${r.quarter ? ` (${r.quarter})` : ""}`;
+  const facts: string[] = [];
+  if (r.eps) facts.push(`EPS ${usd(r.eps.actual)}${r.eps.estimate != null ? ` vs ${usd(r.eps.estimate)} est` : ""}${r.eps.surprisePct != null ? ` (${signedPct(r.eps.surprisePct)})` : ""}${r.outcome ? `, ${OUTCOME[r.outcome]}` : ""}`);
+  if (r.revenue) {
+    const est = r.revenue.estimate;
+    facts.push(`revenue ${big(r.revenue.actual)}${est != null ? ` vs ${big(est)} est${est !== 0 ? ` (${signedPct(((r.revenue.actual - est) / Math.abs(est)) * 100)})` : ""}` : ""}`);
+  }
+  if (r.tradedOn)
+    facts.push(
+      r.move
+        ? `traded ${r.tradedOn}: gap ${signedPct(r.move.gapPct)}, close ${signedPct(r.move.closePct)}${r.move.volumeVsNormal != null ? `, volume ${r.move.volumeVsNormal}× normal` : ""}`
+        : `traded ${r.tradedOn}: no bars for that day`,
+    );
+  return `${head}: ${facts.join(" · ")}`;
 }
 
 function buildReports(r: Reports | null): string {

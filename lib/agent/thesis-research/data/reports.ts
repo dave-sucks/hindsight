@@ -53,7 +53,6 @@ const SAME_EPS = 0.01;
 
 const HOUR_WORDS: Record<ReportDay["hour"], string> = { bmo: "before the open", dmh: "during the session", amc: "after the close" };
 
-const pct = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
 const usd = (n: number) => `$${n.toFixed(2)}`;
 const big = (n: number) => (Math.abs(n) >= 1e9 ? `$${(n / 1e9).toFixed(2)}B` : `$${(n / 1e6).toFixed(0)}M`);
 
@@ -88,26 +87,6 @@ export interface Reports {
   moveLine: string | null;
   /** What couldn't be read, in words. */
   notes: string[];
-}
-
-/** One report in a line: "2026-11-23 before the open (quarter ended …): EPS $0.34 vs $0.32 est (+7.1%) · revenue $1.58B vs $1.56B est · traded 2026-11-23: gap +4.1%, close +2.0%, volume 2.8× normal". */
-const OUTCOME: Record<string, string> = { BEAT: "a beat", MISS: "a miss", INLINE: "in line", UNK: "no estimate to judge" };
-
-export function reportLine(r: ReportRow): string {
-  const head = `${r.reported}${r.quarter ? ` (${r.quarter})` : ""}`;
-  const facts: string[] = [];
-  if (r.eps) facts.push(`EPS ${usd(r.eps.actual)}${r.eps.estimate != null ? ` vs ${usd(r.eps.estimate)} est` : ""}${r.eps.surprisePct != null ? ` (${pct(r.eps.surprisePct)})` : ""}${r.outcome ? `, ${OUTCOME[r.outcome]}` : ""}`);
-  if (r.revenue) {
-    const est = r.revenue.estimate;
-    facts.push(`revenue ${big(r.revenue.actual)}${est != null ? ` vs ${big(est)} est${est !== 0 ? ` (${pct(((r.revenue.actual - est) / Math.abs(est)) * 100)})` : ""}` : ""}`);
-  }
-  if (r.tradedOn)
-    facts.push(
-      r.move
-        ? `traded ${r.tradedOn}: gap ${pct(r.move.gapPct)}, close ${pct(r.move.closePct)}${r.move.volumeVsNormal != null ? `, volume ${r.move.volumeVsNormal}× normal` : ""}`
-        : `traded ${r.tradedOn}: no bars for that day`,
-    );
-  return `${head}: ${facts.join(" · ")}`;
 }
 
 /**
