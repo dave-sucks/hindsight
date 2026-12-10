@@ -20,7 +20,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ChipTabs } from "@/components/ui/chip-tabs";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { EarningsCalendar } from "@/components/earnings/EarningsCalendar";
 import { MoversTable } from "@/components/movers/MoversTable";
@@ -75,38 +75,26 @@ export function MarketTabs({
   return (
     <TooltipProvider>
       <div className="px-4 sm:px-6 py-6 max-w-5xl mx-auto space-y-3">
-        <div className="mb-4 space-y-1">
+        {/* The chips are the page's top nav, the title under them (the owner, 2026-12-10), as on the Agents page. */}
+        <div className="flex items-center justify-between gap-4">
+          <ChipTabs<MarketTab> clearable={false} options={MARKET_TABS} value={tab} onChange={(v) => v && select(v)} />
+          {tab === "signals" ? (
+            <Button variant="outline" size="sm" onClick={loadSignals} disabled={signalsLoading}>
+              {signalsLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              <span className="hidden sm:inline">Refresh</span>
+            </Button>
+          ) : null}
+        </div>
+        <div className="space-y-1 pt-3 pb-1">
           <h1 className="text-2xl font-semibold">Market</h1>
           <p className="text-sm text-muted-foreground">{blurb}</p>
         </div>
 
-        <Tabs value={tab} onValueChange={(v) => select(v as MarketTab)}>
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <TabsList>
-                {MARKET_TABS.map((t) => (
-                  <TabsTrigger key={t.value} value={t.value}>
-                    {t.label}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
-            {tab === "signals" ? (
-              <div className="flex items-center gap-1.5">
-                <Button variant="outline" size="sm" onClick={loadSignals} disabled={signalsLoading}>
-                  {signalsLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4" />
-                  )}
-                  <span className="hidden sm:inline">Refresh</span>
-                </Button>
-              </div>
-            ) : null}
-          </div>
-        </Tabs>
-
-        <div className="pt-4">
+        <div className="pt-2">
           {/* One calendar across both of its views — see the note at the top. */}
           <div hidden={!isCalendar}>
             <EarningsCalendar

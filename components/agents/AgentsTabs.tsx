@@ -18,11 +18,12 @@ const TABS = [
  * /agents: the runs (Runs), every agent (Agents) and the book's whole
  * Activity (Activity), picked with the homepage's chips (the owner,
  * 2026-12-09: the page's top-level nav in that style). Each tab keeps its own
- * filters at the right of the chips. The tab is in the address (?tab=),
+ * filters at the right of the chips, and the page's title under them (the
+ * owner, 2026-12-10: the chips are the page's top nav). The tab is in the address (?tab=),
  * written without a server round trip; the page keys this component on the
  * address, so a link into a tab lands on it.
  */
-export function AgentsTabs({ initialTab, runsFilters, runs, agents }: { initialTab: AgentsTab; runsFilters: ReactNode; runs: ReactNode; agents: ReactNode }) {
+export function AgentsTabs({ initialTab, header, runsFilters, runs, agents }: { initialTab: AgentsTab; /** The page's title row, under the chips. */ header: ReactNode; runsFilters: ReactNode; runs: ReactNode; agents: ReactNode }) {
   const [tab, setTab] = useState<AgentsTab>(initialTab);
   const [filter, setFilter] = useState<ActivityFilter>("all");
 
@@ -40,6 +41,7 @@ export function AgentsTabs({ initialTab, runsFilters, runs, agents }: { initialT
         <ChipTabs<AgentsTab> clearable={false} options={TABS} value={tab} onChange={(v) => v && show(v)} />
         {tab === "runs" ? runsFilters : tab === "activity" ? <ActivityFilterSelect value={filter} onChange={setFilter} /> : null}
       </div>
+      {header}
       {tab === "runs" ? runs : tab === "agents" ? agents : <ActivityHistory key={filter} filter={filter} />}
     </div>
   );

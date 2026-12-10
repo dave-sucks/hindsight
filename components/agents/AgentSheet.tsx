@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { RowLabel } from "@/components/analysts/AnalystConfigForm";
@@ -66,8 +67,13 @@ export function AgentSheetBody({
 
         <Section label={agent.schedule ? "Schedule" : "Runs when"}>
           <When agent={agent} />
-          {isDiscovery(agent) ? <OwnersControls agent={agent} discovery={discovery} setting={setting} onSaved={onSaved} /> : null}
         </Section>
+
+        {isDiscovery(agent) ? (
+          <Section label="Discovery">
+            <OwnersControls agent={agent} discovery={discovery} setting={setting} onSaved={onSaved} />
+          </Section>
+        ) : null}
 
         <Section label="Instructions" tooltip={agent.instructions ? `${agent.instructions.file}${agent.instructions.imports.length ? ` · imports ${agent.instructions.imports.join(", ")}` : ""}` : undefined}>
           <div className={ROWS}>
@@ -138,7 +144,9 @@ function Runs({ agent, onClose }: { agent: AgentView; onClose: () => void }) {
   );
 }
 
-/** When it runs, as a schedule form (its line in the schedule) or the event that starts it. */
+const REPEATS = ["Daily", "Weekdays", "Weekly", "Monthly"] as const;
+
+/** When it runs, as a schedule form (its line in the schedule: Repeats, On, At) or the event that starts it. */
 function When({ agent }: { agent: AgentView }) {
   const s = agent.schedule;
   const name = agent.name;
@@ -149,7 +157,15 @@ function When({ agent }: { agent: AgentView }) {
       <div className={ROWS}>
         <RowLabel label="Repeats" />
         <div className="justify-self-end">
-          <ReadOnlySelect value={form.repeats} label={`${name}: repeats`} />
+          <Tabs value={form.repeats}>
+            <TabsList size="sm" aria-label={`${name}: repeats`}>
+              {REPEATS.map((r) => (
+                <TabsTrigger key={r} value={r} disabled>
+                  {r}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
         </div>
         {form.on ? (
           <>
@@ -160,18 +176,19 @@ function When({ agent }: { agent: AgentView }) {
           </>
         ) : null}
         <RowLabel label="At" />
-        <div className="justify-self-end">
-          <ReadOnlySelect value={form.at} label={`${name}: at`} />
+        <div className="flex items-center gap-1.5 justify-self-end">
+          <ReadOnlySelect value={form.time} label={`${name}: at`} />
+          <ReadOnlySelect value="ET" label={`${name}: time zone`} />
         </div>
         <RowLabel label="Market days only" />
         {/* The div is load-bearing: a Switch renders a hidden input beside itself, which would throw off the grid's even/odd count. */}
         <div className="justify-self-end">
           <Switch checked={s.marketDaysOnly} disabled aria-label={`${name}: market days only`} />
         </div>
-        <RowLabel label="Runs for" tooltip={s.per === "book" ? "One run for the whole traded book." : s.per === "feeds" ? "One run per analyst it feeds, while it is on Trial or On." : "One run per analyst that isn't paused."} />
-        <span className="text-sm">{s.per === "book" ? "The book" : s.per === "feeds" ? "Each analyst it feeds" : "Each analyst"}</span>
         {s.per === "feeds" ? null : (
           <>
+            <RowLabel label="Runs for" tooltip={s.per === "book" ? "One run for the whole traded book." : "One run per analyst that isn't paused."} />
+            <span className="text-sm">{s.per === "book" ? "The book" : "Each analyst"}</span>
             <RowLabel label="Enabled" />
             <div className="justify-self-end">
               <Switch checked={s.on} disabled aria-label={`${name}: enabled`} />

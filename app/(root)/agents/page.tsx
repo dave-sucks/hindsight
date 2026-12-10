@@ -91,33 +91,34 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="mx-auto max-w-5xl space-y-3 px-4 py-6 sm:px-6">
-      <div className="mb-4 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-semibold">Agents</h1>
-          <RunShowcaseButton />
-        </div>
-        {runs.length === 0 && !hasActiveFilter && tab === "runs" && (
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger
-                render={
-                  <Link href="/analysts" className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90">
-                    Create an Analyst
-                  </Link>
-                }
-              />
-              <TooltipContent side="bottom">
-                <p className="text-xs">Create an analyst to start running research sessions</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-        )}
-      </div>
-
       <AgentsTabs
-        // Keyed on the address: a link into a tab (the sheet's "See its runs") lands on it.
+        // Keyed on the address: a link into a tab (the sheet's History) lands on it.
         key={`${tab}-${analystFilter ?? ""}-${modeFilter ?? ""}`}
         initialTab={tab}
+        header={
+          <div className="flex items-center justify-between gap-4 pt-3 pb-1">
+            <div className="flex items-center gap-2">
+              <h1 className="text-2xl font-semibold">Agents</h1>
+              <RunShowcaseButton />
+            </div>
+            {runs.length === 0 && !hasActiveFilter && tab === "runs" && (
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <Link href="/analysts" className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90">
+                        Create an Analyst
+                      </Link>
+                    }
+                  />
+                  <TooltipContent side="bottom">
+                    <p className="text-xs">Create an analyst to start running research sessions</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </div>
+        }
         runsFilters={<RunsFilterBar analysts={analysts} selectedAnalystId={analystFilter} selectedMode={modeFilter} />}
         runs={
           <div className="space-y-3">
