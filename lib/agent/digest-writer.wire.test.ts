@@ -23,14 +23,15 @@ import { writeDigestNarrative } from "./digest-writer";
 
 const GOLDEN = join(__dirname, "__fixtures__", "portfolio-digest.wire.json");
 
-/** A reply that is the digest. */
+/** A reply that is the digest, on the Responses API (ER-132: OpenAI's own search is offered there). */
 const REPLY = {
-  id: "chatcmpl_wire",
-  object: "chat.completion",
-  created: 1_763_000_000,
+  id: "resp_wire",
+  object: "response",
+  created_at: 1_763_000_000,
   model: "gpt-5.4",
-  choices: [{ index: 0, message: { role: "assistant", content: "The account rose today.", refusal: null }, finish_reason: "stop" }],
-  usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 },
+  status: "completed",
+  output: [{ type: "message", id: "msg_wire", role: "assistant", status: "completed", content: [{ type: "output_text", text: "The account rose today.", annotations: [] }] }],
+  usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 },
 };
 
 let sent: Array<{ url: string; body: unknown }> = [];

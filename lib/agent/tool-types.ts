@@ -87,39 +87,7 @@ export interface MatchedUniverse {
   feed?: string;
 }
 
-/** Signal item — the shape of a web_search result (the routing fields are from the deleted signal inbox). */
-export interface SignalItem {
-  headline: string;
-  summary: string;
-  tickers: string[];
-  themes: string[];
-  sentiment: string; // BULLISH | BEARISH | NEUTRAL | MIXED
-  urgency: string; // LOW | MEDIUM | HIGH | BREAKING
-  sources: SourceRef[];
-  // Signal-specific (absent in web_search)
-  signalId?: string;
-  type?: string;
-  freshness?: string;
-  relevanceScore?: number;
-  routeReason?: string;
-  artifactId?: string | null;
-  // Session 3: canonical routing code + universe-match payload.
-  routeReasonCode?: RouteReasonCode;
-  matchedUniverse?: MatchedUniverse | null;
-  // Cross-analyst provenance — populated when routeReasonCode === "CROSS_ANALYST".
-  crossAnalystSource?: string | null;
-}
-
 // ─── Per-Tool Data Types ────────────────────────────────────────────────────
-
-/** web_search → data */
-export interface WebSearchToolData {
-  query: string;
-  resultCount: number;
-  budgetUsed: number;
-  budgetMax: number;
-  results: SignalItem[];
-}
 
 // ─── Helper: convert parallel sourceNames/sourceUrls to SourceRef[] ─────────
 

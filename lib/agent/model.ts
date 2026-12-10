@@ -7,8 +7,8 @@
  * call of many steps keeps only its first request: each later step adds to a
  * conversation the run's thread already holds.
  */
-import { createOpenAI } from "@ai-sdk/openai";
-import { createAnthropic } from "@ai-sdk/anthropic";
+import { createOpenAI, openai } from "@ai-sdk/openai";
+import { anthropic, createAnthropic } from "@ai-sdk/anthropic";
 import type { LanguageModel } from "ai";
 import { saveRequestRecord } from "@/lib/agent/run-requests";
 import type { AgentId, SentPartManifest } from "@/lib/agent/engine/types";
@@ -28,6 +28,27 @@ export interface ModelUse {
   parts?: SentPartManifest[];
   /** The agent whose record built the request, from the agent engine; kept with it. */
   agent?: AgentId;
+}
+
+/** The name every tool list gives the model's own web search (ER-132). */
+export const WEB_SEARCH = "web_search";
+
+/**
+ * A run's tools by name: the one place a list of names (an agent's record, a
+ * mode's allowlist) becomes the tools its model is given. `web_search` is the
+ * model's own web search, Anthropic's (capped at `searches` a call when given)
+ * or OpenAI's on the Responses API; it comes first, so on Anthropic the cache
+ * mark goes on one of ours. A toolset that holds its own `web_search` (a
+ * replay's stand-in) gives that one. Every other name is the toolset's; one it
+ * lacks is left out. Dave, Dec 10: every agent searches the way you ask GPT or
+ * Claude a question; our Perplexity tool and its five a run are deleted.
+ */
+export function toolsByName(modelId: string, names: readonly string[], toolset: Record<string, unknown>, searches?: number): Record<string, unknown> {
+  const search = names.includes(WEB_SEARCH)
+    ? (toolset[WEB_SEARCH] ?? (modelId.startsWith("claude") ? anthropic.tools.webSearch_20250305(searches ? { maxUses: searches } : {}) : openai.tools.webSearch({})))
+    : undefined;
+  const own = names.filter((n) => n !== WEB_SEARCH && toolset[n] != null).map((n) => [n, toolset[n]] as const);
+  return { ...(search ? { [WEB_SEARCH]: search } : {}), ...Object.fromEntries(own) };
 }
 
 /**

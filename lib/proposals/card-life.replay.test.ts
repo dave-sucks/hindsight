@@ -41,7 +41,7 @@ jest.mock("@/lib/emails/card-ended", () => ({ sendCardEndedEmail: async (a: { ti
   mockEnded.push({ ticker: a.ticker, intent: a.intent });
   return true;
 } }));
-jest.mock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
+jest.mock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => ({ id: "34f5c589-e216-4afe-9ee8-613c13f300e7" }) }));
 jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "34f5c589-e216-4afe-9ee8-613c13f300e7", getUserRole: async () => "OWNER" }));

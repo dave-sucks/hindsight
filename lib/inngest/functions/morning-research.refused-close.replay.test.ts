@@ -75,7 +75,7 @@ async function morning(checks: WorkListCheck[], turns: number[] = [12, 3]) {
         const real = jest.requireActual("@/lib/agent/work-list-check") as typeof import("@/lib/agent/work-list-check");
         return { ...real, checkWorkList: async () => checks[Math.min(looked++, checks.length - 1)] };
       });
-      jest.doMock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: (_m: string, o: { call: string }) => ({ call: o.call }) }));
+      jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: (_m: string, o: { call: string }) => ({ call: o.call }) }));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
       jest.doMock("@/lib/agent/run-input", () => ({ buildRunInput: async () => ({}) }));
       jest.doMock("@/lib/agent/system-prompt", () => ({ morningRunRequest: async () => ({ instructions: "STAND-IN", message: "START", parts: [], agent: "morning_run" }) }));

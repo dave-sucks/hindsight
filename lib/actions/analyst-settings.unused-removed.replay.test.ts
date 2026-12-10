@@ -15,7 +15,6 @@ jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "acct-1" }));
 jest.mock("next/cache", () => ({ revalidatePath: () => {} }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/alpaca", () => ({ getLatestPricesWithMeta: async () => ({}) }));
-jest.mock("@/lib/intelligence/sonar", () => ({ searchSignals: jest.fn(async () => ({ signals: [] })) }));
 
 const CATALYST = { id: "cmmmh0wxu000004js7yoyzvlf", name: "Catalyst Event PM", analystPrompt: "Buys ahead of dated catalysts.", tradeSize: 8000, maxPositionTotal: 16000 };
 const create = jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: "new-analyst", ...data }));
@@ -30,10 +29,8 @@ import { zodSchema } from "ai";
 import { createAnalystFromBuilder, updateAnalystField, updateAnalystFromBuilder } from "@/lib/actions/analyst.actions";
 import { editorPanelStart, toApplyInput, toCreateInput } from "@/components/analysts/builder-config";
 import { builderConfigSchema, editorConfigSchema, suggestConfigFor } from "@/lib/agent/tools/suggest-config";
-import { webSearch } from "@/lib/agent/tools/web-search";
 import { NEW_ANALYST_DEFAULTS } from "@/lib/analyst-settings";
 import type { AgentConfigData } from "@/components/domain/agent-config-card";
-import type { ToolContext } from "@/lib/agent/tool-context";
 
 const REMOVED = [
   "signalTypes", "minMarketCapTier", "dailyLossLimit", "scheduleTime", "priceCheckFreq", "weekendMode",
@@ -98,10 +95,3 @@ it("Create, Apply and Settings write none of them, and each still saves", async 
   expect(update.mock.calls.at(-1)![0].data).toEqual({ sectors: ["Health Care", "Information Technology"] });
 });
 
-it("a budget stored on an analyst no longer changes a run's searches: every run gets the same five", async () => {
-  // The old shape, a budget of one, as a stored row would have carried it.
-  const ctx = { runId: "run-budget", userId: "u", accountId: "a", intelligencePolicy: { allowLiveSearch: true, liveSearchBudget: 1 } } as unknown as ToolContext;
-  const search = (webSearch(ctx) as unknown as { execute: (a: object) => Promise<{ data?: { allowed?: boolean; budgetUsed: number } }> }).execute;
-  for (let i = 1; i <= 5; i++) expect((await search({ query: `sector news ${i}` })).data?.budgetUsed).toBe(i);
-  expect((await search({ query: "one more" })).data?.allowed).toBe(false);
-});

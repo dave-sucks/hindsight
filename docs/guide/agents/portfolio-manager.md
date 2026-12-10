@@ -42,7 +42,7 @@ It can screen every US stock as of the last close (`screen_stocks`, the screen t
 
 It does not get the bull and bear cases: its read takes tickers and nothing else.
 
-It may read any stock you own or watch in full. Its filings search covers every stock the account holds and watches (expert review 5.7-8: it has no analyst, and the search was looking for one analyst's stocks). The Market Reviewer reads the news each morning, and its notes are in the digest and on each stock. On a stock it is weighing a trade on, or one whose news the digest doesn't cover, it checks the news and the filings itself: five web searches a run, and one more per stock for that stock's news, as on every run. A thesis that reviews out of date goes to research.
+It may read any stock you own or watch in full. Its filings search covers every stock the account holds and watches (expert review 5.7-8: it has no analyst, and the search was looking for one analyst's stocks). The Market Reviewer reads the news each morning, and its notes are in the digest and on each stock. On a stock it is weighing a trade on, or one whose news the digest doesn't cover, it checks the news and the filings itself, with the model's own web search. A thesis that reviews out of date goes to research.
 
 ## The order it reads in
 
@@ -81,7 +81,7 @@ Its note on the stock, written before or after the trade call, is the reason you
 
 ## What its tools hold it to
 
-One budget, like the five web searches every run has, and nothing on what it decides (expert review 5.7-9: no number in code above your settings; the cap of 8 watched stocks a run was deleted on your call, ER-127):
+One budget, and nothing on what it decides (expert review 5.7-9: no number in code above your settings; the cap of 8 watched stocks a run was deleted on your call, ER-127):
 
 - **Three new stocks a run** sent to research. A fourth is refused, and goes in its write-up under what the account needs.
 

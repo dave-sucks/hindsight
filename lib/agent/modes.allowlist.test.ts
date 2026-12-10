@@ -50,6 +50,9 @@ function registeredToolNames(): Set<string> {
   // app/api/agent/[mode]/route.ts adds these per mode.
   names.add("suggest_config");
   names.add("suggest_podcast_config");
+  // The model's own web search: every run's tools by name come through toolsByName
+  // (lib/agent/model.ts), which gives `web_search` as the model's search (ER-132).
+  names.add("web_search");
   return names;
 }
 

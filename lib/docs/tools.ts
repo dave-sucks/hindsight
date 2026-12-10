@@ -9,7 +9,7 @@ import type { AgentMode } from "@/lib/agent/modes";
 
 export type DocsAgentId = "morning" | "trigger" | "chat" | "writer" | "builder";
 export type ToolKind = "market" | "book" | "thesis" | "trade" | "run";
-export type ToolSource = "alpaca" | "finnhub" | "sec" | "perplexity" | "anthropic" | "hindsight" | "inngest";
+export type ToolSource = "alpaca" | "finnhub" | "sec" | "openai" | "anthropic" | "hindsight" | "inngest";
 
 export interface DocsAgent {
   id: DocsAgentId;
@@ -53,7 +53,7 @@ export const TOOL_SOURCES: Record<ToolSource, string> = {
   alpaca: "Alpaca",
   finnhub: "Finnhub",
   sec: "SEC EDGAR",
-  perplexity: "Perplexity",
+  openai: "OpenAI",
   anthropic: "Anthropic",
   hindsight: "Hindsight",
   inngest: "Inngest",
@@ -160,11 +160,11 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
   web_search: {
     name: "Web search",
     kind: "market",
-    sources: ["perplexity", "anthropic"],
-    summary: "Live web search. Most agents use Perplexity Sonar, read as text: each result's headline, sentiment, summary and source names (the links stay on the page); the Writer uses Claude's own web search. Each run has a search budget.",
+    sources: ["openai", "anthropic"],
+    summary: "The model's own web search, the way you ask ChatGPT or Claude a question and it searches: OpenAI's on a GPT agent, Anthropic's on a Claude one. The model searches inside its call as often as it needs; the Writer's is capped at 4 searches. Every agent that lists web_search gets it (toolsByName, lib/agent/model.ts; ER-132).",
     resources: [
-      { source: "perplexity", title: "Sonar web search", description: "Real-time web search with recency filtering. A reply that can't be read is a failed search, said as one and not counted against the budget, never \"0 results\".", endpoint: "searchSignals(query, { recency })", example: "5 results · sentiment: bullish" },
-      { source: "anthropic", title: "Claude web search", description: "The Writer's searches, run by Claude inside its research call.", endpoint: "anthropic.tools.webSearch({ maxUses: 4 })" },
+      { source: "openai", title: "OpenAI web search", description: "The GPT agents' searches, run by OpenAI inside the call (the Responses API).", endpoint: "openai.tools.webSearch({})" },
+      { source: "anthropic", title: "Claude web search", description: "The Claude agents' searches (the Writer, the holding refresh, chat), run by Claude inside the call.", endpoint: "anthropic.tools.webSearch_20250305({ maxUses })" },
     ],
   },
 

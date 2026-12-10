@@ -22,7 +22,7 @@ Saves: The digest, and the snapshot it read
 
 ## Web search
 
-When a holding's number moved that day and nothing it was given says why, it looks up what happened and says so in a few words. Its searches are on the budget every run has: five a run, and one more per stock for that stock's news.
+When a holding's number moved that day and nothing it was given says why, it looks up what happened and says so in a few words. It searches with OpenAI's own web search, inside its call.
 
 ## The portfolio snapshot
 
@@ -74,7 +74,7 @@ Where each number comes from:
 `portfolio-digest` at 8:00 PM ET, Mon–Fri, one read-only run per traded book (`lib/inngest/functions/portfolio-digest.ts`), opened and kept by the agent runner (`runAgentAsRun`, `lib/agent/engine/run.ts`).
 
 #### Model
-`gpt-5.4` on OpenAI's Chat Completions API, up to 6 steps (its searches, then its reply) with a 6,000-token budget a step and 300 seconds (`lib/agent/digest-writer.ts`). When the run writes nothing, the digest is the snapshot's own lines (`narrativeOf`). On the same snapshot, gpt-4o skipped a waiting proposal and told the owner what to do with the cash. Its instructions (its own text, the same on every run) and its context (the portfolio, then `manager_writeup_today`, after the date line) and its one tool (`web_search`) are its record, `PORTFOLIO_DIGEST` in `lib/agent/engine/agents/portfolio-digest.ts`, which the agent engine (`lib/agent/engine/build.ts`) builds the request from, naming each part for the run's Context panel. Its run is about the account, and it is handed the snapshot its job saves with the digest (`digestArgs`), so the digest and the saved snapshot are one read.
+`gpt-5.4` on OpenAI's Responses API (since Dec 10, 2026, ER-132: OpenAI's own search is offered there, not on Chat Completions), up to 6 steps with a 6,000-token budget a step and 300 seconds (`lib/agent/digest-writer.ts`). When the run writes nothing, the digest is the snapshot's own lines (`narrativeOf`). On the same snapshot, gpt-4o skipped a waiting proposal and told the owner what to do with the cash. Its instructions (its own text, the same on every run) and its context (the portfolio, then `manager_writeup_today`, after the date line) and its one tool (`web_search`, OpenAI's own search: `toolsByName`, `lib/agent/model.ts`) are its record, `PORTFOLIO_DIGEST` in `lib/agent/engine/agents/portfolio-digest.ts`, which the agent engine (`lib/agent/engine/build.ts`) builds the request from, naming each part for the run's Context panel. Its run is about the account, and it is handed the snapshot its job saves with the digest (`digestArgs`), so the digest and the saved snapshot are one read.
 
 #### The Portfolio Manager's write-up
 `manager_writeup_today` (`lib/agent/context/manager-writeup.ts`) reads the Portfolio Manager's newest write-up in the book written before the run and sends it only when it was written on the run's own day, Eastern (`todaysWriteup`, `lib/agent/portfolio-manager/run.ts`); on any other day the digest's request has no such block. The Portfolio Manager and the look back read the account agents' last write-ups whatever their day (`account_writeups`). The run's book is the one the job runs it for: the date line and the write-up are that book's.
