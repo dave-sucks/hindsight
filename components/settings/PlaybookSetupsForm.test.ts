@@ -7,7 +7,8 @@
 jest.mock("@/components/ui/markdown", () => ({}));
 jest.mock("@/lib/actions/playbook-settings.actions", () => ({}));
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
-import { SHOWN } from "./PlaybookSetupsForm";
+import { inWords, SHOWN } from "./PlaybookSetupsForm";
+import { pillParts, sentenceOf } from "@/lib/agent/triggers/condition";
 import { SETUPS, type FloorLine, type PlaybookWords, type Setup } from "@/lib/agent/knowledge/setups";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 
@@ -31,5 +32,23 @@ describe("Settings → Playbook shows every field of a playbook", () => {
         if (t.floor) expect([s.id, off(Object.keys(t.floor), SHOWN.floorLine)]).toEqual([s.id, []]);
       }
     }
+  });
+});
+
+describe("the sheet says a trigger in words, never a chart key (ER-104)", () => {
+  it("every catalog trigger's pill and sentence name its levels", () => {
+    for (const s of SETUPS) {
+      for (const t of s.triggers) {
+        const w = inWords(t.predicate);
+        const pill = pillParts(w).map((p) => `${p.label} ${p.value ?? ""}`).join(" ");
+        expect([s.id, pill.match(/\{[A-Za-z0-9]+\}/g)]).toEqual([s.id, null]);
+        expect([s.id, sentenceOf({ action: t.action, predicate: w }).match(/\{[A-Za-z0-9]+\}/g)]).toEqual([s.id, null]);
+      }
+    }
+  });
+
+  it("the breakout's buy reads the base's high and the chase limit", () => {
+    const t = SETUPS.find((s) => s.id === "BASE_BREAKOUT")!.triggers.find((x) => x.action === "ENTER")!;
+    expect(sentenceOf({ action: t.action, predicate: inWords(t.predicate) })).toMatch(/the base's high.*the chase limit/);
   });
 });
