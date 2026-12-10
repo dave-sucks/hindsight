@@ -26,7 +26,6 @@ import { dispatchThesisResearch } from "./dispatch-thesis-research";
 // THESIS_LIFECYCLE_FIX Phase 2 — polling wait for a dispatched refresh
 // to land before the parent agent proceeds.
 import { waitForThesisRefresh } from "./wait-for-thesis-refresh";
-import { webSearch } from "./web-search";
 import { recordThesis } from "./record-thesis";
 import { passOnStock } from "./pass-on-stock";
 import { watchStock } from "./watch-stock";
@@ -121,7 +120,6 @@ export function createResearchTools(ctx: ToolCtx) {
     // THESIS_RESEARCH_V2 — Phase 1.
     dispatch_thesis_research: dispatchThesisResearch(newCtx),
     wait_for_thesis_refresh: waitForThesisRefresh(newCtx),
-    web_search: webSearch(newCtx),
     record_thesis: recordThesis(newCtx),
     pass_on_stock: passOnStock(newCtx),
     watch_stock: watchStock(newCtx),
@@ -172,7 +170,6 @@ export { getCatalystCalendar } from "./get-catalyst-calendar";
 export { dispatchThesisResearch } from "./dispatch-thesis-research";
 // THESIS_LIFECYCLE_FIX Phase 2.
 export { waitForThesisRefresh } from "./wait-for-thesis-refresh";
-export { webSearch } from "./web-search";
 export { recordThesis } from "./record-thesis";
 export { passOnStock } from "./pass-on-stock";
 export { watchStock } from "./watch-stock";

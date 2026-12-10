@@ -1,57 +1,33 @@
 {
  "calls": [
   {
-   "url": "https://api.openai.com/v1/chat/completions",
+   "url": "https://api.openai.com/v1/responses",
    "body": {
     "model": "gpt-5.4",
-    "max_completion_tokens": 6000,
-    "prompt_cache_key": "portfolio_digest::PAPER",
-    "prompt_cache_retention": "24h",
-    "messages": [
+    "input": [
      {
       "role": "developer",
       "content": "You write the owner's end-of-day summary of their stock account. The owner reads it on the home page.\n\nYou are given the account as code wrote it: its value and cash, the day's change and the change since the owner started, every holding with its price, its move that day and since it was bought, the day's buys and sells, and the proposals waiting for the owner's approval, each with its reason. Every number you write comes from it. Never invent a number, a reason or a stock. On a day the Portfolio Manager wrote, you are also given what it wrote.\n\nYou can search the web: when a holding's number moved that day and nothing you were given says why, look up what happened to it and say so in a few words.\n\nWrite 3 to 6 short paragraphs of plain prose, with no headings and no lists:\n1. How the account did that day, and which holdings moved it most.\n2. What was bought or sold that day. If nothing was, say so in a few words.\n3. Every proposal waiting, each one, none left out. For each: what it would do, and the reason it was proposed, as the snapshot gives it. Add no view of your own on whether to approve it. A proposal is not a trade until the owner approves it. When one has been proposed many times, say how many and since when. Never name a new price level for a stock.\n4. What stands out about the account as a whole: the biggest gains and losses since bought, a holding that has grown large. State the cash and its share of the account; never suggest what to do with it.\n5. When you are given what the Portfolio Manager wrote today: what it did and the top of its ranking, in a sentence or two.\n\nName stocks by their ticker, as the snapshot does; never write out a company name it doesn't give. Write the way you would say it to a friend: short sentences, everyday words, and only the two or three numbers that matter in each paragraph."
      },
      {
       "role": "user",
-      "content": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\nThe account, Wed, Nov 11 at the close\nValue $80,000.00 · cash $40,000.00 (50.0% of the account)\nWed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000 put in\n\nHoldings (2), largest first:\n- AAA: 100 shares at $250.00 = $25,000 (31.3%) · day +4.2% (+$1,000) · since bought at $200.00: +25.0% (+$5,000) · Analyst One\n- BBB: 50 shares at $300.00 = $15,000 (18.8%) · day −3.2% (−$500) · since bought at $400.00: −25.0% (−$5,000) · Analyst Two\n\nBy sector and industry (GICS), largest first:\n- Not classified yet: AAA, BBB\n\nBought or sold on Wed, Nov 11: nothing.\n\nWaiting for the owner's approval (proposals, not trades, until approved):\n- BBB: sell 50 sh, placed Nov 11 09:40 ET at $305.00: -1.6% since, $250 less on these shares; first proposed Oct 20 at $340.00, 9 sales proposed since: -11.8% since, $2,000 less on these shares · Analyst Two. Its reason: \"BBB closed under your sell line again, and I proposed selling all 50 shares.\"\n- CCC: buy 10 sh, placed Nov 11 09:35 ET at $120.40: +0.5% since, $6 more on these shares · Analyst One. Its reason: \"CCC crossed your buy level after a strong quarter.\""
+      "content": [
+       {
+        "type": "input_text",
+        "text": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\nThe account, Wed, Nov 11 at the close\nValue $80,000.00 · cash $40,000.00 (50.0% of the account)\nWed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000 put in\n\nHoldings (2), largest first:\n- AAA: 100 shares at $250.00 = $25,000 (31.3%) · day +4.2% (+$1,000) · since bought at $200.00: +25.0% (+$5,000) · Analyst One\n- BBB: 50 shares at $300.00 = $15,000 (18.8%) · day −3.2% (−$500) · since bought at $400.00: −25.0% (−$5,000) · Analyst Two\n\nBy sector and industry (GICS), largest first:\n- Not classified yet: AAA, BBB\n\nBought or sold on Wed, Nov 11: nothing.\n\nWaiting for the owner's approval (proposals, not trades, until approved):\n- BBB: sell 50 sh, placed Nov 11 09:40 ET at $305.00: -1.6% since, $250 less on these shares; first proposed Oct 20 at $340.00, 9 sales proposed since: -11.8% since, $2,000 less on these shares · Analyst Two. Its reason: \"BBB closed under your sell line again, and I proposed selling all 50 shares.\"\n- CCC: buy 10 sh, placed Nov 11 09:35 ET at $120.40: +0.5% since, $6 more on these shares · Analyst One. Its reason: \"CCC crossed your buy level after a strong quarter.\""
+       }
+      ]
      }
     ],
+    "max_output_tokens": 6000,
+    "include": [
+     "web_search_call.action.sources"
+    ],
+    "prompt_cache_key": "portfolio_digest::PAPER",
+    "prompt_cache_retention": "24h",
     "tools": [
      {
-      "type": "function",
-      "function": {
-       "name": "web_search",
-       "description": "Searches the web for what is happening now: breaking news, recent developments, or a niche topic.",
-       "parameters": {
-        "$schema": "http://json-schema.org/draft-07/schema#",
-        "type": "object",
-        "properties": {
-         "query": {
-          "type": "string",
-          "description": "What to search for: name the company or ticker and what you want to know about it."
-         },
-         "recency": {
-          "description": "How recent the results should be. Default: day.",
-          "type": "string",
-          "enum": [
-           "hour",
-           "day",
-           "week",
-           "month"
-          ]
-         },
-         "ticker": {
-          "description": "The stock, when this is its news search before a decision: one per stock per run, outside the run's search budget.",
-          "type": "string"
-         }
-        },
-        "required": [
-         "query"
-        ],
-        "additionalProperties": false
-       }
-      }
+      "type": "web_search"
      }
     ],
     "tool_choice": "auto"
@@ -68,54 +44,30 @@
    "requests": [
     {
      "model": "gpt-5.4",
-     "max_completion_tokens": 6000,
-     "prompt_cache_key": "portfolio_digest::PAPER",
-     "prompt_cache_retention": "24h",
-     "messages": [
+     "input": [
       {
        "role": "developer",
        "content": "You write the owner's end-of-day summary of their stock account. The owner reads it on the home page.\n\nYou are given the account as code wrote it: its value and cash, the day's change and the change since the owner started, every holding with its price, its move that day and since it was bought, the day's buys and sells, and the proposals waiting for the owner's approval, each with its reason. Every number you write comes from it. Never invent a number, a reason or a stock. On a day the Portfolio Manager wrote, you are also given what it wrote.\n\nYou can search the web: when a holding's number moved that day and nothing you were given says why, look up what happened to it and say so in a few words.\n\nWrite 3 to 6 short paragraphs of plain prose, with no headings and no lists:\n1. How the account did that day, and which holdings moved it most.\n2. What was bought or sold that day. If nothing was, say so in a few words.\n3. Every proposal waiting, each one, none left out. For each: what it would do, and the reason it was proposed, as the snapshot gives it. Add no view of your own on whether to approve it. A proposal is not a trade until the owner approves it. When one has been proposed many times, say how many and since when. Never name a new price level for a stock.\n4. What stands out about the account as a whole: the biggest gains and losses since bought, a holding that has grown large. State the cash and its share of the account; never suggest what to do with it.\n5. When you are given what the Portfolio Manager wrote today: what it did and the top of its ranking, in a sentence or two.\n\nName stocks by their ticker, as the snapshot does; never write out a company name it doesn't give. Write the way you would say it to a friend: short sentences, everyday words, and only the two or three numbers that matter in each paragraph."
       },
       {
        "role": "user",
-       "content": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\nThe account, Wed, Nov 11 at the close\nValue $80,000.00 · cash $40,000.00 (50.0% of the account)\nWed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000 put in\n\nHoldings (2), largest first:\n- AAA: 100 shares at $250.00 = $25,000 (31.3%) · day +4.2% (+$1,000) · since bought at $200.00: +25.0% (+$5,000) · Analyst One\n- BBB: 50 shares at $300.00 = $15,000 (18.8%) · day −3.2% (−$500) · since bought at $400.00: −25.0% (−$5,000) · Analyst Two\n\nBy sector and industry (GICS), largest first:\n- Not classified yet: AAA, BBB\n\nBought or sold on Wed, Nov 11: nothing.\n\nWaiting for the owner's approval (proposals, not trades, until approved):\n- BBB: sell 50 sh, placed Nov 11 09:40 ET at $305.00: -1.6% since, $250 less on these shares; first proposed Oct 20 at $340.00, 9 sales proposed since: -11.8% since, $2,000 less on these shares · Analyst Two. Its reason: \"BBB closed under your sell line again, and I proposed selling all 50 shares.\"\n- CCC: buy 10 sh, placed Nov 11 09:35 ET at $120.40: +0.5% since, $6 more on these shares · Analyst One. Its reason: \"CCC crossed your buy level after a strong quarter.\""
+       "content": [
+        {
+         "type": "input_text",
+         "text": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\nThe account, Wed, Nov 11 at the close\nValue $80,000.00 · cash $40,000.00 (50.0% of the account)\nWed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000 put in\n\nHoldings (2), largest first:\n- AAA: 100 shares at $250.00 = $25,000 (31.3%) · day +4.2% (+$1,000) · since bought at $200.00: +25.0% (+$5,000) · Analyst One\n- BBB: 50 shares at $300.00 = $15,000 (18.8%) · day −3.2% (−$500) · since bought at $400.00: −25.0% (−$5,000) · Analyst Two\n\nBy sector and industry (GICS), largest first:\n- Not classified yet: AAA, BBB\n\nBought or sold on Wed, Nov 11: nothing.\n\nWaiting for the owner's approval (proposals, not trades, until approved):\n- BBB: sell 50 sh, placed Nov 11 09:40 ET at $305.00: -1.6% since, $250 less on these shares; first proposed Oct 20 at $340.00, 9 sales proposed since: -11.8% since, $2,000 less on these shares · Analyst Two. Its reason: \"BBB closed under your sell line again, and I proposed selling all 50 shares.\"\n- CCC: buy 10 sh, placed Nov 11 09:35 ET at $120.40: +0.5% since, $6 more on these shares · Analyst One. Its reason: \"CCC crossed your buy level after a strong quarter.\""
+        }
+       ]
       }
      ],
+     "max_output_tokens": 6000,
+     "include": [
+      "web_search_call.action.sources"
+     ],
+     "prompt_cache_key": "portfolio_digest::PAPER",
+     "prompt_cache_retention": "24h",
      "tools": [
       {
-       "type": "function",
-       "function": {
-        "name": "web_search",
-        "description": "Searches the web for what is happening now: breaking news, recent developments, or a niche topic.",
-        "parameters": {
-         "$schema": "http://json-schema.org/draft-07/schema#",
-         "type": "object",
-         "properties": {
-          "query": {
-           "type": "string",
-           "description": "What to search for: name the company or ticker and what you want to know about it."
-          },
-          "recency": {
-           "description": "How recent the results should be. Default: day.",
-           "type": "string",
-           "enum": [
-            "hour",
-            "day",
-            "week",
-            "month"
-           ]
-          },
-          "ticker": {
-           "description": "The stock, when this is its news search before a decision: one per stock per run, outside the run's search budget.",
-           "type": "string"
-          }
-         },
-         "required": [
-          "query"
-         ],
-         "additionalProperties": false
-        }
-       }
+       "type": "web_search"
       }
      ],
      "tool_choice": "auto"

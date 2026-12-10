@@ -71,7 +71,7 @@ const FAVICON: Partial<Record<ToolSource, string>> = {
   alpaca: "alpaca.markets",
   finnhub: "finnhub.io",
   sec: "sec.gov",
-  perplexity: "perplexity.ai",
+  openai: "openai.com",
   anthropic: "anthropic.com",
   inngest: "inngest.com",
 };

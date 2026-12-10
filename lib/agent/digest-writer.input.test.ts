@@ -11,9 +11,15 @@
 // No run: nothing is kept.
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-const sent: Array<{ messages: Array<{ role: string; content: string }> }> = [];
+type Sent = { input: Array<{ role: string; content: string | Array<{ text: string }> }> };
+const sent: Sent[] = [];
+/** The nth item of the request's input as text: the instructions, then the first message (the Responses API, ER-132). */
+const said = (body: Sent, n: number): string => {
+  const c = body.input[n].content;
+  return typeof c === "string" ? c : c.map((p) => p.text).join("");
+};
 let reply: () => Response = () =>
-  new Response(JSON.stringify({ id: "c", object: "chat.completion", created: 1, model: "gpt-5.4", choices: [{ index: 0, message: { role: "assistant", content: "A digest." }, finish_reason: "stop" }] }), {
+  new Response(JSON.stringify({ id: "r", object: "response", created_at: 1, model: "gpt-5.4", status: "completed", output: [{ type: "message", id: "m", role: "assistant", status: "completed", content: [{ type: "output_text", text: "A digest.", annotations: [] }] }], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } }), {
     status: 200,
     headers: { "content-type": "application/json" },
   });
@@ -36,13 +42,13 @@ describe("what the digest's model is given", () => {
   it("is its instructions, then the date line and the snapshot's text, exactly", async () => {
     await writeDigestNarrative(STANDIN_SNAPSHOT);
     expect(sent).toHaveLength(1);
-    expect(sent[0].messages.map((m) => m.role)).toEqual(["developer", "user"]);
-    expect(sent[0].messages[1].content).toBe(`Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n${snapshotText(STANDIN_SNAPSHOT)}`);
+    expect(sent[0].input.map((m) => m.role)).toEqual(["developer", "user"]);
+    expect(said(sent[0], 1)).toBe(`Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n${snapshotText(STANDIN_SNAPSHOT)}`);
   });
 
   it("the instructions ask for the day, the trades and each proposal's reason with no view of its own, and never for deploying cash", async () => {
     await writeDigestNarrative(STANDIN_SNAPSHOT);
-    const system = sent[0].messages[0].content;
+    const system = said(sent[0], 0);
     expect(system).toContain("A proposal is not a trade until the owner approves it.");
     expect(system).toContain("Never name a new price level for a stock.");
     expect(system).toContain("Add no view of your own on whether to approve it.");

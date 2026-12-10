@@ -5,29 +5,28 @@
  * would approve each proposal, "from what the snapshot shows". Now it is
  * given each proposal's saved reason (the snapshot's, as before) and that
  * day's Portfolio Manager write-up, is asked for no view of its own, and may
- * search the web. The tickers, the reasons and the write-up's words are that
+ * search the web (OpenAI's own search, ER-132). The tickers, the reasons and the write-up's words are that
  * evening's; the amounts are stand-ins (the repo is public). Through
- * writeDigestNarrative on the agent runner; the database, OpenAI's endpoint
- * and the search are stood in for.
+ * writeDigestNarrative on the agent runner; the database and OpenAI's
+ * endpoint are stood in for.
  */
 let writeup: { message: string; createdAt: Date } | null = null;
 const asked: unknown[] = [];
 jest.mock("@/lib/prisma", () => ({ prisma: { runEvent: { findFirst: async (q: unknown) => (asked.push(q), writeup) } } }));
-const searched: string[] = [];
-jest.mock("@/lib/intelligence/sonar", () => ({
-  searchSignals: async (query: string) => (searched.push(query), { signals: [{ headline: "Nvidia says Jensen Huang returns as CEO", summary: "The board reversed his resignation.", tickers: ["NVDA"], sentiment: "bullish", sourceUrls: [] }], citations: [] }),
-}));
-
-const sent: Array<{ messages: Array<{ role: string; content: string | null }>; tools?: Array<{ function: { name: string } }> }> = [];
-const text = (content: string) => ({ index: 0, message: { role: "assistant", content }, finish_reason: "stop" });
-const search = (query: string) => ({ index: 0, message: { role: "assistant", content: null, tool_calls: [{ id: "call_1", type: "function", function: { name: "web_search", arguments: JSON.stringify({ query, ticker: "NVDA" }) } }] }, finish_reason: "tool_calls" });
-let replies: unknown[] = [];
+type Sent = { input: Array<{ role: string; content: string | Array<{ text: string }> }>; tools?: Array<{ type: string }> };
+const sent: Sent[] = [];
+/** The nth item of the request's input as text: the instructions, then the first message (the Responses API, ER-132). */
+const said = (body: Sent, n: number): string => {
+  const c = body.input[n].content;
+  return typeof c === "string" ? c : c.map((p) => p.text).join("");
+};
+let replies: string[] = [];
 const realFetch = globalThis.fetch;
 beforeAll(() => {
   process.env.OPENAI_API_KEY = "sk-test";
   globalThis.fetch = (async (_url: string, init?: RequestInit) => {
     sent.push(JSON.parse(String(init?.body)));
-    return new Response(JSON.stringify({ id: "c", object: "chat.completion", created: 1, model: "gpt-5.4", choices: [replies.shift() ?? text("A digest.")] }), { status: 200, headers: { "content-type": "application/json" } });
+    return new Response(JSON.stringify({ id: "r", object: "response", created_at: 1, model: "gpt-5.4", status: "completed", output: [{ type: "message", id: "m", role: "assistant", status: "completed", content: [{ type: "output_text", text: (replies.shift() ?? "A digest."), annotations: [] }] }], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } }), { status: 200, headers: { "content-type": "application/json" } });
   }) as typeof fetch;
 });
 afterAll(() => {
@@ -65,7 +64,6 @@ const BOOK = { userId: "user_owner", accountId: "account_live", environment: "LI
 beforeEach(() => {
   sent.length = 0;
   asked.length = 0;
-  searched.length = 0;
   replies = [];
   writeup = { message: WRITEUP, createdAt: new Date("2026-11-23T20:25:44.000Z") };
   jest.spyOn(console, "log").mockImplementation(() => {});
@@ -75,7 +73,7 @@ afterEach(() => jest.restoreAllMocks());
 describe("the evening summary on Mon, Nov 23", () => {
   it("is sent each waiting sale with its saved reason's first sentence, then the Portfolio Manager's write-up from that day, for the live book", async () => {
     await writeDigestNarrative(EVENING, null, BOOK);
-    const message = sent[0].messages[1].content!;
+    const message = said(sent[0], 1);
     expect(message.startsWith("Mon, Nov 23, 2026, 8:00 PM ET, the LIVE account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n")).toBe(true);
     expect(message).toContain(`- NVDA: sell 10 sh; proposed 30 times since Mon, Sep 14 · PEAD Specialist. Its reason: "${NVDA_REASON.slice(0, NVDA_REASON.indexOf(". ") + 1)}"`);
     // The portfolio says a waiting trade's reason by its first sentence (docs/plans/TOOLS.md, PR 2); the stock in full has it whole.
@@ -89,7 +87,7 @@ describe("the evening summary on Mon, Nov 23", () => {
 
   it("is asked for each proposal's reason and no view of its own, and what the Portfolio Manager did", async () => {
     await writeDigestNarrative(EVENING, null, BOOK);
-    const system = sent[0].messages[0].content!;
+    const system = said(sent[0], 0);
     expect(system).toContain("For each: what it would do, and the reason it was proposed, as the snapshot gives it. Add no view of your own on whether to approve it.");
     expect(system).not.toMatch(/would you approve|your own view, in plain words/);
     expect(system).toContain("On a day the Portfolio Manager wrote, you are also given what it wrote.");
@@ -97,14 +95,14 @@ describe("the evening summary on Mon, Nov 23", () => {
     // No rule about a write-up it is not sent (expert review F1-33).
     expect(system).not.toMatch(/An older one|say nothing of the Portfolio Manager/);
     expect(system).toContain("never suggest what to do with it");
-    expect(sent[0].tools?.map((t) => t.function.name)).toEqual(["web_search"]);
+    expect(sent[0].tools).toEqual([{ type: "web_search" }]);
   });
 
   it("on an evening the Portfolio Manager didn't run, it is sent nothing of it: an older write-up the owner has read is left out, not sent with a rule to ignore it (expert review F1-33)", async () => {
     // Its last was Thursday's, Nov 19.
     writeup = { message: WRITEUP, createdAt: new Date("2026-11-19T15:34:00.000Z") };
     await writeDigestNarrative(EVENING, null, BOOK);
-    const message = sent[0].messages[1].content!;
+    const message = said(sent[0], 1);
     expect(message).not.toMatch(/Portfolio Manager/);
     expect(message).not.toContain(WRITEUP);
     expect(message.trimEnd().endsWith(`Its reason: "${IOT_REASON}"`)).toBe(true);
@@ -115,14 +113,11 @@ describe("the evening summary on Mon, Nov 23", () => {
     expect(asked[0]).toMatchObject({ where: { createdAt: { lte: expect.any(Date) } } });
   });
 
-  it("when it searches first, the search runs, a second request carries the result, and the summary is its last reply", async () => {
-    replies = [search("Nvidia stock news Nov 23 2026"), text("NVDA jumped after Jensen Huang returned as CEO.")];
+  it("searches with OpenAI's own search, inside its one request, and the summary is its reply", async () => {
+    replies = ["NVDA jumped after Jensen Huang returned as CEO."];
     const out = await writeDigestNarrative(EVENING, null, BOOK);
-    expect(searched).toEqual(["Nvidia stock news Nov 23 2026"]);
-    expect(sent).toHaveLength(2);
-    expect(sent[1].messages.map((m) => m.role)).toEqual(["developer", "user", "assistant", "tool"]);
-    expect(sent[1].messages[3].content).toContain("Jensen Huang returns as CEO");
+    expect(sent).toHaveLength(1);
+    expect(sent[0].tools).toEqual([{ type: "web_search" }]);
     expect(out).toMatchObject({ narrative: "NVDA jumped after Jensen Huang returned as CEO.", model: "gpt-5.4" });
-    expect(out.run.toolCalls).toEqual([{ tool: "web_search", input: { query: "Nvidia stock news Nov 23 2026", ticker: "NVDA" } }]);
   });
 });

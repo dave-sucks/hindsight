@@ -50,8 +50,7 @@ export const WRITER: AgentRecord = {
   context: WRITER_CONTEXT,
   // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts).
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
-  tools: ["submit_thesis", "get_sec_filings"],
-  providerTools: ["web_search"],
+  tools: ["web_search", "submit_thesis", "get_sec_filings"],
   searchesPerCall: WEB_SEARCH_MAX_USES,
   // The run ends once its save goes through; then it tailors the stock's triggers.
   endsWith: "submit_thesis",

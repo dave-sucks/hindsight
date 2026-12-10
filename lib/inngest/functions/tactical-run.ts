@@ -28,7 +28,7 @@ import { generateText, stepCountIs, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { saveRunThread } from "@/lib/agent/run-thread";
-import { modelFor, toolsForModel } from "@/lib/agent/model";
+import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
 import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
@@ -583,16 +583,8 @@ export const tacticalRun = inngest.createFunction(
       const allTools = await toolsFor({ protectiveExitReason, protectiveExitTriggerLabel, firedTrim, afterAutoTrade: !!auto });
 
       // The agent's own tools: the post-trade write-up has no trade tools, the Auto trade is made.
-      const allowlist = recordFor({ autoTrade: auto }).tools;
-      const tools = allowlist
-        ? Object.fromEntries(
-            allowlist
-              .map(
-                (name) => [name, allTools[name as keyof typeof allTools]] as const,
-              )
-              .filter(([, v]) => v != null),
-          )
-        : allTools;
+      // By name (lib/agent/model.ts): `web_search` is the model's own search.
+      const tools = toolsByName(MODES["tactical"].model, recordFor({ autoTrade: auto }).tools, allTools) as ToolSet;
 
       // What the run is about: the thesis. Its context (the analyst, the
       // stock's playbook, its row and situations, the market numbers) is read

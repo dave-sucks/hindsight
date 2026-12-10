@@ -191,7 +191,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_stock_data",
       "get_sec_filings",
       "get_catalyst_calendar",
-      // Live web search (five searches a run)
+      // The model's own web search (toolsByName, lib/agent/model.ts)
       "web_search",
       // The analysts the user already has, so a new one isn't a copy.
       "list_analysts",

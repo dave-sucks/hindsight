@@ -66,7 +66,7 @@ The two workflows these clocks drive, end to end: [From fire to run](deep-dives/
 
 ## Where the data comes from
 
-Live prices and every bar come from Alpaca, off the consolidated tape, with Finnhub behind it if a price can't be had. A live price is never cached, and every quote carries the time it printed, so a stale one is said out loud instead of passed off as now. Earnings, company numbers, news and insider trades come from Finnhub; filings straight from the SEC; the web from Perplexity and Claude's own search.
+Live prices and every bar come from Alpaca, off the consolidated tape, with Finnhub behind it if a price can't be had. A live price is never cached, and every quote carries the time it printed, so a stale one is said out loud instead of passed off as now. Earnings, company numbers, news and insider trades come from Finnhub; filings straight from the SEC; the web from the model's own search, OpenAI's or Claude's.
 
 Wall Street's price targets, its rating split and the EPS consensus with its revisions come from Nasdaq's own website feed: free, but a website's feed and not a licensed one, so it can change without notice and the 6:25 probe checks it every morning. A stock whose pull fails keeps the day before's numbers.
 

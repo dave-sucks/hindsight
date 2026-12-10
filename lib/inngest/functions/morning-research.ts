@@ -8,7 +8,7 @@ import { saveRunThread } from "@/lib/agent/run-thread";
 import { saveShown } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
-import { modelFor } from "@/lib/agent/model";
+import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
 import { morningRunRequest } from "@/lib/agent/system-prompt";
 import { openingOf } from "@/lib/agent/engine/engine";
@@ -308,17 +308,8 @@ export const morningResearch = inngest.createFunction(
         });
         // The run's scope, the one get_theses reads the book with: the work-list check reads the same.
         const work = { userId: config.userId, runEnvironment, alpacaCreds, accountId: config.accountId, maxOpenPositions: config.maxOpenPositions };
-        const allowlist = MODES["research-run"].toolAllowlist;
-        const tools = allowlist
-          ? Object.fromEntries(
-              allowlist
-                .map(
-                  (name) =>
-                    [name, allTools[name as keyof typeof allTools]] as const,
-                )
-                .filter(([, v]) => v != null),
-            )
-          : allTools;
+        // By name (lib/agent/model.ts): `web_search` is the model's own search.
+        const tools = toolsForModel(MODES["research-run"].model, undefined, toolsByName(MODES["research-run"].model, MODES["research-run"].toolAllowlist ?? [], allTools)) as ToolSet;
 
         // 2c. The request: the analyst's facts read for it by the engine
         // (lib/agent/context/: the analyst, the market and portfolio, its
@@ -377,18 +368,11 @@ export const morningResearch = inngest.createFunction(
             // last spot still hardcoded; tactical + discovery already used the
             // pattern below. See lib/agent/modes.ts for the gpt-5.5 swap
             // rationale and the Vercel Pro maxDuration:800 upgrade.
-            // .chat(): Chat Completions instead of the default Responses API.
-            // The 2026-08-17 probe that concluded "tools never cache; the
-            // ceiling is server-side" was wrong: its request was not
-            // byte-identical. One trigger field carried a random default
-            // id that the SDK re-ran on every request, so every request's
-            // tool block differed at that point and the cache stopped
-            // there (the fixed 14,976 / 17,024 cached tokens per step seen
-            // from 09-18). Fixed 2026-10-02 (triggers/schema.ts,
-            // triggerInputSchema): the same request cached 71% before and
-            // 97% after. Chat Completions is kept; it cached the head
-            // further than Responses did in that probe.
-            model: modelFor(MODES["research-run"].model, { api: "chat", runId: run.id, call, source: "morning-research", parts: request.parts, agent: request.agent }),
+            // The Responses API, as the Run button's morning run: OpenAI's own web search is offered there and not on
+            // Chat Completions (ER-132, Dec 10). The cron was on Chat Completions from 2026-10-02, when it cached the
+            // head further than Responses in one probe; the tool block is byte-identical from step to step since then
+            // (triggers/schema.ts, triggerInputSchema), and the cache key below pins the run's route.
+            model: modelFor(MODES["research-run"].model, { runId: run.id, call, source: "morning-research", parts: request.parts, agent: request.agent }),
             system: systemPrompt,
             ...said,
             tools,

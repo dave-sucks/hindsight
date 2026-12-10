@@ -155,9 +155,10 @@ describe("the SEC as of that evening", () => {
   it("is the real tool in the run, with its description and inputs, and only for a run that has it", () => {
     const real = getSecFilings(ctx) as unknown as { description: string; inputSchema: z.ZodType };
     const withIt = pastEveningTools(ctx, date, [], { get_sec_filings: real, screen_stocks: {} } as unknown as ToolSet);
-    expect(Object.keys(withIt).sort()).toEqual(["get_sec_filings", "screen_stocks"]);
+    // Its own search always: the model's own can't be held to a past day (ER-132).
+    expect(Object.keys(withIt).sort()).toEqual(["get_sec_filings", "screen_stocks", "web_search"]);
     expect((withIt.get_sec_filings as unknown as typeof real).description).toBe(real.description);
     expect(z.toJSONSchema((withIt.get_sec_filings as unknown as typeof real).inputSchema)).toEqual(z.toJSONSchema(real.inputSchema));
-    expect(Object.keys(pastEveningTools(ctx, date, [], { screen_stocks: {} } as unknown as ToolSet))).toEqual(["screen_stocks"]);
+    expect(Object.keys(pastEveningTools(ctx, date, [], { screen_stocks: {} } as unknown as ToolSet))).toEqual(["screen_stocks", "web_search"]);
   });
 });

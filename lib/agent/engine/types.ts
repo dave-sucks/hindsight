@@ -70,9 +70,6 @@ export interface AgentInput {
   stocks?: readonly string[];
 }
 
-/** The model provider's own tools a record can name. */
-export type ProviderToolId = "web_search";
-
 export interface AgentRecord {
   id: AgentId;
   name: string;
@@ -105,8 +102,6 @@ export interface AgentRecord {
   conversation?: true;
   /** The tools it may call, by name (lib/agent/tools). */
   tools: readonly string[];
-  /** The model provider's own tools it is given, by id (its web search); the page names them (providerToolNames). */
-  providerTools?: readonly ProviderToolId[];
   /** The most web searches one call makes (Anthropic's search; OpenAI's takes no cap). */
   searchesPerCall?: number;
   /** OpenAI's Chat Completions API instead of Responses. */
@@ -182,6 +177,6 @@ export const readsOf = (r: Pick<AgentRecord, "instructions" | "context">): Conte
   ...r.context.filter((c): c is ContextId => c !== "message"),
 ];
 
-/** The provider's own tools a record is given, named for the page: whose web search, and its cap. */
-export const providerToolNames = (r: Pick<AgentRecord, "model" | "providerTools" | "searchesPerCall">): string[] =>
-  (r.providerTools ?? []).map(() => `${r.model.startsWith("claude") ? "Anthropic" : "OpenAI"}'s web search${r.searchesPerCall ? `, up to ${r.searchesPerCall} searches` : ""}`);
+/** The model's own web search, when its record lists `web_search`, named for the page: whose, and its cap (lib/agent/model.ts `toolsByName`). */
+export const providerToolNames = (r: Pick<AgentRecord, "model" | "tools" | "searchesPerCall">): string[] =>
+  r.tools.includes("web_search") ? [`${r.model.startsWith("claude") ? "Anthropic" : "OpenAI"}'s web search${r.searchesPerCall ? `, up to ${r.searchesPerCall} searches` : ""}`] : [];

@@ -15,12 +15,18 @@ type Digest = { key: string; narrative: string; createdAt: Date };
 type Upsert = { where: unknown; create: { narrative: string }; update: Record<string, unknown> };
 
 /** `digests` is the PortfolioDigest table, kept across runs: an upsert updates the row its where matches, or adds one stamped now (the column's default). */
-/** A Chat Completions reply that is `text`. */
+/** A Responses API reply that is `text` (the digest is on the Responses API since ER-132, for OpenAI's own search). */
 const says = (text: string) => async () =>
-  new Response(JSON.stringify({ id: "c", object: "chat.completion", created: 1, model: "gpt-5.4", choices: [{ index: 0, message: { role: "assistant", content: text }, finish_reason: "stop" }], usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 } }), {
+  new Response(JSON.stringify({ id: "r", object: "response", created_at: 1, model: "gpt-5.4", status: "completed", output: [{ type: "message", id: "m", role: "assistant", status: "completed", content: [{ type: "output_text", text, annotations: [] }] }], usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 } }), {
     status: 200,
     headers: { "content-type": "application/json" },
   });
+
+/** The nth item of the request's input as text: the instructions, then the first message. */
+const said = (body: { input: Array<{ content: string | Array<{ text: string }> }> }, n: number): string => {
+  const c = body.input[n].content;
+  return typeof c === "string" ? c : c.map((p) => p.text).join("");
+};
 
 async function runTheJob(reply: () => Promise<Response>, digests: Digest[] = [], writeup: { message: string; createdAt: Date } | null = null) {
   const sent: unknown[] = [];
@@ -119,7 +125,7 @@ describe("the 8 PM Portfolio Digest's run", () => {
   it("shows in its Context panel part by part, in the order sent, adding up to what was sent", async () => {
     // The Portfolio Manager wrote on the digest's day (the snapshot's), that afternoon.
     const { sent, view } = await runTheJob(says(DIGEST), [], { message: WRITEUP, createdAt: new Date(new Date(STANDIN_SNAPSHOT.at).getTime() - 4 * HOUR) });
-    const body = sent[0] as { messages: Array<{ content: string }> };
+    const body = sent[0] as { input: Array<{ content: string | Array<{ text: string }> }> };
     // One row per part the agent engine built: its own text, then its context: the date line, the portfolio and what the Portfolio Manager wrote today (expert review F1-33). Then its tools.
     expect(view.categories.map((c) => [c.group, c.name, c.part])).toEqual([
       ["Instructions", "Its instructions (portfolio-digest.md)", "job"],
@@ -129,12 +135,12 @@ describe("the 8 PM Portfolio Digest's run", () => {
       ["Tools", "Tool menu", "tools"],
     ]);
     expect(view.categories[3].sections[0].text).toBe(`## What the Portfolio Manager wrote today\n${WRITEUP}`);
-    expect(view.categories[0].sections[0].text).toBe(body.messages[0].content);
-    expect([1, 2, 3].map((i) => view.categories[i].sections[0].text).join("\n\n")).toBe(body.messages[1].content);
+    expect(view.categories[0].sections[0].text).toBe(said(body, 0));
+    expect([1, 2, 3].map((i) => view.categories[i].sections[0].text).join("\n\n")).toBe(said(body, 1));
     // The blank lines between the reads are sent and aren't a part. The tool menu is its own row, beside the text.
     const text = view.categories.filter((c) => c.part !== "tools");
-    expect(text.reduce((n, c) => n + c.chars, 0) + 4).toBe(body.messages[0].content.length + body.messages[1].content.length);
-    expect(view.chars - view.categories[4].chars + 4).toBe(body.messages[0].content.length + body.messages[1].content.length);
+    expect(text.reduce((n, c) => n + c.chars, 0) + 4).toBe(said(body, 0).length + said(body, 1).length);
+    expect(view.chars - view.categories[4].chars + 4).toBe(said(body, 0).length + said(body, 1).length);
     expect(view.raw).toEqual(body);
     expect(view.rawChars).toBe(JSON.stringify(body).length);
   });
@@ -142,15 +148,15 @@ describe("the 8 PM Portfolio Digest's run", () => {
   it("on a day the Portfolio Manager didn't write, its older write-up is not sent and has no row (expert review F1-33)", async () => {
     // Its last was the day before the digest's.
     const { sent, view } = await runTheJob(says(DIGEST), [], { message: WRITEUP, createdAt: new Date(new Date(STANDIN_SNAPSHOT.at).getTime() - 28 * HOUR) });
-    const body = sent[0] as { messages: Array<{ content: string }> };
+    const body = sent[0] as { input: Array<{ content: string | Array<{ text: string }> }> };
     expect(view.categories.map((c) => [c.group, c.name, c.part])).toEqual([
       ["Instructions", "Its instructions (portfolio-digest.md)", "job"],
       ["Context", "The date and account", "read"],
       ["Context", "The portfolio", "portfolio"],
       ["Tools", "Tool menu", "tools"],
     ]);
-    expect(body.messages[1].content).not.toMatch(/Portfolio Manager/);
-    expect(body.messages[1].content).not.toContain(WRITEUP);
+    expect(said(body, 1)).not.toMatch(/Portfolio Manager/);
+    expect(said(body, 1)).not.toContain(WRITEUP);
     // And with no write-up at all, the same.
     const none = await runTheJob(says(DIGEST));
     expect(none.view.categories.map((c) => c.name)).not.toContain("What the Portfolio Manager wrote today");

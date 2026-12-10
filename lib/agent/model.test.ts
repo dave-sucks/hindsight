@@ -61,7 +61,7 @@ describe("modelFor", () => {
 });
 
 describe("the morning run", () => {
-  it("the 8 AM job's call keeps its first request, as sent over Chat Completions", async () => {
+  it("the 8 AM job's call keeps its first request, as sent over the Responses API", async () => {
     const db = prismaDouble({
       agentConfig: [agentConfigRow({ id: ANALYST, name: "Secular Compounder", enabled: true, tradingEnvironment: "PAPER", runDaysOfWeek: [1, 2, 3, 4, 5] })],
       thesis: [thesisRow({ id: "mu", ticker: "MU", status: "HOLDING", analystId: ANALYST })],
@@ -69,7 +69,7 @@ describe("the morning run", () => {
       runMessage: [],
       runEvent: [],
     });
-    const done = () => json({ id: "c1", object: "chat.completion", created: 1, model: "gpt-5.4", choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: "Done." } }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } });
+    const done = () => json({ id: "r1", object: "response", created_at: 1, model: "gpt-5.4", status: "completed", output: [{ type: "message", id: "m1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Done.", annotations: [] }] }], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } });
     const net = network(done);
     const runInput = { portfolio: { cash: 0, buyingPower: 0, portfolioValue: 0, positions: [], exposure: { long: 0, short: 0, net: 0, utilizationPct: 0 } }, watchlist: [], activeTheses: [], triggersFiredSinceLastRun: [], triggersMatchingNow: [] };
     const mods = ["@/lib/prisma", "@/lib/inngest/client", "@/lib/agent/watchlist-symbols", "@/lib/actions/api-keys.actions", "@/lib/agent/triggers/seed-account", "@/lib/agent/run-input", "@/lib/agent/knowledge/load-setup-overrides", "@/lib/agent/tools", "@/lib/agent/portfolio-block", "@/lib/agent/triggers/earnings", "@/lib/market-data/sec-filings"];
@@ -113,7 +113,9 @@ describe("the morning run", () => {
     expect(names.slice(0, 2)).toEqual(["Its instructions (morning-run.md)", "The analyst"]);
     expect(names.slice(-2)).toEqual(["The message", "Tool menu"]);
     // The request opens with the first message, the book then the playbooks' rules; a coming report is on its stock's row, not in a week block (expert review 2.5-9).
-    const firstUser = (body: string) => (JSON.parse(body).messages as Array<{ role: string; content: string }>).find((m) => m.role === "user")!.content;
+    // The Responses API (ER-132): the first message is the input's first user item.
+    const firstUser = (body: string) =>
+      (JSON.parse(body).input as Array<{ role: string; content: Array<{ text: string }> }>).find((m) => m.role === "user")!.content.map((c) => c.text).join("");
     expect(toModel).toHaveLength(1);
     for (const body of toModel) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n(?:Positions: [^\n]+\n\n)?## Your book, as of [\d:]+ [AP]M ET\n[\s\S]*\n\n## Your playbooks\n[\s\S]*\n\nIt's the start of the trading day\./);
     for (const body of toModel) expect(firstUser(body)).not.toContain("this week");
@@ -266,7 +268,7 @@ describe("the chat", () => {
     expect(asSent(only.record)).toEqual([net.sent[1]]);
     const categories = view!(only.record).categories;
     // Its instructions one row per part of its record, the conversation as it was, then the newest message: what rides on it, each part named, then your words.
-    // No tool menu here: the research tools are stubbed out, and suggest_config left the chat on 2026-12-10 (docs/plans/TOOLS.md §9 Q1).
+    // Its tool menu is the model's own web search alone: the research tools are stubbed out, and suggest_config left the chat on 2026-12-10 (docs/plans/TOOLS.md §9 Q1).
     expect(categories.map((c) => c.name)).toEqual([
       "Its instructions (chat.md)",
       "First message",
@@ -277,8 +279,9 @@ describe("the chat", () => {
       "The portfolio",
       "Portfolio digest",
       "Newest message",
+      "Tool menu",
     ]);
-    expect(categories.map((c) => c.group)).toEqual(["Instructions", "Message", "Conversation", "Context", "Context", "Context", "Context", "Context", "Message"]);
+    expect(categories.map((c) => c.group)).toEqual(["Instructions", "Message", "Conversation", "Context", "Context", "Context", "Context", "Context", "Message", "Tools"]);
     const row = (name: string) => categories.find((c) => c.name === name)!.sections[0].text;
     expect(row("The date and account")).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the LIVE account\.$/);
     expect(row("Market numbers")).toMatch(/^## Market and portfolio\n\n### Market numbers \(as of .+\)/);

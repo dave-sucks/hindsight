@@ -29,7 +29,7 @@ jest.mock("@/lib/prisma", () => ({
     },
   },
 }));
-jest.mock("@/lib/agent/model", () => ({ toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: (_id: string, use: Record<string, unknown>) => (models.push(use), "the-model") }));
+jest.mock("@/lib/agent/model", () => ({ toolsByName: jest.requireActual("@/lib/agent/model").toolsByName, WEB_SEARCH: "web_search", toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: (_id: string, use: Record<string, unknown>) => (models.push(use), "the-model") }));
 jest.mock("@/lib/agent/run-thread", () => ({
   saveRunThread: async (runId: string, t: { opening: unknown[]; messages: unknown }) => void threads.push({ runId, ...t }),
 }));
@@ -178,7 +178,7 @@ it("marks it FAILED, with the thread saved, when a block can't be read", async (
 });
 
 describe("how the model is called, from the record", () => {
-  const DATA = { ...RECORD, api: "chat" as const, maxOutputTokens: 500, providerTools: ["web_search" as const], reply: { name: "the_reply", schema: () => ({ type: "object", properties: { said: { type: "string" } }, required: ["said"], additionalProperties: false }) } };
+  const DATA = { ...RECORD, api: "chat" as const, maxOutputTokens: 500, tools: ["web_search"], reply: { name: "the_reply", schema: () => ({ type: "object", properties: { said: { type: "string" } }, required: ["said"], additionalProperties: false }) } };
 
   it("takes its API, its budget, the provider's web search and its reply's schema, and hands back the reply parsed", async () => {
     reply = { text: '{"said":"hi"}', output: { said: "hi" } };
@@ -212,7 +212,7 @@ describe("how the model is called, from the record", () => {
 });
 
 describe("on Anthropic, and an agent with a save", () => {
-  const WRITER_LIKE = { ...RECORD, model: "claude-sonnet-4-6", tools: ["save"], providerTools: ["web_search" as const], searchesPerCall: 4, endsWith: "save" };
+  const WRITER_LIKE = { ...RECORD, model: "claude-sonnet-4-6", tools: ["web_search", "save"], searchesPerCall: 4, endsWith: "save" };
   const toolset = { save: { description: "Save.", execute: async () => ({ accepted: true }) } };
 
   it("marks its instructions and its last tool for the cache, puts the provider's search first with its cap, and stops once its save goes through", async () => {
