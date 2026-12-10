@@ -245,14 +245,16 @@ describe("a trigger run's one stock", () => {
   });
 
   it("the page gets the stock's read as the run's context made it, read once", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"] }, quotes: { CEG: 260 } });
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"], detail: "row" }, quotes: { CEG: 260 } });
     const { asked, tool } = await getThesesOver(result);
     const run = stockRun(tool);
     const { readStock, stockOnScreen } = await import("./context/the-stock");
     expect(await stockOnScreen(run)).toBeNull();
+    // The trigger run reads it at a row's depth (ER-139); its situations, read after with no depth, take the same read.
+    await readStock(run as never, "row");
     await readStock(run as never);
     expect(await stockOnScreen(run)).toBe(result);
-    expect(asked).toEqual([{ tickers: ["CEG"] }]);
+    expect(asked).toEqual([{ tickers: ["CEG"], detail: "row" }]);
   });
 
   it("nothing for the page when the read failed", async () => {

@@ -99,6 +99,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "The stock as every run reads it (get_theses): the belief, its triggers with ids, the position, the last notes, the chart and the Street, and what its playbook checks before a buy.",
     source: "lib/agent/row-for-model.ts (stockFromRead)",
   },
+  the_stock_row: {
+    title: "The stock",
+    about: "The stock as every run reads it (get_theses), at a row's depth: the position, the floor and its triggers with ids (no reasons), a trade waiting, the chart, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_theses by name.",
+    source: "lib/agent/row-for-model.ts (stockFromRead, depth row)",
+  },
   stock_data: {
     title: "The stock's data",
     about: "Price and chart levels, financials, earnings history, the Street's view, insiders, peers, filings, headlines, our history with the stock, and the business's returns over its last five filed fiscal years (return on capital, gross margin, free cash flow against net income).",

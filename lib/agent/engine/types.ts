@@ -38,6 +38,7 @@ export type ContextId =
   | "the_book"
   | "the_cases"
   | "the_stock"
+  | "the_stock_row"
   | "stock_data"
   | "this_week"
   | "headlines"

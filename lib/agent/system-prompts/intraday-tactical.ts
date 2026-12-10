@@ -16,7 +16,7 @@ import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { guidanceCodes, type SituationCode } from "@/lib/agent/situations";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { situationsText } from "@/lib/agent/context/situations";
-import { rowForModel, rowTriggerId } from "@/lib/agent/row-for-model";
+import { rowForModel, rowTriggerId, stripSourceTags } from "@/lib/agent/row-for-model";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
@@ -76,14 +76,16 @@ interface TacticalPromptArgs {
 }
 
 /**
- * The trigger run's stock, from its get_theses read (step 10): the short row
- * every door reads, with what its playbook's buy checks (`playbook_checks`), and the
- * situations it lists with the guidance the trigger run can answer. The full
- * row is one get_theses call away. Null when the read did not return the stock.
+ * A run's stock, from its get_theses read (step 10): the row at the read's
+ * depth (lib/agent/row-for-model.ts; in full when unsaid), and the
+ * situations it lists with the guidance the trigger run can answer. Read at a
+ * row's depth, the rest is one get_theses call by name away. Null when the
+ * read did not return the stock.
  */
 export function stockFromRead(
   read: { ok?: boolean; data?: unknown } | null | undefined,
   thesisId: string,
+  depth: "row" | "full" = "full",
 ): { row: Record<string, unknown>; situations: NonNullable<TacticalPromptArgs["situations"]> } | null {
   const rows = read?.ok ? (read.data as { theses?: Array<Record<string, unknown>> } | undefined)?.theses ?? [] : [];
   const row = rows.find((r) => r.id === thesisId);
@@ -93,7 +95,7 @@ export function stockFromRead(
   // The notes every run reads once at the top (the account's and the
   // analyst's, lib/agent/shared-notes.ts) ride on the one row this run prints.
   const notes = (read?.data as { notes?: string[] } | undefined)?.notes;
-  const short = rowForModel(row);
+  const short = rowForModel(row, { depth });
   return {
     row: notes?.length ? { ...short, notes_to_the_account: notes } : short,
     // The list names every situation; the guidance leaves out the ones only the morning run can answer.
@@ -143,20 +145,28 @@ export interface FireFacts {
   more: string;
 }
 
+/** Whether the row's line for a trigger quotes its note (row-for-model.ts writes it so in full). */
+function rowSaysNote(row: Record<string, unknown> | null | undefined, id: string, note: string): boolean {
+  const lines = Array.isArray(row?.triggers) ? (row.triggers as unknown[]) : [];
+  return lines.some((l) => typeof l === "string" && l.endsWith(`[id ${id}]`) && l.includes(`"${stripSourceTags(note)}"`));
+}
+
 /**
  * The message from the trigger check: the fire, said once. The trigger's
- * sentence (a trim's names its size), its price and its id; its note is on
- * the stock's row beside its id, so it is said here only when the row
- * couldn't be read. It ends when the facts end: what to do with them is each
+ * sentence (a trim's names its size), its price and its id; its note is said
+ * here unless the stock's row already says it beside its id (a row read in
+ * full does; one at a row's depth leaves every reason out). It ends when the facts end: what to do with them is each
  * agent's instructions, the same on every run (expert review F1-31). The post-trade write-up's head names the
  * Auto trade by its label ("Your Auto-sell on $MU fired: …", unit 5.6).
  */
 export function fireMessage(args: FireArgs, facts: FireFacts): string {
   const { stock, trigger } = args;
   const price = args.fired?.price ?? null;
-  const note = !stock.row && writtenNote(trigger) ? ` Its note: "${writtenNote(trigger)}"` : "";
   // Its id as the stock's row shows it (triggers/short-id.ts).
   const id = rowTriggerId(stock.row, trigger.id);
+  const written = writtenNote(trigger);
+  const onRow = written != null && rowSaysNote(stock.row, id, written);
+  const note = written && !onRow ? ` Its note: "${written}"` : "";
   const auto = args.autoTrade ?? null;
   let head: string;
   if (auto) {
@@ -190,9 +200,15 @@ export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = {
       stock_data: args.stockData || null,
       situations: situationsText(args.stock.ticker, args.situations),
       the_stock: stockRowText(args.stock),
+      the_stock_row: stockRowText(args.stock),
       other_analysts: args.otherAnalysts ?? null,
     },
   });
+}
+
+/** The depth an agent reads its stock at: a row's when its record ticks the_stock_row, else in full (lib/agent/context/the-stock.ts). */
+export function stockDepth(record: AgentRecord): "row" | "full" {
+  return record.context.includes("the_stock_row") ? "row" : "full";
 }
 
 /** The agent a fire wakes: the post-trade write-up when an Auto trigger made its trade, else the trigger run. */

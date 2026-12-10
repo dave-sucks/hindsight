@@ -1,9 +1,9 @@
 /**
  * trigger-run-reads-the-row.replay.test.ts — the trigger run reads its stock
  * the way every door reads it (step 10, docs/plans/AGENT_ARCHITECTURE.md
- * §11.6): get_theses on the ticker, the stock in full as any read by name
- * (docs/plans/TOOLS.md §2), with the setup's decision lines, the fire as the
- * lead situation. Before
+ * §11.6): get_theses on the ticker, at a row's depth since Dec 10 (ER-139,
+ * docs/plans/TOOLS.md §2): no trigger reasons, no bull or bear case, no raw
+ * log; the rest is get_theses by name. The fire is the lead situation. Before
  * step 10 it read the stock a second way, through its own THESIS, THE SETUP
  * and DEEP-RESEARCH EXCERPT blocks and a ladder of its own.
  *
@@ -30,16 +30,18 @@ const fx = raw as unknown as { analyst: { name: string; setupIds: string[]; maxO
 
 /** What no row sends: the research sections the Writer stopped writing. */
 const NEVER = ["recentCatalysts", "fundamentals", "latestEarnings", "catalystsAndEvents", "analystConsensus", "insiderTechnical", "researchData", "snapshot"];
-/** Keys on every fire's row (ROW_FIELDS). */
-const STANDING_KEYS = ["stock", "id", "situations", "triggers", "playbook_checks", "research"];
-const fullRow = (row: Record<string, unknown>, saved: Record<string, unknown>, withIt: string[], without: string[]) => {
+/** Keys on every fire's row (ROW_FIELDS at a row's depth). */
+const STANDING_KEYS = ["stock", "id", "situations", "triggers", "research"];
+/** What a row leaves for the read by name (ROW_FIELDS' `full`). */
+const IN_FULL_ONLY = ["company", "playbook_checks", "bull_case", "bear_case", "history"];
+const rowDepth = (row: Record<string, unknown>, saved: Record<string, unknown>, withIt: string[], without: string[]) => {
   for (const k of [...STANDING_KEYS, ...withIt]) expect([k, k in row]).toEqual([k, true]);
-  for (const k of [...NEVER, ...without]) expect([k, k in row]).toEqual([k, false]);
+  for (const k of [...NEVER, ...IN_FULL_ONLY, ...without]) expect([k, k in row]).toEqual([k, false]);
   expect(row).not.toHaveProperty("setup");
-  // In full, as a read by name: the cases and the raw log as the row builder writes them in full, never cut to a row.
-  const full = rowForModel(saved) as Record<string, unknown>;
-  for (const k of ["bull_case", "bear_case", "history"]) expect([k, row[k]]).toEqual([k, full[k]]);
-  expect(rowForModel(saved, { depth: "row" })).not.toHaveProperty("bull_case");
+  // The row builder's at a row's depth, field for field: no trigger carries its reason.
+  const atRow = rowForModel(saved, { depth: "row" }) as Record<string, unknown>;
+  for (const k of Object.keys(atRow)) expect([k, row[k]]).toEqual([k, atRow[k]]);
+  for (const line of row.triggers as string[]) expect(line).not.toMatch(/ · ".*" \[id /);
 };
 const DELETED = ["THESIS (id:", "THE SETUP THIS PLAN WAS WRITTEN ON", "DEEP-RESEARCH EXCERPT", "CURRENT TRIGGER LADDER", "POSITION:\n"];
 /** The stock's Activity is the row's `said` and nothing else; these two stocks had only fires and edits, which no agent's list carries, so the row has none. */
@@ -78,11 +80,11 @@ async function triggerRun(c: Fire) {
           { id: "u_fire", thesisId: t.id, type: "TRIGGER_FIRED", triggerId: c.fire.triggerId, summary: c.fire.summary, rationale: null, fieldChanges: {}, runId: "run_fire", priceAtTime: c.fire.price, tradeId: null, signalIds: [], positionAtTime: null, timestamp: new Date(c.fire.at), run: { mode: "INTRADAY_TACTICAL" } },
         ],
       } as never,
-      args: { tickers: [t.ticker] },
+      args: { tickers: [t.ticker], detail: "row" },
       ctx: { runMode: "INTRADAY_TACTICAL", maxOpenPositions: fx.analyst.maxOpenPositions },
       quotes: { [t.ticker]: c.price },
     });
-    const stock = stockFromRead(result, t.id);
+    const stock = stockFromRead(result, t.id, "row");
     const trigger = t.triggers.find((x) => x.id === c.fire.triggerId)!;
     const prompt = triggerRunSent({
       analyst: fx.analyst,
@@ -100,18 +102,19 @@ async function triggerRun(c: Fire) {
 }
 
 describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
-  it("the row in full leads with the fire, carries the lines a fire checks for its setup and horizon and the fired buy with its id, its situation's fields, and nothing of the review clock's", async () => {
+  it("the row leads with the fire, carries the fired buy with its id and its situation's fields, leaves the playbook's checks to the read in full, and nothing of the review clock's", async () => {
     const { stock, prompt, saved } = await triggerRun(fx.docu);
     expect(stock).not.toBeNull();
     const row = stock!.row;
     expect((row.situations as string[])[0]).toBe("Possible buy · below $67");
     expect(stock!.situations.codes[0]).toBe("BUY_FIRED");
     // A watch: what a fire checks, then the playbook's "Sell if below", the one trigger that comes with the buy the run names.
+    // In full (a read by name), the row says them; the trigger run's row leaves them to its playbook, sent with its instructions.
     const sale = PLAYBOOK_TEMPLATES.MA_PULLBACK.filter((t) => t.writtenOn === "PROPOSAL" && t.action === "EXIT");
-    expect(row.playbook_checks).toEqual([...howToReadLines(getSetup("MA_PULLBACK")!), ...playbookTriggerText(sale, "PROPOSAL")]);
+    expect(rowForModel(saved).playbook_checks).toEqual([...howToReadLines(getSetup("MA_PULLBACK")!), ...playbookTriggerText(sale, "PROPOSAL")]);
     // A buy reads the chart numbers and the Street (the replay seeds no snapshot and no Street row, so those two are absent here), not its KPIs alone.
     // Plan checks were deleted (2026-11-13): no plan_checks line, and the writer's own read of the case waits for the review clock.
-    fullRow(row, saved, ["kpis"], ["position", "plan_checks"]);
+    rowDepth(row, saved, ["kpis"], ["position", "plan_checks"]);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.docu.fire.triggerId.slice(0, 4)}`))).toMatch(/^Buy if below \$67 · met now, the price 1\.7% under it · fired 09-28 13:30 ET/);
     expect(prompt).toContain(JSON.stringify(row, null, 2));
     expect(prompt).toContain(situationText("BUY_FIRED", false));
@@ -122,17 +125,18 @@ describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
 });
 
 describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_theses", () => {
-  it("the row in full leads with the sale, carries the position, the PEAD lines and the fired floor with its id, its situation's fields, and nothing of the review clock's", async () => {
+  it("the row leads with the sale, carries the position and the fired floor with its id, its situation's fields, leaves the PEAD lines to the read in full, and nothing of the review clock's", async () => {
     const { stock, prompt, saved } = await triggerRun(fx.nvda);
     expect(stock).not.toBeNull();
     const row = stock!.row;
     expect((row.situations as string[])[0]).toBe("Possible sell · below $236");
     expect(row.position).toBe("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730, 7.7% of the account; bought Aug 31, 37 days ago; high since we bought $242.51, now 3.4% under it");
     // A holding: its triggers are on the stock. How to read the playbook stays: the playbooks' adds lean on it.
-    expect(row.playbook_checks).toEqual(howToReadLines(getSetup("PEAD")!));
-    expect((row.playbook_checks as string[])[0]).toMatch(/^How to read it: /);
+    const full = rowForModel(saved) as Record<string, unknown>;
+    expect(full.playbook_checks).toEqual(howToReadLines(getSetup("PEAD")!));
+    expect((full.playbook_checks as string[])[0]).toMatch(/^How to read it: /);
     // A sale signal reads the position and the KPIs, not the Street or the writer's dated read.
-    fullRow(row, saved, ["position", "kpis"], []);
+    rowDepth(row, saved, ["position", "kpis"], []);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.nvda.fire.triggerId.slice(0, 4)}`))).toMatch(/^Sell if below \$236 · met now, the price 0\.7% under it · fired 10-08 13:31 ET/);
     expect(prompt).toContain(JSON.stringify(row, null, 2));
     expect(prompt).toContain(situationText("SALE_FIRED", true));
