@@ -80,7 +80,7 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +594, hub row 1.16-2 (the event dip): the before-an-event playbook, read in full by the morning run, gains its dip buy, a line on reading a dip's news, and calendar days.
   // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
   // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
-  daily: 38_442,
+  daily: 38_455,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -333,7 +333,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: +65, the reviewers' fixes (#1393): propose_move says a playbook switch within the same analyst is the run that sees the stock, not the Writer.
   // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name as the other analysts in the book list it, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
-  "research-run": 29_669,
+  "research-run": 29_681,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -408,7 +408,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: +65, the same.
   // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name as the other analysts in the book list it, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
-  tactical: 29_060,
+  tactical: 29_072,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -498,6 +498,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: −19, the Dec 9 playbook reviews' smaller fixes: watch_stock's look-again is a Review (review_price, review_after_next_report, review_event_date).
   // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research names the analyst by its name, and may on a pinned chat too.
+  // 2026-12-09: daily +13, research-run and tactical +12, hub row 1.16-2: the breakout's floor names the last tight area's low, and edit_triggers lists the key {tightLow}.
   principal: 43_549,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
