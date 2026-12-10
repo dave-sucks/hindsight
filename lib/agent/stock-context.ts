@@ -38,6 +38,7 @@ import { writerOf } from "@/lib/thesis/writers";
 import { isNotelessEdit } from "@/lib/agent/no-note";
 import { proposalSideQty, proposalUserMessage, type TimelineUpdate } from "@/components/agent/sheets/thesis-timeline-utils";
 import type { FeedItem } from "@/lib/thesis/activity-feed";
+import { firstSentence } from "@/lib/portfolio/snapshot";
 
 /** One Activity line, as the callers load it. Any order. */
 export interface ActivityRow {
@@ -202,17 +203,17 @@ function readOf(i: FeedItem): Read | null {
 /** The id a later note answers, and a read asks for the line by. */
 const lineId = (i: FeedItem) => i.noteId ?? (i.id.startsWith("order:") || i.id.startsWith("note:") ? null : i.id);
 
-/** A note's first sentence, with "…" when there is more. */
-function firstSentence(note: string): string {
-  const m = /^.+?[.!?](?=\s+[A-Z$"(])/.exec(note);
-  return m && m[0].length < note.length ? `${m[0]} …` : note;
+/** A note's first sentence (`firstSentence`, lib/portfolio/snapshot.ts), with "…" when there is more. */
+function firstOf(note: string): string {
+  const first = firstSentence(note);
+  return first && first.length < note.replace(/\s+/g, " ").trim().length ? `${first} …` : note;
 }
 
 /** "Review by its analyst, Nov 18, 8:01 AM at $39.27: weaker. <note> [id …]" — the id is the one a later note answers. */
 function sentence(i: FeedItem, r: Read, whole = true): string {
   const price = i.priceAtTime != null ? ` at ${money(i.priceAtTime)}` : "";
   const id = lineId(i);
-  const said = `${r.verdict ? `${r.verdict}. ` : ""}${whole ? r.note : firstSentence(r.note)}`;
+  const said = `${r.verdict ? `${r.verdict}. ` : ""}${whole ? r.note : firstOf(r.note)}`;
   return `  ${r.what} by ${r.who}, ${WHEN.format(i.timestamp)}${price}${said ? `: ${said}` : ""}${id ? ` [id ${id}]` : ""}`;
 }
 
@@ -259,7 +260,7 @@ export function activityRead(args: { ticker: string; feed: FeedItem[]; now?: Dat
     const mine = r.kind === "note" || r.kind === "answer";
     const full = mine || whole < FULL;
     if (!mine && full) whole += 1;
-    if (!full && firstSentence(r.note) !== r.note) cut = true;
+    if (!full && firstOf(r.note) !== r.note) cut = true;
     lines.push(sentence(i, r, full));
   }
   if (lines.length === 0) return null;

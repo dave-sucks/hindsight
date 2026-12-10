@@ -15,6 +15,7 @@ import { etDateOf } from "@/lib/market-data/intraday-window";
 import { writeSharedNote } from "@/lib/agent/shared-notes.server";
 import { runAgent, type AgentRun, type AgentToRun, type RunAgentArgs, type RunFor } from "@/lib/agent/engine/run";
 import { MARKET_REVIEWER, reviewDay as day } from "@/lib/agent/engine/agents/market-reviewer";
+import { firstSentence } from "@/lib/portfolio/snapshot";
 /** A belief is its first sentence, cut here. */
 const BELIEF_CHARS = 160;
 
@@ -42,10 +43,9 @@ const NOTES_SAVED = "app/market-notes.saved";
 export const REVIEWER_MODEL = MARKET_REVIEWER.model;
 export const REVIEWER_RUN_MODE = "MARKET_REVIEWER";
 
-/** A text's first sentence, cut at BELIEF_CHARS. */
-const firstSentence = (text: string | null) => {
-  const t = text?.replace(/\s+/g, " ").trim();
-  const first = t?.match(/^.+?[.!?](?=\s|$)/)?.[0] ?? t;
+/** A text's first sentence (lib/portfolio/snapshot.ts), cut at BELIEF_CHARS. */
+const firstOf = (text: string | null) => {
+  const first = firstSentence(text);
   return !first ? "no belief written" : first.length > BELIEF_CHARS ? `${first.slice(0, BELIEF_CHARS).trimEnd()}…` : first;
 };
 /** How far back its own notes are shown to it, so it doesn't file the same story again. */
@@ -81,7 +81,7 @@ export async function reviewerLastOutput(book: ReviewBook, now: Date): Promise<s
   const noteLines = !notes
     ? ["Your notes couldn't be read this run."]
     : notes.length
-      ? notes.map((n) => `- ${[day(etDateOf(n.createdAt)), n.tickers.join(", "), n.impact, n.effect, firstSentence(n.body)].filter(Boolean).join(" · ")}`)
+      ? notes.map((n) => `- ${[day(etDateOf(n.createdAt)), n.tickers.join(", "), n.impact, n.effect, firstOf(n.body)].filter(Boolean).join(" · ")}`)
       : ["- none"];
   return [
     `## Your notes in the last 5 days\n${noteLines.join("\n")}`,
