@@ -13,6 +13,7 @@
  * and names whose when cards of more than one analyst wait on the stock.
  */
 import { z } from "zod";
+import { endCard } from "@/lib/proposals/card-end";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { notExpired } from "@/lib/proposals/position-lock";
@@ -74,11 +75,8 @@ export const withdrawTrade = defineTool({
     const reason = ctx.analystId ? WITHDRAWN_BY_ANALYST : WITHDRAWN_BY_MANAGER;
     await prisma.$transaction(async (tx) => {
       for (const o of waiting) {
-        const { count } = await tx.order.updateMany({ where: { id: o.id, status: "AWAITING_APPROVAL" }, data: { status: "WITHDRAWN", withdrawnReason: reason } });
         // A proposed buy staged a position that was never held; it goes with its card.
-        if (count > 0 && (o.intent ?? "OPEN") === "OPEN") {
-          await tx.position.updateMany({ where: { id: o.positionId, status: "PENDING_APPROVAL" }, data: { status: "CANCELLED", closedAt: now, closeReason: "MANUAL" } });
-        }
+        await endCard(tx, o, { status: "WITHDRAWN", withdrawnReason: reason }, now);
       }
     });
     // The run's own record of what it withdrew: its note goes on these orders and no other (putNotesOnRunWithdrawals).

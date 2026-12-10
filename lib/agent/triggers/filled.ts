@@ -17,6 +17,7 @@ import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { firedSinceFalseClose, sentenceOf } from "./condition/describe";
 import { acceptedOps, applyTriggerOps } from "./ops";
 import { parseTriggersResilient } from "./schema";
+import { saveTriggers } from "./save";
 import type { Trigger } from "./types";
 
 /** The Activity line a filled trim or add writes, before the lines it took off (After the buy reads it, lib/proposals/after-buy.ts). */
@@ -38,7 +39,7 @@ export async function takeOffFilled(args: { thesisId: string; intent: "PARTIAL_C
     if (!used.length) return null;
     const applied = applyTriggerOps({ stored, ops: used.map((t) => ({ op: "remove" as const, id: t.id })), direction: thesis.direction, status: thesis.status, actor: "SYSTEM", mintId: () => randomUUID() });
     if (!applied.results.some((r) => r.ok)) return null;
-    await tx.thesis.update({ where: { id: thesis.id }, data: { triggers: applied.triggers as unknown as object[] } });
+    await saveTriggers(tx, thesis.id, applied.triggers);
     return { thesisId: thesis.id, used, applied };
   });
   if (!done) return 0;

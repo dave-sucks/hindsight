@@ -23,7 +23,7 @@ import { fireLeft, tellFire, type FailedFire } from "@/lib/agent/triggers/lost-f
 import { retryThenTell } from "@/lib/inngest/retry-then-tell";
 import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
-import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
+import { ruleOnTheLine, writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { generateText, stepCountIs, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
@@ -368,39 +368,38 @@ export const tacticalRun = inngest.createFunction(
       for (const co of coFired) {
         // The rule as it fired, kept on the line so its title holds after the rule changes.
         const rule = findTriggerById(ladder as Trigger[], co.triggerId);
-        await prisma.thesisUpdate.create({
-          data: {
+        await writeThesisUpdate(
+          {
             thesisId: thesis.id,
             type: "TRIGGER_FIRED",
             summary: co.sentence,
-            rationale: null,
             triggerId: co.triggerId,
-            triggerAction: rule?.action ?? null,
-            ...(rule ? { triggerCondition: rule.predicate as object } : {}),
-            signalIds: [],
+            ...ruleOnTheLine(rule),
             runId: run.id,
             priceAtTime: fired.firedPrice ?? null,
+            positionAtTime: null,
           },
-        });
+          prisma,
+        );
       }
-      await prisma.thesisUpdate.create({
-        data: {
+      await writeThesisUpdate(
+        {
           thesisId: thesis.id,
           type: "TRIGGER_FIRED",
           summary,
           // An earnings fire carries its figures so the record says what
           // happened, not just that something did.
-          rationale: fired.firedContext ?? null,
+          rationale: fired.firedContext ?? undefined,
           triggerId: trigger.id,
-          triggerAction: trigger.action,
-          triggerCondition: trigger.predicate as object,
-          signalIds: [],
+          ...ruleOnTheLine(trigger),
           runId: run.id,
           // The quote that fired the predicate — rides in on the event so
           // the Activity tab's price stamps aren't cron-fires-only.
           priceAtTime: fired.firedPrice ?? null,
+          positionAtTime: null,
         },
-      });
+        prisma,
+      );
     });
 
     // The trade this fire leads to answers it and its co-fires, and keeps the line priced when it fired (staged.ts).

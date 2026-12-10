@@ -20,6 +20,7 @@ import { isGroup } from "./condition/types";
 import { namedDayOf } from "./condition/measures/schedule";
 import { acceptedOps, applyTriggerOps } from "./ops";
 import { parseTriggersResilient } from "./schema";
+import { saveTriggers } from "./save";
 import type { Trigger } from "./types";
 
 /** A trigger that is a named day alone, and has fired: it can't fire again. */
@@ -47,7 +48,7 @@ export async function takeOffSpentDays(args: { thesisId: string; priceAtTime?: n
     if (!spent.length) return null;
     const applied = applyTriggerOps({ stored, ops: spent.map((t) => ({ op: "remove" as const, id: t.id })), direction: thesis.direction, status: thesis.status, actor: "SYSTEM", mintId: () => randomUUID() });
     if (!applied.results.some((r) => r.ok)) return null;
-    await tx.thesis.update({ where: { id: thesis.id }, data: { triggers: applied.triggers as unknown as object[] } });
+    await saveTriggers(tx, thesis.id, applied.triggers);
     return { thesisId: thesis.id, spent, applied };
   });
   if (!done) return 0;
