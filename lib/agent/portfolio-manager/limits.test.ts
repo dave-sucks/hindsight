@@ -1,28 +1,12 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
-import { NEW_STOCKS_A_RUN, WATCHES_A_RUN, isAccountRun, newStockRefusal, watchBudget } from "./limits";
+import { NEW_STOCKS_A_RUN, isAccountRun, newStockRefusal } from "./limits";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { buildSnapshot, snapshotText, firstSentence } from "@/lib/portfolio/snapshot";
 
-const names = (n: number, from = 0) => Array.from({ length: n }, (_, i) => `T${from + i}`);
-
-describe("an account run's read of watched stocks (ER-127)", () => {
+describe("an account run", () => {
   it("is keyed on the record's subject, the account", () => {
     expect(isAccountRun({ subject: "account" })).toBe(true);
     expect(isAccountRun({})).toBe(false);
-  });
-
-  it("reads a limited number of stocks it doesn't hold a run, as managerPick did; a holding and one already read come back", () => {
-    const ctx = {};
-    const none = new Set<string>();
-    const first = watchBudget(ctx, ["t0", ...names(40, 1)], none);
-    expect(first.kept).toEqual(names(WATCHES_A_RUN));
-    expect(first.left[0]).toBe(`T${WATCHES_A_RUN}`);
-    expect(first.note).toBe(`Not returned: ${names(40 - WATCHES_A_RUN + 1, WATCHES_A_RUN).join(", ")}. The limit is ${WATCHES_A_RUN} watched stocks a run.`);
-    // A later read gets nothing new, and is told so; one already read and one held come back.
-    expect(watchBudget(ctx, names(2, 20), none)).toEqual({ kept: [], left: ["T20", "T21"], refused: `Not returned: T20, T21. You have asked about your ${WATCHES_A_RUN} watched stocks for this run. Decide from what you have.` });
-    expect(watchBudget(ctx, ["t0", "NVDA"], new Set(["NVDA"])).kept).toEqual(["T0", "NVDA"]);
-    // Another run has its own budget.
-    expect(watchBudget({}, names(2), none).kept).toEqual(names(2));
   });
 
   it("sends up to three new stocks to research a run, and says so in the plural (ER-129)", () => {
@@ -46,9 +30,9 @@ describe("an account run's read of watched stocks (ER-127)", () => {
 });
 
 describe("its trades and notes have no count of their own (expert review 5.7-6, 5.7-9)", () => {
-  it("the limits file holds only the read and research budgets: no proposal count and no note rule", () => {
+  it("the limits file holds only the research budget: no proposal count and no note rule", () => {
     const limits = jest.requireActual("./limits") as Record<string, unknown>;
-    expect(Object.keys(limits).sort()).toEqual(["NEW_STOCKS_A_RUN", "WATCHES_A_RUN", "isAccountRun", "newStockRefusal", "watchBudget"]);
+    expect(Object.keys(limits).sort()).toEqual(["NEW_STOCKS_A_RUN", "isAccountRun", "newStockRefusal"]);
   });
 });
 

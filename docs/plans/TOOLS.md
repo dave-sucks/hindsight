@@ -798,7 +798,7 @@ steps they touch wait for his answer.
    when you need them.
 2. **The two caps on account runs** (`limits.ts`), one issue each:
    a. `WATCHES_A_RUN` (ER-127): the PM and the look back read at most 8 watched stocks
-      a read. Keep, change or delete?
+      a read. Keep, change or delete? Deleted, Dec 10.
    b. `NEW_STOCKS_A_RUN` (ER-129): the PM sends at most 1 new stock to a Writer a run.
       Keep, change or delete?
 3. **The scored round at the end** (ER-128): about 60 runs, roughly $12–18.
