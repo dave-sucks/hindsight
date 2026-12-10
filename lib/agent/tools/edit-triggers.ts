@@ -26,7 +26,7 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
-import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
+import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, notWrittenLine, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -244,7 +244,7 @@ export function watchMove(
     remove: w.remove.map((id) => ({ id, reason: `The old playbook's line: $${p.ticker} moved onto ${name}.` })),
     // Each of the new playbook's lines not written, and why: one with no number today, one beside a line of its kind.
     notWritten: [
-      ...w.notWritten.map((n) => `${n.ref} · ${n.sentence} not written: ${n.why}`),
+      ...w.notWritten.map((n) => notWrittenLine(n.sentence, n.why)),
       ...(noBuy ? [`$${p.ticker} is on ${name} with no buy line: ${w.notWritten.some((n) => n.action === "ENTER" && n.why === NO_EVENT_DATE) ? "its buy reads the event date, and the stock has none" : "the chart doesn't give its price today"}.`] : []),
       ...w.besides.map((b) => `Kept ${sentenceOf(b.there)}; the playbook's ${sentenceOf(b.trigger as unknown as Trigger)} not written`),
     ],

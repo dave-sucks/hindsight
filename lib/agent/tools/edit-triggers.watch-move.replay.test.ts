@@ -75,7 +75,9 @@ describe("the move on a watch", () => {
     expect(now.some((t) => t.id.startsWith("ma_pullback-"))).toBe(false);
     expect(now.some((t) => t.action === "ENTER")).toBe(false);
     const said = JSON.stringify(r.result);
-    expect(said).toMatch(/W1 · .* not written: /);
+    const summary = (r.result as { summary: string }).summary;
+    expect(summary).toContain(`The playbook's "Buy if above the base's high and on 1.5× normal volume or more and below the chase limit (5% above the base's high)" is not on the stock, because the chart couldn't be read.`);
+    expect(summary).not.toMatch(/\{[A-Za-z]+\}|W\d · /);
     expect(said).toContain("$AXGN is on Base breakout with no buy line: the chart doesn't give its price today.");
   });
 
@@ -124,7 +126,7 @@ describe("onto a playbook whose lines read the event date", () => {
     expect(r.result.data?.ok).not.toBe(false);
     expect(stored(r).setupId).toBe("PRE_CATALYST");
     expect((stored(r).triggers as Trigger[]).some(readsEvent)).toBe(false);
-    expect(JSON.stringify(r.result)).toContain("it reads the event date, and the stock has none: once the date is set, put it on by its reference");
+    expect(JSON.stringify(r.result)).toContain("it reads the event date, and the stock has none: once the date is set, put it on from the playbook");
     expect(JSON.stringify(r.result)).toContain("with no buy line: its buy reads the event date, and the stock has none.");
   });
 
