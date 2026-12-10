@@ -51,7 +51,7 @@ export async function setDiscoverySetting(input: {
       create: { accountId, agent: input.agent, ...data },
       update: data,
     });
-    revalidatePath("/how-it-works/agents");
+    revalidatePath("/agents");
     return { ok: true, setting: await discoverySettingFor(accountId, input.agent) };
   } catch (err) {
     console.error("[discovery-settings] save failed:", err instanceof Error ? err.message : err);

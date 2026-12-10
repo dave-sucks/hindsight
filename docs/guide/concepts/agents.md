@@ -2,7 +2,7 @@
 
 **Five parts, and nothing hidden.** Every agent here, from the Writer to the Portfolio Manager, is its instructions, its context, its tools, its message and the moment it runs. Each part lives in one place, so you can open an agent and read all of it.
 
-The Agents page in these docs shows each agent's parts. This page says what each one is, how to change it, and how a change is checked before it ships.
+The Agents page (`/agents`, its Agents tab) shows each agent's parts and its runs. This page says what each one is, how to change it, and how a change is checked before it ships.
 
 ## The five parts
 
