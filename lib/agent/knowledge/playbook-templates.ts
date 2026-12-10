@@ -88,7 +88,8 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "ENTER", predicate: breakout, rationale: "The base's pivot plus 0.1–0.3%, and at most 5% past it.", writtenOn: "WATCH" },
     ...clock(7, "The base can extend and its pivot move."),
     { action: "STOP_WATCHING", predicate: onClose("below", "{baseLow}"), rationale: "The base's low.", writtenOn: "WATCH" },
-    { action: "EXIT", predicate: sell, rationale: "The base's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the base's last tight stretch is the run's to name.", writtenOn: "PROPOSAL", floor: { line: { key: "{baseLow}" }, closestAtr: 1 } },
+    // Expert review 1.16-2: under the last tight area, where the breakout is wrong; the analyst's stop when that is further down (playbookFloor).
+    { action: "EXIT", predicate: sell, rationale: "The last tight area's low (the base's last 10 sessions), at least a normal day's move (1 ATR) under the buy.", writtenOn: "PROPOSAL", floor: { line: { key: "{tightLow}" }, closestAtr: 1 } },
     // Expert review F2-6: a close back under the pivot is a failed breakout, a sale sent to the agent; it sits beside the floor (the sale on the close, price-levels.ts).
     { action: "EXIT", fireMode: "ASK_NOW", predicate: onClose("below", "{pivot}"), rationale: "A close back under the pivot is a failed breakout: sell it before the floor.", writtenOn: "PROPOSAL" },
     { action: "TRIM", trimPct: 33, predicate: above("{pivotExpected}"), rationale: "A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.", writtenOn: "PROPOSAL" },
