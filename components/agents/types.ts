@@ -30,7 +30,7 @@ export interface AgentView {
   /** The model provider's own tools, named (its web search). */
   providerTools: string[];
   /** Its line in the schedule, for an agent that runs on a clock. */
-  schedule: { when: string; per: "book" | "analyst" | "feeds"; marketDaysOnly: boolean; on: boolean } | null;
+  schedule: { cron: string; when: string; per: "book" | "analyst" | "feeds"; marketDaysOnly: boolean; on: boolean } | null;
   /** When an event starts it, for the rest. */
   runsWhen: string | null;
   messageFrom: string;
@@ -66,12 +66,3 @@ export function picksOf(grades: Record<string, AgentPickGrades> | { error: strin
 
 /** A discovery agent runs per analyst it feeds; its switch is the owner's. */
 export const isDiscovery = (a: AgentView) => a.schedule?.per === "feeds";
-
-/** On, Off or Trial: a discovery agent's is the owner's switch; a scheduled agent's its line; an agent an event starts is on. */
-export function stateOf(a: AgentView, settings: Record<string, DiscoverySetting>): "On" | "Off" | "Trial" {
-  if (isDiscovery(a)) {
-    const mode = settings[a.id]?.mode ?? "OFF";
-    return mode === "ON" ? "On" : mode === "TRIAL" ? "Trial" : "Off";
-  }
-  return a.schedule && !a.schedule.on ? "Off" : "On";
-}

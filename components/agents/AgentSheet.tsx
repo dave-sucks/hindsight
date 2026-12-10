@@ -1,33 +1,35 @@
 "use client";
 
 /**
- * One agent's sheet, opened from its row on the Agents tab (./AgentTable.tsx).
- * Laid out like the analyst's Settings sheet, with its sections: its runs in
- * this account first, with the way to them (the Runs tab, filtered to it);
- * when it runs (a discovery agent's switch, limit and analysts with it); its
- * instructions in one box; the context and tools it is given (only those);
- * its picks; who writes its message. Read-only: an agent is a code record,
- * so every control shows its state, disabled. The one exception is a
- * discovery agent's schedule: its switch (Off, Trial, On), limit and analysts
- * are the owner's, set here in its sheet (./discovery-controls.tsx), the one
- * place for them.
+ * One agent's sheet, opened from its row on the Agents tab (./AgentTable.tsx):
+ * the analyst's Settings sheet (components/analysts/AnalystConfigSheet.tsx),
+ * section for section. Its name and what it does at the top; then Runs (its
+ * last run, its runs over 30 days, the way to them); Schedule, a form
+ * (Repeats, On, At, Market days only, Enabled) or, for an agent an event
+ * starts, the event; a discovery agent's switch, limit and analysts, the
+ * owner's, with it; Instructions (the model, then its document); Tools and
+ * Context as chips; a discovery agent's picks. An agent is a code record, so
+ * every control shows its state, disabled; the discovery controls are the one
+ * exception (./discovery-controls.tsx).
  */
 
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { RowLabel } from "@/components/analysts/AnalystConfigForm";
 import { Section } from "@/components/analysts/config-section";
 import type { DiscoverySetting } from "@/lib/agent/discovery/settings";
 import { relativeTime } from "@/lib/runs/agent-runs";
-import { agentIcon } from "./agent-icons";
-import { DiscoveryControls } from "./discovery-controls";
+import { DiscoveryControls, ROWS } from "./discovery-controls";
 import { DiscoveryPicks } from "./discovery-picks";
+import { scheduleForm } from "./schedule-form";
 import { isDiscovery, picksOf, type AgentView, type CatalogRow, type DiscoveryView } from "./types";
 
 export function AgentSheetBody({
@@ -45,29 +47,16 @@ export function AgentSheetBody({
   discovery: DiscoveryView;
   setting: DiscoverySetting | undefined;
   onSaved: (s: DiscoverySetting) => void;
-  /** Closes the sheet: a button that leaves for the Runs tab calls it first. */
+  /** Closes the sheet: the way to its runs calls it first. */
   onClose: () => void;
 }) {
   const reads = new Set(agent.context);
   const given = new Set(agent.tools);
-  const after = new Set(agent.afterSave);
-  const Icon = agentIcon(agent.id);
   return (
     <>
       <SheetHeader>
-        <div className="flex items-start gap-3">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-muted">
-            <Icon className="size-5 text-muted-foreground" />
-          </span>
-          <div className="flex min-w-0 flex-col gap-1">
-            <SheetTitle>{agent.name}</SheetTitle>
-            <SheetDescription>{agent.does}</SheetDescription>
-          </div>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <Badge variant="muted">{agent.model}</Badge>
-          {agent.schedule ? <Badge variant="muted">{agent.schedule.when}</Badge> : null}
-        </div>
+        <SheetTitle>{agent.name}</SheetTitle>
+        <SheetDescription>{agent.does}</SheetDescription>
       </SheetHeader>
 
       <div className="flex flex-col">
@@ -75,105 +64,123 @@ export function AgentSheetBody({
           <Runs agent={agent} onClose={onClose} />
         </Section>
 
-        <Section label="When it runs">
+        <Section label={agent.schedule ? "Schedule" : "Runs when"}>
           <When agent={agent} />
           {isDiscovery(agent) ? <OwnersControls agent={agent} discovery={discovery} setting={setting} onSaved={onSaved} /> : null}
         </Section>
 
-        <Section label="Instructions">
+        <Section label="Instructions" tooltip={agent.instructions ? `${agent.instructions.file}${agent.instructions.imports.length ? ` · imports ${agent.instructions.imports.join(", ")}` : ""}` : undefined}>
+          <div className={ROWS}>
+            <RowLabel label="Model" />
+            <div className="justify-self-end">
+              <ReadOnlySelect value={agent.model} label={`${agent.name}: model`} />
+            </div>
+          </div>
           <Instructions agent={agent} />
         </Section>
 
-        <Section label={`Context · ${context.filter((r) => reads.has(r.id)).length}`}>
-          <Catalog rows={context.filter((r) => reads.has(r.id))} />
+        <Section label="Tools">
+          <Chips rows={tools.filter((r) => given.has(r.id))} extra={agent.providerTools.map((t) => ({ id: t, title: t, about: "The model provider's own tool." }))} />
         </Section>
 
-        <Section label={`Tools · ${tools.filter((r) => given.has(r.id) || after.has(r.id)).length}`}>
-          {agent.providerTools.length ? <p className="text-sm text-muted-foreground">Also the model provider&rsquo;s own tool: {agent.providerTools.join(", ")}.</p> : null}
-          <Catalog rows={tools.filter((r) => given.has(r.id) || after.has(r.id))} afterSave={after} />
+        <Section label="Context">
+          <Chips rows={context.filter((r) => reads.has(r.id))} />
         </Section>
 
         {isDiscovery(agent) && discovery && "settings" in discovery ? (
-          <Section label="Its picks">
+          <Section label="Picks">
             <DiscoveryPicks name={agent.name} grades={picksOf(discovery.grades, agent.id)} analysts={discovery.analysts} />
           </Section>
         ) : null}
-
-        <Section label="Its message">
-          <p className="text-sm text-muted-foreground">Sent by: {agent.messageFrom}</p>
-        </Section>
       </div>
     </>
   );
 }
 
-/** Its runs in this account in a line, and the way to them: the Runs tab, filtered to its runs. */
+/** A setting that is the code's: the same Select every other row has, showing its value, disabled. */
+function ReadOnlySelect({ value, label }: { value: string; label: string }) {
+  return (
+    <Select items={[{ value, label: value }]} value={value} disabled>
+      <SelectTrigger size="sm" aria-label={label}>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={value}>{value}</SelectItem>
+      </SelectContent>
+    </Select>
+  );
+}
+
+/** Its runs in this account, and the way to them: the Runs tab, filtered to its runs. */
 function Runs({ agent, onClose }: { agent: AgentView; onClose: () => void }) {
   const router = useRouter();
   const r = agent.runs;
-  const line = !r?.last
-    ? "No runs yet in this account."
-    : `${r.count30d} ${r.count30d === 1 ? "run" : "runs"} in the last 30 days · last ${relativeTime(r.last)}`;
   return (
-    <div className="flex items-center justify-between gap-3">
-      <p className="text-sm text-muted-foreground tabular-nums">{line}</p>
-      {r?.last ? (
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={() => {
-            onClose();
-            router.push(`/agents?tab=runs&mode=${agent.runMode}`);
-          }}
-        >
-          See its runs
-          <ArrowRight data-icon="inline-end" />
-        </Button>
-      ) : null}
+    <div className={ROWS}>
+      <RowLabel label="Last run" />
+      <span className="text-sm tabular-nums">{r?.last ? relativeTime(r.last) : "—"}</span>
+      <RowLabel label="Last 30 days" />
+      <span className="text-sm tabular-nums">{r ? `${r.count30d} ${r.count30d === 1 ? "run" : "runs"}` : "—"}</span>
+      <RowLabel label="History" />
+      <Button
+        variant="ghost"
+        size="xs"
+        disabled={!r?.last}
+        onClick={() => {
+          onClose();
+          router.push(`/agents?tab=runs&mode=${agent.runMode}`);
+        }}
+      >
+        Open
+        <ArrowUpRight data-icon="inline-end" />
+      </Button>
     </div>
   );
 }
 
-function Instructions({ agent }: { agent: AgentView }) {
-  const doc = agent.instructions;
-  if (!doc) return <p className="text-sm text-muted-foreground">This agent has no instructions file.</p>;
-  return (
-    <>
-      <p className="break-words text-xs text-muted-foreground">
-        {doc.file}
-        {doc.imports.length ? ` · imports ${doc.imports.join(", ")}` : ""}
-      </p>
-      {"error" in doc ? (
-        <Alert variant="destructive">
-          <AlertTitle>Couldn&rsquo;t read its instructions</AlertTitle>
-          <AlertDescription>{doc.error}</AlertDescription>
-        </Alert>
-      ) : (
-        <Textarea sizing="rows" rows={22} readOnly value={doc.text} aria-label={`${agent.name}'s instructions`} />
-      )}
-    </>
-  );
-}
-
+/** When it runs, as a schedule form (its line in the schedule) or the event that starts it. */
 function When({ agent }: { agent: AgentView }) {
   const s = agent.schedule;
-  if (!s) return <p className="text-sm text-muted-foreground">{agent.runsWhen || "Not set."}</p>;
+  const name = agent.name;
+  if (!s) return <p className="text-sm">{agent.runsWhen || "Not set."}</p>;
+  const form = scheduleForm(s.cron);
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex flex-col">
-        <span className="text-sm font-medium">{s.when}</span>
-        <span className="text-sm text-muted-foreground">
-          One run per {s.per === "book" ? "traded book" : s.per === "feeds" ? "enabled analyst it feeds" : "enabled analyst"}
-          {s.marketDaysOnly ? ", on days the market is open" : ""}.{agent.runsWhen ? ` ${agent.runsWhen}` : ""}
-        </span>
-      </div>
-      {s.per === "feeds" ? null : (
-        <div className="flex shrink-0 items-center gap-2">
-          <span className="text-sm text-muted-foreground">{s.on ? "On" : "Off"}</span>
-          <Switch checked={s.on} disabled aria-label={`${agent.name}'s schedule is ${s.on ? "on" : "off"}`} />
+    <>
+      <div className={ROWS}>
+        <RowLabel label="Repeats" />
+        <div className="justify-self-end">
+          <ReadOnlySelect value={form.repeats} label={`${name}: repeats`} />
         </div>
-      )}
-    </div>
+        {form.on ? (
+          <>
+            <RowLabel label="On" />
+            <div className="justify-self-end">
+              <ReadOnlySelect value={form.on} label={`${name}: on`} />
+            </div>
+          </>
+        ) : null}
+        <RowLabel label="At" />
+        <div className="justify-self-end">
+          <ReadOnlySelect value={form.at} label={`${name}: at`} />
+        </div>
+        <RowLabel label="Market days only" />
+        {/* The div is load-bearing: a Switch renders a hidden input beside itself, which would throw off the grid's even/odd count. */}
+        <div className="justify-self-end">
+          <Switch checked={s.marketDaysOnly} disabled aria-label={`${name}: market days only`} />
+        </div>
+        <RowLabel label="Runs for" tooltip={s.per === "book" ? "One run for the whole traded book." : s.per === "feeds" ? "One run per analyst it feeds, while it is on Trial or On." : "One run per analyst that isn't paused."} />
+        <span className="text-sm">{s.per === "book" ? "The book" : s.per === "feeds" ? "Each analyst it feeds" : "Each analyst"}</span>
+        {s.per === "feeds" ? null : (
+          <>
+            <RowLabel label="Enabled" />
+            <div className="justify-self-end">
+              <Switch checked={s.on} disabled aria-label={`${name}: enabled`} />
+            </div>
+          </>
+        )}
+      </div>
+      {agent.runsWhen ? <p className="text-sm text-muted-foreground">{agent.runsWhen}</p> : null}
+    </>
   );
 }
 
@@ -191,32 +198,33 @@ function OwnersControls({ agent, discovery, setting, onSaved }: { agent: AgentVi
   return <DiscoveryControls key={agent.id} agent={agent.id} name={agent.name} initial={setting} analysts={discovery.analysts} canEdit={discovery.canEdit} onSaved={onSaved} />;
 }
 
-/** The most characters of a code name its badge shows; a longer one ends in an ellipsis, the whole name on hover. */
-const CODE_MAX = 24;
-const shortCode = (code: string) => (code.length > CODE_MAX ? `${code.slice(0, CODE_MAX - 1)}…` : code);
+function Instructions({ agent }: { agent: AgentView }) {
+  const doc = agent.instructions;
+  if (!doc) return <p className="text-sm text-muted-foreground">No instructions file.</p>;
+  if ("error" in doc)
+    return (
+      <Alert variant="destructive">
+        <AlertTitle>Couldn&rsquo;t read its instructions</AlertTitle>
+        <AlertDescription>{doc.error}</AlertDescription>
+      </Alert>
+    );
+  return <Textarea sizing="rows" rows={14} readOnly defaultValue={doc.text} aria-label={`${agent.name}'s instructions`} />;
+}
 
-/** The context items or tools the agent is given: each one checked, its title and its name in code on a line, what it is under them. */
-function Catalog({ rows, afterSave }: { rows: CatalogRow[]; afterSave?: Set<string> }) {
-  if (!rows.length) return <p className="text-sm text-muted-foreground">None.</p>;
+/** The tools or context items the agent is given, each a chip; what it is, on hover. */
+function Chips({ rows, extra = [] }: { rows: CatalogRow[]; extra?: CatalogRow[] }) {
+  const all = [...rows, ...extra];
+  if (!all.length) return <p className="text-sm text-muted-foreground">None.</p>;
   return (
-    <ul className="flex flex-col gap-3">
-      {rows.map((r) => (
-        <li key={r.id} className="flex flex-col gap-1">
-          <div className="flex items-center gap-3">
-            <Checkbox checked disabled aria-label={`${r.title} is given`} />
-            <span className="min-w-0 flex-1 text-sm font-medium text-foreground">{r.title}</span>
-            <span title={r.id}>
-              <Badge variant="fact" shape="square">
-                {shortCode(r.id)}
-              </Badge>
-            </span>
-          </div>
-          <p className="pl-7 text-xs font-light text-muted-foreground">
-            {r.about}
-            {afterSave?.has(r.id) ? " Given after its save." : ""}
-          </p>
-        </li>
+    <div className="flex flex-wrap gap-1.5">
+      {all.map((r) => (
+        <Tooltip key={r.id}>
+          <TooltipTrigger render={<span />}>
+            <Badge variant="secondary">{r.title}</Badge>
+          </TooltipTrigger>
+          <TooltipContent className="max-w-xs text-xs">{r.about}</TooltipContent>
+        </Tooltip>
       ))}
-    </ul>
+    </div>
   );
 }

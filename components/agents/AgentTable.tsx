@@ -1,49 +1,59 @@
 "use client";
 
 /**
- * The Agents tab: every agent as a row, in the homepage table's style
- * (components/dashboard/CoverageTable.tsx): its icon and name with what it
- * does under them, when it runs, its last run, its runs over 30 days, its
- * model, and whether it is on. A row opens the agent's sheet
- * (./AgentSheet.tsx). A phone shows the name and the state; the rest is a
- * desktop column.
+ * The Agents tab: every agent as a row of the homepage's table
+ * (components/dashboard/CoverageTable.tsx): its name, its last run, its runs
+ * over 30 days, and whether it is enabled, a switch. A row opens the agent's
+ * sheet (./AgentSheet.tsx). A discovery agent's switch is the owner's (Off or
+ * On here; Trial is set in its sheet and shows beside it); every other
+ * agent's is the code's, shown disabled.
  */
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Switch } from "@/components/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { setDiscoverySetting } from "@/lib/actions/discovery-settings.actions";
 import type { DiscoverySetting } from "@/lib/agent/discovery/settings";
 import { relativeTime } from "@/lib/runs/agent-runs";
-import { cn } from "@/lib/utils";
-import { agentIcon } from "./agent-icons";
 import { AgentSheetBody } from "./AgentSheet";
-import { stateOf, type AgentView, type CatalogRow, type DiscoveryView } from "./types";
+import { isDiscovery, type AgentView, type CatalogRow, type DiscoveryView } from "./types";
 
 export function AgentTable({ agents, context, tools, discovery }: { agents: AgentView[]; context: CatalogRow[]; tools: CatalogRow[]; discovery: DiscoveryView }) {
   const [shown, setShown] = useState<AgentView | null>(null);
   const [open, setOpen] = useState(false);
-  // Each discovery agent's setting, kept here so a row shows a change made in its sheet.
+  const [pending, startTransition] = useTransition();
+  // Each discovery agent's setting, kept here so a row shows a change made in its sheet, and the sheet one made on the row.
   const [settings, setSettings] = useState<Record<string, DiscoverySetting>>(discovery && "settings" in discovery ? discovery.settings : {});
+  const canEdit = !!discovery && "settings" in discovery && discovery.canEdit;
+
+  function flip(a: AgentView, on: boolean) {
+    startTransition(async () => {
+      const r = await setDiscoverySetting({ agent: a.id, mode: on ? "ON" : "OFF" });
+      if (!r.ok) return void toast.error(r.error);
+      setSettings((all) => ({ ...all, [a.id]: r.setting }));
+      toast.success(on ? `${a.name} is on` : `${a.name} is off`);
+    });
+  }
 
   if (!agents.length) return <p className="py-12 text-center text-sm text-muted-foreground">No agents.</p>;
   return (
     <>
-      <Table>
+      <Table className="table-fixed">
         <TableHeader>
-          <TableRow className="hover:bg-transparent">
+          <TableRow>
             <TableHead>Name</TableHead>
-            <TableHead className="hidden md:table-cell">Runs when</TableHead>
-            <TableHead className="hidden w-28 md:table-cell">Last run</TableHead>
-            <TableHead className="hidden w-16 text-right md:table-cell">30d</TableHead>
-            <TableHead className="hidden w-40 md:table-cell">Model</TableHead>
-            <TableHead className="w-20 text-right">State</TableHead>
+            <TableHead className="w-28">Last run</TableHead>
+            <TableHead className="hidden w-24 text-right md:table-cell">30 days</TableHead>
+            <TableHead className="w-28 text-right">Enabled</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {agents.map((a) => {
-            const Icon = agentIcon(a.id);
-            const state = stateOf(a, settings);
+            const mode = isDiscovery(a) ? (settings[a.id]?.mode ?? "OFF") : null;
+            const on = mode ? mode !== "OFF" : a.schedule ? a.schedule.on : true;
             return (
               <TableRow
                 key={a.id}
@@ -53,29 +63,18 @@ export function AgentTable({ agents, context, tools, discovery }: { agents: Agen
                   setOpen(true);
                 }}
               >
-                <TableCell className="max-w-0 min-w-56">
-                  <div className="flex items-center gap-3">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted">
-                      <Icon className="size-4 text-muted-foreground" />
-                    </span>
-                    <div className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-medium text-foreground">{a.name}</span>
-                      <span className="truncate text-xs text-muted-foreground">{a.does}</span>
-                    </div>
-                  </div>
-                </TableCell>
-                <TableCell className="hidden max-w-0 md:table-cell">
-                  <span className="block truncate text-sm text-muted-foreground">{a.schedule?.when ?? a.runsWhen ?? "—"}</span>
-                </TableCell>
-                <TableCell className="hidden text-sm text-muted-foreground tabular-nums md:table-cell">{a.runs?.last ? relativeTime(a.runs.last) : "—"}</TableCell>
-                <TableCell className="hidden text-right text-sm text-muted-foreground tabular-nums md:table-cell">{a.runs ? a.runs.count30d : "—"}</TableCell>
-                <TableCell className="hidden md:table-cell">
-                  <Badge variant="muted">{a.model}</Badge>
-                </TableCell>
-                <TableCell className="text-right">
-                  <span className={cn("inline-flex items-center gap-1.5 text-sm", state === "Off" ? "text-muted-foreground" : "text-foreground")}>
-                    <span className={cn("size-1.5 rounded-full", state === "Off" ? "bg-muted-foreground/40" : "bg-foreground")} />
-                    {state}
+                <TableCell className="truncate text-sm font-medium">{a.name}</TableCell>
+                <TableCell className="text-sm tabular-nums font-light">{a.runs?.last ? relativeTime(a.runs.last) : "—"}</TableCell>
+                <TableCell className="hidden text-right text-sm tabular-nums font-light md:table-cell">{a.runs ? a.runs.count30d : "—"}</TableCell>
+                <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                  <span className="inline-flex items-center gap-2">
+                    {mode === "TRIAL" ? <Badge variant="muted">Trial</Badge> : null}
+                    <Switch
+                      checked={on}
+                      disabled={!mode || !canEdit || pending}
+                      onCheckedChange={(v) => flip(a, v)}
+                      aria-label={`${a.name}: enabled`}
+                    />
                   </span>
                 </TableCell>
               </TableRow>
@@ -84,9 +83,11 @@ export function AgentTable({ agents, context, tools, discovery }: { agents: Agen
         </TableBody>
       </Table>
       <Sheet open={open} onOpenChange={setOpen}>
-        <SheetContent side="right" size="lg">
+        <SheetContent side="right" size="sm">
           {shown ? (
             <AgentSheetBody
+              // Keyed on the agent, so the next one's instructions open at the top, not where the last one was scrolled to.
+              key={shown.id}
               agent={shown}
               context={context}
               tools={tools}

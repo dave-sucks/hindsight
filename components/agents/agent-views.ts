@@ -56,7 +56,7 @@ export function viewOf(record: AgentRecord, stats: Record<string, RunStats>): Ag
     tools: [...record.tools, ...(record.afterSave ?? [])],
     afterSave: [...(record.afterSave ?? [])],
     providerTools: providerToolNames(record),
-    schedule: line ? { when: cronInWords(line.cron), per: line.per, marketDaysOnly: line.marketDaysOnly, on: line.on } : null,
+    schedule: line ? { cron: line.cron, when: cronInWords(line.cron), per: line.per, marketDaysOnly: line.marketDaysOnly, on: line.on } : null,
     runsWhen: record.runsWhen ?? null,
     messageFrom: record.messageFrom,
     runMode,
