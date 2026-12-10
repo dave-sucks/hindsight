@@ -159,6 +159,21 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     // Expert review F2-6: a close back inside the flag is a failed flag, a sale sent to the agent beside the floor, as the breakout's pivot is.
     { action: "EXIT", fireMode: "ASK_NOW", predicate: onClose("below", "{flagHigh}"), rationale: "A close back inside the flag is a failed flag: sell it before the floor.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(20), rationale: "A flag that has gone nowhere in a month has failed; one that is working is held for the run.", writtenOn: "FILL" },
+    // Expert review 1.16-2: most flags fail small and a few run for months: a third off early pays for the trade, and the rest trails the 20-day.
+    {
+      action: "TRIM",
+      trimPct: 33,
+      predicate: { match: "all", conditions: [{ watch: "from_date", is: "after", value: 3, variable: "buy", settings: { until: 5 } }, { watch: "move", is: "above", value: 10, variable: "entry" }] },
+      rationale: "A third off 3 to 5 trading days after the buy when up 10% or more: it pays for the trade; then the floor moves up to the buy.",
+      writtenOn: "FILL",
+    },
+    {
+      action: "EXIT",
+      fireMode: "ASK_NOW",
+      predicate: { match: "all", conditions: [{ watch: "price", is: "below", variable: "sma20", settings: { close: true } }, afterBuy(5)] },
+      rationale: "A close under the 20-day average, 5 or more trading days after the buy: the trend that carried it is over.",
+      writtenOn: "FILL",
+    },
     {
       action: "ADD",
       predicate: { match: "all", conditions: [{ watch: "price", is: "above", variable: "high20" }, { watch: "volume", value: 1.5 }, afterBuy(10), { watch: "move", is: "above", value: 1, variable: "entry" }] },
