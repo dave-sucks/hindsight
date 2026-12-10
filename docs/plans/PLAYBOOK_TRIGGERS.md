@@ -88,7 +88,7 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 |---|---|---|
 | Sell if below $S | S: 1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy | Proposal |
 | Sell if below the 50-day average on the close and on 1.5× normal volume or more and down 1% from yesterday's close | A close below the 50-day on volume: the setup is over | Template |
-| Review if above $H, sent to the agent now | H: the prior high the pullback came from, a breakout point: hold, add, or move it to Base breakout (expert review 1.16-2, Dec 9) | Proposal |
+| Review if above $H | H: the prior high the pullback came from, sent to the agent now; a breakout point: hold, add, or move it to Base breakout (expert review 1.16-2, Dec 9) | Proposal |
 | Review 10 sessions after the buy | Ten sessions to reclaim the prior high | Template |
 | Review every 7 days | | Kept |
 
