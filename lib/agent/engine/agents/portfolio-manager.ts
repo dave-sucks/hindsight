@@ -27,7 +27,7 @@ export const PORTFOLIO_MANAGER: RunnableRecord = {
   timeoutMs: 770_000,
   instructions: ["portfolio-manager.md"],
   context: ["market_numbers", "market_digest", "portfolio", "the_analyst", "the_book", "industries", "account_writeups", "message"],
-  // get_theses by ticker, 8 watched stocks a run, and 1 new stock to research a run: read and research budgets (lib/agent/portfolio-manager/limits.ts).
+  // Three new stocks to research a run: its research budget (lib/agent/portfolio-manager/limits.ts).
   tools: ["get_theses", "get_stock_data", "web_search", "get_sec_filings", "screen_stocks", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"],
   output: "Its write-up: the queue of trades waiting for you, ranked, where the money is, the stocks acting best and why we don't own them, its ranking, what it did, its open questions and what the account needs. Its next run and the look back read it.",
 };

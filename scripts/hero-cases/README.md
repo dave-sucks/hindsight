@@ -351,8 +351,7 @@ back or Market Reviewer run cuts the whole run, from its start
 - **Its reads** (the Portfolio Manager's and the look back's `get_theses`)
   are answered from `dayReads`: every row read on the book that day, up to
   and in the run, and for each other stock its thesis id and status, marked
-  not recorded. The run's budget applies as the tool applies it, every holding
-  and 8 other stocks a run (`watchBudget`, `lib/agent/portfolio-manager/limits.ts`).
+  not recorded.
   Its other reads are answered from the frozen state (above), the run's own
   in `dayReads.replies`; one nothing answers is not run, and its trades and
   notes are recorded, not executed.

@@ -92,7 +92,6 @@ import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
 import { casesAsSentToday, type WatchMove } from "@/lib/agent/book";
 import type { OffHoursMove } from "@/lib/market-data/off-hours-move";
 import { accountRequest, gradeManager, gradeReviewer, type Graded, type ManagerGrade, type ReviewerGrade, type ReviewNoteLike } from "@/lib/agent/yardstick/account-cases";
-import { watchBudget } from "@/lib/agent/portfolio-manager/limits";
 import { LOOK_BACK_RUN_MODE } from "@/lib/agent/look-back/run";
 import { LOOK_BACK } from "@/lib/agent/engine/agents/look-back";
 import { gradeLookBack, type LookBackGrade } from "@/lib/agent/yardstick/account-cases";
@@ -978,21 +977,16 @@ type ToModel = (o: { toolCallId: string; input: unknown; output: unknown }) => u
 
 /**
  * A get_theses read by name in an account replay: the day's rows the case
- * kept, under its run's budget of watched stocks (watchBudget,
- * lib/agent/portfolio-manager/limits.ts), in the shape the model reads them.
+ * kept, in the shape the model reads them.
  * A stock whose row wasn't recorded that day comes back with its thesis id
  * and status only, and says so. A read with no tickers (a list, or the stocks
  * passed on or dropped) is answered from the case's frozen state instead.
  */
-async function dayRead(c: HeroCase, budget: object, call: { toolCallId: string; input: unknown }, shape: ToModel | undefined): Promise<unknown> {
+async function dayRead(c: HeroCase, call: { toolCallId: string; input: unknown }, shape: ToModel | undefined): Promise<unknown> {
   const rows = c.dayReads?.get_theses ?? {};
   const asked = ((call.input ?? {}) as { tickers?: string[] }).tickers ?? [];
-  // As the tool answers an account run: every holding, and the other stocks its budget leaves room for (lib/agent/tools/get-theses.ts).
-  const held = new Set(Object.values(rows).filter((r) => r.status === "HOLDING").map((r) => String(r.ticker)));
-  const budgetPick = watchBudget(budget, asked, held);
-  const pick = { tickers: budgetPick.kept, note: budgetPick.note ?? null };
+  const pick = { tickers: [...new Set(asked.map((t) => t.trim().toUpperCase()).filter(Boolean))] };
   const shaped = async (raw: object) => (shape ? await shape({ toolCallId: call.toolCallId, input: call.input, output: raw }) : { type: "json", value: raw }) as { type: string; value: Record<string, unknown> };
-  if (budgetPick.refused) return JSON.parse(JSON.stringify(await shaped({ ok: true, ui: "tool-ui", summary: budgetPick.refused, data: { count: 0, theses: [], manager: { note: budgetPick.refused } }, sources: [] })));
   const full = pick.tickers.filter((t) => rows[t] && !rows[t].notRecorded).map((t) => rows[t]);
   const thin = pick.tickers.filter((t) => rows[t]?.notRecorded).map((t) => ({ ticker: t, thesis_id: rows[t].id, status: rows[t].status, analyst: rows[t].analyst }));
   const unknown = pick.tickers.filter((t) => !rows[t]);
@@ -1001,7 +995,7 @@ async function dayRead(c: HeroCase, budget: object, call: { toolCallId: string; 
     thin.length ? `${thin.map((x) => x.ticker).join(", ")}: no row was recorded for ${thin.length === 1 ? "it" : "them"} that day; the stock table's line is what there is, and the thesis id is below.` : "",
     unknown.length ? `${unknown.join(", ")}: not one of our stocks.` : "",
   ].filter(Boolean).join(" ");
-  const out = await shaped({ ok: true, ui: "tool-ui", summary, data: { count: full.length, theses: full, ...(pick.note ? { manager: { note: pick.note } } : {}) }, sources: [] });
+  const out = await shaped({ ok: true, ui: "tool-ui", summary, data: { count: full.length, theses: full }, sources: [] });
   if (thin.length && out.type === "json") out.value = { ...out.value, data: { ...((out.value.data as object) ?? {}), notRecorded: thin } };
   return JSON.parse(JSON.stringify(out));
 }
@@ -1072,7 +1066,6 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
     if (pm) {
       // Turn by turn, as its run's steps: until its write-up, with no call.
       const messages: ModelMessage[] = [{ role: "user", content: request.message }];
-      const budget = {};
       const maxTurns = c.maxTurns ?? 12;
       for (let turn = 1; turn <= maxTurns; turn++) {
         turns = turn;
@@ -1100,7 +1093,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
               toolCallId: t.toolCallId,
               toolName: t.toolName,
               output: (t.toolName === "get_theses" && !t.invalid && ((t.input as { tickers?: string[] } | undefined)?.tickers?.length ?? 0) > 0
-                ? await dayRead(c, budget, t, (tools.get_theses as { toModelOutput?: ToModel } | undefined)?.toModelOutput)
+                ? await dayRead(c, t, (tools.get_theses as { toModelOutput?: ToModel } | undefined)?.toModelOutput)
                 : ((t.invalid ? null : await frozenAnswer(t, frozen, tools)) ??
                   { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: REPLAY_NOT_RUN } })) as { type: "json"; value: never },
             })),

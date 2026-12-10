@@ -11,6 +11,7 @@
  */
 import { withThreeNewStocks, withWaitingFirstSentence } from "./__fixtures__/tools-pr2-text";
 import { withToolsPr7Manager } from "./__fixtures__/tools-pr7-text";
+import { withNoWatchCapManager } from "./__fixtures__/no-watch-cap-text";
 import { withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withF1ManagerOwn, withF1ReviewerOwn } from "./__fixtures__/review-f1-rules-text";
 import { withF3ReviewerMoves, withF3ReviewerRatings, withReviewerHeadlines, withReviewerPremarket } from "./__fixtures__/review-f3-reviewer-text";
@@ -179,10 +180,11 @@ describe("the Portfolio Manager", () => {
     // the rules it imports were rewritten whole (How you write, Reading a stock), so they are their file's.
     // Dec 9 (#1393): a playbook switch is the analyst's run that sees the stock (./__fixtures__/fits-now-text.ts).
     // Dec 10 (TOOLS.md PR 7): the stocks it weighs read in full in one call; the screen and the look back's write-up where its job uses them (./__fixtures__/tools-pr7-text.ts).
+    // Dec 10 (ER-127): no cap on the watched stocks it reads (./__fixtures__/no-watch-cap-text.ts).
     const oldText = withFitsNowManager(withReview114Manager(withQueueNotes(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`))))))))));
     const rulesAt = oldText.indexOf("What the owner decides is final");
     expect(rulesAt).toBeGreaterThan(0);
-    expect(built.instructions).toBe(`${withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`);
+    expect(built.instructions).toBe(`${withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt)))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`);
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));

@@ -13,10 +13,8 @@
  *     loader reads it so (lib/agent/context/the-book.ts).
  *   - `full`: everything a row has. A read by name defaults to it.
  *
- * An account run (the record's subject is the account) reads watched stocks
- * as rows or in full under its budget (`watchBudget`,
- * lib/agent/portfolio-manager/limits.ts). Capped at 50 stocks a read; the
- * passed and dropped lines at `limit`, with how many more.
+ * Capped at 50 stocks a read; the passed and dropped lines at `limit`, with
+ * how many more.
  */
 
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
@@ -54,7 +52,6 @@ import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/ag
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
-import { WATCHES_A_RUN, isAccountRun, watchBudget } from "@/lib/agent/portfolio-manager/limits";
 import { passedHeader, passedLine, type PassedFacts } from "@/lib/agent/passed-line";
 import { ENDED_STATUSES, loadPassedFacts } from "@/lib/agent/passed-line-load";
 import { dayBound } from "@/lib/agent/proposal-line";
@@ -121,7 +118,7 @@ export function depthOf(input: Pick<Args, "detail" | "tickers" | "ids"> | undefi
  */
 export function thesesForModel(data: Record<string, unknown>, input: Partial<Args> | undefined): Record<string, unknown> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { cards: _cards, quiet_theses: _quiet, stocks, sold_to_review: soldRaw, passed: passedRaw, passed_more: passedMore, left_out: leftOut, manager, ...rest } = data;
+  const { cards: _cards, quiet_theses: _quiet, stocks, sold_to_review: soldRaw, passed: passedRaw, passed_more: passedMore, left_out: leftOut, ...rest } = data;
   const depth = depthOf(input);
   const named = (input?.tickers?.length ?? 0) > 0 || (input?.ids?.length ?? 0) > 0;
   const rows = Array.isArray(rest.theses) ? (rest.theses as Array<Record<string, unknown>>) : [];
@@ -138,7 +135,6 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
         ])
       : {};
   const passed = Array.isArray(passedRaw) ? (passedRaw as PassedFacts[]) : null;
-  const note = (manager as { note?: string } | undefined)?.note;
   return {
     ...rest,
     // A sold stock's situation by its name too, as on a row: the model reads no code.
@@ -150,7 +146,6 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
     // The table's lines; a recorded read already in lines keeps them.
     ...(stocks ? { stocks: Array.isArray(stocks) ? stocks : stockTableLines(stocks as StockTable) } : {}),
     ...(passed ? { passed: [passedHeader(passed.length, typeof passedMore === "number" ? passedMore : 0), ...passed.map(passedLine)] } : {}),
-    ...(note ? { note } : {}),
     // The last line of the read, when its cap left stocks out.
     ...(leftOut ? { left_out: leftOut } : {}),
   };
@@ -192,20 +187,6 @@ export const getTheses = defineTool({
     }
     const named = !!((args.tickers && args.tickers.length > 0) || (args.ids && args.ids.length > 0));
     const depth = depthOf(args);
-    // An account run reads stocks as rows under its budget (limits.ts), counted as before the one schema: the
-    // stocks it names, any it doesn't hold; none returned, it is told so. Lines are not counted.
-    let heldOpen: Set<string> | null = null;
-    const held = async (): Promise<Set<string>> =>
-      (heldOpen ??= new Set(
-        (await prisma.position.findMany({ where: { accountId: ctx.accountId, environment: ctx.runEnvironment, status: "OPEN" }, select: { symbol: true } })).map((p) => p.symbol.toUpperCase()),
-      ));
-    let budgetNote: string | null = null;
-    if (isAccountRun(ctx) && depth !== "line" && args.tickers && args.tickers.length > 0) {
-      const pick = watchBudget(ctx, args.tickers, await held());
-      if (pick.refused) return { summary: pick.refused, data: { count: 0, theses: [], manager: { note: pick.refused } }, sources: [] };
-      budgetNote = pick.note ?? null;
-      args = { ...args, tickers: pick.kept };
-    }
     // Rows are built at a row's depth or in full; a line is the table's or a passed stock's.
     const rowDepth: Depth = depth === "row" ? "row" : "full";
 
@@ -420,22 +401,6 @@ export const getTheses = defineTool({
     }
     const leftOut = Math.max(0, matched - theses.length);
     const work = (t: (typeof theses)[number]): boolean => depth !== "line" && (named || priceFetchFailed || listedIds.has(t.id));
-    // The same budget on the rows a list or a read by id would open: by id, a stock left out is not returned; on a
-    // list it stays a line of the table.
-    const overBudget = new Set<string>();
-    let budgetRefused: string | null = null;
-    if (isAccountRun(ctx) && !(args.tickers && args.tickers.length > 0)) {
-      const pick = watchBudget(ctx, theses.filter(work).map((t) => t.ticker), await held());
-      for (const t of pick.left) overBudget.add(t);
-      if (named) {
-        theses = theses.filter((t) => !overBudget.has(t.ticker.toUpperCase()));
-        budgetRefused = pick.refused ?? null;
-        budgetNote = pick.refused ?? pick.note ?? null;
-      } else if (pick.left.length) {
-        budgetNote = `Not returned as rows: ${pick.left.join(", ")}. The limit is ${WATCHES_A_RUN} watched stocks a run; their lines are in the stock table.`;
-      }
-    }
-    const isFullDetail = (t: (typeof theses)[number]): boolean => work(t) && !overBudget.has(t.ticker.toUpperCase());
 
     // When each watch began and at what price: the table's Since watch and a watch's row.
     const starts = await watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id));
@@ -450,8 +415,8 @@ export const getTheses = defineTool({
           })
         : null;
 
-    const fullTheses = theses.filter((t) => isFullDetail(t));
-    const quietTheses = theses.filter((t) => !isFullDetail(t));
+    const fullTheses = theses.filter(work);
+    const quietTheses = theses.filter((t) => !work(t));
 
     // A stock read in full: its raw Activity log, the newest HISTORY_LINES. One batched query, grouped per thesis on return. Avoids the
     // N+1 we'd get from a per-thesis findMany, even at limit=50.
@@ -814,7 +779,7 @@ export const getTheses = defineTool({
     ).length;
     const liveSummary =
       theses.length === 0
-        ? passed ? null : (budgetRefused ?? "No theses match those filters.")
+        ? passed ? null : "No theses match those filters."
         : `${theses.length} stock${theses.length === 1 ? "" : "s"}: ${activeCount} held, ${watchingCount} watching${promotedCount > 0 ? `, ${promotedCount} promoted` : ""}${
             quietRows.length > 0 && enriched.length > 0
               ? `; ${enriched.length} in a situation, ${quietRows.length} quiet`
@@ -846,7 +811,6 @@ export const getTheses = defineTool({
       summary: summaryWithSold,
       data: {
         ...(priceWarnings.length > 0 ? { priceWarnings } : {}),
-        ...(budgetNote ? { manager: { note: budgetNote } } : {}),
         count: theses.length,
         active: activeCount,
         watching: watchingCount,
