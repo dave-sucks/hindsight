@@ -143,10 +143,10 @@ function isPriceSidePredicate(p: When): boolean {
  * (what to load, which pass). One that can't be read is left out here; the
  * check reports it, with its stock, when it reaches it.
  */
-/** Reads the move from yesterday's close: on the close it needs that close in hand. */
+/** Reads the move from yesterday's close (its own, or against its group's): on the close it needs that close in hand. */
 function readsTheDaysMove(p: When): boolean {
   const w = shapeOf(p);
-  return w != null && conditionsOf(w).some((c) => c.watch === "move" && c.variable === "prev_close");
+  return w != null && conditionsOf(w).some((c) => (c.watch === "move" && c.variable === "prev_close") || c.watch === "group_move");
 }
 
 /** A trigger read off our open position: on the close it needs the position in hand. */

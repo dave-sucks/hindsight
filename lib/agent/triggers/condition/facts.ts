@@ -110,6 +110,16 @@ const FACTS: Partial<Record<Watch, Facts>> = {
     if (!f || avg == null || price == null) return null;
     return `${f.symbol} ${$(price)}; its ${period}-day ${$(avg)} (${pct(((price - avg) / avg) * 100)} from it)`;
   },
+  // "XLK −0.8% on the day; the stock −5.1%: 4.3 points behind it"
+  group_move: (_c, snap, px, today) => {
+    const f = today?.fund;
+    const prev = today?.prevClose ?? snap.closes.at(-1) ?? null;
+    const fund = f && f.price != null ? movePctOverSessions(f.snapshot, f.price, 1) : null;
+    if (!f || fund == null || px == null || prev == null || !(prev > 0)) return null;
+    const stock = ((px - prev) / prev) * 100;
+    const gap = stock - fund;
+    return `${f.symbol} ${pct(fund)} on the day; the stock ${pct(stock)}: ${Math.abs(gap).toFixed(1)} points ${gap < 0 ? "behind" : "ahead of"} it`;
+  },
   // Names the buyers (DAV-252).
   insiders: (c, snap, _px, today) =>
     snap.insiderBuys && today?.now ? describeCluster(insiderCluster(snap.insiderBuys, num(c.settings?.days) ?? 30, today.now)) : null,

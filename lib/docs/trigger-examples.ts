@@ -52,9 +52,9 @@ export const TRIGGER_TYPE_DOCS: readonly TriggerTypeDoc[] = [
   },
   {
     type: "indicator",
-    blurb: "The chart's own numbers: volume, strength against the S&P, gaps, which way an average is heading, a higher low, the group's fund.",
+    blurb: "The chart's own numbers: volume, strength against the S&P, gaps, which way an average is heading, a higher low, the group's fund, the day's move against the group.",
     checked:
-      "Read from the chart numbers computed at 6:30 AM each trading day: moving averages, highs and lows, strength against the S&P, recent gaps, the 60-day low and the higher low after it (the newest swing low since, 5 sessions each side, that no low has gone under; a price under it takes it away), and the stock's group fund (its GICS industry's, else its sector's) against the fund's own 20-, 50- or 200-day average, the fund's own numbers from the same morning. They sit next to the live price on every pass. Volume and gaps also read today's volume so far. During the session a volume trigger compares it with the normal volume by that time of day; after the close, the whole day's with the 20-day average.",
+      "Read from the chart numbers computed at 6:30 AM each trading day: moving averages, highs and lows, strength against the S&P, recent gaps, the 60-day low and the higher low after it (the newest swing low since, 5 sessions each side, that no low has gone under; a price under it takes it away), and the stock's group fund (its GICS industry's, else its sector's) against the fund's own 20-, 50- or 200-day average, the fund's own numbers from the same morning; the day's move against the group is the stock's % on the day less that fund's, from the live price of each. They sit next to the live price on every pass. Volume and gaps also read today's volume so far. During the session a volume trigger compares it with the normal volume by that time of day; after the close, the whole day's with the 20-day average.",
     examples: [
       { action: "REVIEW", when: { watch: "volume", value: 2 }, why: "Twice the normal volume means someone knows something. Look before it moves." },
       { action: "REVIEW", when: { watch: "strength", value: 5, settings: { window: "3M" } }, why: "Leading the market by 5 points over three months: a leader worth a closer look." },
@@ -62,6 +62,7 @@ export const TRIGGER_TYPE_DOCS: readonly TriggerTypeDoc[] = [
       { action: "REVIEW", when: { watch: "trend", is: "below", variable: "sma200" }, why: "The 200-day average has turned down: the long uptrend a pullback buy needs is gone." },
       { action: "REVIEW", when: { watch: "higher_low", value: 3 }, why: "A leader knocked down with its group has dipped again and held above the low: the selling may be done, so look at it again." },
       { action: "REVIEW", when: { watch: "fund", is: "above", variable: "sma20", settings: { close: true } }, why: "The whole group sold off; its fund closing back over its 20-day says the money is coming back to the group, so look at the leader again." },
+      { action: "REVIEW", when: { watch: "group_move", is: "below", value: 4 }, why: "Down 4 points more than its group on the day: something happened to the company, not to its industry. A stock that falls with its whole group has had the group's day." },
     ],
   },
   {
