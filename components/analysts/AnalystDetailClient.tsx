@@ -12,7 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { AnalystConfigSheet } from "@/components/analysts/AnalystConfigSheet";
 import { StockSearch } from "@/components/stocks/StockSearch";
-import { deleteAnalyst } from "@/lib/actions/analyst.actions";
+import { retireAnalyst } from "@/lib/actions/analyst.actions";
 import { useAnalystPause } from "@/components/analysts/use-analyst-pause";
 import {
   AddToWatchlistDialog,
@@ -41,7 +41,7 @@ import {
   FileText,
   Eye,
   Pencil,
-  Trash2,
+  Archive,
   Loader2,
   EllipsisVertical,
   ScanSearch,
@@ -360,24 +360,27 @@ export default function AnalystDetailClient({
   const [sidebarBucket, setSidebarBucket] = useState<SidebarBucket>("active");
   const [watchlistItems, setWatchlistItems] = useState<WatchlistItemView[]>(initialWatchlist);
   const [, startTransition] = useTransition();
-  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [retireOpen, setRetireOpen] = useState(false);
   const [showRunShowcase, setShowRunShowcase] = useState(false);
-  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [retireLoading, setRetireLoading] = useState(false);
   const [promoteOpen, setPromoteOpen] = useState(false);
   const pause = useAnalystPause(config);
   /** Ticker awaiting the two add questions, or null when none is. */
   const [pendingAdd, setPendingAdd] = useState<string | null>(null);
 
-  async function handleDelete() {
-    setDeleteLoading(true);
+  async function handleRetire() {
+    setRetireLoading(true);
     try {
-      const res = await deleteAnalyst(config.id);
+      const res = await retireAnalyst(config.id);
       if (res?.refused) throw new Error(res.refused);
-      toast.success("Analyst deleted");
-      router.push("/analysts");
+      toast.success("Analyst retired");
+      setRetireOpen(false);
+      router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to delete");
-      setDeleteLoading(false);
+      toast.error(err instanceof Error ? err.message : "Failed to retire");
+      router.refresh();
+    } finally {
+      setRetireLoading(false);
     }
   }
 
@@ -658,9 +661,9 @@ export default function AnalystDetailClient({
                     {pause.pause ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
                     {pause.label}
                   </DropdownMenuItem>
-                  <DropdownMenuItem variant="destructive" onClick={() => setDeleteOpen(true)}>
-                    <Trash2 className="h-3.5 w-3.5" />
-                    Delete analyst
+                  <DropdownMenuItem variant="destructive" onClick={() => setRetireOpen(true)}>
+                    <Archive className="h-3.5 w-3.5" />
+                    Retire analyst
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -1000,34 +1003,35 @@ export default function AnalystDetailClient({
         />
       ) : null}
 
-      <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+      <Dialog open={retireOpen} onOpenChange={setRetireOpen}>
         <DialogContent className="sm:max-w-[400px]">
           <DialogHeader>
-            <DialogTitle>Delete {config.name}</DialogTitle>
+            <DialogTitle>Retire {config.name}</DialogTitle>
             <DialogDescription>
-              This will permanently delete this analyst and all associated data:
-              runs, theses, trades, events, and briefings. Any open Alpaca
-              positions will be closed. This action cannot be undone.
+              It stops running and is left out of every other run. Its
+              watches end and its Paper shares are sold. Its runs, theses,
+              trades and Activity are kept. An analyst holding Live shares
+              can't be retired until they are sold.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2 sm:gap-0">
             <Button
               variant="outline"
               size="sm"
-              onClick={() => setDeleteOpen(false)}
-              disabled={deleteLoading}
+              onClick={() => setRetireOpen(false)}
+              disabled={retireLoading}
             >
               Cancel
             </Button>
             <Button
               variant="destructive"
               size="sm"
-              onClick={handleDelete}
-              disabled={deleteLoading}
+              onClick={handleRetire}
+              disabled={retireLoading}
               className="gap-2"
             >
-              {deleteLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              {deleteLoading ? "Deleting…" : "Delete Analyst"}
+              {retireLoading && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+              {retireLoading ? "Retiring…" : "Retire Analyst"}
             </Button>
           </DialogFooter>
         </DialogContent>

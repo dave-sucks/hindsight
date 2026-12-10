@@ -37,7 +37,9 @@ Every agent that touches one of its stocks reads the same brief first: the analy
 
 Every [proposal](approvals.md) names the analyst behind it, so you always know whose call it is.
 
-**Paused.** You pause and resume an analyst from its menu, on its card or its own page (an owner or an editor; a view-only member can't). Its card then reads Paused where the position count was. A paused analyst runs nothing: no morning runs, no trigger runs, no buys or adds. A stock it still holds keeps its sale triggers, its own and the ones it inherits, and each one that fires comes to you as a sale instead of waking the analyst. An Auto-sell goes through your approval switch as usual; any other sale always waits for your approval.
+**Paused.** You pause and resume an analyst from its menu, on its card or its own page (an owner or an editor; a view-only member can't). Its card then reads Paused where the position count was. A paused analyst runs nothing: no morning runs, no trigger runs, no After the buy, no discovery, no buys or adds, and no stock moves to it. A stock it still holds keeps its sale triggers, its own and the ones it inherits, and each one that fires comes to you as a sale instead of waking the analyst. An Auto-sell goes through your approval switch as usual; any other sale always waits for your approval.
+
+**Retired.** Retire takes an analyst out for good and keeps its history (from its menu, on its card or its own page; an owner or an editor). It is switched off, as paused is, so it runs nothing and no other agent or job picks it up; its watches end as stopped watching, with "The analyst was retired" as the reason, and their buys go with them; its own Paper shares are sold, as your click. Nothing is deleted: its runs, theses, trades, decisions and Activity stay on every screen and in every report. An analyst holding Live shares can't be retired until they are sold from their trades. A watch or a sale that can't be finished at once (a buy that filled as the watch was ending, a sale the broker turned away) is named in words; the analyst is already switched off, and retiring it again finishes the rest. A retired analyst shows as paused, and switching it back on starts it again with an empty book. Until Dec 10, 2026 this was Delete, which erased the analyst and its history (ER-134).
 
 ## The playbook
 
@@ -63,7 +65,7 @@ text: Enough supply to work with. How close to the decision should it sell: the 
 <summary>Technical details</summary>
 
 #### Stored as
-`AgentConfig`: `analystPrompt`, the universe fields, `exclusionList`, `tradeSize` / `maxPositionTotal`, `autoStopPct` (the widest stop), `maxOpenPositions`, `setupIds`, `runDaysOfWeek`, `triggers`, `enabled` (off = paused; `setAnalystPaused` in `lib/actions/analyst.actions.ts`). Sizing math: `sizeBuy` and `sizeAdd` in `lib/agent/position-sizing.ts`.
+`AgentConfig`: `analystPrompt`, the universe fields, `exclusionList`, `tradeSize` / `maxPositionTotal`, `autoStopPct` (the widest stop), `maxOpenPositions`, `setupIds`, `runDaysOfWeek`, `triggers`, `enabled` (off = paused or retired; `setAnalystPaused` and `retireAnalyst` in `lib/actions/analyst.actions.ts`; a retired analyst's watches end through `endWatch`, `lib/proposals/watch-ends.ts`, and its Paper shares sell through `closeOpenPosition`, `lib/actions/closeTrade.actions.ts`). Every scheduled, trigger and event run reads `enabled`: the schedule's targets (`targetsFor`, `lib/inngest/functions/agent-scheduler.ts`), the morning job, the trigger check and the trigger run (`lib/agent/triggers/paused.ts`), After the buy (`runAfterBuy`), a stock sent new (`newStockStop`) and a move (`stageMove`, `approveMove`, `lib/proposals/move.ts`). Sizing math: `sizeBuy` and `sizeAdd` in `lib/agent/position-sizing.ts`.
 
 #### The brief
 `analystBrief` in `lib/agent/analyst-brief.ts`, the one text every door puts in its prompt.

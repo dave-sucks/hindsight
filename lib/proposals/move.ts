@@ -32,7 +32,9 @@
  *
  * Refused, at staging and again at approval, for what is impossible: a stock
  * no longer held, an analyst not on the book, the analyst it is already with,
- * or one that already holds the stock (an analyst holds a stock once). The
+ * or one that already holds the stock (an analyst holds a stock once); and for
+ * an analyst the owner has switched off (paused or retired): it runs nothing,
+ * so it takes no new stock (newStockStop, dispatch-thesis-research.ts). The
  * approval also waits while a research run on the stock is under way, so the
  * old analyst's run can't save after the move.
  */
@@ -74,6 +76,8 @@ async function stakeOf(db: Db, a: { accountId: string; analystId: string; ticker
   return { holds: !!position || theses.some((t) => t.status === "HOLDING"), watchId: theses.find((t) => t.status === "WATCHING")?.id ?? null };
 }
 
+const switchedOffWords = (analyst: string) => `${analyst} is switched off by the owner, so it takes no new stock.`;
+
 const heldThereWords = (ticker: string, analyst: string) =>
   `${analyst} already holds $${ticker}, and an analyst holds a stock once, so this holding can't move there. Say in your note which of the two should keep it.`;
 
@@ -105,13 +109,13 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
   const analysts = await prisma.agentConfig.findMany({
     where: { accountId: p.accountId, tradingEnvironment: position.environment },
     orderBy: { createdAt: "asc" },
-    select: { id: true, name: true, setupIds: true },
+    select: { id: true, name: true, setupIds: true, enabled: true },
   });
   const asked = args.toAnalyst.trim().toLowerCase();
   const to = analysts.find((a) => a.id.toLowerCase() === asked || a.name.toLowerCase() === asked);
-  const others = analysts.filter((a) => a.id !== position.analystId);
-  if (!to || to.id === position.analystId) {
-    const why = to ? `$${T} is already with ${to.name}.` : `No analyst named "${args.toAnalyst}" trades this book.`;
+  const others = analysts.filter((a) => a.id !== position.analystId && a.enabled);
+  if (!to || to.id === position.analystId || !to.enabled) {
+    const why = !to ? `No analyst named "${args.toAnalyst}" trades this book.` : to.id === position.analystId ? `$${T} is already with ${to.name}.` : switchedOffWords(to.name);
     return { kind: "refused", message: `${why} The analysts it can move to: ${others.map((a) => a.name).join(", ") || "none"}.` };
   }
   const stake = await stakeOf(prisma, { accountId: p.accountId, analystId: to.id, ticker: T, environment: position.environment });
@@ -208,10 +212,11 @@ export async function approveMove(orderId: string, actorUserId: string): Promise
   const card = moveOf(order.move);
   if (order.intent !== MOVE || !card) throw new ProposalExecutionError("UNKNOWN_INTENT", `Order ${orderId} is not a move`);
   if (order.position.status !== "OPEN") throw new ProposalExecutionError("POSITION_CLOSED", `${order.symbol} is no longer held, so there is nothing to move.`);
-  const to = await prisma.agentConfig.findFirst({ where: { id: card.toAnalystId, accountId: order.position.accountId }, select: { id: true, name: true, tradingEnvironment: true } });
+  const to = await prisma.agentConfig.findFirst({ where: { id: card.toAnalystId, accountId: order.position.accountId }, select: { id: true, name: true, tradingEnvironment: true, enabled: true } });
   if (!to || to.tradingEnvironment !== order.position.environment) {
     throw new ProposalExecutionError("WRONG_BOOK", `${card.toAnalyst} no longer trades the ${order.position.environment === "LIVE" ? "live" : "paper"} book, so ${order.symbol} can't move there.`);
   }
+  if (!to.enabled) throw new ProposalExecutionError("ANALYST_OFF", `${switchedOffWords(to.name)} ${order.symbol} stays where it is.`);
   const thesis = order.thesisId ? await prisma.thesis.findUnique({ where: { id: order.thesisId }, select: { id: true, status: true } }) : null;
   if (!thesis || thesis.status !== "HOLDING") throw new ProposalExecutionError("POSITION_CLOSED", `${order.symbol}'s thesis is no longer a holding, so there is nothing to move.`);
   const stake = await stakeOf(prisma, { accountId: order.position.accountId, analystId: to.id, ticker: order.symbol, environment: order.position.environment });

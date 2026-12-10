@@ -5,7 +5,7 @@
  * Before this, Close and Cancel checked nothing (any position id sold, Live
  * included, as "your own click"), the reconcile actions and promote / demote /
  * delete took any member, and delete and cancel used Paper keys on Live
- * positions. The holdings are production's on 2026-11-19: PEAD Specialist,
+ * positions. Delete became Retire on 2026-12-10 (ER-134): nothing is deleted. The holdings are production's on 2026-11-19: PEAD Specialist,
  * Live, holding NVDA and IOT.
  */
 let mockUser: { id: string } | null = { id: "owner_1" };
@@ -55,11 +55,16 @@ jest.mock("@/lib/actions/closeTrade.actions", () => ({
 }));
 jest.mock("next/cache", () => ({ revalidatePath: () => {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({}), send: async () => undefined } }));
+const mockEndWatch = jest.fn(async (..._a: unknown[]): Promise<{ ended: boolean; refused?: string }> => ({ ended: true }));
+jest.mock("@/lib/proposals/watch-ends", () => ({
+  ...jest.requireActual("@/lib/proposals/watch-ends"),
+  endWatch: (...a: unknown[]) => mockEndWatch(...a),
+}));
 
 import { cancelTrade, closeTrade } from "@/lib/actions/trade.actions";
 import { closeStaleDbRow, liquidateOrphan, trustAlpacaQty } from "@/lib/actions/sync-reconcile.actions";
 import { closeAllLivePositionsAndDemote, demoteAnalystToPaper, promoteAnalystToLive } from "@/lib/actions/promote-analyst.actions";
-import { deleteAnalyst, setAnalystPaused } from "@/lib/actions/analyst.actions";
+import { retireAnalyst, setAnalystPaused } from "@/lib/actions/analyst.actions";
 
 /** What the action said, whether it threw it or returned it. */
 const said = (p: Promise<unknown>): Promise<string> =>
@@ -73,7 +78,8 @@ beforeEach(() => {
   mockLookupFails = false;
   mockBroker.mockReset().mockResolvedValue({ id: "alp_1" });
   mockKeys.mockClear();
-  mockCloseOpenPosition.mockClear();
+  mockCloseOpenPosition.mockReset().mockResolvedValue({ kind: "closed" });
+  mockEndWatch.mockReset().mockResolvedValue({ ended: true });
   mockDb.mockReset().mockImplementation((call) => {
     throw new Error(`unanswered database call: ${call}`);
   });
@@ -88,7 +94,7 @@ const ACTIONS: Array<[string, () => Promise<unknown>]> = [
   ["Promote to live", () => promoteAnalystToLive("analyst_pead")],
   ["Demote to paper", () => demoteAnalystToPaper("analyst_pead")],
   ["Close all and demote", () => closeAllLivePositionsAndDemote("analyst_pead")],
-  ["Delete analyst", () => deleteAnalyst("analyst_pead")],
+  ["Retire analyst", () => retireAnalyst("analyst_pead")],
   ["Pause an analyst", () => setAnalystPaused("analyst_pead", true)],
   ["Resume an analyst", () => setAnalystPaused("analyst_pead", false)],
 ];
@@ -222,39 +228,49 @@ describe("Liquidate an orphan sells only what the app has no row for", () => {
   });
 });
 
-describe("Delete analyst never touches a Live holding", () => {
-  const analyst = (positions: Array<Record<string, unknown>>) =>
+describe("Retire analyst never touches a Live holding, and deletes nothing", () => {
+  const analyst = (positions: Array<Record<string, unknown>>, watches: Array<Record<string, unknown>> = []) =>
     mockDb.mockImplementation((call) => {
       if (call === "agentConfig.findFirst") return { id: "analyst_pead", userId: "owner_1", name: "PEAD Specialist" };
       if (call === "position.findMany") return positions;
+      if (call === "thesis.findMany") return watches;
       return call.endsWith(".findMany") ? [] : {};
     });
-  const writes = () => mockDb.mock.calls.map(([call]) => call).filter((c) => /delete/i.test(c));
+  const calls = () => mockDb.mock.calls.map(([call]) => call);
+  const deletes = () => calls().filter((c) => /delete/i.test(c));
+  const switchedOff = () => mockDb.mock.calls.filter(([c, a]) => c === "agentConfig.update" && (a as { data?: { enabled?: boolean } }).data?.enabled === false);
 
-  it("PEAD Specialist, holding NVDA and IOT on Live: refused, nothing deleted, nothing sent", async () => {
+  it("PEAD Specialist, holding NVDA and IOT on Live: refused, still on, nothing sent", async () => {
     analyst([{ id: "p1", symbol: "NVDA", status: "OPEN", environment: "LIVE" }, { id: "p2", symbol: "IOT", status: "OPEN", environment: "LIVE" }]);
-    expect(await said(deleteAnalyst("analyst_pead"))).toBe("PEAD Specialist holds 2 Live positions (NVDA, IOT). Close them before deleting this analyst.");
-    expect([writes(), mockBroker.mock.calls]).toEqual([[], []]);
+    expect(await said(retireAnalyst("analyst_pead"))).toBe("PEAD Specialist holds 2 Live positions (NVDA, IOT). Close them before retiring this analyst.");
+    expect([deletes(), switchedOff(), mockBroker.mock.calls, mockCloseOpenPosition.mock.calls, mockEndWatch.mock.calls]).toEqual([[], [], [], [], []]);
   });
 
-  it("a Paper analyst whose Paper keys can't be read: refused, nothing deleted (the shares would be left at the broker)", async () => {
-    analyst([{ id: "p3", symbol: "MU", status: "OPEN", environment: "PAPER", quantity: 12, direction: "LONG" }]);
+  it("a Paper analyst whose Paper keys can't be read: refused, still on, nothing sold", async () => {
+    analyst([{ id: "p3", symbol: "MU", status: "OPEN", environment: "PAPER" }]);
     mockKeys.mockResolvedValueOnce(null as never);
-    expect(await said(deleteAnalyst("analyst_pead"))).toMatch(/Paper Alpaca keys could not be read/);
-    expect([writes(), mockBroker.mock.calls]).toEqual([[], []]);
+    expect(await said(retireAnalyst("analyst_pead"))).toMatch(/Paper Alpaca keys could not be read/);
+    expect([deletes(), switchedOff(), mockCloseOpenPosition.mock.calls]).toEqual([[], [], []]);
   });
 
-  it("a Paper analyst whose Paper keys the broker turns away: refused before any row goes", async () => {
-    analyst([{ id: "p3", symbol: "MU", status: "OPEN", environment: "PAPER", quantity: 12, direction: "LONG" }]);
-    mockBroker.mockRejectedValueOnce(Object.assign(new Error("unauthorized"), { statusCode: 401 }));
-    expect(await said(deleteAnalyst("analyst_pead"))).toMatch(/Alpaca refused this account's Paper keys/);
-    expect(writes()).toEqual([]);
+  it("a Paper analyst's own MU is sold through the one sale path as your click, its watch ends as stopped watching, it is switched off, and nothing is deleted", async () => {
+    analyst([{ id: "p3", symbol: "MU", status: "OPEN", environment: "PAPER" }], [{ id: "t_crwd", ticker: "CRWD" }]);
+    expect(await said(retireAnalyst("analyst_pead"))).toBe("done");
+    expect(switchedOff()).toHaveLength(1);
+    expect(mockCloseOpenPosition.mock.calls).toEqual([["p3", "MANUAL", { keyId: "PAPER_key", secretKey: "s" }, "user"]]);
+    expect(mockEndWatch).toHaveBeenCalledWith(expect.objectContaining({ thesisId: "t_crwd", reason: "The analyst was retired", buysWhy: "its analyst was retired" }));
+    expect(mockDb).toHaveBeenCalledWith("thesis.findMany", expect.objectContaining({ where: { status: "WATCHING", researchRun: { agentConfigId: "analyst_pead" } } }));
+    expect([deletes(), mockBroker.mock.calls]).toEqual([[], []]);
   });
 
-  it("a Paper analyst's own 12 MU shares are sold with Paper keys on Paper, never the whole symbol, then it is deleted", async () => {
-    analyst([{ id: "p3", symbol: "MU", status: "OPEN", environment: "PAPER", quantity: 12, direction: "LONG" }]);
-    expect(await said(deleteAnalyst("analyst_pead"))).toBe("done");
-    expect(mockBroker.mock.calls).toEqual([["closePositionPartial", "MU", 12, "sell", { keyId: "PAPER_key", secretKey: "s" }, "PAPER"]]);
-    expect(writes()).toContain("agentConfig.delete");
+  it("a sale the broker turns away and a watch whose buy just filled are named in words; it is still switched off, and retiring again finishes", async () => {
+    analyst([{ id: "p3", symbol: "MU", status: "OPEN", environment: "PAPER" }], [{ id: "t_crwd", ticker: "CRWD" }]);
+    mockCloseOpenPosition.mockRejectedValueOnce(new Error("Alpaca rejected close: unauthorized"));
+    mockEndWatch.mockResolvedValueOnce({ ended: false, refused: "CRWD's buy filled before it could be cancelled." });
+    expect(await said(retireAnalyst("analyst_pead"))).toBe(
+      "PEAD Specialist is switched off and runs nothing, but not all of it is done: MU's Paper shares were not sold (Alpaca rejected close: unauthorized). CRWD's buy filled before it could be cancelled. Retire it again to finish.",
+    );
+    expect(switchedOff()).toHaveLength(1);
+    expect(deletes()).toEqual([]);
   });
 });

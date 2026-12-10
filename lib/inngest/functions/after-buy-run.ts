@@ -33,9 +33,11 @@ export async function runAfterBuy(orderId: string, retry = false): Promise<{ ski
   }
   const analyst = await prisma.agentConfig.findUnique({
     where: { id: facts.analystId },
-    select: { id: true, userId: true, exclusionList: true, sectors: true, tradeSize: true, maxPositionTotal: true, maxOpenPositions: true },
+    select: { id: true, userId: true, enabled: true, exclusionList: true, sectors: true, tradeSize: true, maxPositionTotal: true, maxOpenPositions: true },
   });
   if (!analyst) return { skipped: "no analyst" };
+  // A paused or retired analyst runs nothing, as on every other door (lib/agent/triggers/paused.ts).
+  if (!analyst.enabled) return { skipped: "its analyst is switched off" };
 
   let noted = false;
   const run = await runAgentAsRun(

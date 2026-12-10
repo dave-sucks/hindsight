@@ -26,7 +26,7 @@ Once for every buy or add that fills, whatever brought it:
 - an Auto buy or an Auto add;
 - a buy from the Trade ticket.
 
-A fill reported twice (by the trade tool, and by the job that matches orders to the broker) runs it once. A run that fails is tried again five minutes later, up to three tries, then you get one email naming the stock. A run that put triggers on before it failed counts as done.
+A fill on a stock whose analyst is paused or retired starts no run: that analyst runs nothing, so the holding keeps the floor its buy put on. A fill reported twice (by the trade tool, and by the job that matches orders to the broker) runs it once. A run that fails is tried again five minutes later, up to three tries, then you get one email naming the stock. A run that put triggers on before it failed counts as done.
 
 ## What it reads
 

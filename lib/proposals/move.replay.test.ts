@@ -43,8 +43,9 @@ import { moveWords } from "./move-card";
 
 const MU_POSITION = { id: "pos_mu", quantity: 12, analystId: "tech", environment: "PAPER", userId: "user_1", analyst: { name: "Tech Leaders" }, status: "OPEN", accountId: "acct_1" };
 const ANALYSTS = [
-  { id: "tech", name: "Tech Leaders", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] },
-  { id: "comp", name: "Quality Compounders", setupIds: ["COMPOUNDER_ACCUMULATION", "MA_PULLBACK"] },
+  { id: "tech", name: "Tech Leaders", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"], enabled: true },
+  { id: "comp", name: "Quality Compounders", setupIds: ["COMPOUNDER_ACCUMULATION", "MA_PULLBACK"], enabled: true },
+  { id: "ev", name: "EV Catalyst", setupIds: ["EVENT_RUNUP"], enabled: false },
 ];
 const PROPOSER = { userId: "user_1", accountId: "acct_1", analystId: "tech", runEnvironment: "PAPER" as const };
 const MOVE_ORDER = {
@@ -66,7 +67,7 @@ beforeEach(() => {
   db.order.create.mockResolvedValue({ id: "ord_move" });
   db.order.findUnique.mockResolvedValue(MOVE_ORDER);
   db.order.updateMany.mockResolvedValue({ count: 1 });
-  db.agentConfig.findFirst.mockResolvedValue({ id: "comp", name: "Quality Compounders", tradingEnvironment: "PAPER" });
+  db.agentConfig.findFirst.mockResolvedValue({ id: "comp", name: "Quality Compounders", tradingEnvironment: "PAPER", enabled: true });
   db.thesis.findUnique.mockResolvedValue({ id: "t_mu", status: "HOLDING" });
   db.researchRun.create.mockResolvedValue({ id: "run_writer" });
   mockInFlight.mockResolvedValue(null);
@@ -108,6 +109,14 @@ describe("staging a move", () => {
     expect(await stageMove(PROPOSER, { ticker: "MU", toAnalyst: "Biotech" })).toMatchObject({ kind: "refused", message: expect.stringContaining("Quality Compounders") });
     db.position.findFirst.mockResolvedValue({ id: "pos_comp_mu" });
     expect(await stageMove(PROPOSER, { ticker: "MU", toAnalyst: "comp" })).toMatchObject({ kind: "refused", message: expect.stringMatching(/^Quality Compounders already holds \$MU, and an analyst holds a stock once/) });
+    expect(db.order.create).not.toHaveBeenCalled();
+  });
+
+  it("refuses an analyst the owner switched off (paused or retired), and lists only the ones that are on", async () => {
+    expect(await stageMove(PROPOSER, { ticker: "MU", toAnalyst: "EV Catalyst" })).toEqual({
+      kind: "refused",
+      message: "EV Catalyst is switched off by the owner, so it takes no new stock. The analysts it can move to: Quality Compounders.",
+    });
     expect(db.order.create).not.toHaveBeenCalled();
   });
 
@@ -168,6 +177,13 @@ describe("approving a move", () => {
     await expect(approveMove("ord_move", "user_1")).rejects.toMatchObject({ code: "RESEARCH_RUNNING" });
     expect(mockInFlight).toHaveBeenCalledWith("acct_1", "MU");
     expect(db.position.update).not.toHaveBeenCalled();
+  });
+
+  it("refused when the owner switched the new analyst off since the card was made: nothing moves", async () => {
+    db.agentConfig.findFirst.mockResolvedValue({ id: "comp", name: "Quality Compounders", tradingEnvironment: "PAPER", enabled: false });
+    await expect(approveMove("ord_move", "user_1")).rejects.toMatchObject({ code: "ANALYST_OFF", message: "Quality Compounders is switched off by the owner, so it takes no new stock. MU stays where it is." });
+    expect(db.position.update).not.toHaveBeenCalled();
+    expect(db.order.updateMany).not.toHaveBeenCalled();
   });
 
   it("a sold holding is refused, and nothing moves", async () => {

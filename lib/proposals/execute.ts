@@ -99,9 +99,10 @@ export class ProposalExecutionError extends Error {
     | "NOT_ENOUGH_CASH"
     // The ticket names an order the broker can't take (lib/trading/order-terms.ts).
     | "BAD_TERMS"
-    // A move (lib/proposals/move.ts): the analyst already holds the stock, or research on it is under way.
+    // A move (lib/proposals/move.ts): the analyst already holds the stock, research on it is under way, or the owner switched it off.
     | "ALREADY_HELD"
-    | "RESEARCH_RUNNING";
+    | "RESEARCH_RUNNING"
+    | "ANALYST_OFF";
   retryable: boolean;
   constructor(code: ProposalExecutionError["code"], message: string, retryable = false) {
     super(message);
