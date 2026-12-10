@@ -65,7 +65,7 @@ describe("write_note in a run: the stock by its ticker", () => {
 
     it("with no analyst named, it is refused naming both", async () => {
       const r = await pmNote({});
-      expect(r.result.summary).toBe("Nothing written. CRWD is on 2 analysts' books (Tech Leaders and PEAD Specialist), so the note isn't written. Name whose (analyst).");
+      expect(r.result.summary).toBe("Nothing written. CRWD is on 2 analysts' books (PEAD Specialist and Tech Leaders), so the note isn't written. Name whose (analyst).");
       expect(noted(r.db)).toEqual([]);
     });
 
@@ -76,7 +76,7 @@ describe("write_note in a run: the stock by its ticker", () => {
 
     it("naming an analyst who doesn't have it is refused with the two who do", async () => {
       const r = await pmNote({ analyst: "Secular Compounder" });
-      expect(r.result.summary).toBe("Nothing written. Secular Compounder has no open thesis on CRWD; Tech Leaders and PEAD Specialist have. Name one of them (analyst).");
+      expect(r.result.summary).toBe("Nothing written. Secular Compounder has no open thesis on CRWD; PEAD Specialist and Tech Leaders have. Name one of them (analyst).");
     });
   });
 

@@ -109,7 +109,8 @@ export async function thesisOfTicker(
   if (mine) return { id: mine.id };
   if (!open.length) return { refused: `${T} has no thesis we hold or watch, so there is nothing to note on. To start one, send it to research (dispatch_thesis_research); to pass, pass_on_stock.` };
   const nameOf = (t: (typeof open)[number]) => t.researchRun?.agentConfig?.name ?? "another analyst";
-  const whose = [...new Set(open.map(nameOf))].join(" and ");
+  // By name, so the same stock names its analysts the same way every time.
+  const whose = [...new Set(open.map(nameOf))].sort((a, b) => a.localeCompare(b)).join(" and ");
   if (ctx.analystId) return { refused: `${T} is ${whose}'s stock, not this analyst's, so the note isn't written. Its analyst's runs note it; to hand it over, say so in your closing lines.` };
   const named = analyst?.trim().toLowerCase();
   const theirs = named ? open.filter((t) => nameOf(t).toLowerCase() === named) : open;
