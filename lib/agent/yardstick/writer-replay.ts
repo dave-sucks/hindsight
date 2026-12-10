@@ -14,7 +14,7 @@ import { editNumber, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { isNamedSetup } from "@/lib/agent/knowledge/setups";
-import { lookAgainTrigger, type DroppedItem } from "@/lib/agent/thesis-research/decision";
+import { lookAgainTrigger, type DroppedItem, type ReviewFields } from "@/lib/agent/thesis-research/decision";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import type { Call } from "./action";
@@ -39,7 +39,7 @@ export function savedByWriter(decision: Decision, c: WriterReplayCase) {
   const pass = d.direction === "PASS";
   const status = c.mode === "mint" ? (pass ? "PASSED" : "WATCHING") : c.existing?.direction == null && pass ? "PASSED" : c.existing?.status ?? "WATCHING";
   const direction = c.mode === "mint" || c.existing?.direction == null ? (pass ? null : d.direction) : c.existing.direction;
-  const look = pass ? null : lookAgainTrigger((decision as { review?: never }).review);
+  const look = pass ? null : lookAgainTrigger(decision as ReviewFields);
   return { status, direction, triggers: pass && c.mode === "mint" ? [] : [...kept, ...writes.add.map(stored), ...(look ? [stored(look)] : [])], writes, notWritten: writes.notWritten as DroppedItem[] };
 }
 

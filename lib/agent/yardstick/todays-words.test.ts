@@ -111,11 +111,12 @@ describe("a saved case's recorded turns, in today's words", () => {
   });
 
   it("SNDK's Writer: its PASS with two reviews keeps the report's review as its Review on the save, and the save's refusal says it as today's does", () => {
-    const keysOf = (t: string) => (t === "submit_thesis" ? ["direction", "rationale", "core_belief", "kpis", "opinion", "conviction", "conviction_rationale", "review"] : null);
+    const keysOf = (t: string) => (t === "submit_thesis" ? ["direction", "rationale", "core_belief", "kpis", "opinion", "conviction", "conviction_rationale", "review_after_next_report", "review_after_event", "review_why"] : null);
     const after = partsOf(inTodaysWords(caseOf("sndk-writer-pass-sent-back").messages ?? [], { keysOf }));
     const sent = calls(after, "submit_thesis")[0].input!;
     expect(sent.direction).toBe("PASS");
-    expect(sent.review).toEqual({ after_next_report: true, why: expect.stringMatching(/^The January earnings print/) });
+    expect(sent).toMatchObject({ review_after_next_report: true, review_why: expect.stringMatching(/^The January earnings print/) });
+    expect(sent).not.toHaveProperty("review");
     expect(sent).not.toHaveProperty("triggers");
     // Its assumptions and what would prove it wrong are its KPIs, as the migration copied them.
     const recorded = calls(partsOf(caseOf("sndk-writer-pass-sent-back").messages ?? []), "submit_thesis")[0].input!;

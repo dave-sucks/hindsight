@@ -153,27 +153,17 @@
           "type": "string",
           "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
          },
-         "review": {
-          "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
-          "type": "object",
-          "properties": {
-           "after_next_report": {
-            "description": "A Review the day after the stock's next report.",
-            "type": "boolean"
-           },
-           "after_event": {
-            "description": "A Review the day after the stock's event date: give that date in catalyst_date.",
-            "type": "boolean"
-           },
-           "why": {
-            "type": "string",
-            "description": "What the Review is for: what you would look for then, in a sentence."
-           }
-          },
-          "required": [
-           "why"
-          ],
-          "additionalProperties": false
+         "review_after_next_report": {
+          "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass: true for a Review the day after the stock's next report. Or review_after_event; with either, review_why.",
+          "type": "boolean"
+         },
+         "review_after_event": {
+          "description": "True for a Review the day after the stock's event date: give that date in catalyst_date. For a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+          "type": "boolean"
+         },
+         "review_why": {
+          "description": "What the Review is for: what you would look for then, in a sentence.",
+          "type": "string"
          }
         },
         "required": [
@@ -436,27 +426,17 @@
            "type": "string",
            "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
           },
-          "review": {
-           "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
-           "type": "object",
-           "properties": {
-            "after_next_report": {
-             "description": "A Review the day after the stock's next report.",
-             "type": "boolean"
-            },
-            "after_event": {
-             "description": "A Review the day after the stock's event date: give that date in catalyst_date.",
-             "type": "boolean"
-            },
-            "why": {
-             "type": "string",
-             "description": "What the Review is for: what you would look for then, in a sentence."
-            }
-           },
-           "required": [
-            "why"
-           ],
-           "additionalProperties": false
+          "review_after_next_report": {
+           "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass: true for a Review the day after the stock's next report. Or review_after_event; with either, review_why.",
+           "type": "boolean"
+          },
+          "review_after_event": {
+           "description": "True for a Review the day after the stock's event date: give that date in catalyst_date. For a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+           "type": "boolean"
+          },
+          "review_why": {
+           "description": "What the Review is for: what you would look for then, in a sentence.",
+           "type": "string"
           }
          },
          "required": [
@@ -793,27 +773,17 @@
           "type": "string",
           "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
          },
-         "review": {
-          "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
-          "type": "object",
-          "properties": {
-           "after_next_report": {
-            "description": "A Review the day after the stock's next report.",
-            "type": "boolean"
-           },
-           "after_event": {
-            "description": "A Review the day after the stock's event date: give that date in catalyst_date.",
-            "type": "boolean"
-           },
-           "why": {
-            "type": "string",
-            "description": "What the Review is for: what you would look for then, in a sentence."
-           }
-          },
-          "required": [
-           "why"
-          ],
-          "additionalProperties": false
+         "review_after_next_report": {
+          "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass: true for a Review the day after the stock's next report. Or review_after_event; with either, review_why.",
+          "type": "boolean"
+         },
+         "review_after_event": {
+          "description": "True for a Review the day after the stock's event date: give that date in catalyst_date. For a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+          "type": "boolean"
+         },
+         "review_why": {
+          "description": "What the Review is for: what you would look for then, in a sentence.",
+          "type": "string"
          }
         },
         "required": [
@@ -1105,27 +1075,17 @@
            "type": "string",
            "description": "One line on how this buy differs from this analyst's sale of the stock in the last 14 days. Needed only when the buy is at or above that sale's price."
           },
-          "review": {
-           "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass. This Review is tied to the next report or to the stock's event date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
-           "type": "object",
-           "properties": {
-            "after_next_report": {
-             "description": "A Review the day after the stock's next report.",
-             "type": "boolean"
-            },
-            "after_event": {
-             "description": "A Review the day after the stock's event date: give that date in catalyst_date.",
-             "type": "boolean"
-            },
-            "why": {
-             "type": "string",
-             "description": "What the Review is for: what you would look for then, in a sentence."
-            }
-           },
-           "required": [
-            "why"
-           ],
-           "additionalProperties": false
+          "review_after_next_report": {
+           "description": "Keep a view with no buy yet and set the Review that brings the stock back, instead of a pass: true for a Review the day after the stock's next report. Or review_after_event; with either, review_why.",
+           "type": "boolean"
+          },
+          "review_after_event": {
+           "description": "True for a Review the day after the stock's event date: give that date in catalyst_date. For a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+           "type": "boolean"
+          },
+          "review_why": {
+           "description": "What the Review is for: what you would look for then, in a sentence.",
+           "type": "string"
           }
          },
          "required": [

@@ -387,7 +387,7 @@ export function portfolioToday(value: Row): Row {
 const ARG_RENAMED: Readonly<Record<string, Record<string, string>>> = {
   place_trade: { stop_loss: "sell_if_below" },
   dispatch_thesis_research: { reason: "brief" },
-  // Dec 9: a look-again is a Review, in the Writer's field and in watch_stock's.
+  // Dec 9: a look-again is a Review, in the Writer's field and in watch_stock's; the Writer's object is three flat review_* fields (below, in callToday).
   submit_thesis: { look_again: "review" },
   watch_stock: { look_again_price: "review_price", look_again_after_next_report: "review_after_next_report", look_again_event_date: "review_event_date" },
 };
@@ -420,9 +420,17 @@ function callToday(p: Part, keysOf: (tool: string) => string[] | null): Part {
     else delete out.sell_if_below;
   }
   // A Writer's view with its reviews: today's save has no triggers. Its review on the next report is the save's Review.
-  if (keys.includes("review") && Array.isArray(a.triggers) && out.review == null) {
+  if (keys.includes("review_after_next_report") && Array.isArray(a.triggers) && out.review == null) {
     const report = (a.triggers as Row[]).find((t) => t.action === "REVIEW" && obj(t.predicate)?.watch === "report");
     if (report) out.review = { after_next_report: true, why: str(report.rationale) ?? "The next report resets the view." };
+  }
+  // The Writer's Review object, as today's three flat fields.
+  const look = obj(out.review);
+  if (keys.includes("review_after_next_report") && look) {
+    delete out.review;
+    if (look.after_next_report != null) out.review_after_next_report = look.after_next_report;
+    if (look.after_event != null) out.review_after_event = look.after_event;
+    if (look.why != null) out.review_why = look.why;
   }
   const input = Object.fromEntries(Object.entries(out).filter(([k]) => keys.includes(k)));
   return JSON.stringify(input) === JSON.stringify(recorded) ? p : { ...p, input };

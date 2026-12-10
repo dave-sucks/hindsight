@@ -109,34 +109,34 @@ describe("review: a view with no buy yet sets the Review that brings it back, in
   const view = { ...validLong, setup_id: undefined };
 
   it("after the next report, or after the stock's event date with that date, with why: accepted", () => {
-    expect(validateThesisDecision(ratedNow({ ...view, review: { after_next_report: true, why: "Whether the January report confirms NAND pricing." } }), opts).ok).toBe(true);
+    expect(validateThesisDecision(ratedNow({ ...view, review_after_next_report: true, review_why: "Whether the January report confirms NAND pricing." }), opts).ok).toBe(true);
     // CORT 2026-11-19 (local-cort-writer-mint): "Review the day after the FDA decision" on Dec 17.
-    expect(validateThesisDecision(ratedNow({ ...view, catalyst_date: "2026-12-17", review: { after_event: true, why: "The day after the FDA decision." } }), opts).ok).toBe(true);
+    expect(validateThesisDecision(ratedNow({ ...view, catalyst_date: "2026-12-17", review_after_event: true, review_why: "The day after the FDA decision." }), opts).ok).toBe(true);
   });
 
   it("neither or both, an event with no date, or no why: sent back with the fix", () => {
-    expect(validateThesisDecision(ratedNow({ ...view, review: { why: "w" } }), opts).errors).toEqual(["review: give one of after_next_report or after_event, with why."]);
-    expect(validateThesisDecision(ratedNow({ ...view, catalyst_date: "2026-12-17", review: { after_next_report: true, after_event: true, why: "w" } }), opts).ok).toBe(false);
-    expect(validateThesisDecision(ratedNow({ ...view, review: { after_event: true, why: "w" } }), opts).errors).toEqual([
-      "review.after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+    expect(validateThesisDecision(ratedNow({ ...view, review_why: "w" }), opts).errors).toEqual(["review_after_next_report / review_after_event: give one of them as true, with review_why."]);
+    expect(validateThesisDecision(ratedNow({ ...view, catalyst_date: "2026-12-17", review_after_next_report: true, review_after_event: true, review_why: "w" }), opts).ok).toBe(false);
+    expect(validateThesisDecision(ratedNow({ ...view, review_after_event: true, review_why: "w" }), opts).errors).toEqual([
+      "review_after_event: give the event's date in catalyst_date; for a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
     ]);
-    expect(validateThesisDecision(ratedNow({ ...view, review: { after_next_report: true, why: " " } }), opts).errors[0]).toMatch(/review\.why/);
+    expect(validateThesisDecision(ratedNow({ ...view, review_after_next_report: true, review_why: " " }), opts).errors[0]).toMatch(/^review_why/);
   });
 
   it("a PASS takes none: the view it describes is a LONG or SHORT with this look-again", () => {
-    const v = validateThesisDecision(ratedNow({ direction: "PASS", rationale: "No setup today; I would look again after the January report.", review: { after_next_report: true, why: "w" } }), opts);
-    expect(v.errors).toEqual(["review: a PASS takes none. A view you would come back to is LONG or SHORT with no buy and this Review; or pass with none."]);
+    const v = validateThesisDecision(ratedNow({ direction: "PASS", rationale: "No setup today; I would look again after the January report.", review_after_next_report: true, review_why: "w" }), opts);
+    expect(v.errors).toEqual(["review_after_next_report / review_after_event: a PASS takes none. A view you would come back to is LONG or SHORT with no buy and this Review; or pass with none."]);
   });
 
   it("code writes the one review: the day after the next report, or the day after the event date, never a clock that slides", () => {
-    const report = lookAgainTrigger({ after_next_report: true, why: " After the report. " });
-    const event = lookAgainTrigger({ after_event: true, why: "The day after the FDA decision." });
+    const report = lookAgainTrigger({ review_after_next_report: true, review_why: " After the report. " });
+    const event = lookAgainTrigger({ review_after_event: true, review_why: "The day after the FDA decision." });
     expect(report).toEqual({ action: "REVIEW", predicate: { watch: "report", is: "after", value: 1 }, rationale: "After the report." });
     expect(event).toEqual({ action: "REVIEW", predicate: { watch: "from_date", is: "after", value: 1, variable: "event" }, rationale: "The day after the FDA decision." });
     expect([report, event].map((t) => sentenceOf(triggerInputSchema.parse(t) as unknown as Trigger))).toEqual(["Review if within 1 trading day after the report's first trading day", "Review 1 day after the event date"]);
     // Neither is a review clock: a note doesn't move it, and it never takes the stock's clock's place.
     expect([report, event].map((t) => triggerSlot(triggerInputSchema.parse(t) as unknown as Trigger))).not.toContain(triggerSlot({ action: "REVIEW", predicate: { watch: "repeat", value: 30 } } as never));
-    expect(lookAgainTrigger(undefined)).toBeNull();
+    expect(lookAgainTrigger({})).toBeNull();
   });
 });
 

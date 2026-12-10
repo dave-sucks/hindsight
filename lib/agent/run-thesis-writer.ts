@@ -976,7 +976,7 @@ export function buildWriterSaveCall(
   const sections = sectionArgsFrom(d);
   const writes = writerPlaybookWrites({ ...d, catalyst_date: eventDate.iso }, pull, args.mode === "mint" ? null : existing, playbooks);
   if (args.mode === "mint") {
-    const look = lookAgainTrigger(d.review);
+    const look = lookAgainTrigger(d);
     const review = args.reviewCadenceDays
       ? [{ predicate: { watch: "repeat", value: args.reviewCadenceDays }, action: "REVIEW", rationale: `Review every ${args.reviewCadenceDays} day(s), from the last review.` }]
       : [];
@@ -1032,7 +1032,7 @@ export function buildWriterSaveCall(
       ? `\n\n[The Writer's view is now ${viewWord(d.direction)}, not ${viewWord(existing.direction)}. The stored direction stays; the next run on the stock decides what to do about it.]`
       : "";
   const pass = d.direction === "PASS";
-  const refreshLook = pass ? null : lookAgainTrigger(d.review);
+  const refreshLook = pass ? null : lookAgainTrigger(d);
   return {
     toolName: "update_thesis",
     notWritten: writes.notWritten,
