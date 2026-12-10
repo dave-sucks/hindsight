@@ -23,6 +23,7 @@ import { runAgentAsRun, type AgentToRun, type RunFor } from "@/lib/agent/engine/
 import { dueAt, scheduleTriggers, type ScheduledAgent } from "@/lib/agent/engine/schedule";
 import type { AgentId } from "@/lib/agent/engine/types";
 import { PORTFOLIO_MANAGER_RUN } from "@/lib/agent/portfolio-manager/run";
+import { LOOK_BACK_RUN } from "@/lib/agent/look-back/run";
 import { DISCOVERY_RUNS } from "@/lib/agent/discovery/run";
 import { discoverySettingsOn } from "@/lib/agent/discovery/settings";
 import { MARKET_TRIGGER_FIRED, type MarketFire } from "@/lib/agent/triggers/market";
@@ -30,6 +31,7 @@ import { MARKET_TRIGGER_FIRED, type MarketFire } from "@/lib/agent/triggers/mark
 /** How each scheduled agent runs on its own: its record, its run's mode, its reads and tools, its own save. Every discovery agent runs by the one discovery run. */
 export const SCHEDULED_RUNS: Partial<Record<AgentId, AgentToRun>> = {
   portfolio_manager: PORTFOLIO_MANAGER_RUN,
+  look_back: LOOK_BACK_RUN,
   ...DISCOVERY_RUNS,
 };
 

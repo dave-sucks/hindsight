@@ -52,6 +52,7 @@ import { readPastTranscripts } from "./read-past-transcripts";
 import { listAnalysts } from "./list-analysts";
 import { readAnalystConfig } from "./read-analyst-config";
 import { listProposals } from "./list-proposals";
+import { suggestChat } from "./suggest-chat";
 
 interface ToolCtx {
   runId: string;
@@ -151,6 +152,8 @@ export function createResearchTools(ctx: ToolCtx) {
     list_analysts: listAnalysts(newCtx),
     read_analyst_config: readAnalystConfig(newCtx),
     list_proposals: listProposals(newCtx),
+    // The look back's suggested change: a message the owner can send the chat (expert review 12.1).
+    suggest_chat: suggestChat(newCtx),
   };
 
   return toolsBase;
@@ -199,3 +202,4 @@ export type { SuggestedPodcastConfig } from "./suggest-podcast-config";
 export { listAnalysts } from "./list-analysts";
 export { readAnalystConfig } from "./read-analyst-config";
 export { listProposals } from "./list-proposals";
+export { suggestChat } from "./suggest-chat";

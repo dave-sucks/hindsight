@@ -37,6 +37,8 @@ interface ChatPageProps {
      */
     analyst?: string;
     kickoff?: string;
+    /** A message put in the composer, not sent: a suggested chat's "Open in chat" (lib/agent/tools/suggest-chat.ts). */
+    message?: string;
   }>;
 }
 
@@ -51,6 +53,7 @@ export default async function ChatPage({ searchParams }: ChatPageProps) {
   const resumeRunId = params.resume?.trim() || null;
   const kickoffAnalystId = params.analyst?.trim() || null;
   const kickoffMessage = params.kickoff?.trim() || null;
+  const draftMessage = params.message?.trim() || null;
 
   // Run these in parallel — they're independent reads.
   const [analysts, recentChats, resumed, requests] = await Promise.all([
@@ -113,6 +116,7 @@ export default async function ChatPage({ searchParams }: ChatPageProps) {
       requests={resumedRunId ? requests : []}
       kickoffAnalystId={kickoffAnalystValid}
       kickoffMessage={initialKickoff}
+      draftMessage={draftMessage}
     />
   );
 }

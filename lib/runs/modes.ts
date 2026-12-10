@@ -12,11 +12,12 @@ export const RUNS_MODE_OPTIONS: { value: string; label: string }[] = [
   { value: "PORTFOLIO_DIGEST", label: "Portfolio Digest" },
   { value: "MARKET_REVIEWER", label: "Market Reviewer" },
   { value: "PORTFOLIO_MANAGER", label: "Portfolio Manager" },
+  { value: "LOOK_BACK", label: "Look back" },
   { value: "AFTER_BUY", label: "After the buy" },
 ];
 
 /** Runs made for the whole account rather than an analyst, by mode: the name their page and card show. */
-export const ACCOUNT_RUN_NAMES: Record<string, string> = { PORTFOLIO_DIGEST: "Portfolio Digest", MARKET_REVIEWER: "Market Reviewer", PORTFOLIO_MANAGER: "Portfolio Manager" };
+export const ACCOUNT_RUN_NAMES: Record<string, string> = { PORTFOLIO_DIGEST: "Portfolio Digest", MARKET_REVIEWER: "Market Reviewer", PORTFOLIO_MANAGER: "Portfolio Manager", LOOK_BACK: "Look back" };
 
 /**
  * Runs that take no messages. They run on the server (the scheduled agents
@@ -24,4 +25,4 @@ export const ACCOUNT_RUN_NAMES: Record<string, string> = { PORTFOLIO_DIGEST: "Po
  * and has no composer, and the agent route refuses a message on one: it
  * would start a second agent on the run, with the full trade tools.
  */
-export const READ_ONLY_RUN_MODES: ReadonlySet<string> = new Set(["PORTFOLIO_DIGEST", "MARKET_REVIEWER", "PORTFOLIO_MANAGER", "DISCOVERY", "AFTER_BUY"]);
+export const READ_ONLY_RUN_MODES: ReadonlySet<string> = new Set(["PORTFOLIO_DIGEST", "MARKET_REVIEWER", "PORTFOLIO_MANAGER", "LOOK_BACK", "DISCOVERY", "AFTER_BUY"]);

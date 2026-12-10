@@ -30,6 +30,8 @@ import {
   ToolProgressTable,
 } from "@/components/ai-elements/tool-progress";
 import { GlobeIcon } from "lucide-react";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 
 /**
  * The header icon, and there is only one of them.
@@ -181,7 +183,21 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
             );
           }
           if (!it.text) return null;
-          return <ToolProgressItem key={i}>{it.text}</ToolProgressItem>;
+          return (
+            <ToolProgressItem
+              key={i}
+              // A generic row's link (suggest_chat's "Open in chat") is a button beside the text.
+              trailing={
+                it.link ? (
+                  <Button variant="outline" size="sm" nativeButton={false} render={<Link href={it.link.href} />}>
+                    {it.link.label}
+                  </Button>
+                ) : undefined
+              }
+            >
+              {it.text}
+            </ToolProgressItem>
+          );
         })
       : // A running call has no result yet, so there is nothing to summarise.
         // Rendering the empty summary anyway drew a bullet with no text beside

@@ -49,7 +49,7 @@ export type ContextId =
   | "other_analysts"
   | "the_trade";
 
-export type AgentId = "portfolio_manager" | "writer" | "holding_refresh" | "trigger_run" | "post_trade_writeup" | "after_buy" | "morning_run" | "chat" | "market_reviewer" | "portfolio_digest" | DiscoveryAgentId;
+export type AgentId = "portfolio_manager" | "look_back" | "writer" | "holding_refresh" | "trigger_run" | "post_trade_writeup" | "after_buy" | "morning_run" | "chat" | "market_reviewer" | "portfolio_digest" | DiscoveryAgentId;
 
 /** A discovery agent's id: "discovery", or "discovery_" and its name. One kind, run by one run (lib/agent/discovery/run.ts); a new one needs no code of its own. */
 export type DiscoveryAgentId = `discovery${string}`;

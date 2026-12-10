@@ -55,8 +55,8 @@ const LIBRARY_DESCRIPTION =
     "Trading builders/editors: use this BEFORE suggest_config to ground in a real archetype. " +
     "Podcast builders/editors: use this with topic:'podcast-format' BEFORE suggest_podcast_config to pick a structural format (Daily News Brief, Weekly Roundup, Interview Show, Essay & Analysis, Recap & Reaction, Daily Tracker, Explainer Deep Dive) and adapt it to the user's pitch.";
 
-/** The runs on stocks and analysts (the chat, the agents): the library they can use, without the builders' catalogs. */
-const STOCK_RUNS = new Set(["PRINCIPAL_CHAT", "MORNING_PLAN", "INTRADAY_TACTICAL", "THESIS_WRITER", "AFTER_BUY"]);
+/** The runs on stocks and analysts (the chat, the agents): the library they can use, without the builders' catalogs. The account's runs are among them (the look back's tools are made as the Portfolio Manager's, lib/agent/look-back/run.ts). */
+const STOCK_RUNS = new Set(["PRINCIPAL_CHAT", "MORNING_PLAN", "INTRADAY_TACTICAL", "THESIS_WRITER", "AFTER_BUY", "PORTFOLIO_MANAGER"]);
 
 export const readKnowledgeLibrary = defineTool({
   description: LIBRARY_DESCRIPTION,

@@ -98,6 +98,20 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       }),
     }),
   },
+  look_back: {
+    from: "the stand-in book, with the Portfolio Manager's last write-up",
+    build: (record) => ({
+      request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
+        pieces: PIECES,
+        context: {
+          the_analyst: analystsText(["Case Analyst: Positions: 2 of 4 — 2 free. Trade size $5,000; most in one stock $10,000."]),
+          the_book: STOCKS,
+          industries: fundsBoardText(STANDIN_FUNDS_BOARD, new Map(["AAA", "BBB", "CCC"].map((t) => [t, STANDIN_PLACES.get(t) ?? null]))),
+          manager_writeup: "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### The ranking\nBBB first, AAA last.",
+        },
+      }),
+    }),
+  },
   market_reviewer: {
     from: "the stand-in book, its two holdings and a watch",
     build: (record) => ({
