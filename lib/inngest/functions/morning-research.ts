@@ -15,6 +15,7 @@ import { openingOf } from "@/lib/agent/engine/engine";
 import { listOpenRefusalsForRun, recordOpenRefusalsEvent } from "@/lib/agent/gate-rejections";
 import { MODES } from "@/lib/agent/modes";
 import { addTokenUsage, emptyTokenUsage } from "@/lib/agent/token-usage";
+import { openaiCache } from "@/lib/agent/prompt-cache";
 import { buildRunInput } from "@/lib/agent/run-input";
 import { seedAccountTriggers } from "@/lib/agent/triggers/seed-account";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
@@ -399,9 +400,10 @@ export const morningResearch = inngest.createFunction(
                 // routing misses, every step re-billed at list price.
                 // prompt_cache_key pins all of a run's requests to the same
                 // cache route (OpenAI's documented fix for exactly this
-                // shape). Zero behavioral change; effect is measured by
-                // parameters.tokenUsage.cachedInput the next morning.
-                promptCacheKey: run.id,
+                // shape): its agent's and analyst's, kept 24 hours
+                // (openaiCache). Zero behavioral change; effect is measured
+                // by parameters.tokenUsage.steps, each step's cached input.
+                ...openaiCache(request.agent, config.id),
               },
             },
             // The same refused call three times ends the loop (repeat-refusal.ts). The step cap is the mode's

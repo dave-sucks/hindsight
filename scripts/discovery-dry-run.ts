@@ -38,7 +38,7 @@ async function main() {
   for (const c of run.toolCalls) console.log(`- ${c.tool} ${c.tool === "dispatch_thesis_research" ? JSON.stringify(c.input, null, 2) : JSON.stringify(c.input)}`);
   console.log("\n===== WRITE-UP =====\n" + (run.text ?? "(none)"));
   console.log("\n===== TOKENS =====\n" + JSON.stringify(run.usage));
-  console.log(`Each request's input: ${run.requests.join(", ")} (largest ${Math.max(0, ...run.requests)})`);
+  console.log(`Each request's input: ${run.usage.steps.map((s) => s.input).join(", ")} (largest ${Math.max(0, ...run.usage.steps.map((s) => s.input))})`);
 }
 
 main().then(

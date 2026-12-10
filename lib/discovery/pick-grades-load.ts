@@ -9,7 +9,24 @@ import { gradePick, summarize, type DayBar, type Horizon, type HorizonSummary, t
 
 /** The most picks read for one account: a year of a few agents' runs. */
 const PICKS_READ = 1000;
-const BENCHMARK = "SPY";
+/** The S&P, as its fund. */
+export const BENCHMARK = "SPY";
+
+/** Each ticker's stored daily bars from a New York date on (to one, when given), ascending. */
+export async function loadDailyBars(tickers: readonly string[], from: string, to?: string): Promise<Map<string, DayBar[]>> {
+  const rows = await prisma.dailyPrice.findMany({
+    where: { ticker: { in: [...new Set(tickers)] }, date: { gte: from, ...(to ? { lte: to } : {}) } },
+    select: { ticker: true, date: true, open: true, close: true },
+    orderBy: { date: "asc" },
+  });
+  const byTicker = new Map<string, DayBar[]>();
+  for (const r of rows) {
+    const list = byTicker.get(r.ticker) ?? [];
+    list.push({ date: r.date, open: r.open, close: r.close });
+    byTicker.set(r.ticker, list);
+  }
+  return byTicker;
+}
 
 export interface GradedPick {
   id: string;
@@ -38,17 +55,7 @@ export async function loadPickGrades(accountId: string): Promise<Record<string, 
   if (!picks.length) return {};
   const from = etDateOf(picks[picks.length - 1].createdAt);
   // From the oldest pick's date: its buy is that session or a later one.
-  const rows = await prisma.dailyPrice.findMany({
-    where: { ticker: { in: [...new Set([...picks.map((p) => p.ticker), BENCHMARK])] }, date: { gte: from } },
-    select: { ticker: true, date: true, open: true, close: true },
-    orderBy: { date: "asc" },
-  });
-  const byTicker = new Map<string, DayBar[]>();
-  for (const r of rows) {
-    const list = byTicker.get(r.ticker) ?? [];
-    list.push({ date: r.date, open: r.open, close: r.close });
-    byTicker.set(r.ticker, list);
-  }
+  const byTicker = await loadDailyBars([...picks.map((p) => p.ticker), BENCHMARK], from);
   const spy = byTicker.get(BENCHMARK) ?? [];
   const out: Record<string, AgentPickGrades> = {};
   for (const p of picks) {

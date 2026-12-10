@@ -1,10 +1,10 @@
 /**
- * account-cases.ts — the yardstick's cases for the two agents of the whole
- * account, the Portfolio Manager and the Market Reviewer
+ * account-cases.ts — the yardstick's cases for the agents of the whole
+ * account, the Portfolio Manager, the Market Reviewer and the look back
  * (scripts/hero-case.ts replays them, scripts/hero-case-from-run.ts cuts
  * them): a run's facts as it was sent them, in today's names; what the day's
  * snapshot held and had waiting; the request today's record makes from them;
- * and each agent's grade, from expert reviews 5.7 and 5.8.
+ * and each agent's grade, from expert reviews 5.7, 5.8 and 12.1.
  */
 import { composeAgentRequest, PIECE_OF } from "@/lib/agent/engine/engine";
 import { CONTEXT } from "@/lib/agent/engine/parts";
@@ -13,7 +13,7 @@ import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { score, type Call, type Expect } from "./action";
 import type { DayFacts } from "./day-facts";
 
-export type AccountAgent = "portfolio_manager" | "market_reviewer";
+export type AccountAgent = "portfolio_manager" | "market_reviewer" | "look_back";
 
 /**
  * A run's facts in today's names. Expert review 2.5 (Dec 4) renamed and
@@ -295,4 +295,16 @@ export function gradeReviewer(g: ReviewerGrade, run: { digest: string; notes: Re
       digestChars: run.digest.replace(/\(\[[^\]]*\]\([^)]*\)\)|\[[^\]]*\]\([^)]*\)/g, "").length,
     },
   };
+}
+
+/** The look back's grade (expert review 12.1): the calls and the words its write-up must or must never have (./action.ts). */
+export interface LookBackGrade {
+  expect: Expect;
+  why?: string;
+}
+
+/** A look back's run against its grade: its write-up and its calls, as the action grade reads any run's. */
+export function gradeLookBack(g: LookBackGrade, run: { writeup: string; calls: Call[] }): Graded {
+  const verdict = score(g.expect, run.calls, run.writeup, []);
+  return { pass: verdict.pass, broken: verdict.pass ? [] : [verdict.why], seen: { calls: run.calls.map((c) => c.toolName), writeupChars: run.writeup.length } };
 }

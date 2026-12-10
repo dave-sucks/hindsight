@@ -84,6 +84,9 @@ function count(raw: string, f: number): string {
 /** Someone else's shares (an insider's sale, a buyback): a company's, not the account's. */
 const OTHERS_SHARES = /insider|director|officer|\bCEO\b|\bCFO\b|\bCOO\b|chief|holder|filed|Form 4|liquidated|purchases?|bought|acquired|repurchase|buyback|exercised/i;
 
+/** A sentence about our shares or the position: its "down about $600" is the holding's, not the stock's move. */
+const OUR_HOLDING = /\b(?:you (?:own|are|still own|still are)|we own|the position)\b/i;
+
 /** A line written only about the account (a digest or the day's narrative): every amount in it is the account's, but a price. */
 const ACCOUNT_PROSE = /Portfolio digest|deposit-adjusted P&L|The portfolio closed today/;
 const PRICE_BEFORE = /(?:\bat|\bto|\bnear|\baround|\babout|\bbelow|\babove|\bfrom|\bunder|\bover|\btarget) (?:about |roughly |around )?$/;
@@ -145,6 +148,8 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
   m(new RegExp(String.raw`\$(${AMOUNT}) (?:less|more) on these shares`, "g"));
   m(new RegExp(String.raw`holding is worth \$(${AMOUNT})`, "g"));
   m(new RegExp(String.raw`in one stock is \$(${AMOUNT})`, "g"));
+  // How far a holding is over its analyst's most in one stock (positionLine, row-for-model.ts): "$2,000 over this analyst's $10,000 most in one stock".
+  m(new RegExp(String.raw`\$(${AMOUNT}) over this analyst's \$(${AMOUNT}) most in one stock`, "g"));
   // A closed trade's result (context-bundle.ts): "2026-10-14 +$443 (+3.8%)", "(held 12d) → −$2,290 (-14.3%)".
   m(new RegExp(String.raw`(?:\d{4}-\d{2}-\d{2}|→) [+−-]\$(${AMOUNT})`, "g"));
   // The same in sentences (expert review F2-5): "42 days later, +$418 (+6.6%), its floor sold it."; "PEAD Specialist, closed Aug 31, 2026, −$675 (−5.1%)."
@@ -160,6 +165,15 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
   m(new RegExp(String.raw`would lose [\d.]+% \(\$(${AMOUNT})\)`, "g"));
   m(new RegExp(String.raw`\babout \$(${AMOUNT}) held\b`, "g"));
   m(new RegExp(String.raw`Trade size \$(${AMOUNT}); most in one stock \$(${AMOUNT})`, "g"));
+  // The holding's gain or loss in an agent's own sentence: "You own 30 shares, down about $600", "you are down about $1,000 on
+  // 200 shares", "the position was up about $800". Only where the sentence is about our shares or the position: a stock's
+  // own move ("MU is down about $40 today") is a price.
+  s = s.replace(new RegExp(String.raw`\b((?:down|up) (?:about |roughly |around |~)?)\$(${AMOUNT})${AMOUNT_END}(?! (?:a|per) share)`, "g"), (all: string, words: string, v: string, at: number, whole: string) => {
+    const start = whole.lastIndexOf(". ", at) + 1;
+    const end = whole.indexOf(". ", at);
+    const sentence = whole.slice(start, end < 0 ? whole.length : end);
+    return OUR_HOLDING.test(sentence) ? `${words}$${money(v, f)}` : all;
+  });
   s = s.replace(new RegExp(String.raw`((?:largest|Biggest): )((?:[A-Z][A-Z.]{0,5} \$${AMOUNT}(?:, )?)+)`, "g"), (_all, head: string, list: string) =>
     head + list.replace(new RegExp(String.raw`\$(${AMOUNT})`, "g"), (_x, v: string) => `$${money(v, f)}`));
   return s;

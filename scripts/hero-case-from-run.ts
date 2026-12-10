@@ -30,8 +30,12 @@
  * `-` for the ticker and the conversation is cut before the model's first
  * turn, so the case replays its answer to the opening question.
  *
- * A Portfolio Manager or Market Reviewer run (give `-` for the ticker) is
- * cut at its start: the case is its whole run (accountRun, below).
+ * A Portfolio Manager, look back or Market Reviewer run (give `-` for the
+ * ticker) is cut at its start: the case is its whole run (accountRun, below).
+ *
+ * Every case keeps the reads its run made after the cut, each call's input
+ * and its reply (`dayReads.replies`): with the reads in its conversation,
+ * they are what the replay answers a read with (lib/agent/yardstick/frozen-reads.ts).
  *
  * The repo is public: a case not named local-* is written with made-up
  * account figures and none of the owner's own words (caseToWrite,
@@ -63,6 +67,8 @@ import { FACTS } from "@/lib/agent/context";
 import { once, type ContextRun } from "@/lib/agent/context/fact";
 import { analystRoomLines } from "@/lib/agent/analyst-scope";
 import { analystsText } from "@/lib/agent/system-prompts/chat";
+import { LOOK_BACK } from "@/lib/agent/engine/agents/look-back";
+import { readsIn } from "@/lib/agent/yardstick/frozen-reads";
 import type { SlotRow } from "@/lib/agent/slots";
 
 // The one-job tools since 2026-11-18 decide too, beside the old ones a case recorded before.
@@ -116,7 +122,7 @@ async function main() {
   if (!runId || !tickerArg || !name || (flag && (flag !== "--at" || !atTool))) throw new Error("usage: hero-case-from-run.ts <runId> <TICKER|-> <case-name> [--at <tool>]");
   const ticker = tickerArg.toUpperCase();
   const run = await prisma.researchRun.findUniqueOrThrow({ where: { id: runId }, select: { mode: true, parameters: true, agentConfigId: true, userId: true, accountId: true, startedAt: true, environment: true } });
-  if (run.mode === "PORTFOLIO_MANAGER" || run.mode === "MARKET_REVIEWER") return accountRun(runId, run, name);
+  if (run.mode === "PORTFOLIO_MANAGER" || run.mode === "MARKET_REVIEWER" || run.mode === "LOOK_BACK") return accountRun(runId, run, name);
   const thread = await prisma.runMessage.findFirst({ where: { runId, role: "thread" }, select: { content: true } });
   if (!thread) throw new Error("no saved conversation on this run");
   const messages = JSON.parse(thread.content) as Msg[];
@@ -203,6 +209,9 @@ async function main() {
   // The facts its first message was sent, word for word; a chat's ride on each message instead.
   const sentFacts = mode === "principal" ? null : await sentFactsOf(runId);
   if (mode !== "principal" && !sentFacts) notes.push("the run kept no named parts (before 2026-11-18): its facts are as the case was cut, not the run's day");
+  // The reads the run made from the cut on: a replay's read is answered from them too.
+  const replies = readsIn(messages.slice(cut) as ModelMessage[]);
+  if (replies.length) notes.push(`dayReads.replies: the ${replies.length} reads the run made from the cut on, each with its reply as recorded`);
   const out = {
     what: `${ticker} ${etDateOf(run.startedAt)}, ${run.mode} run ${runId} for ${analyst.name}. FILL IN: what the decision point is.`,
     lookFor: "FILL IN: the question the replay answers.",
@@ -210,6 +219,7 @@ async function main() {
     source: { runId, ticker, thesisId, cutBeforeMessage: cut, theRunDid: decided, notes },
     expect: { call: [{ tool: "update_thesis" }], never: [] },
     mode, runMode, promptArgs, toolCtx, messages: kept,
+    ...(replies.length ? { dayReads: { replies } } : {}),
   };
   const file = `scripts/hero-cases/${name}.json`;
   writeFileSync(file, caseJson(caseToWrite(name, out)));
@@ -265,23 +275,26 @@ async function writerRun(runId: string, run: { startedAt: Date; parameters: unkn
 type Book = "PAPER" | "LIVE";
 
 /**
- * A run of an agent of the whole account (the Portfolio Manager, the Market
- * Reviewer), cut at its start: the case is the whole run. Its facts are the
+ * A run of an agent of the whole account (the Portfolio Manager, the look
+ * back, the Market Reviewer), cut at its start: the case is the whole run. Its facts are the
  * run's own, word for word, in today's names (`sentFacts`, inTodaysNames in
  * lib/agent/yardstick/account-cases.ts). A fact its record reads today that
  * the run wasn't sent (one added since) is written now by today's loader as
  * of the run's moment, on the day's stocks (`cutFacts`): the industries, the
  * headlines and the week read the vendors by date; each analyst's room is
  * counted from the day's snapshot, for the analysts with a morning run that
- * week, with their settings as they are today. A Portfolio Manager case keeps the day's stock rows (`dayReads`):
+ * week, with their settings as they are today. A Portfolio Manager or look back case keeps the day's stock rows (`dayReads`):
  * every get_theses row read on the book that day up to and in its run, and
  * for each other stock a line with its thesis id, so its replay's reads,
- * trades and notes have the day's rows and real ids. The grade (`account`)
- * is left for the person writing the case.
+ * trades and notes have the day's rows and real ids; and every other read its
+ * run made, with its reply (`dayReads.replies`). The grade (`account`) is
+ * left for the person writing the case.
  */
 async function accountRun(runId: string, run: { mode: string; startedAt: Date; environment: string; accountId: string | null; userId: string }, name: string) {
-  const agent: AccountAgent = run.mode === "PORTFOLIO_MANAGER" ? "portfolio_manager" : "market_reviewer";
-  const record = agent === "portfolio_manager" ? PORTFOLIO_MANAGER : MARKET_REVIEWER;
+  const agent: AccountAgent = run.mode === "PORTFOLIO_MANAGER" ? "portfolio_manager" : run.mode === "LOOK_BACK" ? "look_back" : "market_reviewer";
+  const record = agent === "portfolio_manager" ? PORTFOLIO_MANAGER : agent === "look_back" ? LOOK_BACK : MARKET_REVIEWER;
+  // The Portfolio Manager and the look back read the book's rows (get_theses) and more.
+  const reader = agent !== "market_reviewer";
   const env: Book = run.environment === "LIVE" ? "LIVE" : "PAPER";
   if (!run.accountId) throw new Error("the run has no account");
   const book = { accountId: run.accountId, environment: env };
@@ -322,8 +335,11 @@ async function accountRun(runId: string, run: { mode: string; startedAt: Date; e
 
   const thread = await prisma.runMessage.findFirst({ where: { runId, role: "thread" }, select: { content: true } });
   const did = threadCalls(thread?.content ?? "[]");
-  const dayReads = agent === "portfolio_manager" ? await dayRows(runId, run.startedAt, book, tickers, new Set(held)) : null;
+  const dayReads = reader ? await dayRows(runId, run.startedAt, book, tickers, new Set(held)) : null;
   if (dayReads) notes.push(`dayReads.get_theses: ${Object.values(dayReads).filter((r) => !r.notRecorded).length} of the day's ${tickers.length} stocks have the day's row; the rest have their thesis id and status only`);
+  // Its own reads besides the rows, each with its reply.
+  const replies = reader ? readsIn(JSON.parse(thread?.content ?? "[]") as ModelMessage[]).filter((r) => r.toolName !== "get_theses") : [];
+  if (replies.length) notes.push(`dayReads.replies: the run's ${replies.length} other reads (${[...new Set(replies.map((r) => r.toolName))].join(", ")}), each with its reply as recorded`);
 
   // A watch's move, for a day whose cases were sent without it (gap g-reviewer-watch-moves): as its quote stood then.
   const watchMoves = agent === "market_reviewer" && sentFacts.the_cases ? await movesAt(watchedIn(sentFacts.the_cases), run.startedAt, run.userId, env, notes) : null;
@@ -342,13 +358,15 @@ async function accountRun(runId: string, run: { mode: string; startedAt: Date; e
     account:
       agent === "portfolio_manager"
         ? { leaders: [] as string[], why: "FILL IN: the leaders a desk head would name that day (expert review 5.7).", ...grade?.account, queue: waitingTickers }
-        : (grade?.account ?? { mustNote: [] as string[], bigDays: [] as unknown[], read: {}, why: "FILL IN: the big moves on our stocks known before the run, and the S&P that day (expert review 5.8)." }),
-    mode: agent === "portfolio_manager" ? "portfolio-manager" : "market-reviewer",
+        : agent === "look_back"
+          ? (grade?.account ?? { expect: { call: [], never: [] }, why: "FILL IN: what a desk head's weekly review must say (expert review 12.1)." })
+          : (grade?.account ?? { mustNote: [] as string[], bigDays: [] as unknown[], read: {}, why: "FILL IN: the big moves on our stocks known before the run, and the S&P that day (expert review 5.8)." }),
+    mode: agent === "portfolio_manager" ? "portfolio-manager" : agent === "look_back" ? "look-back" : "market-reviewer",
     runMode: run.mode,
     promptArgs: { environment: env, message, ...(agent === "market_reviewer" ? { stocks: tickers } : {}) },
     toolCtx: {},
     messages: [],
-    ...(dayReads ? { dayReads: { get_theses: dayReads } } : {}),
+    ...(dayReads ? { dayReads: { get_theses: dayReads, ...(replies.length ? { replies } : {}) } } : {}),
     ...(watchMoves ? { watchMoves } : {}),
   };
   const file = `scripts/hero-cases/${name}.json`;

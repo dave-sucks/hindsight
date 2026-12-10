@@ -71,7 +71,7 @@ Some data isn't on any plan we hold: forward revenue estimates, an economic cale
 
 ## The right model for each job
 
-- **Morning runs, trigger runs, After the buy, the Portfolio Manager, the look back, the Market Reviewer and Discovery:** GPT-5.4. Up to 65 steps for a morning run and 15 for a trigger run, with the prompt cached between steps.
+- **Morning runs, trigger runs, After the buy, the Portfolio Manager, the look back, the Market Reviewer and Discovery:** GPT-5.4. Up to 65 steps for a morning run and 15 for a trigger run. The prompt is cached under the agent and the analyst (the account for an agent of the whole account), kept 24 hours, so a run reuses what the same agent's last run sent; each run keeps its token use step by step.
 - **The Writer:** Claude Sonnet 4.6. Won a side-by-side test on grounded research and getting fiscal years right.
 - **Chat:** Claude Sonnet 4.6. With thinking on, for the questions that need a careful answer.
 - **Analyst builder:** GPT-4o. Fast, because you're waiting on it in a conversation.
@@ -121,6 +121,9 @@ Inngest functions in `lib/inngest/functions/`, served from `app/api/inngest/rout
 
 #### Prompts
 `lib/agent/system-prompt.ts` (morning), `lib/agent/system-prompts/intraday-tactical.ts` (trigger), `lib/agent/system-prompts/chat.ts` (chat), each agent's record and instruction file in `lib/agent/engine/agents/` (the shared `rules.md` and `research-rules.md` they import), the context loaders in `lib/agent/context/`, `lib/agent/voice.ts`.
+
+#### Prompt cache and token use
+`openaiCache` in `lib/agent/prompt-cache.ts` (the key, the agent and the analyst or account, and its 24-hour keeping), set by the agent runner (`lib/agent/engine/run.ts`), the morning job and the trigger job; `lib/agent/token-usage.ts` keeps each run's tokens on the run (`ResearchRun.parameters.tokenUsage`), in all and step by step (`steps`).
 
 #### Plans
 `docs/plans/AGENT_ARCHITECTURE.md` · `docs/PRINCIPLES.md`

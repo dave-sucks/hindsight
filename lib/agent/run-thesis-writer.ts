@@ -1520,7 +1520,7 @@ async function writerTailorPhase(input: {
       stopWhen: stepCountIs(TAILOR_MAX_STEPS),
       abortSignal: AbortSignal.timeout(TAILOR_TIMEOUT_MS),
     });
-    addTokenUsage(usage, res.totalUsage, res.steps.length);
+    for (const step of res.steps) addTokenUsage(usage, step.usage);
     const reply = (res.response?.messages ?? []) as ModelMessage[];
     messages.push(...reply);
     replies.push(...reply);

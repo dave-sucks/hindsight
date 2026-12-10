@@ -25,6 +25,13 @@
  * the account as it is today, through the tool's own code, so a case can
  * check what a read returns. Nothing that writes can be named.
  *
+ * Every other read is answered from the case's frozen state
+ * (lib/agent/yardstick/frozen-reads.ts): a read the run made, or a new
+ * shape of it, is cut again from what the run recorded; a read that gains
+ * facts (a proposal's price then and the S&P since) has them added from the
+ * database as of the case's moment. A read nothing frozen answers, and
+ * every write, gets the stub.
+ *
  * A case names the decision the right answer makes (`expect`), and a run
  * passes when the turn's tool calls and text match it:
  *   call:  at least one of these calls is made (any one of the list)
@@ -85,6 +92,10 @@ import { casesAsSentToday, type WatchMove } from "@/lib/agent/book";
 import type { OffHoursMove } from "@/lib/market-data/off-hours-move";
 import { accountRequest, gradeManager, gradeReviewer, type Graded, type ManagerGrade, type ReviewerGrade, type ReviewNoteLike } from "@/lib/agent/yardstick/account-cases";
 import { managerPick } from "@/lib/agent/portfolio-manager/limits";
+import { LOOK_BACK } from "@/lib/agent/engine/agents/look-back";
+import { gradeLookBack, type LookBackGrade } from "@/lib/agent/yardstick/account-cases";
+import { answerRead, frozenState, readsIn, type FrozenState, type ModelHook, type ModelOutput, type RecordedRead } from "@/lib/agent/yardstick/frozen-reads";
+import { asOfDatabase } from "@/lib/agent/yardstick/frozen-reads-load";
 import { modelFor } from "@/lib/agent/model";
 
 interface HeroCase {
@@ -118,7 +129,7 @@ interface HeroCase {
   /** The run the case was cut from: an executed read runs as its owner, on its account. */
   /** `at`: the moment of the case when the run row's start is not it (a run started after its fire). */
   source?: { runId?: string; at?: string };
-  mode: "principal" | "tactical" | "thesis-writer" | "research-run" | "after-buy" | "portfolio-manager" | "market-reviewer";
+  mode: "principal" | "tactical" | "thesis-writer" | "research-run" | "after-buy" | "portfolio-manager" | "market-reviewer" | "look-back";
   runMode: string;
   promptArgs: Record<string, unknown>;
   toolCtx: Record<string, unknown>;
@@ -137,14 +148,21 @@ interface HeroCase {
   watchMoves?: Record<string, WatchMove>;
   /** A Market Reviewer case: how each stock had traded since its last close at the run's moment (lib/market-data/off-hours-move.ts), for a day sent without it. */
   offHoursMoves?: Record<string, OffHoursMove>;
-  /** Its grade, set by hand from expert reviews 5.7 and 5.8. */
-  account?: ManagerGrade | ReviewerGrade;
-  /** A Portfolio Manager case's stock rows from its day, by ticker: what its get_theses reads are answered with. */
-  dayReads?: { get_theses?: Record<string, Record<string, unknown>> };
+  /** Its grade, set by hand from expert reviews 5.7 and 5.8 (the look back's from 12.1). */
+  account?: ManagerGrade | ReviewerGrade | LookBackGrade;
+  /**
+   * What the case's reads are answered with beside its conversation
+   * (lib/agent/yardstick/frozen-reads.ts). `get_theses`: a Portfolio
+   * Manager's or look back's stock rows from its day, by ticker. `replies`:
+   * every read its run made, the whole run's, each call's input and its reply
+   * as recorded, so a read the cut point never reached (another stock's data,
+   * one batch for several) is answered from the run's own.
+   */
+  dayReads?: { get_theses?: Record<string, Record<string, unknown>>; replies?: RecordedRead[] };
 }
 
 /** The agents of the whole account: a case is the whole run, from its start. */
-const ACCOUNT_MODES = new Set<HeroCase["mode"]>(["portfolio-manager", "market-reviewer"]);
+const ACCOUNT_MODES = new Set<HeroCase["mode"]>(["portfolio-manager", "market-reviewer", "look-back"]);
 
 /** An after-buy case's recorded inputs: the trade as the fill sends it, and its context as of the fill. */
 type AfterBuyArgs = { now: string; environment?: "PAPER" | "LIVE"; facts: AfterBuyFacts; context: Record<string, string> };
@@ -630,6 +648,36 @@ function brief(call: Call): string {
   return `${call.toolName}(${shown.join(", ")})`;
 }
 
+/** A tool's model hook, as the SDK calls it. */
+const hookOf = (tools: ToolSet, name: string): ModelHook => (tools[name] as { toModelOutput?: ModelHook } | undefined)?.toModelOutput;
+
+/** A read answered from the case's frozen state; when the database fails, the stub answers it and the replay says so, and the case goes on. */
+async function frozenAnswer(t: { toolName: string; input?: unknown; toolCallId: string }, frozen: FrozenState, tools: ToolSet): Promise<ModelOutput | null> {
+  try {
+    return await answerRead(t.toolName, (t.input ?? {}) as Record<string, unknown>, frozen, hookOf(tools, t.toolName), t.toolCallId);
+  } catch (err) {
+    console.warn(`  (replay: ${t.toolName} not answered from the frozen state, the stub answers it: ${err instanceof Error ? err.message : String(err)})`);
+    return null;
+  }
+}
+
+/**
+ * A case's frozen state (lib/agent/yardstick/frozen-reads.ts): the reads its
+ * recording made and those its cut kept from the whole run, the rows its run
+ * was sent (the book, the trigger run's stock), and the database as of the
+ * case's moment, on the account of the run it was cut from.
+ */
+async function frozenOf(c: HeroCase, now: Date, recorded: ModelMessage[]): Promise<FrozenState> {
+  const run = c.source?.runId ? await prisma.researchRun.findUnique({ where: { id: c.source.runId }, select: { accountId: true, environment: true } }).catch(() => null) : null;
+  const sent = [c.sentFacts?.the_book, c.sentFacts?.the_stock].map((t) => (t ? sentFactToday(t) : null));
+  return frozenState({
+    at: now,
+    reads: [...readsIn(recorded), ...(c.dayReads?.replies ?? [])],
+    sent,
+    asOf: run?.accountId ? asOfDatabase({ accountId: run.accountId, environment: run.environment === "LIVE" ? "LIVE" : "PAPER" }, now) : null,
+  });
+}
+
 async function runCase(name: string, runs: number, writtenPath: string | null, inSession: boolean, liveSearch = false, inputsOnly = false, rebuiltFacts = false): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as HeroCase;
   if (ACCOUNT_MODES.has(c.mode)) return runAccountCase(name, c, runs, writtenPath, inputsOnly);
@@ -697,6 +745,8 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   if (writtenPath) writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system, messages: c.messages }, null, 1));
   if (inputsOnly) return { name, passes: 0, runs: 0, lookFor: c.lookFor };
   const model = mode.provider === "anthropic" ? anthropic(mode.model) : c.mode === "research-run" ? openai.chat(mode.model) : openai(mode.model);
+  // What a read the replay doesn't run is answered with: the run's own reads and the rows it was sent, and the database as of the case.
+  const frozen = await frozenOf(c, now, recorded);
 
   console.log(`\n# ${name} — ${mode.model}, ${runs} run${runs === 1 ? "" : "s"}, prompt ${system.length.toLocaleString("en-US")} characters, conversation ${JSON.stringify(c.messages).length.toLocaleString("en-US")}`);
   console.log(c.what);
@@ -818,6 +868,13 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
             readShown.push(forModel);
             return { type: "tool-result" as const, toolCallId: t.toolCallId, toolName: t.toolName, output: forModel as { type: "json"; value: never } };
           }
+          // A read from the case's frozen state, through the tool's own hook.
+          const answer = refusals.has(t.toolCallId) || handBacks.has(t.toolCallId) ? null : await frozenAnswer(t, frozen, tools);
+          if (answer) {
+            reads.push({ toolName: t.toolName, output: answer.value });
+            readShown.push(answer);
+            return { type: "tool-result" as const, toolCallId: t.toolCallId, toolName: t.toolName, output: answer as { type: "json"; value: never } };
+          }
           return {
             type: "tool-result" as const,
             toolCallId: t.toolCallId,
@@ -888,7 +945,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
 
 /** An account case's record, and its request from its facts: the day's as its run was sent them, the rest written when it was cut. */
 function accountRequestOf(c: HeroCase, now: Date) {
-  const record = c.mode === "portfolio-manager" ? PORTFOLIO_MANAGER : MARKET_REVIEWER;
+  const record = c.mode === "portfolio-manager" ? PORTFOLIO_MANAGER : c.mode === "look-back" ? LOOK_BACK : MARKET_REVIEWER;
   const p = c.promptArgs as { environment?: "PAPER" | "LIVE"; message?: string; stocks?: string[] };
   const input = { now, environment: p.environment ?? "LIVE", message: p.message || null, ...(p.stocks ? { stocks: p.stocks } : {}) };
   const facts = { ...(c.sentFacts ?? {}), ...(c.cutFacts ?? {}) };
@@ -898,11 +955,11 @@ function accountRequestOf(c: HeroCase, now: Date) {
   return { record, input, ...accountRequest(record, sentFactsToday(facts), input) };
 }
 
-/** The Portfolio Manager's tools as its run builds them (managerArgs): its record's, made for its run, described and never run. */
-function managerTools(c: HeroCase, held: string[], book: string[]): ToolSet {
+/** The Portfolio Manager's or the look back's tools as its run builds them (managerArgs): its record's, made for its run, described and never run. */
+function managerTools(c: HeroCase, record: AgentRecord, held: string[], book: string[]): ToolSet {
   const env = (c.promptArgs as { environment?: string }).environment === "PAPER" ? "PAPER" : "LIVE";
   const all = createResearchTools({ runId: "hero-case", userId: "hero", accountId: "hero", runMode: "PORTFOLIO_MANAGER", runEnvironment: env, positionTickers: held, watchlist: book } as never) as Record<string, { description?: string; inputSchema: unknown; toModelOutput?: unknown }>;
-  return Object.fromEntries(PORTFOLIO_MANAGER.tools.filter((n) => all[n]).map((n) => [n, { description: all[n].description, inputSchema: all[n].inputSchema, toModelOutput: all[n].toModelOutput }])) as ToolSet;
+  return Object.fromEntries(record.tools.filter((n) => all[n]).map((n) => [n, { description: all[n].description, inputSchema: all[n].inputSchema, toModelOutput: all[n].toModelOutput }])) as ToolSet;
 }
 
 type ToModel = (o: { toolCallId: string; input: unknown; output: unknown }) => unknown;
@@ -941,21 +998,23 @@ async function dayRead(c: HeroCase, budget: object, call: { toolCallId: string; 
  */
 const REPLAY_NOT_RUN = "Replay: this call is not run. If it was a trade, a note or a trigger change, it counts as made; if it was a read, it has nothing to add to the facts already in front of you, so decide from those.";
 
-/** The reads a replay doesn't run: the case has the day's facts and rows only. */
+/** The reads that, with nothing frozen to answer them, are said not to run: the case has the day's facts and rows only. */
 const NOT_RUN = new Set(["get_stock_data", "web_search", "get_sec_filings"]);
 
 /**
- * A Portfolio Manager or Market Reviewer case (lib/agent/yardstick/account-cases.ts):
+ * A Portfolio Manager, look back or Market Reviewer case (lib/agent/yardstick/account-cases.ts):
  * today's instructions and its run's facts, the whole run, graded by its
- * agent's rules. The Portfolio Manager goes on turn by turn, as its run's
- * steps do, until it answers with its write-up and no call: its reads of the
- * stocks get the day's rows, its other reads and its writes a stub, and
- * nothing is run. The Market Reviewer is its one call, with OpenAI's web
- * search live: the search reads today's web, so a case grades how it reads
- * its day's facts, not what the search found.
+ * agent's rules. The Portfolio Manager and the look back go on turn by turn,
+ * as their runs' steps do, until each answers with its write-up and no call:
+ * their reads of the stocks get the day's rows, their other reads the case's
+ * frozen state (the run's own replies, and the database as of its moment),
+ * their writes a stub, and nothing is run. The Market Reviewer is its one
+ * call, with OpenAI's web search live: the search reads today's web, so a
+ * case grades how it reads its day's facts, not what the search found.
  */
 async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPath: string | null, inputsOnly: boolean): Promise<{ name: string; passes: number; runs: number; lookFor: string }> {
-  const pm = c.mode === "portfolio-manager";
+  // The Portfolio Manager and the look back: turn by turn, the tools made the same way (managerArgs).
+  const pm = c.mode === "portfolio-manager" || c.mode === "look-back";
   const now = await caseNow(c);
   const { record, input, request, missing } = accountRequestOf(c, now);
   const day = Object.keys(c.sentFacts ?? {});
@@ -964,19 +1023,22 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
   console.log(`${name}: Facts: the run's own, as sent on its day (${day.join(", ") || "none"}); written at the cut as of its moment (${cut.join(", ") || "none"})${none.length ? `; nothing that day: ${none.join(", ")}` : ""}.`);
   const rows = c.dayReads?.get_theses ?? {};
   const held = Object.values(rows).filter((r) => r.status === "HOLDING").map((r) => String(r.ticker));
-  const tools = pm ? managerTools(c, held, Object.keys(rows)) : {};
+  const tools = pm ? managerTools(c, record, held, Object.keys(rows)) : {};
   const shown = `${request.instructions}\n${JSON.stringify([{ role: "user", content: request.message }])}`;
   if (writtenPath) {
     mkdirSync(`${dirname(writtenPath)}/inputs`, { recursive: true });
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.txt`, shown);
     const defs = await Promise.all(Object.entries(toolsForModel(record.model, record.api, tools)).map(async ([n, t]) => ({ name: n, description: (t as { description?: string }).description ?? "", schema: await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema })));
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.tools.json`, JSON.stringify(pm ? defs : [{ name: "web_search", provider: "openai.tools.webSearch" }], null, 1));
+    // What the model reads, as every case writes it (scripts/request-tokens.ts counts it).
+    writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system: request.instructions, messages: [{ role: "user", content: request.message }] }, null, 1));
   }
   console.log(`\n# ${name} — ${record.model}, ${record.name}, instructions ${request.instructions.length.toLocaleString("en-US")} characters, first message ${request.message.length.toLocaleString("en-US")}, ${pm ? `${Object.keys(tools).length} tools` : "OpenAI's web search"}${pm ? `, ${Object.keys(rows).length} stocks' rows (${Object.values(rows).filter((r) => !r.notRecorded).length} recorded)` : ""}`);
   console.log(c.what);
   console.log(`Look for: ${c.lookFor}`);
   if (inputsOnly) return { name, passes: 0, runs: 0, lookFor: c.lookFor };
   if (!c.account) throw new Error(`${name} has no grade (account)`);
+  const frozen = await frozenOf(c, now, []);
 
   const model = modelFor(record.model, { runId: null, call: "Main", source: "hero-case", api: record.api } as never);
   const providerOptions = { openai: { promptCacheKey: `hero-${name}` } };
@@ -1023,12 +1085,15 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
               toolName: t.toolName,
               output: (t.toolName === "get_theses" && !t.invalid
                 ? await dayRead(c, budget, t, (tools.get_theses as { toModelOutput?: ToModel } | undefined)?.toModelOutput)
-                : { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: REPLAY_NOT_RUN } }) as { type: "json"; value: never },
+                : ((t.invalid ? null : await frozenAnswer(t, frozen, tools)) ??
+                  { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: REPLAY_NOT_RUN } })) as { type: "json"; value: never },
             })),
           ),
         });
       }
-      graded = gradeManager(c.account as ManagerGrade, { writeup: said, calls, held, thesisOf: (t) => (rows[t]?.id as string | undefined) ?? null });
+      graded = c.mode === "look-back"
+        ? gradeLookBack(c.account as LookBackGrade, { writeup: said, calls })
+        : gradeManager(c.account as ManagerGrade, { writeup: said, calls, held, thesisOf: (t) => (rows[t]?.id as string | undefined) ?? null });
     } else {
       // Its one call, as its run makes it (runAgent): its reply is data, with OpenAI's web search.
       try {
