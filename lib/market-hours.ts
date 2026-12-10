@@ -224,15 +224,13 @@ export function etWeekdayName(now: Date = new Date()): string {
  * Without this the three analysts ran on Labor Day 2026 against Friday's
  * prices and proposed an exit nobody could act on (DAV-235).
  */
+// One formatter for every call: building one per call made a count over months of days take seconds (the market replay).
+const ET_DAY_PARTS = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" });
+const ET_YMD = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+
 export function isTradingDay(now: Date = new Date()): boolean {
   const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/New_York",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      weekday: "short",
-    })
+    ET_DAY_PARTS
       .formatToParts(now)
       .map((p) => [p.type, p.value]),
   );
@@ -333,15 +331,23 @@ export function isMarketOpen(now: Date = new Date()): boolean {
 }
 
 
+const DAYS_BETWEEN = new Map<string, number>();
+
 /** Trading days after `from`'s ET day up to and including `to`'s: bought today reads 0, bought yesterday 1. */
 export function tradingDaysBetween(from: Date, to: Date): number {
   const DAY = 86_400_000;
-  const etDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const etDay = (d: Date) => ET_YMD.format(d);
   const start = etDay(from);
+  // The count depends only on the two ET days: kept, so a trigger read every few minutes over months doesn't recount.
+  const key = `${start}|${etDay(to)}`;
+  const known = DAYS_BETWEEN.get(key);
+  if (known != null) return known;
   let n = 0;
   // Noon ET-ish steps, a year at most: one step per calendar day, counted when it is a session after the buy's day.
   for (let d = new Date(to.getTime()), i = 0; etDay(d) > start && i < 400; d = new Date(d.getTime() - DAY), i++) {
     if (isTradingDay(d)) n++;
   }
+  if (DAYS_BETWEEN.size > 50_000) DAYS_BETWEEN.clear();
+  DAYS_BETWEEN.set(key, n);
   return n;
 }
