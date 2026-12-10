@@ -58,7 +58,7 @@ export interface TickerTrade {
 
 export interface TickerHistory {
   ticker: string;
-  /** Most recent thesis on this ticker for this seat — ANY status. */
+  /** This seat's open thesis on the ticker, else its most recent of any status. */
   thesis: {
     id: string;
     status: string;
@@ -94,6 +94,22 @@ export interface TickerHistory {
   loaded: boolean;
 }
 
+/** The thesis fields the history line reads. */
+const THESIS_SELECT = {
+  id: true,
+  status: true,
+  direction: true,
+  conviction: true,
+  coreBelief: true,
+  retiredReason: true,
+  catalystDate: true,
+  researchUpdatedAt: true,
+  closedAt: true,
+  closeReason: true,
+  invalidReason: true,
+  updatedAt: true,
+} as const;
+
 export async function getTickerHistory(args: {
   analystId: string;
   /** Account scope. Omit to fall back to this seat only. */
@@ -113,25 +129,20 @@ export async function getTickerHistory(args: {
 
   try {
     const { prisma } = await import("@/lib/prisma");
-    const [thesis, ownClosed, otherClosed, open, otherTheses, names] =
+    const [openThesis, newestThesis, ownClosed, otherClosed, open, otherTheses, names] =
       await Promise.all([
+      // The seat's open thesis when it has one, else its newest. Newest
+      // alone read a retired Nov 18 NVDA thesis over the Aug 30 holding, and
+      // told Tech Leaders "we stopped watching it" on 33 shares (Dec 9).
+      prisma.thesis.findFirst({
+        where: { ticker, researchRun: { agentConfigId: args.analystId }, status: { in: ["WATCHING", "HOLDING", "PROMOTED"] } },
+        orderBy: { createdAt: "desc" },
+        select: THESIS_SELECT,
+      }),
       prisma.thesis.findFirst({
         where: { ticker, researchRun: { agentConfigId: args.analystId } },
         orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          status: true,
-          direction: true,
-          conviction: true,
-          coreBelief: true,
-          retiredReason: true,
-          catalystDate: true,
-          researchUpdatedAt: true,
-          closedAt: true,
-          closeReason: true,
-          invalidReason: true,
-          updatedAt: true,
-        },
+        select: THESIS_SELECT,
       }),
       // THIS seat's own trades, fetched separately and unconditionally.
       // Fetching the account's trades in one capped query and splitting
@@ -215,6 +226,7 @@ export async function getTickerHistory(args: {
         : Promise.resolve([]),
     ]);
 
+    const thesis = openThesis ?? newestThesis;
     const nameById = new Map(names.map((n) => [n.id, n.name]));
     const toTrade = (c: (typeof ownClosed)[number]): TickerTrade => ({
       analystName:
