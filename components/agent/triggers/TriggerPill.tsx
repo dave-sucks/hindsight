@@ -68,6 +68,9 @@ function readTrigger(trigger: Trigger, short = false) {
   return { parts: pillParts(w, short), timed: conditionsOf(w).map((c) => measureOf(c).timed === true), w };
 }
 
+/** The mark on a trigger that put the stock in front of its analyst: the Proposal badge's breathing dot, in the flag's blue (yellow is a trade's). */
+const firedDot = <span className="proposal-dot size-1.5 shrink-0 rounded-full bg-brand-blue" aria-label="Fired, waiting for its analyst" />;
+
 export function TriggerPill(props: TriggerPillProps) {
   const { trigger, held, level } = props;
   const [open, setOpen] = useState(false);
@@ -88,15 +91,10 @@ export function TriggerPill(props: TriggerPillProps) {
           {/* One line when it fits. A combination that doesn't breaks between its conditions, never inside one:
               each condition is one unbroken unit that fills its row, and the pill clips the lines at a row's start and top. */}
           <span className="-ml-px -mt-px flex min-w-0 grow flex-wrap">
-            {/* Fired and waiting for its analyst: the breathing dot, in the flag's blue (yellow is a trade's). */}
-            {props.fired ? (
-              <span className="flex h-[27px] items-center border-l border-t border-border px-2" aria-label="Fired, waiting for its analyst">
-                <span className="proposal-dot size-1.5 rounded-full bg-brand-blue" />
-              </span>
-            ) : null}
             {/* A trim's size leads, so the row reads "Trim 30% if above $150". */}
             {trigger.action === "TRIM" ? (
               <span className="flex h-[27px] grow items-center gap-1 border-l border-t border-border px-2 whitespace-nowrap text-foreground tabular-nums">
+                {props.fired ? firedDot : null}
                 {trimPctOf(trigger)}%<span className="text-muted-foreground">if</span>
               </span>
             ) : null}
@@ -104,6 +102,8 @@ export function TriggerPill(props: TriggerPillProps) {
               <span key={i} className="flex h-[27px] min-w-0 max-w-full grow items-stretch border-l border-t border-border whitespace-nowrap">
                 {i > 0 ? <span className="flex items-center border-r border-border px-1.5 text-muted-foreground">and</span> : null}
                 <span className="flex items-center gap-1 bg-muted/30 px-2 text-muted-foreground">
+                  {/* Fired and waiting for its analyst: the breathing dot leads the chip's first cell (a trim's size leads when it has one). */}
+                  {i === 0 && props.fired && trigger.action !== "TRIM" ? firedDot : null}
                   {/* A schedule puts the agent on a clock: the same mark as Send to Agent. */}
                   {timed[i] ? <SendToAgentIcon className="size-3" /> : null}
                   {p.label}
