@@ -113,19 +113,19 @@ describe("the instruction files", () => {
     expect(readdirSync(INSTRUCTIONS_DIR).filter((f) => f.endsWith(".md")).sort()).toEqual([...named].sort());
   });
 
-  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, the two runs that trade what holds every time, a stock on the watching playbook and how a buy's stop is weighed, and the Market Reviewer how you write", () => {
+  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, the two runs that trade what holds every time, a stock on the watching playbook and how a buy's stop is weighed, the agents that read stocks how to read them, and the Market Reviewer how you write", () => {
     const imports = Object.fromEntries(AGENTS.map((r) => [r.id, importsOf(ownFile(r)!)]));
     expect(imports).toEqual({
-      portfolio_manager: ["rules.md"],
+      portfolio_manager: ["rules.md", "reading-stocks.md"],
       writer: ["rules.md", "research-rules.md"],
       holding_refresh: ["rules.md", "research-rules.md"],
-      trigger_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md"],
+      trigger_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md", "reading-stocks.md"],
       post_trade_writeup: ["rules.md"],
       after_buy: ["rules.md"],
-      morning_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md"],
+      morning_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md", "reading-stocks.md"],
       // Chat can write an opinion (set_conviction), so it reads how one is written (the lead, Dec 4).
       // It moves a stock onto another playbook in the same words the two runs that trade read (the Dec 9 playbook reviews).
-      chat: ["what-holds.md", "rules.md", "opinion-rules.md"],
+      chat: ["what-holds.md", "rules.md", "reading-stocks.md", "opinion-rules.md"],
       // Its notes land on a stock's Activity, so it reads how a note is written, and none of the rules for a run that decides (expert review F1-37).
       market_reviewer: ["how-you-write.md"],
       portfolio_digest: [],
@@ -136,10 +136,11 @@ describe("the instruction files", () => {
       discovery_fda_dates: ["how-you-write.md"],
       discovery_quality_bench: ["how-you-write.md"],
       // It writes notes on stocks and suggests changes to the owner, so it reads the house rules and how to write (review 12.1).
-      look_back: ["rules.md"],
+      // The five agents with get_theses read how a stock comes to them and when to read it in full (TOOLS.md PR 7, Dec 10).
+      look_back: ["rules.md", "reading-stocks.md"],
     });
     expect(instructionText("writer.md").startsWith(`${instructionText("rules.md")}\n\n${instructionText("research-rules.md")}\n\n## Your job`)).toBe(true);
-    expect(instructionText("trigger-run.md").endsWith(`\n\n${instructionText("rules.md")}`)).toBe(true);
+    expect(instructionText("trigger-run.md").endsWith(`\n\n${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`)).toBe(true);
   });
 
   it("is plain text: no ${…} left from a template, and each ends in one newline", () => {
