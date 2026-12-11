@@ -433,7 +433,7 @@
      "source": "lib/portfolio/snapshot.ts",
      "where": "message",
      "sep": "\n\n",
-     "chars": 1229
+     "chars": 1146
     },
     {
      "id": "the_book",
@@ -442,7 +442,7 @@
      "source": "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
      "where": "message",
      "sep": "\n\n",
-     "chars": 1527
+     "chars": 1610
     },
     {
      "id": "headlines",

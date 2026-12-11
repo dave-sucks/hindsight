@@ -1200,7 +1200,7 @@
      "source": "lib/agent/analyst-brief.ts",
      "where": "message",
      "sep": "\n\n",
-     "chars": 621
+     "chars": 537
     },
     {
      "id": "the_book",
@@ -1209,7 +1209,7 @@
      "source": "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
      "where": "message",
      "sep": "\n\n",
-     "chars": 1469
+     "chars": 1553
     },
     {
      "id": "account_writeups",
