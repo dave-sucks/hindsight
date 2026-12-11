@@ -22,6 +22,7 @@ const trade = (over: Partial<ClosedTrade>): ClosedTrade => ({
   initialStop: 92,
   close: 116,
   peak: 124,
+  outcome: "WIN",
   openedAt: d("2026-08-01"),
   closedAt: d("2026-08-11"),
   ...over,
@@ -66,7 +67,7 @@ describe("parseStopFromDecision", () => {
 describe("buildScorecard", () => {
   const trades = [
     trade({}), // +2R, 8pts, 10d
-    trade({ close: 92, peak: 104 }), // −1R, 12pts given back, loss
+    trade({ close: 92, peak: 104, outcome: "LOSS" }), // −1R, 12pts given back, loss
     trade({ setupId: null, analyst: "Secular Compounder", close: 130, peak: 140 }),
   ];
   const rows = buildScorecard(trades, [
@@ -91,6 +92,12 @@ describe("buildScorecard", () => {
     });
   });
 
+  it("counts a win from the position's outcome: a trimmed one that closed below its cost still won", () => {
+    // Bought 20 at $100; trimmed 10 at $120 (+$200); the last 10 sold at $95 (−$50): +$150 on $2,000.
+    expect(buildScorecard([trade({ close: 95, realizedPnl: 150, outcome: "WIN" })])[0].wins).toBe(1);
+    expect(buildScorecard([trade({ close: 101, outcome: "BREAKEVEN" })])[0].wins).toBe(0);
+  });
+
   it("files a thesis with no playbook under none, the one word (ER-150)", () => {
     expect(rows.find((r) => r.setupId == null)?.setupName).toBe("none");
   });
@@ -105,7 +112,7 @@ describe("buildScorecard", () => {
 
 describe("recordByPlaybook", () => {
   it("one line per playbook, in the words the playbook ends with", () => {
-    expect(recordByPlaybook([trade({}), trade({ close: 92, peak: 104 })])).toEqual({
+    expect(recordByPlaybook([trade({}), trade({ close: 92, peak: 104, outcome: "LOSS" })])).toEqual({
       BASE_BREAKOUT: "Our record: 2 closed, 1 won, on average +0.5 times the risk and 10 days held.",
     });
   });

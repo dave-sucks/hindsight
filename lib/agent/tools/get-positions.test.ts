@@ -10,7 +10,7 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn(async () => undefined) }));
 jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn(async () => ({ MU: { quote: { c: 120, dp: 2 } } })) }));
 jest.mock("@/lib/portfolio/load-account-value", () => ({ loadAccountValue: jest.fn(async () => 100_000) }));
-jest.mock("@/lib/trading/sale-result", () => ({ positionCosts: jest.fn(async () => new Map([["pos_mu", 1_000], ["pos_nvda", 1_000]])) }));
+jest.mock("@/lib/trading/sale-result", () => ({ ...jest.requireActual("@/lib/trading/sale-result"), positionCosts: jest.fn(async () => new Map([["pos_mu", 1_000], ["pos_nvda", 1_000]])) }));
 jest.mock("@/lib/trading/position-thesis", () => ({ thesisOfPositions: jest.fn(async () => new Map([["pos_mu", "th_mu"]])) }));
 jest.mock("@/lib/agent/sold-review", () => ({ soldByWords: () => "sold on its floor trigger" }));
 jest.mock("@/lib/discovery/pick-grades-load", () => ({
@@ -24,7 +24,7 @@ jest.mock("@/lib/performance/load-setup-scorecard", () => ({
   loadClosedTrades: jest.fn(async () => [
     {
       id: "pos_nvda", symbol: "NVDA", quantity: 5, analyst: "Tech Leaders", setupId: null, environment: "PAPER", direction: "LONG",
-      entry: 200, initialStop: 180, close: 240, peak: 250, realizedPnl: 200, closeReason: "STOP",
+      entry: 200, initialStop: 180, close: 240, peak: 250, realizedPnl: 200, cost: 1_000, outcome: "WIN", closeReason: "STOP",
       openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-12-02T20:00:00Z"),
     },
   ]),

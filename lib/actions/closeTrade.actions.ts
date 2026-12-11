@@ -24,7 +24,7 @@ import {
   lockPositionRow,
   lockPositionSales,
 } from "@/lib/proposals/position-lock";
-import { closingResult, type PositionOutcome } from "@/lib/trading/sale-result";
+import { closingResult, soldPct, type PositionOutcome } from "@/lib/trading/sale-result";
 import { findRelatedThesisId } from "@/lib/proposals/execute";
 import { makeRoomFor, tradeWords } from "@/lib/proposals/one-card";
 import { isInsideMorningBatch } from "@/lib/email-suppression";
@@ -602,7 +602,7 @@ export async function closeOpenPosition(
         { fallbackUserId: position.userId },
       );
       if (recipients.length === 0) return;
-      const pnlPct = positionCost > 0 ? (realizedPnl / positionCost) * 100 : 0;
+      const pnlPct = soldPct({ realizedPnl, avgCost: position.avgCost, quantity: saleQty }, positionCost) ?? 0;
       const daysHeld = Math.max(
         1,
         Math.round((Date.now() - new Date(position.openedAt).getTime()) / 86_400_000),

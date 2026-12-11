@@ -15,6 +15,7 @@
  */
 
 import { NO_SETUP_FITS, playbookName } from "@/lib/agent/knowledge/setups";
+import { soldPct } from "@/lib/trading/sale-result";
 
 export interface ClosedTrade {
   /** The position's id and its analyst's, for the Performance page's rows. */
@@ -28,6 +29,10 @@ export interface ClosedTrade {
   thesisId?: string | null;
   /** Realized dollars: what every sale of the position made, its trims included (lib/trading/sale-result.ts). */
   realizedPnl?: number | null;
+  /** What its buys and adds paid (positionCosts). */
+  cost?: number | null;
+  /** WIN | LOSS | BREAKEVEN, judged at the close on the whole position (positionOutcome, lib/trading/sale-result.ts). */
+  outcome?: string | null;
   /** "TARGET" | "STOP" | "TIME" | "MANUAL" | a thesis reason. */
   closeReason?: string | null;
   setupId: string | null;
@@ -89,6 +94,9 @@ export function tradeR(t: Pick<ClosedTrade, "direction" | "entry" | "initialStop
   return gain / risk;
 }
 
+/** A closed trade's result, in % of all it bought (soldPct); null when its dollars weren't kept. */
+export const gainPct = (t: ClosedTrade) => soldPct({ realizedPnl: t.realizedPnl ?? null, avgCost: t.entry, quantity: t.quantity ?? null }, t.cost);
+
 /** Peak gain minus close gain, in percentage points of entry. */
 export function giveBackPts(t: Pick<ClosedTrade, "direction" | "entry" | "peak" | "close">): number | null {
   if (t.peak == null || !(t.entry > 0)) return null;
@@ -128,7 +136,7 @@ export function buildScorecard(trades: ClosedTrade[], sells: SellProposalCount[]
     const [setupId, analyst, environment] = k.split("|");
     const rs = ts.map(tradeR).filter((r): r is number => r != null);
     const gbs = ts.map(giveBackPts).filter((g): g is number => g != null);
-    const wins = ts.filter((t) => (isShort(t.direction) ? t.close < t.entry : t.close > t.entry)).length;
+    const wins = ts.filter((t) => t.outcome === "WIN").length;
     const sell = sellBy.get(k) ?? { proposals: 0, declined: 0 };
     rows.push({
       setupId: setupId || null,

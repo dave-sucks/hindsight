@@ -7,7 +7,7 @@
  * the trims' dollars with its own, and the scorecard had to say a trimmed trade's dollars were short.
  */
 
-import { prisma } from "@/lib/prisma";
+import type { prisma } from "@/lib/prisma";
 
 export type PositionOutcome = "WIN" | "LOSS" | "BREAKEVEN";
 
@@ -49,7 +49,7 @@ export async function closingResult(
 
 /**
  * What each position's buys and adds paid, by position id: the cost a sold position's percent is of
- * (soldMade, lib/agent/position-line.ts). A position with no filled buy on record (an old row) is left out.
+ * (soldPct). A position with no filled buy on record (an old row) is left out.
  */
 export async function positionCosts(db: Client, positionIds: readonly string[]): Promise<Map<string, number>> {
   if (!positionIds.length) return new Map();
@@ -64,4 +64,11 @@ export async function positionCosts(db: Client, positionIds: readonly string[]):
   }
   for (const [id, v] of paid) if (!(v > 0)) paid.delete(id);
   return paid;
+}
+
+/** Every sale's dollars of what its buys paid (positionCosts), else of avgCost × quantity: a trim leaves fewer shares at the close. */
+export function soldPct(p: { realizedPnl: number | null; avgCost: number; quantity: number | null }, paid?: number | null): number | null {
+  if (p.realizedPnl == null || !Number.isFinite(p.realizedPnl)) return null;
+  const cost = paid != null && paid > 0 ? paid : p.avgCost * (p.quantity ?? 0);
+  return cost > 0 ? (p.realizedPnl / cost) * 100 : null;
 }

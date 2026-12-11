@@ -8,6 +8,7 @@
  */
 
 import { slotCount } from "@/lib/agent/slots";
+import { soldPct } from "@/lib/trading/sale-result";
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { forHeldStock } from "@/lib/agent/analyst-scope";
@@ -284,8 +285,7 @@ export const sell = withReplyLines(defineTool({
       // still satisfies the tactical-run close-out gate, which looks for any
       // non-TRIGGER_FIRED ThesisUpdate row. See P1-18.
 
-      // Every sale's dollars, trims included, over what the position paid for the shares they sold.
-      const pnlPct = result.cost > 0 ? (result.realizedPnl / result.cost) * 100 : 0;
+      const pnlPct = soldPct({ realizedPnl: result.realizedPnl, avgCost: 0, quantity: 0 }, result.cost) ?? 0;
 
       let portfolioUpdate: { remainingSlots: number; remainingBuyingPower: number; openPositionCount: number } | null = null;
       try {

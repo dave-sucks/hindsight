@@ -16,6 +16,7 @@
  */
 
 import { lineOf, type Cell, type Column } from "@/lib/performance/trade-results";
+import { soldPct } from "@/lib/trading/sale-result";
 
 export interface PositionFacts {
   quantity: number;
@@ -99,11 +100,10 @@ export interface SoldFacts {
   cost?: number | null;
 }
 
-/** What a sold position made: its dollars, and the percent of what its shares cost. Null when the row never kept it. */
+/** What a sold position made: its dollars, and the percent of what its shares cost (soldPct). Null when the row never kept it. */
 export function soldMade(p: Pick<SoldFacts, "quantity" | "avgCost" | "realizedPnl" | "cost">): { dollars: number; pct: number | null } | null {
   if (p.realizedPnl == null || !Number.isFinite(p.realizedPnl)) return null;
-  const cost = p.cost != null && p.cost > 0 ? p.cost : p.avgCost * (p.quantity ?? 0);
-  return { dollars: p.realizedPnl, pct: cost > 0 ? (p.realizedPnl / cost) * 100 : null };
+  return { dollars: p.realizedPnl, pct: soldPct(p, p.cost) };
 }
 
 /** What a sale or a position made, in dollars: "made +$125", "lost $90". */

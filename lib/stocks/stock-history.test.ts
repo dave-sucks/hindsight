@@ -20,6 +20,7 @@ function position(over: Partial<FillPosition>): FillPosition {
     avgCost: 265.7,
     quantity: 16,
     realizedPnl: null,
+    realizedPnlPct: null,
     closePrice: null,
     closeReason: null,
     openedAt: at("2026-12-03T14:31:00Z"),
@@ -65,11 +66,12 @@ describe("fillFacts", () => {
     expect(rows[0]).toMatchObject({ id: "open-pos-1", side: "BUY", status: "FILLED", price: 265.7, quantity: 16 });
   });
 
-  it("still stands the open and the close in for an old closed position", () => {
+  it("still stands the open and the close in for an old closed position, its result the percent the server worked out", () => {
     const rows = fillFacts([
-      position({ status: "CLOSED", closePrice: 219.46, realizedPnl: 346.56, avgCost: 205.02, quantity: 24, closedAt: at("2026-08-12T13:30:00Z"), openedAt: at("2026-07-16T15:50:00Z") }),
+      position({ status: "CLOSED", closePrice: 219.46, realizedPnl: 346.56, realizedPnlPct: 7.04, avgCost: 205.02, quantity: 24, closedAt: at("2026-08-12T13:30:00Z"), openedAt: at("2026-07-16T15:50:00Z") }),
     ]);
     expect(rows.map((r) => r.id)).toEqual(["close-pos-1", "open-pos-1"]);
+    expect(rows[0].result).toEqual({ dollar: 346.56, pct: 7.04 });
   });
 });
 

@@ -173,7 +173,7 @@ describe("runs", () => {
 describe("closed trades", () => {
   const trade = (symbol: string, gainPct: number, over: Partial<TradeFact> = {}): TradeFact => ({
     id: symbol, symbol, thesisId: null, analystId: "a1", analyst: "Compounder", playbook: "Breakout", closedOn: "2026-10-20", endedBy: "Stop", sector: "Utilities", industry: "Electric Utilities",
-    gainPct, bestPct: null, giveBackPts: null, r: null, days: 19, realizedPnl: gainPct * 10, ...over,
+    gainPct, bestPct: null, giveBackPts: null, r: null, days: 19, realizedPnl: gainPct * 10, outcome: gainPct > 0 ? "WIN" : "LOSS", ...over,
   });
   // +20% (gave back 5 points), −8% after +10% (a round trip), −2% at −0.5R, and +8% the broker did not price.
   const trades = [
@@ -183,13 +183,17 @@ describe("closed trades", () => {
     trade("NVDA", 8, { realizedPnl: null, closedOn: "2026-10-22", days: 3 }),
   ];
 
-  it("splits wins from losses on the gain, and prices one trade in dollars and in R", () => {
+  it("splits wins from losses on the position's outcome, and prices one trade in dollars and in R", () => {
     expect(tradeStats(trades)).toEqual({
       trades: 4, wins: 2, losses: 2, winRatePct: 50, avgWinPct: 14, avgLossPct: -5, avgGainPct: 4.5,
       // Three priced trades made 200 − 80 − 10; one has a floor to measure R against.
       expectancy: 36.67, avgR: -0.5, rTrades: 1, profitFactor: 2.22, realizedPnl: 110, pricedTrades: 3,
       avgHoldDays: 15, avgGiveBackPts: 9, roundTrips: 1,
     });
+  });
+
+  it("a breakeven is neither a win nor a loss; a trimmed position that closed below its cost and won is a win", () => {
+    expect(tradeStats([trade("FLAT", -0.5, { outcome: "BREAKEVEN" }), trade("TRIM", -5, { outcome: "WIN" })])).toMatchObject({ trades: 2, wins: 1, losses: 0, winRatePct: 50 });
   });
 
   it("has no profit factor with no losing dollars, and no figures for no trades", () => {

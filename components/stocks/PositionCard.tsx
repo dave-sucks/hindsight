@@ -25,6 +25,8 @@ export type PositionCardTrade = {
   avgCost: number;
   closePrice: number | null;
   realizedPnl: number | null;
+  /** A sold position's percent, of all it bought; the page works it out (soldPct). */
+  realizedPnlPct: number | null;
   quantity: number;
   closeReason: string | null;
   /** ISO timestamps. */
@@ -68,12 +70,9 @@ function statusOf(t: PositionCardTrade) {
 
 /** The gain on a trade: realized once sold, else marked at the price given. */
 function gainOf(t: PositionCardTrade, price: number | null): { dollar: number; pct: number | null } | null {
-  const cost = t.avgCost * t.quantity;
-  if (t.status === "CLOSED") {
-    if (t.realizedPnl == null) return null;
-    return { dollar: t.realizedPnl, pct: cost > 0 ? (t.realizedPnl / cost) * 100 : null };
-  }
+  if (t.status === "CLOSED") return t.realizedPnl == null ? null : { dollar: t.realizedPnl, pct: t.realizedPnlPct };
   if (t.status !== "OPEN" || price == null) return null;
+  const cost = t.avgCost * t.quantity;
   const sign = t.direction === "SHORT" ? -1 : 1;
   const dollar = (price - t.avgCost) * t.quantity * sign;
   return { dollar, pct: cost > 0 ? (dollar / cost) * 100 : null };

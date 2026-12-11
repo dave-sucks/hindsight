@@ -8,6 +8,7 @@ import { resolveAlpacaCredentials, type AlpacaEnvironment } from "@/lib/actions/
 import type { MockTrade, TradeStatus } from "@/lib/mock-data/trades";
 import { pickProposalOrder } from "@/lib/trade-status";
 import { termsOf, termsWords } from "@/lib/trading/order-terms";
+import { positionCosts, soldPct } from "@/lib/trading/sale-result";
 
 /**
  * The trade rows: what we hold (with any proposal riding on it), the buys
@@ -76,9 +77,9 @@ export async function findOpenPositions(accountId: string, environment: AlpacaEn
 }
 export type OpenPosition = Awaited<ReturnType<typeof findOpenPositions>>[number];
 
-/** The 50 most recent sales. */
+/** The 50 most recent sales, each with its percent of all it bought (soldPct). */
 export async function findClosedPositions(accountId: string, environment: AlpacaEnvironment) {
-  return withThesis(await prisma.position.findMany({
+  const rows = await withThesis(await prisma.position.findMany({
     // Sold positions only. CANCELLED is a buy that never filled (a declined,
     // expired or withdrawn proposal): no shares were ever owned, so it is no trade.
     where: { accountId, status: "CLOSED", environment },
@@ -88,6 +89,8 @@ export async function findClosedPositions(accountId: string, environment: Alpaca
     orderBy: { closedAt: "desc" },
     take: 50,
   }).catch(() => [] as never[]));
+  const paid = await positionCosts(prisma, rows.map((p) => p.id)).catch(() => new Map<string, number>());
+  return rows.map((p) => ({ ...p, realizedPnlPct: soldPct(p, paid.get(p.id)) }));
 }
 export type ClosedPosition = Awaited<ReturnType<typeof findClosedPositions>>[number];
 
@@ -254,7 +257,6 @@ export function toTradeRows(
   // ── 5. Map closed positions → MockTrade shape ──────────────────────────────
   const closedTrades: MockTrade[] = closed.map((p) => {
     const closePrice = p.closePrice ?? p.avgCost;
-    const positionCost = p.avgCost * p.quantity;
     const realizedPnl = p.realizedPnl ?? 0;
     return {
       id: p.id,
@@ -266,7 +268,7 @@ export function toTradeRows(
       stopPrice: p.initialStop ?? null,
       status: closedTradeStatus(p.outcome),
       pnl: realizedPnl,
-      pnlPct: positionCost > 0 ? (realizedPnl / positionCost) * 100 : 0,
+      pnlPct: p.realizedPnlPct ?? 0,
       openedAt: p.openedAt.toISOString(),
       closedAt: p.closedAt?.toISOString(),
       thesis: "",
