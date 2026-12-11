@@ -133,9 +133,9 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
             );
           }
           if (it.kind === "proposal") {
-            // Render as a ticker row with inline [Approve][Reject] — same
-            // visual pattern as the run-summary rows the user already
-            // operates with. No new Card. See docs/plans/TRADE_AS_PROPOSAL.md §6.1.
+            // The one table's line for one row, with [Approve][Reject] at its
+            // end: the same look as every other row of a stock or a trade. No
+            // new Card. See docs/plans/TRADE_AS_PROPOSAL.md §6.1.
             const verb =
               it.action === "BUY"
                 ? "Buy"
@@ -151,19 +151,18 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
                   ? `${verb} $${Math.round(it.estimatedCost).toLocaleString()}`
                   : verb;
             return (
-              <ToolProgressTickerItem
+              <ToolProgressTable
                 key={i}
-                ticker={it.ticker}
-                tag={getTradeStatusDisplay("PENDING").label}
+                // Unlabelled: the line reads "Buy 10 @ $100.00 · Pending".
+                columns={["", ""]}
+                rows={[{ ticker: it.ticker, cells: [sizeStr, getTradeStatusDisplay("PENDING").label] }]}
                 actionIcon={it.action === "BUY" ? "buy" : "sell"}
                 // No expiresAt on purpose: this renders PERSISTED tool
                 // results, so a proposal approved after this run would
                 // mislabel as "Expired". Click-time server truth (toast)
                 // stays accurate on this surface.
                 trailing={<ProposalActions orderId={it.orderId} />}
-              >
-                {sizeStr}
-              </ToolProgressTickerItem>
+              />
             );
           }
           if (it.kind === "table") {

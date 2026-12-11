@@ -120,11 +120,20 @@ export function actedOn(items: readonly ToolUIItem[]): boolean {
   );
 }
 
-/** How many stocks or trades a reply lists (ticker rows, trade cards, table rows): a folded read's label carries it. */
+/**
+ * How many stocks or trades a reply lists (ticker rows, trade cards, a table's
+ * rows with a ticker): a folded read's label carries it. A table row with no
+ * ticker (the record by playbook, by analyst) is a sum, not a stock.
+ */
 export function itemCount(items: readonly ToolUIItem[]): number {
   return items.reduce(
     (n, it) =>
-      n + (it.kind === "table" ? it.rows.length : it.kind === "generic" ? 0 : 1),
+      n +
+      (it.kind === "table"
+        ? it.rows.filter((r) => r.ticker).length
+        : it.kind === "generic"
+          ? 0
+          : 1),
     0,
   );
 }

@@ -2,8 +2,8 @@
  * The stock table: every stock we hold and watch, one row each, in two
  * groups (Held, Watching) with their own columns, the same for every reader. The morning run gets its analyst's stocks
  * (get_theses), the Portfolio Manager the account's (the `the_book` fact),
- * and the app draws the same rows column for column
- * (components/domain/stock-table.tsx). Pure: no database, safe in the browser.
+ * and the run page draws the same rows in its one table (`tableOf`,
+ * components/domain/stock-table.tsx). Pure: no database, safe in the browser.
  */
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 import { playbookName } from "@/lib/agent/knowledge/setups";
@@ -182,6 +182,34 @@ export function stockCell(row: StockTableRow, col: StockColumn): string {
     default:
       return String(v);
   }
+}
+
+/** The columns that name things (who, where, why, which playbook): the run page draws them after the numbers. */
+const NAMES: ReadonlySet<keyof StockTableRow> = new Set(["analyst", "industry", "situations", "playbook"]);
+
+/**
+ * One group as the run page's one table draws it (components/ai-elements/tool-progress.tsx):
+ * the same columns, labels and cells as the agent's rows, the stock in the
+ * first column, and the numbers before the names so they show without
+ * scrolling. Numbers right-aligned; a move coloured by its sign (a weight is
+ * a share, not a move).
+ */
+export function tableOf(group: StockGroup): { columns: string[]; align: number[]; rows: { ticker: string; cells: Array<string | { text: string; tone?: "pos" | "neg" }> }[] } {
+  const rest = group.columns.filter((c) => c.key !== "ticker");
+  const cols = [...rest.filter((c) => !NAMES.has(c.key)), ...rest.filter((c) => NAMES.has(c.key))];
+  return {
+    columns: cols.map((c) => c.label),
+    align: cols.flatMap((c, i) => (c.kind === "text" ? [] : [i])),
+    rows: group.rows.map((row) => ({
+      ticker: row.ticker,
+      cells: cols.map((c) => {
+        const text = stockCell(row, c);
+        const v = row[c.key];
+        if (c.kind !== "pct" || c.key === "weightPct" || typeof v !== "number" || v === 0) return text;
+        return { text, tone: v > 0 ? ("pos" as const) : ("neg" as const) };
+      }),
+    })),
+  };
 }
 
 /** Held stocks first, then the rest; each by the day's move, biggest rise first, a stock with no move last. */

@@ -206,6 +206,14 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
   groupId: "Researching",
   progressLabel: () => "Screening the market",
 
+  // The page draws `items`; the model reads the reply as it always has, its rows under their filter keys.
+  forModel: (result) => {
+    if (!result.ok) return result;
+    // `items` keeps its place among the keys, so the reply reads byte for byte as before.
+    const { lines, ...rest } = result.data as { lines?: unknown } & Record<string, unknown>;
+    return lines ? { ...result, data: { ...rest, items: lines } } : result;
+  },
+
   execute: async (args, ctx) => {
     const today = source.today();
     const stocks = await source.table();
@@ -266,31 +274,28 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
     const quarter = cols.some((c) => FIGURE_KEYS.has(c.key));
     const quarterOf = (s: ScreenStock) => (typeof s.values.lastQuarterEnd === "string" ? s.values.lastQuarterEnd : null);
     const industryOf = (s: ScreenStock) => gicsPlace(s.gicsSubIndustry)?.industry.name ?? null;
-    const items = [
+    const figures = (s: ScreenStock) => [...cols.map((c) => formatValue(s.values[c.column], c.unit)), ...(quarter ? [quarterOf(s) ?? "—"] : [])];
+    const around = (table: { columns: string[]; align: number[]; rows: { ticker: string; cells: string[] }[] }) => [
       { kind: "generic" as const, text: headline },
-      ...(answer.shown.length
-        ? [
-            {
-              kind: "table" as const,
-              columns: ["Close", "Mkt cap", "Sector", "Industry", ...cols.map((c) => c.key), ...(quarter ? ["Quarter"] : [])],
-              align: [0, 1, ...cols.map((_, i) => i + 4)],
-              rows: answer.shown.map((s) => ({
-                ticker: s.ticker,
-                cells: [
-                  `$${s.close.toFixed(2)}`,
-                  formatValue(s.marketCap, "$"),
-                  s.sector ?? "—",
-                  industryOf(s) ?? "—",
-                  ...cols.map((c) => formatValue(s.values[c.column], c.unit)),
-                  ...(quarter ? [quarterOf(s) ?? "—"] : []),
-                ],
-              })),
-            },
-          ]
-        : []),
+      ...(answer.shown.length ? [{ kind: "table" as const, ...table }] : []),
       ...(narrow ? [{ kind: "generic" as const, text: narrow }] : []),
       ...(unclassified ? [{ kind: "generic" as const, text: unclassified }] : []),
       ...hid.map((text) => ({ kind: "generic" as const, text })),
+    ];
+    // The run page's one table: each column by its label, the numbers before the names so they show without scrolling.
+    const items = around({
+      columns: ["Close", "Mkt cap", ...cols.map((c) => c.label), ...(quarter ? ["Quarter"] : []), "Sector", "Industry"],
+      align: [0, 1, ...cols.map((_, i) => i + 2)],
+      rows: answer.shown.map((s) => ({ ticker: s.ticker, cells: [`$${s.close.toFixed(2)}`, formatValue(s.marketCap, "$"), ...figures(s), s.sector ?? "—", industryOf(s) ?? "—"] })),
+    });
+    // What the model reads (`forModel`): the rows as they were, each column by its filter key, then what the
+    // screen can't see (ABSENT), which is the model's alone and is not drawn on the page.
+    const lines = [
+      ...around({
+        columns: ["Close", "Mkt cap", "Sector", "Industry", ...cols.map((c) => c.key), ...(quarter ? ["Quarter"] : [])],
+        align: [0, 1, ...cols.map((_, i) => i + 4)],
+        rows: answer.shown.map((s) => ({ ticker: s.ticker, cells: [`$${s.close.toFixed(2)}`, formatValue(s.marketCap, "$"), s.sector ?? "—", industryOf(s) ?? "—", ...figures(s)] })),
+      }),
       { kind: "generic" as const, text: ABSENT },
     ];
 
@@ -311,6 +316,7 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
           ...(quarter ? { quarterEnded: quarterOf(s) } : {}),
         })),
         absent: ABSENT,
+        lines,
       },
       sources: [],
     };

@@ -319,7 +319,7 @@ export function ProposalActions({ orderId, expiresAt, className, accent = false 
           >
             {EXECUTING_LABEL}
           </TooltipTrigger>
-          <TooltipContent className="text-xs">{EXECUTING_TOOLTIP}</TooltipContent>
+          <TooltipContent>{EXECUTING_TOOLTIP}</TooltipContent>
         </Tooltip>
       );
     }

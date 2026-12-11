@@ -57,8 +57,12 @@ const run = async (args: Record<string, unknown>): Promise<any> =>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const bySymbol = (out: any, symbol: string) => out.data.rows.find((r: { symbol: string }) => r.symbol === symbol);
+/** A mover's row as the model reads it (the page draws the same movers as one table). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const rowFor = (out: any, symbol: string) => out.data.items.find((i: { ticker?: string }) => i.ticker === symbol);
+const rowFor = (out: any, symbol: string) => out.data.lines.find((i: { ticker?: string }) => i.ticker === symbol);
+/** A mover's row in the page's table: its cells as text. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const cellsFor = (out: any, symbol: string) => out.data.items.find((i: { kind: string }) => i.kind === "table").rows.find((r: { ticker: string }) => r.ticker === symbol).cells.map((c: string | { text: string }) => (typeof c === "string" ? c : c.text));
 
 beforeEach(() => {
   // 2026-09-17, 19:30 ET — after that session's close, before the next one.
@@ -88,6 +92,8 @@ describe("get_market_movers", () => {
     expect(aemd.move6m).toBeCloseTo(-38.4, 0);
     expect(rowFor(out, "AEMD").tag).toBe("+374.13%");
     expect(rowFor(out, "AEMD").text).toBe("AETHLON MEDICAL INC · $6.78 · 5D +329% · 1M +139% · 6M -38%");
+    // The page: the same mover in the one table, the numbers before the name.
+    expect(cellsFor(out, "AEMD")).toEqual(["+374.13%", "$6.78", "+329%", "+139%", "-38%", "AETHLON MEDICAL INC"]);
 
     // One batched bars call for the whole list, not one per name.
     expect(urls.filter((u) => u.includes("/v2/stocks/bars"))).toHaveLength(1);

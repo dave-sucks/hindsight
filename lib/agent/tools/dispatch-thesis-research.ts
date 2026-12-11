@@ -472,8 +472,9 @@ export const dispatchThesisResearch = defineTool({
         // the V1 synthesis sub-call's budget and was fiction for the
         // pipeline as a whole.
         estimatedDurationMs: 240_000,
-        // No `items`: this renders as a row in the Writing-theses table (the
-        // same table the read-theses list uses), not as prose. It used to
+        // No `items`: its `ui` ("thesis-card") draws it as a row of the stocks
+        // being written, in the run page's one table
+        // (components/domain/writing-theses-table.tsx), not as prose. It used to
         // print the raw child run id, an ETA and two internal field names,
         // and never changed while the writer worked.
         analystName: analyst.name,

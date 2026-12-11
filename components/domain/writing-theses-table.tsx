@@ -1,8 +1,9 @@
 "use client";
 
 /**
- * WritingThesesTable — the thesis-writers this message dispatched, in the
- * same row table ReadThesesTable uses for the theses a run read.
+ * WritingThesesTable — the stocks this message sent to the Writer, in the run
+ * page's one table (ToolProgressTable): logo and ticker, where the writing
+ * stands, and the analyst it is for. One stock is one line.
  *
  * It replaced two lines of plain text per ticker:
  *
@@ -14,92 +15,36 @@
  * names. It also never changed: the writer takes three or four minutes and the
  * row said the same thing whether it was reading filings, finished, or dead.
  *
- * Now each row is a stock being written about: logo, ticker, a shimmering
- * "Writing" badge while the child run is going, and the state it reached when
- * it stops. The row is the link — to the child run while it writes, to the
- * thesis once there is one.
+ * Each row's state is its run's status, polled: "Written" once it completes,
+ * "Failed" if it fails, "Writing" otherwise (waiting in line or running). A
+ * row opens the Writer's run while it writes, the stock once there is a
+ * thesis.
  */
 
-import { useState } from "react";
-import Link from "next/link";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
-import { StockLogo } from "@/components/StockLogo";
-import { useRunStatus } from "@/hooks/useRunStatus";
+import { useRouter } from "next/navigation";
+import { ToolProgressTable, type ToolProgressTableCell } from "@/components/ai-elements/tool-progress";
+import { useRunStatuses } from "@/hooks/useRunStatus";
 import type { DispatchedWriter } from "@/lib/chat/dispatched-writers";
 
-/** What the row says while the writer works. Cycles so it reads as alive. */
-const WORKING_PHASES = ["Researching", "Reading filings", "Writing the thesis"];
-
-function phaseFor(runId: string, startedAt: number): string {
-  // Deterministic per row, moves with the clock: no timer, no re-render loop.
-  const minutes = Math.floor((Date.now() - startedAt) / 60_000);
-  const offset = runId.charCodeAt(runId.length - 1) % WORKING_PHASES.length;
-  return WORKING_PHASES[(minutes + offset) % WORKING_PHASES.length];
-}
-
-function WritingRow({ writer }: { writer: DispatchedWriter }) {
-  const [startedAt] = useState(() => Date.now());
-  const run = useRunStatus(writer.childRunId);
-
-  // Until the first poll lands, the writer was just dispatched — it is working.
-  const working = run == null || run.polling;
-  const failed = run?.status === "FAILED";
-  const thesisId = run?.thesisId ?? null;
-
-  const href = thesisId
-    ? `/stocks/${writer.ticker}`
-    : `/runs/${writer.childRunId}`;
-
-  return (
-    <Link
-      href={href}
-      className="flex items-center gap-1.5 rounded-md p-2 hover:bg-muted/70 transition-colors"
-    >
-      <StockLogo ticker={writer.ticker} size="sm" />
-      <span className="text-sm font-semibold font-brand shrink-0 mr-1">
-        {writer.ticker}
-      </span>
-      <Badge variant="secondary" className="gap-1.5 font-normal">
-        <span
-          className={cn(
-            "h-1.5 w-1.5 rounded-full shrink-0",
-            working
-              ? "bg-amber-500 animate-pulse"
-              : failed
-                ? "bg-negative"
-                : "bg-positive",
-          )}
-        />
-        <span className={cn(working && "shimmer-text")}>
-          {working ? "Writing" : failed ? "Failed" : "Written"}
-        </span>
-      </Badge>
-      <span className="flex-1 min-w-0 text-xs text-muted-foreground truncate">
-        {working ? (
-          <span className="shimmer-text">
-            {phaseFor(writer.childRunId, startedAt)} for {writer.analystName}…
-          </span>
-        ) : failed ? (
-          <>The writer stopped before it finished — open the run to see where.</>
-        ) : (
-          <>{writer.analystName} · open the thesis</>
-        )}
-      </span>
-    </Link>
-  );
-}
-
 export function WritingThesesTable({ writers }: { writers: DispatchedWriter[] }) {
+  const router = useRouter();
+  const runs = useRunStatuses(writers.map((w) => w.childRunId));
   if (writers.length === 0) return null;
-  return (
-    <div className="not-prose w-full">
-      <Card className="p-1 gap-1">
-        {writers.map((w) => (
-          <WritingRow key={w.childRunId} writer={w} />
-        ))}
-      </Card>
-    </div>
-  );
+
+  const rows = writers.map((w) => {
+    // The run's own status says where the writing stands: a Writer still in line or running, or not polled yet, is
+    // writing. Never the poll's own state: a Writer can wait in line past any window the poll keeps.
+    const status = runs[w.childRunId]?.status;
+    const state: ToolProgressTableCell =
+      status === "COMPLETE" ? { text: "Written", tone: "pos" } : status === "FAILED" ? { text: "Failed", tone: "neg" } : "Writing";
+    return { ticker: w.ticker, cells: [state, w.analystName] };
+  });
+
+  const open = (i: number) => {
+    const w = writers[i];
+    if (!w) return;
+    router.push(runs[w.childRunId]?.thesisId ? `/stocks/${w.ticker}` : `/runs/${w.childRunId}`);
+  };
+
+  return <ToolProgressTable columns={["Thesis", "Analyst"]} rows={rows} onRowClick={open} />;
 }

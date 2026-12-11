@@ -176,29 +176,43 @@ export const listProposals = defineTool({
     }));
     const more = Math.max(0, total - proposals.length);
 
-    // The screen's rows: what each would do to its position at today's price.
+    // The page's rows, in the run page's one table: what each would do to its position at today's price.
     const money = (n: number) => `${n < 0 ? "-" : "+"}$${Math.abs(n).toFixed(2)}`;
-    const items: ToolUIItem[] = orders.map((o) => {
+    const toned = (n: number, text: string) => (n === 0 ? text : { text, tone: n > 0 ? ("pos" as const) : ("neg" as const) });
+    const word = (tag: string) => tag.charAt(0) + tag.slice(1).toLowerCase();
+    const rows = orders.map((o) => {
       const pos = o.position;
       const currentPrice = priceNow(o.symbol.toUpperCase())?.price ?? pos.avgCost;
       const isLong = pos.direction === "LONG";
       const perShare = isLong ? currentPrice - pos.avgCost : pos.avgCost - currentPrice;
-      const parts: string[] = [pos.analyst?.name ?? "—", `${o.quantity} sh @ ~$${currentPrice.toFixed(2)}`];
-      parts.push(`pos P&L ${money(perShare * pos.quantity)} (${pos.avgCost > 0 ? ((perShare / pos.avgCost) * 100).toFixed(1) : "0.0"}%)`);
-      if (o.intent === "CLOSE" || o.intent === "PARTIAL_CLOSE") parts.push(`realizes ${money(perShare * o.quantity)}`);
+      const realizes = o.intent === "CLOSE" || o.intent === "PARTIAL_CLOSE" ? toned(perShare, money(perShare * o.quantity)) : "—";
+      let stage: string;
       if (o.status === "AWAITING_APPROVAL" && o.expiresAt) {
         const hours = (o.expiresAt.getTime() - nowAt.getTime()) / 3_600_000;
-        parts.push(hours <= 0 ? "EXPIRED" : `expires in ${hours.toFixed(1)}h`);
+        stage = hours <= 0 ? "expired" : `expires in ${hours.toFixed(1)}h`;
       } else if (o.status === "AWAITING_APPROVAL") {
-        parts.push(`waiting ${Math.max(0, (nowAt.getTime() - o.createdAt.getTime()) / 3_600_000).toFixed(1)}h`);
+        stage = `waiting ${Math.max(0, (nowAt.getTime() - o.createdAt.getTime()) / 3_600_000).toFixed(1)}h`;
       } else {
-        parts.push(o.status);
+        stage = o.status.toLowerCase();
       }
-      if (o.environment === "LIVE") parts.push("LIVE");
-      return { kind: "ticker" as const, ticker: o.symbol, tag: INTENT_TAG[o.intent ?? ""] ?? o.side, text: parts.join(" · ") };
+      return {
+        ticker: o.symbol,
+        cells: [
+          word(INTENT_TAG[o.intent ?? ""] ?? o.side),
+          String(o.quantity),
+          `$${currentPrice.toFixed(2)}`,
+          toned(perShare, `${money(perShare * pos.quantity)} (${pos.avgCost > 0 ? ((perShare / pos.avgCost) * 100).toFixed(1) : "0.0"}%)`),
+          realizes,
+          o.environment === "LIVE" ? `${stage} · live` : stage,
+          pos.analyst?.name ?? "—",
+        ],
+      };
     });
     const header = proposalsHeader(proposals.length, status, more);
-    items.unshift({ kind: "generic", text: header });
+    const items: ToolUIItem[] = [
+      { kind: "generic", text: header },
+      ...(rows.length ? [{ kind: "table" as const, columns: ["Side", "Shares", "Price now", "Position P&L", "Realizes", "Stage", "Analyst"], align: [1, 2, 3, 4], rows }] : []),
+    ];
 
     const data: ProposalsData = { items, status, proposals, more };
     return { summary: header, data, sources: [] };
