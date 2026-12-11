@@ -40,7 +40,9 @@ import {
   getSetup,
   setupIndex,
   playbookTitle,
+  setupsForAnalyst,
 } from "@/lib/agent/knowledge";
+import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { playbookLine, playbookText } from "@/lib/agent/knowledge/playbooks";
 import { expectsWords } from "@/lib/agent/knowledge/setups";
@@ -183,7 +185,7 @@ async function readLibrary(args: z.infer<typeof schema>, ctx: ToolContext) {
           // `content` is the full human-readable text the agent actually
           // read. ToolUIRenderer renders the text via the generic fallback in the
           // tool row — same pattern Claude/Notion use. No custom card.
-          content: formatArchetypeMarkdown(entry),
+          content: formatArchetypeMarkdown(entry, await loadSetupOverrides(ctx.accountId)),
         },
         // No source emission — the playbook IS the tool row itself,
         // expandable to show the full content. A citation chip would
@@ -441,7 +443,7 @@ function humanizeToken(s: string): string {
 // whitespace-pre-wrap so it visually matches the other tool-call content
 // bodies (Reading Signals, Reading Morning Briefing, etc).
 
-function formatArchetypeMarkdown(entry: NonNullable<ArchetypeEntry>): string {
+function formatArchetypeMarkdown(entry: NonNullable<ArchetypeEntry>, overrides?: SetupOverrides): string {
   const lines: string[] = [];
   lines.push(entry.name);
   if (entry.tagline) lines.push(entry.tagline);
@@ -466,7 +468,8 @@ function formatArchetypeMarkdown(entry: NonNullable<ArchetypeEntry>): string {
   // What suggest_config fills in when the builder names this playbook.
   const cap = (n?: number) => (n != null ? `$${n.toLocaleString()}` : "any");
   lines.push("Comes with (suggest_config fills these in):");
-  lines.push(`  setups: ${entry.setupIds.length ? entry.setupIds.join(", ") : "the whole catalog"} (the first is the signature setup)`);
+  // By name and id, as every analyst's playbooks are named (`setupsForAnalyst`): none chosen, the eight it trades.
+  lines.push(`  playbooks: ${setupsForAnalyst(entry.setupIds, overrides).map(playbookTitle).join(", ")}${entry.setupIds.length ? " (the first is its signature)" : ""}`);
   lines.push(`  stocks held at once: ${entry.maxOpenPositions}`);
   lines.push(`  market cap: ${cap(entry.fence?.marketCapMin)}–${cap(entry.fence?.marketCapMax)} (the sectors are the owner's choice)`);
   lines.push("");

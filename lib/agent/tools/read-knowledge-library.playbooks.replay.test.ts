@@ -27,9 +27,15 @@ it("the earnings-drift playbook no longer hands out the stop the live PEAD copie
   expect(content).toContain("long only");
 });
 
-it("a playbook says what it comes with: the setups, slots and fence suggest_config fills in", async () => {
+it("a playbook says what it comes with: the playbooks by name and id, slots and fence suggest_config fills in", async () => {
+  const { SETUPS, setupsForAnalyst: none } = jest.requireActual<typeof import("@/lib/agent/knowledge/setups")>("@/lib/agent/knowledge/setups");
+  const titled = (ids: string[]) => ids.map((id) => SETUPS.find((s) => s.id === id)!).map((s) => `${s.words.name} (${s.id})`).join(", ");
   const { content } = await read({ topic: "archetype", id: "EARNINGS_DRIFT" });
-  expect(content).toContain("setups: PEAD, EPISODIC_PIVOT, MA_PULLBACK (the first is the signature setup)");
+  expect(content).toContain(`playbooks: ${titled(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"])} (the first is its signature)`);
+  // None chosen: the eight such an analyst trades, named the same way (ER-150 final review, item 10: it said "the whole catalog").
+  const value = (await read({ topic: "archetype", id: "DEEP_VALUE" })).content!;
+  expect(value).toContain(`playbooks: ${titled(none([]).map((s) => s.id))}\n`);
+  expect(value).not.toContain("the whole catalog");
   expect(content).toContain("stocks held at once: 6");
   expect(content).toContain("market cap: $200,000,000–any (the sectors are the owner's choice)");
   expect(content).not.toContain("Universe hints");
