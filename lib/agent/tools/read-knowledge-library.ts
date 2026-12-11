@@ -379,14 +379,15 @@ async function readLibrary(args: z.infer<typeof schema>, ctx: ToolContext) {
 const LIST_COLUMN: Record<string, string> = { setup: "Playbook", archetype: "Archetype", situation: "Situation", source: "Source", "podcast-format": "Format", signal: "Signal" };
 
 /**
- * A list read as the run page draws it: the one table, a row per entry, by its name and id and, when the list says
+ * A list read as the run page draws it: the one table, a row per entry, by its name and, when the list says
  * it, what it is (a playbook's own words, an archetype's tagline). The model reads the same list as lines
  * (`libraryForModel`). Before the ER-150 review the page drew only the count and a few names.
  */
 function withListTable<R extends { summary: string; data: unknown; sources: ToolSource[] }>(r: R): R {
   const data = r.data as { topic?: string; index?: Array<{ id?: string; name?: string; tagline?: string }> } | null;
   if (!data || !Array.isArray(data.index) || !data.index.length) return r;
-  const named = (x: { id?: string; name?: string }) => (x.id && x.name ? `${x.name} (${x.id})` : (x.name ?? x.id ?? ""));
+  // The owner's page names an entry by its name; its id is the model's (`libraryForModel`).
+  const named = (x: { id?: string; name?: string }) => x.name ?? x.id ?? "";
   const what = (x: { id?: string; tagline?: string }) => (data.topic === "setup" && x.id ? getSetup(x.id)?.words.about : x.tagline) ?? "";
   const said = data.index.some((x) => what(x));
   const item: ToolUIItem = {

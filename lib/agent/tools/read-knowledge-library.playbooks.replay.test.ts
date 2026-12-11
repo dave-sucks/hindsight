@@ -98,13 +98,14 @@ describe("the model reads a playbook once, as its one text (ER-150)", () => {
     expect(BUILDER_SYSTEM_PROMPT).toContain("its tagline from the index");
   });
 
-  it("a list is the one table on the run page, a row per entry, the same entries the model reads as lines (ER-150 review)", async () => {
+  it("a list is the one table on the run page, a row per entry by its name, the same entries the model reads as lines with their ids (ER-150 review)", async () => {
     const { SETUPS } = jest.requireActual<typeof import("@/lib/agent/knowledge/setups")>("@/lib/agent/knowledge/setups");
     const { result } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "setup" } });
     const [table] = (result.data as { items: Array<{ kind: string; columns: string[]; rows: Array<{ cells: string[] }> }> }).items;
     expect(table.kind).toBe("table");
     expect(table.columns).toEqual(["Playbook", "What it is"]);
-    expect(table.rows.map((r) => r.cells)).toEqual(SETUPS.map((s) => [`${s.words.name} (${s.id})`, s.words.about]));
+    // The page names a playbook by its name; the id is the model's (its line).
+    expect(table.rows.map((r) => r.cells)).toEqual(SETUPS.map((s) => [s.words.name, s.words.about]));
     const situations = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "situation" } });
     expect((situations.result.data as { items: Array<{ columns: string[] }> }).items[0].columns).toEqual(["Situation"]);
   });
