@@ -92,7 +92,7 @@ async function triggerRun(c: Fire) {
       situations: stock?.situations ?? null,
     });
     const saved = ((result.data as { theses?: Array<Record<string, unknown>> }).theses ?? []).find((r) => r.id === t.id)!;
-    return { stock, prompt, saved };
+    return { stock, prompt, saved, read: result };
   } finally {
     jest.useRealTimers();
   }
@@ -122,13 +122,14 @@ describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
 
 describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_theses", () => {
   it("the row leads with the sale, carries the fired floor with its id beside the table line's position, its situation's fields, leaves the PEAD lines to the read in full, and nothing of the review clock's", async () => {
-    const { stock, prompt, saved } = await triggerRun(fx.nvda);
+    const { stock, prompt, saved, read } = await triggerRun(fx.nvda);
     expect(stock).not.toBeNull();
     const row = stock!.row;
     expect((row.situations as string[])[0]).toBe("Possible sell · below $236");
-    // The position is the stock's table line's, beside the row: the row says it no second time (positions design, PR 7b).
+    // The position is the stock's table line's, which the run's stock part prints above the row (lib/agent/context/the-stock.ts):
+    // the row says it no second time (positions design, PR 7b).
     expect("position" in row).toBe(false);
-    expect(prompt).toContain("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730");
+    expect(JSON.stringify(read.data)).toContain("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730");
     // A holding: its triggers are on the stock; how to read its playbook is the playbook's block, not the row's (ER-150).
     const full = rowForModel(saved) as Record<string, unknown>;
     for (const k of ["playbook_checks", "setup"]) expect([k, k in full]).toEqual([k, false]);
