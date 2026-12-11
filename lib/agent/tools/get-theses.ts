@@ -31,7 +31,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
-import { BUY_FACTS, DEPTHS, inheritedOnce, LINE_FACTS, livePrice, ROW_FACTS, rowForModel, SIZE_FACTS, type Depth } from "@/lib/agent/row-for-model";
+import { BUY_FACTS, DEPTHS, inheritedOnce, LINE_FACTS, livePrice, ROW_FACTS, rowForModel, type Depth } from "@/lib/agent/row-for-model";
 import { tickerChartLine } from "@/lib/agent/chart-line";
 import { thesesText } from "@/lib/agent/theses-text";
 import { buyLine, watchExpectation, type Expectation } from "@/lib/agent/expectation";
@@ -175,7 +175,7 @@ export { thesesText };
 export const getTheses = defineTool({
   description:
     "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks in full by ticker or id, several in one call, for a part of the list (one playbook, the stocks in a situation, sorted by a move), or for stocks passed on or dropped (status). " +
-    "A row, beside its stock table line and chart line, is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
+    "A row, beside its stock table line (its position, the move since its status began, its triggers) and chart line, is a stock's situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
   schema,
   ui: "thesis-card" as const,
   // The cards are the "Read theses" carousel: the same rows again in the
@@ -447,7 +447,7 @@ export const getTheses = defineTool({
     const leftOut = Math.max(0, matched - theses.length);
     const work = (t: (typeof theses)[number]): boolean => depth !== "line" && (named || priceFetchFailed || listedIds.has(t.id));
 
-    // When each watch began and at what price: a watch's row, and with a holding's first buy the table's Since.
+    // When each watch began and at what price: with a holding's first buy, the table's Since.
     const starts = await watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id));
     // Every stock as one line of the table (lib/agent/stock-table.ts): on a list, and for stocks by name, whose rows
     // say no price, day or chart of their own (the table's line and the chart line say them, ER-150 item 3).
@@ -619,7 +619,7 @@ export const getTheses = defineTool({
         // numbers the trigger check reads, and the rules the stock inherits
         // from the analyst and the account. Saved for the screen and the
         // run; rowForModel decides what the model reads of them.
-        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, streetByTicker.get(t.ticker.toUpperCase()) ?? null, resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, starts.get(t.id) ?? null, watchExpect.get(t.id) ?? null),
+        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, streetByTicker.get(t.ticker.toUpperCase()) ?? null, resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, watchExpect.get(t.id) ?? null),
         // Wall Street's ratings, target range and EPS consensus (StreetConsensus).
         street: streetByTicker.get(t.ticker.toUpperCase()) ?? null,
         streetMonthAgo: streetMonthAgoByTicker.get(t.ticker.toUpperCase()) ?? null,
@@ -927,9 +927,8 @@ function rowFacts(
   currentPrice: number | null,
   street: StreetFacts | null,
   floorTriggerId: string | null,
-  watchStart: { at: Date; price: number } | null,
   watchExpect: Expectation | "no buy" | null = null,
-): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number] | (typeof BUY_FACTS)[number] | (typeof SIZE_FACTS)[number], unknown> {
+): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number] | (typeof BUY_FACTS)[number], unknown> {
   const pos = load.positions.get(t.id);
   const snap = load.indicators.get(t.ticker.toUpperCase());
   const dayChange = load.dayChange[t.ticker];
@@ -962,10 +961,6 @@ function rowFacts(
     // The holding's floor (the tightest protective sale, ladder-health) and the account it is weighed against.
     floorId: t.status === "HOLDING" ? floorTriggerId : null,
     equity: t.status === "HOLDING" ? load.equity : null,
-    // The analyst's most in one stock: the position line says how far a holding is over it, as a plain fact.
-    mostInOne: t.status === "HOLDING" ? (load.mostInOne.get(t.id) ?? null) : null,
-    // When the watch began and the price then (its first saved price).
-    watchedSince: t.status !== "HOLDING" && watchStart ? { at: watchStart.at.toISOString(), price: watchStart.price } : null,
     // What the buy expected (a holding: kept on the order that opened it), or a watch's if bought at its buy line (expert review 2.4).
     expectation: t.status === "HOLDING" ? (load.expectations.get(t.id) ?? null) : watchExpect,
     // Another thesis's trade waiting on the ticker, with the account it is weighed against.

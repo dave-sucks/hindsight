@@ -109,9 +109,8 @@ describe("get_theses — the facts on the saved row", () => {
 
   it("the model's row is the short row written from them, never the raw facts", async () => {
     const { mod, model, modelRow } = await read();
-    // The raw facts never reach the model; three of their names are now lines of words.
-    for (const k of ["proposals", "inheritedTriggers"]) expect(modelRow).not.toHaveProperty(k);
-    expect(typeof modelRow.position).toBe("string");
+    // The raw facts never reach the model; the position is the stock's table line's (Position), never the row's.
+    for (const k of ["proposals", "inheritedTriggers", "position"]) expect(modelRow).not.toHaveProperty(k);
     // The price and the chart are the stock's: its table line and its chart line, beside the row (ER-150 item 3). AAA's
     // sale signal sends the chart line, as a read by name does.
     for (const k of ["price", "chart"]) expect(modelRow).not.toHaveProperty(k);
@@ -121,7 +120,8 @@ describe("get_theses — the facts on the saved row", () => {
     expect(charts).toEqual((byName.model.charts as string[]).filter((l) => l.startsWith("AAA: ")));
     expect(charts).toHaveLength(1);
     expect(mod.ROW_FACTS).toContain("inheritedTriggers");
-    expect(modelRow.position).toMatch(/^10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), worth \$910 \(-\$90, \+\$0 on the day\)(, [\d.]+% of the account)?; bought \w{3} \d+, \d+ days? ago; high since we bought \$112\.00, now 18\.8% under it$/);
+    // The position, in the stock's table line, the one writer's words.
+    expect((model.stocks as string[]).find((l) => l.startsWith("AAA | "))).toMatch(/ \| 10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), worth \$910 \(-\$90, \+\$0 on the day\)(, [\d.]+% of the account)?; bought \w{3} \d+, \d+ days? ago; high since we bought \$112\.00, now 18\.8% under it \| /);
     // The trade that waits: when and at what price, the move since, its expiry, and its reason.
     expect(modelRow.proposal_waiting).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · .*\$91\.00.*, −4\.2% since; S&P not priced · id o_add; its order Market, Day\. Its reason: Adding on the reclaim of the 50-day\.$/);
     // The price is the table's line's, for a read by name too.

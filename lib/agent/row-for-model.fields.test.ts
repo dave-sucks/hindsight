@@ -26,7 +26,9 @@ describe("the row", () => {
     const sale = keys(["SALE_FIRED"]);
     for (const code of Object.keys(SITUATIONS) as SituationCode[]) expect([code, keys([code])]).toEqual([code, sale]);
     expect(keys([])).toEqual(sale);
-    expect(sale).toEqual(expect.arrayContaining(["company", "kpis", "conviction_rationale", "opinion", "position"]));
+    expect(sale).toEqual(expect.arrayContaining(["company", "kpis", "conviction_rationale", "opinion", "triggers"]));
+    // The position and the move since the watch began are the stock's table line's (Position, Since), never the row's (positions design, PR 7b).
+    for (const k of ["position", "watched"]) expect([k, sale.includes(k)]).toEqual([k, false]);
   });
 
   it("carries the long research in full, never at a row's depth, and the Activity once, as said (ER-150, PR 5)", () => {
@@ -38,9 +40,9 @@ describe("the row", () => {
     expect("snapshot" in full).toBe(false);
   });
 
-  it("includes a field the stock has and leaves off one it doesn't: the position on a holding, the paper record on a promoted stock", () => {
-    const watch = rowForModel(mu({ status: "WATCHING", position: null }));
-    expect("position" in watch).toBe(false);
+  it("includes a field the stock has and leaves off one it doesn't: the floor on a holding, the paper record on a promoted stock", () => {
+    const watch = rowForModel(mu({ status: "WATCHING", position: null, floorId: "t_floor" }));
+    expect("floor" in watch).toBe(false);
     expect("paper_record" in watch).toBe(false);
     expect(rowForModel(mu({ status: "PROMOTED", position: null, paperTenureDays: 41, paperRealizedPnl: 812.5, paperReviewCount: 3 })).paper_record).toBe("held 41 days on paper, realized $812.50, 3 reviews");
     // The row names its playbook on the stock line and carries none of its text: that is the playbook's own, up front

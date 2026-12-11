@@ -116,7 +116,7 @@ export interface SheetField {
 export const SHEET_FIELDS: ReadonlyArray<SheetField> = [
   { id: "stock", label: "Stock", value: "CRWD · held · long · Post-earnings drift · conviction MEDIUM", keys: ["stock", "id", "analyst"] },
   { id: "price", label: "Live price", value: "$418.20, +6.8% today, 2.1% from the buy", keys: ["price"] },
-  { id: "position", label: "Position", value: "Bought 14 shares at $404.10 on Oct 15, now $418.20 (+3.5%)", keys: ["position", "watched"] },
+  { id: "position", label: "Position", value: "Bought 14 shares at $404.10 on Oct 15, now $418.20 (+3.5%)", keys: ["position"] },
   { id: "proposal_waiting", label: "A trade waiting for you", value: "sell 14 sh, placed Oct 16 09:31 ET at $416.80: +0.3% since, $20 more on these shares; expires Oct 17 09:31 ET. Its reason: up 10% in a week, into more than the case can carry; take the gain and buy back under the 50-day.", keys: ["proposal_waiting", "waiting_elsewhere"] },
   { id: "last_report", label: "The last report", value: "Reported 2026-11-18 (after close): EPS $1.05 vs $0.99 est — beat by 6.1%. Report day 2026-11-19 (the report came after the close on 2026-11-18; 2 sessions ago): closed +6.4% against the S&P's -2.0%, opened +4.7%, 2.8× its 20-day volume; low $350.52 · middle $360.26 · high $370.00.", keys: ["last_report"] },
   { id: "chart", label: "Chart numbers", value: "20d $402 · 50d $388 · 200d $351 · RSI 64 · vs the S&P +9% over 3M", keys: ["chart"] },
