@@ -9,18 +9,21 @@
  *
  * Polling, not Realtime: `ResearchRun` is not in the Supabase realtime
  * publication, and adding it is a change to the production database. Polling
- * costs one small query every few seconds for a few minutes and stops dead on
- * the first terminal status — no subscription to leak, nothing to set up.
+ * costs one small query every few seconds while the run writes and stops dead
+ * on the first terminal status — no subscription to leak, nothing to set up.
  */
 
 import { useEffect, useState } from "react";
 import type { RunStatusResponse } from "@/app/api/runs/[id]/status/route";
 
 const POLL_MS = 5_000;
-/** A writer run is ~3–4 min; past this it is not coming back on this screen. */
-const GIVE_UP_MS = 10 * 60_000;
+/**
+ * A Writer writes in three or four minutes, but five write at a time (lib/inngest/functions/thesis-writer.ts), so one
+ * can wait in line for most of an hour: the poll lasts that long, so its row turns Written when it lands.
+ */
+const GIVE_UP_MS = 60 * 60_000;
 
-export type RunState = RunStatusResponse & { polling: boolean };
+export type RunState = RunStatusResponse;
 
 /** Poll one run until it ends or the give-up window closes; `report` gets each change. Returns its stop. */
 function watchRun(runId: string, report: (update: (prev: RunState | null) => RunState | null) => void): () => void {
@@ -35,14 +38,13 @@ function watchRun(runId: string, report: (update: (prev: RunState | null) => Run
       const json = (await res.json()) as RunStatusResponse;
       if (cancelled) return;
       const expired = Date.now() - startedAt > GIVE_UP_MS;
-      report(() => ({ ...json, polling: !json.done && !expired }));
+      report(() => json);
       if (!json.done && !expired) timer = setTimeout(tick, POLL_MS);
     } catch {
       // A failed poll says nothing about the run — keep the last known
       // state and try again, until the give-up window closes.
       if (cancelled) return;
       if (Date.now() - startedAt <= GIVE_UP_MS) timer = setTimeout(tick, POLL_MS);
-      else report((s) => (s ? { ...s, polling: false } : null));
     }
   }
 

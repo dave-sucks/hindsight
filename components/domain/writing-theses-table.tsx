@@ -15,9 +15,10 @@
  * names. It also never changed: the writer takes three or four minutes and the
  * row said the same thing whether it was reading filings, finished, or dead.
  *
- * Each row's state is polled from its run: "Writing" while the Writer works,
- * then "Written" or "Failed". A row opens the Writer's run while it writes,
- * the stock once there is a thesis.
+ * Each row's state is its run's status, polled: "Written" once it completes,
+ * "Failed" if it fails, "Writing" otherwise (waiting in line or running). A
+ * row opens the Writer's run while it writes, the stock once there is a
+ * thesis.
  */
 
 import { useRouter } from "next/navigation";
@@ -31,14 +32,11 @@ export function WritingThesesTable({ writers }: { writers: DispatchedWriter[] })
   if (writers.length === 0) return null;
 
   const rows = writers.map((w) => {
-    const run = runs[w.childRunId];
-    // Until the first poll lands, the writer was just sent: it is working.
-    const working = run == null || run.polling;
-    const state: ToolProgressTableCell = working
-      ? "Writing"
-      : run?.status === "FAILED"
-        ? { text: "Failed", tone: "neg" }
-        : { text: "Written", tone: "pos" };
+    // The run's own status says where the writing stands: a Writer still in line or running, or not polled yet, is
+    // writing. Never the poll's own state: a Writer can wait in line past any window the poll keeps.
+    const status = runs[w.childRunId]?.status;
+    const state: ToolProgressTableCell =
+      status === "COMPLETE" ? { text: "Written", tone: "pos" } : status === "FAILED" ? { text: "Failed", tone: "neg" } : "Writing";
     return { ticker: w.ticker, cells: [state, w.analystName] };
   });
 
