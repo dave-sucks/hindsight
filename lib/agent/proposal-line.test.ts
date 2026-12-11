@@ -1,5 +1,5 @@
 /**
- * A proposal's line, as list_proposals gives it to the model and a replayed
+ * A proposal's line, as get_trades gives it to the model and a replayed
  * case reads it (docs/plans/TOOLS.md §2). Made-up figures.
  */
 import { proposalLine, proposalPrices, proposalsText, type ProposalFacts } from "./proposal-line";
@@ -94,7 +94,7 @@ describe("a proposal's line", () => {
 
   it("a trim and a buy say so", () => {
     expect(proposalLine({ ...sale, intent: "PARTIAL_CLOSE" })).toContain("· Trim 12 sh ·");
-    expect(proposalLine({ ...sale, intent: "OPEN", side: "BUY", status: "AWAITING_APPROVAL" })).toContain("· Buy 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · waiting for the owner ·");
+    expect(proposalLine({ ...sale, intent: "OPEN", side: "BUY", status: "AWAITING_APPROVAL" })).toContain("· Buy 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · waiting for the owner, until Dec 9's close ·");
   });
 
   it("the reply's first line says how many, and how to narrow it when the limit left some out", () => {

@@ -93,5 +93,5 @@ Close and Cancel (`lib/actions/trade.actions.ts`), the Trade button, the chat, p
 `resolveAlpacaCredentials` returns decrypted keys, so its file (`lib/actions/api-keys.actions.ts`) is not a server-action file, and neither is the sale code (`lib/actions/closeTrade.actions.ts`). The few key actions a browser calls are wrappers in `lib/actions/keys.actions.ts`. `lib/actions/server-actions.guard.test.ts` fails if a server action takes a user id, an account id or keys from its caller.
 
 #### Agents
-Approve and reject are never an agent's tools. A run can read the queue (`list_proposals`) but only you can answer it.
+Approve and reject are never an agent's tools. A run can read the queue (`get_trades`) but only you can answer it.
 </details>

@@ -116,7 +116,7 @@ export interface ProposalOrder {
 /**
  * When a proposal was answered: a decline's or an approval's time, the close it
  * ran out at, the moment it was taken back; null while it waits. The time its
- * outcome's Activity line carries, and the one list_proposals says
+ * outcome's Activity line carries, and the one get_trades says
  * (lib/agent/proposal-line.ts).
  */
 export function answeredAt(o: Pick<ProposalOrder, "status" | "alpacaConfirmedAt" | "expiresAt" | "updatedAt">): Date | null {

@@ -1,12 +1,12 @@
 /**
- * A proposal (an `Order`) as `list_proposals` gives it to the model: one line
+ * A proposal (an `Order`) as `get_trades` gives it to the model: one line
  * each (docs/plans/TOOLS.md §2). Pure, so the live tool and the replay of a
  * case (lib/agent/yardstick/frozen-reads.ts) write the same line from the same
  * facts.
  *
  * The line: ticker, side, shares, analyst; the date and price proposed (the
  * order's `proposedPrice`; on one saved before Nov 14, the last close before
- * it, said in words); the owner's answer and when (`answeredAt`,
+ * it, said in words); the owner's answer and when, or, while it waits, the close it waits until (`answeredAt`,
  * lib/thesis/activity-feed.ts, the time its Activity line carries), and a
  * fill's price; the price now, the move since and the S&P since; what the
  * answer made or lost on its own shares; its id. `full` adds its reason and
@@ -118,7 +118,8 @@ function answerOf(p: ProposalFacts, detail: ProposalDetail): string {
   const fill = p.filledPrice != null ? ` at ${money(p.filledPrice)}${full && p.filledAt ? ` on ${day(p.filledAt)}` : ""}` : "";
   switch (p.status) {
     case "AWAITING_APPROVAL":
-      return `waiting for the owner${full && p.expiresAt ? `, until ${day(p.expiresAt)}'s close` : ""}`;
+      // When it ends, on every line: a card waits to its last day's bell (lib/proposals/card-life.ts).
+      return `waiting for the owner${p.expiresAt ? `, until ${day(p.expiresAt)}'s close` : ""}`;
     case "PENDING":
       return p.proposed ? `approved${on}, at the broker` : "at the broker";
     case "FILLED":

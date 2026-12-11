@@ -33,7 +33,7 @@ const READERS: Record<string, Read> = {
   // asked about the stock carries every result; any other, the results whose title names it.
   web_search: (results, input, T) =>
     results.filter((r) => asWritten(input.query, T) || asWritten(r.title, T)).map((r) => join(r.title, r.url)),
-  // read_trade_results is not carried: the Writer's own pull has our trades on the stock (get_stocks's history).
+  // get_trades' closed trades are not carried: the Writer's own pull has our trades on the stock (get_stocks's history).
 };
 
 /** A tool result's list, as the chat read it (the model's view, or the list itself). */

@@ -246,9 +246,10 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +185, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
   // 2026-12-10: +314, ER-150 review: the pinned analyst's brief names the eight playbooks it trades (+377) and its id in its heading, where the chat's own scope heading stood (−63).
   // 2026-12-10: −52, ER-150 PR 1: chat names get_stocks for a price, a stock's reports, today's movers, the screen and the calendar (four tools become one).
+  // 2026-12-11: +6, ER-150 PR 3: the chat's instructions name get_trades for the queue and, at stage CLOSED, the record.
   // 2026-12-11: +11, ER-150 PR 1 final review: chat.md says the last session's movers, what get_stocks now reads.
   // 2026-12-10: +50, ER-150 review: at the portfolio level the chat's text says the analysts end its instructions and the stock table rides on each message, where it said to start with list_analysts.
-  chat: 18_743,
+  chat: 18_749,
 };
 
 /**
@@ -557,8 +558,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
   // 2026-12-10: −1,838, ER-150 PR 1: get_stocks replaces get_stock_data, screen_stocks, get_market_movers and get_earnings_calendar.
   // 2026-12-11: +892, ER-150 PR 2: get_theses reads a part of the list (playbook, situation, sort_by and sort).
+  // 2026-12-11: −627, ER-150 PR 3: get_trades replaces list_proposals and read_trade_results.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  principal: 42_279,
+  principal: 41_652,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

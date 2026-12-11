@@ -13,7 +13,7 @@
  *   target, a line the old save added by itself) is left out of the call.
  * - A recorded get_portfolio_context reply keeps the fields today's has and
  *   says its risk and market lines as today's do (no cap, no size advice).
- * - A recorded list_proposals reply's proposals are today's facts, its lines
+ * - A recorded list_proposals reply (get_trades today) has proposals that are today's facts, its lines
  *   written by today's tool: one read before Dec 10 kept no price then and no
  *   S&P, and its price now was the live price at its read.
  * - A situation is named by today's catalog: a renamed one by its new code
@@ -453,6 +453,9 @@ const TOOL_MERGED: Readonly<Record<string, { into: string; args: Record<string, 
   screen_stocks: { into: "get_stocks", args: {} },
   get_market_movers: { into: "get_stocks", args: {} },
   get_earnings_calendar: { into: "get_stocks", args: { days: "reports_within_days" } },
+  // ER-150, PR 3: the trades, proposed or done, are one read. A closed-trades read's days back has no date to become.
+  list_proposals: { into: "get_trades", args: { status: "stage", analyst_id: "analyst" } },
+  read_trade_results: { into: "get_trades", args: { setup_id: "playbook" }, set: { stage: "CLOSED" } },
 };
 
 /** A part of a merged tool's call or result, under the tool it was merged into. */
@@ -535,7 +538,8 @@ function resultToday(p: Part): Part {
   if (!value) return p;
   if (p.toolName === "get_theses" && obj(value.data)) return { ...p, output: { ...(p.output as Row), value: { ...value, data: getThesesDataToday(obj(value.data)!) } } };
   if (p.toolName === "get_portfolio_context") return { ...p, output: { ...(p.output as Row), value: portfolioToday(value) } };
-  if (p.toolName === "list_proposals") return { ...p, output: { ...(p.output as Row), value: listProposalsToday(value) } };
+  // A recorded list_proposals reply, under the name it was merged into (mergedToday runs first).
+  if (p.toolName === "get_trades") return { ...p, output: { ...(p.output as Row), value: listProposalsToday(value) } };
   // A one-stock reply from before Dec 10 (TOOLS.md PR 3) is kept as its run read it: its history was in its summary,
   // and its hook took the copy in its data off (today's reply is text; the recorded JSON has no text to take).
   if (p.toolName === "get_stocks" && obj(value.data) && !Array.isArray(obj(value.data)!.stocks) && "priorCoverage" in obj(value.data)!) {

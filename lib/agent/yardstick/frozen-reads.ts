@@ -117,7 +117,7 @@ export type ModelHook = ((o: { toolCallId: string; input: unknown; output: unkno
  * run's reads of each stock's data, any other from the same call.
  */
 export const FROZEN_READS: ReadonlySet<string> = new Set([
-  "get_theses", "get_stocks", "get_stock_data", "web_search", "get_sec_filings", "get_earnings_data", "list_proposals", "read_trade_results",
+  "get_theses", "get_stocks", "get_stock_data", "web_search", "get_sec_filings", "get_earnings_data", "get_trades", "list_proposals", "read_trade_results",
   "list_analysts", "read_analyst_config", "get_market_context", "get_portfolio_context", "read_knowledge_library",
 ]);
 
@@ -216,10 +216,9 @@ export async function answerRead(toolName: string, input: Record<string, unknown
       return tickersOf(input).length ? stockData(input, state, undefined, toolCallId) : sameCall(toolName, input, state, hook, toolCallId);
     case "web_search":
       return search(input, state, hook, toolCallId);
-    case "list_proposals":
-      return proposals(input, state, hook, toolCallId);
-    case "read_trade_results":
-      return tradeResults(input, state, hook, toolCallId);
+    // ER-150: list_proposals and read_trade_results are get_trades; a case recorded under either still answers it.
+    case "get_trades":
+      return input.stage === "CLOSED" ? tradeResults(input, state, hook, toolCallId) : proposals(input, state, hook, toolCallId);
     default:
       return sameCall(toolName, input, state, hook, toolCallId);
   }
@@ -364,7 +363,14 @@ async function search(input: Record<string, unknown>, state: FrozenState, hook: 
   return read ? shaped(hook, read.output, read.input, toolCallId) : null;
 }
 
-// ── list_proposals and read_trade_results: gains ─────────────────────────────
+// ── get_trades (recorded as list_proposals and read_trade_results): gains ──────
+
+/** A recorded read of proposals: list_proposals, or get_trades at any stage but CLOSED. */
+const isProposalsRead = (r: RecordedRead) => r.toolName === "list_proposals" || (r.toolName === "get_trades" && r.input.stage !== "CLOSED");
+/** A recorded read of the closed trades: read_trade_results, or get_trades at CLOSED. */
+const isClosedRead = (r: RecordedRead) => r.toolName === "read_trade_results" || (r.toolName === "get_trades" && r.input.stage === "CLOSED");
+/** Where a recorded or today's call asks to stand: get_trades' stage, list_proposals' status. */
+const stageOf = (input: Record<string, unknown>): string | null => (typeof input.stage === "string" ? input.stage : typeof input.status === "string" ? input.status : null);
 
 const SPY = "SPY";
 const shiftDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -382,8 +388,8 @@ const dateOf = (v: unknown): Date | null => {
  * is no proposal.
  */
 async function proposals(input: Record<string, unknown>, state: FrozenState, hook: ModelHook, toolCallId: string): Promise<ModelOutput | null> {
-  const reads = [...state.reads].reverse().filter((r) => r.toolName === "list_proposals");
-  const base = reads.find((r) => r.input.status === "all");
+  const reads = [...state.reads].reverse().filter(isProposalsRead);
+  const base = reads.find((r) => stageOf(r.input) === "all");
   if (!base || !state.asOf) {
     // The run's reply to the same call, in today's shape.
     const same = reads.find((r) => sameInput(r.input, input));
@@ -393,7 +399,9 @@ async function proposals(input: Record<string, unknown>, state: FrozenState, hoo
   const all = proposalsToday(((base.output as { data?: Row } | null)?.data ?? {}) as Row).filter((p) => p.intent !== "CANCEL" && (dateOf(p.createdAt) ?? state.at) <= state.at)
     // Newest first, as the tool lists them.
     .sort((x, y) => (dateOf(y.createdAt)?.getTime() ?? 0) - (dateOf(x.createdAt)?.getTime() ?? 0));
-  const status = typeof input.status === "string" ? input.status : "AWAITING_APPROVAL";
+  const status = stageOf(input) ?? "AWAITING_APPROVAL";
+  // An analyst by id (list_proposals' analyst_id) or, today, by its name or id.
+  const analyst = typeof input.analyst === "string" ? input.analyst.toLowerCase() : null;
   const since = dayBound(typeof input.since === "string" ? input.since : undefined, false);
   const until = dayBound(typeof input.until === "string" ? input.until : undefined, true);
   const kept = all.filter((p) => {
@@ -403,6 +411,7 @@ async function proposals(input: Record<string, unknown>, state: FrozenState, hoo
       (input.intent == null || p.intent === input.intent) &&
       (input.ticker == null || p.symbol === String(input.ticker).toUpperCase()) &&
       (input.analyst_id == null || p.analystId === input.analyst_id) &&
+      (analyst == null || String(p.analystId ?? "").toLowerCase() === analyst || String(p.analyst ?? "").toLowerCase() === analyst) &&
       (!since || (at != null && at >= since)) &&
       (!until || (at != null && at <= until))
     );
@@ -441,13 +450,14 @@ async function proposals(input: Record<string, unknown>, state: FrozenState, hoo
 
 /** The run's read of the closed trades (the same call's, else its newest), its trades filtered by the call's, each with the S&P over its days. */
 async function tradeResults(input: Record<string, unknown>, state: FrozenState, hook: ModelHook, toolCallId: string): Promise<ModelOutput | null> {
-  const reads = [...state.reads].reverse().filter((r) => r.toolName === "read_trade_results");
+  const reads = [...state.reads].reverse().filter(isClosedRead);
   const base = reads.find((r) => sameInput(r.input, input)) ?? reads[0];
   if (!base) return null;
   if (!state.asOf) return sameInput(base.input, input) ? shaped(hook, base.output, input, toolCallId) : null;
   const out = (base.output ?? {}) as { summary?: string; data?: { items?: Array<Row>; results?: Row } };
   const results = (out.data?.results ?? {}) as Row & { recent?: Row[] };
-  const since = typeof input.days === "number" ? new Date(state.at.getTime() - input.days * 86_400_000) : null;
+  // A window: read_trade_results' days back from the moment, get_trades' since date.
+  const since = typeof input.days === "number" ? new Date(state.at.getTime() - input.days * 86_400_000) : dayBound(typeof input.since === "string" ? input.since : undefined, false);
   const recent = (results.recent ?? [])
     .filter((t) => (input.analyst == null || String(t.analyst).toLowerCase() === String(input.analyst).toLowerCase()) && (!since || (dateOf(t.closedAt) ?? state.at) >= since))
     .slice(0, typeof input.limit === "number" ? input.limit : undefined);

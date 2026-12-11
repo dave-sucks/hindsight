@@ -10,7 +10,7 @@
  * costume, so this module never claims to.
  */
 
-import { buildScorecard, setupName, tradeR, type ClosedTrade } from "./setup-scorecard";
+import { buildScorecard, giveBackPts, setupName, tradeR, type ClosedTrade } from "./setup-scorecard";
 import { moveBetween, type DayBar } from "@/lib/discovery/pick-grades";
 
 export interface TradeLine {
@@ -49,8 +49,9 @@ export interface TradeResults {
    * whatever the trims banked. Named rather than silently dropped.
    */
   trimmedTrades: number;
-  bySetup: Array<{ setup: string; trades: number; winRatePct: number; avgR: number | null; avgHoldDays: number; avgGiveBackPts: number | null }>;
-  byAnalyst: Array<{ analyst: string; trades: number; winRatePct: number; avgR: number | null }>;
+  /** Each group's `spAvg`: the S&P over each trade's own days, averaged (a fraction); null without the S&P's closes. */
+  bySetup: Array<{ setup: string; trades: number; winRatePct: number; avgR: number | null; avgHoldDays: number; avgGiveBackPts: number | null; spAvg?: number | null }>;
+  byAnalyst: Array<{ analyst: string; trades: number; winRatePct: number; avgR: number | null; avgGiveBackPts?: number | null; spAvg?: number | null }>;
   recent: TradeLine[];
 }
 
@@ -97,6 +98,13 @@ export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10, spy?:
   const withPnl = trades.filter((t) => t.realizedPnl != null);
   const byAnalyst = new Map<string, ClosedTrade[]>();
   for (const t of trades) byAnalyst.set(t.analyst, [...(byAnalyst.get(t.analyst) ?? []), t]);
+  const bySetupName = new Map<string, ClosedTrade[]>();
+  for (const t of trades) bySetupName.set(setupName(t.setupId), [...(bySetupName.get(setupName(t.setupId)) ?? []), t]);
+  /** The S&P over each trade's own days, averaged; null without the S&P's closes. */
+  const spAvgOf = (ts: readonly ClosedTrade[]): number | null => {
+    const xs = spy?.length ? ts.map((t) => moveBetween(spy, t.openedAt, t.closedAt)).filter((x): x is number => x != null) : [];
+    return xs.length ? (mean(xs) as number) : null;
+  };
 
   return {
     trades: trades.length,
@@ -111,17 +119,20 @@ export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10, spy?:
     // The same builder the /performance page uses, so the chat and the page
     // can never disagree about a win rate.
     bySetup: buildScorecard(trades.map((t) => ({ ...t, analyst: "", environment: "" })))
-      .map((r) => ({ setup: r.setupName, trades: r.trades, winRatePct: r.winRatePct, avgR: r.avgR, avgHoldDays: r.avgHoldDays, avgGiveBackPts: r.avgGiveBackPts }))
+      .map((r) => ({ setup: r.setupName, trades: r.trades, winRatePct: r.winRatePct, avgR: r.avgR, avgHoldDays: r.avgHoldDays, avgGiveBackPts: r.avgGiveBackPts, spAvg: spAvgOf(bySetupName.get(r.setupName) ?? []) }))
       .sort((a, b) => b.trades - a.trades),
     byAnalyst: [...byAnalyst.entries()]
       .map(([analyst, ts]) => {
         const w = ts.filter((t) => gainPct(t) > 0).length;
         const r = ts.map(rOf).filter((x): x is number => x != null);
+        const gbs = ts.map(giveBackPts).filter((g): g is number => g != null);
         return {
           analyst,
           trades: ts.length,
           winRatePct: Math.round((w / ts.length) * 100),
           avgR: r.length ? Math.round((mean(r) as number) * 10) / 10 : null,
+          avgGiveBackPts: gbs.length ? Math.round((mean(gbs) as number) * 10) / 10 : null,
+          spAvg: spAvgOf(ts),
         };
       })
       .sort((a, b) => b.trades - a.trades),

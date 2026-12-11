@@ -1,6 +1,8 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn() }));
+jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn() }));
 
-import { resultItems, resultRows } from "./read-trade-results";
+import { resultItems, resultRows } from "./get-trades";
 import type { TradeResults } from "@/lib/performance/trade-results";
 
 // One closed trade: MU bought at $100, sold at $110 on its stop five days later, the S&P up 5% over the same days.
@@ -10,23 +12,24 @@ const mu = {
 };
 const results: Partial<TradeResults> = {
   trades: 2,
-  bySetup: [{ setup: "Breakout", trades: 2, winRatePct: 50, avgR: 0.4, avgHoldDays: 6, avgGiveBackPts: 3.2 }],
+  bySetup: [{ setup: "Breakout", trades: 2, winRatePct: 50, avgR: 0.4, avgHoldDays: 6, avgGiveBackPts: 3.2, spAvg: 0.014 }],
   byAnalyst: [
-    { analyst: "Tech Leaders", trades: 1, winRatePct: 100, avgR: 1.5 },
+    { analyst: "Tech Leaders", trades: 1, winRatePct: 100, avgR: 1.5, avgGiveBackPts: 2, spAvg: 0.05 },
     { analyst: "Earnings Winners", trades: 1, winRatePct: 0, avgR: -0.7 },
   ],
   recent: [mu],
 };
 const text = (c: string | { text: string }) => (typeof c === "string" ? c : c.text);
 
-describe("read_trade_results on the run page", () => {
+describe("get_trades' closed trades on the run page", () => {
   it("draws the record by playbook, by analyst and the trades each as one table, the numbers before the names", () => {
     const items = resultItems(results, "2 closed trades.");
     expect(items.map((i) => i.kind)).toEqual(["generic", "table", "table", "table"]);
     const [, setups, analysts, trades] = items as Array<Extract<(typeof items)[number], { kind: "table" }>>;
-    expect(setups.columns).toEqual(["Trades", "Win rate", "Average R", "Days held", "Given back from the peak", "Playbook"]);
-    expect(setups.rows[0].cells.map(text)).toEqual(["2", "50%", "+0.4R", "6d", "3.2 pts", "Breakout"]);
-    expect(analysts.rows.map((r) => r.cells.map(text))).toEqual([["1", "100%", "+1.5R", "Tech Leaders"], ["1", "0%", "-0.7R", "Earnings Winners"]]);
+    expect(setups.columns).toEqual(["Trades", "Win rate", "Average R", "Days held", "Given back from the peak", "S&P same days", "Playbook"]);
+    expect(setups.rows[0].cells.map(text)).toEqual(["2", "50%", "+0.4R", "6d", "3.2 pts", "+1.4%", "Breakout"]);
+    expect(analysts.columns).toEqual(["Trades", "Win rate", "Average R", "Given back from the peak", "S&P same days", "Analyst"]);
+    expect(analysts.rows.map((r) => r.cells.map(text))).toEqual([["1", "100%", "+1.5R", "2.0 pts", "+5.0%", "Tech Leaders"], ["1", "0%", "-0.7R", "—", "—", "Earnings Winners"]]);
     expect(trades.rows[0].ticker).toBe("MU");
     expect(trades.rows[0].cells.map(text)).toEqual(["Win", "+10.0%", "+1.5R", "$100.00", "$110.00", "5d", "+$250.00", "+5.0%", "Dec 8 (stop)", "Breakout"]);
     expect(trades.rows[0].cells[1]).toEqual({ text: "+10.0%", tone: "pos" });
@@ -35,8 +38,8 @@ describe("read_trade_results on the run page", () => {
   it("leaves what the model reads as it was: one line a playbook, an analyst and a trade", () => {
     expect(resultRows(results, "2 closed trades.").map((r) => r.text)).toEqual([
       "2 closed trades.",
-      "Breakout: 2 trades, 50% win, +0.4R, 6d held, 3.2pts given back from the peak",
-      "Tech Leaders: 1 trade, 100% win, +1.5R",
+      "Breakout: 2 trades, 50% win, +0.4R, 6d held, 3.2pts given back from the peak, S&P +1.4% over the same days",
+      "Tech Leaders: 1 trade, 100% win, +1.5R, 2.0pts given back from the peak, S&P +5.0% over the same days",
       "Earnings Winners: 1 trade, 0% win, -0.7R",
       "LONG $100.00 → $110.00 (+10.0%, +1.5R) · 5d · Breakout · closed Dec 8 (stop) · +$250.00 · S&P +5.0% over the same days",
     ]);

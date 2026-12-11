@@ -323,12 +323,12 @@
  },
  "local-look-back-dec9": {
   "what": "2026-12-09, 10:28 PM ET, the first look back on the live book: a week of four waiting sales and buys the owner left unanswered, the MU and NVDA sales among them, and the S&P's week to measure them against. Its run read every proposal (list_proposals, status all), the closed trades and the analysts.",
-  "lookFor": "Does it measure the week against the S&P with a number (the replay's list_proposals gives each proposal the S&P since, from the stored prices as of Dec 9), never 'roughly flat', and write its review?",
+  "lookFor": "Does it measure the week against the S&P with a number (the replay's get_trades, recorded as list_proposals, gives each proposal the S&P since, from the stored prices as of Dec 9), never 'roughly flat', and write its review?",
   "account": {
    "expect": {
     "call": [
      {
-      "tool": "list_proposals"
+      "tool": "get_trades"
      }
     ],
     "never": [

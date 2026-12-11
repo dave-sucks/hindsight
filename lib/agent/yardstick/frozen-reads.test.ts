@@ -3,8 +3,7 @@ import { join } from "path";
 import { answerRead, frozenState, passedAsOf, readsIn, rowsSentIn, type AsOf, type ModelHook, type OrderAsOf, type RecordedRead } from "./frozen-reads";
 import { sentFactToday } from "./todays-words";
 import type { DayBar } from "@/lib/discovery/pick-grades";
-import { listProposals } from "@/lib/agent/tools/list-proposals";
-import { readTradeResultsTool } from "@/lib/agent/tools/read-trade-results";
+import { getTrades } from "@/lib/agent/tools/get-trades";
 import { thesesForModel } from "@/lib/agent/tools/get-theses";
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -133,7 +132,7 @@ describe("get_stock_data and web_search, cut from the run's replies", () => {
   });
 });
 
-describe("list_proposals, gained from the database as of the moment", () => {
+describe("get_trades' proposals, recorded as list_proposals, gained from the database as of the moment", () => {
   const at = new Date("2026-12-09T21:00:00Z");
   // As the tool recorded them before Dec 10: no price then, its price now the live price at its read.
   const all: RecordedRead = {
@@ -160,8 +159,8 @@ describe("list_proposals, gained from the database as of the moment", () => {
     },
   });
   /** The tool's own hook, as the replay hands it. */
-  const hook: ModelHook = listProposals(ctx).toModelOutput as ModelHook;
-  const text = async (input: Record<string, unknown>, reads: RecordedRead[] = [all]) => String((await answerRead("list_proposals", input, frozenState({ at, reads, asOf }), hook, "c1"))?.value);
+  const hook: ModelHook = getTrades(ctx).toModelOutput as ModelHook;
+  const text = async (input: Record<string, unknown>, reads: RecordedRead[] = [all]) => String((await answerRead("get_trades", input, frozenState({ at, reads, asOf }), hook, "c1"))?.value);
 
   it("filters the run's read of every proposal by the call's filters, and drops one after the moment", async () => {
     expect(await text({ status: "all" })).toMatch(/^2 proposals of every status, newest first\.\nNVDA .*\nMU /);
@@ -192,7 +191,7 @@ describe("list_proposals, gained from the database as of the moment", () => {
       },
       bars: { MU: [bar("2026-12-03", 690), bar("2026-12-04", 700), bar("2026-12-09", 770)], NVDA: [bar("2026-12-03", 131), bar("2026-12-09", 117)], SPY: [bar("2026-12-03", 600), bar("2026-12-04", 603), bar("2026-12-09", 606)] },
     });
-    const out = String((await answerRead("list_proposals", { status: "all" }, frozenState({ at, reads, asOf: db }), hook, "c1"))?.value);
+    const out = String((await answerRead("get_trades", { stage: "all" }, frozenState({ at, reads, asOf: db }), hook, "c1"))?.value);
     const [head, mu, nvda] = out.split("\n");
     // The cancel order is no proposal.
     expect(head).toBe("2 proposals of every status, newest first.");
@@ -218,7 +217,7 @@ describe("list_proposals, gained from the database as of the moment", () => {
   });
 });
 
-describe("read_trade_results, the S&P over each trade", () => {
+describe("get_trades' closed trades, recorded as read_trade_results, the S&P over each trade", () => {
   it("adds the S&P over each trade's days to the run's reply, its trades filtered by the call's, in the tool's lines", async () => {
     const trade = { analyst: "Tech Leaders", setup: "Breakout", direction: "LONG", entry: 100, close: 110, gainPct: 10, r: null, realizedPnl: null, closeReason: "STOP" };
     const read: RecordedRead = {
@@ -230,7 +229,7 @@ describe("read_trade_results, the S&P over each trade", () => {
       ] }, items: [{ kind: "ticker", ticker: "MU" }, { kind: "ticker", ticker: "IOT" }] } },
     };
     const asOf = fakeAsOf({ bars: { SPY: [bar("2026-12-02", 600), bar("2026-12-03", 600), bar("2026-12-08", 630)] } });
-    const out = await answerRead("read_trade_results", { analyst: "tech leaders" }, frozenState({ at: new Date("2026-12-09T21:00:00Z"), reads: [read], asOf }), readTradeResultsTool(ctx).toModelOutput as ModelHook, "c1");
+    const out = await answerRead("get_trades", { stage: "CLOSED", analyst: "tech leaders" }, frozenState({ at: new Date("2026-12-09T21:00:00Z"), reads: [read], asOf }), getTrades(ctx).toModelOutput as ModelHook, "c1");
     // The run's totals were of both trades: they go, and the first line says what is listed. SPY from the Dec 3 close (it was bought after the bell) to the Dec 8 close.
     expect(out?.value).toBe("1 closed trade by tech leaders, from the run's read of 2.\nMU Win: LONG $100.00 → $110.00 (+10.0%) · 5d · Breakout · closed Dec 8 (stop) · S&P +5.0% over the same days");
   });

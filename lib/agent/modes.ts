@@ -300,9 +300,10 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // ── Cross-cutting reads (principal-only) ────────────────────────
       "list_analysts",
       "read_analyst_config",
-      // The approval queue. Read-only by design — approve/reject is the
+      // The trades: the approval queue, the owner's answers and how the closed
+      // trades did (ER-150). Read-only by design — approve/reject is the
       // principal's call in the UI, never a tool the agent can reach.
-      "list_proposals",
+      "get_trades",
       // ── Analyst-scoped reads ────────────────────────────────────────
       "get_theses",
       "read_knowledge_library",
@@ -311,9 +312,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // message carry them (expert review F1; get_portfolio_context deleted 2026-12-10, docs/plans/TOOLS.md §3).
       // Any stock, ours or not: the screen, the movers, who reports when, one in full (ER-150).
       "get_stocks",
-      // How the closed book actually did — win rate, R, give-back, realized
-      // dollars, by setup and by analyst (DAV-295). Read-only.
-      "read_trade_results",
       "get_sec_filings",
       "get_catalyst_calendar",
       "web_search",

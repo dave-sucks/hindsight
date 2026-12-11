@@ -231,15 +231,17 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("why", "TEXT", { note: "One sentence with the evidence, shown beside the message." }),
   ],
   /** A read the tools plan reshaped (docs/plans/TOOLS.md, PR 1): its filters, each a closed list, an identity or a date. */
-  list_proposals: [
-    f("status", "CHOSEN", { note: "The Order model's own values (ORDER_STATUSES, lib/agent/proposal-line.ts), and all." }),
+  /** ER-150, PR 3: list_proposals and read_trade_results, one read of the trades. */
+  get_trades: [
+    f("stage", "CHOSEN", { note: "The Order model's own values (ORDER_STATUSES, lib/agent/proposal-line.ts), all, and CLOSED for the positions closed." }),
     f("intent", "CHOSEN", { note: "The Order model's own values (ORDER_INTENTS)." }),
     f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD; the schema refuses any other shape." }),
     f("until", "JUDGED", { note: "As since." }),
-    f("analyst_id", "IDENTITY"),
     f("ticker", "IDENTITY"),
+    f("analyst", "IDENTITY", { note: "By name or id; a miss names the analysts there are." }),
+    f("playbook", "IDENTITY", { note: "By name or id; a miss names the playbooks there are." }),
     f("detail", "CHOSEN"),
-    f("limit", "JUDGED", { note: "1 to 100, default 50; the reply says how many more and how to narrow." }),
+    f("limit", "JUDGED", { note: "1 to 100: default 50 proposals, or 10 closed trades and at most 25; the reply says how many more and how to narrow." }),
   ],
   /** One schema for every agent (docs/plans/TOOLS.md §3). */
   get_theses: [
