@@ -5,15 +5,10 @@ import { prisma } from "@/lib/prisma";
 import { loadAccountActivity } from "@/lib/thesis/account-activity.server";
 import type { AccountActivityLine } from "@/lib/thesis/account-activity";
 import { agentWatchDays } from "@/lib/agent/triggers/agent-watch";
-import { getAccount, getFundingActivities, getLatestPrices, getLatestPricesWithMeta, getPortfolioHistory, type PortfolioHistoryPoint, type PriceLookup } from "@/lib/alpaca";
-import { loadPortfolioSnapshot } from "@/lib/portfolio/load-snapshot";
-import { oneDayWindow } from "@/lib/portfolio/one-day-window";
-import { etDateOf } from "@/lib/market-data/intraday-window";
-import {
-  netContributedTotal,
-  depositAdjustedPnlCurve,
-  type FundingEvent,
-} from "@/lib/portfolio/contributions";
+import { getAccount, getLatestPrices, getLatestPricesWithMeta, type PriceLookup } from "@/lib/alpaca";
+import { loadBrokerHistory, loadPortfolioSnapshot, type BrokerHistory } from "@/lib/portfolio/load-snapshot";
+import { accountCurves } from "@/lib/portfolio/periods";
+import { netContributedTotal } from "@/lib/portfolio/contributions";
 import { resolveAlpacaCredentials, type AlpacaEnvironment } from "@/lib/actions/api-keys.actions";
 import { getAccountId } from "@/lib/auth/account";
 import type { MockTrade, TradeStatus } from "@/lib/mock-data/trades";
@@ -146,12 +141,6 @@ export interface RecentPick {
   agentWatchDays: number | null;
 }
 
-export interface SpyBenchmark {
-  '1W': number | null;
-  '1M': number | null;
-  '1Y': number | null;
-}
-
 export interface DashboardData {
   /** Held positions (Position.status === "OPEN"). Drives the "Open" count + all P&L / value math. */
   openTrades: MockTrade[];
@@ -189,7 +178,6 @@ export interface DashboardData {
   hasBrief: boolean;
   analysts: { id: string; name: string }[];
   analystEquityCurves: Record<string, { date: string; value: number }[]>;
-  spyBenchmark: SpyBenchmark;
   spyCandles: { date: string; close: number }[];
 }
 
@@ -230,29 +218,6 @@ function buildEquityCurve(
   }
 
   return points;
-}
-
-/** The broker's history with its newest point at the snapshot's value, so the chart ends at the header's Balance. */
-function endingAt(history: PortfolioHistoryPoint[], value: number | undefined): PortfolioHistoryPoint[] {
-  if (value == null || history.length === 0) return history;
-  return [...history.slice(0, -1), { ...history[history.length - 1], equity: value }];
-}
-
-/**
- * The 1D chart's "Prev": the point it measures the day from (oneDayWindow's
- * first, the prior session's close), set to the curve's last point less the
- * snapshot's day. So Prev is the account at the prior close at the app's
- * prices, not the broker's mark, and the line moves by exactly the header's
- * 1D: a deposit or withdrawal posted today is in the last point and not in
- * the day, so it never shows as a move. Only when the curve's newest day is
- * the snapshot's day and the day is known.
- */
-function prevAtTheClose(curve: { date: string; value: number }[], day: string | undefined, change: number | null | undefined) {
-  if (day == null || change == null || curve.length < 2) return curve;
-  const [prior] = oneDayWindow(curve);
-  const last = curve[curve.length - 1];
-  if (etDateOf(last.date) !== day || etDateOf(prior.date) === day) return curve;
-  return curve.map((p) => (p === prior ? { ...p, value: last.value - change } : p));
 }
 
 // ─── Main data loader ─────────────────────────────────────────────────────────
@@ -305,7 +270,6 @@ export async function getDashboardData(
       hasBrief: false,
       analysts: [],
       analystEquityCurves: {},
-      spyBenchmark: { '1W': null, '1M': null, '1Y': null },
       spyCandles: [],
     };
   }
@@ -338,7 +302,6 @@ export async function getDashboardData(
       hasBrief: false,
       analysts: [],
       analystEquityCurves: {},
-      spyBenchmark: { '1W': null, '1M': null, '1Y': null },
       spyCandles: [],
     };
   }
@@ -485,17 +448,11 @@ export async function getDashboardData(
     fetchedAt: new Date().toISOString(),
   };
 
-  function computeSpyReturn(candles: { date: string; close: number }[], days: number): number | null {
-    if (candles.length < 2) return null;
-    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-    const sliced = candles.filter((c) => new Date(c.date + 'T12:00:00') >= cutoff);
-    if (sliced.length < 2) return null;
-    const start = sliced[0].close;
-    const end = sliced[sliced.length - 1].close;
-    return ((end - start) / start) * 100;
-  }
-
-  const [priceLookup, nameMap, spyCandles, brokerHistory, brokerIntraday, alpacaAccount, fundingEvents, snapshot] = await Promise.all([
+  // The broker's history of the account, read once: the chart's curves here and the snapshot's week, month and year (lib/portfolio/periods.ts).
+  const historyRead: Promise<BrokerHistory> = alpacaCreds
+    ? loadBrokerHistory(alpacaCreds, environment)
+    : Promise.resolve({ daily: [], intraday: [], funding: [] });
+  const [priceLookup, nameMap, spyCandles, history, alpacaAccount, snapshot] = await Promise.all([
     allTickers.length > 0
       ? getLatestPricesWithMeta(allTickers, alpacaCreds).catch((err) => {
           console.error(
@@ -533,25 +490,7 @@ export async function getDashboardData(
         return [] as { date: string; close: number }[];
       }
     })(),
-    // Alpaca Portfolio History — total equity including unrealized P&L
-    alpacaCreds
-      ? getPortfolioHistory({}, alpacaCreds).catch((err) => {
-          console.warn(`[portfolio] getPortfolioHistory failed: ${err instanceof Error ? err.message : err}`);
-          return [] as import("@/lib/alpaca").PortfolioHistoryPoint[];
-        })
-      : Promise.resolve([] as import("@/lib/alpaca").PortfolioHistoryPoint[]),
-    // The same curve at 15 minutes, for the 1D and 1W ranges. The daily series
-    // has ONE point per day, so 1D had nothing to draw and fell back to the
-    // last two days — a straight line between yesterday and today. Alpaca
-    // refuses intraday past about a week, so the longer ranges keep the daily
-    // series above. Extended hours, so 1D runs through pre-market and
-    // after-hours instead of leaving them empty.
-    alpacaCreds
-      ? getPortfolioHistory({ period: "1W", timeframe: "15Min", extendedHours: true }, alpacaCreds).catch((err) => {
-          console.warn(`[portfolio] getPortfolioHistory(intraday) failed: ${err instanceof Error ? err.message : err}`);
-          return [] as import("@/lib/alpaca").PortfolioHistoryPoint[];
-        })
-      : Promise.resolve([] as import("@/lib/alpaca").PortfolioHistoryPoint[]),
+    historyRead,
     // Alpaca Account — live equity (source of truth for total portfolio value)
     alpacaCreds
       ? getAccount(alpacaCreds).catch((err) => {
@@ -559,27 +498,20 @@ export async function getDashboardData(
           return null;
         })
       : Promise.resolve(null),
-    // External cash flows (deposits/withdrawals) — used to strip funding out of
-    // reported P&L so a deposit doesn't read as a gain. LIVE only: paper has no
-    // real CSD/CSW transfers, so it keeps the STARTING_CAPITAL baseline.
-    alpacaCreds && environment === "LIVE"
-      ? getFundingActivities(alpacaCreds).catch((err) => {
-          console.warn(`[portfolio] getFundingActivities failed: ${err instanceof Error ? err.message : err}`);
-          return [] as FundingEvent[];
-        })
-      : Promise.resolve([] as FundingEvent[]),
     // The portfolio snapshot: the header's value, day and lifetime, the same
     // numbers every agent is given (lib/portfolio/load-snapshot.ts).
     alpacaCreds
-      ? loadPortfolioSnapshot({ accountId, environment }).catch((err) => {
+      ? loadPortfolioSnapshot({ accountId, environment, history: historyRead }).catch((err) => {
           console.warn(`[portfolio] the snapshot couldn't be read: ${err instanceof Error ? err.message : err}`);
           return null;
         })
       : Promise.resolve(null),
   ]);
   const priceMap = priceLookup.prices;
-  const portfolioHistory = endingAt(brokerHistory, snapshot?.value);
-  const intradayHistory = endingAt(brokerIntraday, snapshot?.value);
+  // External cash flows (deposits/withdrawals), LIVE only: they strip funding
+  // out of reported P&L so a deposit doesn't read as a gain. Paper has no real
+  // transfers, so it keeps the STARTING_CAPITAL baseline.
+  const fundingEvents = history.funding ?? [];
 
   // Order reconciliation now runs centrally in the reconcile-orders Inngest
   // cron (every 5 min) and the sync-heartbeat (every 1 min during RTH). The
@@ -590,12 +522,6 @@ export async function getDashboardData(
     dbOpenPositions.filter((p) => p.status === "OPEN"),
     priceMap,
   ).catch(() => new Map<string, number | null>());
-
-  const spyBenchmark: SpyBenchmark = {
-    '1W': computeSpyReturn(spyCandles, 7),
-    '1M': computeSpyReturn(spyCandles, 30),
-    '1Y': computeSpyReturn(spyCandles, 365),
-  };
 
   const { openTrades, pendingTrades, closedTrades } = toTradeRows(dbOpenPositions, dbClosedPositions, priceLookup, holdingFloors);
   const heldPositions = dbOpenPositions.filter((p) => p.status === "OPEN");
@@ -705,48 +631,21 @@ export async function getDashboardData(
   // realizedCurve: cumulative closed P&L starting from net contributed capital
   const realizedCurve = buildEquityCurve(dbClosedPositions, netContributed, totalValue);
 
-  // equityCurve: total equity from Alpaca Portfolio History API (includes unrealized)
-  // Falls back to realizedCurve if Alpaca creds are missing or call failed.
-  const equityCurve: { date: string; value: number }[] =
-    portfolioHistory.length >= 2
-      ? portfolioHistory.map((p) => ({ date: p.date, value: p.equity }))
-      : realizedCurve;
-
-  // pnlCurve: deposit-adjusted cumulative P&L (equity − cumulative net
-  // contributions). Flat across deposits, so the homepage header delta over
-  // any range is pure trading P&L. Equals equityCurve when there are no
-  // funding events (paper / no transfers recorded).
-  const pnlCurve: { date: string; value: number }[] =
-    portfolioHistory.length >= 2
-      ? depositAdjustedPnlCurve(
-          portfolioHistory.map((p) => ({ date: p.date, equity: p.equity })),
-          fundingEvents,
-        )
-      : equityCurve;
-
-  // The same two curves at 15 minutes, for 1D and 1W. Empty when the vendor
-  // had nothing (a brand-new account, or a call that failed) — the client
-  // falls back to the daily series, which is what it used to do always.
-  // `depositAdjustedPnlCurve` reads the DATE out of each key, so an ISO
-  // timestamp works unchanged: a deposit still lands on its day.
-  // Each measured from the prior close at the app's prices (prevAtTheClose).
-  const intradayEquityCurve: { date: string; value: number }[] = prevAtTheClose(
-    intradayHistory.length >= 2
-      ? intradayHistory.map((p) => ({ date: p.date, value: p.equity }))
-      : [],
-    snapshot?.day,
-    snapshot?.dayChange?.dollars,
+  // The account's curves (accountCurves, lib/portfolio/periods.ts), the same
+  // ones the snapshot's week, month and year read: ending at the snapshot's
+  // value, the P&L net of deposits (flat across a deposit, so the header delta
+  // over any range is pure trading P&L), and the 15-minute ones for 1D and 1W
+  // measuring the day from the prior close at the app's prices. A curve the
+  // broker had nothing for is empty: the daily ones fall back to the realized
+  // curve, the 15-minute ones to the daily ones in the page.
+  const curves = accountCurves(
+    { daily: history.daily, intraday: history.intraday, funding: fundingEvents },
+    { value: snapshot?.value, day: snapshot?.day, dayChange: snapshot?.dayChange?.dollars },
   );
-  const intradayPnlCurve: { date: string; value: number }[] = prevAtTheClose(
-    intradayHistory.length >= 2
-      ? depositAdjustedPnlCurve(
-          intradayHistory.map((p) => ({ date: p.date, equity: p.equity })),
-          fundingEvents,
-        )
-      : [],
-    snapshot?.day,
-    snapshot?.dayChange?.dollars,
-  );
+  const equityCurve = curves.equity.length > 0 ? curves.equity : realizedCurve;
+  const pnlCurve = curves.pnl.length > 0 ? curves.pnl : equityCurve;
+  const intradayEquityCurve = curves.intradayEquity;
+  const intradayPnlCurve = curves.intradayPnl;
 
   // ── 7b. Per-analyst equity curves (cumulative P&L, starting from 0) ────────
   const analystEquityCurves: Record<string, { date: string; value: number }[]> = {};
@@ -894,7 +793,6 @@ export async function getDashboardData(
     hasBrief: recentPicks.length > 0,
     analysts,
     analystEquityCurves,
-    spyBenchmark,
     spyCandles,
   };
 }

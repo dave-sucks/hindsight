@@ -79,6 +79,12 @@ describe("a sold position's dollars count its trims", () => {
     near(events.find((e) => e.eventType === "CLOSED")?.pnlAt, -157.92);
   });
 
+  it("a trim still out at the close: the close prices only the shares it sold", async () => {
+    seed();
+    await reconcile.applyFill(order("ceg_close", "CLOSE", 24) as never, 265, 24, new Date("2026-08-12T14:01:00Z"));
+    near(position().realizedPnl, 24 * (265 - 271.58));
+  });
+
   it("with no trim, the close is what it always was: its own sale, judged on what the shares cost", async () => {
     seed();
     await reconcile.applyFill(order("ceg_close", "CLOSE", 44) as never, 265, 44, new Date("2026-08-12T14:01:00Z"));
