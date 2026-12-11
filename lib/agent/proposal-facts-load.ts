@@ -10,7 +10,9 @@ import { getLiveQuotes } from "@/lib/market-data/live-quote";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import type { DayBar } from "@/lib/discovery/pick-grades";
-import { wasProposed } from "@/lib/proposals/staged";
+import { PROPOSED, wasProposed } from "@/lib/proposals/staged";
+import { firstSaleOf } from "@/lib/proposals/first-sale";
+import { lastCloseAt } from "@/lib/discovery/pick-grades";
 import { moveOf } from "@/lib/proposals/move-card";
 import { answeredAt } from "@/lib/thesis/activity-feed";
 import { priceNowOf, proposalPrices, proposedOn, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
@@ -43,6 +45,10 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
   const priceNow = (symbol: string): PriceNow | null => priceNowOf(quotes[symbol]?.quote, bars.get(symbol) ?? [], nowAt);
   const spy = bars.get(BENCHMARK) ?? [];
   const spyNow = priceNow(BENCHMARK)?.price ?? null;
+  const histories = await historiesOf(orders, bars).catch((err) => {
+    console.warn(`[trade facts] the waiting trades' history couldn't be read: ${err instanceof Error ? err.message : err}`);
+    return new Map<string, NonNullable<ProposalFacts["history"]>>();
+  });
   return orders.map((o) => ({
     id: o.id,
     symbol: o.symbol.toUpperCase(),
@@ -68,9 +74,79 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
     filledAt: o.filledAt?.toISOString() ?? null,
     expiresAt: o.expiresAt?.toISOString() ?? null,
     avgCost: o.position.avgCost,
+    history: histories.get(o.id) ?? null,
     // The stock table's word for it (`playbookName`): an order on no thesis, like a thesis filed under none, says "none".
     playbook: playbookName(o.thesisId ? setupOf.get(o.thesisId) : null),
   }));
+}
+
+/** The statuses a proposal the owner saw ends in, or waits in: what "proposed before" counts. */
+const PROPOSAL_STATUSES = ["AWAITING_APPROVAL", "EXPIRED", "REJECTED", "WITHDRAWN"];
+
+/**
+ * Each waiting trade's history, when it was proposed before (expert reviews 2.4-5, 2.5-8): how many times, this one
+ * included, since the first, and the first one's price. A sale counts the sales proposed on the holding since its last
+ * buy or add filled (`firstSaleOf`); a buy or add, its analyst's buys proposed on the stock, in the same account and
+ * book, since the stock's last fill there. The first's price is its proposal price, else the last stored close before it.
+ */
+async function historiesOf(orders: readonly OrderWithAnalyst[], bars: Map<string, DayBar[]>): Promise<Map<string, NonNullable<ProposalFacts["history"]>>> {
+  const out = new Map<string, NonNullable<ProposalFacts["history"]>>();
+  const waiting = orders.filter((o) => o.status === "AWAITING_APPROVAL" && o.intent !== "MOVE");
+  if (!waiting.length) return out;
+  const priceOf = (symbol: string, x: { proposedPrice: number | null; proposedAt: Date | null; createdAt: Date }) =>
+    x.proposedPrice ?? lastCloseAt(bars.get(symbol) ?? [], proposedOn(x))?.close ?? null;
+  const set = (o: OrderWithAnalyst, first: { proposedPrice: number | null; proposedAt: Date | null; createdAt: Date }, times: number) => {
+    if (times > 1) out.set(o.id, { since: proposedOn(first).toISOString(), times, price: priceOf(o.symbol.toUpperCase(), first) });
+  };
+  const sales = waiting.filter((o) => o.side === "SELL");
+  const buys = waiting.filter((o) => o.side !== "SELL");
+  const [positionOrders, fills, proposed] = await Promise.all([
+    sales.length
+      ? prisma.order.findMany({
+          where: { positionId: { in: [...new Set(sales.map((o) => o.positionId))] } },
+          orderBy: { createdAt: "asc" },
+          select: { id: true, positionId: true, side: true, intent: true, status: true, createdAt: true, filledAt: true, proposedAt: true, proposedPrice: true },
+        })
+      : [],
+    buys.length
+      ? prisma.order.findMany({
+          where: { symbol: { in: [...new Set(buys.map((o) => o.symbol))] }, status: "FILLED", position: { accountId: { in: [...new Set(buys.map((o) => o.position.accountId))] } } },
+          select: { symbol: true, environment: true, filledAt: true, position: { select: { accountId: true } } },
+        })
+      : [],
+    buys.length
+      ? prisma.order.findMany({
+          where: {
+            symbol: { in: [...new Set(buys.map((o) => o.symbol))] },
+            side: "BUY",
+            status: { in: PROPOSAL_STATUSES },
+            ...PROPOSED,
+            position: { accountId: { in: [...new Set(buys.map((o) => o.position.accountId))] } },
+          },
+          orderBy: { createdAt: "asc" },
+          select: { symbol: true, environment: true, createdAt: true, proposedAt: true, proposedPrice: true, position: { select: { accountId: true, analystId: true } } },
+        })
+      : [],
+  ]);
+  for (const o of sales) {
+    const sale = firstSaleOf(positionOrders.filter((x) => x.positionId === o.positionId), o.position.openedAt);
+    if (sale && sale.first.id !== o.id) set(o, sale.first, sale.count);
+  }
+  for (const o of buys) {
+    const here = (x: { symbol: string; environment: string; position: { accountId: string } }) =>
+      x.symbol === o.symbol && x.environment === o.environment && x.position.accountId === o.position.accountId;
+    const last = fills.filter(here).reduce<Date | null>((d, f) => (f.filledAt && (!d || f.filledAt > d) ? f.filledAt : d), null);
+    const mine = proposed.filter((x) => here(x) && x.position.analystId === o.position.analystId && (!last || x.createdAt > last));
+    if (mine.length) set(o, mine[0], mine.length);
+  }
+  return out;
+}
+
+/** Each order's facts by its id, the orders read by the run's user: what `get_trades` writes its line from. */
+export async function tradeFactsMap(orderIds: readonly string[], ctx: Pick<ToolContext, "userId" | "alpacaCreds" | "runEnvironment">): Promise<Map<string, ProposalFacts>> {
+  if (!orderIds.length) return new Map();
+  const orders = await prisma.order.findMany({ where: { id: { in: [...orderIds] }, userId: ctx.userId }, include: ORDER_WITH_ANALYST });
+  return new Map((await proposalFactsOf(orders, ctx)).map((p) => [p.id, p] as const));
 }
 
 /** The facts of the orders named, on the run's own account: what `get_trades` writes each one's line and row from. */

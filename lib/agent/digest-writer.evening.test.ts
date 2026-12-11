@@ -81,15 +81,16 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe("the evening summary on Mon, Nov 23", () => {
-  it("is sent each waiting sale with its saved reason's first sentence, then the Portfolio Manager's write-up from that day, for the live book", async () => {
+  it("is sent the snapshot, the stock table and the trades waiting (each once, ER-150 PR 5), then the Portfolio Manager's write-up from that day, for the live book", async () => {
     await writeDigestNarrative(EVENING, null, BOOK);
     const message = said(sent[0], 1);
     expect(message.startsWith("Mon, Nov 23, 2026, 8:00 PM ET, the LIVE account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n")).toBe(true);
-    expect(message).toContain(`- NVDA: sell 10 sh; proposed 30 times since Mon, Sep 14 · PEAD Specialist. Its reason: "${NVDA_REASON.slice(0, NVDA_REASON.indexOf(". ") + 1)}"`);
-    // The portfolio says a waiting trade's reason by its first sentence (docs/plans/TOOLS.md, PR 2); the stock in full has it whole.
+    // A waiting trade is its line under Waiting for the owner, read from the orders (waiting_trades); the snapshot no longer lists it.
+    // This test's database has no orders: the part says it couldn't be read.
+    expect(message).not.toContain("Its reason:");
     expect(message).not.toContain("This is still company trouble");
-    expect(message).toContain(`- PLTR: sell 20 sh; proposed 16 times since Fri, Oct 23 · Secular Compounder. Its reason: "${PLTR_REASON}"`);
-    expect(message).toContain(`- IOT: sell 100 sh; proposed 17 times since Fri, Oct 16 · PEAD Specialist. Its reason: "${IOT_REASON}"`);
+    expect(message).toContain("\n\n## The stock table\n");
+    expect(message).toContain("\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run.");
     expect(message.endsWith(`\n\n## What the Portfolio Manager wrote today\n${WRITEUP}`)).toBe(true);
     // The write-up is the live book's: the paper book had its own that afternoon.
     expect(asked).toEqual([expect.objectContaining({ where: { type: "writeup", createdAt: { lte: new Date("2026-11-24T01:00:00.000Z") }, run: { accountId: "account_live", environment: "LIVE", mode: { in: ["PORTFOLIO_MANAGER"] } } } })]);
@@ -98,7 +99,7 @@ describe("the evening summary on Mon, Nov 23", () => {
   it("is asked for each proposal's reason and no view of its own, and what the Portfolio Manager did", async () => {
     await writeDigestNarrative(EVENING, null, BOOK);
     const system = said(sent[0], 0);
-    expect(system).toContain("For each: what it would do, and the reason it was proposed, as the snapshot gives it. Add no view of your own on whether to approve it.");
+    expect(system).toContain("For each: what it would do, and the reason it was proposed, as its line gives it. Add no view of your own on whether to approve it.");
     expect(system).not.toMatch(/would you approve|your own view, in plain words/);
     expect(system).toContain("On a day the Portfolio Manager wrote, you are also given what it wrote.");
     expect(system).toContain("When you are given what the Portfolio Manager wrote today: what it did and the top of its ranking, in a sentence or two.");
@@ -115,7 +116,7 @@ describe("the evening summary on Mon, Nov 23", () => {
     const message = said(sent[0], 1);
     expect(message).not.toMatch(/Portfolio Manager/);
     expect(message).not.toContain(WRITEUP);
-    expect(message.trimEnd().endsWith(`Its reason: "${IOT_REASON}"`)).toBe(true);
+    expect(message.trimEnd().endsWith("## Waiting for the owner\nThe waiting trades couldn't be read this run.")).toBe(true);
   });
 
   it("a write-up from later that night is not this run's: the read asks for one written before the run", async () => {

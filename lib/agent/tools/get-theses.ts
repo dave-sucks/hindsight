@@ -62,8 +62,6 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 
 const LIVE_STATUSES = ["HOLDING", "WATCHING", "PROMOTED"] as const;
 const STATUS_VALUES = [...LIVE_STATUSES, ...ENDED_STATUSES] as const;
-/** How many raw Activity lines a stock read in full carries, newest first. */
-const HISTORY_LINES = 5;
 /** The most stocks one read returns. */
 const MAX_STOCKS = 50;
 
@@ -91,7 +89,7 @@ const schema = z.object({
     .enum(DEPTHS)
     .optional()
     .describe(
-      "line: a line each. row: on a list, the stocks in a situation also come as rows, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look. full: everything, the bull and bear cases, the 45 days of Activity and the raw log among it. Left out: full for stocks named by ticker or id, line for a list.",
+      "line: a line each. row: on a list, the stocks in a situation also come as rows, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look. full: everything, the bull and bear cases and the 45 days of Activity. Left out: full for stocks named by ticker or id, line for a list.",
     ),
   sort_by: z
     .enum(STOCK_SORTS)
@@ -169,7 +167,7 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
 export const getTheses = defineTool({
   description:
     "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks in full by ticker or id, several in one call, for a part of the list (one playbook, the stocks in a situation, sorted by a move), or for stocks passed on or dropped (status). " +
-    "A row is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the chart, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason, the whole 45 days of Activity and the raw log. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
+    "A row is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the chart, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
   schema,
   ui: "thesis-card" as const,
   // The cards are the "Read theses" carousel: the same rows again in the
@@ -465,41 +463,6 @@ export const getTheses = defineTool({
     const fullTheses = theses.filter(work);
     const quietTheses = theses.filter((t) => !work(t));
 
-    // A stock read in full: its raw Activity log, the newest HISTORY_LINES. One batched query, grouped per thesis on return. Avoids the
-    // N+1 we'd get from a per-thesis findMany, even at limit=50.
-    let historyByThesis = new Map<string, unknown[]>();
-    if (depth === "full" && fullTheses.length > 0) {
-      const allHistory = await prisma.thesisUpdate.findMany({
-        where: { thesisId: { in: fullTheses.map((t) => t.id) } },
-        orderBy: { timestamp: "desc" },
-        // Pull HISTORY_LINES * count to be safe; we'll trim per thesis below.
-        // The composite index on (thesisId, timestamp DESC) keeps this cheap.
-        take: HISTORY_LINES * fullTheses.length,
-        select: {
-          id: true,
-          thesisId: true,
-          timestamp: true,
-          type: true,
-          summary: true,
-          rationale: true,
-          fieldChanges: true,
-          priceAtTime: true,
-          positionAtTime: true,
-          triggerId: true,
-          signalIds: true,
-          runId: true,
-          tradeId: true,
-        },
-      });
-      historyByThesis = new Map();
-      for (const t of fullTheses) historyByThesis.set(t.id, []);
-      for (const h of allHistory) {
-        const arr = historyByThesis.get(h.thesisId);
-        if (arr && arr.length < HISTORY_LINES) arr.push(h);
-      }
-    }
-
-
     // The analyst a stock belongs to, named on an account-wide read only.
     const analystOf = (t: (typeof theses)[number]) =>
       ctx.analystId ? {} : { analyst: t.researchRun?.agentConfig?.name ?? null };
@@ -600,7 +563,6 @@ export const getTheses = defineTool({
         // A holding's own triggers besides its floor: none is said on its row (row-for-model.ts).
         ...(t.status === "HOLDING" ? { beyondTheFloor: (Array.isArray(t.triggers) ? (t.triggers as unknown as Trigger[]) : []).filter((x) => !(x.action === "EXIT" && levelSlotOf(x, t.direction) === "FLOOR")).length } : {}),
         triggerCount,
-        history: historyByThesis.get(t.id) ?? [],
         needsAction: needsActionByThesisId.get(t.id) ?? null,
         // Every situation the stock is in, the lead's first.
         situations: situationsOf(t.id),
@@ -987,11 +949,6 @@ function rowFacts(
     expectation: t.status === "HOLDING" ? (load.expectations.get(t.id) ?? null) : watchExpect,
     // Another thesis's trade waiting on the ticker, with the account it is weighed against.
     waitingElsewhere: (load.otherCards.get(t.id) ?? []).map((c) => ({ ...c, createdAt: c.createdAt.toISOString(), equity: load.equity })),
-    // A waiting sale's first proposal since the last buy or add filled.
-    firstSale: (() => {
-      const f = load.firstSale.get(t.id);
-      return f ? { at: f.at.toISOString(), price: f.price, count: f.count } : null;
-    })(),
   };
 }
 

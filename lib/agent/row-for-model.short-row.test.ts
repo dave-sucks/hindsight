@@ -23,7 +23,7 @@ it("a read in full adds the full-only fields, and nothing else", () => {
   const row = Object.keys(rowForModel(saved(), { depth: "row" }) as Row);
   const full = Object.keys(rowForModel(saved()) as Row);
   // The seven research sections the Writer stopped writing on 2026-11-03 are on the saved row and never sent.
-  expect([...full].sort()).toEqual([...row, "supersededBy", "bull_case", "bear_case", "history"].sort());
+  expect([...full].sort()).toEqual([...row, "supersededBy", "bull_case", "bear_case"].sort());
   expect(full.filter((k) => row.includes(k))).toEqual(row);
 });
 

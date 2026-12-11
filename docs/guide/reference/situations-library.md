@@ -59,8 +59,8 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 | `floor` | The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account | it is held |
 | `expectation` | What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price | its playbook names an expectation |
 | `floor_risk` | How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price | it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell |
-| `proposal_waiting` | A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it, its order, the trading days it has left, the last close against the line it fired on, its limit and a buy's floor, and its reason | one waits |
-| `waiting_elsewhere` | A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor | one waits |
+| `proposal_waiting` | A trade on it that waits for the owner: its line as get_trades gives it, less the playbook the row names (when and at what price it was proposed, until when it waits, how often it was proposed before, the move and the S&P since, what a sale would realize), the trigger that made it, its order, the last close against the line it fired on, its limit and a buy's floor, and its reason | one waits |
+| `waiting_elsewhere` | A trade on the ticker that waits for the owner under another thesis: its line as get_trades gives it (whose, what, when and at what price it was proposed, the move since), its size against the account, a buy's floor | one waits |
 | `buyBlockedByFull` | Its buy can't go through: its analyst holds its limit of stocks | it is watched, its buy fired and its analyst is full |
 | `heldThroughFloor` | The owner declined its sale or let it lapse: how often, their words, the low since | it is held, that happened in the last 7 days and the price is still past the floor |
 | `repeat` | That the same trigger has fired again with nothing changed since | it has |
@@ -87,7 +87,6 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 | `bear_case` | The bear case |
 | `supersededBy` | The newer thesis that replaced it |
 | `paper_record` | Its record on paper: days held, the gain, the reviews |
-| `history` | The newest lines of the raw Activity log, each its time and what changed, newest first |
 
 ## Promoted to live
 

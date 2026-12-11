@@ -21,6 +21,7 @@ import { situations } from "./situations";
 import { stockData } from "./stock-data";
 import { analystRoom, theAnalyst } from "./the-analyst";
 import { theBook } from "./the-book";
+import { waitingTrades } from "./waiting-trades";
 import { theStock, theStockRow } from "./the-stock";
 import { thisWeek } from "./this-week";
 import { headlines } from "./headlines";
@@ -43,6 +44,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   the_stock_row: theStockRow,
   stock_data: stockData,
   the_book: theBook,
+  waiting_trades: waitingTrades,
   this_week: thisWeek,
   headlines,
   industries,

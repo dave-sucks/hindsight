@@ -61,20 +61,23 @@ const ladders = () => ({
 });
 
 const MU_ID = mu.thesis.id;
+const muPosition = () => ({ ...positionRow({ ...dated(mu.position, ["openedAt"]), symbol: "MU", environment: "LIVE" }), analyst: { name: "Replay Analyst" } });
 const muSeed = (orders: Row[] = mu.orders, activity: Row[] = fx.mu.activity) => ({
   ...ladders(),
   thesis: [thesisRow(dated(mu.thesis, ["createdAt", "lastReviewedAt", "researchUpdatedAt", "catalystDate"]))],
-  position: [positionRow({ ...dated(mu.position, ["openedAt"]), symbol: "MU", environment: "LIVE" })],
-  order: orders.map((o) => orderRow(MU_ID, o)),
+  position: [muPosition()],
+  // Every order has its position in production; a read that joins it (a trade's line, its history) finds it.
+  order: orders.map((o) => ({ ...orderRow(MU_ID, o), position: muPosition() })),
   thesisUpdate: lines(MU_ID, activity),
 });
 
 const nv = fx.nvda;
+const nvPosition = () => ({ ...positionRow({ ...dated(nv.position, ["openedAt"]), symbol: "NVDA", environment: "LIVE" }), analyst: { name: "Replay Analyst" } });
 const nvSeed = () => ({
   ...ladders(),
   thesis: [thesisRow({ ...dated(nv.thesis, ["createdAt", "lastReviewedAt", "researchUpdatedAt"]), ticker: "NVDA" })],
-  position: [positionRow({ ...dated(nv.position, ["openedAt"]), symbol: "NVDA", environment: "LIVE" })],
-  order: [orderRow(nv.thesis.id, nv.order)],
+  position: [nvPosition()],
+  order: [{ ...orderRow(nv.thesis.id, nv.order), symbol: "NVDA", position: nvPosition() }],
   thesisUpdate: lines(nv.thesis.id, nv.activity),
 });
 
@@ -132,7 +135,10 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is it
     expect(quiet).toBeNull();
     expect(row?.situations).toEqual(["NEWS", "SALE_FIRED"]);
     expect(row?.needsAction).not.toMatchObject({ kind: "SALE_DECLINED" });
-    expect(modelRow?.proposal_waiting).toBe("sell 13 sh, placed Oct 12 09:30 ET; first proposed Sep 28, 5 sales proposed since; its order Market, Day; waits for the owner: 1 trading day left, until Tue, Oct 13, 9:30 AM ET");
+    // Its line, as get_trades gives it, says it was proposed five times since the first sale on the holding (Sep 28).
+    const waiting = String(modelRow?.proposal_waiting);
+    expect(waiting).toMatch(/^MU · Sell 13 sh · Replay Analyst · proposed Oct 12 at a price not saved · waiting for the owner, until Oct 13's close · proposed 5 times since Sep 28 · /);
+    expect(waiting).toMatch(/ · would realize \+\$[\d,.]+ · id cmv5ai923000206jkdvqzvc20; its order Market, Day$/);
   });
 
   it("the work-list check owes nothing at the run's first close-out: its one note answered the review and the sale", async () => {
@@ -183,7 +189,7 @@ describe("NVDA 10-09 08:00 ET: the fired $236 sale is its work, with that sale w
     const { row, modelRow } = await morningRead(nvSeed(), nv.run.startedAt, "NVDA", nv.price);
     expect(row?.situations).toEqual(nv.readSituations);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", action: "EXIT" });
-    expect(String(modelRow?.proposal_waiting)).toMatch(/^sell 33 sh, placed /);
+    expect(String(modelRow?.proposal_waiting)).toMatch(/^NVDA · Sell 33 sh · Replay Analyst · proposed Oct 8 /);
   });
 
   it("the work-list check asks for NVDA when the run wrote nothing on it", async () => {

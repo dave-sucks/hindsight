@@ -1,6 +1,6 @@
 # The Portfolio Digest
 
-**Your account's day, written at 8 PM from one snapshot of your portfolio.** It is given its instructions and, after the date line, the portfolio snapshot and, on a day the Portfolio Manager wrote, what it wrote. It may search the web for what happened to a holding that moved.
+**Your account's day, written at 8 PM from one snapshot of your portfolio.** It is given its instructions and, after the date line, the portfolio snapshot, the stock table, the trades waiting for you and, on a day the Portfolio Manager wrote, what it wrote. It may search the web for what happened to a holding that moved.
 
 It never trades. It is a run you can open on the Agents page (`/agents`), and its Context button shows exactly what the model was sent.
 
@@ -18,7 +18,9 @@ Saves: The digest, and the snapshot it read
 
 1. **Its instructions:** write 3 to 6 short paragraphs on how the account did that day and which holdings moved it, what was bought or sold, each proposal waiting for you with the reason it was proposed, what stands out about the account as a whole and, on a day the Portfolio Manager wrote, what it did and the top of its ranking. It gives no view of its own on whether to approve a proposal: it has read no thesis, and the reason on the proposal is the view of the agent that has. Every number comes from the snapshot. A proposal is not a trade until you approve it. It never names a new price level.
 2. **The portfolio snapshot,** written by code: no run logs, no ids, no buying power.
-3. **What the Portfolio Manager wrote today,** only on a day it ran (Thursday, or a day one of the account's market triggers fired): the digest says what it did, so it reaches the home page. On any other day the digest is sent nothing of it, since you have already read the older one.
+3. **The stock table:** each holding as its row, the same table every account agent reads ([concepts/agents](../concepts/agents.md#lists-of-stocks-and-trades-on-the-run-page)).
+4. **The trades waiting for you,** a line each with its reason, in the words `get_trades` uses (`waiting_trades`, `lib/agent/context/waiting-trades.ts`).
+5. **What the Portfolio Manager wrote today,** only on a day it ran (Thursday, or a day one of the account's market triggers fired): the digest says what it did, so it reaches the home page. On any other day the digest is sent nothing of it, since you have already read the older one.
 
 ## Web search
 
@@ -33,9 +35,6 @@ The account, Wed, Nov 11 at the close
 Value $80,000.00 · cash $40,000.00 (50.0% of the account)
 Wed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000 put in
 
-Holdings (2), largest first:
-- AAA: 100 shares at $250.00 = $25,000 (31.3%) · day +4.2% (+$1,000) · since bought at $200.00: +25.0% (+$5,000) · 5-day +6.1%, 20-day +12.4% · conviction HIGH · Analyst One
-- BBB: 50 shares at $300.00 = $15,000 (18.8%) · day −3.2% (−$500) · since bought at $400.00: −25.0% (−$5,000) · 5-day −4.0%, 20-day −9.8% · conviction MEDIUM · Analyst Two
 The account moves about 0.9% for each 1% the S&P moves (the stocks alone 1.5%), from each holding's last 90 trading days.
 
 By sector and industry (GICS), largest first:
@@ -45,10 +44,6 @@ By sector and industry (GICS), largest first:
   - Electric Utilities: 18.8% of the account · BBB
 
 Bought or sold on Wed, Nov 11: nothing.
-
-Waiting for the owner's approval (proposals, not trades, until approved):
-- BBB: sell 50 sh, placed Nov 11 09:40 ET at $305.00: -1.6% since, $250 less on these shares; first proposed Oct 20 at $340.00, 9 sales proposed since: -11.8% since, $2,000 less on these shares · Analyst Two. Its reason: "BBB closed under your sell line again, and I proposed selling all 50 shares. Nothing new broke at the company today."
-- CCC: buy 10 sh, placed Nov 11 09:35 ET at $120.40: +0.5% since, $6 more on these shares · Analyst One. Its reason: "CCC crossed your buy level after a strong quarter."
 ```
 
 Where each number comes from:
@@ -59,8 +54,8 @@ Where each number comes from:
 - **Since you started:** the account's value less the money you put in, net of withdrawals.
 - **How hard it swings with the market:** each holding's beta against the S&P (how much it moved for each 1% SPY moved over its last 90 trading days, from the 06:30 chart snapshot, `betaVsSpy` in `lib/market-data/beta.ts`), weighed by its value: over the whole account, where cash moves nothing, and over the stocks alone (expert review 1.14-5). Risk desks lead with it. On Oct 28 the account was 1.1 (the stocks alone 1.4); the S&P fell 10.7% to Nov 20, which predicts −11.9%, and the stocks held that day lost 13.1%. A holding without 90 days of history is named and left out.
 - **By sector and industry:** each GICS sector's share of the account, with its industries under it, each with its share and its stocks, largest first (expert review 1.14-4, from each stock's saved place, `StockInfo.gicsSubIndustry`). Desks read the account this way: how much is in semiconductors, how much in software, rolled up to the sector. A holding not classified yet is listed apart. Facts, never limits. Which stocks in different industries move together (CEG and GEV ride the same power demand as the chips) is the reader's judgment, written fresh each time, never a saved label.
-- **Bought or sold:** orders the broker filled that day. A proposal is never listed here.
-- **Waiting for your approval:** every proposal waiting for you in the words the stock's own row uses (`waitingTradeWords`, `lib/proposals/waiting-words.ts`): what it is, when and at what price it was placed, and the move since on these shares; a sale also when and at what price the first sale on the holding since its last buy was proposed, how many since, and the move since that one; a buy proposed more than once, how many times and since when. Then the analyst's reason, cut at a sentence inside 280 characters.
+- **Bought or sold:** orders the broker filled that day, each said the way a trade's line says a fill (`fillLine`, `lib/agent/proposal-line.ts`): the time, the stock, the trade and its shares, the fill price, and the analyst. A proposal is never listed here.
+- **Not in it:** each holding and each trade waiting for you. Each is said once a run: a holding as its row in the stock table, a waiting trade as its line under Waiting for the owner (ER-150).
 
 ## Who reads it
 

@@ -12,7 +12,7 @@
  */
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { gicsIndustryCell } from "@/lib/universe/gics";
-import { waitingVerb } from "@/lib/proposals/waiting-words";
+import { tradeWords } from "@/lib/agent/proposal-line";
 import { prisma } from "@/lib/prisma";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 import { loadStockFacts, type FactsRow, type StockFacts } from "@/lib/agent/stock-facts";
@@ -40,12 +40,10 @@ const pct = (now: number | null | undefined, then: number | null | undefined): n
 /** Our status on a stock, in the words every row says it: up front, in get_theses and in get_stocks. */
 export const STATUS_WORD: Record<string, string> = { HOLDING: "held", WATCHING: "watch", PROMOTED: "promoted", PASSED: "passed", RETIRED: "retired" };
 
-/** The trades on a stock that wait for the owner, in a few words: "sell 300". */
-function waitingLine(proposals: Array<{ side?: string; intent?: string | null; quantity?: number }>): string | null {
+/** The trades on a stock that wait for the owner, in the trade's own words (`tradeWords`, the one every trade line uses): "Sell 300 sh". */
+function waitingLine(proposals: Array<{ side?: string; intent?: string | null; direction?: string | null; quantity?: number; moveTo?: string | null }>): string | null {
   if (proposals.length === 0) return null;
-  return proposals
-    .map((p) => `${waitingVerb(p.side, p.intent)} ${p.quantity ?? "?"}`)
-    .join(", ");
+  return proposals.map((p) => tradeWords(p)).join(", ");
 }
 
 const DAY = 86_400_000;

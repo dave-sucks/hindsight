@@ -45,9 +45,9 @@ describe("the trade we're in, as the three refreshes would have read it", () => 
     expect(text).toBe(
       [
         "## The trade we're in",
-        "Bought Oct 15, 2026 at $911.42, 11 shares, by Secular Compounder, on Compounder accumulation.",
+        "The buy: Buy 11 sh · filled at $911.42 on Oct 15, by Secular Compounder, on Compounder accumulation.",
         'Its reason at the buy: "Buying Micron at $906 — 11 shares, ~$9,970. Sitting on the September swing low ($902.60) with RSI at 36, 28% off the $1,255 high, P/E 12.4x on a business that just printed $133B revenue (+256% YoY) and guided higher."',
-        "Added Nov 25, 2026 at $566.75, 20 shares.",
+        "An add: Add 20 sh · filled at $566.75 on Nov 25.",
         "Moved from Secular Compounder to Tech Leaders on Dec 3, 2026, on the owner's approval.",
         "31 shares now, at an average $689.05.",
         "Its playbook now: none.",
@@ -63,7 +63,7 @@ describe("the trade we're in, as the three refreshes would have read it", () => 
       changes: [{ at: MOVED, analyst: { from: "PEAD Specialist", to: "Tech Leaders" } }],
     });
     // Nothing recorded its playbook at the buy: said so, never guessed from today's. The buy's own words say what it was.
-    expect(text).toContain("Bought Aug 31, 2026 at $218.23, 33 shares, by PEAD Specialist, its playbook at the buy not recorded.");
+    expect(text).toContain("The buy: Buy 33 sh · filled at $218.23 on Aug 31, by PEAD Specialist, its playbook at the buy not recorded.");
     expect(text).toContain("the post-earnings drift setup still looks intact");
     expect(text).toContain("Moved from PEAD Specialist to Tech Leaders on Dec 3, 2026");
     expect(text).toContain("33 shares now, at an average $218.23.");
@@ -129,9 +129,9 @@ describe("read from the database for a run", () => {
       text = await theTrade.thesis!({ subject: { kind: "thesis", userId: "u", accountId: ACCOUNT, environment: "LIVE", analystId: TECH, ticker: "MU", thesisId: "th_mu" }, now: new Date("2026-12-05T02:26:00Z") });
     });
     jest.dontMock("@/lib/prisma");
-    expect(text).toContain("Bought Oct 15, 2026 at $911.42, 11 shares, by Secular Compounder, on Compounder accumulation.");
+    expect(text).toContain("The buy: Buy 11 sh · filled at $911.42 on Oct 15, by Secular Compounder, on Compounder accumulation.");
     expect(text).toContain('Its reason at the buy: "Buying Micron at $906');
-    expect(text).toContain("Added Nov 25, 2026 at $566.75, 20 shares.");
+    expect(text).toContain("An add: Add 20 sh · filled at $566.75 on Nov 25.");
     expect(text).not.toContain("Selling.");
     expect(text).not.toContain("Adding half.");
     expect(text).toContain("Moved from Secular Compounder to Tech Leaders on Dec 3, 2026");

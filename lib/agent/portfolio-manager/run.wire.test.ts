@@ -46,6 +46,8 @@ jest.mock("@/lib/prisma", () => ({
     position: { findMany: async () => [], count: async () => 0, groupBy: async () => [] },
     agentConfig: { findMany: async () => [{ id: "a1", name: "Case Analyst", enabled: true, maxOpenPositions: 4, tradeSize: 5000, maxPositionTotal: 10000 }] },
     runMessage: { create: async ({ data }: { data: { content: string } }) => void saved.push(data.content), deleteMany: async () => ({}) },
+    // Nothing waits for the owner (waiting_trades, ER-150 PR 5).
+    order: { findMany: async () => [] },
   },
 }));
 

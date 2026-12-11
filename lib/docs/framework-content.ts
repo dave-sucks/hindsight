@@ -135,7 +135,6 @@ export const SHEET_FIELDS: ReadonlyArray<SheetField> = [
   { id: "conviction_rationale", label: "Conviction, with its reason", value: "MEDIUM: the business is compounding, but estimates have not moved in a month.", keys: ["conviction_rationale"] },
   { id: "research", label: "Research date", value: "Written 2026-10-05 at $39.55, 2 days ago", keys: ["research"] },
   { id: "catalyst", label: "Catalyst date", value: "2026-12-02, the next report", keys: ["catalyst"] },
-  { id: "history", label: "History", value: "Every Activity line ever written on the stock, with its id", keys: ["history"] },
   { id: "paper_record", label: "Paper record", value: "Held 41 days on paper, +12.4%, 3 reviews (a promoted stock only)", keys: ["paper_record"] },
 ];
 
@@ -187,7 +186,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     body: "get_theses with a ticker: a trigger run's stock, the Writer's, a run that looks again at one stock.",
     points: [
       "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does, the bull case and the bear case.",
-      "Its Activity from the last 45 days, and the newest lines of the raw log, each with its id.",
+      "Its Activity from the last 45 days.",
       "It is the longest read, so it comes for a stock the run is about.",
     ],
   },

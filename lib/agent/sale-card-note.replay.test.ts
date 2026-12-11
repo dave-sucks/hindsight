@@ -61,11 +61,13 @@ const MU_PRICE_REVIEW = "d9b6bc8d-017f-4355-8e8c-fe315084db87";
 
 function seed(c: Case, { card = true, activity = c.activity, earlier = [] }: Options = {}): Record<string, Row[]> {
   const id = c.thesis.id;
-  const order = (o: Row): Row => ({ userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID, orderType: "MARKET", rejectionMessage: null, ...dated(o, ["createdAt", "expiresAt", "updatedAt"]), thesisId: id, positionId: c.order.positionId, environment: "LIVE", symbol: c.thesis.ticker, side: "SELL", intent: "CLOSE", closeReason: "STOP" });
+  const position = positionRow({ ...dated(c.position, ["openedAt"]), analystId: c.analyst.id, symbol: c.thesis.ticker, environment: "LIVE" });
+  // Every order has its position in production; its line (get_trades') joins it.
+  const order = (o: Row): Row => ({ position: { ...position, analyst: { name: c.analyst.name } }, userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID, orderType: "MARKET", rejectionMessage: null, ...dated(o, ["createdAt", "expiresAt", "updatedAt"]), thesisId: id, positionId: c.order.positionId, environment: "LIVE", symbol: c.thesis.ticker, side: "SELL", intent: "CLOSE", closeReason: "STOP" });
   return {
     agentConfig: [agentConfigRow({ id: c.analyst.id, name: c.analyst.name })],
     thesis: [thesisRow({ ...dated(c.thesis, ["createdAt", "lastReviewedAt", "researchUpdatedAt"]), analystId: c.analyst.id, triggers: ((c.thesis.triggers ?? []) as Row[]).filter((t) => t.id !== MU_PRICE_REVIEW) })],
-    position: [positionRow({ ...dated(c.position, ["openedAt"]), analystId: c.analyst.id, symbol: c.thesis.ticker, environment: "LIVE" })],
+    position: [position],
     order: [...(card ? [order(c.order)] : []), ...earlier.map(order)],
     thesisUpdate: activity.map((u) => thesisUpdateRow({ ...dated(u, ["timestamp"]), thesisId: id })),
     sharedNote: [{ ...dated(fx.note as unknown as Row, ["pinnedUntil", "createdAt"]), userId: REPLAY_USER_ID, eventDate: null, analystId: null }],
@@ -117,7 +119,7 @@ describe.each(CASES)("%s at the 11-16 morning read: a sale card waits, and a hig
 
     expect(row?.situations).toEqual(["SALE_FIRED", "PROTECTION"]);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_MATCHING_NOW", action: "EXIT" });
-    expect(waiting).toBe("sell 10");
+    expect(waiting).toBe("Sell 10 sh");
   });
 
   it("with no card waiting, the same rows put the sale first the same way", async () => {
@@ -202,11 +204,14 @@ describe("one card per stock: a second sale leaves the card, a trim replaces it"
     const data = result.data as { success?: boolean; status?: string; message?: string; orderId?: string; items?: unknown[] };
 
     expect([data.success, data.status, data.orderId]).toEqual([true, "PROPOSED", c.order.id]);
-    expect(data.message).toContain("A sale of 10 shares of $" + ticker + " already waits for the owner. It stays as it is: no second card is made.");
+    expect(data.message).toContain(`A sale of 10 shares of $${ticker}, ${c.analyst.name}'s card, already waits for the owner. It stays as it is: no second card is made.`);
     expect(db.store.order.map((o: Row) => [o.id, o.status])).toEqual([[c.order.id, "AWAITING_APPROVAL"]]);
     expect(result.summary).toBe(`$${ticker}: a sale already waits for the owner`);
-    // Its sentence is its row on the page (this replay reads no stock table).
-    expect(data.items).toEqual([{ kind: "generic", text: `$${ticker}: a sale already waits for the owner` }]);
+    // Its row on the page is the waiting sale's, as get_trades draws it (this replay reads no stock table): the
+    // replay's order carries its position, as every order does, so the reply finds the trade it names.
+    const items = data.items as Array<{ kind: string; rows?: Array<{ ticker: string; actionIcon?: string; cells: unknown[] }> }>;
+    expect(items.map((i) => i.kind)).toEqual(["table"]);
+    expect(items[0].rows?.map((r) => [r.ticker, r.actionIcon, r.cells[0], r.cells[3], r.cells[8]])).toEqual([[ticker, "sell", "Sell 10 sh", "waiting for the owner", c.analyst.name]]);
     expect(db.store.runEvent.map((e: Row) => [e.type, e.title])).toEqual([["position_close_proposed", `A sale of ${ticker} already waits`]]);
   });
 

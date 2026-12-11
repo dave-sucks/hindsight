@@ -20,6 +20,9 @@ import { SITUATIONS } from "@/lib/agent/situations";
 import { guidanceFor, situationText } from "@/lib/agent/situation-skills";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
+/** The waiting sale's line, as get_trades writes it: the row says it in these words. */
+const ASML_SALE = "ASML · Sell 5 sh · PEAD Specialist · proposed Oct 6 at $1010.00 · waiting for the owner, until Oct 7's close · now $998.00, −1.2% since; S&P −0.3% · would realize +$61.00 · id o_asml";
+
 const trailTrigger: Trigger = {
   id: "trig_trail",
   predicate: { watch: "move", is: "below", value: 12, variable: "peak" },
@@ -235,15 +238,15 @@ describe("a trigger fire's request — the stock's row, and of the account only 
   const asml = () =>
     savedRow({
       id: "cmqooyvy8000004l5a9njg6n5", ticker: "ASML",
-      proposals: [{ side: "SELL", intent: "CLOSE", quantity: 5, createdAt: "2026-10-06T18:25:18.399Z", expiresAt: "2026-10-07T18:25:18.399Z" }],
+      proposals: [{ side: "SELL", intent: "CLOSE", quantity: 5, createdAt: "2026-10-06T18:25:18.399Z", expiresAt: "2026-10-07T18:25:18.399Z", line: ASML_SALE }],
     });
 
-  it("prints the row's waiting sale with its times, and no digest without the reads", () => {
+  it("prints the row's waiting sale as its line, and no digest without the reads", () => {
     const prompt = triggerRunSent(makeArgs({ stock: { ticker: "ASML", direction: "LONG", row: row({ id: "cmqooyvy8000004l5a9njg6n5", ticker: "ASML", proposals: asml().proposals }) } }));
     expect(prompt).not.toContain("### Portfolio digest");
     // The rule on weighing the Market and portfolio context is a house rule again, given to every agent (2026-11-18).
     expect(prompt).toContain("Where it and a stock's own row differ, the row is right");
-    expect(prompt).toContain('"proposal_waiting": "sell 5 sh, placed Oct 6 14:25 ET; waits for the owner: its time is up, until Wed, Oct 7, 2:25 PM ET"');
+    expect(prompt).toContain(`"proposal_waiting": "${ASML_SALE}"`);
   });
 
   it("prints the market numbers once, before the stock's row, and none of the snapshot or the digests", () => {
@@ -257,7 +260,7 @@ describe("a trigger fire's request — the stock's row, and of the account only 
     expect(prompt.split("## Market and portfolio")).toHaveLength(2);
     expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("$ASML, its row (get_theses)"));
     for (const other of ["### Market digest", "### Portfolio snapshot", "### Portfolio digest", "No pending proposals."]) expect([other, prompt.includes(other)]).toEqual([other, false]);
-    expect(prompt).toContain('"proposal_waiting": "sell 5 sh');
+    expect(prompt).toContain(`"proposal_waiting": "${ASML_SALE}"`);
   });
 
   it("takes no digest argument of its own: the digest comes only inside the Market and portfolio block", () => {

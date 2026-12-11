@@ -18,7 +18,7 @@ import { movePctOverSessions, type IndicatorSnapshot } from "@/lib/market-data/i
 import { buildSnapshot, type PortfolioSnapshot, type SnapshotProposal } from "@/lib/portfolio/snapshot";
 import { PROPOSED, wasProposed } from "@/lib/proposals/staged";
 import { proposedPriceOf } from "@/lib/proposals/card-review";
-import { firstSaleOf } from "@/lib/proposals/waiting-words";
+import { firstSaleOf } from "@/lib/proposals/first-sale";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 
 /** Paper accounts start at this and have no transfers. */
@@ -75,7 +75,7 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
   const [fills, waiting] = await Promise.all([
     prisma.order.findMany({
       where: { environment, status: "FILLED", filledAt: { gte: from, lt: to }, position: { accountId } },
-      select: { symbol: true, side: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, position: { select: { analystId: true } } },
+      select: { symbol: true, side: true, intent: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, position: { select: { analystId: true, direction: true } } },
       orderBy: { filledAt: "asc" },
     }),
     prisma.order.findMany({
@@ -169,6 +169,8 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
         return {
           at: f.filledAt!.toISOString(),
           side: f.side === "SELL" ? ("SELL" as const) : ("BUY" as const),
+          intent: f.intent,
+          direction: f.position.direction,
           ticker: t,
           shares: f.filledQty ?? f.quantity,
           price: f.filledPrice!,

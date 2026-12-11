@@ -2,7 +2,7 @@
  * A proposal's line, as get_trades gives it to the model and a replayed
  * case reads it (docs/plans/TOOLS.md §2). Made-up figures.
  */
-import { proposalLine, proposalPrices, proposalsTable, proposalsText, type ProposalFacts } from "./proposal-line";
+import { fillLine, proposalLine, proposalPrices, proposalsTable, proposalsText, type ProposalFacts } from "./proposal-line";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 
 const bar = (date: string, close: number): DayBar => ({ date, open: close, close });
@@ -33,6 +33,14 @@ const sale: ProposalFacts = {
   filledAt: null,
   expiresAt: "2026-12-09T21:00:00.000Z",
 };
+
+describe("a fill's line (fillLine): the one way a fill is said", () => {
+  it("names the stock when given, the trade's word and shares, and the fill with its day", () => {
+    expect(fillLine({ symbol: "NVDA", intent: "OPEN", side: "BUY", shares: 12, price: 182, at: "2026-12-05T15:00:00Z" })).toBe("NVDA · Buy 12 sh · filled at $182.00 on Dec 5");
+    expect(fillLine({ intent: "ADD", side: "BUY", shares: 6, price: 175.5 })).toBe("Add 6 sh · filled at $175.50");
+    expect(fillLine({ intent: "CLOSE", side: "BUY", direction: "SHORT", shares: 4, price: 50 })).toBe("Cover 4 sh · filled at $50.00");
+  });
+});
 
 describe("a proposal's line", () => {
   it("says the stock, side and shares, analyst, the date and price proposed, the answer and when, the price now, the moves since, what the answer made or lost and its id", () => {
@@ -112,6 +120,17 @@ describe("a proposal's line", () => {
 
 describe("a waiting sale", () => {
   const waiting: ProposalFacts = { ...sale, status: "AWAITING_APPROVAL", answeredAt: null, avgCost: 150 };
+
+  // Expert reviews 2.4-5, 2.5-8: a sale proposed again and again says so, from the first one's price.
+  it("a waiting trade proposed before says how many times since the first, its price and the move since; the first says nothing", () => {
+    const again: ProposalFacts = { ...waiting, history: { since: "2026-09-14T14:00:00.000Z", times: 30, price: 209.64 } };
+    expect(proposalLine(again)).toContain("· waiting for the owner, until Dec 9's close · proposed 30 times since Sep 14 at $209.64, −18.4% since · now $171.00");
+    expect(proposalsTable([again]).rows[0].cells[3]).toBe("waiting for the owner, until Dec 9's close; proposed 30 times since Sep 14 at $209.64, −18.4% since");
+    expect(proposalLine({ ...again, history: { ...again.history!, price: null } })).toContain("· proposed 30 times since Sep 14 · ");
+    expect(proposalLine({ ...again, history: { ...again.history!, times: 1 } })).not.toContain("times since");
+    // Once answered, the line says the answer, not the history.
+    expect(proposalLine({ ...again, status: "EXPIRED", answeredAt: "2026-12-09T21:00:00.000Z" })).not.toContain("times since");
+  });
 
   it("says when it ends and what it would realize at the price now, against the position's cost", () => {
     // 12 shares bought at $150, now $171: +$252 if the owner approves.
