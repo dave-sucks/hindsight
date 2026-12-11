@@ -18,7 +18,7 @@ import {
   type FireMode, type GateRow, type Outcome, type OrderRow, type RangeDays, type Raw, type RunRow,
 } from "@/lib/performance/agent-work";
 import { loadClosedTrades } from "@/lib/performance/load-setup-scorecard";
-import { giveBackPts, setupName, tradeR, type ClosedTrade } from "@/lib/performance/setup-scorecard";
+import { giveBackPts, reasonName, setupName, tradeR, type ClosedTrade } from "@/lib/performance/setup-scorecard";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 
 // ── The rows ─────────────────────────────────────────────────────────────
@@ -136,11 +136,6 @@ export const gainPct = (t: ClosedTrade) => ((t.direction === "SHORT" ? t.entry -
 export const peakGainPct = (t: ClosedTrade) =>
   t.peak == null ? null : Math.max(0, ((t.direction === "SHORT" ? t.entry - t.peak : t.peak - t.entry) / t.entry) * 100);
 export const daysHeld = (t: ClosedTrade) => Math.max(0, Math.round((t.closedAt.getTime() - t.openedAt.getTime()) / 86_400_000));
-
-const REASONS: Record<string, string> = { STOP: "Stop", TARGET: "Target", MANUAL: "Manual", TIME: "Time", PROMOTED: "Promoted" };
-/** How a trade ended, from its close reason. */
-export const reasonName = (r: string | null | undefined) =>
-  !r ? "Unknown" : REASONS[r] ?? r.charAt(0) + r.slice(1).toLowerCase().replace(/_/g, " ");
 
 /** A stock with no saved GICS place, as the Group by lists it. */
 export const NOT_CLASSIFIED = "Not classified";

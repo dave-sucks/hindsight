@@ -11,7 +11,8 @@ import { join } from "path";
 import { AGENTS } from "@/lib/agent/engine/agents";
 import type { GateRow, OrderRow, Raw, RunRow, UpdateRow } from "./agent-work";
 import { gicsPlace } from "@/lib/universe/gics";
-import { COMPLETED, NO_REASON, buildFacts, gainPct, lookKind, peakGainPct, proposalEnd, reasonName, refusalReason, runEndOf, toTradeFact } from "./facts";
+import { COMPLETED, NO_REASON, buildFacts, gainPct, lookKind, peakGainPct, proposalEnd, refusalReason, runEndOf, toTradeFact } from "./facts";
+import { reasonName } from "./setup-scorecard";
 import { byStock, byTrigger, funnelOf, runStats, sameDayPairs, tally, unanswered } from "./slice";
 
 const FIXTURE = join(__dirname, "__fixtures__", "facts-rows-2026-12-04.json");

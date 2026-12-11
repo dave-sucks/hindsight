@@ -137,12 +137,14 @@ export type ToolProgressTableProps = {
   rows: ReadonlyArray<{
     ticker?: string;
     cells: ReadonlyArray<ToolProgressTableCell>;
+    /** The mark on the row's logo (a buy's plus, a sale's minus), as the tool's writer sets it. */
+    actionIcon?: TickerActionIcon;
   }>;
   /** A row that opens something (a stock's sheet): called with its index. */
   onRowClick?: (index: number) => void;
   /** One row only: what ends its line (a proposal's Approve and Decline). */
   trailing?: ReactNode;
-  /** One row only: the mark on its logo (a buy's plus, a sale's minus). */
+  /** One row only: the mark on its logo, when its row carries none. */
   actionIcon?: TickerActionIcon;
 };
 
@@ -184,7 +186,7 @@ function TableLine({ columns, rows, onRowClick, trailing, actionIcon }: ToolProg
       </ToolProgressItem>
     );
   return (
-    <ToolProgressTickerItem ticker={row.ticker} actionIcon={actionIcon} trailing={trailing} {...open}>
+    <ToolProgressTickerItem ticker={row.ticker} actionIcon={row.actionIcon ?? actionIcon} trailing={trailing} {...open}>
       {line}
     </ToolProgressTickerItem>
   );
@@ -213,7 +215,7 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
             {hasTicker && (
               <TableCell>
                 <span className={cn("flex items-center gap-1.5", onRowClick && "cursor-pointer")}>
-                  {r.ticker ? <StockLogo ticker={r.ticker} size="xs" /> : null}
+                  {r.ticker ? <MarkedLogo ticker={r.ticker} actionIcon={r.actionIcon} /> : null}
                   <span className="font-medium text-foreground">{r.ticker ? `$${r.ticker}` : ""}</span>
                 </span>
               </TableCell>
@@ -292,33 +294,43 @@ export type ToolProgressTickerItemProps = ComponentProps<"div"> & {
   trailing?: ReactNode;
 };
 
+/**
+ * The app's one ticker avatar with its mark (a buy's plus, a sale's minus):
+ * the ticker row's and the one table's. This used to be its own <img> with its
+ * own fallback: hide the image and add a `fallback-dot` class — a class that
+ * is defined nowhere, so a ticker the logo vendor doesn't have ($NVNI, $BTM
+ * and $QTEX all 404) rendered as an empty gap. StockLogo falls back to the
+ * ticker's initial on the same muted square every other surface uses.
+ */
+function MarkedLogo({ ticker, actionIcon }: { ticker: string; actionIcon?: TickerActionIcon }) {
+  const overlay = actionIcon ? ACTION_ICON_CONFIG[actionIcon] : null;
+  return (
+    <span className="relative size-4 shrink-0 flex items-center justify-center">
+      <StockLogo ticker={ticker} size="xs" />
+      {overlay && (
+        <span
+          className={cn(
+            "absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-1 ring-background flex items-center justify-center",
+            overlay.className,
+          )}
+          aria-hidden
+        >
+          <overlay.Icon className="size-1.5" />
+        </span>
+      )}
+    </span>
+  );
+}
+
 export const ToolProgressTickerItem = memo(
   ({ className, ticker, tag, actionIcon, active, children, trailing, ...props }: ToolProgressTickerItemProps) => {
-    const overlay = actionIcon ? ACTION_ICON_CONFIG[actionIcon] : null;
     return (
       <div
         className={cn("flex items-start gap-2 text-sm text-muted-foreground", className)}
         {...props}
       >
-        {/* The app's one ticker avatar. This used to be its own <img> with its
-            own fallback: hide the image and add a `fallback-dot` class — a
-            class that is defined nowhere, so a ticker the logo vendor doesn't
-            have ($NVNI, $BTM and $QTEX all 404) rendered as an empty gap.
-            StockLogo falls back to the ticker's initial on the same muted
-            square every other surface uses. */}
-        <div className="relative size-4 shrink-0 mt-0.5 flex items-center justify-center">
-          <StockLogo ticker={ticker} size="xs" />
-          {overlay && (
-            <span
-              className={cn(
-                "absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-1 ring-background flex items-center justify-center",
-                overlay.className,
-              )}
-              aria-hidden
-            >
-              <overlay.Icon className="size-1.5" />
-            </span>
-          )}
+        <div className="size-4 shrink-0 mt-0.5 flex items-center justify-center">
+          <MarkedLogo ticker={ticker} actionIcon={actionIcon} />
         </div>
         <span className={cn("flex-1 min-w-0", active && "shimmer-text")}>
           <span className="font-medium">${ticker}</span>

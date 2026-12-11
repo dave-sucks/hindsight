@@ -37,14 +37,26 @@ export type ToolUI =
 
 // ── Unified item model for ToolUIRenderer ────────────────────────────────────
 
+/** The mark on a row's logo: a buy's plus, a sale's minus, a refusal's (components/ai-elements/tool-progress.tsx). */
+export type RowMark = "buy" | "sell" | "watch" | "unwatch" | "closed-win" | "closed-loss" | "failed";
+
+/** One row of the run page's one table: the stock (its logo and ticker), its mark, and its cells in the columns' order. */
+export interface TableRow {
+  /** Renders the app's ticker avatar in a leading column. */
+  ticker?: string;
+  cells: ReadonlyArray<string | { text: string; tone?: "pos" | "neg" }>;
+  /** The mark on the logo: a trade's side (`proposalsTable`, lib/agent/proposal-line.ts). */
+  actionIcon?: RowMark;
+}
+
 /**
  * A single row inside a ToolProgress content area. Every list-shaped tool
  * returns an array of these on `data.items`. Three kinds:
  *   - "ticker"   → ToolProgressTickerItem (ticker logo + chip + text)
  *   - "generic"  → ToolProgressItem (dot + text)
- *   - "proposal" → ProposalCard (Trade-as-Proposal approve/reject card,
- *                  resurrects components/domain/trade-confirmation.tsx;
- *                  see docs/plans/TRADE_AS_PROPOSAL.md). A row holding one
+ *   - "proposal" → a trade card: the trade's row in the run page's one table
+ *                  with Approve and Decline (ProposalActions; see
+ *                  docs/plans/TRADE_AS_PROPOSAL.md). A row holding one
  *                  starts open (`actedOn`).
  */
 export type ToolUIItem =
@@ -54,14 +66,7 @@ export type ToolUIItem =
       tag?: string;
       text: string;
       /** Optional action badge overlay (buy/sell/watch/etc.) on the logo */
-      actionIcon?:
-        | "buy"
-        | "sell"
-        | "watch"
-        | "unwatch"
-        | "closed-win"
-        | "closed-loss"
-        | "failed";
+      actionIcon?: RowMark;
     }
   | {
       kind: "generic";
@@ -88,11 +93,7 @@ export type ToolUIItem =
       columns: readonly string[];
       /** Columns (by index) to right-align. Numbers line up, words don't. */
       align?: readonly number[];
-      rows: ReadonlyArray<{
-        /** Renders the app's ticker avatar in a leading column. */
-        ticker?: string;
-        cells: ReadonlyArray<string | { text: string; tone?: "pos" | "neg" }>;
-      }>;
+      rows: ReadonlyArray<TableRow>;
     }
   | {
       kind: "proposal";
@@ -107,6 +108,14 @@ export type ToolUIItem =
       expiresAt: string | null;
       /** Agent's reasoning for this specific proposal: the run's note on the stock */
       rationale?: string | null;
+      /**
+       * The trade's row, as `get_trades` writes it (`proposalsTable`, lib/agent/proposal-line.ts), put on the card by
+       * the reply's trade facts (lib/agent/reply-lines.ts). A card saved before it, or made in a dry run, has none and
+       * draws its own line from the fields above.
+       */
+      columns?: readonly string[];
+      align?: readonly number[];
+      rows?: ReadonlyArray<TableRow>;
     };
 
 // ── Open or folded ───────────────────────────────────────────────────────────
