@@ -2,7 +2,7 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn() }));
 jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn() }));
 
-import { isPlaybook, playbookOf, resultItems, resultRows } from "./get-trades";
+import { isPlaybook, playbookOf, resultItems, resultLines } from "./get-trades";
 import type { TradeResults } from "@/lib/performance/trade-results";
 
 // One closed trade: MU bought at $100, sold at $110 on its stop five days later, the S&P up 5% over the same days.
@@ -35,13 +35,13 @@ describe("get_trades' closed trades on the run page", () => {
     expect(trades.rows[0].cells[1]).toEqual({ text: "+10.0%", tone: "pos" });
   });
 
-  it("leaves what the model reads as it was: one line a playbook, an analyst and a trade", () => {
-    expect(resultRows(results, "2 closed trades.").map((r) => r.text)).toEqual([
+  it("gives the model each row as its line, joined from the same cells the page draws", () => {
+    expect(resultLines(results, "2 closed trades.")).toEqual([
       "2 closed trades.",
-      "Breakout: 2 trades, 50% win, +0.4R, 6d held, 3.2pts given back from the peak, S&P +1.4% over the same days",
-      "Tech Leaders: 1 trade, 100% win, +1.5R, 2.0pts given back from the peak, S&P +5.0% over the same days",
-      "Earnings Winners: 1 trade, 0% win, -0.7R",
-      "LONG $100.00 → $110.00 (+10.0%, +1.5R) · 5d · Breakout · closed Dec 8 (stop) · +$250.00 · S&P +5.0% over the same days",
+      "playbook Breakout \u00b7 2 trades \u00b7 50% win \u00b7 +0.4R \u00b7 6d held \u00b7 3.2 pts given back from the peak \u00b7 S&P +1.4% over the same days",
+      "Tech Leaders \u00b7 1 trade \u00b7 100% win \u00b7 +1.5R \u00b7 2.0 pts given back from the peak \u00b7 S&P +5.0% over the same days",
+      "Earnings Winners \u00b7 1 trade \u00b7 0% win \u00b7 -0.7R",
+      "MU \u00b7 Win \u00b7 +10.0% \u00b7 +1.5R \u00b7 entry $100.00 \u00b7 exit $110.00 \u00b7 held 5d \u00b7 +$250.00 \u00b7 S&P +5.0% over the same days \u00b7 closed Dec 8 (stop) \u00b7 playbook Breakout",
     ]);
   });
 });

@@ -231,7 +231,7 @@ describe("get_trades' closed trades, recorded as read_trade_results, the S&P ove
     const asOf = fakeAsOf({ bars: { SPY: [bar("2026-12-02", 600), bar("2026-12-03", 600), bar("2026-12-08", 630)] } });
     const out = await answerRead("get_trades", { stage: "CLOSED", analyst: "tech leaders" }, frozenState({ at: new Date("2026-12-09T21:00:00Z"), reads: [read], asOf }), getTrades(ctx).toModelOutput as ModelHook, "c1");
     // The run's totals were of both trades: they go, and the first line says what is listed. SPY from the Dec 3 close (it was bought after the bell) to the Dec 8 close.
-    expect(out?.value).toBe("1 closed trade by tech leaders, from the run's read of 2.\nMU Win: LONG $100.00 → $110.00 (+10.0%) · 5d · Breakout · closed Dec 8 (stop) · S&P +5.0% over the same days");
+    expect(out?.value).toBe("1 closed trade by tech leaders, from the run's read of 2.\nMU · Win · +10.0% · entry $100.00 · exit $110.00 · held 5d · S&P +5.0% over the same days · closed Dec 8 (stop) · playbook Breakout");
   });
 });
 

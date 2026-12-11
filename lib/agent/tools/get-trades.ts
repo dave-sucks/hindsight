@@ -9,7 +9,7 @@
  * `playbook` (name or id).
  *
  * The model reads lines: a proposal's (lib/agent/proposal-line.ts, the same line a replayed case reads) and a closed
- * trade's (`resultRows`). The run page draws the same trades in its one table. It only reads: approving or declining
+ * trade's (`resultLines`). The run page draws the same trades in its one table. It only reads: approving or declining
  * is the owner's, on the card (docs/plans/TRADE_AS_PROPOSAL.md).
  *
  * Proposals: one batched live quote for every stock and SPY, and one read of the stored closes (`DailyPrice`).
@@ -21,7 +21,7 @@
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { loadClosedTrades, SCORECARD_SINCE } from "@/lib/performance/load-setup-scorecard";
-import { buildTradeResults, resultsHeadline, tradeLineText, type TradeResults } from "@/lib/performance/trade-results";
+import { buildTradeResults, closedTradeLine, CLOSED_TRADE_COLUMNS, lineOf, resultsHeadline, type Cell, type Column, type TradeResults } from "@/lib/performance/trade-results";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { prisma } from "@/lib/prisma";
@@ -102,105 +102,77 @@ const isReply = (x: unknown): x is Reply => !!x && typeof x === "object" && "sum
 /** Enough to answer "how are we doing" without pasting the whole book. */
 const MAX_RECENT = 25;
 
-type Row = { kind: "generic"; text: string } | { kind: "ticker"; ticker: string; tag?: string; text: string };
+const NOTHING_CLOSED = "Nothing closed in this window. Open positions are not results: they are in the portfolio.";
+const pct = (x: number) => `${x >= 0 ? "+" : "\u2212"}${Math.abs(x).toFixed(1)}%`;
+const toned = (n: number | null | undefined, text: string): Cell => (n == null || n === 0 ? text : { text, tone: n > 0 ? "pos" : "neg" });
+const rText = (r: number | null) => (r == null ? "\u2014" : `${r >= 0 ? "+" : ""}${r}R`);
+const spCell = (x: number | null | undefined): Cell => (x == null ? "\u2014" : toned(x, pct(x * 100)));
+const dash = (x: string) => (x === "\u2014" ? null : x);
+const giveBack = (pts: number | null | undefined) => (pts != null ? `${pts.toFixed(1)} pts` : "\u2014");
 
-/**
- * The rows of a reply, under its first line: the playbooks, the analysts, and
- * each trade. The screen draws them; the model reads them as lines. A replayed
- * case's reply may carry only its trades.
- */
-export function resultRows(r: Partial<TradeResults>, first: string): Row[] {
-  const recent = r.recent ?? [];
-  const rows: Row[] = [{ kind: "generic", text: first }];
-  if ((r.trades ?? recent.length) === 0) {
-    rows.push({ kind: "generic", text: "Nothing closed in this window. Open positions are not results: they are in the portfolio." });
-  }
-  for (const s of r.bySetup ?? []) {
-    rows.push({
-      kind: "generic",
-      text:
-        `${s.setup}: ${s.trades} trade${s.trades === 1 ? "" : "s"}, ${s.winRatePct}% win` +
-        (s.avgR != null ? `, ${s.avgR >= 0 ? "+" : ""}${s.avgR}R` : "") +
-        `, ${s.avgHoldDays}d held` +
-        (s.avgGiveBackPts != null ? `, ${s.avgGiveBackPts.toFixed(1)}pts given back from the peak` : "") +
-        (s.spAvg != null ? `, S&P ${pct(s.spAvg * 100)} over the same days` : ""),
-    });
-  }
-  if ((r.byAnalyst ?? []).length > 1) {
-    for (const a of r.byAnalyst ?? []) {
-      rows.push({
-        kind: "generic",
-        text:
-          `${a.analyst}: ${a.trades} trade${a.trades === 1 ? "" : "s"}, ${a.winRatePct}% win${a.avgR != null ? `, ${a.avgR >= 0 ? "+" : ""}${a.avgR}R` : ""}` +
-          (a.avgGiveBackPts != null ? `, ${a.avgGiveBackPts.toFixed(1)}pts given back from the peak` : "") +
-          (a.spAvg != null ? `, S&P ${pct(a.spAvg * 100)} over the same days` : ""),
-      });
-    }
-  }
-  for (const t of recent) rows.push({ kind: "ticker", ticker: t.symbol, tag: t.gainPct >= 0 ? "Win" : "Loss", text: tradeLineText(t) });
-  return rows;
+type SetupRecord = TradeResults["bySetup"][number];
+type AnalystRecord = TradeResults["byAnalyst"][number];
+
+/** The record by playbook, a row each: the page's table and, joined, the model's line (which leads with the playbook). */
+const SETUP_COLUMNS: readonly Column<SetupRecord>[] = [
+  { label: "Trades", cell: (s) => String(s.trades), said: (x) => `${x} trade${x === "1" ? "" : "s"}` },
+  { label: "Win rate", cell: (s) => `${s.winRatePct}%`, said: (x) => `${x} win` },
+  { label: "Average R", cell: (s) => toned(s.avgR, rText(s.avgR)), said: dash },
+  { label: "Days held", cell: (s) => `${s.avgHoldDays}d`, said: (x) => `${x} held` },
+  { label: "Given back from the peak", cell: (s) => giveBack(s.avgGiveBackPts), said: (x) => (x === "\u2014" ? null : `${x} given back from the peak`) },
+  { label: "S&P same days", cell: (s) => spCell(s.spAvg), said: (x) => (x === "\u2014" ? null : `S&P ${x} over the same days`) },
+  { label: "Playbook", cell: (s) => s.setup, said: () => null },
+];
+
+/** The record by analyst, a row each, the same way (the line leads with the analyst). */
+const ANALYST_COLUMNS: readonly Column<AnalystRecord>[] = [
+  { label: "Trades", cell: (a) => String(a.trades), said: (x) => `${x} trade${x === "1" ? "" : "s"}` },
+  { label: "Win rate", cell: (a) => `${a.winRatePct}%`, said: (x) => `${x} win` },
+  { label: "Average R", cell: (a) => toned(a.avgR, rText(a.avgR)), said: dash },
+  { label: "Given back from the peak", cell: (a) => giveBack(a.avgGiveBackPts), said: (x) => (x === "\u2014" ? null : `${x} given back from the peak`) },
+  { label: "S&P same days", cell: (a) => spCell(a.spAvg), said: (x) => (x === "\u2014" ? null : `S&P ${x} over the same days`) },
+  { label: "Analyst", cell: (a) => a.analyst, said: () => null },
+];
+
+/** A table of the run page from its columns: the labels once, a row of cells each, the number columns aligned. */
+function tableFrom<T>(columns: readonly Column<T>[], xs: readonly T[], align: number[], ticker?: (x: T) => string): ToolUIItem {
+  return {
+    kind: "table",
+    columns: columns.map((c) => c.label),
+    align,
+    rows: xs.map((x) => ({ ...(ticker ? { ticker: ticker(x) } : {}), cells: columns.map((c) => c.cell(x)) })),
+  };
 }
 
-type Cell = string | { text: string; tone?: "pos" | "neg" };
-const toned = (n: number | null | undefined, text: string): Cell => (n == null || n === 0 ? text : { text, tone: n > 0 ? "pos" : "neg" });
-const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}%`;
-const rText = (r: number | null) => (r == null ? "—" : `${r >= 0 ? "+" : ""}${r}R`);
-const spCell = (x: number | null | undefined): Cell => (x == null ? "—" : toned(x, pct(x * 100)));
-const shortDay = (d: Date | string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
-
 /**
- * The same reply as the run page draws it: the first line, then the record by
- * playbook and by analyst and the trades, each in the run page's one table,
- * the numbers before the names. The model reads `resultRows` as lines.
+ * The closed trades, one set of columns each for the record by playbook, by analyst and the trades
+ * (`CLOSED_TRADE_COLUMNS`, lib/performance/trade-results.ts): the run page draws them as its one table
+ * (`resultItems`), the model reads each row as its line joined from the same cells (`resultLines`).
  */
 export function resultItems(r: Partial<TradeResults>, first: string): ToolUIItem[] {
   const recent = r.recent ?? [];
-  const items: ToolUIItem[] = [{ kind: "generic", text: first }];
-  if ((r.trades ?? recent.length) === 0) {
-    items.push({ kind: "generic", text: "Nothing closed in this window. Open positions are not results: they are in the portfolio." });
-  }
   const bySetup = r.bySetup ?? [];
-  if (bySetup.length) {
-    items.push({
-      kind: "table",
-      columns: ["Trades", "Win rate", "Average R", "Days held", "Given back from the peak", "S&P same days", "Playbook"],
-      align: [0, 1, 2, 3, 4, 5],
-      rows: bySetup.map((s) => ({
-        cells: [String(s.trades), `${s.winRatePct}%`, toned(s.avgR, rText(s.avgR)), `${s.avgHoldDays}d`, s.avgGiveBackPts != null ? `${s.avgGiveBackPts.toFixed(1)} pts` : "—", spCell(s.spAvg), s.setup],
-      })),
-    });
-  }
-  if ((r.byAnalyst ?? []).length > 1) {
-    items.push({
-      kind: "table",
-      columns: ["Trades", "Win rate", "Average R", "Given back from the peak", "S&P same days", "Analyst"],
-      align: [0, 1, 2, 3, 4],
-      rows: (r.byAnalyst ?? []).map((a) => ({ cells: [String(a.trades), `${a.winRatePct}%`, toned(a.avgR, rText(a.avgR)), a.avgGiveBackPts != null ? `${a.avgGiveBackPts.toFixed(1)} pts` : "—", spCell(a.spAvg), a.analyst] })),
-    });
-  }
-  if (recent.length) {
-    items.push({
-      kind: "table",
-      columns: ["Result", "Gain", "R", "Entry", "Exit", "Days held", "Made or lost", "S&P same days", "Closed", "Playbook"],
-      align: [1, 2, 3, 4, 5, 6, 7],
-      rows: recent.map((t) => ({
-        ticker: t.symbol,
-        cells: [
-          t.gainPct >= 0 ? "Win" : "Loss",
-          toned(t.gainPct, pct(t.gainPct)),
-          toned(t.r, rText(t.r)),
-          `$${t.entry.toFixed(2)}`,
-          `$${t.close.toFixed(2)}`,
-          `${t.daysHeld}d`,
-          t.realizedPnl != null ? toned(t.realizedPnl, `${t.realizedPnl >= 0 ? "+" : "−"}$${Math.abs(t.realizedPnl).toFixed(2)}`) : "—",
-          t.spMove != null ? toned(t.spMove, pct(t.spMove * 100)) : "not priced",
-          `${shortDay(t.closedAt)}${t.closeReason ? ` (${t.closeReason.toLowerCase()})` : ""}`,
-          t.setup,
-        ],
-      })),
-    });
-  }
-  return items;
+  const byAnalyst = r.byAnalyst ?? [];
+  return [
+    { kind: "generic", text: first },
+    ...((r.trades ?? recent.length) === 0 ? [{ kind: "generic" as const, text: NOTHING_CLOSED }] : []),
+    ...(bySetup.length ? [tableFrom(SETUP_COLUMNS, bySetup, [0, 1, 2, 3, 4, 5])] : []),
+    ...(byAnalyst.length > 1 ? [tableFrom(ANALYST_COLUMNS, byAnalyst, [0, 1, 2, 3, 4])] : []),
+    ...(recent.length ? [tableFrom(CLOSED_TRADE_COLUMNS, recent, [1, 2, 3, 4, 5, 6, 7], (t) => t.symbol)] : []),
+  ];
+}
+
+/** The same reply as the model reads it: the first line, then each row of each table as its line. */
+export function resultLines(r: Partial<TradeResults>, first: string): string[] {
+  const recent = r.recent ?? [];
+  const byAnalyst = r.byAnalyst ?? [];
+  return [
+    first,
+    ...((r.trades ?? recent.length) === 0 ? [NOTHING_CLOSED] : []),
+    ...(r.bySetup ?? []).map((s) => lineOf(SETUP_COLUMNS, s, `playbook ${s.setup}`)),
+    ...(byAnalyst.length > 1 ? byAnalyst.map((a) => lineOf(ANALYST_COLUMNS, a, a.analyst)) : []),
+    ...recent.map(closedTradeLine),
+  ];
 }
 
 /** The proposals: waiting, answered or every one, a line each. */
@@ -360,7 +332,7 @@ export const getTrades = defineTool({
     if (!result.ok) return result;
     const data = result.data as (Partial<ProposalsData> & { results?: Partial<TradeResults> }) | undefined;
     if (data?.results) {
-      return resultRows(data.results, result.summary ?? "").map((row) => (row.kind === "ticker" ? `${row.ticker} ${row.tag ?? ""}: ${row.text}` : row.text)).join("\n");
+      return resultLines(data.results, result.summary ?? "").join("\n");
     }
     if (!data || !Array.isArray(data.proposals) || !data.proposals.every(isProposalFacts)) return result;
     return proposalsText({ proposals: data.proposals, status: data.status ?? "AWAITING_APPROVAL", more: data.more ?? 0 }, (input?.detail ?? "line") as ProposalDetail);

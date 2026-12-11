@@ -168,18 +168,51 @@ export function resultsHeadline(r: TradeResults, windowLabel: string, book?: str
 const day = (d: Date | string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 const pctWords = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1)}%`;
 
-/**
- * One closed trade in words, beside its ticker: the buy and the sale, the
- * gain, R, days held, playbook, the day it closed and how, the dollars, and
- * the S&P over the same days. The chat's row and the model's line.
- */
-export function tradeLineText(t: Pick<TradeLine, "direction" | "entry" | "close" | "gainPct" | "r" | "daysHeld" | "setup" | "closeReason" | "realizedPnl" | "closedAt"> & { spMove?: number | null }): string {
-  return (
-    `${t.direction} $${t.entry.toFixed(2)} → $${t.close.toFixed(2)} (${pctWords(t.gainPct)}` +
-    (t.r != null ? `, ${t.r >= 0 ? "+" : ""}${t.r}R` : "") +
-    `) · ${t.daysHeld}d · ${t.setup}` +
-    ` · closed ${day(t.closedAt)}${t.closeReason ? ` (${t.closeReason.toLowerCase()})` : ""}` +
-    (t.realizedPnl != null ? ` · ${t.realizedPnl >= 0 ? "+" : "−"}$${Math.abs(t.realizedPnl).toFixed(2)}` : "") +
-    ` · S&P ${t.spMove != null ? pctWords(t.spMove * 100) : "not priced"} over the same days`
-  );
+/** A table cell: its text, and its tone when it is a gain or a loss. */
+export type Cell = string | { text: string; tone?: "pos" | "neg" };
+const cellText = (c: Cell) => (typeof c === "string" ? c : c.text);
+const toned = (n: number | null | undefined, text: string): Cell => (n == null || n === 0 ? text : { text, tone: n > 0 ? "pos" : "neg" });
+
+/** One column of a table the page draws and the model reads as lines: its label, its cell, and how the line says the cell (null leaves it out). */
+export interface Column<T> {
+  label: string;
+  cell: (x: T) => Cell;
+  said?: (text: string) => string | null;
 }
+
+/** A table's line for one row, joined from its cells: the same words the page draws, in the columns' order. */
+export function lineOf<T>(columns: readonly Column<T>[], x: T, lead?: string): string {
+  const said = columns.map((c) => {
+    const text = cellText(c.cell(x));
+    return c.said ? c.said(text) : text;
+  });
+  return [...(lead ? [lead] : []), ...said.filter((t): t is string => t != null && t !== "")].join(" · ");
+}
+
+/** What a closed trade's row is written from. */
+export type ClosedTradeFacts = Pick<TradeLine, "symbol" | "direction" | "entry" | "close" | "gainPct" | "r" | "daysHeld" | "setup" | "closeReason" | "realizedPnl" | "closedAt"> & { spMove?: number | null };
+
+const usd = (n: number) => `$${n.toFixed(2)}`;
+const signedUsd = (n: number) => `${n >= 0 ? "+" : "−"}$${Math.abs(n).toFixed(2)}`;
+const rWords = (r: number | null) => (r == null ? "—" : `${r >= 0 ? "+" : ""}${r}R`);
+const dash = (x: string) => (x === "—" ? null : x);
+
+/**
+ * A closed trade, the one writer of one (ER-150): the page's row in the run page's one table, and the model's line
+ * joined from the same cells. The numbers before the names.
+ */
+export const CLOSED_TRADE_COLUMNS: readonly Column<ClosedTradeFacts>[] = [
+  { label: "Result", cell: (t) => `${t.gainPct >= 0 ? "Win" : "Loss"}${String(t.direction).toUpperCase() === "SHORT" ? " (short)" : ""}` },
+  { label: "Gain", cell: (t) => toned(t.gainPct, pctWords(t.gainPct)) },
+  { label: "R", cell: (t) => toned(t.r, rWords(t.r)), said: dash },
+  { label: "Entry", cell: (t) => usd(t.entry), said: (x) => `entry ${x}` },
+  { label: "Exit", cell: (t) => usd(t.close), said: (x) => `exit ${x}` },
+  { label: "Days held", cell: (t) => `${t.daysHeld}d`, said: (x) => `held ${x}` },
+  { label: "Made or lost", cell: (t) => (t.realizedPnl != null ? toned(t.realizedPnl, signedUsd(t.realizedPnl)) : "—"), said: dash },
+  { label: "S&P same days", cell: (t) => (t.spMove != null ? toned(t.spMove, pctWords(t.spMove * 100)) : "not priced"), said: (x) => `S&P ${x} over the same days` },
+  { label: "Closed", cell: (t) => `${day(t.closedAt)}${t.closeReason ? ` (${t.closeReason.toLowerCase()})` : ""}`, said: (x) => `closed ${x}` },
+  { label: "Playbook", cell: (t) => t.setup, said: (x) => `playbook ${x}` },
+];
+
+/** One closed trade as the model reads it: its ticker, then its row's cells in words. */
+export const closedTradeLine = (t: ClosedTradeFacts): string => lineOf(CLOSED_TRADE_COLUMNS, t, t.symbol);
