@@ -6,7 +6,7 @@
  */
 import type { EvaluationContext } from "./evaluate";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
-import { lineCell, lineState, lineStates, lineWords, type LineContext } from "./distance";
+import { lineState, lineStates, lineWords, type LineContext } from "./distance";
 import { READERS, windowOpens } from "./condition/read";
 import type { Condition } from "./condition/types";
 
@@ -72,13 +72,11 @@ describe("a trigger's line on a book row", () => {
     expect(l.high).toBeCloseTo(102.86, 2);
     expect(l.met).toBe(false);
     expect(lineWords(l)).toBe("today $98.82–$102.86, 8.8% under the price");
-    expect(lineCell(l, 112.79)).toBe("$102.86 · -8.8%");
   });
 
   it("says MU's $804 floor as met with the price 7.7% under it, and a typed line by its distance alone", () => {
     const l = lineState({ watch: "price", is: "below", value: 804 }, ctxAt(741.83))!;
     expect(l.met).toBe(true);
-    expect(lineCell(l, 741.83)).toBe("$804.00 · price 7.7% under it");
     expect(lineWords(l)).toBe("met now, the price 7.7% under it");
     expect(lineWords(lineState({ watch: "price", is: "below", value: 730 }, ctxAt(815))!)).toBe("10.4% under the price");
   });
@@ -104,6 +102,14 @@ describe("a trigger's line on a book row", () => {
     expect(lineStates(buy, ctxAt(53)).map((l) => l.met)).toEqual([true]);
     expect(windowOpens(buy, new Date("2027-02-15T12:00:00Z"))).toBe("2027-01-16");
     expect(windowOpens({ watch: "price", is: "above", value: 1 }, new Date())).toBeNull();
+  });
+
+  // ER-159, PRAX 2026-12-11: a price line AND a window that had closed read "(met now)", and a run took the buy as live.
+  it("names the price line on a trigger of more than one condition, though only it is priced", () => {
+    const buy = { match: "all" as const, conditions: [{ watch: "price" as const, is: "above" as const, value: 52.25 }, { watch: "from_date" as const, is: "before" as const, value: 30, variable: "event" as const }] };
+    const [line] = lineStates(buy, ctxAt(53));
+    expect(line.of).toContain("$52.25");
+    expect(lineWords(line)).toBe(`${line.of}: met now, the price 1.4% over it`);
   });
 
   // Expert review F1 (change 12): two distances on one trigger read "today $A, …; today $B, …" with nothing saying which was which.

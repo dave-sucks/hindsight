@@ -132,7 +132,7 @@ export interface LineState {
   toLinePct: number;
   /** On a single line it holds on: how far the price is past it, in % of the line, signed; null otherwise. */
   pastPct: number | null;
-  /** Which condition this line is, in its own words, when its trigger has two or more priced conditions. */
+  /** Which condition this line is, in its own words, when its trigger has more than one condition. */
   of?: string;
 }
 
@@ -201,21 +201,23 @@ export function lineState(c: Condition, ctx: LineContext): LineState | null {
 }
 
 /**
- * Every priced condition of a trigger: one, or each one inside an "and" that has a price line. With two or more,
- * each says which condition it is (`of`), so a reader never has to guess which distance belongs to which.
+ * Every priced condition of a trigger: one, or each one inside an "and" that has a price line. On a trigger of
+ * more than one condition each says which condition it is (`of`), so a reader never has to guess which distance
+ * belongs to which, and "met now" never stands for the whole trigger when only its price is met (PRAX 2026-12-11:
+ * its price line read "met now" while its window before the event had closed, and a run took the buy as live).
  */
 export function lineStates(w: When, ctx: LineContext): LineState[] {
-  const priced = conditionsOf(w).flatMap((c) => {
+  const conditions = conditionsOf(w);
+  const priced = conditions.flatMap((c) => {
     const l = lineState(c, ctx);
     return l ? [{ c, l }] : [];
   });
-  if (priced.length < 2) return priced.map(({ l }) => l);
+  if (conditions.length < 2) return priced.map(({ l }) => l);
   // The condition's own words without its settings: "above the 50-day average", "up 1% from what we paid".
   return priced.map(({ c, l }) => ({ ...l, of: conditionText({ ...c, settings: undefined }) }));
 }
 
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const signed = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(1)}%`;
 
 /** The line's dollars: one price, a band, or a band open above. */
 export function lineDollars(l: LineState): string {
@@ -243,14 +245,6 @@ function stateDistance(l: LineState): string {
 export function lineWords(l: LineState): string {
   const words = l.typed ? stateDistance(l) : `today ${lineDollars(l)}, ${stateDistance(l)}`;
   return l.of ? `${l.of}: ${words}` : words;
-}
-
-/** A table cell: "$102.86 · -8.8%", "$351.64 · met", "$804.00 · price 7.7% under it". */
-export function lineCell(l: LineState, price: number): string {
-  if (!l.met) return `${money(edgeOf(l, price))} · ${signed(l.toLinePct)}`;
-  // A line fired on the way down (a floor the price is under) says by how much.
-  if (l.fires === "below" && l.pastPct != null && l.pastPct < -0.05) return `${lineDollars(l)} · price ${Math.abs(l.pastPct).toFixed(1)}% under it`;
-  return `${lineDollars(l)} · met`;
 }
 
 /**
