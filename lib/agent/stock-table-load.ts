@@ -25,21 +25,25 @@ import { storedBars } from "@/lib/market-data/screen-table";
 import { EARNINGS_LOOKAHEAD_DAYS, fetchEarningsWindow } from "@/lib/agent/triggers/earnings";
 import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
 import { sortStockRows, type SinceFacts, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
-import { openPositionWords } from "@/lib/agent/position-line";
+import { openPositionWords, soldPositionWords } from "@/lib/agent/position-line";
+import { positionsOfTheses } from "@/lib/trading/position-thesis";
+import { positionCosts } from "@/lib/trading/sale-result";
 import { lineStates, lineWords, type LineContext } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { firstBuysOf } from "@/lib/trading/first-buy";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
-import { moveSince, type DayBar } from "@/lib/discovery/pick-grades";
+import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
+import { ENDED_STATUSES } from "@/lib/thesis-status";
+import { firstSentence } from "@/lib/portfolio/snapshot";
 import { priceNowOf } from "@/lib/agent/proposal-line";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { isMarketOpen, lastSessionDay } from "@/lib/market-hours";
 import { getOffHoursMoves, type OffHoursMove } from "@/lib/market-data/off-hours-move";
 
 /** The thesis columns a table row reads beyond the facts' own. */
-export type TableThesis = FactsRow & { conviction?: string | null; outlook?: string | null; setupId?: string | null; researchRun: { agentConfigId?: string | null; agentConfig?: { name: string | null } | null } | null };
+export type TableThesis = FactsRow & Partial<Pick<StartThesis, "retiredReason" | "closeReason" | "invalidReason" | "closedAt" | "updatedAt">> & { conviction?: string | null; outlook?: string | null; setupId?: string | null; researchRun: { agentConfigId?: string | null; agentConfig?: { name: string | null } | null } | null };
 
 const pct = (now: number | null | undefined, then: number | null | undefined): number | null =>
   now != null && then != null && then > 0 ? ((now - then) / then) * 100 : null;
@@ -102,7 +106,72 @@ export async function watchStarts(ids: string[]): Promise<Map<string, { at: Date
 }
 
 /** Where a thesis's status began, before the price now is set against it: `SinceFacts` (lib/agent/stock-table.ts) without its move and days. */
-export type SinceStart = Pick<SinceFacts, "from" | "price" | "spPct"> & { at: Date };
+export type SinceStart = Pick<SinceFacts, "from" | "price" | "spPct"> & {
+  at: Date;
+  /** A thesis passed on or retired: why, as written (its close's reason, else the status change's Activity line). */
+  why?: string | null;
+};
+
+/** A thesis as `sinceStarts` reads it: its status, and for one that ended, what its row keeps of the end. */
+type StartThesis = {
+  id: string;
+  status: string;
+  ticker?: string;
+  retiredReason?: string | null;
+  closeReason?: string | null;
+  invalidReason?: string | null;
+  closedAt?: Date | null;
+  updatedAt?: Date;
+};
+
+/** How a thesis ended, the word the Since cell and the Status say: passed, or retired as sold, replaced or dropped (INVALIDATED reads as dropped). */
+function endedAs(status: string, retiredReason: string | null | undefined): "passed" | "sold" | "replaced" | "dropped" | null {
+  if (status === "PASSED") return "passed";
+  if (status !== "RETIRED") return null;
+  return retiredReason === "SOLD" ? "sold" : retiredReason === "REPLACED" ? "replaced" : "dropped";
+}
+
+/** The status change that passed on or retired each thesis, read off its Activity: its words, and a retirement's reason. */
+async function endingsOf(ids: string[]): Promise<Map<string, { at: Date; why: string | null; retiredReason: string | null }>> {
+  const rows = ids.length
+    ? await prisma.thesisUpdate.findMany({
+        where: { thesisId: { in: ids }, OR: ENDED_STATUSES.map((to) => ({ fieldChanges: { path: ["status", "to"], equals: to } })) },
+        orderBy: { timestamp: "desc" },
+        select: { thesisId: true, timestamp: true, rationale: true, fieldChanges: true },
+      })
+    : [];
+  const out = new Map<string, { at: Date; why: string | null; retiredReason: string | null }>();
+  for (const r of rows) {
+    if (out.has(r.thesisId)) continue;
+    const reason = (r.fieldChanges as { retiredReason?: { to?: unknown } } | null)?.retiredReason?.to;
+    out.set(r.thesisId, { at: r.timestamp, why: r.rationale?.replace(/^\[USER\]\s*/, "") || null, retiredReason: typeof reason === "string" ? reason : null });
+  }
+  return out;
+}
+
+/** The day a thesis ended: its status change's Activity line; one from before they were kept, its closedAt, else its last update. */
+const endedOn = (x: { changedAt?: Date | null; closedAt?: Date | null; updatedAt: Date }): Date => x.changedAt ?? x.closedAt ?? x.updatedAt;
+
+/** The ids of the theses passed on or retired that match, newest ended first, cut to the limit, and how many more. */
+export async function endedTheses(where: object, opts: { limit: number; since?: Date | null }): Promise<{ ids: string[]; more: number }> {
+  const found = await prisma.thesis.findMany({ where, select: { id: true, closedAt: true, updatedAt: true } });
+  const endings = await endingsOf(found.map((r) => r.id));
+  const all = found
+    .map((r) => ({ id: r.id, on: endedOn({ changedAt: endings.get(r.id)?.at, closedAt: r.closedAt, updatedAt: r.updatedAt }) }))
+    .filter((x) => !opts.since || x.on >= opts.since)
+    .sort((a, b) => b.on.getTime() - a.on.getTime());
+  return { ids: all.slice(0, opts.limit).map((x) => x.id), more: Math.max(0, all.length - opts.limit) };
+}
+
+/** Our status on a stock as its Status cell says it: the word, and on one that ended, how and why ("retired (sold) · "The case broke.""). */
+export function statusCell(t: { status: string; retiredReason?: string | null }, start: Pick<SinceStart, "from" | "why"> | null | undefined): string {
+  const word = STATUS_WORD[t.status] ?? t.status.toLowerCase();
+  // How it ended, the same word its Since cell says (sinceStarts reads the ending's Activity line when the column is empty).
+  const as = endedAs(t.status, t.retiredReason) && (start?.from ?? endedAs(t.status, t.retiredReason));
+  if (!as) return word;
+  const reason = firstSentence(start?.why ?? null);
+  return `${t.status === "RETIRED" ? `${word} (${as})` : word}${reason ? ` · "${reason}"` : " · no reason kept"}`;
+}
 
 /**
  * Where each thesis's status began, by thesis id: a holding's first buy (its open position's first filled buy, by the
@@ -110,15 +179,17 @@ export type SinceStart = Pick<SinceFacts, "from" | "price" | "spPct"> & { at: Da
  * same days, from SPY's stored daily bars to its price now. A thesis whose start isn't on record is left out.
  */
 export async function sinceStarts(
-  theses: ReadonlyArray<{ id: string; status: string }>,
+  theses: ReadonlyArray<StartThesis>,
   positions: StockFacts["load"]["positions"],
   opts: { now: Date; creds?: AlpacaCredentials; watchStarts?: Map<string, { at: Date; price: number }> },
 ): Promise<Map<string, SinceStart>> {
   const held = theses.flatMap((t) => (t.status === "HOLDING" && positions.get(t.id) ? [{ id: t.id, pos: positions.get(t.id)! }] : []));
-  const watched = theses.filter((t) => t.status !== "HOLDING").map((t) => t.id);
-  const [buys, watches] = await Promise.all([
+  const ended = theses.filter((t) => endedAs(t.status, t.retiredReason) && t.ticker);
+  const watched = theses.filter((t) => t.status !== "HOLDING" && !ended.includes(t)).map((t) => t.id);
+  const [buys, watches, endings] = await Promise.all([
     firstBuysOf(held.map((h) => h.pos.id)).catch(() => new Map<string, { shares: number; price: number }>()),
     opts.watchStarts ? Promise.resolve(opts.watchStarts) : watchStarts(watched),
+    endingsOf(ended.map((t) => t.id)).catch(() => new Map<string, { at: Date; why: string | null; retiredReason: string | null }>()),
   ]);
   const starts = new Map<string, Omit<SinceStart, "spPct">>();
   for (const h of held) {
@@ -129,19 +200,62 @@ export async function sinceStarts(
     const w = watches.get(id);
     if (w) starts.set(id, { from: "watch", at: w.at, price: w.price });
   }
-  if (starts.size === 0) return new Map();
-  const oldest = [...starts.values()].reduce((a, s) => (s.at < a ? s.at : a), opts.now);
+  // One that ended: the day it was passed on or retired (endedOn), at that day's last close, and why.
+  const endedAt = new Map(ended.map((t) => [t.id, endedOn({ changedAt: endings.get(t.id)?.at, closedAt: t.closedAt ?? null, updatedAt: t.updatedAt ?? opts.now })] as const));
+  if (starts.size === 0 && ended.length === 0) return new Map();
+  const oldest = [...[...starts.values()].map((s) => s.at), ...endedAt.values()].reduce((a, at) => (at < a ? at : a), opts.now);
+  const endedTickers = [...new Set(ended.map((t) => t.ticker!.toUpperCase()))];
   const [bars, quotes] = await Promise.all([
-    loadDailyBars([BENCHMARK], etDateOf(new Date(oldest.getTime() - 7 * DAY))).catch(() => new Map<string, DayBar[]>()),
+    loadDailyBars([BENCHMARK, ...endedTickers], etDateOf(new Date(oldest.getTime() - 7 * DAY))).catch(() => new Map<string, DayBar[]>()),
     getLiveQuotes([BENCHMARK], { caller: "other", creds: opts.creds, now: opts.now }).catch(() => ({}) as Awaited<ReturnType<typeof getLiveQuotes>>),
   ]);
   const spy = bars.get(BENCHMARK) ?? [];
   const spyNow = priceNowOf(quotes[BENCHMARK]?.quote, spy, opts.now)?.price ?? null;
+  for (const t of ended) {
+    const at = endedAt.get(t.id)!;
+    const then = lastCloseAt(bars.get(t.ticker!.toUpperCase()) ?? [], at);
+    const why = t.closeReason ?? endings.get(t.id)?.why ?? t.invalidReason ?? null;
+    const as = endedAs(t.status, t.retiredReason ?? endings.get(t.id)?.retiredReason)!;
+    // With no close on record for that day (price 0), the Since cell says nothing; the Status still says why.
+    starts.set(t.id, { from: as, at, price: then && then.close > 0 ? then.close : 0, why });
+  }
   return new Map(
     [...starts].map(([id, s]) => {
       const move = moveSince(spy, s.at, spyNow);
       return [id, { ...s, spPct: move != null ? move * 100 : null }] as const;
     }),
+  );
+}
+
+/** A thesis's Since: its start against the price now, the days since and the S&P over them; none without a price then. */
+export function sinceOf(start: SinceStart | null | undefined, price: number | null, now: Date): SinceFacts | null {
+  return start && start.price > 0 ? { from: start.from, on: start.at.toISOString(), price: start.price, pct: pct(price, start.price), days: Math.max(0, Math.floor((now.getTime() - start.at.getTime()) / DAY)), spPct: start.spPct } : null;
+}
+
+/**
+ * The last sale of each thesis that has one, by thesis id: its newest closed position (by the one link, its orders'
+ * thesis id), as the position writer says a sold one ("sold 25 sh Dec 2 at $105.00, made +$125 (+5.0%)"). For the
+ * theses we don't hold: a watch we sold before, a retired one.
+ */
+export async function lastSales(thesisIds: readonly string[]): Promise<Map<string, string>> {
+  const links = await positionsOfTheses(thesisIds);
+  if (links.size === 0) return new Map();
+  const closed = await prisma.position.findMany({
+    where: { id: { in: [...links.keys()] }, status: "CLOSED" },
+    select: { id: true, quantity: true, avgCost: true, openedAt: true, closedAt: true, closePrice: true, realizedPnl: true },
+  });
+  const costs = await positionCosts(prisma, closed.map((p) => p.id)).catch(() => new Map<string, number>());
+  const newest = new Map<string, (typeof closed)[number]>();
+  for (const p of closed) {
+    const id = links.get(p.id)!;
+    const had = newest.get(id);
+    if (!had || (p.closedAt ?? p.openedAt) > (had.closedAt ?? had.openedAt)) newest.set(id, p);
+  }
+  return new Map(
+    [...newest].map(([id, p]) => [
+      id,
+      soldPositionWords({ quantity: p.quantity > 0 ? p.quantity : null, avgCost: p.avgCost, openedAt: p.openedAt, closedAt: p.closedAt, closePrice: p.closePrice, realizedPnl: p.realizedPnl, cost: costs.get(p.id) ?? null }),
+    ]),
   );
 }
 
@@ -338,6 +452,8 @@ export function stockTableFromFacts(
     reports: Map<string, string | null> | null;
     /** Where each thesis's status began (sinceStarts), by thesis id; absent, Since is empty. */
     starts?: Map<string, SinceStart>;
+    /** Each thesis we don't hold's last sale, by thesis id (`lastSales`): its Position. */
+    sales?: Map<string, string>;
     /** Each stock's saved GICS place (getStockGics), for the Industry column; absent, every stock reads as not classified. */
     places?: Map<string, StockGics>;
     /** While the market is shut, each stock's move since the close (sinceCloseMoves), by ticker. */
@@ -348,7 +464,6 @@ export function stockTableFromFacts(
 ): StockTable {
   const { load } = facts;
   const now = facts.now;
-  const days = (from: Date) => Math.max(0, Math.floor((now.getTime() - from.getTime()) / DAY));
   const rows: StockTableRow[] = theses.map((t) => {
     const price = load.livePrice[t.ticker] ?? null;
     const snap = load.indicators.get(t.ticker.toUpperCase()) ?? null;
@@ -376,13 +491,14 @@ export function stockTableFromFacts(
     return {
       id: t.id,
       ticker: T,
-      status: STATUS_WORD[t.status] ?? t.status.toLowerCase(),
+      status: statusCell(t, start),
       analyst: opts.nameAnalyst ? (t.researchRun?.agentConfig?.name ?? null) : null,
       situations: sources ? situationTags(sources) : [],
       playbook: t.setupId ?? null,
       ...market,
-      position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, dayPct: load.dayChange[t.ticker] ?? null, mostInOne: load.mostInOne.get(t.id) ?? null }) : null,
-      since: start ? { from: start.from, on: start.at.toISOString(), price: start.price, pct: pct(price, start.price), days: days(start.at), spPct: start.spPct } : null,
+      // Held: the open position. Not held: its last sale, when it had one.
+      position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, dayPct: load.dayChange[t.ticker] ?? null, mostInOne: load.mostInOne.get(t.id) ?? null }) : (t.status !== "HOLDING" ? (opts.sales?.get(t.id) ?? null) : null),
+      since: sinceOf(start, price, now),
       triggers: ownTriggers(ladder).map((r) => triggerCell(r, x)),
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),
       conviction: t.conviction ?? null,

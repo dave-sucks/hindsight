@@ -1,11 +1,10 @@
 import { existsSync, readFileSync } from "fs";
 import { join } from "path";
-import { answerRead, frozenState, passedAsOf, readsIn, rowsSentIn, type AsOf, type ModelHook, type OrderAsOf, type RecordedRead } from "./frozen-reads";
+import { answerRead, frozenState, readsIn, rowsSentIn, type AsOf, type ModelHook, type OrderAsOf, type RecordedRead } from "./frozen-reads";
 import { sentFactToday } from "./todays-words";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 import { getTrades } from "@/lib/agent/tools/get-trades";
 import { getPositions } from "@/lib/agent/tools/get-positions";
-import { thesesForModel } from "@/lib/agent/tools/get-theses";
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
@@ -15,7 +14,7 @@ const ctx = { runId: "r", userId: "u", accountId: "a", runMode: "PORTFOLIO_MANAG
 const bar = (date: string, close: number): DayBar => ({ date, open: close, close });
 
 /** A database as of a moment, from fixed rows. */
-function fakeAsOf(o: { prices?: Record<string, number>; orders?: Record<string, OrderAsOf>; bars?: Record<string, DayBar[]>; changes?: Awaited<ReturnType<AsOf["statusChanges"]>> }): AsOf & { asked: string[][] } {
+function fakeAsOf(o: { prices?: Record<string, number>; orders?: Record<string, OrderAsOf>; bars?: Record<string, DayBar[]> }): AsOf & { asked: string[][] } {
   const asked: string[][] = [];
   return {
     asked,
@@ -24,7 +23,6 @@ function fakeAsOf(o: { prices?: Record<string, number>; orders?: Record<string, 
       asked.push(tickers);
       return new Map(tickers.map((t) => [t, (o.bars?.[t] ?? []).filter((b) => b.date >= from)]));
     },
-    statusChanges: async () => o.changes ?? [],
   };
 }
 
@@ -88,29 +86,14 @@ describe("get_theses, cut from the frozen rows", () => {
   });
 });
 
-describe("passed stocks, gained from the database as of the moment", () => {
-  const at = new Date("2026-12-09T21:00:00Z");
-  const changes = [
-    { thesisId: "t1", ticker: "AXGN", at: new Date("2026-12-01T15:00:00Z"), to: "PASSED", why: "Too extended. Waiting for a base." },
-    { thesisId: "t2", ticker: "SMCI", at: new Date("2026-11-20T15:00:00Z"), to: "RETIRED", why: null },
-    { thesisId: "t2", ticker: "SMCI", at: new Date("2026-12-02T15:00:00Z"), to: "WATCHING", why: "Back on watch." },
-    { thesisId: "t3", ticker: "ZS", at: new Date("2026-12-10T15:00:00Z"), to: "PASSED", why: "After the moment." },
-  ];
-
-  it("keeps a stock whose last change by the moment passed on or dropped it", () => {
-    expect(passedAsOf(changes, at).map((p) => p.ticker)).toEqual(["AXGN"]);
-  });
-
-  it("gives its day, why, the last close before it and the moves since", async () => {
-    // Passed at 10:00 ET Dec 1: that day's close came after it, so the price then is Nov 30's.
-    const asOf = fakeAsOf({ changes, bars: { AXGN: [bar("2026-11-30", 20), bar("2026-12-01", 22), bar("2026-12-09", 25)], SPY: [bar("2026-11-30", 600), bar("2026-12-01", 600), bar("2026-12-09", 612)] } });
-    // Through the tool's own hook: the line the live tool writes (lib/agent/passed-line.ts).
-    const hook: ModelHook = ({ input, output }) => ({ type: "json", value: { ...(output as object), data: thesesForModel((output as { data: Record<string, unknown> }).data, input as never) } });
-    const out = await answerRead("get_theses", { status: ["PASSED"] }, frozenState({ at, reads: [], asOf }), hook, "c1");
-    expect((out?.value as { data: { passed: unknown[] } }).data.passed).toEqual([
-      "1 stock passed on or dropped, newest first: the day and why, that day's close, the move since and the S&P since.",
-      'AXGN · passed Dec 1 at $20.00, Nov 30\'s close · "Too extended." · $25.00 at Dec 9\'s close, +25.0% since; S&P +2.0% · id t1',
-    ]);
+describe("a read of the stocks passed on or retired", () => {
+  it("gets the run's reply to the same call, like any other read: nothing is rebuilt from the database", async () => {
+    const read: RecordedRead = { toolName: "get_theses", input: { status: ["PASSED"] }, output: { ok: true, summary: "1 stock: 0 held, 0 watching, 1 passed." } };
+    const asOf = fakeAsOf({ bars: { AXGN: [bar("2026-11-30", 20)] } });
+    const state = frozenState({ at: new Date("2026-12-09T21:00:00Z"), reads: [read], asOf });
+    expect(await answerRead("get_theses", { status: ["PASSED"] }, state, undefined, "c1")).toEqual({ type: "json", value: read.output });
+    expect(await answerRead("get_theses", { status: ["RETIRED"] }, state, undefined, "c1")).toBeNull();
+    expect(asOf.asked).toEqual([]);
   });
 });
 
