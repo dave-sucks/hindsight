@@ -186,7 +186,11 @@ describe("the Portfolio Manager", () => {
     const rulesAt = oldText.indexOf("What the owner decides is final");
     expect(rulesAt).toBeGreaterThan(0);
     // Dec 11 (ER-150, PR 1): a stock is read in full through get_stocks.
-    const withGetStocks = (t: string) => t.replace("Use get_stock_data only on a stock you are about to trade.", "Read a stock in full (get_stocks) only when you are about to trade it.");
+    const withGetStocks = (t: string) =>
+      t
+        .replace("Use get_stock_data only on a stock you are about to trade.", "Read a stock in full (get_stocks) only when you are about to trade it.")
+        // The screen is get_stocks now (ER-150 final review, item 10).
+        .replace("The screen, by industry, finds the strongest stocks in a group we don't cover.", "`get_stocks`, filtered by industry, finds the strongest stocks in a group we don't cover.");
     expect(built.instructions).toBe(`${withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt)))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`);
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";

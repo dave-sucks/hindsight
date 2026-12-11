@@ -35,7 +35,7 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 - **What we didn't do counts as much as what we did.** Most lost return is in sales left too late and buys never made, and neither is a closed trade.
 - **Every move is measured against the S&P over the same days.**
 - **One week is never the reason for a change.** A change needs a pattern across many weeks, or across the whole market; it says for each finding whether it is a pattern yet. Its own last write-up is last week's findings: a miss it named then that shows again is on its way to a pattern. A pattern names the weeks it showed in; another agent calling something a pattern does not make it one.
-- **What ran that nothing of ours covers** it finds with the screen, by industry, in the groups leading the market, and in the hunters' picks: what discovery found and how each did against the S&P since, the ones never sent to research included (the tools plan, PR 7).
+- **What ran that nothing of ours covers** it finds with `get_stocks`, filtered by industry, in the groups leading the market, and in the hunters' picks: what discovery found and how each did against the S&P since, the ones never sent to research included (the tools plan, PR 7).
 
 ## What it may do
 
