@@ -164,7 +164,7 @@ export async function endedTheses(where: object, opts: { limit: number; since?: 
 }
 
 /** Our status on a stock as its Status cell says it: the word, and on one that ended, how and why ("retired (sold) · "The case broke.""). */
-export function statusCell(t: { status: string; retiredReason?: string | null }, start: Pick<SinceStart, "from" | "why"> | undefined): string {
+export function statusCell(t: { status: string; retiredReason?: string | null }, start: Pick<SinceStart, "from" | "why"> | null | undefined): string {
   const word = STATUS_WORD[t.status] ?? t.status.toLowerCase();
   // How it ended, the same word its Since cell says (sinceStarts reads the ending's Activity line when the column is empty).
   const as = endedAs(t.status, t.retiredReason) && (start?.from ?? endedAs(t.status, t.retiredReason));
