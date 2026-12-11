@@ -71,6 +71,8 @@ Every deep review starts here. Find the issues marked `done` in the last 14 days
 1. **Did the runs since show the promised change?** Use the same numbers the fix gave (before → after).
 2. **If not:** reopen it with the evidence. A fix that didn't work is the most important finding a review can make.
 
+Then check for open issues assigned `claude` that are due today or earlier and ask for a reading of runs or cost in your area. Do them in this review, and close each one with its answer.
+
 ## The areas
 
 ### daily: the whole day (every trading day, after 5 PM ET)
