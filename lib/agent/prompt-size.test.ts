@@ -560,8 +560,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: −1,838, ER-150 PR 1: get_stocks replaces get_stock_data, screen_stocks, get_market_movers and get_earnings_calendar.
   // 2026-12-11: +892, ER-150 PR 2: get_theses reads a part of the list (playbook, situation, sort_by and sort).
   // 2026-12-11: −627, ER-150 PR 3: get_trades replaces list_proposals and read_trade_results.
+  // 2026-12-11: +45, the same: get_trades' playbook takes none.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  principal: 41_652,
+  principal: 41_697,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

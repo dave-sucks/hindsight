@@ -2,7 +2,7 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn() }));
 jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn() }));
 
-import { resultItems, resultRows } from "./get-trades";
+import { isPlaybook, playbookOf, resultItems, resultRows } from "./get-trades";
 import type { TradeResults } from "@/lib/performance/trade-results";
 
 // One closed trade: MU bought at $100, sold at $110 on its stop five days later, the S&P up 5% over the same days.
@@ -43,5 +43,19 @@ describe("get_trades' closed trades on the run page", () => {
       "Earnings Winners: 1 trade, 0% win, -0.7R",
       "LONG $100.00 → $110.00 (+10.0%, +1.5R) · 5d · Breakout · closed Dec 8 (stop) · +$250.00 · S&P +5.0% over the same days",
     ]);
+  });
+});
+
+describe("get_trades' playbook filter", () => {
+  it("reads a playbook by its name or id, and none for a stock never filed under one or filed under none fits", () => {
+    expect(playbookOf("base breakout")).toEqual({ id: "BASE_BREAKOUT" });
+    expect(playbookOf("None")).toEqual({ id: "NONE" });
+    expect(isPlaybook("base_breakout", "BASE_BREAKOUT")).toBe(true);
+    expect(isPlaybook(null, "BASE_BREAKOUT")).toBe(false);
+    expect([null, undefined, "NONE", "BASE_BREAKOUT"].map((id) => isPlaybook(id, "NONE"))).toEqual([true, true, true, false]);
+  });
+
+  it("names the playbooks, and none, when it knows none by that name", () => {
+    expect((playbookOf("Moonshots") as { summary: string }).summary).toMatch(/^No playbook is named Moonshots\. The playbooks: Base breakout, .*; or none\.$/);
   });
 });

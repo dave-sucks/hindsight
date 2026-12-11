@@ -34,7 +34,7 @@ import { wasProposed } from "@/lib/proposals/staged";
 import { moveOf } from "@/lib/proposals/move-card";
 import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, priceNowOf, proposalPrices, proposalsHeader, proposalsTable, proposalsText, proposedOn, type PriceNow, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { answeredAt } from "@/lib/thesis/activity-feed";
-import { setupIndex } from "@/lib/agent/knowledge/setups";
+import { NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD");
 
@@ -56,7 +56,7 @@ const schema = z.object({
   until: ymd.optional().describe("Proposed (or, with CLOSED, closed) on or before this New York date, YYYY-MM-DD."),
   ticker: z.string().optional().describe("One stock."),
   analyst: z.string().optional().describe("One analyst's trades, by its name or id."),
-  playbook: z.string().optional().describe("One playbook's trades, by its name or id."),
+  playbook: z.string().optional().describe("One playbook's trades, by its name or id; none, the trades on stocks with no playbook."),
   detail: z.enum(["line", "full"]).optional().describe("line (the default): one line each. full: a proposal's reason and how it ended too."),
   limit: z.number().int().min(1).max(100).optional().describe(`Newest first: default 50 proposals, or 10 closed trades (at most 25).`),
 });
@@ -82,12 +82,19 @@ async function analystOf(name: string | undefined, accountId: string): Promise<{
   return hit ?? said(`No analyst of ours is named ${name}. On this account: ${all.map((a) => a.name).join(", ")}.`);
 }
 
-/** A playbook by its name or id; a miss names the playbooks there are. */
-function playbookOf(name: string | undefined): { id: string | null } | Reply {
+/** A playbook by its name or id, or none (`NO_SETUP_FITS`); a miss names the playbooks there are. */
+export function playbookOf(name: string | undefined): { id: string | null } | Reply {
   if (!name?.trim()) return { id: null };
   const want = name.trim().toLowerCase();
+  if (want === "none") return { id: NO_SETUP_FITS };
   const hit = setupIndex().find((p) => p.id.toLowerCase() === want || p.name.toLowerCase() === want);
-  return hit ? { id: hit.id } : said(`No playbook is named ${name}. The playbooks: ${setupIndex().map((p) => p.name).join(", ")}.`);
+  return hit ? { id: hit.id } : said(`No playbook is named ${name}. The playbooks: ${setupIndex().map((p) => p.name).join(", ")}; or none.`);
+}
+
+/** A stock's playbook is the one asked. None is a stock never filed under one, or filed under none fits: its row says "none" for both. */
+export function isPlaybook(setupId: string | null | undefined, asked: string): boolean {
+  const id = (setupId ?? "").toUpperCase();
+  return asked === NO_SETUP_FITS ? !id || id === NO_SETUP_FITS : id === asked;
 }
 
 const isReply = (x: unknown): x is Reply => !!x && typeof x === "object" && "summary" in x;
@@ -207,6 +214,11 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
     // the position relation. (Getting this wrong is what broke read_database.)
     // A date bound reads when it was proposed: its card's time, else when the order was saved (proposedOn).
     const range = since || until ? { ...(since ? { gte: since } : {}), ...(until ? { lte: until } : {}) } : null;
+    // A playbook's trades: the orders on its stocks' theses; none's, also an order on no thesis.
+    const none = setupId === NO_SETUP_FITS;
+    const onTheses = setupId
+      ? (await prisma.thesis.findMany({ where: { userId: ctx.userId, ...(none ? { OR: [{ setupId: null }, { setupId }] } : { setupId }) }, select: { id: true } })).map((t) => t.id)
+      : null;
     const where = {
       position: {
         accountId: ctx.accountId,
@@ -215,13 +227,12 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
       ...(status === "all" ? {} : { status }),
       ...(args.intent ? { intent: args.intent } : {}),
       ...(args.ticker ? { symbol: args.ticker.toUpperCase() } : {}),
-      // A playbook's trades: the orders on its stocks' theses.
-      ...(setupId ? { thesisId: { in: (await prisma.thesis.findMany({ where: { userId: ctx.userId, setupId }, select: { id: true } })).map((t) => t.id) } } : {}),
       ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
       AND: [
         // A cancel order is no proposal.
         { OR: [{ intent: null }, { intent: { not: "CANCEL" } }] },
         ...(range ? [{ OR: [{ proposedAt: range }, { proposedAt: null, createdAt: range }] }] : []),
+        ...(onTheses ? [none ? { OR: [{ thesisId: null }, { thesisId: { in: onTheses } }] } : { thesisId: { in: onTheses } }] : []),
       ],
     };
     const [orders, total] = await Promise.all([
@@ -309,7 +320,7 @@ async function closedRead(args: Args, ctx: ToolContext, analyst: { id: string | 
       (!since || t.closedAt >= since) &&
       (!until || t.closedAt <= until) &&
       (!args.ticker || (t.symbol ?? "").toUpperCase() === args.ticker.toUpperCase()) &&
-      (!setupId || (t.setupId ?? "").toUpperCase() === setupId),
+      (!setupId || isPlaybook(t.setupId, setupId)),
   );
   const windowLabel = since || until
     ? [args.since ? `from ${args.since}` : `since ${SCORECARD_SINCE.toISOString().slice(0, 10)}`, args.until ? `to ${args.until}` : null].filter(Boolean).join(" ")
