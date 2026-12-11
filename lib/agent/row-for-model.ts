@@ -258,7 +258,7 @@ function positionLine(row: Row, price: number | null): string | null {
   const avgCost = num(pos.avgCost);
   if (quantity == null || avgCost == null) return null;
   return openPositionWords(
-    { quantity, avgCost, openedAt: date(pos.openedAt), peakPrice: num(pos.peakPrice) },
+    { quantity, avgCost, openedAt: date(pos.openedAt), peakPrice: num(pos.peakPrice), direction: str(row.direction) },
     { price, equity: num(row.equity), now: readAt(row), mostInOne: num(row.mostInOne), dayPct: num(obj(row.price)?.dayChangePct) },
   );
 }
