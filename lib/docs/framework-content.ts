@@ -186,7 +186,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     title: "An agent opens the stock by its ticker",
     body: "get_theses with a ticker: a trigger run's stock, the Writer's, a run that looks again at one stock.",
     points: [
-      "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does, the playbook's checks, the bull case and the bear case.",
+      "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does, the bull case and the bear case.",
       "Its Activity from the last 45 days, and the newest lines of the raw log, each with its id.",
       "It is the longest read, so it comes for a stock the run is about.",
     ],
