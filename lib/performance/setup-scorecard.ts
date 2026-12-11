@@ -24,12 +24,10 @@ export interface ClosedTrade {
   symbol?: string;
   /** The thesis the buy came from, for opening its sheet. */
   thesisId?: string | null;
-  /** Realized dollars on the close, as Alpaca recorded them. */
+  /** Realized dollars: what every sale of the position made, its trims included (lib/trading/sale-result.ts). */
   realizedPnl?: number | null;
   /** "TARGET" | "STOP" | "TIME" | "MANUAL" | a thesis reason. */
   closeReason?: string | null;
-  /** The position was trimmed before its final close, so realizedPnl is only the last leg. */
-  trimmed?: boolean;
   setupId: string | null;
   analyst: string;
   environment: string;

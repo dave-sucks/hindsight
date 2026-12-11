@@ -43,12 +43,6 @@ export interface TradeResults {
   realizedPnl: number | null;
   /** How many trades carried a realized figure — the sum means nothing without it. */
   realizedTrades: number;
-  /**
-   * Trades that were trimmed before the final close. `Position.realizedPnl`
-   * records only the closing leg, so the dollars above understate those by
-   * whatever the trims banked. Named rather than silently dropped.
-   */
-  trimmedTrades: number;
   /** Each group's `spAvg`: the S&P over each trade's own days, averaged (a fraction); null without the S&P's closes. */
   bySetup: Array<{ setup: string; trades: number; winRatePct: number; avgR: number | null; avgHoldDays: number; avgGiveBackPts: number | null; spAvg?: number | null }>;
   byAnalyst: Array<{ analyst: string; trades: number; winRatePct: number; avgR: number | null; avgGiveBackPts?: number | null; spAvg?: number | null }>;
@@ -115,7 +109,6 @@ export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10, spy?:
     avgHoldDays: trades.length ? Math.round(mean(trades.map(days)) as number) : 0,
     realizedPnl: withPnl.length ? Math.round(withPnl.reduce((a, t) => a + (t.realizedPnl as number), 0) * 100) / 100 : null,
     realizedTrades: withPnl.length,
-    trimmedTrades: trades.filter((t) => t.trimmed).length,
     // The same builder the /performance page uses, so the chat and the page
     // can never disagree about a win rate.
     bySetup: buildScorecard(trades.map((t) => ({ ...t, analyst: "", environment: "" })))
@@ -158,11 +151,7 @@ export function resultsHeadline(r: TradeResults, windowLabel: string, book?: str
       `${r.realizedPnl >= 0 ? "+" : "−"}$${Math.abs(r.realizedPnl).toLocaleString(undefined, { maximumFractionDigits: 2 })} realized on the ${r.realizedTrades} the broker priced`,
     );
   }
-  const caveat =
-    r.trimmedTrades > 0
-      ? ` The dollars are the closing leg only: ${r.trimmedTrades} of these ${r.trimmedTrades === 1 ? "was" : "were"} trimmed first, and what those trims banked is not counted.`
-      : "";
-  return `${parts.join(" · ")}. Realized trade P&L, not the account's return.${caveat}`;
+  return `${parts.join(" · ")}. Realized trade P&L, not the account's return.`;
 }
 
 const day = (d: Date | string) => new Date(d).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });

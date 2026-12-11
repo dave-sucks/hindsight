@@ -64,7 +64,7 @@ function Body({ d, account, analyst, range, open }: { d: Trades; account: Accoun
       note: a ? `${pct(a.pct)} all time` : reading ? "reading the broker" : "broker not read",
       hint: `The whole ${book} account, open positions included: its value less the money put in${a ? ` (${formatCurrency(a.contributed).replace(/\.00$/, "")})` : ""}. The date range doesn't change it.` },
     { label: "Realized P&L", value: s.trades ? formatSignedCurrency(s.realizedPnl) : "—", tone: tone(s.realizedPnl), note: `${s.pricedTrades} trades`,
-      hint: `What the closed trades made.${s.trimmedTrades ? ` ${s.trimmedTrades} were trimmed first; only their closing leg is counted.` : ""}` },
+      hint: "What the closed trades made, every sale of each counted, trims included." },
     { label: "Win rate", value: s.trades ? `${s.winRatePct}%` : "—", note: `${s.wins} won, ${s.losses} lost` },
     { label: "Win vs loss", value: s.avgWinPct != null && s.avgLossPct ? `${(s.avgWinPct / -s.avgLossPct).toFixed(1)}×` : "—", note: `${pct(s.avgWinPct)} vs ${pct(s.avgLossPct)}`,
       hint: "The average win against the average loss." },
@@ -97,7 +97,7 @@ function PnlOverTime({ trades }: { trades: TradeFact[] }) {
   const color = (curve.at(-1)?.cumulative ?? 0) < 0 ? "var(--negative)" : "var(--positive)";
   const config = { cumulative: { label: "Realized, running total", color } } satisfies ChartConfig;
   return (
-    <Section title="Realized P&L" hint="The running total of what closed trades made, by the day they closed. Only the closing leg of a trimmed trade is counted.">
+    <Section title="Realized P&L" hint="The running total of what closed trades made, by the day they closed.">
       <ChartContainer config={config} style={chartSize(260)}>
         <AreaChart data={curve} margin={{ left: 8, right: 8, top: 8 }}>
           <defs>

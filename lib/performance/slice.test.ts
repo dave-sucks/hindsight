@@ -173,21 +173,21 @@ describe("runs", () => {
 describe("closed trades", () => {
   const trade = (symbol: string, gainPct: number, over: Partial<TradeFact> = {}): TradeFact => ({
     id: symbol, symbol, thesisId: null, analystId: "a1", analyst: "Compounder", playbook: "Breakout", closedOn: "2026-10-20", endedBy: "Stop", sector: "Utilities", industry: "Electric Utilities",
-    gainPct, bestPct: null, giveBackPts: null, r: null, days: 19, realizedPnl: gainPct * 10, trimmed: false, ...over,
+    gainPct, bestPct: null, giveBackPts: null, r: null, days: 19, realizedPnl: gainPct * 10, ...over,
   });
   // +20% (gave back 5 points), −8% after +10% (a round trip), −2% at −0.5R, and +8% the broker did not price.
   const trades = [
     trade("CEG", 20, { bestPct: 25, giveBackPts: 5, endedBy: "Target" }),
     trade("MU", -8, { bestPct: 10, giveBackPts: 18, closedOn: "2026-10-21" }),
     trade("IOT", -2, { bestPct: 2, giveBackPts: 4, r: -0.5, realizedPnl: -10, closedOn: "2026-10-21" }),
-    trade("NVDA", 8, { realizedPnl: null, closedOn: "2026-10-22", days: 3, trimmed: true }),
+    trade("NVDA", 8, { realizedPnl: null, closedOn: "2026-10-22", days: 3 }),
   ];
 
   it("splits wins from losses on the gain, and prices one trade in dollars and in R", () => {
     expect(tradeStats(trades)).toEqual({
       trades: 4, wins: 2, losses: 2, winRatePct: 50, avgWinPct: 14, avgLossPct: -5, avgGainPct: 4.5,
       // Three priced trades made 200 − 80 − 10; one has a floor to measure R against.
-      expectancy: 36.67, avgR: -0.5, rTrades: 1, profitFactor: 2.22, realizedPnl: 110, pricedTrades: 3, trimmedTrades: 1,
+      expectancy: 36.67, avgR: -0.5, rTrades: 1, profitFactor: 2.22, realizedPnl: 110, pricedTrades: 3,
       avgHoldDays: 15, avgGiveBackPts: 9, roundTrips: 1,
     });
   });

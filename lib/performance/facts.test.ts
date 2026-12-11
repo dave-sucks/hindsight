@@ -312,12 +312,12 @@ describe("a closed trade's row", () => {
   it("carries the trade's result and everything it can be grouped by", () => {
     const t = toTradeFact({
       id: "p1", symbol: "CEG", thesisId: "t1", analystId: "a1", analyst: "Compounder", setupId: null, environment: "LIVE", direction: "LONG",
-      entry: 100, initialStop: 92, close: 112, peak: 120, openedAt: at("2026-10-01T15:00:00Z"), closedAt: at("2026-10-21T02:00:00Z"), realizedPnl: 240, closeReason: "TARGET", trimmed: true,
+      entry: 100, initialStop: 92, close: 112, peak: 120, openedAt: at("2026-10-01T15:00:00Z"), closedAt: at("2026-10-21T02:00:00Z"), realizedPnl: 240, closeReason: "TARGET",
     });
     expect(t).toEqual({
       id: "p1", symbol: "CEG", thesisId: "t1", analystId: "a1", analyst: "Compounder", playbook: "none", closedOn: "2026-10-20", endedBy: t.endedBy,
       sector: "Not classified", industry: "Not classified",
-      gainPct: 12, bestPct: 20, giveBackPts: 8, r: 1.5, days: 19, realizedPnl: 240, trimmed: true,
+      gainPct: 12, bestPct: 20, giveBackPts: 8, r: 1.5, days: 19, realizedPnl: 240,
     });
     expect(t.endedBy).toBe("Target");
   });
