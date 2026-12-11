@@ -13,7 +13,8 @@
 import { useMessage } from "@assistant-ui/react";
 import { useMemo, type ReactNode } from "react";
 import { ToolCallRow } from "./ToolCallRow";
-import { normalizeToolResult } from "@/lib/agent/tool-result";
+import { actedOn, itemCount, normalizeToolResult, type ToolUIItem } from "@/lib/agent/tool-result";
+import { deriveItems } from "./renderers/ToolUIRenderer";
 import { useToolDedupeCursor } from "./tool-dedupe-context";
 import {
   ToolProgress,
@@ -152,7 +153,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         // "Reading the Catalyst Event playbook" nested inside
         // "Reading the Catalyst Event playbook"). The group wrapper
         // only earns its keep when it's collapsing ≥2 sibling calls
-        // with "(+N more)" semantics.
+        // under one label.
         if (block.kind === "solo" || (block.kind === "group" && block.parts.length === 1)) {
           const { part, index } = block.kind === "solo"
             ? block
@@ -176,11 +177,25 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         const loadingAny = block.parts.some(
           (p) => (p.part.result ?? p.part.output) === undefined,
         );
+        // Each call's rows, as its own row draws them.
+        const partItems = block.parts.map(({ part }): ToolUIItem[] => {
+          const raw = part.result ?? part.output;
+          if (raw == null) return [];
+          const normalized = normalizeToolResult(part.toolName, raw);
+          if (!normalized.ok) return [];
+          const data = normalized.data as Record<string, unknown> | null;
+          return deriveItems(data, part.args ?? part.input, normalized.summary);
+        });
+        // Open when a call in it holds something you act on (a trade card, a
+        // suggested chat); a group of reads folds, like a single read.
+        const groupActedOn = partItems.some((items) => actedOn(items));
+        // A folded group's label counts what a single read's does: the stocks or trades its calls list.
+        const groupCount = partItems.reduce((n, items) => n + itemCount(items), 0);
 
-        // Derive a Chain-of-Thought-style header: use the first part's
-        // progressLabel as the narrative lead, append "(+N more)" when
-        // there are sibling calls in the same phase. Falls back to the
-        // groupId (a short noun) when no part has a label yet.
+        // Derive a Chain-of-Thought-style header: the first part's
+        // progressLabel as the narrative lead, with the group's count when it
+        // folds, the way a single read's label carries its own. Falls back to
+        // the groupId (a short noun) when no part has a label yet.
         const progressLabels = block.parts
           .map(({ part }) => {
             const rawResult = part.result ?? part.output;
@@ -192,8 +207,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
 
         let header: string;
         if (progressLabels.length > 0) {
-          const [first, ...rest] = progressLabels;
-          header = rest.length > 0 ? `${first} (+${rest.length} more)` : first;
+          header = progressLabels[0];
         } else {
           const tickers = [
             ...new Set(
@@ -207,6 +221,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
           ];
           header = tickers.length > 0 ? `${block.groupId} ${tickers.join(", ")}` : block.groupId;
         }
+        if (!groupActedOn && !loadingAny && groupCount > 1) header = `${header} · ${groupCount}`;
 
         // Every source the group's calls cited, de-duplicated by url and shown
         // ONCE at the end. Seven sibling calls to Finnhub used to print seven
@@ -221,7 +236,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         const allWebSearch = block.parts.every(({ part }) => part.toolName === "web_search");
 
         return (
-          <ToolProgress key={`group-${idx}`} defaultOpen={true}>
+          <ToolProgress key={`group-${idx}`} defaultOpen={groupActedOn}>
             <ToolProgressHeader
               loading={loadingAny}
               icon={allWebSearch ? GlobeIcon : undefined}

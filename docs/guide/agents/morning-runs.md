@@ -14,11 +14,11 @@ Saves: a note on each stock, trigger edits, conviction, catalyst date, watch sta
 
 ```chat
 caption: A morning run for the PEAD Specialist.
-tools: Reading your book (+1 more)
+tools: Reading your book
 - 11 stocks · 4 need an answer · 7 are quiet
 - SPY above its 50-day · the market is risk-on
 text: $SHOP (−3.4%) closed through its $96 floor on no company news. The drift has failed, so I'm proposing the sale.
-tools: Closing $SHOP position (+2 more)
+tools: Closing $SHOP position
 - SHOP [sell] {Proposal}: Sell 120 shares at about $95.12
 - AVGO: Earnings review · held, floor raised to $1,610 to keep most of the gain
 - ADBE: Review due · buy moved to $402, under the 20-day

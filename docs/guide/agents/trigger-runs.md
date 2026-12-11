@@ -16,7 +16,7 @@ Saves: a note, trigger edits, a trade or move proposal, a watch ended
 caption: A sale trigger fires on SHOP during the day.
 tools: Trigger fired on $SHOP
 - SHOP: Sell if below $96 · $95.12 at 10:40 AM
-tools: Pulling $SHOP's snapshot (+1 more)
+tools: Pulling $SHOP's snapshot
 - SHOP: $95.12 · 0.9% under the floor · volume 1.6× normal
 - No company news since the report; software is down 2.4% on the day
 text: Selling $SHOP (−3.4%) at $95.12. The floor sat under the gap-day low and broke on heavy volume with nothing new on the business. The drift has failed.

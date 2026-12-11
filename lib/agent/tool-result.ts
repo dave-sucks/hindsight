@@ -43,9 +43,8 @@ export type ToolUI =
  *   - "generic"  → ToolProgressItem (dot + text)
  *   - "proposal" → ProposalCard (Trade-as-Proposal approve/reject card,
  *                  resurrects components/domain/trade-confirmation.tsx;
- *                  see docs/plans/TRADE_AS_PROPOSAL.md). Forces the
- *                  ToolProgress wrapper open so the buttons are visible
- *                  without expanding.
+ *                  see docs/plans/TRADE_AS_PROPOSAL.md). A row holding one
+ *                  starts open (`actedOn`).
  */
 export type ToolUIItem =
   | {
@@ -108,6 +107,27 @@ export type ToolUIItem =
       /** Agent's reasoning for this specific proposal: the run's note on the stock */
       rationale?: string | null;
     };
+
+// ── Open or folded ───────────────────────────────────────────────────────────
+
+/**
+ * A row the owner acts on starts open: a trade card (approve or decline) or a
+ * suggested chat (its button). Every other row is a read and starts folded.
+ */
+export function actedOn(items: readonly ToolUIItem[]): boolean {
+  return items.some(
+    (it) => it.kind === "proposal" || (it.kind === "generic" && it.link != null),
+  );
+}
+
+/** How many stocks or trades a reply lists (ticker rows, trade cards, table rows): a folded read's label carries it. */
+export function itemCount(items: readonly ToolUIItem[]): number {
+  return items.reduce(
+    (n, it) =>
+      n + (it.kind === "table" ? it.rows.length : it.kind === "generic" ? 0 : 1),
+    0,
+  );
+}
 
 // ── Source attribution ───────────────────────────────────────────────────────
 

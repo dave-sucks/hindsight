@@ -15,7 +15,7 @@ Saves: notes, trigger edits, conviction, catalyst date, watch status, proposals
 ```chat
 caption: Chat with the Secular Compounder selected.
 user: Why are we still holding AVGO after the report?
-tools: Reading $AVGO's thesis (+1 more)
+tools: Reading $AVGO's thesis
 - AVGO: Holding since June · up 18.4% · floor $1,610 · Street average $2,050
 - Beat by 6%, raised AI revenue guidance; the stock fell 3% on the day
 text: The belief is intact. $AVGO (−3.1%) beat and raised; the drop was the sector selling, not the company. None of its KPIs has broken. It's 9% of your money, and 31% with the other chip stocks, so a bad week for chips is a bad week for you.
