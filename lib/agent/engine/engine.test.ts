@@ -167,7 +167,7 @@ describe("the Portfolio Manager", () => {
       // It has web search and filings.
       .replace(
         "Use get_stock_data only on a stock you are about to trade. You have no web search: if a stock's thesis looks out of date, send it to research.",
-        "On a stock you are weighing a trade on, or one whose news the digest doesn't cover, check its news and filings yourself. Read a stock in full (get_stocks) only when you are about to trade it.",
+        "On a stock you are weighing a trade on, or one whose news the digest doesn't cover, check its news and filings yourself. Use get_stock_data only on a stock you are about to trade.",
       )
       // It may start a watch on a stock nobody covers.
       .replace(
@@ -185,7 +185,9 @@ describe("the Portfolio Manager", () => {
     const oldText = withFitsNowManager(withReview114Manager(withQueueNotes(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`))))))))));
     const rulesAt = oldText.indexOf("What the owner decides is final");
     expect(rulesAt).toBeGreaterThan(0);
-    expect(built.instructions).toBe(`${withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`);
+    // Dec 11 (ER-150, PR 1): a stock is read in full through get_stocks.
+    const withGetStocks = (t: string) => t.replace("Use get_stock_data only on a stock you are about to trade.", "Read a stock in full (get_stocks) only when you are about to trade it.");
+    expect(built.instructions).toBe(`${withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt)))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`);
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));

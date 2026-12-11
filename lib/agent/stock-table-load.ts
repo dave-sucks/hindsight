@@ -66,9 +66,8 @@ export async function nextReports(now: Date, tickers: string[] = []): Promise<Ma
 /** Each stock's market value from the day's listing, by ticker; a stock not listed is left out. */
 export async function marketCaps(tickers: string[]): Promise<Map<string, number>> {
   if (tickers.length === 0) return new Map();
-  const rows = await prisma.stockListing
-    .findMany({ where: { symbol: { in: [...new Set(tickers.map((t) => t.toUpperCase()))] } }, select: { symbol: true, marketCap: true } })
-    .catch(() => []);
+  // A listing that can't be read leaves every cap out; the rest of the table is read as ever.
+  const rows = await (async () => prisma.stockListing.findMany({ where: { symbol: { in: [...new Set(tickers.map((t) => t.toUpperCase()))] } }, select: { symbol: true, marketCap: true } }))().catch(() => []);
   return new Map(rows.filter((r) => r.marketCap != null && r.marketCap > 0).map((r) => [r.symbol, r.marketCap!]));
 }
 

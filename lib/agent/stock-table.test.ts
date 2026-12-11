@@ -114,7 +114,7 @@ describe("the stock table", () => {
 
   it("draws a table of stocks as one group: the stock, our status, the market columns, then the columns it was screened on", () => {
     const acme = row({ ticker: "ACME", status: "", price: 41.2, dayPct: 3.1, volume: 2.2, move5dPct: 6.4, vsSpy1M: 9.5, vsSpy3M: 21, vs20dPct: 7.7, vs50dPct: 14.2, offHighPct: -2.4, marketCap: 8.4e9, nextReport: "2026-12-17", reportDays: 7, extra: ["92"] });
-    const beta = row({ ticker: "BETA", status: "watching", price: 12, dayPct: -0.4, marketCap: 950e6, extra: ["88"] });
+    const beta = row({ ticker: "BETA", status: "watching", price: 12, dayPct: -0.4, volume: null, marketCap: 950e6, extra: ["88"] });
     const lines = stockTableLines({ of: "stocks", asOf: null, closeOf: "2026-12-09", extraColumns: [{ key: "strength_rank", label: "Strength rank" }], rows: [acme, beta] });
     expect(lines[0]).toBe("As of the Dec 9 close.");
     expect(lines[1]).toBe("Stocks (2)");

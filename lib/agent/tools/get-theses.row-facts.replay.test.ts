@@ -124,7 +124,7 @@ describe("get_theses — the facts on the saved row", () => {
   it("a quiet stock is a line of the stock table and no row", async () => {
     const { model, screen } = await read();
     expect((screen.quiet_theses as Array<{ ticker: string }>).map((q) => q.ticker)).toEqual(["BBB"]);
-    expect((model.stocks as string[]).find((l) => l.startsWith("BBB"))).toMatch(/^BBB \| not classified \| — \| [^|]+ \| \$33\.00 \| /);
+    expect((model.stocks as string[]).find((l) => l.startsWith("BBB"))).toMatch(/^BBB \| — \| [^|]+ \| not classified \| \$33\.00 \| /);
     expect(model.quiet_theses).toBeUndefined();
   });
 });
