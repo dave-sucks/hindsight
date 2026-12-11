@@ -47,18 +47,12 @@ export function ToolCallRow({ toolName, toolCallId, args, rawResult, loading, in
     return <ToolErrorRow toolName={toolName} error={result.error} />;
   }
 
-  // A replayed chat renders the result that was STORED, and `ui` is part of
-  // it — so a tool that changes how it renders leaves every past message
-  // looking the way it used to. `dispatch_thesis_research` wrote `tool-ui`
-  // until this branch, and those rows still carry everything the writing
-  // table needs (childRunId, ticker, analystName), so they are routed by the
-  // tool's NAME and the whole history renders the new way.
-  const ui: ToolUI =
-    toolName === "dispatch_thesis_research" ? "thesis-card" : result.ui;
-
-  switch (ui) {
+  // The tool's own `ui` picks the renderer, never its name. A replayed chat
+  // renders the result that was STORED, `ui` included, so a run saved before
+  // a tool changed how it renders keeps its old look.
+  switch (result.ui) {
     case "thesis-card":
-      return <ThesisCardRenderer toolName={toolName} toolCallId={toolCallId} result={result} loading={loading} />;
+      return <ThesisCardRenderer toolName={toolName} toolCallId={toolCallId} result={result} loading={loading} inGroup={inGroup} />;
     case "config-preview":
       return <ConfigPreviewRenderer result={result} loading={loading} />;
     case "ask-question":

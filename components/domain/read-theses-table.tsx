@@ -12,8 +12,8 @@
  * The hover card promotes the same data into a wider preview.
  */
 
-import { useEffect, useState, type ComponentProps } from "react";
-import { Card } from "@/components/ui/card";
+import { useEffect, useState } from "react";
+import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   HoverCard,
@@ -108,30 +108,28 @@ function useOpenProposals(theses: ThesisCardData[]): Record<string, TradeTag> {
 
 // ─── ReadThesesTable ─────────────────────────────────────────────────────────
 
-export type ReadThesesTableProps = ComponentProps<typeof Card> & {
+export type ReadThesesTableProps = {
   theses: ThesisCardData[];
   onRowClick: (thesis: ThesisCardData) => void;
 };
 
-export function ReadThesesTable({
-  theses,
-  onRowClick,
-  className,
-  ...cardProps
-}: ReadThesesTableProps) {
+export function ReadThesesTable({ theses, onRowClick }: ReadThesesTableProps) {
   const proposals = useOpenProposals(theses);
+  // The Card as it comes, at its small size: the rows' spacing sits on the div inside it.
   return (
-    <div className={cn("not-prose w-full", className)}>
-      <Card className="p-1 gap-1" {...cardProps}>
-        {theses.map((t) => (
-          <ThesisReadRow
-            key={t.thesis_id ?? `${t.ticker}-${t.direction}`}
-            thesis={t}
-            proposal={t.thesis_id ? proposals[t.thesis_id] ?? null : null}
-            onClick={() => onRowClick(t)}
-          />
-        ))}
-      </Card>
-    </div>
+    <Card size="sm">
+      <CardContent>
+        <div className="flex flex-col gap-1">
+          {theses.map((t) => (
+            <ThesisReadRow
+              key={t.thesis_id ?? `${t.ticker}-${t.direction}`}
+              thesis={t}
+              proposal={t.thesis_id ? proposals[t.thesis_id] ?? null : null}
+              onClick={() => onRowClick(t)}
+            />
+          ))}
+        </div>
+      </CardContent>
+    </Card>
   );
 }

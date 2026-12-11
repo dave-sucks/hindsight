@@ -1,7 +1,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/agent/gate-rejections", () => ({ recordGateRejection: jest.fn(), resolveGateRejections: jest.fn(), detectGateRejection: jest.fn() }));
 
-import { BOOLEAN_FIELDS, NUMERIC_FIELDS, type ScreenStock } from "@/lib/discovery/stock-screen";
+import { ABSENT, BOOLEAN_FIELDS, NUMERIC_FIELDS, type ScreenStock } from "@/lib/discovery/stock-screen";
 import { columnLines, readFilters, screenStocksOver } from "./screen-stocks";
 
 // PANW: Systems Software; MU and NVDA: Semiconductors; NEWCO not classified yet.
@@ -110,6 +110,8 @@ describe("screen_stocks on the run page and to the model", () => {
     const r = await built.execute(args, { toolCallId: "t", messages: [] });
     const page = r.data.items.find((i) => i.kind === "table")!;
     expect(page.columns).toEqual(["Close", "Mkt cap", "Volume", "Strength rank", "Sector", "Industry"]);
+    // What the screen can't see is the model's to read, not a paragraph on the page.
+    expect(r.data.items.some((i) => i.text === ABSENT)).toBe(false);
   });
 
   it("hands the model the reply it always read: the rows under their filter keys, the page's table left out", async () => {
@@ -117,5 +119,6 @@ describe("screen_stocks on the run page and to the model", () => {
     const sent = built.toModelOutput({ output: r, input: args }).value as Reply & { data: Record<string, unknown> };
     expect(Object.keys(sent.data)).toEqual(["items", "asOf", "total", "matched", "stocks", "absent"]);
     expect(sent.data.items.find((i) => i.kind === "table")!.columns).toEqual(["Close", "Mkt cap", "Sector", "Industry", "volume", "strength_rank"]);
+    expect(sent.data.items.at(-1)).toEqual({ kind: "generic", text: ABSENT });
   });
 });

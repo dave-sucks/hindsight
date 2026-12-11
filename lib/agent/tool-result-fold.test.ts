@@ -36,4 +36,14 @@ describe("the fold rule", () => {
     expect(itemCount([line, ticker, table, proposal])).toBe(4);
     expect(itemCount([line, chat])).toBe(0);
   });
+
+  it("counts a table's rows with a ticker, not its sums (the record by playbook)", () => {
+    const record: ToolUIItem = {
+      kind: "table",
+      columns: ["Trades", "Win rate", "Playbook"],
+      rows: [{ cells: ["4", "50%", "Momentum"] }, { cells: ["2", "100%", "Breakout"] }],
+    };
+    expect(itemCount([line, record])).toBe(0);
+    expect(itemCount([record, table])).toBe(2);
+  });
 });

@@ -93,18 +93,21 @@ export type ToolProgressHeaderProps = ComponentProps<typeof CollapsibleTrigger> 
   icon?: React.ComponentType<{ className?: string }>;
 };
 
+// The trigger takes no classes of its own (CLAUDE.md): the look sits on the
+// label inside it, and `className` lands there too.
 export const ToolProgressHeader = memo(
   ({ className, loading: _loading, icon: Icon, children, ...props }: ToolProgressHeaderProps) => (
-    <CollapsibleTrigger
-      className={cn(
-        "inline-flex items-center gap-1.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none",
-        className
-      )}
-      {...props}
-    >
-      {Icon && <Icon className="size-3.5 shrink-0" />}
-      <span>{children}</span>
-      <ChevronRightIcon className="size-3 transition-transform [[data-open]_&]:rotate-90" />
+    <CollapsibleTrigger {...props}>
+      <span
+        className={cn(
+          "inline-flex items-center gap-1.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground",
+          className
+        )}
+      >
+        {Icon && <Icon className="size-3.5 shrink-0" />}
+        <span>{children}</span>
+        <ChevronRightIcon className="size-3 transition-transform [[data-open]_&]:rotate-90" />
+      </span>
     </CollapsibleTrigger>
   )
 );
@@ -160,21 +163,20 @@ const opener = (open: () => void) => ({
   },
 });
 
-/** One row as one line: each cell after its column's label (a column with no label, its cell alone); an empty cell is left out. */
-function TableLine({ columns, align, rows, onRowClick, trailing, actionIcon }: ToolProgressTableProps) {
-  const right = new Set(align ?? []);
+/** One row as one line: each cell after its column's label (a column with no label, its cell alone), every figure in tabular figures as in the grid; an empty cell is left out. */
+function TableLine({ columns, rows, onRowClick, trailing, actionIcon }: ToolProgressTableProps) {
   const row = rows[0];
   const cells = row.cells
-    .map((cell, i) => ({ text: cellText(cell), tone: cellTone(cell), label: columns[i] ?? "", number: right.has(i) }))
+    .map((cell, i) => ({ text: cellText(cell), tone: cellTone(cell), label: columns[i] ?? "" }))
     .filter((c) => c.text !== "" && c.text !== "—");
   const line = cells.map((c, i) => (
     <span key={i}>
       {i > 0 ? " · " : null}
       {c.label ? `${c.label} ` : null}
-      <span className={cn("text-foreground", c.number && "tabular-nums", c.tone)}>{c.text}</span>
+      <span className={cn("text-foreground tabular-nums", c.tone)}>{c.text}</span>
     </span>
   ));
-  const open = onRowClick ? opener(() => onRowClick(0)) : {};
+  const open = onRowClick ? { ...opener(() => onRowClick(0)), className: "cursor-pointer" } : {};
   if (!row.ticker)
     return (
       <ToolProgressItem trailing={trailing} {...open}>
@@ -235,12 +237,12 @@ ToolProgressTable.displayName = "ToolProgressTable";
 
 export type ToolProgressContentProps = ComponentProps<typeof CollapsibleContent>;
 
+// The panel takes no classes of its own (CLAUDE.md): the spacing sits on a div inside it.
 export const ToolProgressContent = memo(
-  ({ className, ...props }: ToolProgressContentProps) => (
-    <CollapsibleContent
-      className={cn("space-y-3 pt-2 pb-1", className)}
-      {...props}
-    />
+  ({ className, children, ...props }: ToolProgressContentProps) => (
+    <CollapsibleContent {...props}>
+      <div className={cn("space-y-3 pt-2 pb-1", className)}>{children}</div>
+    </CollapsibleContent>
   )
 );
 ToolProgressContent.displayName = "ToolProgressContent";

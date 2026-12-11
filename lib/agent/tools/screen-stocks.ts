@@ -281,7 +281,6 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
       ...(narrow ? [{ kind: "generic" as const, text: narrow }] : []),
       ...(unclassified ? [{ kind: "generic" as const, text: unclassified }] : []),
       ...hid.map((text) => ({ kind: "generic" as const, text })),
-      { kind: "generic" as const, text: ABSENT },
     ];
     // The run page's one table: each column by its label, the numbers before the names so they show without scrolling.
     const items = around({
@@ -289,12 +288,16 @@ export const screenStocksOver = (source: ScreenSource) => defineTool({
       align: [0, 1, ...cols.map((_, i) => i + 2)],
       rows: answer.shown.map((s) => ({ ticker: s.ticker, cells: [`$${s.close.toFixed(2)}`, formatValue(s.marketCap, "$"), ...figures(s), s.sector ?? "—", industryOf(s) ?? "—"] })),
     });
-    // What the model reads (`forModel`): the rows as they were, each column by its filter key.
-    const lines = around({
-      columns: ["Close", "Mkt cap", "Sector", "Industry", ...cols.map((c) => c.key), ...(quarter ? ["Quarter"] : [])],
-      align: [0, 1, ...cols.map((_, i) => i + 4)],
-      rows: answer.shown.map((s) => ({ ticker: s.ticker, cells: [`$${s.close.toFixed(2)}`, formatValue(s.marketCap, "$"), s.sector ?? "—", industryOf(s) ?? "—", ...figures(s)] })),
-    });
+    // What the model reads (`forModel`): the rows as they were, each column by its filter key, then what the
+    // screen can't see (ABSENT), which is the model's alone and is not drawn on the page.
+    const lines = [
+      ...around({
+        columns: ["Close", "Mkt cap", "Sector", "Industry", ...cols.map((c) => c.key), ...(quarter ? ["Quarter"] : [])],
+        align: [0, 1, ...cols.map((_, i) => i + 4)],
+        rows: answer.shown.map((s) => ({ ticker: s.ticker, cells: [`$${s.close.toFixed(2)}`, formatValue(s.marketCap, "$"), s.sector ?? "—", industryOf(s) ?? "—", ...figures(s)] })),
+      }),
+      { kind: "generic" as const, text: ABSENT },
+    ];
 
     return {
       summary: [headline, narrow, unclassified, ...hid].filter(Boolean).join(" "),
