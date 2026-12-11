@@ -26,6 +26,8 @@
 import { z } from "zod";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { defineTool } from "@/lib/agent/define-tool";
+import type { ToolContext } from "@/lib/agent/tool-context";
+import type { ToolSource, ToolUIItem } from "@/lib/agent/tool-result";
 import {
   getArchetype,
   archetypeIndex,
@@ -124,7 +126,11 @@ export const readKnowledgeLibrary = defineTool({
       : "Looking at trusted research sources";
   },
 
-  execute: async (args, ctx) => {
+  execute: async (args, ctx) => withListTable(await readLibrary(args, ctx)),
+});
+
+/** The library's read, by topic and id. */
+async function readLibrary(args: z.infer<typeof schema>, ctx: ToolContext) {
     const { topic, id } = args;
 
     // Preview N names inline in the summary so the reader can see what's
@@ -366,8 +372,30 @@ export const readKnowledgeLibrary = defineTool({
       },
       sources: [],
     };
-  },
-});
+}
+
+
+/** Each list's first column on the run page. */
+const LIST_COLUMN: Record<string, string> = { setup: "Playbook", archetype: "Archetype", situation: "Situation", source: "Source", "podcast-format": "Format", signal: "Signal" };
+
+/**
+ * A list read as the run page draws it: the one table, a row per entry, by its name and id and, when the list says
+ * it, what it is (a playbook's own words, an archetype's tagline). The model reads the same list as lines
+ * (`libraryForModel`). Before the ER-150 review the page drew only the count and a few names.
+ */
+function withListTable<R extends { summary: string; data: unknown; sources: ToolSource[] }>(r: R): R {
+  const data = r.data as { topic?: string; index?: Array<{ id?: string; name?: string; tagline?: string }> } | null;
+  if (!data || !Array.isArray(data.index) || !data.index.length) return r;
+  const named = (x: { id?: string; name?: string }) => (x.id && x.name ? `${x.name} (${x.id})` : (x.name ?? x.id ?? ""));
+  const what = (x: { id?: string; tagline?: string }) => (data.topic === "setup" && x.id ? getSetup(x.id)?.words.about : x.tagline) ?? "";
+  const said = data.index.some((x) => what(x));
+  const item: ToolUIItem = {
+    kind: "table",
+    columns: [LIST_COLUMN[data.topic ?? ""] ?? "Name", ...(said ? ["What it is"] : [])],
+    rows: data.index.map((x) => ({ cells: [named(x), ...(said ? [what(x)] : [])] })),
+  };
+  return { ...r, data: { ...data, items: [item] } };
+}
 
 /**
  * What the model reads of a reply: an entry's one text; a list, a line each (a playbook's line from its writer, any
