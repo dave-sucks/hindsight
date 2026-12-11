@@ -94,6 +94,10 @@ describe("the stock table", () => {
     expect(stockCell(row({ triggers: [] }), THESIS_COLUMNS.find((c) => c.key === "triggers")!)).toBe("—");
   });
 
+  it("says the day a status began in New York: a watch begun at 11:30 PM on Oct 24 began Oct 24, not the next day in UTC", () => {
+    expect(sinceCell({ from: "watch", on: new Date("2026-10-24T23:30:00-04:00").toISOString(), price: 190, pct: null, days: 0, spPct: null })).toBe("since the watch began Oct 24 at $190.00, 0d (S&P not priced)");
+  });
+
   it("says a promoted stock's status and a missing playbook as none, and has no group with no stock", () => {
     const groups = groupsOf({ asOf: null, rows: [row({ status: "promoted" })] });
     expect(groups.map((g) => g.label)).toEqual(["Theses"]);

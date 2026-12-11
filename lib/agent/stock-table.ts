@@ -11,6 +11,7 @@
  */
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 import { playbookName } from "@/lib/agent/knowledge/setups";
+import { etDateOf } from "@/lib/market-data/intraday-window";
 
 export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
@@ -156,7 +157,7 @@ const money2 = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDig
 /** "+15.9% since first bought Oct 24 at $640.00, 48d (S&P +2.1%)", "+6.2% since the watch began Nov 12 at $190.00, 29d (S&P +1.4%)". */
 export function sinceCell(s: SinceFacts | null | undefined): string | null {
   if (!s) return null;
-  const from = `${s.from === "bought" ? "since first bought" : s.from === "watch" ? "since the watch began" : `since ${s.from}`} ${shortDay(s.on.slice(0, 10))} at ${money2(s.price)}, ${s.days}d`;
+  const from = `${s.from === "bought" ? "since first bought" : s.from === "watch" ? "since the watch began" : `since ${s.from}`} ${shortDay(etDateOf(s.on))} at ${money2(s.price)}, ${s.days}d`;
   return `${s.pct != null ? `${signedPct(s.pct)} ` : ""}${from} (S&P ${s.spPct != null ? signedPct(s.spPct) : "not priced"})`;
 }
 const SINCE: StockColumn = { key: "since", label: "Since", kind: "text", cell: (r) => sinceCell(r.since) };
@@ -306,7 +307,7 @@ function pricesSentence(table: StockTable): string {
   return `${
     soFar
       ? `Prices as of ${at}, ${minutesIntoSession(soFar)}; Day and Volume are so far today, Volume against the normal volume by this time of day.`
-      : `Prices${at ? ` as of ${at}` : table.closeOf ? ` as of the ${closeDay(table.closeOf)} close` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`
+      : `Prices${at ? ` as of ${at}` : table.closeOf ? ` as of the ${shortDay(table.closeOf)} close` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`
   }${afterTheClose(table) ? " Since close: how the stock has traded since that close (after hours, overnight, before the open), on how many shares; nothing trades on it." : ""}`;
 }
 
@@ -319,12 +320,9 @@ export function stockTableNote(table: StockTable): string {
   ].join(" ");
 }
 
-/** "Dec 9": a close's day as the notes say it. */
-const closeDay = (ymd: string) => shortDay(ymd);
-
 /** A table of stocks' note: when its prices are of, as every table of stocks says it; the columns it was screened on beyond the market columns are the evening table's, as of its close. */
 function stocksNote(table: StockTable): string {
-  const extra = table.extraColumns?.length && table.closeOf && table.asOf ? ` ${table.extraColumns.map((c) => c.label).join(", ")}: as of the ${closeDay(table.closeOf)} close.` : "";
+  const extra = table.extraColumns?.length && table.closeOf && table.asOf ? ` ${table.extraColumns.map((c) => c.label).join(", ")}: as of the ${shortDay(table.closeOf)} close.` : "";
   return `${pricesSentence(table)}${extra}`;
 }
 
