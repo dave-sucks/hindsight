@@ -63,6 +63,7 @@ import { dayBound } from "@/lib/agent/proposal-line";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { positionsOfTheses } from "@/lib/trading/position-thesis";
+import { positionCosts } from "@/lib/trading/sale-result";
 
 /** The most stocks one read returns. */
 const MAX_STOCKS = 50;
@@ -719,12 +720,16 @@ export const getTheses = defineTool({
                 id: true,
                 symbol: true,
                 closePrice: true,
+                closedAt: true,
+                openedAt: true,
                 realizedPnl: true,
                 avgCost: true,
                 quantity: true,
               },
             })
           : [];
+        // What each one's buys paid: a trimmed position's percent is of all it bought (positionCosts).
+        const soldCosts = soldPositions.length ? await positionCosts(prisma, soldPositions.map((p) => p.id)).catch(() => new Map<string, number>()) : new Map<string, number>();
         const posByThesis = new Map<string, (typeof soldPositions)[number]>();
         for (const p of soldPositions) {
           const id = thesisOfSold.get(p.id);
@@ -745,8 +750,6 @@ export const getTheses = defineTool({
         const soldSnaps = soldRows.length ? await loadIndicatorSnapshots([...soldRows.map((r) => r.ticker.toUpperCase()), "SPY"], resolverNow).catch(() => new Map()) : new Map();
         for (const r of soldRows) {
           const pos = posByThesis.get(r.id);
-          const cost = pos ? Number(pos.avgCost) * Number(pos.quantity) : 0;
-          const realized = pos?.realizedPnl != null ? Number(pos.realizedPnl) : null;
           const review: SoldReview | null = soldReview({
             ticker: r.ticker,
             status: "RETIRED",
@@ -756,9 +759,17 @@ export const getTheses = defineTool({
             closeSource: pos ? (sourceByPosition.get(pos.id) ?? null) : null,
             stockCloses: soldSnaps.get(r.ticker.toUpperCase()) ?? null,
             spyCloses: soldSnaps.get("SPY") ?? null,
-            exitPrice: pos?.closePrice != null ? Number(pos.closePrice) : null,
-            realizedPnl: realized,
-            realizedPnlPct: realized != null && cost > 0 ? (realized / cost) * 100 : null,
+            sale: pos
+              ? {
+                  quantity: Number(pos.quantity),
+                  avgCost: Number(pos.avgCost),
+                  openedAt: pos.openedAt,
+                  closedAt: pos.closedAt ?? r.closedAt,
+                  closePrice: pos.closePrice != null ? Number(pos.closePrice) : null,
+                  realizedPnl: pos.realizedPnl != null ? Number(pos.realizedPnl) : null,
+                  cost: soldCosts.get(pos.id) ?? null,
+                }
+              : null,
             catalystDate: r.catalystDate,
             // The close's own bookkeeping lands in the same second as the
             // close; only a row written AFTER it is an answer. An Auto trade's

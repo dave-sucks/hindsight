@@ -52,7 +52,7 @@ export interface StockTableRow {
   /** A watch's move since the watch began, in %, and how many days ago that was. */
   sinceWatchPct: number | null;
   watchDays: number | null;
-  /** A holding's position in its own words, the one-stock read's words (`openPositionWords`, lib/agent/position-line.ts): its shares, what we paid, the price and the move, what it is worth and the gain, its share of the account, when we bought, the high since. */
+  /** A holding's position in its own words, the one-stock read's words (`openPositionWords`, lib/agent/position-line.ts): its shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought, the high since. */
   position?: string | null;
   /** A holding's price against what we paid, in %: not a column (the Position cell says it); get_theses sorts on it. */
   sinceBuyPct: number | null;
@@ -299,7 +299,7 @@ export function stockTableNote(table: StockTable): string {
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
     `Every stock we hold and watch, a line each: Held, then Watching (a stock just moved from paper to live is in Watching), each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met": the price is already there; "none": no buy trigger. Since watch: the move since we started watching, and the days since. Position: the shares, what we paid, the price and the move, what it is worth and the gain in dollars, its share of the account, when we bought and the high since.`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met": the price is already there; "none": no buy trigger. Since watch: the move since we started watching, and the days since. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since.`,
   ].join(" ");
 }
 

@@ -42,11 +42,26 @@ export async function closingResult(
 ): Promise<{ closing: number; realizedPnl: number; cost: number; outcome: PositionOutcome }> {
   const closing = saleDollars(position, price, qty);
   const realizedPnl = (position.realizedPnl ?? 0) + closing;
-  const buys = await db.order.findMany({
-    where: { positionId: position.id, intent: { in: ["OPEN", "ADD"] }, status: "FILLED" },
-    select: { filledPrice: true, filledQty: true, quantity: true },
-  });
-  const paid = buys.reduce((sum, o) => sum + (o.filledPrice ?? 0) * (o.filledQty ?? o.quantity ?? 0), 0);
+  const paid = (await positionCosts(db, [position.id])).get(position.id) ?? 0;
   const cost = paid > 0 ? paid : position.avgCost * qty;
   return { closing, realizedPnl, cost, outcome: positionOutcome(realizedPnl, cost) };
+}
+
+/**
+ * What each position's buys and adds paid, by position id: the cost a sold position's percent is of
+ * (soldMade, lib/agent/position-line.ts). A position with no filled buy on record (an old row) is left out.
+ */
+export async function positionCosts(db: Client, positionIds: readonly string[]): Promise<Map<string, number>> {
+  if (!positionIds.length) return new Map();
+  const buys = await db.order.findMany({
+    where: { positionId: { in: [...positionIds] }, intent: { in: ["OPEN", "ADD"] }, status: "FILLED" },
+    select: { positionId: true, filledPrice: true, filledQty: true, quantity: true },
+  });
+  const paid = new Map<string, number>();
+  for (const o of buys) {
+    if (!o.positionId) continue;
+    paid.set(o.positionId, (paid.get(o.positionId) ?? 0) + (o.filledPrice ?? 0) * (o.filledQty ?? o.quantity ?? 0));
+  }
+  for (const [id, v] of paid) if (!(v > 0)) paid.delete(id);
+  return paid;
 }

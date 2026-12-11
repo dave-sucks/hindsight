@@ -63,7 +63,7 @@ export interface ReplayOptions {
   quotes?: Record<string, number>;
   /** Extra modules to double, e.g. `{ "@/lib/alpaca": () => ({ … }) }`. */
   mocks?: Record<string, () => unknown>;
-  /** The broker account's equity. Absent ⇒ $100,000. */
+  /** The broker account's equity, and the account's value (lib/portfolio/load-account-value.ts). Absent ⇒ $100,000. */
   equity?: number;
   /** Alpaca's `cash` for the account (default $40,000); null is a cash read that fails. */
   cash?: number | null;
@@ -240,6 +240,11 @@ function registerDoubles(db: PrismaDouble, opts: ReplayOptions, sends: Replay["s
     }));
     jest.doMock("@/lib/inngest/client", () => ({
       inngest: { createFunction: jest.fn(() => ({})), send: jest.fn(async () => undefined) },
+    }));
+    // The account's value (lib/portfolio/load-account-value.ts): the broker's cash and shares at the app's prices. The
+    // double broker holds no shares, so the value is the case's own `equity`, as it was when the reads divided by it.
+    jest.doMock("@/lib/portfolio/load-account-value", () => ({
+      loadAccountValue: jest.fn(async () => opts.equity ?? 100000),
     }));
     for (const [path, factory] of Object.entries(opts.mocks ?? {})) {
       jest.doMock(path, factory);

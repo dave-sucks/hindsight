@@ -21,6 +21,7 @@ import { PROPOSED, wasProposed } from "@/lib/proposals/staged";
 import { proposedPriceOf } from "@/lib/proposals/card-review";
 import { firstSaleOf } from "@/lib/proposals/first-sale";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
+import { saleDollars } from "@/lib/trading/sale-result";
 
 /** Paper accounts start at this and have no transfers. */
 const PAPER_SEED = 100_000;
@@ -109,7 +110,7 @@ export async function loadPortfolioSnapshot(args: {
   const [fills, waiting] = await Promise.all([
     prisma.order.findMany({
       where: { environment, status: "FILLED", filledAt: { gte: from, lt: to }, position: { accountId } },
-      select: { symbol: true, side: true, intent: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, position: { select: { analystId: true, direction: true } } },
+      select: { symbol: true, side: true, intent: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, position: { select: { analystId: true, direction: true, avgCost: true } } },
       orderBy: { filledAt: "asc" },
     }),
     prisma.order.findMany({
@@ -212,6 +213,8 @@ export async function loadPortfolioSnapshot(args: {
           price: f.filledPrice!,
           prevClose: quotes[t]?.quote?.pc ?? null,
           analyst: names.get(f.position.analystId) ?? null,
+          // A sale: what it made against what the position paid a share, the way the fill books it (lib/trading/sale-result.ts).
+          ...(f.side === "SELL" ? { made: saleDollars(f.position, f.filledPrice!, f.filledQty ?? f.quantity) } : {}),
         };
       }),
     unrecordedFills,

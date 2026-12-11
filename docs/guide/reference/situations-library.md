@@ -53,7 +53,7 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 | `analyst` | The analyst that covers it | the read covers more than one analyst |
 | `situations` | Each situation it is in, as its tag: the decision on the table, then why | it is in one |
 | `watched` | When we started watching it, the price then, and the move since | it is watched |
-| `position` | The shares, what we paid, the move, what it is worth and the gain in dollars, its share of the account, how far it is over its analyst's most in one stock when it is, when it was bought, and the high since with how far under it the price is | it is held |
+| `position` | The shares, what we paid, the move, what it is worth, the gain and the day's move in dollars, its share of the account, how far it is over its analyst's most in one stock when it is, when it was bought, and the high since with how far under it the price is | it is held |
 | `floor` | The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account | it is held |
 | `expectation` | What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price | its playbook names an expectation |
 | `floor_risk` | How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price | it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell |

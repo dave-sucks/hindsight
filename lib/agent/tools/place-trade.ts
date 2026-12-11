@@ -52,6 +52,7 @@ import { sendBuyFilled } from "@/lib/proposals/after-buy";
 import { alreadyWaits } from "@/lib/proposals/one-card";
 import { watchEndedForBuy } from "@/lib/proposals/watch-ends";
 import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
+import { buySizeWords } from "@/lib/agent/position-line";
 
 type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 
@@ -93,8 +94,8 @@ export function positionLine(p: {
   hasPlaybook: boolean;
 }): string {
   const $ = (n: number) => `$${Math.round(n).toLocaleString()}`;
-  const share = p.equity != null && p.equity > 0 ? `, ${((p.notional / p.equity) * 100).toFixed(1)}% of the account` : "";
-  const head = `The position: ${p.shares} shares, ${$(p.notional)}${share}.`;
+  // The size in the position writer's words (lib/agent/position-line.ts), its share of the account's value.
+  const head = `The position: ${buySizeWords({ shares: p.shares, dollars: p.notional, equity: p.equity })}.`;
   if (p.stop == null || !(p.entry > 0)) return head;
   const pct = (Math.abs(p.entry - p.stop) / p.entry) * 100;
   const side = p.direction === "SHORT" ? "above" : "under";
