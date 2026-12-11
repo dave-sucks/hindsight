@@ -66,8 +66,9 @@ describe("the Market and portfolio block", () => {
     expect(loadPortfolioSnapshot).toHaveBeenCalledWith({ accountId: "acct", environment: "LIVE", now: NOW });
     // The numbers are the market's: no stock's report date (ER-150: it is on the stock's own line).
     expect(loadMarketNumbers).toHaveBeenCalledWith({ now: NOW });
-    // A digest the old writer wrote (gpt-4o, from the run-log dump) is never given to an agent.
-    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { accountId: "acct", environment: "LIVE", NOT: { model: "gpt-4o" } }, orderBy: { date: "desc" } }));
+    // The evening digest is the 8 PM run's newest write-up as of the run (lib/agent/writeups.ts): a row the old writer
+    // wrote with no run (gpt-4o, from the run-log dump) is in no write-up, so it is never given to an agent (T-21).
+    expect(findFirst).toHaveBeenCalledWith({ accountId: "acct", environment: "LIVE" }, { now: NOW });
   });
 
   it("the market digest's own section headings sit one level down, inside its part", async () => {
