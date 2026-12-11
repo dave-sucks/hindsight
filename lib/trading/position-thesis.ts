@@ -27,10 +27,10 @@ export async function thesisOfPositions(positionIds: readonly string[]): Promise
   return ids.length ? links({ positionId: { in: ids }, thesisId: { not: null } }) : new Map();
 }
 
-/** A thesis's open position, by the one link: what we paid, the high since and the day we bought. */
+/** A thesis's open position, by the one link: its id, what we paid, the high since and the day we bought. */
 export async function openPositionOf(thesisId: string) {
   const ids = [...(await positionsOfTheses([thesisId])).keys()];
-  return ids.length ? prisma.position.findFirst({ where: { id: { in: ids }, status: "OPEN" }, orderBy: { openedAt: "desc" }, select: { avgCost: true, peakPrice: true, openedAt: true } }) : null;
+  return ids.length ? prisma.position.findFirst({ where: { id: { in: ids }, status: "OPEN" }, orderBy: { openedAt: "desc" }, select: { id: true, avgCost: true, peakPrice: true, openedAt: true } }) : null;
 }
 
 /** The positions of these theses (every one whose orders name one of them): thesis id by position id. */

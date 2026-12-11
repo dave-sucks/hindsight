@@ -18,7 +18,7 @@
 import raw from "@/lib/agent/__fixtures__/mu-floor-reason-2026-10-13.json";
 import { applyTriggerOps, type TriggerOp } from "@/lib/agent/triggers/ops";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { prismaDouble, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID } from "@/lib/replay";
+import { prismaDouble, thesisRow, positionRow, openingOrderRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID } from "@/lib/replay";
 
 const fx = raw as unknown as {
   thesis: Record<string, unknown> & { id: string; ticker: string };
@@ -38,6 +38,7 @@ async function ownerSave() {
   const db = prismaDouble({
     thesis: [thesisRow({ ...fx.thesis, triggers: fx.before })],
     position: [positionRow({ symbol: fx.thesis.ticker, avgCost: fx.avgCost })],
+    order: [openingOrderRow(positionRow({ symbol: fx.thesis.ticker }), fx.thesis.id)],
     agentConfig: [agentConfigRow()],
     account: [accountRow({ triggersSeededAt: new Date("2026-09-01T00:00:00Z") })],
   });
