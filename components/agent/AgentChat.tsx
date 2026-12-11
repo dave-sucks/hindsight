@@ -520,43 +520,58 @@ function AgentChatInner({
   // Transcript tab shows the full TranscriptCard with click-to-expand sheet.
   if (mode === "podcast-segment-run") {
     const isFollowupMode = !autoStart;
+    // No class on a shadcn part: the tabs take the full height from a plain grid box, a plain column inside them holds
+    // the tab list over the panels, and each panel's contents sit in a box laid over it, so a long thread scrolls
+    // inside the panel instead of growing the page.
     return (
-      <Tabs defaultValue={0} className="flex h-full flex-col">
-        <div className="shrink-0 px-4 pt-2 flex items-center">
-          <TabsList>
-            <TabsTrigger value={0}>Chat</TabsTrigger>
-            <TabsTrigger value={1}>Transcript</TabsTrigger>
-          </TabsList>
-        </div>
-
-        <TabsContent value={0} className="flex-1 min-h-0 flex flex-col">
-          <Thread
-            welcomeConfig={{
-              title: analystName ?? "Segment Run",
-              subtitle: isFollowupMode
-                ? "Run complete — ask a follow-up about this segment"
-                : "Researching this segment and writing the transcript",
-            }}
-            composerFeatures={PODCAST_SEGMENT_RUN_COMPOSER}
-            composerSlot={composerSlot}
-          />
-        </TabsContent>
-
-        <TabsContent value={1} className="flex-1 min-h-0 overflow-y-auto">
-          {transcript ? (
-            <div className="mx-auto w-full max-w-2xl px-4 py-6 space-y-2">
-              <TranscriptRow transcript={transcript} />
+      <div className="grid h-full">
+        <Tabs defaultValue={0}>
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="shrink-0 px-4 pt-2 flex items-center">
+              <TabsList>
+                <TabsTrigger value={0}>Chat</TabsTrigger>
+                <TabsTrigger value={1}>Transcript</TabsTrigger>
+              </TabsList>
             </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-              <p className="text-sm">No transcript yet</p>
-              <p className="text-xs mt-1">
-                The transcript appears here once the agent calls write_segment_transcript.
-              </p>
-            </div>
-          )}
-        </TabsContent>
-      </Tabs>
+
+            <TabsContent value={0}>
+              <div className="relative h-full">
+                <div className="absolute inset-0 flex flex-col">
+                  <Thread
+                    welcomeConfig={{
+                      title: analystName ?? "Segment Run",
+                      subtitle: isFollowupMode
+                        ? "Run complete — ask a follow-up about this segment"
+                        : "Researching this segment and writing the transcript",
+                    }}
+                    composerFeatures={PODCAST_SEGMENT_RUN_COMPOSER}
+                    composerSlot={composerSlot}
+                  />
+                </div>
+              </div>
+            </TabsContent>
+
+            <TabsContent value={1}>
+              <div className="relative h-full">
+                <div className="absolute inset-0 overflow-y-auto">
+                  {transcript ? (
+                    <div className="mx-auto w-full max-w-2xl px-4 py-6 space-y-2">
+                      <TranscriptRow transcript={transcript} />
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+                      <p className="text-sm">No transcript yet</p>
+                      <p className="text-xs mt-1">
+                        The transcript appears here once the agent calls write_segment_transcript.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </TabsContent>
+          </div>
+        </Tabs>
+      </div>
     );
   }
 

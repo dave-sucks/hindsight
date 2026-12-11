@@ -106,7 +106,7 @@ function ContextBody({ call }: { call: CallView | null }) {
                 <p className={cn("px-2 pb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground", i > 0 && "pt-3")}>{c.group}</p>
               )}
               <Collapsible>
-                <CollapsibleTrigger className="group flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-muted">
+                <CollapsibleTrigger variant="row">
                   <span className={cn("size-2 shrink-0 rounded-full", color(c))} />
                   <span className="flex-1 font-medium">
                     {c.name}

@@ -71,7 +71,7 @@ function ThesisReadRow({
         <span className="min-w-0 overflow-hidden">{badge}</span>
         <span className="min-w-0 text-xs text-muted-foreground tabular-nums truncate">{line}</span>
       </HoverCardTrigger>
-      <HoverCardContent side="top" align="start" className="w-72">
+      <HoverCardContent side="top" align="start">
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2">
             <StockLogo ticker={thesis.ticker} size="md" />

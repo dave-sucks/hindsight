@@ -20,19 +20,15 @@ import type { ThesisCardData } from "@/components/domain";
 export function ThesisCarousel({ theses }: { theses: ThesisCardData[] }) {
   if (theses.length === 0) return null;
 
-  // Basis sized so the next card always peeks past the edge — combined with
-  // the right-side gradient fade, the scroll affordance is unambiguous
-  // without relying on arrows (which overlap content inside a chat thread).
-  // Mobile: ~1 1/4 visible. Tablet: ~2 1/4. Desktop: ~2 2/3.
+  // The "peek" size lets the next card show past the edge — with the
+  // right-side gradient fade, the scroll affordance is unambiguous without
+  // arrows (which overlap content inside a chat thread).
   return (
     <div className="relative py-1">
       <Carousel opts={{ align: "start" }}>
-        <CarouselContent className="-ml-2">
+        <CarouselContent>
           {theses.map((thesis, i) => (
-            <CarouselItem
-              key={`${thesis.ticker}-${i}`}
-              className="basis-[80%] sm:basis-[45%] md:basis-[38%] pl-2"
-            >
+            <CarouselItem key={`${thesis.ticker}-${i}`} size="peek">
               <div className="p-1">
                 <ThesisMiniCard thesis={thesis} />
               </div>

@@ -153,7 +153,8 @@ function CarouselContent({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
+/** An item's size: the whole width, or "peek", narrow enough that the next item shows past the edge. */
+function CarouselItem({ className, size = "full", ...props }: React.ComponentProps<"div"> & { size?: "full" | "peek" }) {
   const { orientation } = useCarousel()
 
   return (
@@ -162,7 +163,8 @@ function CarouselItem({ className, ...props }: React.ComponentProps<"div">) {
       aria-roledescription="slide"
       data-slot="carousel-item"
       className={cn(
-        "min-w-0 shrink-0 grow-0 basis-full",
+        "min-w-0 shrink-0 grow-0",
+        size === "peek" ? "basis-[80%] sm:basis-[45%] md:basis-[38%]" : "basis-full",
         orientation === "horizontal" ? "pl-4" : "pt-4",
         className
       )}

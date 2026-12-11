@@ -86,7 +86,9 @@ export function ThesisMiniCard({ thesis }: { thesis: ThesisCardData }) {
                   {quote.dayChange != null ? <PriceChange dollarChange={quote.dayChange} percentChange={quote.dayChangePct} size="lg" /> : null}
                 </div>
               ) : !state ? (
-                <Skeleton className="h-7 w-32" />
+                <div className="grid h-7 w-32">
+                  <Skeleton />
+                </div>
               ) : null}
 
               {/* The position: its line, then its gain (dimmed once the trade is closed and the gain is final). */}
