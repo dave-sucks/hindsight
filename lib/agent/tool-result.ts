@@ -185,7 +185,7 @@ export type ToolResult<T = unknown> =
 // ── Compatibility shim ───────────────────────────────────────────────────────
 
 /**
- * Convert any tool result shape (legacy ResearchToolResult, pre-collapse
+ * Convert any tool result shape (the old research shape `{ summary, _sources, data }`, pre-collapse
  * ToolResult with legacy `ui` values, or current ToolResult) into the
  * current ToolResult shape. Used by ToolCallRow for historical replay.
  */
@@ -219,7 +219,7 @@ export function normalizeToolResult(
     };
   }
 
-  // Legacy ResearchToolResult: { summary, _sources, data, tickers? }
+  // The old research shape: { summary, _sources, data, tickers? }
   const summary = (r.summary as string) ?? "Complete";
   const sources = (r._sources as ToolSource[]) ?? [];
   const data = r.data ?? r;

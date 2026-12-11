@@ -5,7 +5,7 @@
  * R needs the stop the trade opened with, which is not the stop it closed
  * with (stops rise). Position.initialStop carries it from 2026-09-11 on; older
  * trades read it off the INITIATE decision's text ("… stop $86.00)").
- * A trade with no readable entry stop counts in every column except R.
+ * A trade with no readable entry stop has no R and counts everywhere else.
  */
 
 import { NO_SETUP_FITS, playbookName } from "@/lib/agent/knowledge/setups";
