@@ -2,7 +2,7 @@
  * A proposal's line, as get_trades gives it to the model and a replayed
  * case reads it (docs/plans/TOOLS.md §2). Made-up figures.
  */
-import { proposalLine, proposalPrices, proposalsText, type ProposalFacts } from "./proposal-line";
+import { proposalLine, proposalPrices, proposalsTable, proposalsText, type ProposalFacts } from "./proposal-line";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 
 const bar = (date: string, close: number): DayBar => ({ date, open: close, close });
@@ -100,6 +100,45 @@ describe("a proposal's line", () => {
   it("the reply's first line says how many, and how to narrow it when the limit left some out", () => {
     expect(proposalsText({ proposals: [sale], status: "REJECTED", more: 7 }).split("\n")[0]).toBe("1 proposal declined, newest first. 7 more: narrow with since, until or ticker.");
     expect(proposalsText({ proposals: [], status: "AWAITING_APPROVAL", more: 0 })).toBe("Nothing waits for the owner.");
+  });
+});
+
+describe("a waiting sale", () => {
+  const waiting: ProposalFacts = { ...sale, status: "AWAITING_APPROVAL", answeredAt: null, avgCost: 150 };
+
+  it("says when it ends and what it would realize at the price now, against the position's cost", () => {
+    // 12 shares bought at $150, now $171: +$252 if the owner approves.
+    expect(proposalLine(waiting)).toBe("NVDA · Sell 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · waiting for the owner, until Dec 9's close · now $171.00, −5.0% since; S&P +1.2% · would realize +$252.00 · id ord1");
+    expect(proposalLine({ ...waiting, intent: "PARTIAL_CLOSE", now: { price: 140, close: null } })).toContain("· would realize −$120.00 ·");
+    // A short is covered: it gains as the price falls.
+    expect(proposalLine({ ...waiting, direction: "SHORT", now: { price: 140, close: null } })).toContain("· would realize +$120.00 ·");
+  });
+
+  it("without the position's cost (a recorded reply), says no dollars", () => {
+    expect(proposalLine({ ...waiting, avgCost: undefined })).not.toContain("realize");
+  });
+});
+
+describe("the trades on the run page", () => {
+  it("one row each, from the same facts and in the same words as the line", () => {
+    const waiting: ProposalFacts = { ...sale, status: "AWAITING_APPROVAL", answeredAt: null, avgCost: 150 };
+    const t = proposalsTable([waiting, sale]);
+    expect(t.columns).toEqual(["Trade", "Proposed", "Price then", "Answer", "Price now", "Since", "S&P since", "Made, lost or would realize", "Analyst"]);
+    const text = (c: string | { text: string }) => (typeof c === "string" ? c : c.text);
+    expect(t.rows.map((r) => [r.ticker, ...r.cells.map(text)])).toEqual([
+      ["NVDA", "Sell 12 sh", "Dec 4", "$180.00", "waiting for the owner, until Dec 9's close", "$171.00", "−5.0%", "+1.2%", "would realize +$252.00", "Tech Leaders"],
+      ["NVDA", "Sell 12 sh", "Dec 4", "$180.00", "declined Dec 5", "$171.00", "−5.0%", "+1.2%", "declining it lost $108.00", "Tech Leaders"],
+    ]);
+    // Every word of a row is in its line.
+    for (const [i, p] of [waiting, sale].entries()) {
+      const line = proposalLine(p);
+      for (const c of t.rows[i].cells.slice(2)) expect(line).toContain(text(c));
+    }
+  });
+
+  it("a move has no prices", () => {
+    const t = proposalsTable([{ ...sale, intent: "MOVE", side: "MOVE", moveTo: "Growth", status: "APPROVED", proposedPrice: null }]);
+    expect(t.rows[0].cells.slice(0, 5)).toEqual(["Move to Growth", "Dec 4", "—", "approved Dec 5", "—"]);
   });
 });
 

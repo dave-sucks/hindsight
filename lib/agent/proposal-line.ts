@@ -9,8 +9,10 @@
  * it, said in words); the owner's answer and when, or, while it waits, the close it waits until (`answeredAt`,
  * lib/thesis/activity-feed.ts, the time its Activity line carries), and a
  * fill's price; the price now, the move since and the S&P since; what the
- * answer made or lost on its own shares; its id. `full` adds its reason and
- * how it ended. A move to another analyst has no price: its line says none.
+ * answer made or lost on its own shares, or what a waiting sale or trim would
+ * realize at the price now; its id. `full` adds its reason and how it ended. A
+ * move to another analyst has no price: its line says none. The run page's
+ * table (`proposalsTable`) is written from the same facts, in the same words.
  *
  * Every move since is from the price then (a fill's, once filled), and the
  * S&P's from the last close before the same moment (`lastCloseAt`,
@@ -21,6 +23,7 @@
 import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
 import { etDateOf, etInstant } from "@/lib/market-data/intraday-window";
 import { TRADE_ACTION_WORD, tradeActionOf } from "@/lib/trade-tag";
+import type { ToolUIItem } from "@/lib/agent/tool-result";
 import { isMarketOpen } from "@/lib/market-hours";
 
 /** Where an order stands: the Order model's own values (prisma/schema.prisma; APPROVED is an approved move). */
@@ -71,6 +74,8 @@ export interface ProposalFacts {
   filledPrice: number | null;
   filledAt: string | null;
   expiresAt: string | null;
+  /** The position's average cost when it was read: what a waiting sale or trim would realize at the price now. */
+  avgCost?: number | null;
 }
 
 /** When it was proposed: its card's time, else when the order was saved. The line's date, and what since and until read. */
@@ -170,6 +175,21 @@ function dollarsOf(p: ProposalFacts, then: number | null): string | null {
   return `${filled && !p.proposed ? "the trade" : who} ${made >= 0 ? "made" : "lost"} ${money(Math.abs(made))}`;
 }
 
+/** A waiting sale or trim: what it would realize on its shares at the price now, against the position's cost. */
+function wouldRealize(p: ProposalFacts): number | null {
+  const selling = String(p.side).toUpperCase() === "SELL" || p.intent === "CLOSE" || p.intent === "PARTIAL_CLOSE";
+  if (p.status !== "AWAITING_APPROVAL" || !selling || p.avgCost == null || !p.now) return null;
+  return (p.direction === "SHORT" ? -1 : 1) * p.quantity * (p.now.price - p.avgCost);
+}
+
+/** What the answer made or lost, or what a waiting sale would realize, in words; null when neither applies. */
+function dollarsWords(p: ProposalFacts, then: number | null): { words: string; n: number } | null {
+  const realize = wouldRealize(p);
+  if (realize != null) return { words: `would realize ${realize >= 0 ? "+" : "−"}${money(Math.abs(realize))}`, n: realize };
+  const words = dollarsOf(p, then);
+  return words ? { words, n: words.includes(" lost ") ? -1 : 1 } : null;
+}
+
 /** One proposal, one line; `full` adds its reason on the next. */
 export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"): string {
   const action = tradeActionOf(p.intent, p.side, p.direction);
@@ -188,9 +208,48 @@ export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"):
     ? `${p.now.close ? `${money(p.now.price)} at ${day(p.now.close)}'s close` : `now ${money(p.now.price)}`}${from ? `, ${signed(p.now.price / from - 1)} since${filled ? " the fill" : ""}` : ""}`
     : "no price now";
   const sp = `S&P ${p.spSince != null ? signed(p.spSince) : "not priced"}`;
-  const dollars = dollarsOf(p, then.price);
+  const dollars = dollarsWords(p, then.price)?.words;
   const line = [p.symbol, what, p.analyst ?? "no analyst", `${proposed} at ${then.words}`, answerOf(p, detail), `${now}; ${sp}`, ...(dollars ? [dollars] : []), `id ${p.id}`].join(" · ");
   return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
+}
+
+type Cell = string | { text: string; tone?: "pos" | "neg" };
+const toned = (n: number | null | undefined, text: string): Cell => (n == null || n === 0 ? text : { text, tone: n > 0 ? "pos" : "neg" });
+
+/**
+ * The same proposals as the run page draws them: one row each in the page's one table, from the facts and in the
+ * words of `proposalLine` (the trade, the day and price proposed, the answer, the price now, the move since, the S&P
+ * since, the dollars), the numbers before the analyst's name.
+ */
+export function proposalsTable(proposals: readonly ProposalFacts[]): Omit<Extract<ToolUIItem, { kind: "table" }>, "kind"> {
+  return {
+    columns: ["Trade", "Proposed", "Price then", "Answer", "Price now", "Since", "S&P since", "Made, lost or would realize", "Analyst"],
+    align: [2, 4, 5, 6, 7],
+    rows: proposals.map((p) => {
+      const action = tradeActionOf(p.intent, p.side, p.direction);
+      const answer = answerOf(p, "line");
+      if (action === "MOVE") return { ticker: p.symbol, cells: [`Move to ${p.moveTo ?? "another analyst"}`, day(proposedOn(p)), "—", answer, "—", "—", "—", "—", p.analyst ?? "no analyst"] };
+      const then = priceThen(p);
+      const filled = p.status === "FILLED" && p.filledPrice != null;
+      const from = filled ? p.filledPrice : then.price;
+      const since = p.now && from ? p.now.price / from - 1 : null;
+      const dollars = dollarsWords(p, then.price);
+      return {
+        ticker: p.symbol,
+        cells: [
+          `${action ? TRADE_ACTION_WORD[action] : p.side} ${p.quantity} sh`,
+          day(proposedOn(p)),
+          then.price != null ? `${money(then.price)}${p.proposedPrice == null && p.closeBefore ? ` (${day(p.closeBefore.date)}'s close)` : ""}` : "not saved",
+          answer,
+          p.now ? `${money(p.now.price)}${p.now.close ? ` (${day(p.now.close)}'s close)` : ""}` : "no price now",
+          since != null ? toned(since, `${signed(since)}${filled ? " since the fill" : ""}`) : "—",
+          p.spSince != null ? toned(p.spSince, signed(p.spSince)) : "not priced",
+          dollars ? toned(dollars.n, dollars.words) : "—",
+          p.analyst ?? "no analyst",
+        ],
+      };
+    }),
+  };
 }
 
 /** A status filter in words. */

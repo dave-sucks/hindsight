@@ -32,18 +32,9 @@ import { getLiveQuotes } from "@/lib/market-data/live-quote";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 import { wasProposed } from "@/lib/proposals/staged";
 import { moveOf } from "@/lib/proposals/move-card";
-import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, priceNowOf, proposalPrices, proposalsHeader, proposalsText, proposedOn, type PriceNow, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
+import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, priceNowOf, proposalPrices, proposalsHeader, proposalsTable, proposalsText, proposedOn, type PriceNow, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { answeredAt } from "@/lib/thesis/activity-feed";
 import { setupIndex } from "@/lib/agent/knowledge/setups";
-
-/** Display tag per intent — TRIM reads better than PARTIAL_CLOSE in a chip. */
-const INTENT_TAG: Record<string, string> = {
-  OPEN: "BUY",
-  ADD: "ADD",
-  CLOSE: "SELL",
-  PARTIAL_CLOSE: "TRIM",
-  MOVE: "MOVE",
-};
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD");
 
@@ -67,7 +58,7 @@ const schema = z.object({
   analyst: z.string().optional().describe("One analyst's trades, by its name or id."),
   playbook: z.string().optional().describe("One playbook's trades, by its name or id."),
   detail: z.enum(["line", "full"]).optional().describe("line (the default): one line each. full: a proposal's reason and how it ended too."),
-  limit: z.number().int().min(1).max(100).optional().describe(`Newest first: default 50 proposals, or 10 closed trades (at most ${25}).`),
+  limit: z.number().int().min(1).max(100).optional().describe(`Newest first: default 50 proposals, or 10 closed trades (at most 25).`),
 });
 type Args = z.infer<typeof schema>;
 
@@ -289,45 +280,15 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
       filledPrice: o.filledPrice,
       filledAt: o.filledAt?.toISOString() ?? null,
       expiresAt: o.expiresAt?.toISOString() ?? null,
+      avgCost: o.position.avgCost,
     }));
     const more = Math.max(0, total - proposals.length);
 
-    // The page's rows, in the run page's one table: what each would do to its position at today's price.
-    const money = (n: number) => `${n < 0 ? "-" : "+"}$${Math.abs(n).toFixed(2)}`;
-    const toned = (n: number, text: string) => (n === 0 ? text : { text, tone: n > 0 ? ("pos" as const) : ("neg" as const) });
-    const word = (tag: string) => tag.charAt(0) + tag.slice(1).toLowerCase();
-    const rows = orders.map((o) => {
-      const pos = o.position;
-      const currentPrice = priceNow(o.symbol.toUpperCase())?.price ?? pos.avgCost;
-      const isLong = pos.direction === "LONG";
-      const perShare = isLong ? currentPrice - pos.avgCost : pos.avgCost - currentPrice;
-      const realizes = o.intent === "CLOSE" || o.intent === "PARTIAL_CLOSE" ? toned(perShare, money(perShare * o.quantity)) : "—";
-      let stage: string;
-      if (o.status === "AWAITING_APPROVAL" && o.expiresAt) {
-        const hours = (o.expiresAt.getTime() - nowAt.getTime()) / 3_600_000;
-        stage = hours <= 0 ? "expired" : `expires in ${hours.toFixed(1)}h`;
-      } else if (o.status === "AWAITING_APPROVAL") {
-        stage = `waiting ${Math.max(0, (nowAt.getTime() - o.createdAt.getTime()) / 3_600_000).toFixed(1)}h`;
-      } else {
-        stage = o.status.toLowerCase();
-      }
-      return {
-        ticker: o.symbol,
-        cells: [
-          word(INTENT_TAG[o.intent ?? ""] ?? o.side),
-          String(o.quantity),
-          `$${currentPrice.toFixed(2)}`,
-          toned(perShare, `${money(perShare * pos.quantity)} (${pos.avgCost > 0 ? ((perShare / pos.avgCost) * 100).toFixed(1) : "0.0"}%)`),
-          realizes,
-          o.environment === "LIVE" ? `${stage} · live` : stage,
-          pos.analyst?.name ?? "—",
-        ],
-      };
-    });
     const header = proposalsHeader(proposals.length, status, more);
     const items: ToolUIItem[] = [
       { kind: "generic", text: header },
-      ...(rows.length ? [{ kind: "table" as const, columns: ["Side", "Shares", "Price now", "Position P&L", "Realizes", "Stage", "Analyst"], align: [1, 2, 3, 4], rows }] : []),
+      // The run page's one table, from the same facts and in the same words as the model's lines.
+      ...(proposals.length ? [{ kind: "table" as const, ...proposalsTable(proposals) }] : []),
     ];
 
     const data: ProposalsData = { items, status, proposals, more };
