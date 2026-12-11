@@ -101,7 +101,8 @@ describe("what a sale made, worked out once", () => {
 
   it("the cost is what the position paid for its shares; an old row with no buy on record costs its average times the shares sold", async () => {
     const none = { order: { findMany: async () => [] } } as never;
-    const paid = { order: { findMany: async () => [{ filledPrice: 100, filledQty: 10, quantity: 10 }, { filledPrice: 130, filledQty: 5, quantity: 5 }] } } as never;
+    // Each buy's row names its position, as the database's does: positionCosts adds them up by position.
+    const paid = { order: { findMany: async () => [{ positionId: "p", filledPrice: 100, filledQty: 10, quantity: 10 }, { positionId: "p", filledPrice: 130, filledQty: 5, quantity: 5 }] } } as never;
     expect(await closingResult(none, { id: "p", direction: "LONG", avgCost: 110, realizedPnl: null }, 120, 15)).toEqual({ closing: 150, realizedPnl: 150, cost: 1650, outcome: "WIN" });
     // Bought 10 at $100 and 5 at $130 ($1,650); trimmed 5 for +$50 earlier; the last 10 sell at $108 (−$20).
     expect(await closingResult(paid, { id: "p", direction: "LONG", avgCost: 110, realizedPnl: 50 }, 108, 10)).toEqual({ closing: -20, realizedPnl: 30, cost: 1650, outcome: "WIN" });
