@@ -66,7 +66,7 @@ The run page's Context panel and the Agents page (`/how-it-works/agents`) show a
 
 | You want | Do this | Not this |
 |---|---|---|
-| An agent to know more | Write a loader for the fact (or reuse one) and tick it on the agent's record | Paste the fact into its `.md`, or build it in a run-only code path |
+| An agent to know more, or less | Start from its context picture on its guide page (`docs/guide/agents/`), which its record draws: what goes with its instructions, what goes in its first message, and its tools. Name the decision that needs the fact, or the one that no longer does. Then tick the fact on its record (a loader for it, or one reused) or untick it | Paste the fact into its `.md`, build it in a run-only code path, or send a fact no decision of the agent's needs |
 | An agent to do something new | A tool with one job and few fields; code fills the rest | A new mode or field on an existing tool |
 | An agent to decide better | Training: the instructions, the playbook or the skill, with the reason an expert trader would give; or the fact it was missing. Scored across cases (§7) | A refusal, a code condition or a "never do X" sentence aimed at one incident |
 | Something that must never happen | A setting the owner owns, the same for every action and every trigger | An "only when" in code |
