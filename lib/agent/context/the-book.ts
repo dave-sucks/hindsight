@@ -95,7 +95,7 @@ function readTable(run: ContextRun<SubjectOf<"account"> | SubjectOf<"chat">>) {
 }
 
 /** The account's stock table, as text: the one the Portfolio Manager reads. */
-async function accountTableText(run: ContextRun): Promise<string> {
+async function accountTableText(run: ContextRun<SubjectOf<"account"> | SubjectOf<"chat">>): Promise<string> {
   const read = (await readTable(run))?.forModel;
   return stockTableText(read && typeof read === "object" ? ((read.data as StockTable | undefined) ?? null) : null);
 }
