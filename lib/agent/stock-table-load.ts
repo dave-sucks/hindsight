@@ -358,7 +358,7 @@ export function stockTableFromFacts(
       buy: held ? null : buyCell(ladder, x, t.catalystDate, now),
       sinceWatchPct: start ? pct(price, start.price) : null,
       watchDays: start ? days(start.at) : null,
-      position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice }, { price, equity: load.equity, now }) : null,
+      position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, mostInOne: load.mostInOne.get(t.id) ?? null }) : null,
       sinceBuyPct: pct(price, pos?.avgCost),
       floor: held ? floorCell(ladder, facts.resolved.get(t.id)?.ladderHealth?.floor?.triggerId, x) : null,
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),

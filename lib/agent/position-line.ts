@@ -14,6 +14,8 @@ export interface PositionFacts {
   openedAt: Date | null;
   /** The high since we bought, as the trigger check keeps it. */
   peakPrice: number | null;
+  /** "SHORT" for a short: it gains as the price falls below what we sold at. */
+  direction?: string | null;
 }
 
 export interface PositionAt {
@@ -35,11 +37,13 @@ const daysSince = (d: Date, now: Date) => Math.max(0, Math.floor((now.getTime() 
 
 /** "31 sh at $688.61 → $742.00 (+7.8%), worth $23,002 (+$1,655), 21.4% of the account; bought Oct 24, 48 days ago; high since we bought $760.00, now 2.4% under it". */
 export function openPositionWords(p: PositionFacts, at: PositionAt): string {
-  const parts = [`${p.quantity} sh at ${money(p.avgCost)}`];
+  const short = p.direction === "SHORT";
+  const parts = [`${p.quantity} sh${short ? " short" : ""} at ${money(p.avgCost)}`];
   if (at.price != null) {
     const worth = p.quantity * at.price;
-    const gain = p.quantity * (at.price - p.avgCost);
-    const move = p.avgCost > 0 ? ` (${pct(((at.price - p.avgCost) / p.avgCost) * 100)})` : "";
+    const perShare = short ? p.avgCost - at.price : at.price - p.avgCost;
+    const gain = p.quantity * perShare;
+    const move = p.avgCost > 0 ? ` (${pct((perShare / p.avgCost) * 100)})` : "";
     parts[0] += ` → ${money(at.price)}${move}, worth ${money0(worth)} (${gain >= 0 ? "+" : "-"}${money0(Math.abs(gain))})${at.equity != null && at.equity > 0 ? `, ${((worth / at.equity) * 100).toFixed(1)}% of the account` : ""}`;
     // Over the analyst's most in one stock, however it got there (a rise, a buy before the setting, the owner's hand). The
     // setting limits new buys and adds, not a holding's size; the size is a fact the agent weighs (F4, g-over-most-in-one).
