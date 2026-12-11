@@ -49,13 +49,13 @@ ASML shows `financials(empty)`).
 ## 4. Book shape — every held and watched name
 
 ```sql
-WITH th AS (SELECT t.ticker, t.status, t.direction, COALESCE(t.triggers,'[]'::jsonb) tr FROM "Thesis" t WHERE t.status IN ('HOLDING','WATCHING'))
+WITH th AS (SELECT t.id, t.ticker, t.status, t.direction, COALESCE(t.triggers,'[]'::jsonb) tr FROM "Thesis" t WHERE t.status IN ('HOLDING','WATCHING'))
 SELECT ticker, status,
  (SELECT count(*) FROM jsonb_array_elements(tr) x WHERE x->>'action'='ENTER') AS n_enter,
  (SELECT count(*) FROM jsonb_array_elements(tr) x WHERE x->>'action'='EXIT') AS n_exit,
  (SELECT count(*) FROM jsonb_array_elements(tr) x WHERE x->>'action' IN ('ADD','TRIM')) AS n_pos,
  (SELECT count(*) FROM jsonb_array_elements(tr) x WHERE x->'predicate'->>'kind'='REVIEW_CADENCE') AS n_clock,
- (SELECT count(*) FROM "Position" p WHERE p.symbol=th.ticker AND p.status='OPEN') AS open_pos
+ (SELECT count(DISTINCT p.id) FROM "Position" p JOIN "Order" o ON o."positionId"=p.id WHERE o."thesisId"=th.id AND p.status='OPEN') AS open_pos
 FROM th ORDER BY status, ticker;
 ```
 Bad, by column:
@@ -66,10 +66,12 @@ Bad, by column:
 
 ## 5. Positions and theses agree
 
+A position's thesis is the one its orders name (`lib/trading/position-thesis.ts`), never a thesis on the same stock.
+
 ```sql
 SELECT (SELECT count(*) FROM "Position" WHERE status='OPEN') AS open_positions,
- (SELECT count(*) FROM "Position" p WHERE p.status='OPEN' AND NOT EXISTS (SELECT 1 FROM "Thesis" t WHERE t.ticker=p.symbol AND t.status='HOLDING')) AS pos_without_holding,
- (SELECT count(*) FROM "Thesis" t WHERE t.status='HOLDING' AND NOT EXISTS (SELECT 1 FROM "Position" p WHERE p.symbol=t.ticker AND p.status='OPEN')) AS holding_without_pos;
+ (SELECT count(*) FROM "Position" p WHERE p.status='OPEN' AND NOT EXISTS (SELECT 1 FROM "Order" o JOIN "Thesis" t ON t.id=o."thesisId" WHERE o."positionId"=p.id AND t.status='HOLDING')) AS pos_without_holding,
+ (SELECT count(*) FROM "Thesis" t WHERE t.status='HOLDING' AND NOT EXISTS (SELECT 1 FROM "Order" o JOIN "Position" p ON p.id=o."positionId" WHERE o."thesisId"=t.id AND p.status='OPEN')) AS holding_without_pos;
 ```
 Bad: either count above zero.
 

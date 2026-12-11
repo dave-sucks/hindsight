@@ -150,7 +150,7 @@ export async function getTickerHistories(args: {
 
   try {
     const { prisma } = await import("@/lib/prisma");
-    const [theses, ownClosed, otherClosed, open, otherTheses, names] = await Promise.all([
+    const [theses, ownClosed, otherClosed, otherTheses, names] = await Promise.all([
       // Every thesis of the seat on these stocks, newest first: each stock's open one when it has one, else its
       // newest. Newest alone read a retired Nov 18 NVDA thesis over the Aug 30 holding, and told Tech Leaders "we
       // stopped watching it" on 33 shares (Dec 9).
@@ -173,10 +173,6 @@ export async function getTickerHistories(args: {
             select: TRADE_SELECT,
           })
         : Promise.resolve([]),
-      prisma.position.findMany({
-        where: { analystId: args.analystId, symbol: { in: tickers }, status: "OPEN" },
-        select: { symbol: true, quantity: true, avgCost: true, openedAt: true },
-      }),
       args.accountId
         ? prisma.thesis.findMany({
             where: {
@@ -219,9 +215,20 @@ export async function getTickerHistories(args: {
       : { lines: [] as PassedFacts[] };
     const lineById = new Map(lines.lines.map((l) => [l.thesisId, l]));
 
+    // The position we hold on each: the one its thesis's orders name (the one link), never the stock's by analyst.
+    const { positionsOfTheses } = await import("@/lib/trading/position-thesis");
+    const shownIds = tickers.flatMap((T) => thesisOf(T)?.id ?? []);
+    const linked = shownIds.length ? await positionsOfTheses(shownIds) : new Map<string, string>();
+    const open = linked.size
+      ? await prisma.position.findMany({
+          where: { id: { in: [...linked.keys()] }, status: "OPEN" },
+          select: { id: true, quantity: true, avgCost: true, openedAt: true },
+        })
+      : [];
+
     for (const T of tickers) {
       const thesis = thesisOf(T);
-      const position = open.find((o) => o.symbol.toUpperCase() === T);
+      const position = thesis ? open.find((o) => linked.get(o.id) === thesis.id) : undefined;
       out.set(T, {
         ticker: T,
         loaded: true,
