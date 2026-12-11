@@ -155,10 +155,8 @@ export async function readStocks(
         `[check-read] STALE QUOTE ${ticker}: ${age != null ? Math.round(age / 60_000) + "min old" : "no timestamp"} (price ${q.c}, ${q.source}) — sells evaluate, buys wait`,
       );
     }
-    // Daily % change vs prior close. Null when the prior close is unknown
-    // (live-quote never invents one); only then 0, because we genuinely
-    // can't tell.
-    const changePct = q.dp ?? 0;
+    // The day's % change; with no prior close (live-quote never invents one) it is unknown, never 0: no day move reads true or is priced off it.
+    const changePct = q.dp ?? Number.NaN;
     // Prior close: a gap reads it.
     const prevClose = q.pc ?? undefined;
     // Today's regular-session open — gap reads it. A quote from an
