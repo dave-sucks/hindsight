@@ -206,7 +206,8 @@ describe("one card per stock: a second sale leaves the card, a trim replaces it"
 
     expect([data.success, data.status, data.orderId]).toEqual([true, "PROPOSED", c.order.id]);
     expect(data.message).toContain(`A sale of 10 shares of $${ticker}, ${c.analyst.name}'s card, already waits for the owner. It stays as it is: no second card is made.`);
-    expect(db.store.order.map((o: Row) => [o.id, o.status])).toEqual([[c.order.id, "AWAITING_APPROVAL"]]);
+    // The position's opening order, filled, and the card, as they were: nothing new.
+    expect(db.store.order.map((o: Row) => [o.id, o.status])).toEqual([[`order_${c.position.id}`, "FILLED"], [c.order.id, "AWAITING_APPROVAL"]]);
     expect(result.summary).toBe(`$${ticker}: a sale already waits for the owner`);
     // Its row on the page is the waiting sale's, as get_trades draws it (this replay reads no stock table): the
     // replay's order carries its position, as every order does, so the reply finds the trade it names.
