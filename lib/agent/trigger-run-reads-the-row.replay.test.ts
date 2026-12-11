@@ -14,7 +14,7 @@
  * `stockFromRead` and its prompt builder.
  */
 import raw from "@/lib/agent/__fixtures__/trigger-run-reads-2026-10.json";
-import { replayTool, thesisRow, positionRow, agentConfigRow, REPLAY_ANALYST_ID } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, REPLAY_ANALYST_ID } from "@/lib/replay";
 import { stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { situationText } from "@/lib/agent/situation-skills";
@@ -48,6 +48,7 @@ const saidOnce = (prompt: string, ticker: string) => {
 
 async function triggerRun(c: Fire) {
   const t = c.thesis;
+  const held = c.position ? positionRow({ ...c.position, symbol: t.ticker, status: "OPEN", direction: "LONG", openedAt: new Date(String(c.position.openedAt)) }) : null;
   jest.useFakeTimers({
     now: new Date(c.now),
     doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
@@ -67,9 +68,9 @@ async function triggerRun(c: Fire) {
             researchRun: { agentConfigId: REPLAY_ANALYST_ID, agentConfig: { name: fx.analyst.name, setupIds: fx.analyst.setupIds } },
           }),
         ],
-        position: c.position
-          ? [positionRow({ ...c.position, symbol: t.ticker, status: "OPEN", direction: "LONG", openedAt: new Date(String(c.position.openedAt)) })]
-          : [],
+        position: held ? [held] : [],
+        // Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+        order: held ? [openingOrderRow(held, String(t.id))] : [],
         // The fire's own line, written before the run reads the stock; and the last answer before it.
         thesisUpdate: [
           ...(c.answer ? [{ id: "u_answer", thesisId: t.id, triggerId: null, fieldChanges: {}, rationale: null, runId: "run_answer", tradeId: null, signalIds: [], positionAtTime: null, ...c.answer, timestamp: new Date(String(c.answer.timestamp)), run: { mode: c.answer.runMode } }] : []),

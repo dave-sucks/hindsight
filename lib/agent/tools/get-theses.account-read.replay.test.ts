@@ -13,7 +13,7 @@
  * inherit and a buy awaiting approval on MU; the Compounder passed on NVDA
  * after the PEAD one bought it. Through the real get_theses execute.
  */
-import { replayTool, thesisRow, positionRow, agentConfigRow, REPLAY_USER_ID } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, REPLAY_USER_ID } from "@/lib/replay";
 
 const PEAD = "an_pead";
 const COMP = "an_comp";
@@ -22,6 +22,8 @@ const onAnalyst = (id: string, name: string) => ({ agentConfigId: id, agentConfi
 const trail = { id: "pead_trail", action: "EXIT", predicate: { watch: "move", is: "below", value: 12, variable: "peak" }, rationale: "The analyst's trail."};
 
 function seed() {
+  const nvdaPead = positionRow({ id: "p_nvda_pead", analystId: PEAD, symbol: "NVDA", quantity: 10, avgCost: 200, peakPrice: 260, openedAt: days(30) });
+  const nvdaComp = positionRow({ id: "p_nvda_comp", analystId: COMP, symbol: "NVDA", quantity: 5, avgCost: 150, peakPrice: 260, openedAt: days(50) });
   return {
     agentConfig: [
       agentConfigRow({ id: PEAD, name: "PEAD Specialist", triggers: [trail] }),
@@ -36,10 +38,12 @@ function seed() {
       thesisRow({ id: "t_mu_pead", ticker: "MU", status: "WATCHING", entryPrice: 110, targetPrice: 150, stopLoss: 100, triggers: [{ id: "mu_buy", action: "ENTER", predicate: { watch: "price", is: "below", value: 110 }, rationale: "The buy level."}], createdAt: days(20), updatedAt: days(3), researchRun: onAnalyst(PEAD, "PEAD Specialist") }),
     ],
     position: [
-      positionRow({ id: "p_nvda_pead", analystId: PEAD, symbol: "NVDA", quantity: 10, avgCost: 200, peakPrice: 260, openedAt: days(30) }),
-      positionRow({ id: "p_nvda_comp", analystId: COMP, symbol: "NVDA", quantity: 5, avgCost: 150, peakPrice: 260, openedAt: days(50) }),
+      nvdaPead,
+      nvdaComp,
       positionRow({ id: "p_mu_pending", analystId: PEAD, symbol: "MU", status: "PENDING_APPROVAL", quantity: 30, avgCost: 105, openedAt: days(0) }),
     ],
+    // Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+    order: [openingOrderRow(nvdaPead, "t_nvda_pead"), openingOrderRow(nvdaComp, "t_nvda_comp")],
     thesisUpdate: [],
   };
 }

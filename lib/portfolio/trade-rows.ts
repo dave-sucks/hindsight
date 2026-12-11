@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { getLatestPricesWithMeta, type PriceLookup } from "@/lib/alpaca";
 import { loadHoldingFloors } from "@/lib/trading/holding-floor";
+import { thesisOfPositions } from "@/lib/trading/position-thesis";
 import { asFiredLine } from "@/lib/proposals/staged";
 import { moveOf } from "@/lib/proposals/move-card";
 import { resolveAlpacaCredentials, type AlpacaEnvironment } from "@/lib/actions/api-keys.actions";
@@ -14,9 +15,15 @@ import { termsOf, termsWords } from "@/lib/trading/order-terms";
  * both draw them from here.
  */
 
+/** Each row with the thesis its orders name (the one link), or none. */
+async function withThesis<P extends { id: string }>(rows: P[]): Promise<Array<P & { thesisId: string | null }>> {
+  const thesisOf = await thesisOfPositions(rows.map((p) => p.id)).catch(() => new Map<string, string>());
+  return rows.map((p) => ({ ...p, thesisId: thesisOf.get(p.id) ?? null }));
+}
+
 /** Held positions and buys waiting for approval, newest first. */
-export function findOpenPositions(accountId: string, environment: AlpacaEnvironment) {
-  return prisma.position.findMany({
+export async function findOpenPositions(accountId: string, environment: AlpacaEnvironment) {
+  return withThesis(await prisma.position.findMany({
     // Trade-as-Proposal — include PENDING_APPROVAL positions so buy
     // proposals can render with their inline [Approve][Reject] buttons.
     // They're split into a separate `pendingTrades` bucket downstream so a
@@ -63,32 +70,24 @@ export function findOpenPositions(accountId: string, environment: AlpacaEnvironm
           move: true,
         },
       },
-      decisions: {
-        take: 1,
-        select: { thesis: { select: { id: true } } },
-      },
     },
     orderBy: { openedAt: "desc" },
-  }).catch(() => [] as never[]);
+  }).catch(() => [] as never[]));
 }
 export type OpenPosition = Awaited<ReturnType<typeof findOpenPositions>>[number];
 
 /** The 50 most recent sales. */
-export function findClosedPositions(accountId: string, environment: AlpacaEnvironment) {
-  return prisma.position.findMany({
+export async function findClosedPositions(accountId: string, environment: AlpacaEnvironment) {
+  return withThesis(await prisma.position.findMany({
     // Sold positions only. CANCELLED is a buy that never filled (a declined,
     // expired or withdrawn proposal): no shares were ever owned, so it is no trade.
     where: { accountId, status: "CLOSED", environment },
     include: {
       analyst: { select: { name: true } },
-      decisions: {
-        take: 1,
-        select: { thesis: { select: { id: true } } },
-      },
     },
     orderBy: { closedAt: "desc" },
     take: 50,
-  }).catch(() => [] as never[]);
+  }).catch(() => [] as never[]));
 }
 export type ClosedPosition = Awaited<ReturnType<typeof findClosedPositions>>[number];
 
@@ -223,7 +222,7 @@ export function toTradeRows(
       priceAsOf: priceLookup.asOf[p.symbol],
       priceUpdatedAt: livePrice !== undefined ? priceLookup.fetchedAt : undefined,
       pendingProposal,
-      thesisId: p.decisions?.[0]?.thesis?.id ?? undefined,
+      thesisId: p.thesisId ?? undefined,
     };
   };
 
@@ -274,7 +273,7 @@ export function toTradeRows(
       shares: p.quantity,
       analystName: p.analyst?.name ?? undefined,
       analystId: p.analystId ?? undefined,
-      thesisId: p.decisions?.[0]?.thesis?.id ?? undefined,
+      thesisId: p.thesisId ?? undefined,
     };
   });
 

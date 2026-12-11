@@ -49,6 +49,7 @@ import type { NeedsActionInput } from "@/lib/agent/needs-action";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { asFiredLine, type FiredLine } from "@/lib/proposals/staged";
 import { termsOf, termsWords } from "@/lib/trading/order-terms";
+import { positionsOfTheses } from "@/lib/trading/position-thesis";
 
 export interface WorkContext {
   userId?: string;
@@ -237,31 +238,29 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
   }
   for (const t of theses) load.ladders.set(t.id, resolveThesisLadder(t, levelSources.get(analystOfRow(t) ?? ""), `thesis=${t.id}`) as Trigger[]);
 
-  // The open position per held stock (scoped by analyst, and environment when
-  // known), and the closes the principal did not approve on it: rejected or
-  // left to expire. A protective one inside the window is a declined sale.
+  // Each held thesis's open position: the one its orders name (the one link, lib/trading/position-thesis.ts),
+  // never the stock's newest position by analyst, which mixes two analysts on one stock. Then the closes the
+  // principal did not approve on it: rejected or left to expire. A protective one inside the window is a declined sale.
   const positions = load.positions;
-  const held = Array.from(new Set(theses.filter((t) => t.status === "HOLDING").map((t) => t.ticker)));
+  const heldIds = theses.filter((t) => t.status === "HOLDING").map((t) => t.id);
   let positionEnv: "PAPER" | "LIVE" | undefined;
-  if (held.length > 0) {
+  if (heldIds.length > 0) {
     try {
-      const open = await prisma.position.findMany({
-        where: {
-          userId: ctx.userId, symbol: { in: held }, status: "OPEN",
-          ...(ctx.analystId ? { analystId: ctx.analystId } : {}),
-          ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
-        },
-        select: { id: true, symbol: true, openedAt: true, avgCost: true, quantity: true, peakPrice: true, environment: true, analystId: true },
-        orderBy: { openedAt: "desc" },
-      });
-      // Newest first per stock; on an account-wide read, per stock and analyst (a
-      // stock with no analyst takes the newest of any). A scoped read's query
-      // already holds only its analyst's positions.
-      const keyOf = (analyst: string | null, symbol: string) => (ctx.analystId || !analyst ? symbol : `${analyst}|${symbol}`);
-      const byKey = new Map<string, (typeof open)[number]>();
-      for (const p of open) for (const key of new Set([keyOf(p.analystId, p.symbol), p.symbol])) if (!byKey.has(key)) byKey.set(key, p);
+      const thesisOf = await positionsOfTheses(heldIds);
+      const open = thesisOf.size
+        ? await prisma.position.findMany({
+            where: { id: { in: [...thesisOf.keys()] }, userId: ctx.userId, status: "OPEN", ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}) },
+            select: { id: true, symbol: true, openedAt: true, avgCost: true, quantity: true, peakPrice: true, environment: true },
+            orderBy: { openedAt: "desc" },
+          })
+        : [];
+      const byThesis = new Map<string, (typeof open)[number]>();
+      for (const p of open) {
+        const id = thesisOf.get(p.id);
+        if (id && !byThesis.has(id)) byThesis.set(id, p);
+      }
       for (const t of theses) {
-        const p = t.status === "HOLDING" ? byKey.get(keyOf(analystOfRow(t), t.ticker)) : undefined;
+        const p = t.status === "HOLDING" ? byThesis.get(t.id) : undefined;
         if (!p) continue;
         positionEnv ??= p.environment as "PAPER" | "LIVE";
         const peak = p.peakPrice != null && Number.isFinite(Number(p.peakPrice)) ? Number(p.peakPrice) : null;

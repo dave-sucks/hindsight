@@ -24,7 +24,7 @@ import type { StockTable } from "@/lib/agent/stock-table";
 import { statSync } from "fs";
 import fx from "@/lib/agent/__fixtures__/sale-card-pinned-note-2026-11-16.json";
 import { replayWorkList } from "@/lib/replay/replay";
-import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
 import { rowForModel } from "@/lib/agent/row-for-model";
 
 const FIXTURE = "lib/agent/__fixtures__/sale-card-pinned-note-2026-11-16.json";
@@ -68,7 +68,8 @@ function seed(c: Case, { card = true, activity = c.activity, earlier = [] }: Opt
     agentConfig: [agentConfigRow({ id: c.analyst.id, name: c.analyst.name })],
     thesis: [thesisRow({ ...dated(c.thesis, ["createdAt", "lastReviewedAt", "researchUpdatedAt"]), analystId: c.analyst.id, triggers: ((c.thesis.triggers ?? []) as Row[]).filter((t) => t.id !== MU_PRICE_REVIEW) })],
     position: [position],
-    order: [...(card ? [order(c.order)] : []), ...earlier.map(order)],
+    // Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+    order: [openingOrderRow(position, id), ...(card ? [order(c.order)] : []), ...earlier.map(order)],
     thesisUpdate: activity.map((u) => thesisUpdateRow({ ...dated(u, ["timestamp"]), thesisId: id })),
     sharedNote: [{ ...dated(fx.note as unknown as Row, ["pinnedUntil", "createdAt"]), userId: REPLAY_USER_ID, eventDate: null, analystId: null }],
   };
@@ -205,7 +206,8 @@ describe("one card per stock: a second sale leaves the card, a trim replaces it"
 
     expect([data.success, data.status, data.orderId]).toEqual([true, "PROPOSED", c.order.id]);
     expect(data.message).toContain(`A sale of 10 shares of $${ticker}, ${c.analyst.name}'s card, already waits for the owner. It stays as it is: no second card is made.`);
-    expect(db.store.order.map((o: Row) => [o.id, o.status])).toEqual([[c.order.id, "AWAITING_APPROVAL"]]);
+    // The position's opening order, filled, and the card, as they were: nothing new.
+    expect(db.store.order.map((o: Row) => [o.id, o.status])).toEqual([[`order_${c.position.id}`, "FILLED"], [c.order.id, "AWAITING_APPROVAL"]]);
     expect(result.summary).toBe(`$${ticker}: a sale already waits for the owner`);
     // Its row on the page is the waiting sale's, as get_trades draws it (this replay reads no stock table): the
     // replay's order carries its position, as every order does, so the reply finds the trade it names.

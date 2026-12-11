@@ -25,7 +25,7 @@ import { MockLanguageModelV3 } from "ai/test";
 import { statSync } from "fs";
 import fixture from "@/lib/agent/__fixtures__/sale-lapses-2026-10-13.json";
 import { replayWorkList } from "@/lib/replay/replay";
-import { healCase, oldLevelFieldsAsTriggerOps, replayTool, thesisRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_RUN_ID, REPLAY_USER_ID, type Replay, type Row } from "@/lib/replay";
+import { healCase, oldLevelFieldsAsTriggerOps, replayTool, thesisRow, positionRow, openingOrderRow, REPLAY_ACCOUNT_ID, REPLAY_RUN_ID, REPLAY_USER_ID, type Replay, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { needsActionFlag } from "@/lib/agent/needs-action-line";
 import { rowForModel } from "@/lib/agent/row-for-model";
@@ -49,10 +49,13 @@ const dated = (r: Row, keys: string[]) => Object.fromEntries(Object.entries(r).m
 const orderRow = (o: Order): Row => ({ userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID, orderType: "MARKET", thesisId: null, ...dated(o, ["createdAt", "expiresAt", "updatedAt"]) });
 
 function seedOf(ticker: string, e: Entry, orders: Order[] = e.orders): Record<string, Row[]> {
+  const thesis = thesisRow(dated({ ...e.thesis, ticker }, ["createdAt", "lastReviewedAt", "researchUpdatedAt", "catalystDate"]));
+  const position = positionRow({ ...dated(e.position, ["openedAt"]), symbol: ticker, environment: "LIVE" });
   return {
-    thesis: [thesisRow(dated({ ...e.thesis, ticker }, ["createdAt", "lastReviewedAt", "researchUpdatedAt", "catalystDate"]))],
-    position: [positionRow({ ...dated(e.position, ["openedAt"]), symbol: ticker, environment: "LIVE" })],
-    order: orders.map(orderRow),
+    thesis: [thesis],
+    position: [position],
+    // Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+    order: [openingOrderRow(position, String(thesis.id)), ...orders.map(orderRow)],
   };
 }
 
