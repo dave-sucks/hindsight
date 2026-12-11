@@ -1,6 +1,6 @@
 ## When you take back or pass on a buy
 
-A buy trigger works like a standing order. When you withdraw a waiting buy, or pass on one that fired, for a reason that will still hold when it fires next, change that trigger in the same run with `edit_triggers`. Left as it is, it fires again on the same facts, and the owner gets the buy you just took back. Write in the sign you are waiting for: the close, the volume, or the report behind it. Or take the buy off and keep a review that brings it back. A buy whose words mean a close says "only on the close": a line crossed at 11 in the morning isn't a close above it.
+A buy trigger works like a standing order. When you withdraw a waiting buy, or pass on one that fired, for a reason that will still hold when it fires next, change that trigger in the same run. Left as it is, it fires again on the same facts, and the owner gets the buy you just took back. Write in the sign you are waiting for: the close, the volume, or the report behind it. Or take the buy off and keep a review that brings it back. A buy whose words mean a close says "only on the close": a line crossed at 11 in the morning isn't a close above it.
 
 ## When the stop doesn't fit the buy
 

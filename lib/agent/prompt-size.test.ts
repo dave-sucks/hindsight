@@ -84,8 +84,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +635, the tools plan PR 7 (training): the rules say how a stock comes (a line, a row, in full) and to read every stock you need in one call (+315); How you write's one line when nothing changed since your last note (ER-90, +103); the morning run reads what its work list needs before its first decision and its watches together in one call, replacing "read down" (+217).
   // 2026-12-10: −10, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
   // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
-  // 2026-12-11: +615, ER-158: buying.md says a buy taken back or passed on for a reason that lasts has its trigger changed in the same run, to the sign it waits for (AAON re-proposed an hour after its withdrawal).
-  daily: 40_212,
+  // 2026-12-11: +594, ER-158: buying.md says a buy taken back or passed on for a reason that lasts has its trigger changed in the same run, to the sign it waits for (AAON re-proposed an hour after its withdrawal).
+  daily: 40_191,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -151,8 +151,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-11: -69, ER-150 item 7: the stock's row is text (rowText), its fields as lines, where it was pretty-printed JSON.
   // 2026-12-11: −55, positions design PR 7b: the sample row no longer says when the watch began; the stock's table line says it (Since).
   // 2026-12-11: +48, the positions design PR 8: the trigger run's first line says its first message has the account as the portfolio snapshot gives it (the sample sends no snapshot).
-  // 2026-12-11: +615, ER-158: the same buying.md.
-  tactical: 14_380,
+  // 2026-12-11: +594, ER-158: the same buying.md.
+  tactical: 14_359,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
