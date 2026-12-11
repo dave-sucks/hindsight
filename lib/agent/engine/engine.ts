@@ -129,16 +129,22 @@ function printFirst(record: AgentRecord, input: AgentInput, loaded: Loaded, put:
     }
     const def = CONTEXT[id];
     const m: PartHead = { id, title: def.title, kind: "context", source: def.source };
-    if (!isPiece(id)) {
-      groupOpen = null;
-      const text = loaded.context?.[id];
-      if (text === undefined) throw new Error(`${record.id} reads ${id} but it wasn't read`);
-      if (text != null) put(m, text, false);
+    let text: string | null;
+    if (isPiece(id)) {
+      // Nothing could be read: the one line stands where the first read would be.
+      text = unreadable ? (id === firstPiece ? unreadable.text : null) : (pieces?.find((p) => p.id === PIECE_OF[id])?.text ?? null);
+    } else {
+      const read = loaded.context?.[id];
+      if (read === undefined) throw new Error(`${record.id} reads ${id} but it wasn't read`);
+      text = read;
+    }
+    // A read with a group sits under the group's one heading, whichever loader read it.
+    if (!def.group) groupOpen = null;
+    if (text == null) continue;
+    if (!def.group) {
+      put(m, text, false);
       continue;
     }
-    // Nothing could be read: the one line stands where the first read would be.
-    let text = unreadable ? (id === firstPiece ? unreadable.text : null) : (pieces?.find((p) => p.id === PIECE_OF[id])?.text ?? null);
-    if (text == null) continue;
     const continuesGroup = groupOpen === def.group;
     if (def.group && !continuesGroup) {
       text = `${GROUP_HEADINGS[def.group]}${SEP}${text}`;

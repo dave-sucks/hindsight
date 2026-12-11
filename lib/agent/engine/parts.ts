@@ -62,7 +62,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   market_numbers: {
     title: "Market numbers",
-    about: "The S&P 500 and Nasdaq 100, the regime, the 11 sectors, VIXY and our stocks reporting soon, written by code for the request.",
+    about: "The S&P 500 and Nasdaq 100, the regime, how the S&P has traded since its low, the 11 sectors on the day, against their 50-day and over 3 months, and VIXY, written by code for the request. A stock's next report is on its own line, not here.",
     source: "lib/market-data/market-numbers.ts",
     group: "market_and_portfolio",
   },
@@ -115,9 +115,10 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     source: "lib/agent/context/headlines.ts (Finnhub company news)",
   },
   industries: {
-    title: "Sectors and industries against the S&P",
-    about: "Each sector's SPDR fund and each industry fund in the GICS table, by its 3-month return against the S&P's, best to worst, with the stocks we hold or watch in each.",
-    source: "lib/agent/context/industries.ts (lib/market-data/funds-board.ts: the 06:30 chart snapshot of each fund; each stock's saved GICS place)",
+    title: "Industries against the S&P",
+    about: "Each industry fund in the GICS table, by its 3-month return against the S&P's, best to worst, under the market's heading after the market numbers. The sector funds are the market numbers' line; a stock's industry is on its own line.",
+    source: "lib/agent/context/industries.ts (lib/market-data/funds-board.ts: the 06:30 chart snapshot of each fund)",
+    group: "market_and_portfolio",
   },
   account_writeups: {
     title: "The account agents' last write-ups",

@@ -5,8 +5,8 @@
  *
  * - **Market numbers:** the indexes, the regime, the sectors, VIXY and the
  *   book's coming reports, written by code when the request is built
- *   (lib/market-data/market-numbers.ts). The same numbers get_market_context
- *   reports.
+ *   (lib/market-data/market-numbers.ts). get_market_context replies with this
+ *   part, word for word (`marketNumbersPiece`).
  * - **Market digest:** the 9:00 Market Reviewer's digest (the market's day,
  *   researched, with its sources), stamped, if it is from the last 4 days.
  *   Its own headings are moved down to ####, so they sit inside its part, and
@@ -27,7 +27,7 @@ import { portfolioPieceText } from "@/lib/portfolio/snapshot";
 
 export { portfolioPieceText };
 import { loadMarketNumbers } from "@/lib/market-data/load-market-numbers";
-import { marketNumbersText } from "@/lib/market-data/market-numbers";
+import { etStamp as stamp, marketNumbersPiece } from "@/lib/market-data/market-numbers";
 
 export const BLOCK_HEADING = "## Market and portfolio";
 /** A digest older than this reads as none: it would describe a book that has moved on. */
@@ -49,9 +49,6 @@ const SNAPSHOT_WAIT_MS = 15_000;
 export function withoutLinks(text: string): string {
   return text.replace(/\[([^\]]+)\]\((?:https?:\/\/|www\.)[^)\s]*\)/g, "$1");
 }
-
-const stamp = (d: Date) =>
-  d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
 
 function withinTime<T>(p: Promise<T>, ms: number): Promise<T | "timeout"> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -94,7 +91,7 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
   const environment = args.environment === "LIVE" ? "LIVE" : "PAPER";
   const wait = args.waitMs ?? SNAPSHOT_WAIT_MS;
   const [numbers, market, snapshot, digest] = await Promise.all([
-    withinTime(loadMarketNumbers({ now, book: { accountId: args.accountId, environment } }), wait).catch((err) => {
+    withinTime(loadMarketNumbers({ now }), wait).catch((err) => {
       console.warn(`[portfolio-block] the market numbers couldn't be read: ${err instanceof Error ? err.message : err}`);
       return null;
     }),
@@ -116,7 +113,7 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
   const pieces: PortfolioPiece[] = [];
   pieces.push({
     id: "market_numbers",
-    text: numbers && numbers !== "timeout" ? `### Market numbers (as of ${stamp(now)} ET)\n${marketNumbersText(numbers)}` : "### Market numbers\nThe market numbers couldn't be read for this request.",
+    text: marketNumbersPiece(numbers && numbers !== "timeout" ? numbers : null, now),
   });
   const marketFresh = market && now.getTime() - market.createdAt.getTime() <= DIGEST_SHELF_DAYS * 86_400_000;
   pieces.push({

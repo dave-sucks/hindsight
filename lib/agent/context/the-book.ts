@@ -77,7 +77,7 @@ const tableOnScreen = (table: StockTable) => ({
 });
 
 /** The account's table, under the book's key, so the run page shows it where an analyst's book goes. */
-function readTable(run: ContextRun<SubjectOf<"account">>) {
+function readTable(run: ContextRun<SubjectOf<"account"> | SubjectOf<"chat">>) {
   return once(run, "the-book", async (): Promise<BookRead | null> => {
     const { loadStockTable } = await import("@/lib/agent/stock-table-load");
     const { resolveAlpacaCredentials } = await import("@/lib/actions/api-keys.actions");
@@ -91,6 +91,9 @@ function readTable(run: ContextRun<SubjectOf<"account">>) {
 export const theBook: Fact = {
   account: async (run) => stockTableText(((await readTable(run))?.forModel.data as StockTable | undefined) ?? null),
   analyst: async (run) => bookReadText(await readBook(run), run.now),
-  // Pinned, the analyst's stocks as its morning run reads them; at the portfolio level, none.
-  chat: async (run) => (run.subject.analystId ? bookReadText(await readBook(run), run.now) : null),
+  // Pinned, the analyst's stocks as its morning run reads them; at the portfolio level, the account's stock table, as the
+  // Portfolio Manager reads it: every stock we own or watch, its trade waiting and its next report (the ER-150 review:
+  // the market numbers named the reports until then, and the chat at the portfolio level read no stock of ours).
+  chat: async (run) =>
+    run.subject.analystId ? bookReadText(await readBook(run), run.now) : stockTableText(((await readTable(run))?.forModel.data as StockTable | undefined) ?? null),
 };

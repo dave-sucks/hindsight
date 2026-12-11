@@ -549,6 +549,18 @@ export function gicsFundFor(code: string | null | undefined): GicsFund | null {
   return null;
 }
 
+/**
+ * A stock's industry as the stock table names it: the industry, then its own group's fund (`gicsFundFor`), the ticker
+ * the industries board lists it under. The board lists each fund at the level it tracks, so a stock whose fund tracks
+ * another level (IYT, XRT, GDX, ITB, KRE) is found on it by the fund (the ER-150 review). Null for a code we don't know.
+ */
+export function gicsIndustryCell(code: string | null | undefined): string | null {
+  const place = gicsPlace(code);
+  if (!place) return null;
+  const fund = gicsFundFor(code);
+  return fund ? `${place.industry.name} (${fund.fund})` : place.industry.name;
+}
+
 /** One fund in the table, with the level and the group it tracks. */
 export interface GicsFundRow {
   fund: string;

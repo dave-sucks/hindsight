@@ -231,7 +231,7 @@ describe("the chat", () => {
       { type: "message_stop" },
     ];
     const net = network(() => new Response(events.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join(""), { status: 200, headers: { "content-type": "text/event-stream" } }));
-    const mods = ["@/lib/prisma", "@/lib/auth/session", "@/lib/auth/account", "@/lib/actions/api-keys.actions", "@vercel/functions", "@/lib/agent/tools", "@/lib/actions/environment.actions", "@/lib/portfolio/load-snapshot", "@/lib/market-data/load-market-numbers"];
+    const mods = ["@/lib/prisma", "@/lib/auth/session", "@/lib/auth/account", "@/lib/actions/api-keys.actions", "@vercel/functions", "@/lib/agent/tools", "@/lib/actions/environment.actions", "@/lib/portfolio/load-snapshot", "@/lib/agent/stock-table-load", "@/lib/market-data/load-market-numbers"];
     const user = (id: string, text: string) => ({ id, role: "user", parts: [{ type: "text", text }] });
     let view: typeof import("@/lib/agent/run-requests").viewOfRecord | undefined;
     const post = async (messages: unknown[]) =>
@@ -245,6 +245,8 @@ describe("the chat", () => {
         jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({}) }));
         jest.doMock("@/lib/actions/environment.actions", () => ({ getCurrentEnvironment: async () => "LIVE" }));
         jest.doMock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot: async () => null }));
+        // At the portfolio level the chat reads the account's stock table (the_book): none here, so every request counted is the model's.
+        jest.doMock("@/lib/agent/stock-table-load", () => ({ loadStockTable: async () => null }));
         jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
         const { POST } = await import("@/app/api/agent/[mode]/route");
         const res = await POST(new Request("http://localhost/api/agent/principal", { method: "POST", body: JSON.stringify({ chatSessionId: "chat_1", messages }) }), { params: Promise.resolve({ mode: "principal" }) });
@@ -278,10 +280,12 @@ describe("the chat", () => {
       "Market digest",
       "The portfolio",
       "Portfolio digest",
+      // At the portfolio level every message carries the account's stock table, as the Portfolio Manager reads it (ER-150 review).
+      "Our stocks",
       "Newest message",
       "Tool menu",
     ]);
-    expect(categories.map((c) => c.group)).toEqual(["Instructions", "Message", "Conversation", "Context", "Context", "Context", "Context", "Context", "Message", "Tools"]);
+    expect(categories.map((c) => c.group)).toEqual(["Instructions", "Message", "Conversation", "Context", "Context", "Context", "Context", "Context", "Context", "Message", "Tools"]);
     const row = (name: string) => categories.find((c) => c.name === name)!.sections[0].text;
     expect(row("The date and account")).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the LIVE account\.$/);
     expect(row("Market numbers")).toMatch(/^## Market and portfolio\n\n### Market numbers \(as of .+\)/);

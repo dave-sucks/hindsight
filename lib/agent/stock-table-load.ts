@@ -11,6 +11,7 @@
  * and the earnings calendar (`MarketFacts`).
  */
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
+import { gicsIndustryCell } from "@/lib/universe/gics";
 import { waitingVerb } from "@/lib/proposals/waiting-words";
 import { prisma } from "@/lib/prisma";
 import type { AlpacaCredentials } from "@/lib/alpaca";
@@ -294,7 +295,7 @@ export async function loadMarketFacts(tickers: string[], opts: { now?: Date; cre
         dayVolume: q?.v ?? null,
         snap: snaps.get(t) ?? null,
         marketCap: caps.get(t) ?? null,
-        industry: places.get(t)?.place.industry.name ?? null,
+        industry: gicsIndustryCell(places.get(t)?.place.subIndustry.code),
         ...(reports.has(t) ? { report: reports.get(t) } : {}),
         ...(sinceClose.has(t) ? { sinceClose: sinceClose.get(t)! } : {}),
       };
@@ -342,7 +343,7 @@ export function stockTableFromFacts(
         dayVolume: load.dayVolume[t.ticker] ?? null,
         snap,
         marketCap: opts.caps?.get(T) ?? null,
-        industry: opts.places?.get(T)?.place.industry.name ?? null,
+        industry: gicsIndustryCell(opts.places?.get(T)?.place.subIndustry.code),
         ...(opts.reports?.has(T) ? { report: opts.reports.get(T) } : {}),
         ...(opts.sinceClose?.has(T) ? { sinceClose: opts.sinceClose.get(T)! } : {}),
       },

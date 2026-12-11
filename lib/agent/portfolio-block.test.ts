@@ -64,8 +64,8 @@ describe("the Market and portfolio block", () => {
       ["## Market and portfolio", "", NUMBERS_PART, "", MARKET_PART, "", "### Portfolio snapshot", snapshotText(STANDIN_SNAPSHOT), "", "### Portfolio digest (written Wed, Nov 11, 8:00 PM ET)", "The account had a good day."].join("\n"),
     );
     expect(loadPortfolioSnapshot).toHaveBeenCalledWith({ accountId: "acct", environment: "LIVE", now: NOW });
-    // The numbers are read for this book: its held and watched stocks' report dates.
-    expect(loadMarketNumbers).toHaveBeenCalledWith({ now: NOW, book: { accountId: "acct", environment: "LIVE" } });
+    // The numbers are the market's: no stock's report date (ER-150: it is on the stock's own line).
+    expect(loadMarketNumbers).toHaveBeenCalledWith({ now: NOW });
     // A digest the old writer wrote (gpt-4o, from the run-log dump) is never given to an agent.
     expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { accountId: "acct", environment: "LIVE", NOT: { model: "gpt-4o" } }, orderBy: { date: "desc" } }));
   });

@@ -37,7 +37,7 @@ import { SCHEDULE } from "@/lib/agent/engine/schedule";
 import { thisWeekText } from "@/lib/agent/context/this-week";
 import { headlinesText } from "@/lib/agent/context/headlines";
 import { fundsBoardText } from "@/lib/market-data/funds-board";
-import { STANDIN_FUNDS_BOARD, STANDIN_PLACES } from "@/lib/market-data/__fixtures__/funds-board-standin";
+import { STANDIN_FUNDS_BOARD } from "@/lib/market-data/__fixtures__/funds-board-standin";
 import { priorSessionCloseAt } from "@/lib/market-hours";
 
 /** The case's analyst as the account's runs read it: its line (lib/agent/analyst-brief.ts). */
@@ -96,7 +96,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
         pieces: PIECES,
         context: {
           the_analyst: analystsText([CASE_ANALYST_LINE]),
-          industries: fundsBoardText(STANDIN_FUNDS_BOARD, new Map(["AAA", "BBB", "CCC"].map((t) => [t, STANDIN_PLACES.get(t) ?? null]))),
+          industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           the_book: STOCKS,
           account_writeups:
             "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry.\n\n## The look back's last write-up\nWritten Fri, Nov 6:\n\n### What we missed\nCCC ran 12% from its buy line with no buy.",
@@ -112,7 +112,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
         context: {
           the_analyst: analystsText([CASE_ANALYST_LINE]),
           the_book: STOCKS,
-          industries: fundsBoardText(STANDIN_FUNDS_BOARD, new Map(["AAA", "BBB", "CCC"].map((t) => [t, STANDIN_PLACES.get(t) ?? null]))),
+          industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           account_writeups:
             "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### The ranking\nBBB first, AAA last.\n\n## The look back's last write-up\nWritten Fri, Nov 6:\n\n### What we missed\nCCC ran 12% from its buy line with no buy.",
           discovery_picks:
@@ -130,7 +130,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_book: STOCKS,
           this_week: thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }),
           headlines: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)),
-          industries: fundsBoardText(STANDIN_FUNDS_BOARD, new Map(["AAA", "BBB", "CCC"].map((t) => [t, STANDIN_PLACES.get(t) ?? null]))),
+          industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nWritten for Wed, Nov 11:\n\n### Market overview\nStocks rose.",
         },
       }),

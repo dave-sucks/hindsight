@@ -15,8 +15,8 @@
  * (lib/agent/__fixtures__/market-context-2026-09-28.json): the vendor
  * answers the tool reported, and SPY's snapshot row as of the 09-25 close.
  * Since #733 the quotes come from one live batch (getLiveQuotes, Alpaca's
- * tape); Finnhub is left with the earnings calendar and, on main, the
- * index it refuses.
+ * tape). Since ER-150 the reply is the Market and portfolio block's own part
+ * (marketNumbersPiece), and the tool asks Finnhub for nothing.
  */
 import raw from "@/lib/agent/__fixtures__/market-context-2026-09-28.json";
 import { replayTool } from "@/lib/replay";
@@ -100,23 +100,20 @@ describe("2026-09-28 08:00 ET — the market check the PEAD Specialist's run rea
     const { result, asked } = await marketCheckAt0800();
     // On main: "SPY $771.35 (+0.54%). VIX 16.6. Regime: NEUTRAL. 94 earnings …"
     expect(result.summary).not.toContain("VIX 16.6");
-    expect(result.summary).toContain("VIXY -1.72% today (VIX futures ETF; not the VIX level)");
-    expect(result.data).toMatchObject({ vixy: { price: 16.61, changePct: -1.716 } });
-    expect(result.data).not.toHaveProperty("vix");
-    // No plan serves the index, so the tool stops asking for it.
+    expect(result.summary).toContain("- VIXY, a fund of VIX futures (not the VIX itself): −1.72% on the day.");
+    // No plan serves the index, so the tool never asks for it.
     expect(asked.some((p) => /%5EVIX|\^VIX/.test(p))).toBe(false);
   });
 
   it("the regime is the one sizing used that morning — SPY against its averages, as of the last close", async () => {
     const { result } = await marketCheckAt0800();
     // On main: NEUTRAL, from VIXY's price read against VIX thresholds.
-    expect(result.data).toMatchObject({ regime: "RISK_ON", regimeAsOf: "2026-09-25" });
-    expect(result.summary).toContain(
-      "Market risk-on: SPY $771.35 is 1.3% over its 50-day ($761.57) and 7.4% over its 200-day ($718.45), as of the 2026-09-25 close",
-    );
-    // What was right that morning is unchanged.
-    expect(result.summary).toContain("SPY $771.35 (+0.54%)");
-    expect(result.data?.sectors).toEqual(d.sectors);
+    expect(result.summary).toContain("- Market risk-on: SPY $771.35 is 1.3% over its 50-day ($761.57) and 7.4% over its 200-day ($718.45), as of Friday's close, Sep 25.");
+    // What was right that morning is unchanged: the S&P's price and move, and every sector fund's move.
+    expect(result.summary).toContain("S&P 500 (SPY) $771.35 +0.54%");
+    const pct = (n: number) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(2)}%`;
+    for (const sector of d.sectors) expect(result.summary).toContain(`${sector.symbol} `);
+    for (const sector of d.sectors) expect(result.summary).toMatch(new RegExp(`${sector.symbol} [A-Za-z ]+ \\${pct(sector.changePct)}`));
   });
 
   it("with no SPY snapshot it says the regime is unavailable instead of guessing one", async () => {
@@ -132,7 +129,6 @@ describe("2026-09-28 08:00 ET — the market check the PEAD Specialist's run rea
       },
       args: {},
     });
-    expect(result.data).toMatchObject({ regime: null, regimeLine: null });
-    expect(result.summary).toContain("The market regime is unavailable: no SPY reading in today's indicator snapshot.");
+    expect(result.summary).toContain("- The regime is unavailable: no SPY reading in the daily indicator snapshot.");
   });
 });

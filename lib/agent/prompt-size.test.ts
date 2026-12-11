@@ -246,7 +246,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +314, ER-150 review: the pinned analyst's brief names the eight playbooks it trades (+377) and its id in its heading, where the chat's own scope heading stood (−63).
   // 2026-12-10: −52, ER-150 PR 1: chat names get_stocks for a price, a stock's reports, today's movers, the screen and the calendar (four tools become one).
   // 2026-12-11: +11, ER-150 PR 1 final review: chat.md says the last session's movers, what get_stocks now reads.
-  chat: 18_693,
+  // 2026-12-10: +50, ER-150 review: at the portfolio level the chat's text says the analysts end its instructions and the stock table rides on each message, where it said to start with list_analysts.
+  chat: 18_743,
 };
 
 /**

@@ -20,16 +20,18 @@ describe("the funds board (expert review 1.14-10)", () => {
     expect(fundsBoardOf(new Map())).toBeNull();
   });
 
-  it("names ours under its sector's fund and its industry's, and those not classified apart", () => {
+  it("the agents read the industry funds alone: the sectors are the market numbers' line, a stock's industry its own line (ER-150)", () => {
     const board = fundsBoardOf(new Map([["XLK", snap("2026-12-04", -8.8)], ["SMH", snap("2026-12-04", -17)], ["IGV", snap("2026-12-04", 1.7)], ["XLU", snap("2026-12-04", 4)]]))!;
-    const text = fundsBoardText(board, new Map([["MU", "45301020"], ["NVDA", "45301020"], ["PLTR", "45103010"], ["CEG", "55105020"], ["NEW", null]]));
-    expect(text).toContain("as of the close on Fri Dec 4");
-    expect(text).toContain("- Utilities (XLU, sector) +4.0: CEG");
-    expect(text).toContain("- Software (IGV, industry) +1.7: PLTR");
-    expect(text).toContain("- Information Technology (XLK, sector) −8.8: MU, NVDA, PLTR");
-    expect(text).toContain("- Semiconductors & Semiconductor Equipment (SMH, industry) −17.0: MU, NVDA");
-    expect(text).toContain("Not classified yet, so on no line: NEW.");
-    expect(fundsBoardText(board, null)).toContain("Which of our stocks are in each couldn't be read this run.");
+    const text = fundsBoardText(board);
+    expect(text.split("\n").slice(0, 4)).toEqual([
+      "### Industries against the S&P",
+      "Each industry fund, by its 3-month return minus the S&P's, in points, best to worst, as of the close on Fri Dec 4.",
+      "- Software (IGV, industry) +1.7",
+      "- Semiconductors & Semiconductor Equipment (SMH, industry) −17.0",
+    ]);
+    // The sector funds not read are the market numbers' to name; the industry funds not read are named here.
+    expect(text).not.toMatch(/XLK|XLU|XLE/);
+    expect(text).toMatch(/Not in the morning chart snapshot: .*XBI/);
   });
 
   it("the sector ranking the market numbers give is the same function", () => {

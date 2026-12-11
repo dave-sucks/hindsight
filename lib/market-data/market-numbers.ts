@@ -4,10 +4,11 @@
  * 200-day, lib/agent/regime.ts), how SPY has traded since its lowest close of
  * the last 20 sessions, the 11 sector funds best to worst on the day and over
  * 3 months against the S&P, how many are over their 50-day, VIXY's move (a fund of VIX futures: no plan we
- * hold serves the VIX index), and the book's stocks reporting in the next 14
- * days. get_market_context, every agent's Market and portfolio block and the
- * Market Reviewer's first message read these numbers, so none of them can
- * disagree. Numbers only, no view (expert review 2.3: the since-low and
+ * hold serves the VIX index). Each stock's next report is on its own line
+ * (the stock table's Next report, stock_data's reports), not here: a fact is
+ * sent once a run (ER-150). Every agent's Market and portfolio block and the
+ * Market Reviewer's first message print them, and get_market_context replies
+ * with the same part (`marketNumbersPiece`), so none of them can disagree. Numbers only, no view (expert review 2.3: the since-low and
  * breadth lines are the facts a trader reads a turn and a broad market from).
  * Pure: the loader is load-market-numbers.ts.
  */
@@ -16,7 +17,6 @@ import { readPrice, type PriceReading } from "@/lib/market-data/quote-age";
 import { sma } from "@/lib/market-data/price-structure";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { computeRegime, regimeLine, type RegimeReading } from "@/lib/agent/regime";
-import { EARNINGS_LOOKAHEAD_DAYS, type EarningsReport } from "@/lib/agent/triggers/earnings";
 import { GICS_FUNDS, GICS_SECTOR_NODES } from "@/lib/universe/gics";
 import { fundsOver3MOf } from "@/lib/market-data/funds-board";
 
@@ -59,8 +59,6 @@ export interface MarketNumbers {
   breadth: Breadth | null;
   /** The sector funds over 3 months against the S&P, best to worst, from the 06:30 snapshot (expert review gap g-group-strength); null when none was read. */
   sectors3m?: SectorsOver3M | null;
-  /** Held and watched stocks reporting in the next 14 days, soonest first; null when the calendar couldn't be read; absent when no book was asked. */
-  reporting?: { ticker: string; held: boolean; date: string; hour: string | null }[] | null;
   /** Why a symbol has no price, in the vendor's words. */
   errors: string[];
 }
@@ -167,9 +165,6 @@ export function buildMarketNumbers(i: {
   spy: IndicatorSnapshot | null;
   /** The sector funds' 06:30 snapshots, by symbol; null or absent when they couldn't be read. */
   funds?: Map<string, IndicatorSnapshot> | null;
-  /** The calendar's next report per stock; null when it couldn't be read. */
-  upcoming?: Map<string, EarningsReport> | null;
-  book?: { held: string[]; watched: string[] } | null;
 }): MarketNumbers {
   const errors: string[] = [];
   const quoteOf = (symbol: string) => {
@@ -197,14 +192,6 @@ export function buildMarketNumbers(i: {
   const v = quoteOf("VIXY");
   const vixy = v ? { price: v.c, changePct: v.dp ?? null } : null;
 
-  const { book, upcoming } = i;
-  const reporting = !book
-    ? undefined
-    : !upcoming
-      ? null
-      : [...new Set([...book.held, ...book.watched])]
-          .flatMap((t) => (upcoming.has(t) ? [{ ticker: t, held: book.held.includes(t), date: upcoming.get(t)!.reportDate, hour: upcoming.get(t)!.hour }] : []))
-          .sort((a, b) => a.date.localeCompare(b.date) || a.ticker.localeCompare(b.ticker));
   return {
     indexes,
     regime: computeRegime(i.spy),
@@ -214,7 +201,6 @@ export function buildMarketNumbers(i: {
     breadth: breadthOf(i.funds),
     sectors3m: sectorsOver3MOf(i.funds),
     vixy,
-    reporting,
     errors,
   };
 }
@@ -231,7 +217,6 @@ const etDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZ
 /** How old an index's price is, in words: live, not current in the session, or which close. */
 const whenOf = ({ reading: r }: IndexNumbers) =>
   r.live ? "live" : r.warning ? `not current (${r.ageMinutes ?? "?"} minutes old)` : r.asOf ? `at ${closeOf(etDay(r.asOf))}` : "of unknown age";
-const BELL: Record<string, string> = { bmo: " before the open", amc: " after the close" };
 const signedPct = (n: number, places = 1) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(places)}%`;
 const sessionsWord = (n: number) => `${n} session${n === 1 ? "" : "s"}`;
 /** "tech", "tech and energy", "tech, energy and utilities". */
@@ -308,13 +293,17 @@ export function marketNumbersText(n: MarketNumbers): string {
       : "- The sector funds over 3 months couldn't be read: none is in the morning chart snapshot.",
     n.vixy?.changePct != null ? `- VIXY, a fund of VIX futures (not the VIX itself): ${pct(n.vixy.changePct)} on the day.` : "- VIXY's day move couldn't be read.",
   ];
-  if (n.reporting === null) lines.push("- Report dates for our stocks couldn't be read for this request.");
-  else if (n.reporting?.length === 0) lines.push(`- None of our held or watched stocks reports in the next ${EARNINGS_LOOKAHEAD_DAYS} days.`);
-  else if (n.reporting)
-    lines.push(
-      `- Our stocks reporting in the next ${EARNINGS_LOOKAHEAD_DAYS} days: ${n.reporting
-        .map((r) => `${r.ticker} (${r.held ? "held" : "watched"}) ${dayOf(r.date, "short")}${BELL[r.hour ?? ""] ?? ""}`)
-        .join("; ")}.`,
-    );
   return lines.join("\n");
+}
+
+/** "Thu, Nov 12, 8:00 AM": when a part was read or written, Eastern. */
+export const etStamp = (d: Date) =>
+  d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+
+/**
+ * The market numbers under their heading, as every reader gets them: the Market and portfolio block's first part
+ * (lib/agent/portfolio-block.ts) and get_market_context's reply, one writer (ER-150: the tool wrote its own).
+ */
+export function marketNumbersPiece(n: MarketNumbers | null, at: Date): string {
+  return n ? `### Market numbers (as of ${etStamp(at)} ET)\n${marketNumbersText(n)}` : "### Market numbers\nThe market numbers couldn't be read for this request.";
 }

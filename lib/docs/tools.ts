@@ -107,14 +107,13 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
   get_market_context: {
     name: "Market context",
     kind: "market",
-    sources: ["alpaca", "finnhub"],
-    summary: "SPY and QQQ, VIXY's day move, the 11 sector ETFs, how many companies report this week, the regime: SPY against its averages, how the S&P has traded since its low and how many sector funds are over their 50-day. The same numbers every agent's Market and portfolio block opens with.",
+    sources: ["alpaca"],
+    summary: "The market's numbers, the part every agent's Market and portfolio block opens with, word for word: SPY and QQQ, the regime (SPY against its 50- and 200-day averages), how the S&P has traded since its low, the 11 sector funds on the day, over their 50-day and over 3 months, and VIXY's day move. For the analyst builder and editor, which have no such block.",
     resources: [
-      { source: "alpaca", title: "Index and sector quotes", description: "SPY, QQQ, VIXY and 11 sector ETFs in one call. VIXY is an ETF of VIX futures; no plan we hold serves the VIX index itself.", endpoint: "/v2/stocks/snapshots?symbols=SPY,QQQ,VIXY,XLK,...", example: "SPY $542.31 +0.8% · QQQ $480.10 +1.1% · VIXY −1.7% · XLK +1.2% (leading)" },
-      { source: "finnhub", title: "Broad market trend", description: "30 days of SPY, to place it against its averages.", endpoint: "/stock/candle?symbol=SPY&resolution=D", example: "SPY above its 20-day ($538.50) · uptrend" },
-      { source: "finnhub", title: "Earnings density", description: "How many companies report in the next five days.", endpoint: "/calendar/earnings", example: "47 companies reporting · elevated" },
+      { source: "alpaca", title: "Index and sector quotes", description: "SPY, QQQ, VIXY and the 11 sector funds in one call. VIXY is a fund of VIX futures; no plan we hold serves the VIX index itself.", endpoint: "/v2/stocks/snapshots?symbols=SPY,QQQ,VIXY,XLK,...", example: "S&P 500 (SPY) $542.31 +0.80% · Nasdaq 100 (QQQ) $480.10 +1.10%" },
+      { source: "alpaca", title: "The morning chart numbers", description: "SPY's and the sector funds' daily snapshot (TickerIndicators, 6:30 ET): the regime, the S&P since its low, the funds over their 50-day and over 3 months.", endpoint: "TickerIndicators", example: "Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00)" },
     ],
-    notes: ["No economic calendar: neither vendor we pay for serves one, and the reply says so; Fed, jobs and inflation dates come from the web search."],
+    notes: ["No economic calendar: neither vendor we pay for serves one, and the tool's description says so; Fed, jobs and inflation dates come from the web search."],
   },
   get_catalyst_calendar: {
     name: "FDA catalyst calendar",
