@@ -90,7 +90,7 @@ describe("get_stocks", () => {
   it("answers a screen with one stock table: the market columns from their one writer, ours on each with its analyst, and a column for what it sorted on", async () => {
     const r = await screen({ filters: [{ column: "volume", min: 0.5 }, { column: "sma200_rising", is: true }] });
     expect(r.ok).toBe(true);
-    expect(r.summary).toBe("2 of 3 match (volume ≥ 0.5; sma200_rising true).");
+    expect(r.summary).toBe("2 of 3 in the Dec 7 close's table match (volume ≥ 0.5; sma200_rising true).");
     expect(rowsOf(r).map((x) => [x.ticker, x.status, x.analyst])).toEqual([["PANW", "", null], ["MU", "held", "Case Analyst"]]);
     // The market cells are the one writer's (marketCells), off the facts it was given.
     expect(rowsOf(r)[1]).toMatchObject({ price: 100, vs21dPct: 25, offHighPct: expect.closeTo(-12.5, 1), vsSpy1M: 3, marketCap: 5e9 });
@@ -171,16 +171,14 @@ describe("get_stocks", () => {
     expect(r.data.text).not.toContain("not matching");
   });
 
-  it("in the session, a whole-market filter on the day's move searches today's movers and says so; named stocks are never swapped for them", async () => {
-    const movers = jest.fn(async () => ({ moves: new Map([["MU", { price: 108, dayPct: 8 }]]), error: null }));
-    const live = over(table, { now: () => new Date("2026-12-08T16:00:00Z"), movers });
-    const r = await live({ filters: [{ column: "move_today", min: 5 }] });
+  it("reads a whole-market filter on the day's move from the close's table and says which close; a named stock is filtered on the move its row shows", async () => {
+    const closes = [stock("MU", { changePct: 6 }), stock("PANW", { changePct: 0.2 }, 5e9, "45103020")];
+    const inSession = over(closes, { now: () => new Date("2026-12-08T16:00:00Z") });
+    const r = await inSession({ filters: [{ column: "move_today", min: 5 }] });
     expect(rowsOf(r).map((s) => s.ticker)).toEqual(["MU"]);
-    expect(r.summary).toBe("1 of 1 today's movers (the 50 biggest gainers and 50 biggest losers so far): a quieter stock isn't searched match (move_today ≥ 5).");
-    // Named: their own live move is filtered, never the movers list.
-    movers.mockClear();
-    const named = await live({ tickers: ["MU", "PANW"], filters: [{ column: "move_today", min: 0.5 }] });
-    expect(movers).not.toHaveBeenCalled();
+    expect(r.summary).toBe("1 of 2 in the Dec 7 close's table match (move_today ≥ 5).");
+    // Named: each stock's live move (1% in the stand-in), the one its row shows, never the close's.
+    const named = await inSession({ tickers: ["MU", "PANW"], filters: [{ column: "move_today", min: 0.5 }] });
     expect(rowsOf(named).map((s) => s.ticker).sort()).toEqual(["MU", "PANW"]);
   });
 });

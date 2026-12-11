@@ -3,7 +3,7 @@
  * market columns (`MARKET_COLUMNS`, lib/agent/stock-table.ts), the same
  * columns every thesis's row carries, with our status on each, drawn on the
  * run page as the stock table. Filters combine: different filters narrow each
- * other, several values in one widen it. It replaces the screen, the movers,
+ * other, several values in one widen it. It replaces the screen, the movers (as of the last close),
  * the earnings calendar and one stock's data.
  *
  * The filters and the sort read the evening screen table (ScreenRow, built
@@ -12,9 +12,9 @@
  * The rows shown are written by the one writer of the market columns
  * (`marketCells`, lib/agent/stock-table-load.ts) from the same sources as our
  * stocks' rows up front: the live quote, the snapshot the triggers read, the
- * listing, the GICS place and the earnings calendar. In the session, a filter
- * or sort on the day's move searches today's movers (Alpaca's screener), and
- * the count says so; named stocks are never swapped for them. At depth full,
+ * listing, the GICS place and the earnings calendar. The count says which
+ * close's table it searched; named stocks are filtered on the move their row
+ * shows. At depth full,
  * named stocks (up to 10) are their rows, then each in full: the chart, the
  * company, the reports, Wall Street's view and the valuation
  * (`readStockData`, get-stock-data.ts).
@@ -29,8 +29,6 @@ import { prisma } from "@/lib/prisma";
 import { getStockGics } from "@/lib/universe/stock-gics";
 import { GICS_SECTORS, gicsGroupsAndIndustriesBySectorText, gicsNodeNamed, gicsPlace } from "@/lib/universe/gics";
 import { nyDate } from "@/lib/market-data/market-prices";
-import { isMarketOpen } from "@/lib/market-hours";
-import { getAlpacaMovers } from "@/lib/market-data/alpaca-screener";
 import { groupsOf, stockTableLines, tableOf, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
 import { loadMarketFacts, marketCaps, marketCells, STATUS_WORD, type MarketCells, type MarketFacts } from "@/lib/agent/stock-table-load";
 import { readStockData } from "@/lib/agent/tools/get-stock-data";
@@ -217,8 +215,6 @@ export interface StocksSource {
   ours: (ctx: ToolContext) => Promise<Map<string, Ours>>;
   /** The shown stocks' market facts, each from its one source (`loadMarketFacts`). */
   market: (tickers: string[], ctx: ToolContext) => Promise<Map<string, MarketFacts>>;
-  /** Today's movers, read in the session only. Absent on a past evening. */
-  movers?: (ctx: ToolContext) => Promise<{ moves: Map<string, { price: number; dayPct: number }>; error: string | null }>;
   /** Named stocks in full, as the model reads them, after their rows. */
   full: (tickers: string[], since: string | undefined, ctx: ToolContext) => Promise<string>;
 }
@@ -266,7 +262,7 @@ export const getStocksOver = (source: StocksSource) =>
       columnLines() +
       "\nsectors, industry_groups, industries: the saved GICS place. " +
       `sort_by: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} rows, the rest counted. A column you filter or sort on is added to the row. ` +
-      "Filters read the evening table of the last close; a whole-market filter or sort on move_today in the session searches today's movers, and the count says so. " +
+      "Filters read the evening table of the last close (the count names it); a named stock's move_today is its live move, the one its row shows. " +
       ABSENT +
       " No news: the web search has it.",
     schema,
@@ -305,25 +301,14 @@ export const getStocksOver = (source: StocksSource) =>
       if (all.length === 0 && !named.length) return said("The screen table is empty: it is built each trading evening at 5:30 PM ET and hasn't been yet.");
 
       const now = source.now();
-      const session = isMarketOpen(now);
-      // Named stocks: their market facts first, so a filter or sort on the day's move reads their live move, never the movers'.
+      // Named stocks: their market facts first, so a filter or sort on the day's move reads the move their row shows.
       const namedFacts = asked.length ? await source.market(asked, ctx).catch(() => new Map<string, MarketFacts>()) : new Map<string, MarketFacts>();
+      // The close the screen table is of: a whole-market filter reads that close's numbers, and the count says so.
+      const searchedClose = all[0]?.asOf ? new Date(`${all[0].asOf}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" }) : null;
       let pool = all.map((s) => {
         const f = namedFacts.get(s.ticker);
         return f?.price != null ? { ...s, close: f.price, values: { ...s.values, changePct: f.dayPct } } : s;
       });
-      // A whole-market filter or sort on the day's move, in the session: only the movers list has today's move, so it is what is searched, and the count says so.
-      const onToday = read.ranges.move_today != null || args.sort_by === "move_today";
-      let moversError: string | null = null;
-      let searched: string | null = null;
-      if (session && onToday && !named.length && source.movers) {
-        const { moves, error } = await source.movers(ctx).catch((err) => ({ moves: new Map<string, { price: number; dayPct: number }>(), error: err instanceof Error ? err.message : String(err) }));
-        if (error) moversError = error;
-        else {
-          pool = pool.filter((s) => moves.has(s.ticker)).map((s) => ({ ...s, close: moves.get(s.ticker)!.price, values: { ...s.values, changePct: moves.get(s.ticker)!.dayPct } }));
-          searched = "today's movers (the 50 biggest gainers and 50 biggest losers so far): a quieter stock isn't searched";
-        }
-      }
       const live = new Set([...ours].filter(([, o]) => LIVE_WORDS.has(o.status)).map(([t]) => t));
       if (args.ours === "leave_out") pool = pool.filter((s) => !live.has(s.ticker));
 
@@ -386,14 +371,13 @@ export const getStocksOver = (source: StocksSource) =>
       const count =
         named.length && !filters
           ? null
-          : `${answer.matched} of ${answer.total}${searched ? ` ${searched}` : ""} match${filters ? ` (${filters})` : ""}${answer.matched > answer.shown.length ? `; the ${answer.shown.length} ${args.sort === "asc" ? "lowest" : "highest"} by ${sortBy}` : ""}.`;
+          : `${answer.matched} of ${answer.total}${searchedClose ? ` in the ${searchedClose} close's table` : ""} match${filters ? ` (${filters})` : ""}${answer.matched > answer.shown.length ? `; the ${answer.shown.length} ${args.sort === "asc" ? "lowest" : "highest"} by ${sortBy}` : ""}.`;
       const notes = [
         unmatched.length ? `Named, and not matching: ${unmatched.join(", ")}.` : null,
         missing.length ? `No row in the screen table: ${missing.join(", ")} (not listed, or too new for a chart).` : null,
         answer.unclassified > 0 ? `Not classified yet, so no sector, group or industry to check: ${answer.unclassified} more that matched every other filter.` : null,
         answer.hidden.excluded.length ? `Left out as asked (exclude): ${answer.hidden.excluded.join(", ")}.` : null,
         answer.hidden.outsideUniverse > 0 ? `Left out: ${answer.hidden.outsideUniverse} outside this analyst's universe (its sectors, market-cap band or exclusion list).` : null,
-        moversError ? `Today's movers couldn't be read (${moversError}): the day's move searched is the last close's.` : null,
       ].filter((x): x is string => x != null);
       const facts = count ? [count, ...notes] : notes;
 
@@ -452,16 +436,6 @@ export const getStocks = getStocksOver({
   now: () => new Date(),
   ours: oursOn,
   market: (tickers, ctx) => loadMarketFacts(tickers, { creds: ctx.alpacaCreds }),
-  movers: async (ctx) => {
-    const [up, down] = await Promise.all([getAlpacaMovers("gainers", { top: 50, creds: ctx.alpacaCreds }), getAlpacaMovers("losers", { top: 50, creds: ctx.alpacaCreds })]);
-    const error = up.error ?? down.error ?? null;
-    const moves = new Map(
-      [...(up.data ?? []), ...(down.data ?? [])]
-        .filter((m) => m.price != null && m.percentChange != null)
-        .map((m) => [m.symbol.toUpperCase(), { price: m.price!, dayPct: m.percentChange! }]),
-    );
-    return { moves, error: moves.size ? null : error ?? "no movers came back" };
-  },
   full: async (tickers, since, ctx) => {
     const read = await readStockData(tickers, { since, ctx, withSnapshot: false });
     return [...read.stocks.map((s) => s.text), read.more ?? ""].filter(Boolean).join("\n\n");
