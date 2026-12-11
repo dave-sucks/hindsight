@@ -18,7 +18,7 @@ const SHAPES = [
   {
     shape: "a trade",
     home: "lib/agent/proposal-line.ts",
-    words: ['"would realize"', '"Realized, made or lost"', "`waiting for the owner${"],
+    words: ["`would realize ${", '"Made, lost or would realize"', "`waiting for the owner${"],
   },
   {
     shape: "a stock",
