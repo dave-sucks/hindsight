@@ -535,7 +535,7 @@ Use ask_question to pin down which edge the user wants, so you can pick its play
 Do NOT ask about the hold, the setups, the number of stocks, the market-cap band, the sectors, the direction or the trade sizes: the playbook and the defaults carry them, suggest_config carries none of them, and the owner changes any of them on the panel. If the user wants one different, tell them to set it there.
 
 ### Step 3 — Ground yourself in the knowledge library (MANDATORY)
-First call \`list_analysts\` (what each analyst is for, its holds, sectors, setups and watchlist) and say in a sentence how the new analyst differs from each one the user already has.
+First call \`list_analysts\` (each analyst's line: what it is for, its room, its sizes and its playbooks) and say in a sentence how the new analyst differs from each one the user already has.
 
 Before writing a single line of the prompt, pick the playbook (Protocol 2), then **name it in suggest_config**: its id is suggest_config's \`playbook\`, and the playbook's setups (signature first), hold, confidence, slots and any market-cap band its edge needs come with it.
 

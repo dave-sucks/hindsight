@@ -20,7 +20,7 @@ const LIVE = [
   { id: "catalyst", name: "Catalyst Event PM", setupIds: ["PRE_CATALYST", "BASE_BREAKOUT", "MA_PULLBACK"] },
   { id: "pead", name: "PEAD Specialist", setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"] },
   { id: "compounder", name: "Secular Compounder", setupIds: ["COMPOUNDER_ACCUMULATION", "BASE_BREAKOUT", "MA_PULLBACK"] },
-].map((a) => ({ ...a, description: "", enabled: true, directionBias: "LONG", sectors: [], maxOpenPositions: 6, createdAt: new Date() }));
+].map((a) => ({ ...a, description: "", enabled: true, tradingEnvironment: "LIVE", directionBias: "LONG", sectors: [], maxOpenPositions: 6, tradeSize: 10000, maxPositionTotal: 20000, createdAt: new Date() }));
 
 const create = jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({ id: "new", triggers: [], ...data }));
 const update = jest.fn(async ({ data }: { data: Record<string, unknown> }) => data);
@@ -37,7 +37,7 @@ jest.mock("@/lib/prisma", () => {
     prisma: {
       agentConfig,
       $transaction: async (fn: (tx: unknown) => unknown) => fn({ agentConfig }),
-      position: { groupBy: none },
+      position: { groupBy: none, findMany: none },
       researchRun: { groupBy: none, findMany: none },
       thesis: { findMany: none, groupBy: none },
     },
@@ -61,15 +61,17 @@ beforeEach(() => {
   getUser.mockResolvedValue({ data: { user: { id: "user-1" } } });
 });
 
-it("the builder lists the analysts already there, with their setups", async () => {
+it("the builder lists the analysts already there, with their playbooks, as its line each (ER-150)", async () => {
   expect(MODES.builder.toolAllowlist).toContain("list_analysts");
   expect(BUILDER_SYSTEM_PROMPT).toContain("how the new analyst differs from each one the user already has");
-  const tool = (listAnalysts as unknown as (c: unknown) => { execute: (a: unknown) => Promise<{ data: { analysts: Array<{ name: string; setupIds: string[] }> } }> })({ accountId: "acct-1", groupId: (p: string) => p });
+  const tool = (listAnalysts as unknown as (c: unknown) => { execute: (a: unknown) => Promise<{ data: { text: string } }> })({ accountId: "acct-1", groupId: (p: string) => p });
   const { data } = await tool.execute({});
-  expect(data.analysts.map((a) => [a.name, a.setupIds[0]])).toEqual([
-    ["Catalyst Event PM", "PRE_CATALYST"],
-    ["PEAD Specialist", "PEAD"],
-    ["Secular Compounder", "COMPOUNDER_ACCUMULATION"],
+  const lines = data.text.split("\n");
+  expect(lines[0]).toBe("Analyst | Status | For | Positions | Trade size | Most in one stock | Playbooks");
+  expect(lines.slice(1).map((l) => [l.split(" | ")[0], l.split(" | ")[6].split(", ")[0]])).toEqual([
+    ["Catalyst Event PM (catalyst)", expect.stringContaining("(PRE_CATALYST)")],
+    ["PEAD Specialist (pead)", expect.stringContaining("(PEAD)")],
+    ["Secular Compounder (compounder)", expect.stringContaining("(COMPOUNDER_ACCUMULATION)")],
   ]);
 });
 

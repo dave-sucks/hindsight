@@ -66,7 +66,7 @@ import { openingOf, PIECE_OF } from "@/lib/agent/engine/engine";
 import type { ContextId, SentPartManifest } from "@/lib/agent/engine/types";
 import { FACTS } from "@/lib/agent/context";
 import { once, type ContextRun } from "@/lib/agent/context/fact";
-import { analystRoomLines } from "@/lib/agent/analyst-scope";
+import { bookAnalysts } from "@/lib/agent/analyst-scope";
 import { analystsText } from "@/lib/agent/system-prompts/chat";
 import { LOOK_BACK } from "@/lib/agent/engine/agents/look-back";
 import { readsIn } from "@/lib/agent/yardstick/frozen-reads";
@@ -401,7 +401,7 @@ async function dayRooms(book: { accountId: string; environment: Book }, at: Date
   const unknown = [...new Set([...held, ...waiting].map((x) => x.analyst).filter((a) => !idOf.has(a)))];
   if (unknown.length) notes.push(`cutFacts.the_analyst: no analyst named ${unknown.join(", ")} today; its stocks take no slot`);
   notes.push(`cutFacts.the_analyst: the analysts on that day are those with a morning run on the book in the week before (${analysts.filter((a) => on.includes(a.id)).map((a) => a.name).join(", ") || "none"}); each one's room is counted from the day's snapshot (its holdings and its buys waiting), with its trade size and limits as they are today`);
-  return analystsText(await analystRoomLines(book, [...new Set(rows.map((r) => r.analystId).filter(Boolean))], { rows: rows.filter((r) => r.analystId), on }));
+  return analystsText(await bookAnalysts(book, [...new Set(rows.map((r) => r.analystId).filter(Boolean))], { rows: rows.filter((r) => r.analystId), on }));
 }
 
 /**

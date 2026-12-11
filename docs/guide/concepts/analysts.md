@@ -26,7 +26,7 @@ The sizing math, the market's effect and the account-wide limits: [Sizing and li
 
 ## How it shapes the agents
 
-Every agent that touches one of its stocks reads the same brief first: the analyst's name, its strategy word for word, its rule numbers, how many slots are free, and the playbooks it has chosen, by name. It's written once, so no two agents can describe the same analyst differently. Then:
+Every agent that touches one of its stocks reads the same brief first: the analyst's name, its strategy word for word, its rule numbers, how many slots are free, and the playbooks it has chosen, by name. It's written once, so no two agents can describe the same analyst differently. Where analysts are listed (the analysts tool, the Portfolio Manager and the look back, the chat across the whole account, the other analysts a run on a stock sees), each is one line from the same place: its name, on or paused, what it is for, its positions against its limit, its sizes and its playbooks. Then:
 
 - **[Discovery](../agents/discovery.md)** searches only inside its universe and checks each stock against its playbooks.
 - **[The Writer](../agents/writer.md)** researches in its strategy and names the playbook a stock fits, and the save writes that playbook's watch triggers.
@@ -69,8 +69,8 @@ text: Enough supply to work with. How close to the decision should it sell: the 
 #### Stored as
 `AgentConfig`: `analystPrompt`, the universe fields, `exclusionList`, `tradeSize` / `maxPositionTotal`, `autoStopPct` (the widest stop), `maxOpenPositions`, `setupIds`, `runDaysOfWeek`, `triggers`, `enabled` (off = paused or retired; `setAnalystPaused` and `retireAnalyst` in `lib/actions/analyst.actions.ts`; a retired analyst's watches end through `endWatch`, `lib/proposals/watch-ends.ts`, and its Paper shares sell through `closeOpenPosition`, `lib/actions/closeTrade.actions.ts`). Every scheduled, trigger and event run reads `enabled`: the schedule's targets (`targetsFor`, `lib/inngest/functions/agent-scheduler.ts`), the morning job, the trigger check and the trigger run (`lib/agent/triggers/paused.ts`), After the buy (`runAfterBuy`), a stock sent new (`newStockStop`) and a move (`stageMove`, `approveMove`, `lib/proposals/move.ts`). Sizing math: `sizeBuy` and `sizeAdd` in `lib/agent/position-sizing.ts`.
 
-#### The brief
-`analystBrief` in `lib/agent/analyst-brief.ts`, the one text every door puts in its prompt.
+#### The brief and the line
+`analystBrief` in `lib/agent/analyst-brief.ts`, the one text every door puts in its prompt, and what `read_analyst_config` answers with (with its room). An analyst in a list is its line, from the same file (`analystsTable`, ER-150): its name and id, on or paused and its book, what it is for (`description`), its positions against its limit (`roomCell`, the same words as the room a run reads, `lib/agent/capacity.ts`), its trade size, the most in one stock and its playbooks by name. `list_analysts`, the account's runs and the chat at the portfolio level (`bookAnalysts`, `lib/agent/analyst-scope.ts`) and the other analysts in a book (`lib/agent/context/other-analysts.ts`) all write it; the page draws the same columns as a table.
 
 #### Sizing
 `sizeBuy` and `sizeAdd` in `lib/agent/position-sizing.ts`, shared by the trade tools and the Settings screen.

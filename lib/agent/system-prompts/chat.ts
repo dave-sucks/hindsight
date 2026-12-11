@@ -6,7 +6,7 @@
  * app/api/agent/[mode]/route.ts). Its first message is your conversation.
  */
 import type { AnalystCapacity } from "@/lib/agent/capacity";
-import { analystBrief, type BriefAnalyst, type UniverseAnalyst } from "@/lib/agent/analyst-brief";
+import { analystBrief, analystsTable, type BriefAnalyst, type LineAnalyst, type UniverseAnalyst } from "@/lib/agent/analyst-brief";
 import { CHAT } from "@/lib/agent/engine/agents/chat";
 import { composeAgentRequest, composeNewest } from "@/lib/agent/engine/engine";
 import type { BuiltNewest, BuiltRequest } from "@/lib/agent/engine/types";
@@ -19,13 +19,13 @@ export interface ChatPromptOpts {
   scopedAnalyst?: ScopedAnalyst | null;
   /** Its slots, counted as place_trade counts them (pinned). */
   room?: AnalystCapacity | null;
-  /** At the portfolio level: each analyst's room, a line each (analystRoomLines). */
-  roomLines?: string[];
+  /** At the portfolio level: the book's analysts, a line each (bookAnalysts). */
+  analysts?: LineAnalyst[];
 }
 
-/** Each analyst's room under its heading, as the chat reads it at the portfolio level. Null when there are none. */
-export function analystsText(roomLines: string[]): string | null {
-  return roomLines.length ? `## Each analyst's room (a buy for a FULL analyst is refused)\n${roomLines.map((l) => `  • ${l}`).join("\n")}` : null;
+/** The book's analysts under their heading, a line each with its room, as the account's runs and the chat at the portfolio level read them. Null when there are none. */
+export function analystsText(analysts: readonly LineAnalyst[]): string | null {
+  return analysts.length ? `## The analysts\n${analystsTable(analysts)}` : null;
 }
 
 /**
@@ -40,7 +40,7 @@ export function pinnedAnalystText(scope: ScopedAnalyst, room?: AnalystCapacity |
 /** The chat's instructions, each part named for the run's Context panel. */
 export function chatRequest(opts: ChatPromptOpts, environment: "PAPER" | "LIVE" = "PAPER"): BuiltRequest {
   const scope = opts.scopedAnalyst;
-  return composeAgentRequest(CHAT, { now: new Date(), environment }, { context: { the_analyst: scope ? pinnedAnalystText(scope, opts.room) : analystsText(opts.roomLines ?? []) } });
+  return composeAgentRequest(CHAT, { now: new Date(), environment }, { context: { the_analyst: scope ? pinnedAnalystText(scope, opts.room) : analystsText(opts.analysts ?? []) } });
 }
 
 /**

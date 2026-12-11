@@ -18,11 +18,12 @@
  * Pure and safe in the browser: modes.ts, which client components import,
  * renders the brief for the chat.
  */
-import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
-import { getSetup, isNamedSetup, playbookTitle } from "@/lib/agent/knowledge/setups";
+import { capacityLine, roomCell, type AnalystCapacity } from "@/lib/agent/capacity";
+import { NO_PLAYBOOK, getSetup, isNamedSetup, playbookTitle } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { GICS_SECTORS } from "@/lib/universe/gics";
+import type { ToolUIItem } from "@/lib/agent/tool-result";
 
 /**
  * The analyst as the brief reads it: an AgentConfig row, or the same fields
@@ -38,6 +39,8 @@ export interface BriefAnalyst extends UniverseAnalyst {
   maxPositionTotal?: unknown;
   maxOpenPositions?: number | null;
   setupIds?: readonly string[] | null;
+  /** False when the owner has paused it: its brief's head says so. */
+  enabled?: boolean | null;
   /** The account's playbook numbers over the catalog (loadSetupOverrides). */
   setupOverrides?: SetupOverrides | null;
   /** The owner's "Agents can only tighten a stop or a Stop watching line" (Account.agentsOnlyRaiseStops). Absent means on, as the trigger tool reads it. */
@@ -98,15 +101,76 @@ function directionLabel(bias: string | null | undefined): string {
   return bias;
 }
 
+/** The playbooks it chose, by name and id; none chosen, null. */
+function playbookTitles(setupIds: readonly string[] | null | undefined): string | null {
+  const chosen = (setupIds ?? []).filter(isNamedSetup);
+  return chosen.length ? chosen.map((id) => playbookTitle(getSetup(id)!)).join(", ") : null;
+}
+
 /** The playbooks it chose, by name and id, one line; none chosen, no line. */
 export function playbooksLine(analyst: Pick<BriefAnalyst, "setupIds">): string | null {
-  const chosen = (analyst.setupIds ?? []).filter(isNamedSetup);
-  return chosen.length ? `Playbooks: ${chosen.map((id) => playbookTitle(getSetup(id)!)).join(", ")}` : null;
+  const titles = playbookTitles(analyst.setupIds);
+  return titles ? `Playbooks: ${titles}` : null;
+}
+
+/** How a paused analyst is named, in its line and at the head of its brief. */
+export const PAUSED = "paused: no new buys";
+
+/**
+ * The analyst as a line: one row of the analysts table, wherever analysts are listed (list_analysts, each
+ * analyst at the account level, the other analysts in a book). The model reads `analystsTable`, the page draws
+ * `analystsTableItem`, both from these columns (ER-150: it was JSON in one tool, four lines in another, a room
+ * line up front and a block each in the other analysts).
+ */
+export interface LineAnalyst {
+  id: string;
+  name: string;
+  /** False when the owner has paused it. */
+  enabled?: boolean | null;
+  /** Its book, paper or live. */
+  tradingEnvironment?: string | null;
+  /** What it is for, in a sentence, as the owner or the builder saved it. */
+  description?: string | null;
+  tradeSize?: unknown;
+  maxPositionTotal?: unknown;
+  setupIds?: readonly string[] | null;
+  /** Its slots in its book, as place_trade counts them (lib/agent/slots.ts). */
+  room?: AnalystCapacity | null;
+}
+
+export const ANALYST_COLUMNS = ["Analyst", "Status", "For", "Positions", "Trade size", "Most in one stock", "Playbooks"] as const;
+
+const oneLine = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
+
+/** One analyst's cells, in ANALYST_COLUMNS' order. */
+export function analystCells(a: LineAnalyst): string[] {
+  const trade = tradeSizeOf({ tradeSize: amount(a.tradeSize) });
+  const most = mostInOneStock({ maxPositionTotal: amount(a.maxPositionTotal) });
+  const book = a.tradingEnvironment ? ` · ${a.tradingEnvironment.toLowerCase()}` : "";
+  return [
+    `${a.name} (${a.id})`,
+    `${a.enabled === false ? PAUSED : "on"}${book}`,
+    oneLine(a.description),
+    roomCell(a.room),
+    trade != null ? dollars(trade) : "not set",
+    most != null ? dollars(most) : "not set",
+    playbookTitles(a.setupIds) ?? NO_PLAYBOOK,
+  ];
+}
+
+/** The analysts as the model reads them: the columns, then a line each. */
+export function analystsTable(analysts: readonly LineAnalyst[]): string {
+  return [ANALYST_COLUMNS.join(" | "), ...analysts.map((a) => analystCells(a).join(" | "))].join("\n");
+}
+
+/** The same rows, as the page draws them. */
+export function analystsTableItem(analysts: readonly LineAnalyst[]): Extract<ToolUIItem, { kind: "table" }> {
+  return { kind: "table", columns: [...ANALYST_COLUMNS], rows: analysts.map((a) => ({ cells: analystCells(a) })) };
 }
 
 /**
- * The analyst, as every door reads it, the same on each of its runs. `room`
- * is how full it is, for the chat pinned to it; every other run reads its
+ * The analyst in full, as every door reads it, the same on each of its runs. `room`
+ * is how full it is, for the chat pinned to it and read_analyst_config; every other run reads its
  * room in its first message (analyst_room, lib/agent/context/the-analyst.ts).
  */
 export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | null): string {
@@ -121,7 +185,7 @@ export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | nul
   const roomLine = capacityLine(room);
   if (roomLine) rules.push(`- ${roomLine}`);
   return [
-    `## Analyst: ${analyst.name || "Research Analyst"}`,
+    `## Analyst: ${analyst.name || "Research Analyst"}${analyst.enabled === false ? ` (${PAUSED})` : ""}`,
     ...(analyst.analystPrompt ? [analyst.analystPrompt] : []),
     ["Rules:", ...rules].join("\n"),
     ...[playbooksLine(analyst)].filter((l): l is string => l != null),

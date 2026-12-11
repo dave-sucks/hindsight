@@ -230,3 +230,39 @@ describe("a playbook's words, in its one text (expert review 1.16-6)", () => {
     expect(playbookText(pullback, null).split("\n").filter((l) => /^(Entry|Stop|Take profit|Manage|Time)/.test(l))).toEqual([]);
   });
 });
+
+describe("the analyst's line: one row, the model's text and the page's table from the same columns (ER-150)", () => {
+  const { ANALYST_COLUMNS, analystCells, analystsTable, analystsTableItem } = jest.requireActual<typeof import("@/lib/agent/analyst-brief")>("@/lib/agent/analyst-brief");
+  const on = { id: "tech", name: "Tech Leaders", enabled: true, tradingEnvironment: "LIVE", description: "Buys the leaders\n of a new cycle.", tradeSize: "10000", maxPositionTotal: 20000, setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"], room: { open: 4, max: 5, held: ["NVDA"], awaitingApproval: 1 } };
+  const paused = { id: "cat", name: "Catalyst Event PM", enabled: false, tradingEnvironment: "PAPER", setupIds: [], room: { open: 0, max: null, held: [] } };
+
+  it("names it with its id, says on or paused and its book, and its room in the room's own words, without the stocks", () => {
+    expect(analystCells(on)).toEqual([
+      "Tech Leaders (tech)",
+      "on · live",
+      "Buys the leaders of a new cycle.",
+      "4 of 5 — 1 free. 1 buy waiting for the owner's approval counts in that.",
+      "$10,000",
+      "$20,000",
+      "Base breakout (BASE_BREAKOUT), Pullback to a rising moving average (MA_PULLBACK)",
+    ]);
+    expect(capacityLine(on.room)).toBe("Positions: 4 of 5 — 1 free. It holds $NVDA. 1 buy waiting for the owner's approval counts in that.");
+  });
+
+  it("a paused analyst, no limit, no sizes and no playbook, each in its one word", () => {
+    expect(analystCells(paused)).toEqual(["Catalyst Event PM (cat)", "paused: no new buys · paper", "", "No position limit.", "not set", "not set", "none"]);
+  });
+
+  it("the model reads the columns, then a line each; the page draws the same columns and cells", () => {
+    const text = analystsTable([on, paused]).split("\n");
+    const item = analystsTableItem([on, paused]);
+    expect(text[0]).toBe(ANALYST_COLUMNS.join(" | "));
+    expect(item.columns).toEqual([...ANALYST_COLUMNS]);
+    expect(item.rows.map((r) => r.cells.join(" | "))).toEqual(text.slice(1));
+  });
+
+  it("a paused analyst's brief says so at its head", () => {
+    expect(analystBrief({ name: "Catalyst Event PM", enabled: false }).split("\n")[0]).toBe("## Analyst: Catalyst Event PM (paused: no new buys)");
+    expect(analystBrief({ name: "Tech Leaders", enabled: true }).split("\n")[0]).toBe("## Analyst: Tech Leaders");
+  });
+});

@@ -19,7 +19,14 @@ export const CHAT_ANALYST = {
 
 export const CHAT_CASES = {
   unscoped: { scopedAnalyst: null },
-  unscoped_rooms: { scopedAnalyst: null, roomLines: ["Case Analyst: 4 of 6 held, 2 free", "Other Analyst: FULL, 5 of 5"] },
+  // The book's analysts, a line each (ER-150; until then a room line each, "Case Analyst: 4 of 6 held, 2 free").
+  unscoped_rooms: {
+    scopedAnalyst: null,
+    analysts: [
+      { id: "case_analyst", name: "Case Analyst", enabled: true, tradingEnvironment: "PAPER", description: "Buys the case.", tradeSize: 10000, maxPositionTotal: 20000, setupIds: ["BASE_BREAKOUT"], room: { open: 4, max: 6, held: [] } },
+      { id: "other_analyst", name: "Other Analyst", enabled: true, tradingEnvironment: "PAPER", tradeSize: 5000, maxPositionTotal: 10000, setupIds: [], room: { open: 5, max: 5, held: [] } },
+    ],
+  },
   pinned: {
     scopedAnalyst: CHAT_ANALYST,
     room: { open: 4, max: 6, held: ["AAA", "CCC", "DDD", "EEE"] },

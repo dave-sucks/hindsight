@@ -33,8 +33,8 @@ export function sentRequests(): Record<string, string> {
     out[`writer.${n}`] = text(writerRequest({ ...o, stockRow: o.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW));
   }
   for (const [n, c] of Object.entries(CHAT_CASES)) {
-    const o = c as { scopedAnalyst: never; room?: never; roomLines?: string[] };
-    out[`chat.${n}`] = text(chatRequest({ scopedAnalyst: o.scopedAnalyst, room: o.room, roomLines: o.roomLines }), chatNewest(NOW, null, "PAPER", { book: o.scopedAnalyst ? "## Our stocks\nb" : null }));
+    const o = c as { scopedAnalyst: never; room?: never; analysts?: never };
+    out[`chat.${n}`] = text(chatRequest({ scopedAnalyst: o.scopedAnalyst, room: o.room, analysts: o.analysts }), chatNewest(NOW, null, "PAPER", { book: o.scopedAnalyst ? "## Our stocks\nb" : null }));
   }
   for (const r of AGENTS) {
     const built = AGENT_SAMPLES[r.id]!.build(r);

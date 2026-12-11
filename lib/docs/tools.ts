@@ -186,13 +186,13 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Analysts",
     kind: "book",
     sources: ["hindsight"],
-    summary: "Every analyst with quick stats: on or off, open positions, watchlist size, last run.",
+    summary: "Every analyst, a line each: on or paused, what it is for, its positions against its limit, its sizes and its playbooks.",
   },
   read_analyst_config: {
     name: "Analyst settings",
     kind: "book",
     sources: ["hindsight"],
-    summary: "One analyst's full setup: its strategy, universe, sizing and exclusions.",
+    summary: "One analyst in full, as its own runs read it: its strategy, its rules and its playbooks.",
   },
   read_trade_results: {
     name: "Trade results",

@@ -1,19 +1,20 @@
 /**
- * read_analyst_config — Principal-chat read tool.
+ * read_analyst_config: one analyst in full.
  *
- * Returns the full configuration for one analyst (universe, prompt,
- * watchlist, sizing rules, monitors). The principal
- * agent uses this when the user references an analyst by name and the
- * conversation needs more than the stats row from list_analysts.
+ * The model reads the analyst's brief (analystBrief, lib/agent/analyst-brief.ts), the same text the analyst's own
+ * runs read up front, with its room; the page draws its line (ER-150: it was four lines on the page and the
+ * row's JSON, its whole strategy inside it, for the model).
  */
 
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
+import { analystBrief, analystsTableItem } from "@/lib/agent/analyst-brief";
+import { analystSlots } from "@/lib/agent/slots";
 
 export const readAnalystConfig = defineTool({
   description:
-    "Reads one analyst's settings in full: its strategy, its universe (sectors and market cap), the stocks it watches, the stocks it won't trade, and its trade size and the most it holds in one stock. By its id, or by its name. Use it when the owner asks what an analyst does, or before you suggest a change to one.",
+    "Reads one analyst in full, as its own runs read it: its strategy, its rules (direction, trade size, the most in one stock, its position limit and room, who may move a floor, the stocks it may cover and won't trade) and its playbooks. By its id, or by its name. Use it when the owner asks what an analyst does, or before you suggest a change to one. Its stocks are get_theses's.",
   schema: z.object({
     analyst_id: z.string().optional().describe("The analyst's id (list_analysts)."),
     analyst_name: z
@@ -27,6 +28,8 @@ export const readAnalystConfig = defineTool({
   progressLabel: (args) =>
     `Reading ${args.analyst_name ?? args.analyst_id ?? "analyst"} config`,
 
+  forModel: (result) => (result.ok ? (result.data as { text: string }).text : result),
+
   execute: async (args, ctx) => {
     if (!args.analyst_id && !args.analyst_name) {
       throw new Error("Pass analyst_id or analyst_name.");
@@ -39,13 +42,6 @@ export const readAnalystConfig = defineTool({
           ? { id: args.analyst_id }
           : { name: { equals: args.analyst_name, mode: "insensitive" } }),
       },
-      include: {
-        _count: {
-          select: {
-            positions: { where: { status: "OPEN" } },
-          },
-        },
-      },
     });
 
     if (!analyst) {
@@ -54,60 +50,18 @@ export const readAnalystConfig = defineTool({
       );
     }
 
-    // Watchlist = WATCHING theses (post-collapse). Replaces both
-    // `analyst.watchlist` (dropped column) and `_count.watchlistItems`.
-    const watchingTheses = await prisma.thesis.findMany({
-      where: {
-        status: "WATCHING",
-        researchRun: { agentConfigId: analyst.id },
-      },
-      select: { ticker: true },
-      orderBy: { createdAt: "desc" },
-    });
-    const watchlist = Array.from(new Set(watchingTheses.map((t) => t.ticker)));
-
-    const items = [
-      {
-        kind: "generic" as const,
-        text: `${analyst.name} — ${analyst.enabled ? "enabled" : "disabled"} · ${analyst.directionBias}`,
-      },
-      {
-        kind: "generic" as const,
-        text: `Universe: ${analyst.sectors.length ? analyst.sectors.join(", ") : "every sector"} · market cap ${analyst.marketCapMin != null || analyst.marketCapMax != null ? `${analyst.marketCapMin?.toString() ?? "any"}–${analyst.marketCapMax?.toString() ?? "any"}` : "any"}`,
-      },
-      {
-        kind: "generic" as const,
-        text: `Sizing: trade size $${analyst.tradeSize.toLocaleString()} · most in one stock $${analyst.maxPositionTotal.toLocaleString()} · maxOpenPositions ${analyst.maxOpenPositions}`,
-      },
-      {
-        kind: "generic" as const,
-        text: `Watchlist: ${watchlist.length} tickers · Exclusion: ${analyst.exclusionList.length}`,
-      },
-    ];
+    // Its slots in its own book, as place_trade counts them; who may move a floor is the account's setting.
+    const book = analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
+    const [room, account] = await Promise.all([
+      analystSlots(analyst, book),
+      prisma.account.findUnique({ where: { id: ctx.accountId }, select: { agentsOnlyRaiseStops: true } }),
+    ]);
 
     return {
-      summary: `${analyst.name}: ${analyst.enabled ? "enabled" : "disabled"}, ${analyst._count.positions} open positions`,
+      summary: `${analyst.name}${analyst.enabled ? "" : " (paused)"}`,
       data: {
-        items,
-        analyst: {
-          id: analyst.id,
-          name: analyst.name,
-          description: analyst.description,
-          enabled: analyst.enabled,
-          analystPrompt: analyst.analystPrompt,
-          directionBias: analyst.directionBias,
-          sectors: analyst.sectors,
-          marketCapMin: analyst.marketCapMin?.toString() ?? null,
-          marketCapMax: analyst.marketCapMax?.toString() ?? null,
-          watchlist,
-          exclusionList: analyst.exclusionList,
-          tradeSize: analyst.tradeSize,
-          maxPositionTotal: analyst.maxPositionTotal,
-          maxOpenPositions: analyst.maxOpenPositions,
-          openPositions: analyst._count.positions,
-          watchlistItemCount: watchlist.length,
-          createdAt: analyst.createdAt,
-        },
+        items: [analystsTableItem([{ ...analyst, tradingEnvironment: book, room }])],
+        text: analystBrief({ ...analyst, agentsOnlyRaiseStops: account?.agentsOnlyRaiseStops ?? true }, room),
       },
       sources: [],
     };

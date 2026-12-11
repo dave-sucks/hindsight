@@ -230,7 +230,7 @@ describe("this_week: what came out on the analyst's stocks", () => {
   });
 });
 
-describe("the_analyst on the account: each analyst's room, as the chat at the portfolio level reads it (expert review 5.7-5)", () => {
+describe("the_analyst on the account: each analyst's line with its room, as the chat at the portfolio level reads it (expert review 5.7-5, ER-150)", () => {
   it("lists every analyst of this book that is on, and a paused one only while it holds or watches a stock in it", async () => {
     const inBook = (agentConfigId: string) => ({ researchRun: { agentConfigId, agentConfig: { accountId: REPLAY_ACCOUNT_ID, tradingEnvironment: "PAPER" } } });
     const seed = {
@@ -245,9 +245,9 @@ describe("the_analyst on the account: each analyst's room, as the chat at the po
       position: [],
     };
     const text = await withDb(seed, async ({ FACTS }) => FACTS.the_analyst.account!({ subject: { kind: "account", ...IN_BOOK }, now: NOW } as never));
-    expect(text).toMatch(/^## Each analyst's room/);
-    expect(text).toContain("Tech Leaders:");
-    expect(text).toContain("Catalyst Event PM (paused: no new buys):");
+    expect(text).toMatch(/^## The analysts\nAnalyst \| Status \| /);
+    expect(text).toContain("\nTech Leaders (a_on) | on · paper | ");
+    expect(text).toContain("\nCatalyst Event PM (a_paused) | paused: no new buys · paper | ");
     expect(text).not.toContain("Old Desk");
     expect(text).not.toContain("Live Desk");
   });
@@ -439,11 +439,10 @@ describe("the_analyst in the chat at the portfolio level: each analyst's room", 
     position: [positionRow({ id: "p1", analystId: REPLAY_ANALYST_ID, symbol: "NVDA", status: "OPEN" })],
   };
 
-  it("lists the room of each of the account's working analysts: its slots, its trade size and the most in one stock", async () => {
+  it("lists each of the account's working analysts as its line: its slots, its trade size and the most in one stock (ER-150)", async () => {
     const text = await withDb(seed, async ({ FACTS }) => FACTS.the_analyst.chat!(chatRun as never));
-    expect(text).toContain("## Each analyst's room (a buy for a FULL analyst is refused)");
-    expect(text).toContain("Case Analyst: Positions: 1 of 4 — 3 free.");
-    expect(text).toContain("Trade size $14,000; most in one stock $28,000.");
+    expect(text).toContain("## The analysts\nAnalyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\n");
+    expect(text).toMatch(new RegExp(`\\nCase Analyst \\(${REPLAY_ANALYST_ID}\\) \\| on · paper \\| [^|]*\\| 1 of 4 — 3 free\\. \\| \\$14,000 \\| \\$28,000 \\| `));
     expect(text).not.toContain("Paused Analyst");
     expect(text).not.toContain("Another Account's Analyst");
   });

@@ -16,7 +16,7 @@ import { otherAnalystsText } from "@/lib/agent/context/other-analysts";
 const NOW = new Date("2026-11-20T15:00:00Z");
 const INPUT = { now: NOW, environment: "LIVE" as const };
 /** The other analysts in the book, as the analyst-subject loader writes them. */
-const OTHERS = otherAnalystsText([{ name: "Tech Leaders", analystPrompt: "**What counts.** Leaders in software and chips." }]);
+const OTHERS = otherAnalystsText([{ id: "tech_leaders", name: "Tech Leaders", description: "Leaders in software and chips." }]);
 
 /** The morning run's request on one day, from its texts. */
 function morning(day: string, opts: { digest?: boolean; rules?: string; message?: string } = {}): BuiltRequest {

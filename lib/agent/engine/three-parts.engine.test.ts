@@ -324,15 +324,25 @@ describe("the Writer and the Holding refresh", () => {
 describe("the chat", () => {
   it.each(Object.keys(CHAT_CASES) as Array<keyof typeof CHAT_CASES>)("%s: every part is the old one's, moved as the plan says", (name) => {
     const old = before(`chat.${name}`);
-    const c = CHAT_CASES[name] as { scopedAnalyst: (UniverseAnalyst & { id: string; name: string }) | null; room?: never; roomLines?: string[] };
-    const now = partsOf(chatRequest({ scopedAnalyst: c.scopedAnalyst, room: c.room, roomLines: c.roomLines }));
+    const c = CHAT_CASES[name] as { scopedAnalyst: (UniverseAnalyst & { id: string; name: string }) | null; room?: never; analysts?: never[] };
+    const now = partsOf(chatRequest({ scopedAnalyst: c.scopedAnalyst, room: c.room, analysts: c.analysts }));
     expect(now["instructions:own"]).toBe(withPlaybookShape(CHAT_OWN));
     expect(now["instructions:house_rules"]).toBe(withPlaybookShape(house(old)));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
     // Pinned: the analyst's text opens with the analyst it is pinned to and its id, the old scope block's first line and its id.
     if (c.scopedAnalyst) expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(`## Current scope — pinned to ${c.scopedAnalyst.name} (Analyst ID: \`${c.scopedAnalyst.id}\`)\n\n${withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.scopedAnalyst), c.scopedAnalyst)))}`)));
-    // Unpinned: each analyst's room is the analyst part, under the heading it had (expert review 2.5-10).
-    else expect(now["instructions:the_analyst"]).toBe(withPlaybookShape(c.roomLines?.length ? old["instructions:analyst_rooms"] : undefined));
+    // Unpinned: the analyst part is each analyst's room (expert review 2.5-10), since ER-150 in the analyst's line, a row each.
+    else if (c.analysts?.length) {
+      expect(old["instructions:analyst_rooms"]).toBe("## Each analyst's room (a buy for a FULL analyst is refused)\n  • Case Analyst: 4 of 6 held, 2 free\n  • Other Analyst: FULL, 5 of 5");
+      expect(now["instructions:the_analyst"]).toBe(
+        [
+          "## The analysts",
+          "Analyst | Status | For | Positions | Trade size | Most in one stock | Playbooks",
+          "Case Analyst (case_analyst) | on · paper | Buys the case. | 4 of 6 — 2 free. | $10,000 | $20,000 | Base breakout (BASE_BREAKOUT)",
+          "Other Analyst (other_analyst) | on · paper |  | 5 of 5 — this analyst is FULL. place_trade will refuse any new buy until one closes. | $5,000 | $10,000 | none",
+        ].join("\n"),
+      );
+    } else expect(now["instructions:the_analyst"]).toBeUndefined();
     const newest = partsOf({ ...chatRequest({ scopedAnalyst: null }), parts: [] }, chatNewest(NOW, null, "PAPER"));
     expect(newest["newest:line"]).toBe(withPlaybookShape(dateLine(NOW, "PAPER")));
   });
