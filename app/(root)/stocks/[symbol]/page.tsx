@@ -31,6 +31,7 @@ import { getStockGics } from "@/lib/universe/stock-gics";
 import { getWatchlistStatusForSymbol } from "@/lib/actions/watchlist.actions";
 import { getEarningsForSymbol } from "@/lib/market-data/earnings-calendar";
 import { fillFacts } from "@/lib/stocks/stock-history";
+import { positionCosts, soldPct } from "@/lib/trading/sale-result";
 import { rangeBars, keyStats, companyFactRows, fundamentals } from "@/lib/stocks/stock-stats";
 import { prisma } from "@/lib/prisma";
 import { getAccountId } from "@/lib/auth/account";
@@ -151,6 +152,10 @@ export default async function StockDetailPage({ params }: Props) {
       ? metrics["marketCapitalization"] * 1_000_000
       : null;
 
+  // Each sold position's percent, of all it bought (soldPct): the Transactions tab and the position card say the same.
+  const paid = await positionCosts(prisma, positions.map((p) => p.id)).catch(() => new Map<string, number>());
+  const pctOf = (p: (typeof positions)[number]) => soldPct(p, paid.get(p.id));
+
   // Every order on the stock, across every position and analyst: the Transactions tab and the dialog a row opens.
   const transactions = fillFacts(
     positions.map((p) => ({
@@ -160,6 +165,7 @@ export default async function StockDetailPage({ params }: Props) {
       avgCost: Number(p.avgCost),
       quantity: Number(p.quantity),
       realizedPnl: p.realizedPnl != null ? Number(p.realizedPnl) : null,
+      realizedPnlPct: pctOf(p),
       closePrice: p.closePrice != null ? Number(p.closePrice) : null,
       closeReason: p.closeReason,
       openedAt: p.openedAt,
@@ -230,6 +236,7 @@ export default async function StockDetailPage({ params }: Props) {
             avgCost: Number(p.avgCost),
             closePrice: p.closePrice != null ? Number(p.closePrice) : null,
             realizedPnl: p.realizedPnl != null ? Number(p.realizedPnl) : null,
+            realizedPnlPct: pctOf(p),
             quantity: Number(p.quantity),
             closeReason: p.closeReason,
             openedAt: p.openedAt.toISOString(),

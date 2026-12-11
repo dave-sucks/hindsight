@@ -2,13 +2,10 @@
 
 import { useState } from "react";
 import { StockLogo } from "@/components/StockLogo";
-import { TradeStatement, type TradeStatementGain } from "@/components/ui/trade-statement";
-import { buildTradeSentence } from "@/lib/trade-statement";
+import { TradeStatement } from "@/components/ui/trade-statement";
 import { ArrowUpRight, ArrowDownRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Favicon } from "@/components/intelligence/signal-feed";
-import { getTradeStatusDisplay } from "@/lib/trade-status";
-import type { TradeStatus } from "@/lib/mock-data/trades";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
 import { getThesisStatusDisplay } from "@/lib/thesis-status";
 import { ThesisChart } from "@/components/domain/thesis-chart";
@@ -57,18 +54,6 @@ export interface ThesisRowData {
   status?: string;
   /** Days between the agent's reviews; null = a plain watch (DAV-225). */
   agentWatchDays?: number | null;
-  position?: {
-    id: string;
-    status: string;
-    tradeStatus?: TradeStatus; // derived from order fill state; undefined = legacy/unknown
-    avgCost: number;
-    quantity?: number | null;
-    closePrice?: number | null;
-    realizedPnl?: number | null;
-    openedAt?: string | null;
-    filledAt?: string | null;
-    placedAt?: string | null;
-  } | null;
 }
 
 interface ThesisRowProps {
@@ -109,106 +94,15 @@ interface RowBanner {
   dotClass: string;
   /** The agent reviews this on its own schedule — breathing dot + shimmer. */
   agentWatched?: boolean;
-  sentence: string | null;
-  gain: TradeStatementGain | null;
-  /**
-   * True only for real trades (proposed buy / holding / closed). Drives the
-   * render split: trades get the contained rounded muted banner; non-trade
-   * thesis states (watching / pass / invalidated) get a light inline status
-   * line so the eye can tell "this is a position" from "this is just a
-   * thesis" at a glance.
-   */
-  isTrade: boolean;
 }
 
-/**
- * One status-aware banner replacing the old position-row + analysis-status
- * double (which showed two statuses — trade "Holding" AND thesis "Active" —
- * plus the price target twice). Trade rows use the shared buildTradeSentence
- * (one grammar across sheet / row / trades-page / activity):
- *
- *   Holding  → "Holding N shares, avg cost $X, now trading at $Y"   [+$gain ↗ %]
- *   Pending  → "Proposed: Buy N shares at $X"
- *   Won/Loss → "Bought N shares at $X, closed at $Y"        [+$gain ↗ %]
- *   Watching / Pass / terminal → the status alone: a stock's triggers are on its sheet, nowhere else
- *
- * When a position exists the badge is the TRADE status (Holding/Won/Loss) —
- * the thesis "Active" status is implied by holding a position, so it's not
- * shown twice. The $/% gain sits on the RIGHT of the row.
- */
+/** The row's status line: a stock's triggers and trades are on its sheet, nowhere else. */
 function buildRowBanner(t: ThesisRowData): RowBanner | null {
-  const $ = (n: number) => `$${n.toFixed(2)}`;
-  const pos = t.position;
-
-  if (pos) {
-    // PENDING_APPROVAL is a proposal — nothing bought. Without this the
-    // fallback landed on OPEN (a proposal carries a real avgCost), so every
-    // thesis card rendered a blue "Holding" banner for an unapproved trade.
-    const ts: TradeStatus =
-      pos.tradeStatus ??
-      (pos.status === "PENDING_APPROVAL" || pos.avgCost === 0 ? "PENDING" : "OPEN");
-    const cfg = getTradeStatusDisplay(ts);
-    const qty = pos.quantity ?? null;
-    const entry = pos.avgCost;
-
-    if (ts === "PENDING") {
-      return {
-        label: cfg.label,
-        dotClass: cfg.dotClass,
-        sentence: buildTradeSentence({ kind: "proposed-buy", qty, entry }),
-        gain: null,
-        isTrade: true,
-      };
-    }
-
-    // The order never filled — nothing was bought. Not a trade; falls
-    // through to the light status line via isTrade: false.
-    if (ts === "CANCELLED" || ts === "REJECTED") {
-      return {
-        label: cfg.label,
-        dotClass: cfg.dotClass,
-        sentence: null,
-        gain: null,
-        isTrade: false,
-      };
-    }
-
-    const isClosed =
-      ts === "CLOSED_WIN" || ts === "CLOSED_LOSS" || ts === "CLOSED_EXPIRED";
-    const gainDollar = isClosed
-      ? (pos.realizedPnl ?? null)
-      : t.currentPrice != null && qty != null
-        ? (t.currentPrice - entry) * qty
-        : null;
-    const gainPct =
-      gainDollar != null && entry > 0 && qty != null && qty !== 0
-        ? (gainDollar / (entry * qty)) * 100
-        : null;
-
-    return {
-      label: cfg.label,
-      dotClass: cfg.dotClass,
-      sentence: buildTradeSentence({
-        kind: isClosed ? "closed" : "holding",
-        qty,
-        entry,
-        current: t.currentPrice,
-        closePrice: pos.closePrice,
-      }),
-      gain: gainDollar != null ? { dollar: gainDollar, pct: gainPct } : null,
-      isTrade: true,
-    };
-  }
-
-  // ── No position — thesis-status states (light inline line, not a banner) ──
   // P1-24: a pass is identified by status=PASSED (direction is null on a pass).
   if (t.status === "PASSED") {
     return {
       label: "Pass",
       dotClass: "bg-muted-foreground/40",
-      sentence: null,
-      gain: null,
-      isTrade: false,
     };
   }
 
@@ -224,9 +118,6 @@ function buildRowBanner(t: ThesisRowData): RowBanner | null {
       label: agentWatched ? "Agent Watch" : d.label,
       dotClass: d.dotClass,
       agentWatched,
-      sentence: null,
-      gain: null,
-      isTrade: false,
     };
   }
 
@@ -235,9 +126,6 @@ function buildRowBanner(t: ThesisRowData): RowBanner | null {
     return {
       label: d.label,
       dotClass: d.dotClass,
-      sentence: null,
-      gain: null,
-      isTrade: false,
     };
   }
 
@@ -245,9 +133,6 @@ function buildRowBanner(t: ThesisRowData): RowBanner | null {
   return {
     label: d.label,
     dotClass: d.dotClass,
-    sentence: null,
-    gain: null,
-    isTrade: false,
   };
 }
 
@@ -258,8 +143,7 @@ export function ThesisRow({ thesis: t, showTicker = true }: ThesisRowProps) {
   const sources = parseSources(t.sourcesUsed);
   const banner = buildRowBanner(t);
 
-  const deltaPct = t.priceChange?.percent
-    ?? (t.currentPrice && t.position && t.position.avgCost > 0 ? ((t.currentPrice - t.position.avgCost) / t.position.avgCost) * 100 : null);
+  const deltaPct = t.priceChange?.percent ?? null;
 
   return (
     <div className="rounded-xl border bg-background overflow-hidden">
@@ -293,31 +177,16 @@ export function ThesisRow({ thesis: t, showTicker = true }: ThesisRowProps) {
               ticker={t.ticker}
               candles={t.candles}
               direction={t.direction === "SHORT" ? "SHORT" : "LONG"}
-              avgCost={t.position?.avgCost ?? null}
               current={t.currentPrice ?? null}
               addedAt={t.createdAt ?? null}
-              enteredAt={t.position?.openedAt ?? null}
               variant="card"
             />
           </div>
         )}
 
       {/* ── Body: status line + summary ── */}
-      {/* A real trade renders as a contained rounded muted banner (the
-          sheet's TradeBlock shape) so a position reads as distinct from a
-          plain thesis — without being a full-width colored strip. A plain
-          thesis renders as a light inline status line. The gain on the
-          right keeps its green/red; the container stays muted. */}
       <div className="px-4 py-3 space-y-2">
-        {banner?.isTrade ? (
-          <TradeStatement
-            label={banner.label}
-            dotClass={banner.dotClass}
-            sentence={banner.sentence}
-            gain={banner.gain}
-            className="rounded-lg bg-muted/50 px-3 py-2"
-          />
-        ) : banner ? (
+        {banner ? (
           <TradeStatement
             label={banner.label}
             dotClass={banner.dotClass}
@@ -327,8 +196,7 @@ export function ThesisRow({ thesis: t, showTicker = true }: ThesisRowProps) {
               ) : undefined
             }
             labelClassName={banner.agentWatched ? "shimmer-text" : undefined}
-            sentence={banner.sentence}
-            gain={banner.gain}
+            sentence={null}
           />
         ) : null}
         <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3">

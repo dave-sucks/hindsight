@@ -12,17 +12,6 @@ import { RETIRED_LABEL } from "@/lib/thesis-status";
 import { sinceCell, type SinceFacts } from "@/lib/agent/stock-table";
 import type { LiveQuoteResult } from "@/lib/market-data/live-quote";
 
-export function returnPctOf(p: {
-  direction: string | null;
-  avgCost: number | null;
-  closePrice: number | null;
-}): number | null {
-  if (!p.avgCost || !p.closePrice || p.avgCost <= 0) return null;
-  const raw = ((p.closePrice - p.avgCost) / p.avgCost) * 100;
-  const signed = p.direction === "SHORT" ? -raw : raw;
-  return Math.round(signed * 10) / 10;
-}
-
 const fmtUSD = (n: number) =>
   `${n < 0 ? "−" : "+"}$${Math.abs(Math.round(n)).toLocaleString()}`;
 
@@ -56,7 +45,6 @@ export interface TickerTrade {
   /** What its buys and adds paid (positionCosts, lib/trading/sale-result.ts), when on record. */
   cost?: number | null;
   realizedPnlUSD: number | null;
-  returnPct: number | null;
   outcome: string | null;
   closeReason: string | null;
   /** Who sent the sale: "user", "agent" or "price_monitor" (Position.closeSource). */
@@ -196,7 +184,7 @@ export async function getTickerHistories(args: {
 
     const nameById = new Map(names.map((n) => [n.id, n.name]));
     // What each shown position's buys paid: a trimmed position's percent is of all it bought (positionCosts).
-    const { positionCosts } = await import("@/lib/trading/sale-result");
+    const { positionCosts, soldPct } = await import("@/lib/trading/sale-result");
     const costs = await positionCosts(prisma, [...ownClosed, ...otherClosed].map((c) => c.id)).catch(() => new Map<string, number>());
     const toTrade = (c: (typeof ownClosed)[number]): TickerTrade => ({
       analystName: c.analystId === args.analystId ? null : (nameById.get(c.analystId) ?? "another analyst"),
@@ -208,7 +196,6 @@ export async function getTickerHistories(args: {
       quantity: c.quantity,
       cost: costs.get(c.id) ?? null,
       realizedPnlUSD: c.realizedPnl,
-      returnPct: returnPctOf(c),
       outcome: c.outcome,
       closeReason: c.closeReason,
       closeSource: c.closeSource,

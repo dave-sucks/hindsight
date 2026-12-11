@@ -27,6 +27,7 @@
  * on /settings/team) — see lib/emails/recipients.ts.
  */
 import { loadHoldingFloors } from "@/lib/trading/holding-floor";
+import { positionCosts, soldPct } from "@/lib/trading/sale-result";
 import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { sendEmail } from "@/lib/email";
@@ -103,6 +104,8 @@ export const dailyRunDigest = inngest.createFunction(
         floor: number | null;
         closePrice: number | null;
         outcome: string | null;
+        /** A sale's result over what the position bought (soldPct). */
+        pct: number | null;
       } | null;
     };
     type GatheredWatchAdd = {
@@ -158,6 +161,7 @@ export const dailyRunDigest = inngest.createFunction(
                 peakPrice: true,
                 closePrice: true,
                 outcome: true,
+                realizedPnl: true,
                 status: true,
                 orders: { where: { intent: "OPEN" }, orderBy: { createdAt: "desc" }, take: 1, select: { floor: true, thesisId: true } },
               },
@@ -169,6 +173,8 @@ export const dailyRunDigest = inngest.createFunction(
           .filter((d) => d.decision === "INITIATE" && d.position)
           .map((d) => ({ ...d.position!, thesisId: d.position!.orders?.[0]?.thesisId ?? null }));
         const floors = bought.length ? await loadHoldingFloors(accountId, bought) : new Map<string, number | null>();
+        const sold = decisionRows.flatMap((d) => (d.decision === "EXIT" && d.position ? [d.position.id] : []));
+        const costs = sold.length ? await positionCosts(prisma, sold) : new Map<string, number>();
         const decisions: GatheredDecision[] = decisionRows.map((d) => ({
           analystId: d.analystId,
           symbol: d.symbol,
@@ -181,6 +187,7 @@ export const dailyRunDigest = inngest.createFunction(
                 floor: floors.get(d.position.id) ?? d.position.orders?.[0]?.floor ?? null,
                 closePrice: d.position.closePrice,
                 outcome: d.position.outcome,
+                pct: d.position.status === "CLOSED" ? soldPct({ realizedPnl: d.position.realizedPnl, avgCost: d.position.avgCost, quantity: d.position.quantity }, costs.get(d.position.id)) : null,
               }
             : null,
         }));
@@ -243,11 +250,9 @@ export const dailyRunDigest = inngest.createFunction(
           if (dec.decision === "EXIT") {
             const kind: DigestActionKind = isLong ? "SOLD" : "COVERED";
             const close = p.closePrice ?? p.avgCost;
-            const rawPct = p.avgCost > 0 ? ((close - p.avgCost) / p.avgCost) * 100 : 0;
-            const pnlPct = isLong ? rawPct : -rawPct;
-            const sign = pnlPct >= 0 ? "+" : "";
+            const pct = p.pct == null ? "—" : `${p.pct >= 0 ? "+" : ""}${p.pct.toFixed(1)}%`;
             const outcome = p.outcome ?? "BREAKEVEN";
-            const desc = `${outcome} · ${sign}${pnlPct.toFixed(1)}% · ${p.quantity.toLocaleString()} @ $${close.toFixed(2)}`;
+            const desc = `${outcome} · ${pct} · ${p.quantity.toLocaleString()} @ $${close.toFixed(2)}`;
             rows.push({ ticker: dec.symbol, kind, description: desc });
             continue;
           }

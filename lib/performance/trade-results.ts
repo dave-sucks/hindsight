@@ -10,7 +10,7 @@
  * costume, so this module never claims to.
  */
 
-import { buildScorecard, giveBackPts, setupName, tradeR, type ClosedTrade } from "./setup-scorecard";
+import { buildScorecard, gainPct, giveBackPts, setupName, tradeR, type ClosedTrade } from "./setup-scorecard";
 import { moveBetween, type DayBar } from "@/lib/discovery/pick-grades";
 
 export interface TradeLine {
@@ -20,7 +20,7 @@ export interface TradeLine {
   direction: string;
   entry: number;
   close: number;
-  gainPct: number;
+  gainPct: number | null;
   /** Gain in units of the risk taken at the buy; null when the entry stop is unknown. */
   r: number | null;
   daysHeld: number;
@@ -49,17 +49,12 @@ export interface TradeResults {
   recent: TradeLine[];
 }
 
-const gainPct = (t: ClosedTrade) =>
-  t.direction === "SHORT" ? ((t.entry - t.close) / t.entry) * 100 : ((t.close - t.entry) / t.entry) * 100;
-
 // R is computed in exactly one place — lib/performance/setup-scorecard's
 // tradeR, the same function the /performance page and the scorecard use. A
 // second implementation here meant the headline and the per-setup line could
 // disagree inside one answer (QB review, 2026-09-19).
-const rOf = (t: ClosedTrade): number | null => {
-  const r = tradeR(t);
-  return r == null ? null : Math.round(r * 10) / 10;
-};
+const tenth = (x: number | null) => (x == null ? null : Math.round(x * 10) / 10);
+const rOf = (t: ClosedTrade): number | null => tenth(tradeR(t));
 
 const days = (t: ClosedTrade) =>
   Math.max(0, Math.round((t.closedAt.getTime() - t.openedAt.getTime()) / 86_400_000));
@@ -75,7 +70,7 @@ export function toTradeLine(t: ClosedTrade, spy?: readonly DayBar[]): TradeLine 
     direction: t.direction,
     entry: t.entry,
     close: t.close,
-    gainPct: Math.round(gainPct(t) * 10) / 10,
+    gainPct: tenth(gainPct(t)),
     r: rOf(t),
     daysHeld: days(t),
     realizedPnl: t.realizedPnl ?? null,
@@ -87,7 +82,7 @@ export function toTradeLine(t: ClosedTrade, spy?: readonly DayBar[]): TradeLine 
 }
 
 export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10, spy?: readonly DayBar[]): TradeResults {
-  const wins = trades.filter((t) => gainPct(t) > 0).length;
+  const wins = trades.filter((t) => t.outcome === "WIN").length;
   const rs = trades.map(rOf).filter((r): r is number => r != null);
   const withPnl = trades.filter((t) => t.realizedPnl != null);
   const byAnalyst = new Map<string, ClosedTrade[]>();
@@ -116,7 +111,7 @@ export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10, spy?:
       .sort((a, b) => b.trades - a.trades),
     byAnalyst: [...byAnalyst.entries()]
       .map(([analyst, ts]) => {
-        const w = ts.filter((t) => gainPct(t) > 0).length;
+        const w = ts.filter((t) => t.outcome === "WIN").length;
         const r = ts.map(rOf).filter((x): x is number => x != null);
         const gbs = ts.map(giveBackPts).filter((g): g is number => g != null);
         return {

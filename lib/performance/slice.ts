@@ -291,8 +291,8 @@ export interface TradeStats {
 
 /** The trader's figures for a list of closed trades: the whole book's, or one group's. */
 export function tradeStats(trades: readonly TradeFact[]): TradeStats {
-  const wins = trades.filter((t) => t.gainPct > 0);
-  const losses = trades.filter((t) => t.gainPct <= 0);
+  const wins = trades.filter((t) => t.outcome === "WIN");
+  const losses = trades.filter((t) => t.outcome === "LOSS");
   const priced = nums(trades.map((t) => t.realizedPnl));
   const won = priced.filter((x) => x > 0).reduce((a, b) => a + b, 0);
   const lost = -priced.filter((x) => x < 0).reduce((a, b) => a + b, 0);
@@ -301,14 +301,14 @@ export function tradeStats(trades: readonly TradeFact[]): TradeStats {
   return {
     trades: trades.length, wins: wins.length, losses: losses.length,
     winRatePct: trades.length ? Math.round((100 * wins.length) / trades.length) : 0,
-    avgWinPct: round1(mean(wins.map((t) => t.gainPct))), avgLossPct: round1(mean(losses.map((t) => t.gainPct))), avgGainPct: round1(mean(trades.map((t) => t.gainPct))),
+    avgWinPct: round1(mean(nums(wins.map((t) => t.gainPct)))), avgLossPct: round1(mean(nums(losses.map((t) => t.gainPct)))), avgGainPct: round1(mean(nums(trades.map((t) => t.gainPct)))),
     expectancy: priced.length ? Math.round((100 * realized) / priced.length) / 100 : null,
     avgR: round1(mean(rs)), rTrades: rs.length,
     profitFactor: lost > 0 ? Math.round((100 * won) / lost) / 100 : null,
     realizedPnl: Math.round(realized * 100) / 100, pricedTrades: priced.length,
     avgHoldDays: trades.length ? Math.round(mean(trades.map((t) => t.days)) as number) : 0,
     avgGiveBackPts: round1(mean(nums(trades.map((t) => t.giveBackPts)))),
-    roundTrips: trades.filter((t) => (t.bestPct ?? 0) >= ROUND_TRIP_PEAK_PCT && t.gainPct < 0).length,
+    roundTrips: losses.filter((t) => (t.bestPct ?? 0) >= ROUND_TRIP_PEAK_PCT).length,
   };
 }
 
@@ -333,5 +333,5 @@ export const RESULT_BANDS: Array<{ label: string; from: number; to: number }> = 
 ];
 
 export function resultBands(trades: readonly TradeFact[]): Array<{ label: string; winning: boolean; n: number }> {
-  return RESULT_BANDS.map((b) => ({ label: b.label, winning: b.from >= 0, n: trades.filter((t) => t.gainPct >= b.from && t.gainPct < b.to).length }));
+  return RESULT_BANDS.map((b) => ({ label: b.label, winning: b.from >= 0, n: trades.filter((t) => t.gainPct != null && t.gainPct >= b.from && t.gainPct < b.to).length }));
 }

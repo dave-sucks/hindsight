@@ -18,7 +18,7 @@ import {
   type FireMode, type GateRow, type Outcome, type OrderRow, type RangeDays, type Raw, type RunRow,
 } from "@/lib/performance/agent-work";
 import { loadClosedTrades } from "@/lib/performance/load-setup-scorecard";
-import { giveBackPts, reasonName, setupName, tradeR, type ClosedTrade } from "@/lib/performance/setup-scorecard";
+import { gainPct, giveBackPts, reasonName, setupName, tradeR, type ClosedTrade } from "@/lib/performance/setup-scorecard";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 
 // ── The rows ─────────────────────────────────────────────────────────────
@@ -75,7 +75,8 @@ export interface TradeFact {
   closedOn: string; endedBy: string;
   /** The stock's GICS sector and industry, from its saved place (expert review 1.14-7); "Not classified" until it has one. */
   sector: string; industry: string;
-  gainPct: number; bestPct: number | null; giveBackPts: number | null; r: number | null; days: number; realizedPnl: number | null;
+  gainPct: number | null; bestPct: number | null; giveBackPts: number | null; r: number | null; days: number; realizedPnl: number | null;
+  outcome: string | null;
 }
 
 // ── Reading a row ────────────────────────────────────────────────────────
@@ -130,8 +131,6 @@ export function refusalReason(g: Pick<GateRow, "gateCode" | "summary">): { reaso
   return { reason: plain.length > 70 ? `${plain.slice(0, 67)}…` : plain || "No reason given", thrown: false };
 }
 
-/** A closed trade's result, in % of what we paid. */
-export const gainPct = (t: ClosedTrade) => ((t.direction === "SHORT" ? t.entry - t.close : t.close - t.entry) / t.entry) * 100;
 /** The best the trade was up while held, from the tracked high (low for a short). */
 export const peakGainPct = (t: ClosedTrade) =>
   t.peak == null ? null : Math.max(0, ((t.direction === "SHORT" ? t.entry - t.peak : t.peak - t.entry) / t.entry) * 100);
@@ -148,7 +147,7 @@ export function toTradeFact(t: ClosedTrade, gics?: Map<string, StockGics>): Trad
     analystId: t.analystId ?? null, analyst: t.analyst, playbook: setupName(t.setupId),
     closedOn: etDateOf(t.closedAt), endedBy: reasonName(t.closeReason),
     gainPct: gainPct(t), bestPct: peakGainPct(t), giveBackPts: giveBackPts(t), r: tradeR(t), days: daysHeld(t),
-    realizedPnl: t.realizedPnl ?? null,
+    realizedPnl: t.realizedPnl ?? null, outcome: t.outcome ?? null,
   };
 }
 

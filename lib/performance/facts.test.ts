@@ -11,7 +11,8 @@ import { join } from "path";
 import { AGENTS } from "@/lib/agent/engine/agents";
 import type { GateRow, OrderRow, Raw, RunRow, UpdateRow } from "./agent-work";
 import { gicsPlace } from "@/lib/universe/gics";
-import { COMPLETED, NO_REASON, buildFacts, gainPct, lookKind, peakGainPct, proposalEnd, refusalReason, runEndOf, toTradeFact } from "./facts";
+import { COMPLETED, NO_REASON, buildFacts, lookKind, peakGainPct, proposalEnd, refusalReason, runEndOf, toTradeFact } from "./facts";
+import { gainPct } from "./setup-scorecard";
 import { reasonName } from "./setup-scorecard";
 import { byStock, byTrigger, funnelOf, runStats, sameDayPairs, tally, unanswered } from "./slice";
 
@@ -312,12 +313,12 @@ describe("a closed trade's row", () => {
   it("carries the trade's result and everything it can be grouped by", () => {
     const t = toTradeFact({
       id: "p1", symbol: "CEG", thesisId: "t1", analystId: "a1", analyst: "Compounder", setupId: null, environment: "LIVE", direction: "LONG",
-      entry: 100, initialStop: 92, close: 112, peak: 120, openedAt: at("2026-10-01T15:00:00Z"), closedAt: at("2026-10-21T02:00:00Z"), realizedPnl: 240, closeReason: "TARGET",
+      entry: 100, initialStop: 92, close: 112, peak: 120, openedAt: at("2026-10-01T15:00:00Z"), closedAt: at("2026-10-21T02:00:00Z"), realizedPnl: 240, quantity: 20, outcome: "WIN", closeReason: "TARGET",
     });
     expect(t).toEqual({
       id: "p1", symbol: "CEG", thesisId: "t1", analystId: "a1", analyst: "Compounder", playbook: "none", closedOn: "2026-10-20", endedBy: t.endedBy,
       sector: "Not classified", industry: "Not classified",
-      gainPct: 12, bestPct: 20, giveBackPts: 8, r: 1.5, days: 19, realizedPnl: 240,
+      gainPct: 12, bestPct: 20, giveBackPts: 8, r: 1.5, days: 19, realizedPnl: 240, outcome: "WIN",
     });
     expect(t.endedBy).toBe("Target");
   });
@@ -332,8 +333,10 @@ describe("a closed trade's row", () => {
   });
 
   it("measures a short the other way round, and never calls a best gain negative", () => {
-    const short = { direction: "SHORT", entry: 100, close: 90, peak: 104 };
+    const short = { direction: "SHORT", entry: 100, close: 90, peak: 104, realizedPnl: 500, quantity: 50 };
     expect(gainPct(short as never)).toBe(10);
+    // Trimmed: bought 20 at $100 ($2,000), +$300 over its sales, 10 shares at the close: +15%, not +30%.
+    expect(gainPct({ entry: 100, realizedPnl: 300, quantity: 10, cost: 2000 } as never)).toBe(15);
     expect(peakGainPct(short as never)).toBe(0);
     expect(peakGainPct({ direction: "LONG", entry: 100, close: 90, peak: null } as never)).toBeNull();
   });

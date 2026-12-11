@@ -162,8 +162,7 @@ async function soldTrades(ctx: ToolContext, f: Filters): Promise<ClosedTrade[]> 
 /** A sold position's row, from the closed trade the Performance page reads. */
 async function soldRows(trades: ClosedTrade[], spy: readonly DayBar[], full: boolean): Promise<PositionRowFacts[]> {
   const ids = trades.map((t) => t.id).filter((id): id is string => !!id);
-  const [costs, firstBuys, sources] = await Promise.all([
-    positionCosts(prisma, ids).catch(() => new Map<string, number>()),
+  const [firstBuys, sources] = await Promise.all([
     full ? firstBuysOf(ids) : Promise.resolve(new Map<string, { shares: number; price: number }>()),
     full ? closeSourcesOf(ids) : Promise.resolve(new Map<string, string | null>()),
   ]);
@@ -184,7 +183,7 @@ async function soldRows(trades: ClosedTrade[], spy: readonly DayBar[], full: boo
     peakPrice: t.peak,
     closePrice: t.close,
     realizedPnl: t.realizedPnl ?? null,
-    cost: t.id ? (costs.get(t.id) ?? null) : null,
+    cost: t.cost ?? null,
     r: round1(tradeR(t)),
     spMove: spy.length ? moveBetween(spy, t.openedAt, t.closedAt) : null,
     giveBackPts: round1(giveBackPts(t)),
