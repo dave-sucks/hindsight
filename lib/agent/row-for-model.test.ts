@@ -130,9 +130,11 @@ describe("the row in full", () => {
     expect(fromTrigger.proposal_waiting).toBe(`${SALE_LINE}; made by "Sell if below $40.80". Its reason: The shelf broke on volume.`);
     const gone = rowForModel({ ...held(), proposals: [{ ...card, triggerIds: ["t_removed"], rationale: null }] }) as Row;
     expect(gone.proposal_waiting).toBe(`${SALE_LINE}; made by a trigger no longer on the stock`);
-    // A row read before the line was kept says the trade by its words alone.
+    // A row read before the line was kept: the same writer, from what the row holds (the S&P not priced).
     const old = rowForModel({ ...held(), proposals: [{ ...card, line: undefined, rationale: null }] }) as Row;
-    expect(old.proposal_waiting).toBe('Sell 300 sh; made by "Sell if below $40.80"');
+    expect(old.proposal_waiting).toBe(
+      'IOT · Sell 300 sh · this analyst · proposed Oct 7 at $40.75 · waiting for the owner · now $40.51, −0.6% since; S&P not priced · would realize +$434.40 · id o2; made by "Sell if below $40.80"',
+    );
   });
 
   // Expert review 1.13-4: a waiting buy says its order, its days left, and the last close against its line, limit and floor.

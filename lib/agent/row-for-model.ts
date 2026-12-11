@@ -29,7 +29,7 @@ import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
 import { expectedByWords, expectedToWords, getSetup, playbookName, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import { tradingDaysBetween } from "@/lib/market-hours";
-import { tradeWords } from "@/lib/agent/proposal-line";
+import { proposalLine, tradeWords, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
 import { asFiredLine } from "@/lib/proposals/staged";
 import { shortIds } from "@/lib/agent/triggers/short-id";
@@ -321,8 +321,8 @@ function floorLine(row: Row): string | null {
  * it, its order, the last close against the line it fired on, its limit and a
  * buy's floor (lib/proposals/card-close.ts, expert review 1.13-4), and its
  * reason. Any run on the stock can leave it, withdraw it or replace it
- * (lib/proposals/one-card.ts). A row read before the line was kept says the
- * trade by its words alone (`tradeWords`).
+ * (lib/proposals/one-card.ts). A row read before the line was kept has its line
+ * written by the same writer from what the row holds (`rowCardLine`).
  */
 function waitingTradeLine(row: Row, depth: Depth): string | null {
   const props = list<{ id?: string; line?: unknown; side?: string; intent?: string | null; direction?: string | null; quantity?: number; moveTo?: unknown; rationale?: unknown; triggerIds?: unknown; firedLine?: unknown; orderWords?: unknown; limitPrice?: unknown; floor?: unknown }>(row.proposals);
@@ -331,7 +331,7 @@ function waitingTradeLine(row: Row, depth: Depth): string | null {
   const says = new Map([...list<TriggerLine>(row.triggers), ...list<TriggerLine>(row.inheritedTriggers)].map((t) => [t.id, t.says] as const));
   return props
     .map((p) => {
-      const parts = [str(p.line) ?? tradeWords({ intent: p.intent, side: p.side, direction: p.direction, quantity: num(p.quantity), moveTo: str(p.moveTo) })];
+      const parts = [str(p.line) ?? rowCardLine(row, p, str(row.analyst) ?? "this analyst", true)];
       const ids = list<string>(p.triggerIds).filter((x) => typeof x === "string");
       const fired = ids.map((id) => says.get(id)).filter((x): x is string => typeof x === "string" && x.length > 0);
       if (fired.length) parts.push(`made by "${fired.join('" and "')}"`);
@@ -347,6 +347,25 @@ function waitingTradeLine(row: Row, depth: Depth): string | null {
     .join("; ");
 }
 
+/**
+ * A waiting card's line from what a row read before the line was kept holds: written by the trade's one writer
+ * (`proposalLine`) with the price then, the price now and, on the stock's own card, the position's cost the row has; the
+ * S&P not priced. A card with no date says the trade by its words (`tradeWords`).
+ */
+function rowCardLine(row: Row, p: Record<string, unknown>, analyst: string | null, own: boolean): string {
+  const at = date(p.createdAt);
+  const words = { intent: str(p.intent), side: str(p.side), direction: str(p.direction) ?? str(row.direction), quantity: num(p.quantity), moveTo: str(p.moveTo) };
+  if (!at) return tradeWords(words);
+  const now = livePrice(row);
+  const facts: ProposalFacts = {
+    id: str(p.id) ?? "not recorded", symbol: String(row.ticker), intent: words.intent, side: words.side ?? "BUY", direction: words.direction, quantity: words.quantity ?? 0,
+    analyst, analystId: null, moveTo: words.moveTo, status: "AWAITING_APPROVAL", proposed: true, createdAt: at.toISOString(), proposedPrice: num(p.proposedPrice),
+    closeBefore: null, now: now != null ? { price: now, close: null } : null, spSince: null, rationale: null, rejectionMessage: null, withdrawnReason: null,
+    filledPrice: null, filledAt: null, expiresAt: date(p.expiresAt)?.toISOString() ?? null, avgCost: own ? num(obj(row.position)?.avgCost) : null,
+  };
+  return proposalLine(facts);
+}
+
 /** Another thesis's trade waiting on the ticker: its line (`proposalLine`: whose, what, when and at what price, the move since), its size against the account, a buy's floor. */
 function waitingElsewhereLine(row: Row): string | null {
   const cards = list<Row>(row.waitingElsewhere);
@@ -360,7 +379,7 @@ function waitingElsewhereLine(row: Row): string | null {
       const worth = qty != null && at != null ? qty * at : null;
       const floor = num(c.floor);
       return [
-        str(c.line) ?? `${str(c.analyst) ? `${c.analyst}'s ` : ""}${tradeWords({ intent: str(c.intent), side: str(c.side), quantity: qty })}`,
+        str(c.line) ?? rowCardLine(row, c, str(c.analyst), false),
         worth != null ? `${money0(worth)}${equity != null && equity > 0 ? `, ${((worth / equity) * 100).toFixed(1)}% of the account` : ""}` : null,
         floor != null ? `its floor ${money(floor)}` : null,
       ]
