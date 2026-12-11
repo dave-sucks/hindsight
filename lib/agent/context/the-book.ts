@@ -22,13 +22,33 @@ type BookRead = { forModel: ModelRead; onScreen: unknown };
 
 const AT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 
+const linesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : []);
+
 /**
- * The analyst's book as the model reads get_theses: the read's summary, then its rows, under the time it was read.
+ * The analyst's book as the model reads get_theses, under the time it was read, in the words its writers wrote: the
+ * summary; the stock table's lines, as the account's book prints them; the rules every stock inherits and what each
+ * situation asks, once; the stocks passed on and what the read left out. Then the rows of the stocks in a situation,
+ * one JSON object, the shape every row has (a get_theses read, the trigger run's stock). The count is the summary's.
  * The heading names no tool: "Your book (get_theses)" read as an instruction to call it (expert review 5.3-7).
  */
 export function bookReadText(read: ModelRead | null, at?: Date): string {
   const heading = at ? `## Your book, as of ${AT.format(at)} ET` : "## Your book";
-  return read ? `${heading}\n${read.summary ?? ""}\n\n${JSON.stringify(read.data ?? {})}` : "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
+  if (!read) return "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
+  const data = (read.data && typeof read.data === "object" ? read.data : {}) as Record<string, unknown>;
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { count: _count, stocks, inherited, guidance, passed, left_out: leftOut, ...rows } = data;
+  const asks = guidance && typeof guidance === "object" ? Object.entries(guidance as Record<string, unknown>).filter(([, t]) => typeof t === "string" && t) : [];
+  return [
+    `${heading}\n${read.summary ?? ""}`.trimEnd(),
+    linesOf(stocks).join("\n"),
+    linesOf(inherited).join("\n"),
+    asks.length ? ["What each situation asks:", ...asks.map(([name, text]) => `${name}: ${text}`)].join("\n\n") : "",
+    linesOf(passed).join("\n"),
+    typeof leftOut === "string" ? leftOut : "",
+    Object.keys(rows).length ? JSON.stringify(rows) : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
 }
 
 /** The book's read: the work list as rows, every stock as a line (get_theses' detail). */

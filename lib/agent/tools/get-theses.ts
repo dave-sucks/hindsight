@@ -3,7 +3,10 @@
  * dropped, at a depth (docs/plans/TOOLS.md §2, lib/agent/row-for-model.ts).
  *
  * One schema for every agent. Filters compose AND-style: `status` (any),
- * `tickers`, `ids`, `analyst`, `since` (a passed or dropped stock's day).
+ * `tickers`, `ids`, `analyst`, `playbook` (its name or id, or none),
+ * `situation` (the stocks in one, by the name a row gives) and `since` (a
+ * passed or dropped stock's day). `sort_by` orders a list by a move the table
+ * already carries: the day's, since watched or since bought.
  *
  * The depth (`detail`), one rule in every run:
  *   - `line`: every live stock a line of the stock table, every passed or
@@ -33,20 +36,20 @@ import { buyLine, watchExpectation, type Expectation } from "@/lib/agent/expecta
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
-import { stockTableLines, type StockTable } from "@/lib/agent/stock-table";
+import { sortStockRowsBy, STOCK_SORTS, stockTableLines, type StockTable } from "@/lib/agent/stock-table";
 import { lineContext, marketCaps, nextReports, sinceCloseMoves, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
 import { lineStates } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { guidanceCodes, listsTheStock, situationLabels, situationSaid, situationsFor, situationsTap, type SituationCode } from "@/lib/agent/situations";
+import { guidanceCodes, listsTheStock, situationLabels, situationNamed, situationSaid, situationsFor, situationsTap, SITUATIONS, type SituationCode } from "@/lib/agent/situations";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { runNoteLine } from "@/lib/agent/shared-notes";
 import { loadStockFacts, type StockFacts } from "@/lib/agent/stock-facts";
 import { monthAgoStreetRows, newestStreetRows } from "@/lib/market-data/street-consensus-store";
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
-import { getSetup } from "@/lib/agent/knowledge/setups";
+import { getSetup, NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
 import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/agent/sold-review";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
@@ -74,6 +77,11 @@ const schema = z.object({
       "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or dropped stock is a line: the day and why, that day's close, and the move since against the S&P.",
     ),
   analyst: z.string().optional().describe("One analyst's stocks, by its name or id."),
+  playbook: z.string().optional().describe("One playbook's stocks, by its name or id; none for the stocks with no playbook."),
+  situation: z
+    .array(z.string())
+    .optional()
+    .describe(`The stocks we hold and watch in any of these situations, by the name a row gives: ${Object.values(SITUATIONS).map((s) => s.name).join(", ")}.`),
   since: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -85,6 +93,11 @@ const schema = z.object({
     .describe(
       "line: a line each. row: on a list, the stocks in a situation also come as rows, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look. full: everything, the bull and bear cases, the 45 days of Activity and the raw log among it. Left out: full for stocks named by ticker or id, line for a list.",
     ),
+  sort_by: z
+    .enum(STOCK_SORTS)
+    .optional()
+    .describe("A list's order, Held then Watching each in turn: by the day's move (day), the move since we started watching (since_watch) or since we bought (since_buy). Left out: by the day's move."),
+  sort: z.enum(["asc", "desc"]).optional().describe("desc, the biggest first (the default), or asc."),
   note_ids: z
     .array(z.string())
     .max(10)
@@ -102,6 +115,9 @@ const schema = z.object({
 });
 
 type Args = z.infer<typeof schema>;
+
+/** The read's playbook filter: one playbook's id, or none (no playbook, or none fits). */
+type PlaybookWhere = { setupId: string } | { OR: [{ setupId: null }, { setupId: string }] };
 
 /** The depth a read asked for, or its default: full for stocks by name, line for a list. */
 export function depthOf(input: Pick<Args, "detail" | "tickers" | "ids"> | undefined): Depth {
@@ -152,7 +168,7 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
 
 export const getTheses = defineTool({
   description:
-    "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks in full by ticker or id, several in one call, or for stocks passed on or dropped (status). " +
+    "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks in full by ticker or id, several in one call, for a part of the list (one playbook, the stocks in a situation, sorted by a move), or for stocks passed on or dropped (status). " +
     "A row is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the chart, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason, the whole 45 days of Activity and the raw log. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
   schema,
   ui: "thesis-card" as const,
@@ -205,11 +221,28 @@ export const getTheses = defineTool({
       }
       analystId = hit.id;
     }
+    // One playbook's stocks, by its name or id; none, the stocks with none: never filed under one, or filed under none fits (`playbookName` says both "none").
+    let playbookWhere: PlaybookWhere | null = null;
+    if (args.playbook?.trim()) {
+      const want = args.playbook.trim().toLowerCase();
+      const hit = setupIndex().find((s) => s.id.toLowerCase() === want || s.name.toLowerCase() === want);
+      if (!hit && want !== "none") {
+        return { summary: `No playbook is named ${args.playbook}. The playbooks: ${setupIndex().map((s) => s.name).join(", ")}; or none.`, data: { count: 0, theses: [] }, sources: [] };
+      }
+      playbookWhere = hit ? { setupId: hit.id } : { OR: [{ setupId: null }, { setupId: NO_SETUP_FITS }] };
+    }
+    // The stocks in any of these situations, by the name a row gives or its code.
+    const situationCodes = (args.situation ?? []).map((s) => situationNamed(s));
+    const unknownSituation = (args.situation ?? []).find((_, i) => situationCodes[i] === null);
+    if (unknownSituation !== undefined) {
+      return { summary: `No situation is named ${unknownSituation}. The situations: ${Object.values(SITUATIONS).map((s) => s.name).join(", ")}.`, data: { count: 0, theses: [] }, sources: [] };
+    }
+    const inSituation = situationCodes.length > 0 ? new Set(situationCodes as SituationCode[]) : null;
     // An account-wide read (no analyst) covers every analyst's book: the cap by default.
     const limit = Math.min(args.limit ?? (analystId ? 25 : MAX_STOCKS), MAX_STOCKS);
 
     // The stocks passed on or dropped, a line each (lib/agent/passed-line.ts).
-    const passed = endedAsLines.length > 0 ? await passedRead(args, ctx, endedAsLines, analystId, limit) : null;
+    const passed = endedAsLines.length > 0 ? await passedRead(args, ctx, endedAsLines, analystId, limit, playbookWhere) : null;
 
     // When each live price printed — so the result can say how old it is.
     const priceAsOf: Record<string, string> = {};
@@ -224,6 +257,7 @@ export const getTheses = defineTool({
       userId: ctx.userId,
       status: { in: statuses },
       ...(analystId ? { researchRun: { agentConfigId: analystId } } : {}),
+      ...(playbookWhere ?? {}),
       ...(args.tickers && args.tickers.length > 0
         ? {
             ticker: {
@@ -289,7 +323,7 @@ export const getTheses = defineTool({
     });
 
     // A read that reached its cap says how many stocks it left out; one count, only then.
-    const matched = statuses.length > 0 && theses.length === take ? await prisma.thesis.count({ where }) : theses.length;
+    let matched = statuses.length > 0 && theses.length === take ? await prisma.thesis.count({ where }) : theses.length;
 
     // When the research was written and the price then: the writer's latest
     // save on each stock, its date and its price from the same row. The
@@ -377,6 +411,11 @@ export const getTheses = defineTool({
       const src = facts.sources.get(id);
       return src ? situationsFor(src) : [];
     };
+    // Asked for stocks in a situation: the others go before the split, and the count is of the ones in one.
+    if (inSituation) {
+      theses = theses.filter((t) => situationsOf(t.id).some((c) => inSituation.has(c)));
+      matched = theses.length;
+    }
     /** Each situation as its one wording, by code: what the table, the stock's page and the row all print. */
     const situationTextOf = (id: string): Record<string, string> => {
       const src = facts.sources.get(id);
@@ -417,6 +456,12 @@ export const getTheses = defineTool({
           })
         : null;
 
+    // A sort asked for: the table's rows by that move, and the rows in the same order.
+    if (stocks && args.sort_by) {
+      stocks.rows = sortStockRowsBy(stocks.rows, args.sort_by, args.sort ?? "desc");
+      const at = new Map(stocks.rows.map((r, i) => [r.ticker, i] as const));
+      theses.sort((a, b) => (at.get(a.ticker) ?? Infinity) - (at.get(b.ticker) ?? Infinity));
+    }
     const fullTheses = theses.filter(work);
     const quietTheses = theses.filter((t) => !work(t));
 
@@ -663,7 +708,8 @@ export const getTheses = defineTool({
     // ticker-filtered drill-down and for callers that asked for an explicit
     // status scope. Fail-soft: the book still returns if this throws.
     const soldToReview: Array<{ thesis_id: string; ticker: string; sold_on: string; days_ago: number; ask: string; situations: SituationCode[] }> = [];
-    if (!tickerFiltered && !(args.status && args.status.length > 0) && ctx.analystId) {
+    // They are the "just sold" situation: a read of other situations leaves them out, and a playbook keeps its own.
+    if (!tickerFiltered && !(args.status && args.status.length > 0) && ctx.analystId && (!inSituation || inSituation.has("SOLD_ONE_REVIEW"))) {
       try {
         const since = new Date(resolverNow.getTime() - RECENTLY_SOLD_WINDOW_DAYS * 86_400_000);
         const soldRows = await prisma.thesis.findMany({
@@ -671,6 +717,7 @@ export const getTheses = defineTool({
             userId: ctx.userId,
             status: "RETIRED",
             retiredReason: "SOLD",
+            ...(playbookWhere ?? {}),
             closedAt: { gte: since },
             researchRun: { agentConfigId: ctx.analystId },
           },
@@ -873,11 +920,13 @@ async function passedRead(
   statuses: string[],
   analystId: string | null,
   limit: number,
+  playbookWhere: PlaybookWhere | null,
 ): Promise<{ lines: PassedFacts[]; more: number }> {
   const where: object = {
     userId: ctx.userId,
     status: { in: statuses },
     ...(analystId ? { researchRun: { agentConfigId: analystId } } : {}),
+    ...(playbookWhere ?? {}),
     ...(args.tickers?.length ? { ticker: { in: args.tickers.map((t) => t.toUpperCase()), mode: "insensitive" as const } } : {}),
     ...(args.ids?.length ? { id: { in: args.ids } } : {}),
   };

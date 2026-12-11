@@ -70,7 +70,7 @@ export function thesisFields() {
     setup_id_or_none: z
       .enum([...SETUP_IDS, NO_SETUP_FITS])
       .describe(
-        "The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it. NONE: no playbook fits; say why in the rationale. " +
+        "The playbook the triggers are written on. The trigger run confirms a buy by it and results are grouped by it. NONE: none fits (its rows then say none); say why in the rationale. " +
           "On a stock we hold, naming a playbook writes its triggers written at the fill, one Activity line each.",
       ),
     // Checked as an ISO timestamp by a refine: `.datetime()` printed a 400-character pattern into every request (expert review F1).

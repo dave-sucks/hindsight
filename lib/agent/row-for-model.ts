@@ -27,7 +27,7 @@ import { firstParagraph, stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
-import { expectedByWords, expectedToWords, getSetup, NO_SETUP_FITS, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
+import { expectedByWords, expectedToWords, getSetup, playbookName, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import { tradingDaysBetween } from "@/lib/market-hours";
 import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
@@ -453,12 +453,6 @@ function priceLine(row: Row): string | null {
   return `${money(current)}${dp != null ? `, ${pct(dp)} today` : ""}${at ? ` (${etStamp(at)})` : ""}`;
 }
 
-/** The playbook by name, or that the stock has none: never filed, or filed under none because none fits (the tools' "NONE"), in words. */
-function playbookName(row: Row): string {
-  const id = str(row.setupId);
-  if (id === NO_SETUP_FITS) return "no playbook fits";
-  return id ? (getSetup(id)?.words.name ?? id) : "no playbook";
-}
 
 /** "outlook bullish" on the stock's line, or that a stock with a view has not been rated yet; nothing on a stock with no view. */
 function outlookWord(row: Row): string | null {
@@ -553,7 +547,7 @@ const bullets = (v: unknown) => strings(list<{ text?: unknown }>(obj(v)?.bullets
  * Wall Street's view.
  */
 export const ROW_FIELDS: readonly RowField[] = [
-  { key: "stock", from: "line", what: "The ticker, held or watch, the direction, the playbook by name (or that it has none), the outlook and conviction", when: ALWAYS, read: (r) => [String(r.ticker), stance(r.status), str(r.direction)?.toLowerCase() ?? "no view", playbookName(r), outlookWord(r), str(r.conviction) ? `conviction ${r.conviction}` : null].filter(Boolean).join(" · ") },
+  { key: "stock", from: "line", what: "The ticker, held or watch, the direction, the playbook by name (or that it has none), the outlook and conviction", when: ALWAYS, read: (r) => [String(r.ticker), stance(r.status), str(r.direction)?.toLowerCase() ?? "no view", playbookName(str(r.setupId)), outlookWord(r), str(r.conviction) ? `conviction ${r.conviction}` : null].filter(Boolean).join(" · ") },
   { key: "company", from: "full", what: "What the company sells, to whom and how it makes money", when: ALWAYS, read: (r) => text(r.company) },
   { key: "id", from: "line", what: "The thesis id a note or a trade names", when: ALWAYS, read: (r) => r.id },
   { key: "analyst", from: "line", what: "The analyst that covers it", when: "the read covers more than one analyst", read: (r) => str(r.analyst) },

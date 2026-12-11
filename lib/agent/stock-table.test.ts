@@ -1,4 +1,4 @@
-import { groupsOf, sortStockRows, stockCell, stockTableLines, stockTableNote, tableOf, HELD_COLUMNS, MARKET_COLUMNS, WATCH_COLUMNS, type StockTableRow } from "./stock-table";
+import { groupsOf, sortStockRows, sortStockRowsBy, stockCell, stockTableLines, stockTableNote, tableOf, HELD_COLUMNS, MARKET_COLUMNS, WATCH_COLUMNS, type StockTableRow } from "./stock-table";
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 
 const row = (over: Partial<StockTableRow>): StockTableRow => ({
@@ -122,5 +122,19 @@ describe("the stock table", () => {
     expect(lines[3]).toBe("ACME | — | not classified | $41.20 | +3.1% | 2.2x | +6.4% | +9.5% | +21.0% | +7.7% | +14.2% | -2.4% | $8.4B | Dec 17 · 7d | 92");
     expect(lines[4]).toBe("BETA | watching | not classified | $12.00 | -0.4% | — | — | — | — | — | — | — | $950M | — | 88");
     expect(stockTableNote({ of: "stocks", asOf: "2026-12-10T16:02:00.000Z", closeOf: "2026-12-09", rows: [] })).toBe("Prices as of Thu, Dec 10, 11:02 AM ET, 92 minutes into the 390-minute session; Day and Volume are so far today, Volume against the normal volume by this time of day.");
+  });
+});
+
+describe("sortStockRowsBy", () => {
+  it("orders each group by the move asked for, Held before Watching, a stock without it last", () => {
+    const rows = [
+      row({ ticker: "AAA", status: "watching", dayPct: 1, sinceWatchPct: 30 }),
+      row({ ticker: "BBB", status: "watching", dayPct: 4, sinceWatchPct: -5 }),
+      row({ ticker: "CCC", status: "watching", dayPct: -2 }),
+      row({ ticker: "MU", status: "held", dayPct: -1, sinceBuyPct: 7.7 }),
+    ];
+    expect(sortStockRowsBy(rows, "since_watch", "desc").map((r) => r.ticker)).toEqual(["MU", "AAA", "BBB", "CCC"]);
+    expect(sortStockRowsBy(rows, "day", "asc").map((r) => r.ticker)).toEqual(["MU", "CCC", "AAA", "BBB"]);
+    expect(sortStockRowsBy(rows, "day", "desc").map((r) => r.ticker)).toEqual(["MU", "BBB", "AAA", "CCC"]);
   });
 });
