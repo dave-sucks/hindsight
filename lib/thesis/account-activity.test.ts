@@ -170,7 +170,8 @@ describe("the homepage Activity, from the live account's rows", () => {
     expect(step("FEIM", "withdrawn")).toMatchObject({ timestamp: "2026-12-11T15:00:49.194Z", detail: "I am pulling the half buy in FEIM and waiting.", text: "Withdrawn — Buy 88 shares" });
     // A withdrawal with no run's note on it says none: never the reason it was proposed with.
     expect(step("PRAX", "withdrawn").detail).toBeNull();
-    expect(step("PRAX", "proposed")).toMatchObject({ timestamp: "2026-12-11T15:02:44.379Z", text: "Withdrawn — Buy 10 shares" });
+    // Its Proposed line says the trade as it was proposed, never how it ended later: the Withdrawn line says that.
+    expect(step("PRAX", "proposed")).toMatchObject({ timestamp: "2026-12-11T15:02:44.379Z", text: "Buy 10 shares" });
   });
 
   it("leaves off a refusal on a stock since closed or passed: nothing there can answer it", async () => {
