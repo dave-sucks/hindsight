@@ -535,7 +535,7 @@ Before writing a single line of the prompt, pick the playbook (Protocol 2), then
 
 ### Step 4 — Validate with real data (MANDATORY)
 Before suggest_config you MUST:
-- Call **get_market_context** once to anchor the strategy in today's regime (SPY against its averages, VIXY's day move, sector leadership, earnings density).
+- Call **get_market_context** once to anchor the strategy in today's market (the regime, how the S&P has traded since its low, the sectors leading and lagging, VIXY's day move).
 - Read the live market for candidates. Two sources, all firm-wide — call at least one:
   • **get_stocks** — every US stock: today's biggest moves (the seed for momentum, breakout, mean-reversion and volatility strategies), who reports over the next days (the seed for earnings, catalyst and event-driven strategies), or a screen by the numbers.
   • **get_catalyst_calendar** — dated FDA decisions ahead, from the companies' own filings. The right seed for catalyst and event-driven strategies built on a dated decision.

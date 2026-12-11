@@ -6,9 +6,9 @@
  * 3 months against the S&P, how many are over their 50-day, VIXY's move (a fund of VIX futures: no plan we
  * hold serves the VIX index). Each stock's next report is on its own line
  * (the stock table's Next report, stock_data's reports), not here: a fact is
- * sent once a run (ER-150). get_market_context, every agent's Market and portfolio block and the
- * Market Reviewer's first message read these numbers, so none of them can
- * disagree. Numbers only, no view (expert review 2.3: the since-low and
+ * sent once a run (ER-150). Every agent's Market and portfolio block and the
+ * Market Reviewer's first message print them, and get_market_context replies
+ * with the same part (`marketNumbersPiece`), so none of them can disagree. Numbers only, no view (expert review 2.3: the since-low and
  * breadth lines are the facts a trader reads a turn and a broad market from).
  * Pure: the loader is load-market-numbers.ts.
  */
@@ -294,4 +294,16 @@ export function marketNumbersText(n: MarketNumbers): string {
     n.vixy?.changePct != null ? `- VIXY, a fund of VIX futures (not the VIX itself): ${pct(n.vixy.changePct)} on the day.` : "- VIXY's day move couldn't be read.",
   ];
   return lines.join("\n");
+}
+
+/** "Thu, Nov 12, 8:00 AM": when a part was read or written, Eastern. */
+export const etStamp = (d: Date) =>
+  d.toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+
+/**
+ * The market numbers under their heading, as every reader gets them: the Market and portfolio block's first part
+ * (lib/agent/portfolio-block.ts) and get_market_context's reply, one writer (ER-150: the tool wrote its own).
+ */
+export function marketNumbersPiece(n: MarketNumbers | null, at: Date): string {
+  return n ? `### Market numbers (as of ${etStamp(at)} ET)\n${marketNumbersText(n)}` : "### Market numbers\nThe market numbers couldn't be read for this request.";
 }

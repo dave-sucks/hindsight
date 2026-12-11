@@ -24,7 +24,7 @@ One request, with three things in it:
 
 ## The market numbers
 
-The market's numbers, written by code, with no view: the same text opens every agent's Market and portfolio block, and `get_market_context` reports the same numbers, from the same function. With made-up prices, it reads:
+The market's numbers, written by code, with no view: the same text opens every agent's Market and portfolio block, and `get_market_context` replies with that part, word for word (`marketNumbersPiece`). With made-up prices, it reads:
 
 ```
 - S&P 500 (SPY) $600.00 −0.50% · Nasdaq 100 (QQQ) $500.00 −0.99%, at Wednesday's close, Nov 11.
