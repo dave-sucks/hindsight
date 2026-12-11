@@ -12,11 +12,11 @@ Saves: A pass or a watch
 ```chat
 caption: Discovery for the PEAD Specialist, asked in chat.
 user: Find drift names off this week's reports.
-tools: Pulling reported earnings outside your coverage (+1 more)
+tools: Pulling reported earnings outside your coverage
 - 41 companies reported in the last 3 days · 9 beat by 5% or more
 - Screening for Post-earnings drift: 6 held their gap, 3 fit the analyst's universe
 text: Three clear the rules. $CRWD (+6.8%) and $ADBE (+4.1%) beat, raised the year and held the gap on heavy volume. $NKE (−2.2%) beat but guided down, which is no drift. Sending the two to the Writer.
-tools: Sending $CRWD to the Writer (+1 more)
+tools: Sending $CRWD to the Writer
 - CRWD [watch]: With the Writer · its playbook's watch triggers come back with the thesis
 - ADBE [watch]: With the Writer · its playbook's watch triggers come back with the thesis
 - NKE: Passed: guidance went down. Recorded, so it isn't pitched again.

@@ -14,10 +14,10 @@ Saves: the whole thesis, and its playbook's watch triggers
 
 ```chat
 caption: The Writer researching CRWD for the PEAD Specialist.
-tools: Pulling $CRWD's 5-year financials (+6 more)
+tools: Pulling $CRWD's 5-year financials
 - Financial statements, earnings track record, insider activity
 - Peers, analyst coverage, the filings of the last 120 days (the latest earnings release and 10-Q or 10-K named first, with their links), the live price
-tools: Searching the web for "CrowdStrike Q2 call guidance" (+3 more)
+tools: Searching the web for "CrowdStrike Q2 call guidance"
 - The call, the guide raise, estimate revisions since the print
 tools: Writing the thesis on $CRWD
 - CRWD [watch]: Post-earnings drift · Buy if above $401 · Stop watching if below $384
