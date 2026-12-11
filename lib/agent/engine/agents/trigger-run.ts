@@ -9,7 +9,7 @@
  * rules). Sent with them: the analyst it works for before, the stock's
  * playbook after, then the analyst's playbooks in full, and the stock's situations last, because among the facts
  * they were followed less (the NVDA declined sale went from 6 of 6 to 3 of 6,
- * docs/plans/AGENT_ENGINE.md). Its context: the market numbers, the stock at a row's depth (its triggers without
+ * docs/plans/AGENT_ENGINE.md). Its context: the market numbers, the portfolio, the stock at a row's depth (its triggers without
  * their reasons, the belief by its first sentence, Activity since the last look: ER-139; the rest is get_theses by
  * name, as reading-stocks.md teaches), and its
  * data and chart (the base, flag, swing, gap and report-day lines every playbook's buy is priced from).
@@ -35,13 +35,16 @@ export const TRIGGER_RUN: AgentRecord = {
   // 5.4), each marked on the stock or not; a stock with none is told so (expert review 2.5-1). The stock's situations
   // end the instructions: what is the stock's goes after what is shared, so the shared part caches (docs/plans/TOOLS.md).
   instructions: ["the_analyst", "trigger-run.md", "playbooks", "the_playbook", "situations"],
-  // The market numbers alone: the snapshot and the digests are the rest of the account (2026-11-18). The stock's
-  // position is on its row, the analyst's room first (it moves between two runs), and code sizes a buy.
+  // The market numbers, then the portfolio (positions design, PR 8): before a buy or an add a trader looks at the cash
+  // and at how much of the account is already in the stock's industry, and the trade tool's reply said both only after
+  // the call, too late when approvals are off. The digests stay out: they retell the snapshot a day older. The stock's
+  // position is on its row, the analyst's room first (it moves between two runs), and code sizes a buy; the cash
+  // check in the trade tools stays the hard stop.
   // The stock's data and chart after its row (stock_data, pulled by the runner as After the buy's is), so a run that asks which
   // playbook fits what the stock is forming reads the lines each one is priced from (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md, item 6).
   // The other analysts after the stock: a stock whose setup is a trade on another analyst's playbook, and on none of its
   // own, belongs with that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["analyst_room", "market_numbers", "the_stock_row", "stock_data", "other_analysts", "message"],
+  context: ["analyst_room", "market_numbers", "portfolio", "the_stock_row", "stock_data", "other_analysts", "message"],
   tools: MODES["tactical"].toolAllowlist ?? [],
   output: "One write_note on the stock (the reason on any trade it proposed), and at most one trade proposal.",
 };

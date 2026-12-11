@@ -30,7 +30,8 @@ export const SECOND_LOOK: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-second-look.md"],
-  context: ["analyst_room", "the_book", "playbooks", "message"],
+  // The book at a line's depth: it only leaves out the stocks the analyst covers (positions design, PR 10).
+  context: ["analyst_room", "the_book_lines", "playbooks", "message"],
   tools: ["get_stocks", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many recent reports passed both tests and sat on their average, each stock it sent and why, and why it passed the rest near the top.",
 };

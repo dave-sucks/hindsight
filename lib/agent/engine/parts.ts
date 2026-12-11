@@ -74,7 +74,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   portfolio: {
     title: "The portfolio",
-    about: "Today's snapshot of the account: value, cash, every holding and how it moved, the day's buys and sells, and the proposals waiting for you.",
+    about: "Today's snapshot of the account: value, cash, the day and since the start, how hard it swings with the S&P, how much of it each sector and industry holds, and the day's buys and sells. Each holding and each trade waiting is said once elsewhere: in the stock's row, and in the trades waiting.",
     source: "lib/portfolio/snapshot.ts",
     group: "market_and_portfolio",
   },
@@ -88,6 +88,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     title: "Our stocks",
     about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, while the market is shut the move since the close, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: its own stocks as its get_theses read gives them, a quiet stock one line, a stock in a situation its full row.",
     source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
+  },
+  the_book_lines: {
+    title: "Our stocks",
+    about: "The analyst's stocks, held and watched, as its get_theses read gives them at a line's depth: one line each of the stock table, and no rows, no rules every stock inherits and no situations. For an agent that needs to know which stocks the analyst covers, not to work them.",
+    source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses, detail line)",
   },
   waiting_trades: {
     title: "Waiting for the owner",
