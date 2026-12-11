@@ -1,13 +1,13 @@
 /**
  * A position in words, written once: every place an agent reads a position's numbers reads them here.
  *
- * - Open (`openPositionWords`): the stock table's Position cell (stock-table.ts), the one-stock read
- *   (row-for-model.ts) and get_stocks' history say the same words: the shares and what we paid, the price now and
+ * - Open (`openPositionWords`): the stock table's Position cell (stock-table-load.ts) and get_stocks' history
+ *   (context-bundle.ts) say the same words: the shares and what we paid (or sold short at), the price now and
  *   the move, what it is worth, the gain and the day's move in dollars, its share of the account, how far it is over
  *   its analyst's most in one stock when it is, when we bought, and the high since.
  * - Sold (`soldPositionWords`, `soldPositionRow`): what the sale made, every sale's dollars with the trims'
- *   (lib/trading/sale-result.ts), for get_theses' recent sale and get_stocks' history.
- * - A buy's size (`buySizeWords`): place_trade's reply.
+ *   (lib/trading/sale-result.ts), for get_theses' recent sale, get_stocks' history and the snapshot's sales (`saleMadeWords`).
+ * - A buy's size (`buySizeWords`): place_trade's reply; a share of the account (`shareOf`) in an add's reply too.
  * - get_positions' rows (`positionColumns`, `positionLine`): open or sold, the same columns either way, in full with
  *   more cells (never its trades: they are get_trades'), or totals by analyst or playbook (`POSITION_GROUP_COLUMNS`).
  *
@@ -49,7 +49,7 @@ const shortDate = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "sh
 const daysSince = (d: Date, now: Date) => Math.max(0, Math.floor((now.getTime() - d.getTime()) / 86_400_000));
 const signed0 = (n: number) => `${Math.round(n) >= 0 ? "+" : "-"}${money0(Math.abs(n))}`;
 const etDay = (d: Date) => d.toLocaleDateString("en-CA", ET);
-const shareOf = (worth: number, equity: number | null | undefined) => (equity != null && equity > 0 ? `${((Math.abs(worth) / equity) * 100).toFixed(1)}% of the account` : null);
+export const shareOf = (worth: number, equity: number | null | undefined) => (equity != null && equity > 0 ? `${((Math.abs(worth) / equity) * 100).toFixed(1)}% of the account` : null);
 
 /** "31 sh at $688.61 → $742.00 (+7.8%), worth $23,002 (+$1,655, -$212 on the day), 21.4% of the account; bought Oct 24, 48 days ago; high since we bought $760.00, now 2.4% under it". */
 export function openPositionWords(p: PositionFacts, at: PositionAt): string {

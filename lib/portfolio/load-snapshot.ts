@@ -213,8 +213,8 @@ export async function loadPortfolioSnapshot(args: {
           price: f.filledPrice!,
           prevClose: quotes[t]?.quote?.pc ?? null,
           analyst: names.get(f.position.analystId) ?? null,
-          // A sale: what it made against what the position paid a share, the way the fill books it (lib/trading/sale-result.ts).
-          ...(f.side === "SELL" ? { made: saleDollars(f.position, f.filledPrice!, f.filledQty ?? f.quantity) } : {}),
+          // A trim or closing sale (a short's cover is a BUY): what it made, the way the fill books it (lib/trading/sale-result.ts).
+          ...(f.intent === "CLOSE" || f.intent === "PARTIAL_CLOSE" ? { made: saleDollars(f.position, f.filledPrice!, f.filledQty ?? f.quantity) } : {}),
         };
       }),
     unrecordedFills,

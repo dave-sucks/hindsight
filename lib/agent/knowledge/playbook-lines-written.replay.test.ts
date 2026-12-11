@@ -12,7 +12,7 @@
  * chart are doubled.
  */
 import type { z } from "zod";
-import { prismaDouble, replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
+import { prismaDouble, replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
 import { PLAYBOOK_TEMPLATES, type Template } from "@/lib/agent/knowledge/playbook-templates";
 import { isTheFloorTemplate, playbookRefs, pricedTemplate, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
@@ -78,12 +78,14 @@ async function editTriggersSchema(ctx: Record<string, unknown>): Promise<z.ZodTy
 }
 
 async function editTriggers(row: Partial<Row>, args: Record<string, unknown>, ctx: Record<string, unknown>, position = false) {
+  // A holding's position, linked to the thesis by its opening order, as every one is.
+  const held = positionRow({ symbol: "AXGN", analystId: REPLAY_ANALYST_ID, status: "OPEN", avgCost: BUY, quantity: 10 });
   const r = await replayTool("edit-triggers", "editTriggers", {
     seed: {
       thesis: [thesisRow({ id: THESIS, ticker: "AXGN", direction: "LONG", analystId: REPLAY_ANALYST_ID, catalystDate: EVENT, ...row })],
       agentConfig: [agentConfigRow()],
       account: [accountRow()],
-      ...(position ? { position: [positionRow({ symbol: "AXGN", analystId: REPLAY_ANALYST_ID, status: "OPEN", avgCost: BUY, quantity: 10, thesisId: THESIS })] } : {}),
+      ...(position ? { position: [held], order: [openingOrderRow(held, THESIS)] } : {}),
     },
     args,
     ctx,

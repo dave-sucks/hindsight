@@ -8,10 +8,11 @@
  * (`variable`) and when a gain is read (`settings.at`). The refusal now says which field it was and the fix.
  */
 import type { z } from "zod";
-import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 const THESIS = "nvda_holding";
+const NVDA_POSITION = positionRow({ symbol: "NVDA", avgCost: 214.1, quantity: 20, initialQty: 20, environment: "LIVE" });
 const TRIGGER_RUN = { runMode: "INTRADAY_TACTICAL", analystId: REPLAY_ANALYST_ID, runStock: { ticker: "NVDA", thesisId: THESIS, triggerId: "e9a27456" } };
 const HELD: Trigger[] = [
   { id: "e9a27456", action: "EXIT", source: "AGENT", fireMode: "ASK_NOW", predicate: { watch: "move", is: "below", value: 8, variable: "peak" }, rationale: "Give back 8% from the high." },
@@ -34,7 +35,9 @@ async function run(args: Record<string, unknown>) {
   return replayTool("edit-triggers", "editTriggers", {
     seed: {
       thesis: [thesisRow({ id: THESIS, ticker: "NVDA", status: "HOLDING", direction: "LONG", setupId: null, analystId: REPLAY_ANALYST_ID, triggers: HELD } as Partial<Row>)],
-      position: [positionRow({ symbol: "NVDA", avgCost: 214.1, quantity: 20, initialQty: 20, environment: "LIVE" })],
+      position: [NVDA_POSITION],
+      // Its opening order names the thesis: the one link from a position to its thesis.
+      order: [openingOrderRow(NVDA_POSITION, THESIS)],
       agentConfig: [agentConfigRow({})],
       account: [accountRow()],
     },

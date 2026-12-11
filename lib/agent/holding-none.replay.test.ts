@@ -104,16 +104,21 @@ describe("the trade we're in, as the three refreshes would have read it", () => 
 });
 
 describe("read from the database for a run", () => {
-  it("the position, the opening Order's playbook and the stock's recorded changes", async () => {
+  it("the position its orders name, the opening Order's playbook and the stock's recorded changes", async () => {
     const db = prismaDouble({
-      position: [{ id: "pos_mu", analystId: TECH, accountId: ACCOUNT, environment: "LIVE", symbol: "MU", status: "OPEN", openedAt: new Date("2026-10-15T15:06:54Z"), avgCost: 689.05, quantity: 12 }],
+      position: [
+        { id: "pos_mu", analystId: TECH, accountId: ACCOUNT, environment: "LIVE", symbol: "MU", status: "OPEN", openedAt: new Date("2026-10-15T15:06:54Z"), avgCost: 689.05, quantity: 12 },
+        // The same analyst's newer open position on MU, on another thesis: not this thesis's trade (the one link).
+        { id: "pos_mu_other", analystId: TECH, accountId: ACCOUNT, environment: "LIVE", symbol: "MU", status: "OPEN", openedAt: new Date("2026-12-01T15:00:00Z"), avgCost: 400, quantity: 5 },
+      ],
       order: [
-        { id: "ord_open", positionId: "pos_mu", intent: "OPEN", side: "BUY", createdAt: new Date("2026-10-15T14:59:59Z"), expectation: null, rationale: MU_REASON, filledPrice: 911.415, filledQty: 11, filledAt: new Date("2026-10-15T15:06:54Z") },
-        { id: "ord_add", positionId: "pos_mu", intent: "ADD", side: "BUY", createdAt: new Date("2026-11-25T17:15:21Z"), expectation: null, rationale: "Adding half.", filledPrice: 566.751, filledQty: 20, filledAt: new Date("2026-11-25T17:15:30Z") },
-        { id: "ord_sell", positionId: "pos_mu", intent: "CLOSE", side: "SELL", status: "EXPIRED", createdAt: new Date("2026-10-29T18:35:35Z"), rationale: "Selling." },
+        { id: "ord_other", positionId: "pos_mu_other", thesisId: "th_mu_other", intent: "OPEN", side: "BUY", createdAt: new Date("2026-12-01T14:59:00Z"), expectation: null, rationale: "Another thesis's buy.", filledPrice: 400, filledQty: 5, filledAt: new Date("2026-12-01T15:00:00Z") },
+        { id: "ord_open", positionId: "pos_mu", thesisId: "th_mu", intent: "OPEN", side: "BUY", createdAt: new Date("2026-10-15T14:59:59Z"), expectation: null, rationale: MU_REASON, filledPrice: 911.415, filledQty: 11, filledAt: new Date("2026-10-15T15:06:54Z") },
+        { id: "ord_add", positionId: "pos_mu", thesisId: "th_mu", intent: "ADD", side: "BUY", createdAt: new Date("2026-11-25T17:15:21Z"), expectation: null, rationale: "Adding half.", filledPrice: 566.751, filledQty: 20, filledAt: new Date("2026-11-25T17:15:30Z") },
+        { id: "ord_sell", positionId: "pos_mu", thesisId: "th_mu", intent: "CLOSE", side: "SELL", status: "EXPIRED", createdAt: new Date("2026-10-29T18:35:35Z"), rationale: "Selling." },
         // A move made through the app, approved Dec 5: the card is the record (lib/proposals/move.ts).
-        { id: "ord_move", positionId: "pos_mu", intent: "MOVE", side: "MOVE", status: "APPROVED", updatedAt: new Date("2026-12-05T16:00:00Z"), move: { toAnalystId: "secular", toAnalyst: "Secular Compounder", fromAnalyst: "Tech Leaders", setupId: null } },
-        { id: "ord_move_no", positionId: "pos_mu", intent: "MOVE", side: "MOVE", status: "REJECTED", updatedAt: new Date("2026-12-05T15:00:00Z"), move: { toAnalystId: "pead", toAnalyst: "PEAD Specialist", fromAnalyst: "Tech Leaders", setupId: null } },
+        { id: "ord_move", positionId: "pos_mu", thesisId: "th_mu", intent: "MOVE", side: "MOVE", status: "APPROVED", updatedAt: new Date("2026-12-05T16:00:00Z"), move: { toAnalystId: "secular", toAnalyst: "Secular Compounder", fromAnalyst: "Tech Leaders", setupId: null } },
+        { id: "ord_move_no", positionId: "pos_mu", thesisId: "th_mu", intent: "MOVE", side: "MOVE", status: "REJECTED", updatedAt: new Date("2026-12-05T15:00:00Z"), move: { toAnalystId: "pead", toAnalyst: "PEAD Specialist", fromAnalyst: "Tech Leaders", setupId: null } },
       ],
       thesis: [thesisRow({ id: "th_mu", ticker: "MU", status: "HOLDING", setupId: "NONE" } as Partial<Row>)],
       agentConfig: [{ id: TECH, name: "Tech Leaders" }],
@@ -138,6 +143,10 @@ describe("read from the database for a run", () => {
     // The app's own move is read from its approved order; a rejected card is no move.
     expect(text).toContain("Moved from Tech Leaders to Secular Compounder on Dec 5, 2026, on the owner's approval.");
     expect(text).not.toContain("PEAD Specialist");
+    // The thesis's own position, never the analyst's newest on the stock.
+    expect(text).toContain("12 shares now, at an average $689.05.");
+    expect(text).not.toContain("Another thesis's buy.");
+    expect(text).not.toContain("$400.00");
   });
 });
 

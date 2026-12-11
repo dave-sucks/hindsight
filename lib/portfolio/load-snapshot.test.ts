@@ -113,6 +113,18 @@ describe("the snapshot at 10 PM ET", () => {
     expect(s!.dayChange!.dollars).toBe(0);
   });
 
+  it("says what a trim or a closing sale made, a short's cover (a BUY) included; a short's open and add (SELLs) made nothing", async () => {
+    const fill = (symbol: string, side: string, intent: string, price: number, direction: string, avgCost: number) =>
+      ({ symbol, side, intent, quantity: 5, filledQty: 5, filledPrice: price, filledAt: new Date("2026-11-11T15:00:00Z"), position: { analystId: "a1", direction, avgCost } });
+    order.findMany.mockImplementation(async ({ where }: { where: Where }) =>
+      where.status === "FILLED"
+        ? [fill("TSLA", "SELL", "OPEN", 400, "SHORT", 400), fill("TSLA", "SELL", "ADD", 410, "SHORT", 403), fill("RIVN", "BUY", "CLOSE", 10, "SHORT", 12), fill("CEG", "SELL", "PARTIAL_CLOSE", 290, "LONG", 282)]
+        : [],
+    );
+    const s = await load();
+    expect(s.trades.map((t) => [t.ticker, t.intent, t.made])).toEqual([["TSLA", "OPEN", undefined], ["TSLA", "ADD", undefined], ["RIVN", "CLOSE", 10], ["CEG", "PARTIAL_CLOSE", 40]]);
+  });
+
   it("a fill with no recorded price leaves the day unknown", async () => {
     order.findMany.mockImplementation(async ({ where }: { where: Where }) =>
       where.status === "FILLED" ? [{ symbol: "CEG", side: "BUY", quantity: 5, filledQty: 5, filledPrice: null, filledAt: new Date("2026-11-11T15:00:00Z"), position: { analystId: "a1" } }] : [],

@@ -19,7 +19,7 @@
  */
 import { statSync } from "fs";
 import fixture from "@/lib/agent/__fixtures__/morning-claim-2026-07-27.json";
-import { oldLevelFieldsAsTriggerOps, sendAsTheRunWould, thesisRow, positionRow, type Row } from "@/lib/replay";
+import { oldLevelFieldsAsTriggerOps, sendAsTheRunWould, thesisRow, positionRow, openingOrderRow, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 const FIXTURE = "lib/agent/__fixtures__/morning-claim-2026-07-27.json";
@@ -31,7 +31,7 @@ const entry = fixture as unknown as Entry;
 
 const sentVerbatim = () =>
   sendAsTheRunWould(oldLevelFieldsAsTriggerOps(entry.call, (entry.thesis.triggers ?? []) as unknown as Trigger[], "LONG"), {
-    seed: { thesis: [thesisRow({ ...entry.thesis })], position: [positionRow({ symbol: "MNKD", avgCost: entry.position.avgCost })] },
+    seed: { thesis: [thesisRow({ ...entry.thesis })], position: [positionRow({ symbol: "MNKD", avgCost: entry.position.avgCost })], order: [openingOrderRow(positionRow({ symbol: "MNKD" }), String(entry.thesis.id))] },
     ctx: { runMode: "MORNING_PLAN" },
     quotes: { MNKD: entry.price },
     keepToolErrors: true,

@@ -5,11 +5,13 @@
  * the Writer run it was sent to), where its stock stands now in its analyst's
  * chain, and its grade against the S&P from the stored bars.
  */
-jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+let mockDb: object = {};
+jest.mock("@/lib/prisma", () => ({ prisma: new Proxy({}, { get: (_t, key) => Reflect.get(mockDb, key) }) }));
 
 import { getThesisStatusDisplay } from "@/lib/thesis-status";
 import type { DayBar } from "@/lib/discovery/pick-grades";
-import { buildTheses, firstAnswerOf, sourceOf, stateOf, type Bars, type RunOf, type ThesesRaw, type ThesisRow } from "./theses";
+import { prismaDouble } from "@/lib/replay";
+import { buildTheses, firstAnswerOf, loadTheses, sourceOf, stateOf, type Bars, type RunOf, type ThesesRaw, type ThesisRow } from "./theses";
 
 const at = (iso: string) => new Date(iso);
 const run = (id: string, mode: string, parentMode: string | null = null, source = "AGENT"): RunOf => ({ id, mode, source, parentMode });
@@ -32,11 +34,12 @@ const raw: ThesesRaw = {
     thesis({ id: "gev2", ticker: "GEV", status: "WATCHING", createdAt: at("2026-11-24T15:00:00Z"), run: run("w-y", "THESIS_WRITER", null, "USER") }),
     thesis({ id: "gev3", ticker: "gev", status: "WATCHING", createdAt: at("2026-11-21T15:00:00Z"), analystId: "a2", run: run("seed", "BUILDER_SEED", null, "BUILDER") }),
   ],
+  // Each on the analyst and stock of the thesis its orders name.
   positions: [
-    { thesisId: "mu2", openedAt: at("2026-10-25T15:00:00Z") },
+    { analystId: "a1", ticker: "MU", openedAt: at("2026-10-25T15:00:00Z") },
     // Another analyst's buy, and one before the thesis, are not this thesis's.
-    { thesisId: "docu-other-analyst", openedAt: at("2026-11-05T15:00:00Z") },
-    { thesisId: "gev1", openedAt: at("2026-11-22T15:00:00Z") },
+    { analystId: "a2", ticker: "DOCU", openedAt: at("2026-11-05T15:00:00Z") },
+    { analystId: "a1", ticker: "GEV", openedAt: at("2026-11-22T15:00:00Z") },
   ],
   picks: [
     { agent: "discovery_earnings_winners", writerRunId: "writer-1", createdAt: at("2026-11-10T14:00:00Z") },
@@ -133,5 +136,28 @@ describe("the grade against the S&P, from the stored bars", () => {
 
   it("has no price for a stock with no stored bars", () => {
     expect(rows.find((r) => r.thesisId === "docu")?.grade.horizons[5].status).toBe("no_price");
+  });
+});
+
+describe("loadTheses", () => {
+  afterEach(() => {
+    mockDb = {};
+  });
+
+  it("counts a buy on the thesis its orders name, one a run in the other environment wrote included", async () => {
+    const runOf = (environment: string) => ({ id: `run-${environment}`, mode: "MORNING_PLAN", source: "AGENT", agentConfigId: "a1", environment, parentRun: null });
+    mockDb = prismaDouble({
+      agentConfig: [{ id: "a1", name: "Tech Leaders", accountId: "acc" }],
+      thesis: [
+        // On Live: NVDA watched by a live run; the live buy was made on a thesis a paper run wrote.
+        { id: "nvda_live", accountId: "acc", ticker: "NVDA", status: "WATCHING", retiredReason: null, createdAt: at("2026-11-01T15:00:00Z"), researchRun: runOf("LIVE"), updates: [] },
+        { id: "nvda_paper", accountId: "acc", ticker: "NVDA", status: "HOLDING", retiredReason: null, createdAt: at("2026-11-03T15:00:00Z"), researchRun: runOf("PAPER"), updates: [] },
+      ],
+      position: [{ id: "pos_nvda", accountId: "acc", environment: "LIVE", status: "OPEN", openedAt: at("2026-11-05T15:00:00Z") }],
+      order: [{ id: "ord_nvda", positionId: "pos_nvda", thesisId: "nvda_paper", createdAt: at("2026-11-05T14:59:00Z") }],
+    });
+    const { theses } = await loadTheses({ accountId: "acc", environment: "LIVE", now: at("2026-11-10T15:00:00Z") });
+    expect(theses.map((t) => t.thesisId)).toEqual(["nvda_live"]);
+    expect(theses[0].bought).toBe(true);
   });
 });

@@ -77,14 +77,10 @@ export async function loadAutoStopFor(p: { analystId: string | null | undefined;
   return effectiveAutoStop(account, null);
 }
 
-/** A holding's widest stop: what we paid and its analyst's percent. Null with no open long position or analyst. */
-export async function loadStopCap(p: { analystId: string | null | undefined; ticker: string; direction: string | null; avgCost?: number | null }): Promise<StopCap | null> {
-  if (!p.analystId || p.direction === "SHORT") return null;
-  const buy =
-    p.avgCost ??
-    (await prisma.position.findFirst({ where: { analystId: p.analystId, symbol: p.ticker, status: "OPEN" }, orderBy: { openedAt: "desc" }, select: { avgCost: true } }))?.avgCost;
-  if (buy == null || !(Number(buy) > 0)) return null;
-  return { buy: Number(buy), pct: (await loadAutoStop(p.analystId)).pct };
+/** A holding's widest stop: what we paid and its analyst's percent. Null with no buy price, no analyst or a short. */
+export async function loadStopCap(p: { analystId: string | null | undefined; direction: string | null; avgCost: number | null | undefined }): Promise<StopCap | null> {
+  if (!p.analystId || p.direction === "SHORT" || p.avgCost == null || !(p.avgCost > 0)) return null;
+  return { buy: p.avgCost, pct: (await loadAutoStop(p.analystId)).pct };
 }
 
 /**

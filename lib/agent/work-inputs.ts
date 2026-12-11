@@ -148,7 +148,7 @@ export interface WorkLoad {
   otherCards: Map<string, OtherCard[]>;
   /** Per held thesis, what the buy that opened it expected (lib/agent/expectation.ts); none on a buy before it was kept. */
   expectations: Map<string, Expectation>;
-  /** Per live thesis, its analyst's most in one stock, $ (the owner's setting): the position line weighs the holding against it. */
+  /** Per live thesis, its analyst's most in one stock, $ (the owner's setting): the stock table's Position cell weighs the holding against it. */
   mostInOne: Map<string, number>;
 }
 
@@ -211,11 +211,11 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
   // must not read as unprotected.
   const levelSources = await loadLevelSources(analystIds);
 
-  // What the held-row flags and the position line measure against, per
+  // What the held-row flags and the Position cell measure against, per
   // analyst: its widest stop (its stop-when-buying %, else the account's),
   // how far under what we paid an agent's floor may sit and under a winner's
   // gain; its most in one stock; and the account's playbook numbers.
-  // Fail-soft: without them those checks and the line's comparison are absent.
+  // Fail-soft: without them those checks and the cell's comparison are absent.
   const widestOf = new Map<string, number>();
   const mostInOneOf = new Map<string, number>();
   let overrides: SetupOverrides = {};

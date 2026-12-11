@@ -8,6 +8,7 @@
  * Both use the live price, falling back to the average cost when the quote
  * fails — the old behaviour, and no worse.
  */
+import { shareOf } from "@/lib/agent/position-line";
 
 /** The shares a dollar add buys at the price it will actually pay. */
 export function addShareCount(notional: number, livePrice: number | null | undefined, avgCost = 0): number {
@@ -49,9 +50,9 @@ export function addWholeLine(p: {
   }
   const perShare = short ? p.floor - p.avgCost : p.avgCost - p.floor;
   const dollars = Math.abs(perShare * p.qty);
-  const share = p.equity != null && p.equity > 0 ? `, ${((dollars / p.equity) * 100).toFixed(1)}% of the account` : "";
+  const share = shareOf(dollars, p.equity) ?? "";
   const own = p.added != null && p.added > 0 ? ` This add loses ${usd(Math.abs(p.price - p.floor) * p.added)} at the floor ($${p.floor.toFixed(2)}).` : "";
   return perShare > 0
-    ? `${head} At its $${p.floor.toFixed(2)} floor the whole holding sells ${usd(dollars)} under its cost${share}.${own}`
-    : `${head} At its $${p.floor.toFixed(2)} floor the whole holding still sells ${usd(dollars)} over its cost${share}.${own}`;
+    ? `${head} At its $${p.floor.toFixed(2)} floor the whole holding sells ${usd(dollars)} under its cost${share && `, ${share}`}.${own}`
+    : `${head} At its $${p.floor.toFixed(2)} floor the whole holding still sells ${usd(dollars)} over its cost${share && `, ${share}`}.${own}`;
 }

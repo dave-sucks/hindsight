@@ -363,7 +363,7 @@ export async function placeManualOrder(opts: {
     const pos = lane.position;
     if (!pos) return { ok: false, error: `${lane.analystName} holds no shares of ${ticker}.` };
     const isSale = plan.intent === "CLOSE" || plan.intent === "PARTIAL_CLOSE";
-    const thesisId = await findRelatedThesisId(lane.analystId, ticker).catch(() => null);
+    const thesisId = await findRelatedThesisId(pos.id).catch(() => null);
     const ord = await prisma.order.create({
       data: {
         positionId: pos.id,
