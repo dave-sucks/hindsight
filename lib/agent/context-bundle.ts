@@ -49,7 +49,7 @@ export interface TickerTrade {
   closedAt: Date | null;
   /** Calendar days held, when both ends are known. */
   heldDays: number | null;
-  entryPrice: number | null;
+  entryPrice: number;
   exitPrice: number | null;
   /** The shares the closing sale sold. */
   quantity?: number | null;
@@ -90,7 +90,7 @@ export interface TickerHistory {
    */
   otherSeatTrades: TickerTrade[];
   /** Open position on this ticker right now, this seat. */
-  openPosition: { quantity: number; avgCost: number; openedAt: Date | null } | null;
+  openPosition: { quantity: number; avgCost: number; openedAt: Date | null; direction: string | null } | null;
   /** Other seats holding or covering it right now: "Name (HOLDING)". */
   otherSeatCoverage: string[];
   /** False when the lookup failed — unread is not "no history". */
@@ -234,7 +234,7 @@ export async function getTickerHistories(args: {
     const open = linked.size
       ? await prisma.position.findMany({
           where: { id: { in: [...linked.keys()] }, status: "OPEN" },
-          select: { id: true, quantity: true, avgCost: true, openedAt: true },
+          select: { id: true, quantity: true, avgCost: true, openedAt: true, direction: true },
         })
       : [];
 
@@ -270,7 +270,7 @@ export async function getTickerHistories(args: {
               }),
           ),
         ],
-        openPosition: position ? { quantity: position.quantity, avgCost: position.avgCost, openedAt: position.openedAt } : null,
+        openPosition: position ? { quantity: position.quantity, avgCost: position.avgCost, openedAt: position.openedAt, direction: position.direction } : null,
       });
     }
     return out;
@@ -294,8 +294,8 @@ export function heldDaysOf(
 
 /** A closed position's facts, for the position writer. */
 const soldFactsOf = (t: TickerTrade): SoldFacts => ({
-  quantity: t.quantity ?? 0,
-  avgCost: t.entryPrice ?? 0,
+  quantity: t.quantity ?? null,
+  avgCost: t.entryPrice,
   openedAt: t.openedAt,
   closedAt: t.closedAt,
   closePrice: t.exitPrice,

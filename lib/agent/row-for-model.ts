@@ -470,8 +470,8 @@ const bullets = (v: unknown) => strings(list<{ text?: unknown }>(obj(v)?.bullets
 
 /**
  * The row, field by field, in reading order: who it is (the company under
- * the stock line in full); the numbers (the position and its floor, the
- * triggers with where each line is today, a trade waiting); then the case
+ * the stock line in full); the numbers (the floor, the triggers with
+ * where each line is today, a trade waiting); then the case
  * (the belief, the opinion beside when and at what price it was written, the
  * KPIs, the conviction); then its Activity and Wall Street's view. The price,
  * the day and the chart are the stock's, said beside the row by their own
