@@ -1,5 +1,10 @@
 # The tools plan (F5)
 
+> **Replaced, Dec 11, 2026.** The map of one shape each (a thesis, a stock, a trade, read through `get_theses`,
+> `get_stocks` and `get_trades`, and drawn the same up front, in tool replies and on the run page) replaces this plan:
+> https://claude.ai/artifact/WNS9tRmQKnQ3nBJCvPbMM9 (ER-150). How a review reads a shape is `docs/PRINCIPLES.md` §8.
+> Kept as the record of how the tools got here; don't build from it.
+
 > Written 2026-12-09 by the tool review's lead, from six reports: what each
 > agent's job needs, how agent frameworks build tools, every tool today, what
 > 152 real runs (Dec 1–9) were sent and used, and what the look back and

@@ -213,6 +213,18 @@ Every review is written in the same shapes, set out in `expert-review-unit.md`: 
 
 A later layer quotes an earlier one; it never re-edits it. A unit that finds an earlier layer wrong writes it as a gap issue on the tracker.
 
+**One shape is read across, not one part at a time.** A thesis, a stock and a trade each have one shape, written by one writer:
+- a thesis by its row (`rowForModel`, `lib/agent/row-for-model.ts`);
+- a stock by the stock table (`lib/agent/stock-table.ts`);
+- a trade by its line (`proposalLine`, `lib/agent/proposal-line.ts`).
+
+Each reaches an agent in three places: up front in its first message, in every tool's reply, and on the run page the owner reads. Reviewing one tool, or one context item, at a time is how two tool reviews missed that the same trade was written five ways (ER-150). So any unit that touches one of the three reads it in all three places, side by side, and answers:
+1. Is it one look everywhere: the same columns, the same words, in the same order?
+2. Is each of its facts said once a run? A fact up front is not sent again in a tool's reply, or twice up front.
+3. Does the run page draw it in the words the agent read?
+
+A second writer, or a fact said twice, is a change on the tracker like any other. The map of the three shapes is https://claude.ai/artifact/WNS9tRmQKnQ3nBJCvPbMM9. `lib/agent/shapes.guard.test.ts` fails when code writes one of them another way; it is never widened to let a change through.
+
 **Every part gets the same review.** No part is reviewed in bulk, or lightly because it is rare. The usage counts (`docs/plans/EXPERT_REVIEW_USAGE.md`: calls per tool, sends per context item, how often each situation and playbook occurs, fires per rule) are evidence a review reads, never how deep it goes. A part nothing used gets one more question: why not?
 - It is written so the agent can't tell when it applies.
 - No analyst trades it, though one should, or a new one should.
