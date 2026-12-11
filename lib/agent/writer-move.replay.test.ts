@@ -3,8 +3,8 @@
  * Dec 4, 2026: held by the PEAD Specialist on the gap playbook (EPISODIC_PIVOT), which it no longer fit; it behaved
  * like Tech Leaders' base breakout, and the refresh saw neither the other analysts nor their playbooks.
  *
- * - The fact: the other analysts in the same book, each with what it owns and its playbooks in a line each; not the run's
- *   own analyst, not the other book's, a paused one marked.
+ * - The fact: the other analysts in the same book, each as its line (ER-150), and the line of each playbook they trade
+ *   that the run's own analyst doesn't; not the run's own analyst, not the other book's, a paused one marked.
  * - The record: the refresh reads it and has propose_move after its save; the Writer has neither.
  * - The card's reason: the save's note, not a trigger edit's empty row, and the approval email waits for it.
  */
@@ -44,39 +44,23 @@ describe("the other analysts, as CSCO's refresh for the PEAD Specialist reads th
       m.otherAnalysts.thesis!({ subject: { kind: "thesis", userId: "u", accountId: ACCOUNT, environment: "LIVE", analystId: PEAD, ticker: "CSCO", thesisId: "th_csco" }, now: AT }),
     );
 
-  it("every other analyst that is on, each with what it owns and its playbooks in a line each; a paused one only named (expert review F1-30)", async () => {
+  it("every other analyst as its line (ER-150), a paused one marked in its Status (expert review F1-30)", async () => {
     const text = (await read())!;
-    expect(text.startsWith("## The other analysts in this book\n\n### ")).toBe(true);
-    expect(text).not.toContain("### Catalyst Event PM");
-    expect(text.trimEnd().endsWith("Paused by the owner: Catalyst Event PM.")).toBe(true);
-    expect(text).toContain("### Secular Compounder · already holds CSCO\n");
-    expect(text).toMatch(/### Tech Leaders\n[^\n]+\nPlaybooks:\n- Base breakout \(BASE_BREAKOUT\): [^\n]+\n- Momentum-leader flag \(MOMENTUM_FLAG\): /);
-    // Each playbook is its one line: what it is and how it is bought; what a buy needs is left to that analyst's own runs.
+    expect(text.startsWith("## The other analysts in this book\n\nAnalyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\n")).toBe(true);
+    expect(text).toContain("\nCatalyst Event PM (catalyst_pm) | paused: no new buys · live | ");
+    expect(text).toContain("\nSecular Compounder (secular) | on · live | ");
+    expect(text).toContain("\nTech Leaders (tech_leaders) | on · live | ");
+    // Each playbook the others trade and the run's own analyst doesn't, in its one line; what a buy needs is left to that analyst's own runs.
+    expect(text).toMatch(/\nTheir playbooks you don't trade:\n- Compounder accumulation \(COMPOUNDER_ACCUMULATION\): [^\n]+\n- Base breakout \(BASE_BREAKOUT\): [^\n]+\n- Momentum-leader flag \(MOMENTUM_FLAG\): /);
     expect(text).not.toContain("What qualifies: ");
   });
 
-  it("what an analyst owns is its strategy's What counts paragraph, else its first", () => {
-    const m = jest.requireActual<typeof import("@/lib/agent/context/other-analysts")>("@/lib/agent/context/other-analysts");
-    expect(m.whatItOwns("**The edge.** An edge.\n\n**What counts.** Leaders of a new cycle.\n\n**What it skips.** Laggards.")).toBe("**What counts.** Leaders of a new cycle.");
-    expect(m.whatItOwns("I buy the drift after a clean beat.\n\nMore.")).toBe("I buy the drift after a clean beat.");
-    expect(m.whatItOwns(null)).toBeNull();
-    // Tech Leaders' strategy as it is saved: its parts one line break apart, each under a bold heading. It read whole (1,697 characters).
-    const lines = "**The edge.** Leaders of a new technology cycle as they break out.\n**What counts.** A company whose sales are speeding up on a new product.\n**What it skips.** Laggards and turnarounds.\n**Entry.** The breakout from a base.";
-    expect(m.whatItOwns(lines)).toBe("**What counts.** A company whose sales are speeding up on a new product.");
-    // With no What counts part, the first part and no more.
-    expect(m.whatItOwns("**The edge.** Leaders of a new cycle.\n**Entry.** The breakout.")).toBe("**The edge.** Leaders of a new cycle.");
-    // A bold word inside a paragraph starts no part.
-    expect(m.whatItOwns("**What counts.** Leaders,\nand **only** leaders.\n\nMore.")).toBe("**What counts.** Leaders,\nand **only** leaders.");
-  });
-
-  it("a playbook it trades too is named only (never a reason to move); an analyst holding the stock says so (review of #1251)", async () => {
+  it("a playbook it trades too is in the run's own (never a reason to move), a paused one's isn't offered; an analyst holding the stock says so (review of #1251)", async () => {
     const text = (await read())!;
-    expect(text).toContain("### Secular Compounder · already holds CSCO");
-    expect(text).toContain("### Tech Leaders\n");
-    expect(text).not.toContain("(EPISODIC_PIVOT):");
-    expect(text).not.toContain("(MA_PULLBACK):");
-    expect(text).toContain("- Also yours: Episodic pivot / earnings gap, Pullback to a rising moving average");
-    expect(text).toContain("- Momentum-leader flag (MOMENTUM_FLAG): ");
+    expect(text).toContain("\n\nAlready holds $CSCO: Secular Compounder.\n\n");
+    expect(text).not.toContain("(EPISODIC_PIVOT): ");
+    expect(text).not.toContain("(MA_PULLBACK): ");
+    expect(text).not.toContain("(PRE_CATALYST): ");
   });
 
   it("not its own analyst, and not the paper book's", async () => {

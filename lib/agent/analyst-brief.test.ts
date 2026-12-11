@@ -17,7 +17,7 @@ jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(()
 
 import { analystBrief, fenceLines, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { capacityLine } from "@/lib/agent/capacity";
-import { expectsWords, getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
+import { expectsWords, getSetup, playbookTitle, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
 import { howToReadLines, playbookLine, playbookText } from "@/lib/agent/knowledge/playbooks";
 import { morningRunSent } from "@/lib/agent/__fixtures__/morning-run-sent";
@@ -90,7 +90,7 @@ describe("the Catalyst Event PM's brief", () => {
   it("is the heading, the strategy word for word, the rules' numbers and its playbooks by name (ER-150)", () => {
     expect(brief).toBe(
       [
-        "## Analyst: Catalyst Event PM",
+        `## Analyst: Catalyst Event PM (${CATALYST.id})`,
         STRATEGY,
         [
           "Rules:",
@@ -115,10 +115,10 @@ describe("the Catalyst Event PM's brief", () => {
     expect(withRoom.replace(/\n- Positions: [^\n]*/, "")).toBe(brief);
   });
 
-  it("an analyst with no setups chosen gets no setups block, never the catalog", () => {
+  it("an analyst with no playbooks chosen names the eight it trades (setupsForAnalyst), never none and never the whole catalog", () => {
     const none = analystBrief({ ...CATALYST, setupIds: [] });
-    expect(none).not.toContain("Playbooks:");
-    expect(none).not.toContain("BASE_BREAKOUT");
+    expect(none).toContain(`Playbooks: ${setupsForAnalyst([]).map(playbookTitle).join(", ")}`);
+    expect(none).not.toContain("Playbooks: none");
   });
 
   it("an unset analyst says its money settings are not set: no number from code stands in", () => {
@@ -228,5 +228,55 @@ describe("a playbook's words, in its one text (expert review 1.16-6)", () => {
   });
   it("carries no trigger rule in words", () => {
     expect(playbookText(pullback, null).split("\n").filter((l) => /^(Entry|Stop|Take profit|Manage|Time)/.test(l))).toEqual([]);
+  });
+});
+
+describe("the analyst's line: one row, the model's text and the page's table from the same columns (ER-150)", () => {
+  const { ANALYST_COLUMNS, analystCells, analystsTable, analystsTableItem } = jest.requireActual<typeof import("@/lib/agent/analyst-brief")>("@/lib/agent/analyst-brief");
+  const on = { id: "tech", name: "Tech Leaders", enabled: true, tradingEnvironment: "LIVE", description: "Buys the leaders\n of a new cycle.", tradeSize: "10000", maxPositionTotal: 20000, setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"], room: { open: 4, max: 5, held: ["NVDA"], awaitingApproval: 1 } };
+  const paused = { id: "cat", name: "Catalyst Event PM", enabled: false, tradingEnvironment: "PAPER", setupIds: [], room: { open: 0, max: null, held: [] } };
+
+  it("names it with its id, says on or paused and its book, and its room in the room's own words, without the stocks", () => {
+    expect(analystCells(on)).toEqual([
+      "Tech Leaders (tech)",
+      "on · live",
+      "Buys the leaders of a new cycle.",
+      "4 of 5 — 1 free. 1 buy waiting for the owner's approval counts in that.",
+      "$10,000",
+      "$20,000",
+      "Base breakout (BASE_BREAKOUT), Pullback to a rising moving average (MA_PULLBACK)",
+    ]);
+    expect(capacityLine(on.room)).toBe("Positions: 4 of 5 — 1 free. It holds $NVDA. 1 buy waiting for the owner's approval counts in that.");
+  });
+
+  it("a paused analyst, no For, no limit and no sizes, each in its one word; with no playbooks chosen, the eight it trades", () => {
+    expect(analystCells(paused)).toEqual(["Catalyst Event PM (cat)", "paused: no new buys · paper", "none", "No position limit.", "not set", "not set", setupsForAnalyst([]).map(playbookTitle).join(", ")]);
+    expect(analystCells({ ...paused, room: null })[3]).toBe("not read");
+  });
+
+  it("the model reads the columns, then a line each; the page draws the same columns and cells, by name: the ids are the model's", () => {
+    const text = analystsTable([on, paused]).split("\n");
+    const item = analystsTableItem([on, paused]);
+    expect(text[0]).toBe(ANALYST_COLUMNS.join(" | "));
+    expect(text.slice(1)).toEqual([analystCells(on).join(" | "), analystCells(paused).join(" | ")]);
+    expect(item.columns).toEqual([...ANALYST_COLUMNS]);
+    const page = item.rows.map((r) => r.cells);
+    expect(page[0]).toEqual(["Tech Leaders", ...analystCells(on).slice(1, -1), "Base breakout, Pullback to a rising moving average"]);
+    expect(page[1][0]).toBe("Catalyst Event PM");
+    expect(page[1].at(-1)).toBe(setupsForAnalyst([]).map((s) => s.words.name).join(", "));
+    expect(page.flat().join(" ")).not.toMatch(/\((tech|cat|BASE_BREAKOUT|MA_PULLBACK)\)/);
+  });
+
+  it("a paused analyst's brief says so at its head", () => {
+    expect(analystBrief({ name: "Catalyst Event PM", enabled: false }).split("\n")[0]).toBe("## Analyst: Catalyst Event PM (paused: no new buys)");
+    expect(analystBrief({ name: "Tech Leaders", enabled: true }).split("\n")[0]).toBe("## Analyst: Tech Leaders");
+  });
+
+  it("its full text opens with what its line says: its id, its book, what it is for (ER-150 review)", () => {
+    expect(analystBrief({ id: "tech", name: "Tech Leaders", tradingEnvironment: "LIVE", description: "Buys the leaders\n of a new cycle." }).split("\n").slice(0, 2)).toEqual([
+      "## Analyst: Tech Leaders (tech), live book",
+      "For: Buys the leaders of a new cycle.",
+    ]);
+    expect(analystBrief({ id: "cat", name: "Catalyst Event PM", tradingEnvironment: "PAPER", enabled: false }).split("\n")[0]).toBe("## Analyst: Catalyst Event PM (cat), paper book (paused: no new buys)");
   });
 });

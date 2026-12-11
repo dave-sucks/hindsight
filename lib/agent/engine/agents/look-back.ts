@@ -8,7 +8,7 @@
  * change, as suggested chats. It never trades and changes no trigger.
  *
  * Its instructions: look-back.md, which imports the rules. Its context: the
- * market and the portfolio, each analyst's room, our stocks (the stock
+ * market and the portfolio, the analysts (a line each), our stocks (the stock
  * table), the industries against the S&P, the account agents' last write-ups
  * (its own and the Portfolio Manager's) and the hunters' picks with their
  * grades. The schedule writes it no message: the date line is its start.
@@ -35,7 +35,6 @@ export const LOOK_BACK: RunnableRecord = {
     "get_theses",
     "get_stock_data",
     "read_analyst_config",
-    "list_analysts",
     "read_knowledge_library",
     "web_search",
     "screen_stocks",

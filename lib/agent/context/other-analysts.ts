@@ -1,6 +1,8 @@
 /**
  * other_analysts: the other analysts trading the run's book (paper or live),
- * each with what it owns in its own words and its playbooks in a line each.
+ * each as its line (analystsTable, lib/agent/analyst-brief.ts: what it is for,
+ * its room, its sizes, its playbooks), who already holds the run's stock, and
+ * the line of each playbook they trade that the run's own analyst doesn't.
  * A run that sees a stock reads them to say which analyst the stock belongs
  * with when none of its own analyst's playbooks fits it and one of another's
  * does (g-writer-move; hub row 1.16-8, PANW's Dec 3 gap, a Tech Leaders
@@ -12,18 +14,14 @@
  * The text is one pure function of the rows, so a replay or a test that has
  * them in hand writes it the same way (run-thesis-writer.ts `writerTexts`).
  */
+import { analystsTable, type LineAnalyst } from "@/lib/agent/analyst-brief";
 import { playbookLine } from "@/lib/agent/knowledge/playbooks";
-import { getSetup, isNamedSetup, type Setup } from "@/lib/agent/knowledge/setups";
+import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import type { Fact } from "./fact";
 
-/** Another analyst, as this fact reads it. */
-export interface OtherAnalyst {
-  name: string;
-  /** False when the owner has paused it. */
-  enabled?: boolean | null;
-  analystPrompt?: string | null;
-  setupIds?: readonly string[] | null;
+/** Another analyst, as this fact reads it: its line, and whether it holds the run's stock. */
+export interface OtherAnalyst extends LineAnalyst {
   /** The account's playbook numbers over the catalog (loadSetupOverrides). */
   setupOverrides?: SetupOverrides | null;
   /** It already holds the run's stock (an open position of its own). */
@@ -31,79 +29,67 @@ export interface OtherAnalyst {
 }
 
 /**
- * What an analyst owns, in its own words: its strategy's "What counts" paragraph (the second of the seven parts
- * every strategy is written in, lib/agent/modes.ts), else its first paragraph. A part starts after a blank line or
- * at a bold heading on its own line: Tech Leaders' strategy has its parts one line break apart, and read whole.
- */
-export function whatItOwns(strategy: string | null | undefined): string | null {
-  const paragraphs = (strategy ?? "").split(/\n\s*\n|\n(?=\*\*[A-Z])/).map((p) => p.trim()).filter(Boolean);
-  return paragraphs.find((p) => /^\*\*What counts\.?\*\*/.test(p)) ?? paragraphs[0] ?? null;
-}
-
-/**
- * The other analysts that are on, a short block each: its name, whether it
- * already holds the stock, what it owns (`whatItOwns`), and each playbook it
- * trades that the run's own analyst doesn't, in its one line. A playbook both
- * trade is named only: it is never a reason to move the stock. A paused one is
- * named in a closing line. Null when there are none.
+ * The other analysts, a line each (a paused one says so in its Status), then
+ * which of them already holds the stock, then each playbook the ones that are
+ * on trade and the run's own analyst doesn't, in its one line. A playbook both
+ * trade is in the run's own playbooks: it is never a reason to move the stock.
+ * Null when there are none.
  *
  * Before expert review F1 each carried its whole strategy and every playbook's
- * Needs, 7,569 characters on every refresh of every holding, one of the three
- * paused: "does this belong with another analyst" is a real question and a
- * rare one, and what each owns and trades is enough to raise it.
+ * Needs, 7,569 characters on every refresh of every holding. Until ER-150 each
+ * was a block of its own (its strategy's What counts paragraph and its
+ * playbooks), a fourth way of writing an analyst.
  */
 export function otherAnalystsText(analysts: readonly OtherAnalyst[], own: { ticker?: string; setupIds?: readonly string[] | null } = {}): string | null {
   if (!analysts.length) return null;
-  const ours = new Set(own.setupIds ?? []);
-  const holds = (a: OtherAnalyst) => (a.holds ? ` · already holds ${own.ticker ?? "this stock"}` : "");
-  const block = (a: OtherAnalyst) => {
-    const ids = (a.setupIds ?? []).filter(isNamedSetup);
-    const setups = ids
-      .filter((id) => !ours.has(id))
-      .map((id) => getSetup(id, a.setupOverrides ?? undefined))
-      .filter((s): s is Setup => s != null);
-    const shared = ids.filter((id) => ours.has(id)).map((id) => getSetup(id)?.words.name ?? id);
-    const playbooks = setups.map((s) => `- ${playbookLine(s)}`);
-    if (shared.length) playbooks.push(`- Also yours: ${shared.join(", ")}`);
-    const owns = whatItOwns(a.analystPrompt);
-    return [`### ${a.name}${holds(a)}`, ...(owns ? [owns] : []), playbooks.length ? ["Playbooks:", ...playbooks].join("\n") : "Playbooks: none chosen"].join("\n");
-  };
-  const on = analysts.filter((a) => a.enabled !== false);
-  const paused = analysts.filter((a) => a.enabled === false);
+  // The playbooks each trades (`setupsForAnalyst`): with none chosen, the eight such an analyst trades.
+  const ours = new Set(setupsForAnalyst(own.setupIds).map((s) => s.id));
+  const holders = analysts.filter((a) => a.holds).map((a) => a.name);
+  const listed = new Set<string>();
+  const theirs = analysts
+    .filter((a) => a.enabled !== false)
+    .flatMap((a) => setupsForAnalyst(a.setupIds, a.setupOverrides ?? undefined).filter((s) => !ours.has(s.id) && !listed.has(s.id) && listed.add(s.id)));
   return [
     "## The other analysts in this book",
-    ...on.map(block),
-    ...(paused.length ? [`Paused by the owner: ${paused.map((a) => `${a.name}${holds(a)}`).join("; ")}.`] : []),
+    analystsTable(analysts),
+    ...(holders.length ? [`Already holds ${own.ticker ? `$${own.ticker}` : "this stock"}: ${holders.join(", ")}.`] : []),
+    ...(theirs.length ? [["Their playbooks you don't trade:", ...theirs.map((s) => `- ${playbookLine(s)}`)].join("\n")] : []),
   ].join("\n\n");
 }
 
-/** The book's analysts and, when the run has a stock, which of them hold it. Null when they can't be read. */
+/** The book's analysts, their slots, and when the run has a stock, which of them hold it. Null when they can't be read. */
 async function readOthers(b: { accountId: string; environment: "PAPER" | "LIVE"; analystId: string; ticker?: string | null }): Promise<string | null> {
   const { prisma } = await import("@/lib/prisma");
   const { loadSetupOverrides } = await import("@/lib/agent/knowledge/load-setup-overrides");
+  const { capacityFrom, slotRows } = await import("@/lib/agent/slots");
   const { accountId, environment, analystId, ticker } = b;
   // No line is better than no run: a failed read leaves the section out.
-  const [rows, setupOverrides, holders] = await Promise.all([
+  const [rows, setupOverrides] = await Promise.all([
     prisma.agentConfig
       .findMany({
         where: { accountId, tradingEnvironment: environment },
         orderBy: { createdAt: "asc" },
-        select: { id: true, name: true, enabled: true, analystPrompt: true, setupIds: true },
+        select: { id: true, name: true, enabled: true, description: true, tradeSize: true, maxPositionTotal: true, maxOpenPositions: true, setupIds: true },
       })
       .catch((err: unknown) => {
         console.warn(`[context] the other analysts of ${analystId} couldn't be read:`, err instanceof Error ? err.message : err);
         return null;
       }),
     loadSetupOverrides(accountId),
-    ticker
-      ? prisma.position.findMany({ where: { accountId, environment, symbol: ticker, status: "OPEN" }, select: { analystId: true } }).catch(() => [])
-      : Promise.resolve([] as Array<{ analystId: string }>),
   ]);
   if (!rows) return null;
-  const holding = new Set(holders.map((p) => p.analystId));
   const own = rows.find((r) => r.id === analystId);
-  const others = rows.filter((r) => r.id !== analystId).map(({ id, ...r }) => ({ ...r, setupOverrides, holds: holding.has(id) }));
-  return otherAnalystsText(others, { ticker: ticker ?? undefined, setupIds: own?.setupIds ?? [] });
+  const others = rows.filter((r) => r.id !== analystId);
+  const slots = await slotRows(others.map((r) => r.id), environment).catch(() => null);
+  const T = ticker?.toUpperCase();
+  const lines: OtherAnalyst[] = others.map((r) => ({
+    ...r,
+    tradingEnvironment: environment,
+    setupOverrides,
+    room: slots ? capacityFrom(slots, r) : null,
+    holds: !!T && !!slots?.some((s) => s.analystId === r.id && s.status === "OPEN" && s.symbol.toUpperCase() === T),
+  }));
+  return otherAnalystsText(lines, { ticker: T, setupIds: own?.setupIds ?? [] });
 }
 
 /**

@@ -40,6 +40,19 @@ import { fundsBoardText } from "@/lib/market-data/funds-board";
 import { STANDIN_FUNDS_BOARD, STANDIN_PLACES } from "@/lib/market-data/__fixtures__/funds-board-standin";
 import { priorSessionCloseAt } from "@/lib/market-hours";
 
+/** The case's analyst as the account's runs read it: its line (lib/agent/analyst-brief.ts). */
+const CASE_ANALYST_LINE = {
+  id: "case_analyst",
+  name: "Case Analyst",
+  enabled: true,
+  tradingEnvironment: "PAPER",
+  description: "Buys the leaders of a theme as they break out, long only.",
+  tradeSize: 5000,
+  maxPositionTotal: 10000,
+  setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"],
+  room: { open: 2, max: 4, held: [] },
+};
+
 
 /** The sample day: the stand-in book's morning, Thu Nov 12, 8 AM ET. */
 export const SAMPLE_NOW = new Date("2026-11-12T13:00:00Z");
@@ -82,7 +95,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
         context: {
-          the_analyst: analystsText(["Case Analyst: Positions: 2 of 4 — 2 free. Trade size $5,000; most in one stock $10,000."]),
+          the_analyst: analystsText([CASE_ANALYST_LINE]),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD, new Map(["AAA", "BBB", "CCC"].map((t) => [t, STANDIN_PLACES.get(t) ?? null]))),
           the_book: STOCKS,
           account_writeups:
@@ -97,7 +110,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
         context: {
-          the_analyst: analystsText(["Case Analyst: Positions: 2 of 4 — 2 free. Trade size $5,000; most in one stock $10,000."]),
+          the_analyst: analystsText([CASE_ANALYST_LINE]),
           the_book: STOCKS,
           industries: fundsBoardText(STANDIN_FUNDS_BOARD, new Map(["AAA", "BBB", "CCC"].map((t) => [t, STANDIN_PLACES.get(t) ?? null]))),
           account_writeups:

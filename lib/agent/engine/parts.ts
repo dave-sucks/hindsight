@@ -18,7 +18,7 @@ export interface PartDef {
 const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
-    about: "The analyst it works for: its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks, a line each; the same on each of its runs. The chat at the portfolio level and the Portfolio Manager read each analyst's room instead: on or paused, its slots against its limit, its trade size and the most in one stock.",
+    about: "The analyst it works for: its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks by name; the same on each of its runs. The chat at the portfolio level, the Portfolio Manager and the look back read the analysts instead, a line each: on or paused, what it is for, its slots against its limit, its trade size, the most in one stock and its playbooks.",
     source: "lib/agent/analyst-brief.ts",
   },
   playbooks: {
@@ -141,7 +141,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   other_analysts: {
     title: "The other analysts",
-    about: "The other analysts trading the same book (paper or live) that are on, each with what it owns in its own words and each playbook it trades in a line, a paused one named: where a stock belongs when none of its own analyst's playbooks fits and one of another's does.",
+    about: "The other analysts trading the same book (paper or live), a line each (what it is for, on or paused, its room, its sizes, its playbooks by name), which of them holds the stock, and the line of each playbook the ones that are on trade and this analyst doesn't: where a stock belongs when none of its own analyst's playbooks fits and one of another's does.",
     source: "lib/agent/context/other-analysts.ts (otherAnalystsText)",
   },
   reviewer_last: {

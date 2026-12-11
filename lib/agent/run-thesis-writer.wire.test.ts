@@ -48,8 +48,8 @@ jest.mock("@/lib/prisma", () => ({
         tradeSize: 8000,
         maxPositionTotal: 16000,
       }),
-      // The other analysts in the book (other_analysts), which the Holding refresh reads (g-writer-move).
-      findMany: async () => [{ name: "Tech Leaders", enabled: true, analystPrompt: "I buy the leaders of a new technology cycle as they break out.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }],
+      // The book's analysts, the run's own first as production reads them, for the other analysts (other_analysts), which the Holding refresh reads (g-writer-move).
+      findMany: async () => [{ id: "analyst_pead", name: "PEAD Specialist", enabled: true, description: null, tradeSize: 8000, maxPositionTotal: 16000, maxOpenPositions: 6, setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"] }, { id: "tech_leaders", name: "Tech Leaders", enabled: true, description: "Buys the leaders of a new technology cycle as they break out.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }],
     },
     thesis: {
       findFirst: async () => null,

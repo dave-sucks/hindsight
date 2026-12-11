@@ -34,10 +34,10 @@ describe("the chat's prompt carries each analyst's room", () => {
     expect(prompt).toContain("- Positions: 8 of 8 — this analyst is FULL. place_trade will refuse any new buy until one closes.");
   });
 
-  it("unpinned: one line per analyst, the full one named", async () => {
+  it("unpinned: one line per analyst (its row, ER-150), the full one named", async () => {
     const prompt = await withBook(async ({ theAnalyst }) => (await theAnalyst.chat!(chatRun(null))) ?? "");
-    expect(prompt).toContain("## Each analyst's room (a buy for a FULL analyst is refused)\n");
-    expect(prompt).toContain("  • Secular Compounder: Positions: 8 of 8 — this analyst is FULL. place_trade will refuse any new buy until one closes. Trade size $10,000; most in one stock $20,000.");
-    expect(prompt).toContain("  • PEAD Specialist: Positions: 1 of 6 — 5 free. Trade size $14,000; most in one stock $28,000.");
+    expect(prompt).toContain("## The analysts\nAnalyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\n");
+    expect(prompt).toMatch(/\nSecular Compounder \(cmmqxola3000004lbj7c11bfn\) \| on · live \| [^|]*\| 8 of 8 — this analyst is FULL\. place_trade will refuse any new buy until one closes\. \| \$10,000 \| \$20,000 \| /);
+    expect(prompt).toMatch(/\nPEAD Specialist \([^)]+\) \| on · live \| [^|]*\| 1 of 6 — 5 free\. \| \$14,000 \| \$28,000 \| /);
   });
 });

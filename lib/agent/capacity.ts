@@ -32,18 +32,33 @@ export function isFull(c: AnalystCapacity | null | undefined): boolean {
   return !!c && c.max != null && c.open >= c.max;
 }
 
+/** The slots against the limit, and what a full analyst means for a buy. */
+function slotsWords(c: AnalystCapacity, max: number): string {
+  return c.open >= max
+    ? `${c.open} of ${max} — this analyst is FULL. place_trade will refuse any new buy until one closes.`
+    : `${c.open} of ${max} — ${Math.max(0, max - c.open)} free.`;
+}
+
+/** A queued buy has taken its slot even though nothing is held yet: said, or the room reads as though a slot is free that place_trade will refuse. */
+function waitingWords(c: AnalystCapacity): string {
+  const queued = c.awaitingApproval ?? 0;
+  return queued > 0 ? ` ${queued} buy${queued === 1 ? "" : "s"} waiting for the owner's approval ${queued === 1 ? "counts" : "count"} in that.` : "";
+}
+
 /** One line for the book section and the tactical kickoff. Null when no limit is set. */
 export function capacityLine(c: AnalystCapacity | null | undefined): string | null {
   if (!c || c.max == null) return null;
-  const free = Math.max(0, c.max - c.open);
-  const queued = c.awaitingApproval ?? 0;
   const held = c.held.length ? ` It holds ${c.held.map((t) => `$${t}`).join(", ")}.` : "";
-  // A queued buy has taken its slot even though nothing is held yet; say so,
-  // or the line reads as though a slot is free that place_trade will refuse.
-  const waiting = queued > 0 ? ` ${queued} buy${queued === 1 ? "" : "s"} waiting for the owner's approval ${queued === 1 ? "counts" : "count"} in that.` : "";
-  return isFull(c)
-    ? `Positions: ${c.open} of ${c.max} — this analyst is FULL. place_trade will refuse any new buy until one closes.${held}${waiting}`
-    : `Positions: ${c.open} of ${c.max} — ${free} free.${held}${waiting}`;
+  return `Positions: ${slotsWords(c, c.max)}${held}${waitingWords(c)}`;
+}
+
+/**
+ * The room as the analyst's line says it (its Positions cell, lib/agent/analyst-brief.ts): the same words as
+ * `capacityLine`, without the stocks, which the book lists (ER-150). Blank when it wasn't read.
+ */
+export function roomCell(c: AnalystCapacity | null | undefined): string {
+  if (!c) return "";
+  return c.max == null ? "No position limit." : `${slotsWords(c, c.max)}${waitingWords(c)}`;
 }
 
 export interface BuyBlockedByFull {
