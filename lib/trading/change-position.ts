@@ -169,9 +169,8 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
     (await resolveAlpacaCredentials(ctx.userId, runEnvironment)) ??
     undefined;
 
-  // First-class Order→Thesis link (P1-33 Activity tab) stamped on every
-  // order this tool creates. Best-effort: a position without a resolvable
-  // thesis still trades — readers fall back to (analyst, ticker) on null.
+  // The thesis every order this tool creates names (P1-33 Activity tab), best-effort: a position without one still
+  // trades, and a null names none (a position's thesis is the one its orders name, lib/trading/position-thesis.ts).
   const auditThesisId =
     analystId != null
       ? await findRelatedThesisId(analystId, ticker).catch(() => null)

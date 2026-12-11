@@ -61,6 +61,7 @@ import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { tool } from "ai";
 import type { ModelMessage, ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
+import { positionsOfTheses } from "@/lib/trading/position-thesis";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { MODES } from "@/lib/agent/modes";
 import { recordTokenUsage } from "@/lib/agent/token-usage";
@@ -1638,8 +1639,8 @@ async function savedTriggersText(ctx: ToolContext, thesisId: string, saved: Writ
   const triggers = parseTriggersResilient(row.triggers).triggers as Trigger[];
   // When each dated trigger can first fire: counted from the event date, or from our buy on a holding.
   const opened =
-    row.status === "HOLDING" && ctx.analystId
-      ? await prisma.position.findFirst({ where: { analystId: ctx.analystId, symbol: row.ticker, status: "OPEN" }, select: { openedAt: true }, orderBy: { openedAt: "desc" } }).catch(() => null)
+    row.status === "HOLDING"
+      ? await positionsOfTheses([thesisId]).then((linked) => prisma.position.findFirst({ where: { id: { in: [...linked.keys()] }, status: "OPEN" }, select: { openedAt: true }, orderBy: { openedAt: "desc" } })).catch(() => null)
       : null;
   const dates = { now: new Date(), event: row.catalystDate ?? null, boughtAt: opened?.openedAt ?? null };
   return savedReply({

@@ -131,13 +131,13 @@ export function theTradeText(f: TradeFacts): string {
 
 export const theTrade: Fact = {
   thesis: async (run) => {
-    const { prisma } = await import("@/lib/prisma");
+    const [{ prisma }, { positionsOfTheses }] = await Promise.all([import("@/lib/prisma"), import("@/lib/trading/position-thesis")]);
     const { accountId, environment, analystId, ticker, thesisId } = run.subject;
     if (!ticker || !thesisId) return null;
     try {
       const [position, thesis, analyst] = await Promise.all([
         prisma.position.findFirst({
-          where: { accountId, environment, symbol: ticker, status: "OPEN", ...(analystId ? { analystId } : {}) },
+          where: { id: { in: [...(await positionsOfTheses([thesisId])).keys()] }, accountId, environment, status: "OPEN" },
           orderBy: { openedAt: "desc" },
           select: { id: true, openedAt: true, avgCost: true, quantity: true, direction: true },
         }),

@@ -38,6 +38,7 @@ import type { ThesisDossier, ThesisPendingProposal } from "@/lib/types/thesis-sh
 import { foldLooks, notedItems, serializeFeedItem } from "@/lib/thesis/activity-feed";
 import { fillFacts } from "@/lib/stocks/stock-history";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
+import { positionsOfTheses } from "@/lib/trading/position-thesis";
 
 /** Where a waiting move goes, for the card ("Move to Tech Leaders"); null on a trade. */
 function moveTo(raw: unknown): ThesisPendingProposal["move"] {
@@ -390,33 +391,28 @@ export async function GET(
   }
 
   // The thesis's trades: the pinned one on the trade page, else every
-  // position this analyst has had in the stock. Their fills are the
+  // position its orders name (lib/trading/position-thesis.ts). Their fills are the
   // Transactions tab; their closed results, summed, are the all-trades number.
   // Paper and live inventories never mix: the thesis's trades are the ones in the environment the switcher is on.
-  const txPositions =
-    pinnedPositionId || lookupAnalystId
-      ? await prisma.position.findMany({
-          where: pinnedPositionId
-            ? { id: pinnedPositionId, accountId }
-            : { accountId, analystId: lookupAnalystId!, symbol: thesis.ticker, environment },
-          select: {
-            id: true,
-            direction: true,
-            status: true,
-            avgCost: true,
-            quantity: true,
-            realizedPnl: true,
-            closePrice: true,
-            closeReason: true,
-            openedAt: true,
-            closedAt: true,
-            analyst: { select: { id: true, name: true } },
-            orders: {
-              select: { id: true, side: true, intent: true, status: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, createdAt: true, rationale: true, closeReason: true, proposedPrice: true },
-            },
-          },
-        })
-      : [];
+  const txPositions = await prisma.position.findMany({
+    where: pinnedPositionId ? { id: pinnedPositionId, accountId } : { id: { in: [...(await positionsOfTheses([thesis.id])).keys()] }, accountId, environment },
+    select: {
+      id: true,
+      direction: true,
+      status: true,
+      avgCost: true,
+      quantity: true,
+      realizedPnl: true,
+      closePrice: true,
+      closeReason: true,
+      openedAt: true,
+      closedAt: true,
+      analyst: { select: { id: true, name: true } },
+      orders: {
+        select: { id: true, side: true, intent: true, status: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, createdAt: true, rationale: true, closeReason: true, proposedPrice: true },
+      },
+    },
+  });
   const fills = fillFacts(
     txPositions.map((p) => ({
       id: p.id,

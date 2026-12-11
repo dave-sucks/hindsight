@@ -11,7 +11,7 @@
  */
 import { SELL_ON_A_WATCH } from "@/lib/agent/triggers/condition/actions";
 import type { z } from "zod";
-import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, triggerSentences, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, accountRow, triggerSentences, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 const SNDK_CHART = {
@@ -187,9 +187,10 @@ describe("After the buy and the floor that came with the buy: the rule every age
     { id: "floor", action: "EXIT", predicate: { watch: "price", is: "below", value: 1000 }, rationale: "Under the gap day's low.", source: "AGENT" },
     { id: "clock", action: "REVIEW", predicate: { watch: "repeat", value: 30 }, rationale: "A monthly look.", source: "AGENT" },
   ] };
+  const SNDK_POSITION = positionRow({ symbol: "SNDK", analystId: REPLAY_ANALYST_ID, status: "OPEN", avgCost: 1126.52, quantity: 5 });
   async function afterBuyEdit(args: Record<string, unknown>) {
     return replayTool("edit-triggers", "editTriggers", {
-      seed: { thesis: [thesisRow({ id: THESIS, ticker: "SNDK", direction: "LONG", setupId: "EPISODIC_PIVOT", analystId: REPLAY_ANALYST_ID, ...holding })], agentConfig: [agentConfigRow()], account: [accountRow()], position: [positionRow({ symbol: "SNDK", analystId: REPLAY_ANALYST_ID, status: "OPEN", avgCost: 1126.52, quantity: 5 })] },
+      seed: { thesis: [thesisRow({ id: THESIS, ticker: "SNDK", direction: "LONG", setupId: "EPISODIC_PIVOT", analystId: REPLAY_ANALYST_ID, ...holding })], agentConfig: [agentConfigRow()], account: [accountRow()], position: [SNDK_POSITION], order: [openingOrderRow(SNDK_POSITION, THESIS)] },
       args,
       ctx: afterBuyCtx,
       quotes: { SNDK: 1126.52 },
