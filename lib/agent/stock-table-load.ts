@@ -24,12 +24,17 @@ import { computePriceStructure } from "@/lib/market-data/price-structure";
 import { storedBars } from "@/lib/market-data/screen-table";
 import { EARNINGS_LOOKAHEAD_DAYS, fetchEarningsWindow } from "@/lib/agent/triggers/earnings";
 import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
-import { sortStockRows, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
+import { sortStockRows, type SinceFacts, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
 import { openPositionWords } from "@/lib/agent/position-line";
-import { windowOpens } from "@/lib/agent/triggers/condition/read";
-import { lineCell, lineStates, type LineContext, type LineState } from "@/lib/agent/triggers/distance";
-import { conditionSentence, shapeOf } from "@/lib/agent/triggers/condition";
+import { lineStates, lineWords, type LineContext } from "@/lib/agent/triggers/distance";
+import { shapeOf } from "@/lib/agent/triggers/condition";
+import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { firstBuysOf } from "@/lib/trading/first-buy";
+import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
+import { moveSince, type DayBar } from "@/lib/discovery/pick-grades";
+import { priceNowOf } from "@/lib/agent/proposal-line";
+import { etDateOf } from "@/lib/market-data/intraday-window";
 import { isMarketOpen, lastSessionDay } from "@/lib/market-hours";
 import { getOffHoursMoves, type OffHoursMove } from "@/lib/market-data/off-hours-move";
 
@@ -96,6 +101,60 @@ export async function watchStarts(ids: string[]): Promise<Map<string, { at: Date
   return new Map(first.filter((u) => u.priceAtTime != null && u.priceAtTime > 0).map((u) => [u.thesisId, { at: u.timestamp, price: u.priceAtTime! }]));
 }
 
+/** Where a thesis's status began, before the price now is set against it: `SinceFacts` (lib/agent/stock-table.ts) without its move and days. */
+export type SinceStart = Pick<SinceFacts, "from" | "price" | "spPct"> & { at: Date };
+
+/**
+ * Where each thesis's status began, by thesis id: a holding's first buy (its open position's first filled buy, by the
+ * position's id), a watch's first saved price (`watchStarts`, which the caller may already hold); and the S&P over the
+ * same days, from SPY's stored daily bars to its price now. A thesis whose start isn't on record is left out.
+ */
+export async function sinceStarts(
+  theses: ReadonlyArray<{ id: string; status: string }>,
+  positions: StockFacts["load"]["positions"],
+  opts: { now: Date; creds?: AlpacaCredentials; watchStarts?: Map<string, { at: Date; price: number }> },
+): Promise<Map<string, SinceStart>> {
+  const held = theses.flatMap((t) => (t.status === "HOLDING" && positions.get(t.id) ? [{ id: t.id, pos: positions.get(t.id)! }] : []));
+  const watched = theses.filter((t) => t.status !== "HOLDING").map((t) => t.id);
+  const [buys, watches] = await Promise.all([
+    firstBuysOf(held.map((h) => h.pos.id)).catch(() => new Map<string, { shares: number; price: number }>()),
+    opts.watchStarts ? Promise.resolve(opts.watchStarts) : watchStarts(watched),
+  ]);
+  const starts = new Map<string, Omit<SinceStart, "spPct">>();
+  for (const h of held) {
+    const b = buys.get(h.pos.id);
+    if (b && b.price > 0) starts.set(h.id, { from: "bought", at: new Date(h.pos.openedAt), price: b.price });
+  }
+  for (const id of watched) {
+    const w = watches.get(id);
+    if (w) starts.set(id, { from: "watch", at: w.at, price: w.price });
+  }
+  if (starts.size === 0) return new Map();
+  const oldest = [...starts.values()].reduce((a, s) => (s.at < a ? s.at : a), opts.now);
+  const [bars, quotes] = await Promise.all([
+    loadDailyBars([BENCHMARK], etDateOf(new Date(oldest.getTime() - 7 * DAY))).catch(() => new Map<string, DayBar[]>()),
+    getLiveQuotes([BENCHMARK], { caller: "other", creds: opts.creds, now: opts.now }).catch(() => ({}) as Awaited<ReturnType<typeof getLiveQuotes>>),
+  ]);
+  const spy = bars.get(BENCHMARK) ?? [];
+  const spyNow = priceNowOf(quotes[BENCHMARK]?.quote, spy, opts.now)?.price ?? null;
+  return new Map(
+    [...starts].map(([id, s]) => {
+      const move = moveSince(spy, s.at, spyNow);
+      return [id, { ...s, spPct: move != null ? move * 100 : null }] as const;
+    }),
+  );
+}
+
+/** A trigger as the Triggers cell says it: its sentence, and where each of its lines is today and how far the price is from it. */
+export function triggerCell(t: Trigger, x: LineContext): string {
+  const w = shapeOf(t.predicate);
+  const lines = w ? lineStates(w, x) : [];
+  return lines.length ? `${sentenceOf(t)} (${lines.map(lineWords).join("; ")})` : sentenceOf(t);
+}
+
+/** The stock's own triggers, not the rules it inherits from its analyst and the account. */
+const ownTriggers = (ladder: Trigger[]) => ladder.filter((r) => ((r as { level?: string }).level ?? "THESIS") === "THESIS");
+
 /** What pricing a stock's lines reads, off its facts: the trigger check's own context, as far as a line needs it. */
 export function lineContext(t: { id: string; ticker: string; direction: string | null }, load: StockFacts["load"], street?: LineContext["street"]): LineContext {
   const price = load.livePrice[t.ticker];
@@ -109,40 +168,6 @@ export function lineContext(t: { id: string; ticker: string; direction: string |
     position: pos ? { avgCost: pos.avgCost, peakPrice: pos.peakPrice } : null,
     thesis: { direction: t.direction },
   };
-}
-
-/**
- * A watch's nearest buy as a cell: met first, then the nearest line; a buy
- * with no price line (a report, RSI) by its sentence; "none" with no buy.
- */
-export function buyCell(ladder: Trigger[], x: LineContext, eventDate: Date | null, now: Date): string {
-  const buys = ladder.filter((t) => t.action === "ENTER");
-  if (buys.length === 0) return "none";
-  const price = x.latestQuote?.price;
-  const priced = buys
-    .map((t) => {
-      const w = shapeOf(t.predicate);
-      const lines = w ? lineStates(w, x) : [];
-      // An "and" is met when every priced condition is; it is as far as its farthest.
-      const far = lines.reduce<LineState | null>((a, l) => (a == null || Math.abs(l.toLinePct) > Math.abs(a.toLinePct) ? l : a), null);
-      const opens = w ? windowOpens(w, eventDate) : null;
-      return far && price != null ? { cell: lineCell(far, price), met: lines.every((l) => l.met), dist: Math.abs(far.toLinePct), opens } : null;
-    })
-    .filter((b): b is NonNullable<typeof b> => b != null)
-    .sort((a, b) => Number(b.met) - Number(a.met) || a.dist - b.dist);
-  const best = priced[0];
-  if (!best) return conditionSentence(buys[0].predicate);
-  const notYet = best.opens && best.opens > isoDay(now) ? ` · window opens ${new Date(`${best.opens}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" })}` : "";
-  return best.cell + notYet;
-}
-
-/** A holding's floor as a cell: the tightest protective sale (ladder-health), priced by the check's reader. */
-export function floorCell(ladder: Trigger[], floorTriggerId: string | null | undefined, x: LineContext): string {
-  const t = floorTriggerId ? ladder.find((r) => r.id === floorTriggerId) : null;
-  const w = t ? shapeOf(t.predicate) : null;
-  const line = w ? lineStates(w, x)[0] : null;
-  const price = x.latestQuote?.price;
-  return line && price != null ? lineCell(line, price) : "none";
 }
 
 /**
@@ -311,7 +336,8 @@ export function stockTableFromFacts(
     nameAnalyst: boolean;
     /** Each stock's next report (nextReports): a date, or null when its calendar couldn't be read. */
     reports: Map<string, string | null> | null;
-    watchStarts?: Map<string, { at: Date; price: number }>;
+    /** Where each thesis's status began (sinceStarts), by thesis id; absent, Since is empty. */
+    starts?: Map<string, SinceStart>;
     /** Each stock's saved GICS place (getStockGics), for the Industry column; absent, every stock reads as not classified. */
     places?: Map<string, StockGics>;
     /** While the market is shut, each stock's move since the close (sinceCloseMoves), by ticker. */
@@ -331,7 +357,7 @@ export function stockTableFromFacts(
     const sources = facts.sources.get(t.id);
     const ladder = (load.ladders.get(t.id) ?? []) as Trigger[];
     const x = lineContext(t, load);
-    const start = held ? null : (opts.watchStarts?.get(t.id) ?? null);
+    const start = opts.starts?.get(t.id) ?? null;
     const T = t.ticker.toUpperCase();
     const market = marketCells(
       {
@@ -355,12 +381,9 @@ export function stockTableFromFacts(
       situations: sources ? situationTags(sources) : [],
       playbook: t.setupId ?? null,
       ...market,
-      buy: held ? null : buyCell(ladder, x, t.catalystDate, now),
-      sinceWatchPct: start ? pct(price, start.price) : null,
-      watchDays: start ? days(start.at) : null,
       position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, dayPct: load.dayChange[t.ticker] ?? null, mostInOne: load.mostInOne.get(t.id) ?? null }) : null,
-      sinceBuyPct: pct(price, pos?.avgCost),
-      floor: held ? floorCell(ladder, facts.resolved.get(t.id)?.ladderHealth?.floor?.triggerId, x) : null,
+      since: start ? { from: start.from, on: start.at.toISOString(), price: start.price, pct: pct(price, start.price), days: days(start.at), spPct: start.spPct } : null,
+      triggers: ownTriggers(ladder).map((r) => triggerCell(r, x)),
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),
       conviction: t.conviction ?? null,
       waiting: waitingLine(load.proposals.get(t.id) ?? []),
@@ -403,15 +426,17 @@ export async function loadStockTable(args: {
         researchRun: { select: { agentConfigId: true, agentConfig: { select: { name: true } } } },
       },
     });
-    const [facts, reports, starts, places, caps] = await Promise.all([
+    const [facts, reports, places, caps] = await Promise.all([
       loadStockFacts(theses, { userId: args.userId, runEnvironment: args.environment, alpacaCreds: args.alpacaCreds, accountId: args.accountId, slots: null }),
       nextReports(args.now ?? new Date(), theses.map((t) => t.ticker)),
-      watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id)),
       getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
       marketCaps(theses.map((t) => t.ticker)),
     ]);
-    const sinceClose = await sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: args.alpacaCreds, now: args.now });
-    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, watchStarts: starts, places, sinceClose, caps });
+    const [sinceClose, starts] = await Promise.all([
+      sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: args.alpacaCreds, now: args.now }),
+      sinceStarts(theses, facts.load.positions, { now: facts.now, creds: args.alpacaCreds }),
+    ]);
+    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, starts, places, sinceClose, caps });
   } catch (err) {
     console.warn("[stock-table] the account's table couldn't be read:", err);
     return null;

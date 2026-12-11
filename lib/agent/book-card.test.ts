@@ -122,22 +122,21 @@ describe("one read, two versions", () => {
     const table = (bookOnScreen(run) as Promise<{ data: { stocks: { rows: Array<{ ticker: string; status: string; situations: string[] }> } } }>);
     const shown = (await table).data.stocks.rows;
 
-    // Every stock the page draws is a line of the text, in the same group, with the same situation, and no other.
-    const group = (status: string) => (status === "held" ? "Held" : "Watching");
-    const lines = new Map<string, { group: string; situation: string }>();
-    let at = "";
+    // Every stock the page draws is a line of the text, with the same status and the same situation, and no other.
+    const lines = new Map<string, { status: string; situation: string }>();
+    let at = false;
     for (const l of sent.stocks) {
-      if (/^(Held|Watching) \(\d+\)$/.test(l)) at = l.split(" ")[0];
+      if (/^Theses \(\d+\)$/.test(l)) at = true;
       else if (at && !l.startsWith("Stock |")) {
-        const [ticker, situation] = l.split(" | "); // Stock | Situation | Playbook | Industry | …
-        lines.set(ticker, { group: at, situation });
+        const [ticker, status, situation] = l.split(" | "); // Stock | Status | Situation | Playbook | Industry | …
+        lines.set(ticker, { status, situation });
       }
     }
     expect(shown.length).toBe(3);
     expect(shown.filter((r) => r.situations.length > 0).map((r) => r.ticker)).toEqual(["CEG"]);
     expect([...lines.keys()].sort()).toEqual(shown.map((r) => r.ticker).sort());
     for (const r of shown) {
-      expect(lines.get(r.ticker)?.group).toBe(group(r.status));
+      expect(lines.get(r.ticker)?.status).toBe(r.status);
       expect(lines.get(r.ticker)?.situation === "—").toBe(r.situations.length === 0);
     }
     // A stock in a situation is a full row in the text too.

@@ -12,7 +12,7 @@ jest.mock("@/lib/market-data/earnings-calendar", () => ({ getCalendarForSymbol: 
 import { fetchEarningsWindow } from "@/lib/agent/triggers/earnings";
 import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
 import { nextReports, stockTableFromFacts, type TableThesis } from "./stock-table-load";
-import { HELD_COLUMNS } from "./stock-table";
+import { THESIS_COLUMNS } from "./stock-table";
 import type { StockFacts } from "./stock-facts";
 
 const window = fetchEarningsWindow as jest.Mock;
@@ -50,7 +50,7 @@ describe("the Next report cell", () => {
     now,
   } as unknown as StockFacts;
   const thesis = (ticker: string) => ({ id: ticker, ticker, status: "HOLDING", direction: "LONG", researchRun: null }) as unknown as TableThesis;
-  const cell = HELD_COLUMNS.find((c) => c.key === "nextReport")!.cell!;
+  const cell = THESIS_COLUMNS.find((c) => c.key === "nextReport")!.cell!;
 
   it("a date with its days, a failed read as not available, nothing scheduled as a dash", () => {
     const reports = new Map<string, string | null>([["MU", "2026-12-17"], ["NVDA", null]]);

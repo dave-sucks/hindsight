@@ -54,7 +54,7 @@ describe("MA 10-09: the strength wake fired on a seed with its own clock", () =>
     expect(model.theses).toEqual([]);
     // In no situation: its line of the stock table carries none.
     // The note, the Watching group's name and its column names, then its line.
-    expect((model as { stocks?: string[] }).stocks?.[1]).toBe("Watching (1)");
+    expect((model as { stocks?: string[] }).stocks?.[1]).toBe("Theses (1)");
     expect(String((model as { stocks?: string[] }).stocks?.[3])).toMatch(/^MA \| — \| [^|]+ \| not classified \| /);
   });
 

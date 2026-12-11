@@ -6,7 +6,7 @@
  * `tickers`, `ids`, `analyst`, `playbook` (its name or id, or none),
  * `situation` (the stocks in one, by the name a row gives) and `since` (a
  * passed or dropped stock's day). `sort_by` orders a list by a move the table
- * already carries: the day's, since watched or since bought.
+ * already carries: the day's, or the one since the status began (Since).
  *
  * The depth (`detail`), one rule in every run:
  *   - `line`: every live stock a line of the stock table, every passed or
@@ -39,7 +39,7 @@ import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { sortStockRowsBy, STOCK_SORTS, stockTableLines, type StockTable } from "@/lib/agent/stock-table";
-import { lineContext, marketCaps, nextReports, sinceCloseMoves, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
+import { lineContext, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
 import { lineStates } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
@@ -97,7 +97,7 @@ const schema = z.object({
   sort_by: z
     .enum(STOCK_SORTS)
     .optional()
-    .describe("A list's order, Held then Watching each in turn: by the day's move (day), the move since we started watching (since_watch) or since we bought (since_buy). Left out: by the day's move."),
+    .describe("A list's order, the stocks we hold first: by the day's move (day) or the move since the status began, since we first bought or since the watch began (since). Left out: by the day's move."),
   sort: z.enum(["asc", "desc"]).optional().describe("desc, the biggest first (the default), or asc."),
   note_ids: z
     .array(z.string())
@@ -447,7 +447,7 @@ export const getTheses = defineTool({
     const leftOut = Math.max(0, matched - theses.length);
     const work = (t: (typeof theses)[number]): boolean => depth !== "line" && (named || priceFetchFailed || listedIds.has(t.id));
 
-    // When each watch began and at what price: the table's Since watch and a watch's row.
+    // When each watch began and at what price: a watch's row, and with a holding's first buy the table's Since.
     const starts = await watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id));
     // Every stock as one line of the table (lib/agent/stock-table.ts): on a list, and for stocks by name, whose rows
     // say no price, day or chart of their own (the table's line and the chart line say them, ER-150 item 3).
@@ -456,7 +456,7 @@ export const getTheses = defineTool({
         ? stockTableFromFacts(theses, facts, {
             nameAnalyst: !ctx.analystId,
             reports: await nextReports(resolverNow, theses.map((t) => t.ticker)),
-            watchStarts: starts,
+            starts: await sinceStarts(theses, facts.load.positions, { now: resolverNow, creds: ctx.alpacaCreds, watchStarts: starts }),
             places: await getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
             sinceClose: await sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: ctx.alpacaCreds, now: resolverNow }),
             caps: await marketCaps(theses.map((t) => t.ticker)),

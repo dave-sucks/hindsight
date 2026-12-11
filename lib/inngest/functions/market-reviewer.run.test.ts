@@ -230,13 +230,11 @@ describe("the 7:30 Market Reviewer", () => {
         "",
         // ER-138: the stock table, a line a stock, where the cases were; the Reviewer opens a stock's belief and KPIs with get_theses.
         "## The stock table",
-        "Every stock we hold and watch, a line each: Held, then Watching (a stock just moved from paper to live is in Watching), each sorted by the day's move, biggest rise first. Prices as of Tue, Nov 10, 4:00 PM ET; Day and Volume are that session's, Volume against its 20-day normal. Situation: why the stock is in front of its analyst now; — is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); \"met\": the price is already there; \"none\": no buy trigger. Since watch: the move since we started watching, and the days since. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since.",
-        "Held (1)",
-        "Stock | Analyst | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Floor | Outlook | Conviction | Waiting for you",
-        "MU | Secular Compounder | — | Base breakout | not classified | $650.00 | +0.0% | — | — | — | — | — | — | — | — | Nov 17 · 6d | — | none | bullish | medium | —",
-        "Watching (1)",
-        "Stock | Analyst | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Buy | Since watch | Outlook | Conviction | Waiting for you",
-        "ASML | Secular Compounder | — | Base breakout | not classified | $1,000.00 | +0.0% | — | — | — | — | — | — | — | — | Nov 16 · 5d | none | — | bullish | medium | —",
+        "Every stock we hold and watch, a line each, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), each sorted by the day's move, biggest rise first. Prices as of Tue, Nov 10, 4:00 PM ET; Day and Volume are that session's, Volume against its 20-day normal. Situation: why the stock is in front of its analyst now; — is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since. Since: the move since we first bought it or since the watch began, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; \"met now\": the price is already there.",
+        "Theses (2)",
+        "Stock | Status | Analyst | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Since | Triggers | Outlook | Conviction | Waiting for you",
+        "MU | held | Secular Compounder | — | Base breakout | not classified | $650.00 | +0.0% | — | — | — | — | — | — | — | — | Nov 17 · 6d | — | — | — | bullish | medium | —",
+        "ASML | watch | Secular Compounder | — | Base breakout | not classified | $1,000.00 | +0.0% | — | — | — | — | — | — | — | — | Nov 16 · 5d | — | — | — | bullish | medium | —",
         "",
         // Expert review 5.8-2: each stock's headlines since the prior close that name it, the stocks with none counted in one line.
         "## Headlines on our stocks since the last close",
