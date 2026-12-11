@@ -12,6 +12,7 @@
 import { withThreeNewStocks, withWaitingFirstSentence } from "./__fixtures__/tools-pr2-text";
 import { withToolsPr7Manager } from "./__fixtures__/tools-pr7-text";
 import { withNoWatchCapManager } from "./__fixtures__/no-watch-cap-text";
+import { withAnalystsTableManager } from "./__fixtures__/analysts-table-text";
 import { withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withF1ManagerOwn, withF1ReviewerOwn } from "./__fixtures__/review-f1-rules-text";
 import { withF3ReviewerMoves, withF3ReviewerRatings, withReviewerHeadlines, withReviewerPremarket, withReviewerStockTable } from "./__fixtures__/review-f3-reviewer-text";
@@ -184,7 +185,7 @@ describe("the Portfolio Manager", () => {
     const oldText = withFitsNowManager(withReview114Manager(withQueueNotes(withManagerWithdraw(withApprovalSwitchManager(withReview57Manager(withWhoMovesManager(withReview110Manager(withRules(withThesisFields(`${role}\n\n${withSizingManager(withStyleManager(withReview04(withReview02(withNewToolNames(ownJob)))))}\n\n${houseAndWrite}`))))))))));
     const rulesAt = oldText.indexOf("What the owner decides is final");
     expect(rulesAt).toBeGreaterThan(0);
-    expect(built.instructions).toBe(`${withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt)))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`);
+    expect(built.instructions).toBe(`${withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`);
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = market.slice(0, market.indexOf("\n\n### Watching"));

@@ -90,7 +90,7 @@ describe("the Catalyst Event PM's brief", () => {
   it("is the heading, the strategy word for word, the rules' numbers and its playbooks by name (ER-150)", () => {
     expect(brief).toBe(
       [
-        "## Analyst: Catalyst Event PM",
+        `## Analyst: Catalyst Event PM (${CATALYST.id})`,
         STRATEGY,
         [
           "Rules:",

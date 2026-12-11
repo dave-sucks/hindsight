@@ -570,10 +570,12 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
   // g-writer-move: CSCO, Dec 4, on the PEAD Specialist, belonged with Tech Leaders' base breakout, and no run could say so.
   const others = [{ id: "tech_leaders", name: "Tech Leaders", enabled: true, description: "Buys the leaders of a new technology cycle.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }];
   it("the Holding refresh reads the other analysts in the book last in its first message; the Writer doesn't", () => {
-    const held = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("HOLDING"), otherAnalysts: others }, { dataBlock: "DATA" });
+    // The run's analyst trades PEAD alone; with none chosen it would trade the eight, Tech Leaders' two among them (ER-150 review).
+    const own = { ...baseOpts.analyst, setupIds: ["PEAD"] };
+    const held = writerRequest({ ...baseOpts, analyst: own, mode: "refresh", existingThesis: existingThesis("HOLDING"), otherAnalysts: others }, { dataBlock: "DATA" });
     expect(held.parts.map((p) => p.id).at(-1)).toBe("other_analysts");
-    expect(held.message.trimEnd().endsWith(otherAnalystsText(others)!)).toBe(true);
-    expect(held.message).toContain("## The other analysts in this book\n\nAnalyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\nTech Leaders (tech_leaders) | on | Buys the leaders of a new technology cycle. |  | not set | not set | Base breakout (BASE_BREAKOUT), Momentum-leader flag (MOMENTUM_FLAG)\n\nTheir playbooks you don't trade:\n- Base breakout (BASE_BREAKOUT): ");
+    expect(held.message.trimEnd().endsWith(otherAnalystsText(others, { ticker: "NVDA", setupIds: ["PEAD"] })!)).toBe(true);
+    expect(held.message).toContain("## The other analysts in this book\n\nAnalyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\nTech Leaders (tech_leaders) | on | Buys the leaders of a new technology cycle. | not read | not set | not set | Base breakout (BASE_BREAKOUT), Momentum-leader flag (MOMENTUM_FLAG)\n\nTheir playbooks you don't trade:\n- Base breakout (BASE_BREAKOUT): ");
     expect(held.instructions).toContain("After the save, propose the move with propose_move");
     const watch = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING"), otherAnalysts: others }, { dataBlock: "DATA" });
     expect(watch.parts.map((p) => p.id)).not.toContain("other_analysts");
