@@ -35,11 +35,8 @@ export const TRIGGER_RUN: AgentRecord = {
   // 5.4), each marked on the stock or not; a stock with none is told so (expert review 2.5-1). The stock's situations
   // end the instructions: what is the stock's goes after what is shared, so the shared part caches (docs/plans/TOOLS.md).
   instructions: ["the_analyst", "trigger-run.md", "playbooks", "the_playbook", "situations"],
-  // The market numbers, then the portfolio (positions design, PR 8): before a buy or an add a trader looks at the cash
-  // and at how much of the account is already in the stock's industry, and the trade tool's reply said both only after
-  // the call, too late when approvals are off. The digests stay out: they retell the snapshot a day older. The stock's
-  // position is on its row, the analyst's room first (it moves between two runs), and code sizes a buy; the cash
-  // check in the trade tools stays the hard stop.
+  // The market numbers and the portfolio, its cash and industries before a buy or an add (positions design, PR 8); the
+  // digests are a day older. The stock's position is on its row, the room first (it moves between two runs); code sizes a buy.
   // The stock's data and chart after its row (stock_data, pulled by the runner as After the buy's is), so a run that asks which
   // playbook fits what the stock is forming reads the lines each one is priced from (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md, item 6).
   // The other analysts after the stock: a stock whose setup is a trade on another analyst's playbook, and on none of its
