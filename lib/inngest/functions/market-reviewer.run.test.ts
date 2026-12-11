@@ -266,7 +266,7 @@ describe("the 7:30 Market Reviewer", () => {
       ["Instructions", "Its instructions (market-reviewer.md)", "job"],
       ["Context", "The date and account", "read"],
       ["Context", "Market numbers", "portfolio"],
-      ["Context", "Industries against the S&P", "read"],
+      ["Context", "Industries against the S&P", "portfolio"],
       ["Context", "The portfolio", "portfolio"],
       ["Context", "Our stocks", "read"],
       ["Context", "Headlines on our stocks", "read"],
