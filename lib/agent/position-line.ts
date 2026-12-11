@@ -38,7 +38,7 @@ const daysSince = (d: Date, now: Date) => Math.max(0, Math.floor((now.getTime() 
 /** "31 sh at $688.61 → $742.00 (+7.8%), worth $23,002 (+$1,655), 21.4% of the account; bought Oct 24, 48 days ago; high since we bought $760.00, now 2.4% under it". */
 export function openPositionWords(p: PositionFacts, at: PositionAt): string {
   const short = p.direction === "SHORT";
-  const parts = [`${p.quantity} sh${short ? " short" : ""} at ${money(p.avgCost)}`];
+  const parts = [short ? `${p.quantity} sh short at ${money(p.avgCost)}` : `${p.quantity} sh at ${money(p.avgCost)}`];
   if (at.price != null) {
     const worth = p.quantity * at.price;
     const perShare = short ? p.avgCost - at.price : at.price - p.avgCost;
