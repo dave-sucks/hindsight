@@ -7,6 +7,10 @@
  */
 import { inheritedOnce, rowForModel, stripSourceTags } from "@/lib/agent/row-for-model";
 
+/** A waiting trade's line, as get_trades writes it (`proposalLine`): the row says the trade in these words. */
+const SALE_LINE = "IOT · Sell 300 sh · Earnings Winners · proposed Oct 7 at $40.75 · waiting for the owner, until Oct 8's close · now $40.51, −0.6% since; S&P +0.2% · would realize +$435.00 · id o1";
+const BUY_LINE = "IOT · Buy 20 sh · Earnings Winners · proposed Oct 6 at $42.10 · waiting for the owner, until Oct 9's close · now $40.51, −3.8% since; S&P +0.2% · id o3";
+
 type Row = Record<string, unknown>;
 
 /** A held stock whose floor fired, as get_theses saves it (dates as the saved thread holds them: ISO strings). */
@@ -52,7 +56,7 @@ const held = (): Row => ({
   unapprovedExitCount: 0,
   history: [{ id: "u1", type: "REVIEWED", timestamp: "2026-10-06T13:01:00.000Z", summary: "Reviewed IOT", priceAtTime: 40.2, fieldChanges: { status: { to: "HOLDING" } } }],
   position: { quantity: 300, avgCost: 39.062, openedAt: "2026-10-01T17:28:24.000Z", peakPrice: 42.845 },
-  proposals: [{ id: "o1", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: "2026-10-08T14:40:00.000Z" }],
+  proposals: [{ id: "o1", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: "2026-10-08T14:40:00.000Z", line: SALE_LINE }],
   price: { current: 40.51, dayChangePct: -0.74, asOf: "2026-10-07T20:00:00.000Z" },
   chart: { asOf: "2026-10-07", sma20: 39.7, sma50: 39.47, sma200: 33.68, rsi14: 56, move5dPct: 2.1, move20dPct: 6.4, high20: 44.21, low20: 36.4, high52w: 47.47, low52w: 20.1, volumeAvg20: 5_696_040, atr14: 1.99, rsVsSpy1M: -0.6, rsVsSpy3M: 6.1 },
 });
@@ -96,7 +100,7 @@ describe("the row in full", () => {
     expect(row.situations).toEqual(["Possible sell", "Review"]);
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
     expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
-    expect(row.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET; waits for the owner: 1 trading day left, until Thu, Oct 8, 10:40 AM ET");
+    expect(row.proposal_waiting).toBe(SALE_LINE);
     expect(row.price).toBe("$40.51, -0.7% today (10-07 16:00 ET)");
     // The levels are the triggers: no plan line, no protection line.
     expect(row).not.toHaveProperty("plan");
@@ -120,25 +124,28 @@ describe("the row in full", () => {
   });
 
   // One card per stock (lib/proposals/one-card.ts): every run on the stock reads its waiting trade whole.
-  it("a trade a trigger made says the price then, the move since, the trigger behind it and its reason; one a trigger made that is gone says so", () => {
-    const card = { id: "o2", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: null, proposedPrice: 40.75, triggerIds: ["t_floor"], rationale: "The shelf broke on volume [WEB:x]." };
+  it("a trade a trigger made says its line as get_trades gives it, the trigger behind it and its reason; one a trigger made that is gone says so", () => {
+    const card = { id: "o2", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: null, proposedPrice: 40.75, triggerIds: ["t_floor"], rationale: "The shelf broke on volume [WEB:x].", line: SALE_LINE };
     const fromTrigger = rowForModel({ ...held(), proposals: [card] }) as Row;
-    expect(fromTrigger.proposal_waiting).toBe('sell 300 sh, placed Oct 7 10:40 ET at $40.75: -0.6% since, $72 less on these shares; made by "Sell if below $40.80". Its reason: The shelf broke on volume.');
+    expect(fromTrigger.proposal_waiting).toBe(`${SALE_LINE}; made by "Sell if below $40.80". Its reason: The shelf broke on volume.`);
     const gone = rowForModel({ ...held(), proposals: [{ ...card, triggerIds: ["t_removed"], rationale: null }] }) as Row;
-    expect(gone.proposal_waiting).toBe("sell 300 sh, placed Oct 7 10:40 ET at $40.75: -0.6% since, $72 less on these shares; made by a trigger no longer on the stock");
+    expect(gone.proposal_waiting).toBe(`${SALE_LINE}; made by a trigger no longer on the stock`);
+    // A row read before the line was kept says the trade by its words alone.
+    const old = rowForModel({ ...held(), proposals: [{ ...card, line: undefined, rationale: null }] }) as Row;
+    expect(old.proposal_waiting).toBe('Sell 300 sh; made by "Sell if below $40.80"');
   });
 
   // Expert review 1.13-4: a waiting buy says its order, its days left, and the last close against its line, limit and floor.
-  it("a waiting buy says its order, the trading days it has left, and the last close against the line it fired on, its limit and its floor", () => {
+  it("a waiting buy says its line, its order, and the last close against the line it fired on, its limit and its floor", () => {
     const buy = {
       id: "o3", side: "BUY", intent: "OPEN", quantity: 20, createdAt: "2026-10-06T14:40:00.000Z", expiresAt: "2026-10-09T20:00:00.000Z",
       proposedPrice: 42.1, triggerIds: [],
       firedLine: { sentence: "Buy if above", price: 42.1, lines: [{ low: 42, high: null, fires: "above" }] },
-      limitPrice: 43.36, orderWords: "Limit $43.36, Day", floor: 38,
+      limitPrice: 43.36, orderWords: "Limit $43.36, Day", floor: 38, line: BUY_LINE,
     };
     const r = rowForModel({ ...held(), position: null, proposals: [buy], chart: { ...(held().chart as object), lastClose: 40.51 } }) as Row;
     expect(r.proposal_waiting).toBe(
-      "buy 20 sh, placed Oct 6 10:40 ET at $42.10: -3.8% since, $32 less on these shares; its order Limit $43.36, Day; waits for the owner: 2 trading days left, until Fri, Oct 9, 4:00 PM ET; " +
+      `${BUY_LINE}; its order Limit $43.36, Day; ` +
         "the last close (Oct 7), $40.51: 3.5% under the line it fired on ($42.00), back on the other side · 6.6% under its limit ($43.36) · 6.6% over its floor ($38.00)",
     );
   });

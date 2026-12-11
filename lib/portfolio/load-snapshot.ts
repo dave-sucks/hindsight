@@ -18,7 +18,7 @@ import { movePctOverSessions, type IndicatorSnapshot } from "@/lib/market-data/i
 import { buildSnapshot, type PortfolioSnapshot, type SnapshotProposal } from "@/lib/portfolio/snapshot";
 import { PROPOSED, wasProposed } from "@/lib/proposals/staged";
 import { proposedPriceOf } from "@/lib/proposals/card-review";
-import { firstSaleOf } from "@/lib/proposals/waiting-words";
+import { firstSaleOf } from "@/lib/proposals/first-sale";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 
 /** Paper accounts start at this and have no transfers. */

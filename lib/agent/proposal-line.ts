@@ -78,6 +78,11 @@ export interface ProposalFacts {
   avgCost?: number | null;
   /** Its thesis's playbook by name, "none" when it has none (`playbookName`, lib/agent/knowledge/setups.ts, the stock table's word); absent on a reply read without it. */
   playbook?: string | null;
+  /**
+   * A waiting trade proposed before (`historiesOf`, lib/agent/proposal-facts-load.ts; expert reviews 2.4-5, 2.5-8): how
+   * many times, this one included, since the first (ISO), and the first one's price. Absent when it is the first.
+   */
+  history?: { since: string; times: number; price: number | null } | null;
 }
 
 /** When it was proposed: its card's time, else when the order was saved. The line's date, and what since and until read. */
@@ -118,6 +123,24 @@ const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixe
 const day = (v: string) =>
   (/^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00Z`) : new Date(etDateOf(v) + "T12:00:00Z")).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
+/**
+ * The trade and its shares, in the words every line of a trade uses: "Sell 33 sh", "Add 6 sh", "Move to Tech Leaders".
+ * The one writer: a trade's line, its table row, a fill's line and the stock table's "Waiting for you" cell (ER-150).
+ */
+export function tradeWords(t: { intent?: string | null; side?: string | null; direction?: string | null; quantity?: number | null; moveTo?: string | null }): string {
+  const action = tradeActionOf(t.intent, t.side, t.direction);
+  if (action === "MOVE") return `Move to ${t.moveTo ?? "another analyst"}`;
+  return `${action ? TRADE_ACTION_WORD[action] : (t.side ?? "Trade")} ${t.quantity ?? "?"} sh`;
+}
+
+/** A waiting trade proposed before: how many times and since when, the first one's price and the move since. */
+function historyWords(p: ProposalFacts): string | null {
+  const h = p.history;
+  if (p.status !== "AWAITING_APPROVAL" || !h || h.times < 2) return null;
+  const move = h.price != null && h.price > 0 && p.now ? `, ${signed(p.now.price / h.price - 1)} since` : "";
+  return `proposed ${h.times} times since ${day(h.since)}${h.price != null ? ` at ${money(h.price)}${move}` : ""}`;
+}
+
 /** A fill in words: "filled at $182.00", and its day when given ("on Dec 5"). The one way a fill is said (ER-150). */
 export const filledWords = (price: number, at?: string | Date | null): string => `filled at ${money(price)}${at ? ` on ${day(typeof at === "string" ? at : at.toISOString())}` : ""}`;
 
@@ -127,8 +150,7 @@ export const filledWords = (price: number, at?: string | Date | null): string =>
  * this way.
  */
 export function fillLine(f: { symbol?: string; intent: string | null; side: string; direction?: string | null; shares: number; price: number; at?: string | Date | null }): string {
-  const action = tradeActionOf(f.intent, f.side, f.direction);
-  return [...(f.symbol ? [f.symbol] : []), `${action ? TRADE_ACTION_WORD[action] : f.side} ${f.shares} sh`, filledWords(f.price, f.at)].join(" · ");
+  return [...(f.symbol ? [f.symbol] : []), tradeWords({ ...f, quantity: f.shares }), filledWords(f.price, f.at)].join(" · ");
 }
 
 /** The owner's answer and when, in words, with a fill's price; at `full`, how it ended with its dates and words. */
@@ -220,10 +242,10 @@ export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"):
   const proposed = `proposed ${day(proposedOn(p))}`;
   if (action === "MOVE") {
     // A move to another analyst trades no shares: no price, no S&P, no dollars.
-    const line = [p.symbol, `Move to ${p.moveTo ?? "another analyst"}`, p.analyst ?? "no analyst", ...playbookOf(p), proposed, answerOf(p, detail), `id ${p.id}`].join(" · ");
+    const line = [p.symbol, tradeWords(p), p.analyst ?? "no analyst", ...playbookOf(p), proposed, answerOf(p, detail), `id ${p.id}`].join(" · ");
     return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
   }
-  const what = `${action ? TRADE_ACTION_WORD[action] : p.side} ${p.quantity} sh`;
+  const what = tradeWords(p);
   const then = priceThen(p);
   // Once filled, the move is from the fill.
   const filled = p.status === "FILLED" && p.filledPrice != null;
@@ -233,7 +255,8 @@ export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"):
     : "no price now";
   const sp = `S&P ${p.spSince != null ? signed(p.spSince) : "not priced"}`;
   const dollars = dollarsWords(p, then.price)?.words;
-  const line = [p.symbol, what, p.analyst ?? "no analyst", ...playbookOf(p), `${proposed} at ${then.words}`, answerOf(p, detail), `${now}; ${sp}`, ...(dollars ? [dollars] : []), `id ${p.id}`].join(" · ");
+  const history = historyWords(p);
+  const line = [p.symbol, what, p.analyst ?? "no analyst", ...playbookOf(p), `${proposed} at ${then.words}`, answerOf(p, detail), ...(history ? [history] : []), `${now}; ${sp}`, ...(dollars ? [dollars] : []), `id ${p.id}`].join(" · ");
   return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
 }
 
@@ -252,8 +275,9 @@ export function proposalsTable(proposals: readonly ProposalFacts[]): Omit<Extrac
     align: [2, 4, 5, 6, 7],
     rows: proposals.map((p) => {
       const action = tradeActionOf(p.intent, p.side, p.direction);
-      const answer = answerOf(p, "line");
-      if (action === "MOVE") return { ticker: p.symbol, cells: [`Move to ${p.moveTo ?? "another analyst"}`, day(proposedOn(p)), "—", answer, "—", "—", "—", "—", p.analyst ?? "no analyst", p.playbook ?? "—"] };
+      const history = historyWords(p);
+      const answer = history ? `${answerOf(p, "line")}; ${history}` : answerOf(p, "line");
+      if (action === "MOVE") return { ticker: p.symbol, cells: [tradeWords(p), day(proposedOn(p)), "—", answer, "—", "—", "—", "—", p.analyst ?? "no analyst", p.playbook ?? "—"] };
       const then = priceThen(p);
       const filled = p.status === "FILLED" && p.filledPrice != null;
       const from = filled ? p.filledPrice : then.price;
@@ -263,7 +287,7 @@ export function proposalsTable(proposals: readonly ProposalFacts[]): Omit<Extrac
         ticker: p.symbol,
         actionIcon: markOf(p),
         cells: [
-          `${action ? TRADE_ACTION_WORD[action] : p.side} ${p.quantity} sh`,
+          tradeWords(p),
           day(proposedOn(p)),
           then.price != null ? `${money(then.price)}${p.proposedPrice == null && p.closeBefore ? ` (${day(p.closeBefore.date)}'s close)` : ""}` : "not saved",
           answer,

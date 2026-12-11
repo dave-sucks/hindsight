@@ -13,7 +13,7 @@
  * and says so; nothing here refuses anything.
  */
 import { holdingFloor } from "@/lib/trading/holding-floor";
-import { firstSaleOf, type FirstSale } from "@/lib/proposals/waiting-words";
+import { tradeLineMap } from "@/lib/agent/proposal-facts-load";
 import { prisma } from "@/lib/prisma";
 import { analystOf } from "@/lib/agent/analyst-scope";
 import { getAccount, getBars, type AlpacaCredentials } from "@/lib/alpaca";
@@ -93,10 +93,17 @@ export interface PendingProposal {
   floor?: number | null;
   /** A move's card: the analyst it goes to (lib/proposals/move.ts); absent on a trade. */
   moveTo?: string | null;
+  /** The position's direction: a short's trade words (Cover, Short). */
+  direction?: string | null;
+  /** Its line, the one `get_trades` gives it (`proposalLine`): the row says the trade in those words (ER-150). */
+  line?: string | null;
 }
 
 /** A trade waiting for the owner on the stock under another thesis: another analyst's, found by the ticker on the account as the one-trade-per-stock rule finds it (lib/proposals/one-card.ts). */
 export interface OtherCard {
+  id: string;
+  /** Its line, the one `get_trades` gives it (`proposalLine`). */
+  line?: string | null;
   analyst: string | null;
   side: "BUY" | "SELL";
   intent: string | null;
@@ -107,9 +114,6 @@ export interface OtherCard {
   /** A buy's floor as its proposal names it; an add's, the holding's own floor trigger. */
   floor: number | null;
 }
-
-/** A holding's waiting sale, against the first sale proposed on it since its last buy or add filled. */
-export type { FirstSale } from "@/lib/proposals/waiting-words";
 
 export interface WorkLoad {
   /** Each live thesis's work-flag input, the declined sale on it. */
@@ -141,8 +145,6 @@ export interface WorkLoad {
   otherCards: Map<string, OtherCard[]>;
   /** Per held thesis, what the buy that opened it expected (lib/agent/expectation.ts); none on a buy before it was kept. */
   expectations: Map<string, Expectation>;
-  /** Per held thesis with a sale waiting, the first sale proposed since its last buy or add filled. */
-  firstSale: Map<string, FirstSale>;
   /** Per live thesis, its analyst's most in one stock, $ (the owner's setting): the position line weighs the holding against it. */
   mostInOne: Map<string, number>;
 }
@@ -171,7 +173,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     inputs: new Map(), ladders: new Map(), livePrice: {}, priceAsOf: {}, dayChange: {}, dayVolume: {}, priceFetchFailed: false,
     indicators: new Map(), positions: new Map(), proposals: new Map(), unapprovedExitCount: new Map(), declines: new Map(), recentLow: new Map(),
     lastLadderEditAt: new Map(), equity: null, activityFailed: false, proposalHistory: new Map(),
-    otherCards: new Map(), expectations: new Map(), firstSale: new Map(), mostInOne: new Map(),
+    otherCards: new Map(), expectations: new Map(), mostInOne: new Map(),
   };
 
   // The live price, once, from the one place it comes from (live-quote): the
@@ -307,12 +309,12 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },
-        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, rationale: true, proposedPrice: true, triggerIds: true, move: true, firedLine: true, orderType: true, limitPrice: true, stopPrice: true, timeInForce: true, floor: true },
+        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, position: { select: { direction: true } }, rationale: true, proposedPrice: true, triggerIds: true, move: true, firedLine: true, orderType: true, limitPrice: true, stopPrice: true, timeInForce: true, floor: true },
       });
       for (const o of awaiting) {
         if (!o.thesisId) continue;
         const p: PendingProposal = {
-          id: o.id, side: o.side === "SELL" ? "SELL" : "BUY", intent: o.intent ?? null, quantity: Number(o.quantity), createdAt: o.createdAt, expiresAt: o.expiresAt ?? null,
+          id: o.id, side: o.side === "SELL" ? "SELL" : "BUY", intent: o.intent ?? null, direction: o.position?.direction ?? null, quantity: Number(o.quantity), createdAt: o.createdAt, expiresAt: o.expiresAt ?? null,
           rationale: o.rationale?.trim() || null, proposedPrice: o.proposedPrice ?? null, triggerIds: o.triggerIds ?? [],
           ...(o.intent === "MOVE"
             ? { moveTo: moveOf(o.move)?.toAnalyst ?? null }
@@ -353,6 +355,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
         const cards = others
           .filter((o) => o.symbol === t.ticker && o.thesisId !== t.id)
           .map((o): OtherCard => ({
+            id: o.id,
             analyst: o.position?.analyst?.name ?? null,
             side: o.side === "SELL" ? "SELL" : "BUY",
             intent: o.intent ?? null,
@@ -373,10 +376,21 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       const prices = await proposedPriceOf(legacy, ctx.alpacaCreds);
       for (const p of legacy) p.proposedPrice = prices.get(p.id) ?? null;
     }
+
+    // Each waiting trade's line, the one get_trades gives it, with its history: the row says the trade in those
+    // words, and nothing else writes a waiting trade (ER-150 final review, item 2).
+    const cards: Array<{ id: string; line?: string | null }> = [...Array.from(load.proposals.values()).flat(), ...Array.from(load.otherCards.values()).flat()];
+    if (cards.length && ctx.userId) {
+      try {
+        const lines = await tradeLineMap(cards.map((c) => c.id), { userId: ctx.userId, alpacaCreds: ctx.alpacaCreds, runEnvironment: ctx.runEnvironment });
+        for (const c of cards) c.line = lines.get(c.id) ?? null;
+      } catch (err) {
+        console.warn("[work-inputs] the waiting trades' lines couldn't be read:", err);
+      }
+    }
   }
 
-  // A holding's buy: what it expected (kept on the order that opened it), and
-  // with a sale waiting, the first sale proposed since its last buy or add filled.
+  // A holding's buy: what it expected (kept on the order that opened it).
   if (positions.size > 0) {
     try {
       const posIds = Array.from(new Set(Array.from(positions.values(), (p) => p.id)));
@@ -390,14 +404,9 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
         const opened = mine.find((o) => (o.intent === "OPEN" || (o.intent == null && o.side === "BUY")) && o.expectation != null);
         const e = parseExpectation(opened?.expectation);
         if (e) load.expectations.set(thesisId, e);
-        if (!(load.proposals.get(thesisId) ?? []).some((p) => p.side === "SELL")) continue;
-        const sale = firstSaleOf(mine, pos.openedAt);
-        if (!sale) continue;
-        const price = (await proposedPriceOf([sale.first], ctx.alpacaCreds)).get(sale.first.id) ?? null;
-        load.firstSale.set(thesisId, { at: sale.first.createdAt, price, count: sale.count });
       }
     } catch (err) {
-      console.warn("[work-inputs] buy expectation / first sale lookup failed:", err);
+      console.warn("[work-inputs] buy expectation lookup failed:", err);
     }
   }
 

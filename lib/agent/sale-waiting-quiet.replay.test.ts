@@ -27,11 +27,13 @@ const dated = (r: Row, keys: string[]) => Object.fromEntries(Object.entries(r).m
 
 function seed(c: Case, ticker: string): Record<string, Row[]> {
   const id = c.thesis.id;
+  const position = positionRow({ ...dated(c.position, ["openedAt"]), analystId: c.run.analystId, symbol: ticker, environment: "LIVE" });
   return {
     agentConfig: [agentConfigRow({ id: c.run.analystId, triggers: c.analystTriggers ?? [] })],
     thesis: [thesisRow({ ...dated(c.thesis, ["createdAt", "lastReviewedAt", "researchUpdatedAt"]), analystId: c.run.analystId })],
-    position: [positionRow({ ...dated(c.position, ["openedAt"]), analystId: c.run.analystId, symbol: ticker, environment: "LIVE" })],
-    order: [{ ...dated(c.order, ["createdAt", "expiresAt"]), userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID, environment: "LIVE", symbol: ticker, orderType: "MARKET", rejectionMessage: null, thesisId: id }],
+    position: [position],
+    // Every order has its position in production; its line (get_trades') joins it.
+    order: [{ ...dated(c.order, ["createdAt", "expiresAt"]), userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID, environment: "LIVE", symbol: ticker, orderType: "MARKET", rejectionMessage: null, thesisId: id, position: { ...position, analyst: { name: "Replay Analyst" } } }],
     thesisUpdate: c.activity.map((u) => thesisUpdateRow({ ...dated(u, ["timestamp"]), thesisId: id })),
   };
 }
@@ -63,9 +65,10 @@ async function morningRead(c: Case, ticker: string) {
   }
 }
 
+/** The row's waiting sale: its line as get_trades gives it (the price now is the replay's), then its order. */
 const SALE_WAITS = {
-  NVDA: "sell 33 sh, placed Oct 14 14:01 ET; its order Market, Day; waits for the owner: 1 trading day left, until Thu, Oct 15, 2:01 PM ET",
-  CEG: "sell 51 sh, placed Oct 14 09:45 ET; its order Market, Day; waits for the owner: 1 trading day left, until Thu, Oct 15, 9:45 AM ET",
+  NVDA: /^NVDA · Sell 33 sh · Replay Analyst · proposed Oct 14 at a price not saved · waiting for the owner, until Oct 15's close · .* · id \S+; its order Market, Day$/,
+  CEG: /^CEG · Sell 51 sh · Replay Analyst · proposed Oct 14 at a price not saved · waiting for the owner, until Oct 15's close · .* · id \S+; its order Market, Day$/,
 };
 
 describe("NVDA at the 10-15 morning run, its sale waiting", () => {
@@ -81,7 +84,7 @@ describe("NVDA at the 10-15 morning run, its sale waiting", () => {
     const { row, waits } = await morningRead(c, "NVDA");
     // Its floor fired and the price is still under it: no working floor, a floor to fix too (expert review 3.5-1).
     expect(row?.situations).toEqual(["SALE_FIRED", "PROTECTION"]);
-    expect(waits).toBe(SALE_WAITS.NVDA);
+    expect(waits).toMatch(SALE_WAITS.NVDA);
   });
 });
 
@@ -101,7 +104,7 @@ describe("CEG at the 10-15 morning run, its sale waiting and its 200-day review 
     // the owner's rule, so no floor to fix (expert review F4-1, Dec 7; before it, the old risk-per-trade flag raised one).
     expect(row?.situations).toEqual([...c.read.situations, "SALE_FIRED"]);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_FIRED" });
-    expect(waits).toBe(SALE_WAITS.CEG);
+    expect(waits).toMatch(SALE_WAITS.CEG);
   });
 });
 

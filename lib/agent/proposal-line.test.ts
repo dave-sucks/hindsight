@@ -121,6 +121,17 @@ describe("a proposal's line", () => {
 describe("a waiting sale", () => {
   const waiting: ProposalFacts = { ...sale, status: "AWAITING_APPROVAL", answeredAt: null, avgCost: 150 };
 
+  // Expert reviews 2.4-5, 2.5-8: a sale proposed again and again says so, from the first one's price.
+  it("a waiting trade proposed before says how many times since the first, its price and the move since; the first says nothing", () => {
+    const again: ProposalFacts = { ...waiting, history: { since: "2026-09-14T14:00:00.000Z", times: 30, price: 209.64 } };
+    expect(proposalLine(again)).toContain("· waiting for the owner, until Dec 9's close · proposed 30 times since Sep 14 at $209.64, −18.4% since · now $171.00");
+    expect(proposalsTable([again]).rows[0].cells[3]).toBe("waiting for the owner, until Dec 9's close; proposed 30 times since Sep 14 at $209.64, −18.4% since");
+    expect(proposalLine({ ...again, history: { ...again.history!, price: null } })).toContain("· proposed 30 times since Sep 14 · ");
+    expect(proposalLine({ ...again, history: { ...again.history!, times: 1 } })).not.toContain("times since");
+    // Once answered, the line says the answer, not the history.
+    expect(proposalLine({ ...again, status: "EXPIRED", answeredAt: "2026-12-09T21:00:00.000Z" })).not.toContain("times since");
+  });
+
   it("says when it ends and what it would realize at the price now, against the position's cost", () => {
     // 12 shares bought at $150, now $171: +$252 if the owner approves.
     expect(proposalLine(waiting)).toBe("NVDA · Sell 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · waiting for the owner, until Dec 9's close · now $171.00, −5.0% since; S&P +1.2% · would realize +$252.00 · id ord1");

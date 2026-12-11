@@ -949,11 +949,6 @@ function rowFacts(
     expectation: t.status === "HOLDING" ? (load.expectations.get(t.id) ?? null) : watchExpect,
     // Another thesis's trade waiting on the ticker, with the account it is weighed against.
     waitingElsewhere: (load.otherCards.get(t.id) ?? []).map((c) => ({ ...c, createdAt: c.createdAt.toISOString(), equity: load.equity })),
-    // A waiting sale's first proposal since the last buy or add filled.
-    firstSale: (() => {
-      const f = load.firstSale.get(t.id);
-      return f ? { at: f.at.toISOString(), price: f.price, count: f.count } : null;
-    })(),
   };
 }
 

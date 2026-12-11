@@ -12,6 +12,8 @@
  */
 import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_USER_ID } from "@/lib/replay";
 
+const AAA_POSITION = () => positionRow({ id: "pos_aaa", symbol: "AAA", avgCost: 100, quantity: 10, openedAt: ago(20), peakPrice: 112 });
+
 // A fixed clock inside the session (Wednesday 2026-10-07, 2 PM ET): the day's
 // change and its stamp are what a quote carries while the market is open, so
 // the test reads the same at any hour. Set before the dates below are made.
@@ -46,9 +48,10 @@ const seed = () => ({
     thesisRow({ id: "t_aaa", ticker: "AAA", status: "HOLDING", lastReviewedAt: ago(1), researchUpdatedAt: ago(60), triggers: [rung("floor-aaa", "EXIT", { watch: "price", is: "below", value: 95 })] }),
     thesisRow({ id: "t_bbb", ticker: "BBB", status: "WATCHING", createdAt: ago(5), lastReviewedAt: ago(1), researchUpdatedAt: ago(1), triggers: [rung("buy-bbb", "ENTER", { watch: "price", is: "above", value: 36 })] }),
   ],
-  position: [positionRow({ id: "pos_aaa", symbol: "AAA", avgCost: 100, quantity: 10, openedAt: ago(20), peakPrice: 112 })],
+  position: [AAA_POSITION()],
+  // Every order has its position in production; the waiting trade's line (get_trades') joins it.
   order: [
-    { id: "o_add", positionId: "pos_aaa", userId: REPLAY_USER_ID, environment: "PAPER", symbol: "AAA", side: "BUY", quantity: 10, status: "AWAITING_APPROVAL", intent: "ADD", thesisId: "t_aaa", createdAt: ago(0.1), expiresAt: new Date(Date.now() + 0.9 * DAY), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [] },
+    { position: { ...AAA_POSITION(), analyst: { name: "Replay Analyst" } }, id: "o_add", positionId: "pos_aaa", userId: REPLAY_USER_ID, environment: "PAPER", symbol: "AAA", side: "BUY", quantity: 10, status: "AWAITING_APPROVAL", intent: "ADD", thesisId: "t_aaa", createdAt: ago(0.1), expiresAt: new Date(Date.now() + 0.9 * DAY), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [] },
     { id: "o_old", positionId: "pos_aaa", userId: REPLAY_USER_ID, environment: "PAPER", symbol: "AAA", side: "SELL", quantity: 10, status: "EXPIRED", intent: "CLOSE", thesisId: "t_aaa", createdAt: ago(3), expiresAt: ago(2) },
   ],
   tickerIndicators: [{ id: "ind_aaa", ticker: "AAA", asOf: snapshot.asOf, computedAt: ago(0.5), volumeFeed: "sip", snapshot }],
@@ -77,7 +80,11 @@ describe("get_theses — the facts on the saved row", () => {
     expect(screenRow.position).toEqual({ quantity: 10, avgCost: 100, openedAt: expect.any(Date), peakPrice: 112 });
     // Only the order still awaiting approval; the expired one is not a proposal.
     expect(screenRow.proposals).toEqual([
-      { id: "o_add", side: "BUY", intent: "ADD", quantity: 10, createdAt: expect.any(Date), expiresAt: expect.any(Date), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [], firedLine: null, limitPrice: null, orderWords: "Market, Day", floor: null },
+      {
+        id: "o_add", side: "BUY", intent: "ADD", direction: "LONG", quantity: 10, createdAt: expect.any(Date), expiresAt: expect.any(Date), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [], firedLine: null, limitPrice: null, orderWords: "Market, Day", floor: null,
+        // Its line, as get_trades gives it: the row says the trade in these words.
+        line: expect.stringMatching(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · /),
+      },
     ]);
     expect(screenRow.price).toEqual({ current: 91, dayChangePct: 0, asOf: expect.any(String) });
     const chart = screenRow.chart as Record<string, unknown>;
@@ -106,7 +113,7 @@ describe("get_theses — the facts on the saved row", () => {
     expect(mod.ROW_FACTS).toContain("inheritedTriggers");
     expect(modelRow.position).toMatch(/^10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), worth \$910(, [\d.]+% of the account)?; bought \w{3} \d+, \d+ days? ago; high since we bought \$112\.00, now 18\.8% under it$/);
     // The trade that waits: when and at what price, the move since, its expiry, and its reason.
-    expect(modelRow.proposal_waiting).toMatch(/^add 10 sh, placed [A-Z][a-z]{2} \d+ \d\d:\d\d ET at \$95\.00: -4\.2% since, \$40 less on these shares; its order Market, Day; waits for the owner: \d trading days? left, until [A-Z][a-z]{2}, [A-Z][a-z]{2} \d+, \d+:\d\d [AP]M ET\. Its reason: Adding on the reclaim of the 50-day\.$/);
+    expect(modelRow.proposal_waiting).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · .*\$91\.00.*, −4\.2% since; S&P not priced · id o_add; its order Market, Day\. Its reason: Adding on the reclaim of the 50-day\.$/);
     expect(modelRow.price).toMatch(/^\$91\.00, \+0\.0% today \(\d\d-\d\d \d\d:\d\d ET\)$/);
     expect(named.chart).toMatch(/^as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · 20d range \$80\.00–\$90\.00 · 52w high \$95\.00, the price 4\.2% under it · ATR \$2\.15 \(2\.4% of the price\) · vs the S&P 1M \+3\.2% \/ 3M -1\.1% · 20d avg volume 1\.2M · 5d \+4\.0% · 20d \+13\.8%$/);
     const triggers = modelRow.triggers as string[];

@@ -113,22 +113,13 @@ describe("the row's expectation line", () => {
 });
 
 describe("what waits on the stock", () => {
-  it("another analyst's trade on the ticker: whose, its size, when and at what price, the move since, its floor", () => {
+  it("another analyst's trade on the ticker: its line as get_trades gives it, its size against the account, its floor", () => {
+    const line = "CRWD · Buy 16 sh · Secular Compounder · proposed Dec 3 at $265.70 · waiting for the owner, until Dec 5's close · now $267.83, +0.8% since; S&P +0.1% · id o9";
     const row = rowForModel({
       id: "t5", ticker: "CRWD", status: "WATCHING", direction: "LONG",
       price: { current: 267.83, dayChangePct: 1, asOf: "2026-12-03T14:40:00.000Z" },
-      waitingElsewhere: [{ analyst: "Secular Compounder", side: "BUY", intent: "OPEN", quantity: 16, createdAt: "2026-12-03T14:31:00.000Z", proposedPrice: 265.7, floor: 226, equity: 110_000 }],
+      waitingElsewhere: [{ id: "o9", line, analyst: "Secular Compounder", side: "BUY", intent: "OPEN", quantity: 16, createdAt: "2026-12-03T14:31:00.000Z", proposedPrice: 265.7, floor: 226, equity: 110_000 }],
     } as Row) as Row;
-    expect(row.waiting_elsewhere).toBe("Secular Compounder's buy of 16 sh ($4,285, 3.9% of the account), placed Dec 3 09:31 ET at $265.70, +0.8% since, its floor $226.00");
-  });
-
-  it("a waiting sale says the dollars since, and since the first sale proposed on the holding", () => {
-    const row = rowForModel({
-      id: "t6", ticker: "NVDA", status: "HOLDING", direction: "LONG",
-      price: { current: 149.55, dayChangePct: 0, asOf: "2026-12-03T17:00:00.000Z" },
-      proposals: [{ side: "SELL", intent: "CLOSE", quantity: 33, createdAt: "2026-11-13T14:50:00.000Z", proposedPrice: 162.19, triggerIds: [] }],
-      firstSale: { at: "2026-09-14T14:00:00.000Z", price: 209.64, count: 30 },
-    } as Row) as Row;
-    expect(row.proposal_waiting).toBe("sell 33 sh, placed Nov 13 09:50 ET at $162.19: -7.8% since, $417 less on these shares; first proposed Sep 14 at $209.64, 30 sales proposed since: -28.7% since, $1,983 less on these shares");
+    expect(row.waiting_elsewhere).toBe(`${line}; $4,285, 3.9% of the account; its floor $226.00`);
   });
 });
