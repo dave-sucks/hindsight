@@ -1,16 +1,17 @@
 /**
  * load-snapshot.ts — reads what the portfolio snapshot is made of (snapshot.ts):
- * the broker's cash, shares and average costs; the money put in; the app's
- * prices; the day's fills and the proposals waiting, from the orders; and who
- * holds each stock. Read only. A broker read that fails throws: the caller
- * says the snapshot couldn't be read.
+ * the broker's cash, shares and average costs; the money put in; the account's
+ * history, for the week, month and year; the app's prices; the day's fills
+ * and the proposals waiting, from the orders; and who holds each stock. Read
+ * only. A broker read that fails throws (the history excepted: without it
+ * only the periods are missing): the caller says the snapshot couldn't be read.
  */
 import { moveOf } from "@/lib/proposals/move-card";
 import { prisma } from "@/lib/prisma";
 import { getOwnerUserId } from "@/lib/auth/account";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { getAccount, getAllPositions, getFundingActivities } from "@/lib/alpaca";
-import { netContributedTotal } from "@/lib/portfolio/contributions";
+import { getAccount, getAllPositions, getFundingActivities, getPortfolioHistory, type AlpacaCredentials, type PortfolioHistoryPoint } from "@/lib/alpaca";
+import { netContributedTotal, type FundingEvent } from "@/lib/portfolio/contributions";
 import { getLiveQuotes, type LiveQuoteResult } from "@/lib/market-data/live-quote";
 import { isMarketOpen } from "@/lib/market-hours";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
@@ -44,7 +45,44 @@ export function nyMidnight(day: string): Date {
   return new Date(`${day}T05:00:00Z`);
 }
 
-export async function loadPortfolioSnapshot(args: { accountId: string; environment: "PAPER" | "LIVE"; now?: Date }): Promise<PortfolioSnapshot | null> {
+/** The broker's record of the account: its value daily over its life and every 15 minutes over the last week, each [] when it couldn't be read, and its transfers, null when they couldn't be read. */
+export interface BrokerHistory {
+  daily: PortfolioHistoryPoint[];
+  intraday: PortfolioHistoryPoint[];
+  funding: FundingEvent[] | null;
+}
+
+/**
+ * Reads the broker's history of the account once, for the snapshot's week,
+ * month and year and the dashboard's chart alike (periods.ts). Never throws:
+ * a part that fails is empty and the snapshot says the periods couldn't be
+ * read. A paper account has no transfers.
+ */
+export async function loadBrokerHistory(creds: AlpacaCredentials, environment: "PAPER" | "LIVE"): Promise<BrokerHistory> {
+  const read = async <T>(what: string, get: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await get();
+    } catch (err) {
+      console.warn(`[snapshot] ${what} couldn't be read: ${err instanceof Error ? err.message : err}`);
+      return null;
+    }
+  };
+  const [daily, intraday, funding] = await Promise.all([
+    read("the account's daily history", () => getPortfolioHistory({}, creds)),
+    // The same curve at 15 minutes, for 1D and 1W: Alpaca refuses intraday past about a week. Extended hours, so the day runs through pre-market and after-hours.
+    read("the account's 15-minute history", () => getPortfolioHistory({ period: "1W", timeframe: "15Min", extendedHours: true }, creds)),
+    environment === "LIVE" ? read("the transfers", () => getFundingActivities(creds)) : Promise.resolve([] as FundingEvent[]),
+  ]);
+  return { daily: daily ?? [], intraday: intraday ?? [], funding };
+}
+
+export async function loadPortfolioSnapshot(args: {
+  accountId: string;
+  environment: "PAPER" | "LIVE";
+  now?: Date;
+  /** The broker's history when the caller has it read already (the dashboard draws its chart from it); read here otherwise. */
+  history?: Promise<BrokerHistory>;
+}): Promise<PortfolioSnapshot | null> {
   const { accountId, environment } = args;
   const now = args.now ?? new Date();
   const userId = await getOwnerUserId(accountId);
@@ -52,15 +90,11 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
   const creds = (await resolveAlpacaCredentials(userId, environment).catch(() => null)) ?? undefined;
   if (!creds) return null;
 
-  const [account, positions, contributed, open] = await Promise.all([
+  // The history runs beside everything else and is waited for last: it never throws.
+  const historyRead = args.history ?? loadBrokerHistory(creds, environment);
+  const [account, positions, open] = await Promise.all([
     getAccount(creds),
     getAllPositions(creds),
-    environment === "LIVE"
-      ? getFundingActivities(creds).then(netContributedTotal, (err) => {
-          console.warn(`[snapshot] the transfers couldn't be read: ${err instanceof Error ? err.message : err}`);
-          return null;
-        })
-      : Promise.resolve(PAPER_SEED),
     prisma.position.findMany({ where: { accountId, environment, status: "OPEN" }, select: { symbol: true, analystId: true } }),
   ]);
 
@@ -131,6 +165,8 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
   const move = (t: string, price: number | null, sessions: number) => (price != null && charts.get(t) ? movePctOverSessions(charts.get(t)!, price, sessions) : null);
 
   const unrecordedFills = [...new Set(fills.filter((f) => f.filledPrice == null).map((f) => f.symbol.toUpperCase()))];
+  const history = await historyRead;
+  const contributed = environment === "LIVE" ? (history.funding ? netContributedTotal(history.funding) : null) : PAPER_SEED;
 
   return buildSnapshot({
     day,
@@ -183,6 +219,7 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
       }),
     unrecordedFills,
     waiting: proposals,
+    history: history.funding ? { daily: history.daily, intraday: history.intraday, funding: history.funding } : null,
   });
 }
 

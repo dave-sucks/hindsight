@@ -189,7 +189,7 @@ export async function trustAlpacaQty(
     const newQty = Math.max(0, target.quantity + delta);
 
     if (delta < 0) {
-      const missing = -delta;
+      const missing = target.quantity - newQty;
       // The broker sold shares we hadn't recorded: a sale like a trim, so its dollars go on the position (sale-result.ts).
       const partialPnl = saleDollars({ direction, avgCost: target.avgCost }, alpacaPrice, missing);
       await prisma.$transaction([

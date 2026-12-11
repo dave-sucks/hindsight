@@ -117,7 +117,7 @@ describe("manage_position — a trim writes the thesis history row (DAV-198)", (
         positionManagementAction: { create: jest.fn().mockResolvedValue({}) },
         runEvent: { create: jest.fn().mockResolvedValue({}) },
         tradeDecision: { create: jest.fn().mockResolvedValue({}) },
-        order: { create: mockOrderCreate, update: mockOrderUpdate, findMany: jest.fn().mockResolvedValue([]) },
+        order: { create: mockOrderCreate, update: mockOrderUpdate, updateMany: jest.fn().mockResolvedValue({ count: 1 }), findMany: jest.fn().mockResolvedValue([]) },
         $queryRaw: jest.fn().mockResolvedValue([]),
       }),
     );

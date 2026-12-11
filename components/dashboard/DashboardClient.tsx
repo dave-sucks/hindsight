@@ -77,21 +77,13 @@ import { toast } from 'sonner';
 import { PNL_HEX } from '@/lib/utils';
 import { formatCurrency, formatDateLabel } from '@/lib/format';
 import { realizedSince } from '@/lib/portfolio/range-realized';
-import { windowReachesInception } from '@/lib/portfolio/inception';
-import { oneDayWindow } from '@/lib/portfolio/one-day-window';
+import { PERIODS, curvesFor, inPeriod, periodChange, type AccountCurves, type Period } from '@/lib/portfolio/periods';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const RANGES = ['1D', '1W', '1M', '1Y', 'Max'] as const;
-type Range = (typeof RANGES)[number];
-
-const RANGE_DAYS: Record<Range, number> = {
-  '1D': 1,
-  '1W': 7,
-  '1M': 30,
-  '1Y': 365,
-  Max: 99999,
-};
+// The ranges and what each covers are the periods every reader shares (lib/portfolio/periods.ts).
+const RANGES = PERIODS;
+type Range = Period;
 
 // Header label for the P&L figure — tracks the selected range so the green
 // number is unambiguously "P&L over this window" (e.g. "1 Week P&L").
@@ -133,19 +125,6 @@ const TOOLTIP_STYLE = {
 
 // ─── Data helpers ─────────────────────────────────────────────────────────────
 
-function cutoffMs(range: Range) {
-  return Date.now() - RANGE_DAYS[range] * 86_400_000;
-}
-
-/**
- * A point's key is either `YYYY-MM-DD` (daily series) or a full ISO timestamp
- * (the 15-minute series). A bare date is read at midday so a day isn't
- * dropped by the hour the page happens to load.
- */
-function keyMs(date: string): number {
-  return new Date(date.length <= 10 ? `${date}T12:00:00` : date).getTime();
-}
-
 /**
  * The x label for a point, which now depends on the range: a 15-minute series
  * over one day wants clock times, the same series over a week wants days —
@@ -166,22 +145,6 @@ function pointLabel(v: string): string {
   return `${dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
 }
 
-function filterByRange<T extends { date: string }>(data: T[], range: Range): T[] {
-  // 1D runs from the PREVIOUS SESSION'S CLOSE to now — not the last 24 hours
-  // (empty on a Sunday, which drew a straight line), and not today's points
-  // alone. Alpaca's intraday series starts at 09:30, so a today-only window
-  // measured from the OPEN and dropped the overnight gap, while every
-  // per-stock 1D on the same page is measured against the previous close.
-  // The header read −$423.41 on 2026-10-06 over a screen of green rows.
-  if (range === '1D' && data.length > 0) {
-    const session = oneDayWindow(data);
-    if (session.length > 1) return session;
-  }
-  const ms = cutoffMs(range);
-  const filtered = data.filter((d) => keyMs(d.date) >= ms);
-  return filtered.length > 1 ? filtered : data.slice(-2);
-}
-
 /**
  * Build wide-format multi-analyst chart data with index keys (a0, a1, ...).
  * Normalizes each curve as % of $100K starting capital to avoid division-by-zero.
@@ -195,7 +158,7 @@ function buildAnalystCompareData(
 
   const maps = new Map<string, Map<string, number>>();
   for (let i = 0; i < analysts.length; i++) {
-    const raw = filterByRange(curves[analysts[i].id] ?? [], range);
+    const raw = inPeriod(curves[analysts[i].id] ?? [], range);
     if (raw.length === 0) continue;
     const m = new Map<string, number>();
     for (const pt of raw) {
@@ -227,8 +190,8 @@ function buildSpyCompareData(
   spyCandles: { date: string; close: number }[],
   range: Range,
 ): { date: string; portfolio: number; spy: number }[] {
-  const portSlice = filterByRange(equityCurve, range);
-  const spySlice = filterByRange(spyCandles.map((c) => ({ date: c.date, value: c.close })), range);
+  const portSlice = inPeriod(equityCurve, range);
+  const spySlice = inPeriod(spyCandles.map((c) => ({ date: c.date, value: c.close })), range);
   if (portSlice.length < 2 || spySlice.length < 2) return [];
 
   const portBase = portSlice[0].value;
@@ -663,31 +626,25 @@ export default function DashboardClient({ data, userId, digest, marketDigest, co
   const closedTrades = data?.closedTrades ?? [];
   const analysts = data?.analysts ?? [];
   const analystEquityCurves = data?.analystEquityCurves ?? {};
-  const spyBenchmark = data?.spyBenchmark ?? { '1W': null, '1M': null, '1Y': null };
   const spyCandles = data?.spyCandles ?? [];
   const recentPicks = data?.recentPicks ?? [];
 
-  // 1D and 1W read the 15-minute series; everything longer reads the daily
-  // one, because Alpaca refuses intraday past about a week. The daily series
-  // has one point per day, so 1D used to filter down to nothing and fall back
-  // to the last two days — one straight line from yesterday to today.
-  const intraday = range === '1D' || range === '1W';
-  const rawEquity =
-    intraday && data && data.intradayEquityCurve.length > 0
-      ? data.intradayEquityCurve
-      : data && data.equityCurve.length > 0
-        ? data.equityCurve
-        : mockEquityCurve;
+  // The account's curves, as the server built them (accountCurves,
+  // lib/portfolio/periods.ts). 1D and 1W read the 15-minute ones, everything
+  // longer the daily ones (curvesFor). The P&L curve is equity − net
+  // contributions, so a deposit isn't read as a gain; it equals the equity
+  // curve when there are no funding events (paper / mock).
+  const curves: AccountCurves = useMemo(
+    () => ({
+      equity: data && data.equityCurve.length > 0 ? data.equityCurve : mockEquityCurve,
+      pnl: data?.pnlCurve ?? [],
+      intradayEquity: data?.intradayEquityCurve ?? [],
+      intradayPnl: data?.intradayPnlCurve ?? [],
+    }),
+    [data],
+  );
+  const { equity: rawEquity, pnl: rawPnlCurve } = curvesFor(range, curves);
   const rawRealizedCurve = data?.realizedCurve ?? rawEquity;
-  // Deposit-adjusted cumulative P&L (equity − net contributions). Drives the
-  // default "Total" view + the header delta so a deposit isn't read as a gain.
-  // Equals rawEquity when there are no funding events (paper / mock).
-  const rawPnlCurve =
-    intraday && data && data.intradayPnlCurve.length > 0
-      ? data.intradayPnlCurve
-      : data && data.pnlCurve.length > 0
-        ? data.pnlCurve
-        : rawEquity;
 
   // Derive the active curve based on showMode. 'equity' plots the raw account
   // value (real money, deposits included) — the default; the other modes are
@@ -736,66 +693,35 @@ export default function DashboardClient({ data, userId, digest, marketDigest, co
 
   // ── Chart data (memoized) ───────────────────────────────────────────────────
   const portfolioData = useMemo(
-    () => filterByRange(activeCurve, range),
+    () => inPeriod(activeCurve, range),
     [activeCurve, range],
-  );
-
-  // Header P&L series — ALWAYS the deposit-adjusted P&L curve, independent of
-  // which curve the chart is showing. The header "{Range} P&L" is the headline
-  // trading gain net of deposits; if it followed `activeCurve` it would read the
-  // raw equity delta in the default Account Value view and count a deposit as a
-  // gain (the exact bug this page keeps regressing into).
-  const pnlData = useMemo(
-    () => filterByRange(rawPnlCurve, range),
-    [rawPnlCurve, range],
   );
 
   // Raw equity over the same range — used only as the % denominator (the
   // capital actually at work). The active curve is deposit-adjusted P&L, whose
   // first point is ~0 at inception; dividing by THAT would explode the %.
-  const equityRange = useMemo(() => filterByRange(rawEquity, range), [rawEquity, range]);
+  const equityRange = useMemo(() => inPeriod(rawEquity, range), [rawEquity, range]);
 
   // ── Portfolio header values ─────────────────────────────────────────────────
   const totalValueStr = formatCurrency(portfolio.totalValue);
 
-  // A window that reaches back to the account's first day is the whole
-  // account, whatever the tab says (1Y on a four-month-old account is Max).
-  // Its P&L is the identity the digest uses — equity − net contributed — and
-  // NOT "curve today minus curve on day one": the curve's first point is only
-  // zero if every opening dollar has a matching deposit record, and one
-  // mis-dated deposit turned that into −$1,592 on a +$6,406 account.
-  //
-  // Measured against the FULL-HISTORY daily curve, never against whichever
-  // curve is being drawn. 1D and 1W draw the 15-minute series, which only
-  // reaches back a week — so "the window covers the whole curve" was true for
-  // 1W the moment intraday shipped, and 1W showed the all-time number
-  // (+$6,242.51 instead of +$821.88 on the live book).
-  const includesInception = windowReachesInception(
-    pnlData,
-    data?.pnlCurve?.length ? data.pnlCurve : rawPnlCurve,
+  // The range's P&L, net of deposits, from the one function the portfolio
+  // snapshot calls too (periodChange, lib/portfolio/periods.ts), so the header
+  // and every agent read the same week, month and year. Always the
+  // deposit-adjusted curve, whichever curve the chart shows: the raw equity
+  // delta counts a deposit as a gain. A range that reaches back to the
+  // account's first day is the whole account (value − net contributed).
+  const period = useMemo(
+    () => periodChange(range, curves, { totalPnl: portfolio.totalPnl, netContributed: portfolio.netContributed }),
+    [range, curves, portfolio.totalPnl, portfolio.netContributed],
   );
   // 1D is the portfolio snapshot's day, every stock against its prior close
   // at the app's prices: the day every agent is told. The broker's curve marks
   // holdings at after-hours trades, so after the close it moved the day.
   const snapshotDay =
     range === '1D' && portfolio.dayPnl != null && portfolio.dayPnlPct != null ? { pnl: portfolio.dayPnl, pct: portfolio.dayPnlPct } : null;
-  // Range-aware P&L: delta over the selected range from the active (filtered)
-  // curve. Because that curve is deposit-adjusted, the delta is pure trading
-  // P&L — a deposit inside the window cancels out instead of showing as a gain.
-  const rangePnl = snapshotDay
-    ? snapshotDay.pnl
-    : includesInception
-      ? portfolio.totalPnl
-      : pnlData.length >= 2
-        ? pnlData[pnlData.length - 1].value - pnlData[0].value
-        : portfolio.totalPnl;
-  // % base: capital at the start of the window. Whole-account windows divide
-  // by net contributed capital so "total return" = gain ÷ money-you-put-in;
-  // shorter ranges divide by the equity at the range start.
-  const rangePnlBase = includesInception || range === 'Max'
-    ? (portfolio.netContributed > 0 ? portfolio.netContributed : (equityRange[0]?.value ?? 0))
-    : (equityRange[0]?.value ?? portfolio.netContributed);
-  const rangePnlPct = snapshotDay ? snapshotDay.pct : rangePnlBase > 0 ? (rangePnl / rangePnlBase) * 100 : 0;
+  const rangePnl = snapshotDay ? snapshotDay.pnl : period.dollars;
+  const rangePnlPct = snapshotDay ? snapshotDay.pct : period.pct;
 
   // The split BEHIND that number, over the SAME window. The header used to put
   // the range's total next to ALL-TIME unrealized — two different clocks — so a
@@ -808,26 +734,20 @@ export default function DashboardClient({ data, userId, digest, marketDigest, co
   // the first in-window sale. On this account over a month that read −$534.66
   // instead of −$1,336.84 — exactly PBH's −$802.18, the earliest of the six.
   // Measured over the SAME window the number above came from — the split is
-  // handed `pnlData`'s first point, not a range name. 1D is the newest
+  // handed the period's first point (`period.from`), not a range name. 1D is the newest
   // SESSION, not a rolling 24 hours, and a sparse curve can fall back to its
   // last two points; a second `now − N days` clock disagreed with both. On
   // this book SRRK closed at 15:50 ET, so for the first 6h20m of the next
   // session its −$192.51 counted as "sold" in a 1D total that excluded the
   // previous day entirely, and `held` absorbed it with the opposite sign.
   const rangeRealized = useMemo(() => {
-    // Fewer than two points means `rangePnl` already fell back to the
-    // whole-account total, so the split has to cover the whole account too.
-    if (includesInception || pnlData.length < 2) return portfolio.realizedPnl;
-    return realizedSince(closedTrades, pnlData[0].date);
-  }, [closedTrades, pnlData, includesInception, portfolio.realizedPnl]);
+    // A whole-account range (or a curve too short to have a start) already
+    // took the whole-account total, so the split covers the whole account too.
+    if (period.wholeAccount || period.from == null) return portfolio.realizedPnl;
+    return realizedSince(closedTrades, period.from);
+  }, [closedTrades, period, portfolio.realizedPnl]);
   const rangeUnrealized = rangePnl - rangeRealized;
   const pnlPositive = rangePnl >= 0;
-
-  const spyPct: number | null =
-    range === '1W' ? spyBenchmark['1W']
-    : range === '1M' ? spyBenchmark['1M']
-    : range === '1Y' ? spyBenchmark['1Y']
-    : null;
 
   // % return curve over the selected range. value is deposit-adjusted P&L, so
   // express each point as P&L-since-range-start ÷ capital-at-range-start. This
