@@ -21,8 +21,10 @@ import { staged, type FiredLine } from "@/lib/proposals/staged";
 import { CARD_WAIT_DAYS_DEFAULT } from "@/lib/proposals/card-life";
 import {
   cancelOrphanedSellProposals,
+  lockPositionRow,
   lockPositionSales,
 } from "@/lib/proposals/position-lock";
+import { closingResult, type PositionOutcome } from "@/lib/trading/sale-result";
 import { findRelatedThesisId } from "@/lib/proposals/execute";
 import { makeRoomFor, tradeWords } from "@/lib/proposals/one-card";
 import { isInsideMorningBatch } from "@/lib/email-suppression";
@@ -35,8 +37,11 @@ export interface ClosedPositionResult {
   orderId: string;
   alpacaOrderId: string | null;
   closePrice: number;
+  /** What every sale of the position made, its trims included (lib/trading/sale-result.ts); 0 until the sale fills. */
   realizedPnl: number;
-  outcome: "WIN" | "LOSS" | "BREAKEVEN";
+  /** What the position paid for the shares its sales sold, the base of its percent; 0 until the sale fills. */
+  cost: number;
+  outcome: PositionOutcome;
   fillStatus: "FILLED" | "PENDING";
   placedAt: Date;
   filledAt: Date | null;
@@ -302,6 +307,7 @@ export async function closeOpenPosition(
       alpacaOrderId: null,
       closePrice: 0,
       realizedPnl: 0,
+      cost: 0,
       outcome: "BREAKEVEN",
       fillStatus: "PENDING",
       placedAt,
@@ -402,6 +408,7 @@ export async function closeOpenPosition(
       alpacaOrderId: null,
       closePrice: 0,
       realizedPnl: 0,
+      cost: 0,
       outcome: "BREAKEVEN",
       fillStatus: "PENDING",
       placedAt,
@@ -449,6 +456,7 @@ export async function closeOpenPosition(
       alpacaOrderId,
       closePrice,
       realizedPnl: 0,
+      cost: 0,
       outcome: "BREAKEVEN",
       fillStatus: "PENDING",
       placedAt,
@@ -456,23 +464,19 @@ export async function closeOpenPosition(
     };
   }
 
-  // 4b. Filled — finalize the Position CLOSED with the real Alpaca price.
-  const realizedPnl =
-    position.direction === "LONG"
-      ? (closePrice - position.avgCost) * saleQty
-      : (position.avgCost - closePrice) * saleQty;
-
-  const positionCost = position.avgCost * saleQty;
-  const outcome: "WIN" | "LOSS" | "BREAKEVEN" =
-    realizedPnl > 0.01 * positionCost
-      ? "WIN"
-      : realizedPnl < -0.01 * positionCost
-        ? "LOSS"
-        : "BREAKEVEN";
-  const sign = realizedPnl >= 0 ? "+" : "";
+  // 4b. Filled — finalize the Position CLOSED with the real Alpaca price. Its dollars are every sale's, the
+  // trims already on it plus this one, and win or loss is judged on the whole (sale-result.ts), read under the lock.
   const finalFilledAt = filledAt ?? new Date();
+  let realizedPnl = 0;
+  let outcome = "BREAKEVEN" as PositionOutcome;
+  let positionCost = position.avgCost * saleQty;
+  let closing = 0;
 
   await prisma.$transaction(async (tx) => {
+    await lockPositionRow(tx, positionId);
+    const live = await tx.position.findUnique({ where: { id: positionId }, select: { realizedPnl: true } });
+    ({ closing, realizedPnl, outcome, cost: positionCost } = await closingResult(tx, { ...position, realizedPnl: live?.realizedPnl ?? null }, closePrice, saleQty));
+    const sign = realizedPnl >= 0 ? "+" : "";
     await tx.order.update({
       where: { id: order.id },
       data: {
@@ -502,7 +506,8 @@ export async function closeOpenPosition(
         eventType: "CLOSED",
         description: `Position closed (${reason}) at $${closePrice.toFixed(2)}. P&L: ${sign}$${realizedPnl.toFixed(2)} — ${outcome}`,
         priceAt: closePrice,
-        pnlAt: realizedPnl,
+        // This sale's dollars, as a trim's event carries its own.
+        pnlAt: closing,
       },
     });
 
@@ -649,6 +654,7 @@ export async function closeOpenPosition(
     alpacaOrderId,
     closePrice,
     realizedPnl,
+    cost: positionCost,
     outcome,
     fillStatus: "FILLED",
     placedAt,

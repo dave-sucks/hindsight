@@ -17,8 +17,8 @@
  *
  * FILLED handling dispatches on Order.intent:
  *   OPEN          → update Position.avgCost to real fill, log OPENED, and the stock onto Holding
- *   CLOSE         → Position.status=CLOSED with realized P&L, log CLOSED, and the stock off Holding
- *   PARTIAL_CLOSE → Position.quantity -= filledQty, realize partial P&L
+ *   CLOSE         → Position.status=CLOSED, its realized P&L every sale's (trims included), log CLOSED, and the stock off Holding
+ *   PARTIAL_CLOSE → Position.quantity -= filledQty, the trim's P&L added to the position's realized
  *   ADD           → Position.quantity += filledQty, recompute avgCost
  *   (null/legacy) → fall back to side-based dispatch (BUY=open, SELL=close)
  *
@@ -50,6 +50,7 @@ import { autoStopFillOps, loadAutoStop } from "@/lib/trading/auto-stop";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
 import { armHeldLadderOnFill, closeThesisForPosition } from "@/lib/proposals/thesis-flips";
 import { MANUAL_RATIONALE } from "@/lib/trading/manual-order-rules";
+import { closingResult, saleDollars } from "@/lib/trading/sale-result";
 
 const FIVE_MIN_CRON = "TZ=America/New_York */5 4-19 * * 1-5";
 
@@ -427,17 +428,8 @@ async function applyFillByIntent(
 
       case "CLOSE": {
         if (position.status !== "OPEN") break;
-        const realizedPnl =
-          position.direction === "LONG"
-            ? (fillPrice - position.avgCost) * position.quantity
-            : (position.avgCost - fillPrice) * position.quantity;
-        const positionCost = position.avgCost * position.quantity;
-        const outcome: "WIN" | "LOSS" | "BREAKEVEN" =
-          realizedPnl > 0.01 * positionCost
-            ? "WIN"
-            : realizedPnl < -0.01 * positionCost
-              ? "LOSS"
-              : "BREAKEVEN";
+        // Every sale's dollars, the trims already on the position plus this one, judged on the whole (sale-result.ts).
+        const { closing, realizedPnl, outcome } = await closingResult(tx, position, fillPrice, position.quantity);
         const sign = realizedPnl >= 0 ? "+" : "";
         await tx.position.update({
           where: { id: position.id },
@@ -473,7 +465,8 @@ async function applyFillByIntent(
             eventType: "CLOSED",
             description: `Reconciled: closing order filled at $${fillPrice.toFixed(2)}. P&L: ${sign}$${realizedPnl.toFixed(2)} — ${outcome}`,
             priceAt: fillPrice,
-            pnlAt: realizedPnl,
+            // This sale's dollars, as a trim's event carries its own.
+            pnlAt: closing,
           },
         });
         break;
@@ -482,14 +475,12 @@ async function applyFillByIntent(
       case "PARTIAL_CLOSE": {
         if (position.status !== "OPEN") break;
         const newQty = Math.max(0, position.quantity - fillQty);
-        const partialPnl =
-          position.direction === "LONG"
-            ? (fillPrice - position.avgCost) * fillQty
-            : (position.avgCost - fillPrice) * fillQty;
+        const partialPnl = saleDollars(position, fillPrice, fillQty);
         const sign = partialPnl >= 0 ? "+" : "";
+        // The trim's dollars go on the position, so the close counts them (sale-result.ts).
         await tx.position.update({
           where: { id: position.id },
-          data: { quantity: { decrement: fillQty } },
+          data: { quantity: { decrement: fillQty }, realizedPnl: (position.realizedPnl ?? 0) + partialPnl },
         });
         await tx.positionEvent.create({
           data: {

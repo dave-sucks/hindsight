@@ -333,7 +333,7 @@ export async function GET(
       );
       const picked = pickProposalOrder(pos.orders ?? []);
       const writing = picked ? await writeupComing(picked.order.id) : false;
-      const review = picked && !picked.executing ? await cardReview(picked.order, thesis.id) : null;
+      const review = picked && !picked.executing ? await cardReview(picked.order, thesis.id, lookupAnalystId) : null;
       // The last close against the card's line, its limit and a buy's floor, the words the stock's row gives its analyst (expert review 1.13-4).
       const snap = picked && !picked.executing && picked.order.intent !== "MOVE"
         ? (await loadIndicatorSnapshots([thesis.ticker]).catch(() => new Map())).get(thesis.ticker)
