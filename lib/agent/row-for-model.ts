@@ -35,6 +35,7 @@ import { asFiredLine } from "@/lib/proposals/staged";
 import { shortIds } from "@/lib/agent/triggers/short-id";
 import { shareOfMove } from "@/lib/agent/expectation";
 import { firstSentence } from "@/lib/portfolio/snapshot";
+import { openPositionWords } from "@/lib/agent/position-line";
 
 /** A text's first sentence, ending "…" when more was cut: a row says it is short of the whole. */
 function sentenceCut(t: string): string | null {
@@ -240,7 +241,6 @@ export function inheritedOnce(rows: Row[]): string[] {
 const shortDate = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" });
 /** The read's own time: when the row was resolved, else when its price printed. A recorded row replays the same. */
 const readAt = (row: Row) => date(obj(row.resolved)?.resolvedAt) ?? date(obj(row.price)?.asOf) ?? new Date();
-const daysSince = (d: Date, now: Date) => Math.max(0, Math.floor((now.getTime() - d.getTime()) / 86_400_000));
 
 /** A watch: "Watched since Sep 28 at $90.51: +24.6%." */
 function watchedLine(row: Row, price: number | null): string | null {
@@ -254,31 +254,13 @@ function watchedLine(row: Row, price: number | null): string | null {
 function positionLine(row: Row, price: number | null): string | null {
   const pos = obj(row.position);
   if (!pos || row.status !== "HOLDING") return null;
-  const qty = num(pos.quantity);
-  const avg = num(pos.avgCost);
-  if (qty == null || avg == null) return null;
-  const opened = date(pos.openedAt);
-  const peak = num(pos.peakPrice);
-  const equity = num(row.equity);
-  const parts = [`${qty} sh at ${money(avg)}`];
-  if (price != null) {
-    const worth = qty * price;
-    parts[0] += ` → ${money(price)} (${pct(((price - avg) / avg) * 100)}), worth ${money0(worth)}${equity != null && equity > 0 ? `, ${((worth / equity) * 100).toFixed(1)}% of the account` : ""}`;
-    // Over the analyst's most in one stock, however it got there (a rise, a buy before the setting, the owner's hand). The
-    // setting limits new buys and adds, not a holding's size; the size is a fact the agent weighs (F4, g-over-most-in-one).
-    const most = num(row.mostInOne);
-    if (most != null && worth > most) parts.push(`${money0(worth - most)} over this analyst's ${money0(most)} most in one stock, which limits new buys and adds, not a holding's size`);
-  }
-  if (opened) {
-    const n = daysSince(opened, readAt(row));
-    parts.push(`bought ${shortDate(opened)}, ${n} day${n === 1 ? "" : "s"} ago`);
-  }
-  if (peak != null) {
-    const high = price != null ? Math.max(peak, price) : peak;
-    const off = price != null ? ((high - price) / high) * 100 : null;
-    parts.push(`high since we bought ${money(high)}${off != null ? (off < 0.05 ? ", the price at it now" : `, now ${off.toFixed(1)}% under it`) : ""}`);
-  }
-  return parts.join("; ");
+  const quantity = num(pos.quantity);
+  const avgCost = num(pos.avgCost);
+  if (quantity == null || avgCost == null) return null;
+  return openPositionWords(
+    { quantity, avgCost, openedAt: date(pos.openedAt), peakPrice: num(pos.peakPrice), direction: str(row.direction) },
+    { price, equity: num(row.equity), now: readAt(row), mostInOne: num(row.mostInOne) },
+  );
 }
 
 /**
@@ -527,7 +509,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "analyst", from: "line", what: "The analyst that covers it", when: "the read covers more than one analyst", read: (r) => str(r.analyst) },
   { key: "situations", from: "line", what: "Each situation it is in, as its tag: the decision on the table, then why", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => str(obj(r.situationText)?.[c]) ?? situationSaid(c)) },
   { key: "watched", from: "row", what: "When we started watching it, the price then, and the move since", when: "it is watched", read: (r) => watchedLine(r, livePrice(r)) },
-  { key: "position", from: "row", what: "The shares, what we paid, the gain, what it is worth and its share of the account, how far it is over its analyst's most in one stock when it is, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
+  { key: "position", from: "row", what: "The shares, what we paid, the move, what it is worth and the gain in dollars, its share of the account, how far it is over its analyst's most in one stock when it is, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
   { key: "floor", from: "row", what: "The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account", when: "it is held", read: (r) => floorLine(r) },
   { key: "expectation", from: "row", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", from: "row", what: "How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },

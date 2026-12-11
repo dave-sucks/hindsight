@@ -121,7 +121,7 @@ describe("get_theses — the facts on the saved row", () => {
     expect(charts).toEqual((byName.model.charts as string[]).filter((l) => l.startsWith("AAA: ")));
     expect(charts).toHaveLength(1);
     expect(mod.ROW_FACTS).toContain("inheritedTriggers");
-    expect(modelRow.position).toMatch(/^10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), worth \$910(, [\d.]+% of the account)?; bought \w{3} \d+, \d+ days? ago; high since we bought \$112\.00, now 18\.8% under it$/);
+    expect(modelRow.position).toMatch(/^10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), worth \$910 \(-\$90\)(, [\d.]+% of the account)?; bought \w{3} \d+, \d+ days? ago; high since we bought \$112\.00, now 18\.8% under it$/);
     // The trade that waits: when and at what price, the move since, its expiry, and its reason.
     expect(modelRow.proposal_waiting).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · .*\$91\.00.*, −4\.2% since; S&P not priced · id o_add; its order Market, Day\. Its reason: Adding on the reclaim of the 50-day\.$/);
     // The price is the table's line's, for a read by name too.

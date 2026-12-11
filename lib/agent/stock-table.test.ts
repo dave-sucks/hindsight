@@ -1,17 +1,28 @@
 import { groupsOf, sortStockRows, sortStockRowsBy, stockCell, stockLines, stockTableLines, stockTableNote, tableOf, HELD_COLUMNS, MARKET_COLUMNS, WATCH_COLUMNS, type StockTableRow } from "./stock-table";
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
+import { openPositionWords } from "./position-line";
 
 const row = (over: Partial<StockTableRow>): StockTableRow => ({
   ticker: "AAA", status: "watch", analyst: null, situations: [], playbook: null, price: 10.5, dayPct: 0, volume: 1, move5dPct: null,
-  vsSpy1M: null, vsSpy3M: null, vs50dPct: null, offHighPct: null, buy: null, sinceWatchPct: null, watchDays: null, weightPct: null,
-  heldDays: null, sinceBuyPct: null, floor: null, offPeakPct: null, outlook: null, conviction: null, nextReport: null, reportDays: null, waiting: null, ...over,
+  vsSpy1M: null, vsSpy3M: null, vs50dPct: null, offHighPct: null, buy: null, sinceWatchPct: null, watchDays: null,
+  sinceBuyPct: null, floor: null, outlook: null, conviction: null, nextReport: null, reportDays: null, waiting: null, ...over,
 });
 
+// MU on Dec 2 at its price and weight then, with made-up share and account figures (the repo is public).
+const MU_POSITION = openPositionWords(
+  { quantity: 16, avgCost: 688.79, openedAt: new Date("2026-10-15T14:00:00Z"), peakPrice: 990.43 },
+  { price: 741.83, equity: 55_500, now: new Date("2026-12-02T15:07:00Z") },
+);
+
 describe("the stock table", () => {
+  it("says a holding's position in the one-stock read's words", () => {
+    expect(MU_POSITION).toBe("16 sh at $688.79 → $741.83 (+7.7%), worth $11,869 (+$849), 21.4% of the account; bought Oct 15, 48 days ago; high since we bought $990.43, now 25.1% under it");
+  });
+
   // The Nov 19 close on the live account: LUXE fell 10.1% on 2.4x volume and its line on the Nov 20 morning list showed only its price.
   const luxe = row({ ticker: "LUXE", price: 10.55, dayPct: -10.1, volume: 2.4, move5dPct: -0.5, outlook: "BULLISH", conviction: "MEDIUM", buy: "none" });
   const panw = row({ ticker: "PANW", status: "held", price: 361.73, dayPct: 6.4, volume: 2.8, sinceBuyPct: 1.2, conviction: "MEDIUM" });
-  const iot = row({ ticker: "IOT", status: "held", price: 38.4, dayPct: -3.7, volume: 0.9, sinceBuyPct: -10.1, outlook: "not rated", conviction: "LOW", waiting: "sell 300" });
+  const iot = row({ ticker: "IOT", status: "held", price: 38.4, dayPct: -3.7, volume: 0.9, sinceBuyPct: -10.1, position: "300 sh at $42.71 → $38.40 (-10.1%), worth $11,520 (-$1,293)", outlook: "not rated", conviction: "LOW", waiting: "sell 300" });
   const srrk = row({ ticker: "SRRK", price: 50.37, dayPct: 4.9, volume: 1.5 });
 
   // ER-150, PR 4: what a tool's reply gives the stock it acted on, the row in the words of its cells.
@@ -21,7 +32,7 @@ describe("the stock table", () => {
     expect(line.startsWith("IOT (held) · ")).toBe(true);
     // The same words as its cells in the table.
     expect(line).toContain("Price $38.40 · Day -3.7% · Volume 0.9x");
-    expect(line).toContain("Since buy -10.1%");
+    expect(line).toContain("Position 300 sh at $42.71 → $38.40 (-10.1%), worth $11,520 (-$1,293)");
     expect(line).toContain("Waiting for you sell 300");
     // An empty cell is left out, never a dash.
     expect(line).not.toContain("—");
@@ -37,8 +48,8 @@ describe("the stock table", () => {
   it("draws two groups, Held then Watching, the market columns then each group's own, and no Status column", () => {
     const mu = row({
       ticker: "MU", status: "held", playbook: "COMPOUNDER_ACCUMULATION", price: 741.83, dayPct: 1.4, volume: 2.5, vsSpy1M: -15.1, vsSpy3M: -20.3, vs50dPct: -15.3,
-      weightPct: 21.4, heldDays: 48, sinceBuyPct: 7.7, floor: "$804.00 · price 7.7% under it", offPeakPct: -25.1, outlook: "NEUTRAL", conviction: "LOW",
-      nextReport: "2026-12-17", reportDays: 15, waiting: "sell 31",
+      position: MU_POSITION, sinceBuyPct: 7.7, floor: "$804.00 · price 7.7% under it", outlook: "NEUTRAL", conviction: "LOW",
+      nextReport: "2026-12-17", reportDays: 15, waiting: "sell 16",
     });
     const ndaq = row({
       ticker: "NDAQ", playbook: "MA_PULLBACK", price: 112.79, dayPct: 0.8, volume: 1.1, move5dPct: 2.1, vsSpy1M: 7, vsSpy3M: 17.1, vs21dPct: 3.2, vs50dPct: 11.9, offHighPct: 0.9,
@@ -46,8 +57,8 @@ describe("the stock table", () => {
     });
     const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRows([ndaq, mu]) });
     expect(lines[1]).toBe("Held (1)");
-    expect(lines[2]).toBe("Stock | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Weight | Held | Since buy | Floor | Off high since buy | Outlook | Conviction | Waiting for you");
-    expect(lines[3]).toBe("MU | — | Compounder accumulation | not classified | $741.83 | +1.4% | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | 21.4% | 48d | +7.7% | $804.00 · price 7.7% under it | -25.1% | neutral | low | sell 31");
+    expect(lines[2]).toBe("Stock | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Floor | Outlook | Conviction | Waiting for you");
+    expect(lines[3]).toBe(`MU | — | Compounder accumulation | not classified | $741.83 | +1.4% | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_POSITION} | $804.00 · price 7.7% under it | neutral | low | sell 16`);
     expect(lines[4]).toBe("Watching (1)");
     expect(lines[5]).toBe("Stock | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Buy | Since watch | Outlook | Conviction | Waiting for you");
     expect(lines[6]).toBe("NDAQ | — | Pullback to a rising moving average | not classified | $112.79 | +0.8% | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | $102.86 · -8.8% | +24.6% · 65d | bullish | high | —");
@@ -57,19 +68,20 @@ describe("the stock table", () => {
     const held = tableOf(groupsOf({ asOf: null, rows: [mu] })[0]);
     expect(held.columns).toEqual([
       "Price", "Day", "Volume", "5-day", "vs S&P, 1-month", "vs S&P, 3-month", "vs 21-day", "vs 50-day", "Off 52w high", "Mkt cap", "Next report",
-      "Weight", "Held", "Since buy", "Floor", "Off high since buy", "Outlook", "Conviction", "Waiting for you", "Situation", "Playbook", "Industry",
+      "Position", "Floor", "Outlook", "Conviction", "Waiting for you", "Situation", "Playbook", "Industry",
     ]);
     expect(held.rows[0].ticker).toBe("MU");
     const agent = lines[3].split(" | ").slice(1); // Situation, Playbook, Industry, then the numbers
     expect(held.rows[0].cells.map((c) => (typeof c === "string" ? c : c.text))).toEqual([...agent.slice(3), ...agent.slice(0, 3)]);
-    // A move is coloured by its sign; a weight is a share of the account, not a move.
+    // A move is coloured by its sign.
     const cell = (label: string) => held.rows[0].cells[held.columns.indexOf(label)];
     expect(cell("Day")).toEqual({ text: "+1.4%", tone: "pos" });
     expect(cell("vs 50-day")).toEqual({ text: "-15.3%", tone: "neg" });
-    expect(cell("Weight")).toBe("21.4%");
+    // A holding's position is one cell, in the words the one-stock read says it.
+    expect(cell("Position")).toBe(MU_POSITION);
     expect(cell("Floor")).toBe("$804.00 · price 7.7% under it");
     expect(cell("Playbook")).toBe("Compounder accumulation");
-    expect(held.align).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 15]);
+    expect(held.align).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   });
 
   it("puts a promoted stock in Watching, says a missing playbook as none, and leaves out a group with no stock", () => {

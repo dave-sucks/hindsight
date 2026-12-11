@@ -52,16 +52,12 @@ export interface StockTableRow {
   /** A watch's move since the watch began, in %, and how many days ago that was. */
   sinceWatchPct: number | null;
   watchDays: number | null;
-  /** A holding's share of the account, in %. */
-  weightPct: number | null;
-  /** Days since the buy. */
-  heldDays: number | null;
-  /** A holding's price against what we paid, in %. */
+  /** A holding's position in its own words, the one-stock read's words (`openPositionWords`, lib/agent/position-line.ts): its shares, what we paid, the price and the move, what it is worth and the gain, its share of the account, when we bought, the high since. */
+  position?: string | null;
+  /** A holding's price against what we paid, in %: not a column (the Position cell says it); get_theses sorts on it. */
   sinceBuyPct: number | null;
   /** A holding's floor: its line in dollars and how far the price is from it; "none" with no floor. */
   floor: string | null;
-  /** A holding's price against its high since we bought, in %. */
-  offPeakPct: number | null;
   /** The analyst's outlook: bullish, neutral or bearish; "not rated" on a stock with a view and no outlook yet. */
   outlook: string | null;
   conviction: string | null;
@@ -155,14 +151,11 @@ export const WATCH_COLUMNS: readonly StockColumn[] = [
   OUTLOOK, CONVICTION, WAITING,
 ];
 
-/** A holding's columns, in order: the market columns, then its size, its age, its gain and where its floor is. */
+/** A holding's columns, in order: the market columns, then its position in its own words (the one-stock read's) and where its floor is. */
 export const HELD_COLUMNS: readonly StockColumn[] = [
   STOCK, ANALYST, SITUATION, PLAYBOOK, ...MARKET_COLUMNS,
-  { key: "weightPct", label: "Weight", kind: "pct", cell: (r) => (r.weightPct == null ? null : `${r.weightPct.toFixed(1)}%`) },
-  { key: "heldDays", label: "Held", kind: "text", cell: (r) => (r.heldDays == null ? null : `${r.heldDays}d`) },
-  { key: "sinceBuyPct", label: "Since buy", kind: "pct" },
+  { key: "position", label: "Position", kind: "text" },
   { key: "floor", label: "Floor", kind: "text" },
-  { key: "offPeakPct", label: "Off high since buy", kind: "pct" },
   OUTLOOK, CONVICTION, WAITING,
 ];
 
@@ -232,8 +225,7 @@ const NAMES: ReadonlySet<keyof StockTableRow> = new Set(["analyst", "industry", 
  * One group as the run page's one table draws it (components/ai-elements/tool-progress.tsx):
  * the same columns, labels and cells as the agent's rows, the stock in the
  * first column, and the numbers before the names so they show without
- * scrolling. Numbers right-aligned; a move coloured by its sign (a weight is
- * a share, not a move).
+ * scrolling. Numbers right-aligned; a move coloured by its sign.
  */
 export function tableOf(group: StockGroup): { columns: string[]; align: number[]; rows: { ticker: string; cells: Array<string | { text: string; tone?: "pos" | "neg" }> }[] } {
   const rest = group.columns.filter((c) => c.key !== "ticker");
@@ -246,7 +238,7 @@ export function tableOf(group: StockGroup): { columns: string[]; align: number[]
       cells: cols.map((c) => {
         const text = stockCell(row, c);
         const v = row[c.key];
-        if (c.kind !== "pct" || c.key === "weightPct" || typeof v !== "number" || v === 0) return text;
+        if (c.kind !== "pct" || typeof v !== "number" || v === 0) return text;
         return { text, tone: v > 0 ? ("pos" as const) : ("neg" as const) };
       }),
     })),
@@ -307,7 +299,7 @@ export function stockTableNote(table: StockTable): string {
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
     `Every stock we hold and watch, a line each: Held, then Watching (a stock just moved from paper to live is in Watching), each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met": the price is already there; "none": no buy trigger. Since watch: the move since we started watching, and the days since. Held: days since we bought.`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met": the price is already there; "none": no buy trigger. Since watch: the move since we started watching, and the days since. Position: the shares, what we paid, the price and the move, what it is worth and the gain in dollars, its share of the account, when we bought and the high since.`,
   ].join(" ");
 }
 

@@ -59,8 +59,8 @@ describe("any other tool's reply", () => {
 describe("a reply on a stock, on the page (ER-150, final review item 5)", () => {
   const row: StockTableRow = {
     ticker: "NVDA", status: "held", analyst: null, situations: [], playbook: null, price: 180, dayPct: 1.2, volume: 1, move5dPct: null,
-    vsSpy1M: null, vsSpy3M: null, vs50dPct: null, offHighPct: null, buy: null, sinceWatchPct: null, watchDays: null, weightPct: null,
-    heldDays: null, sinceBuyPct: null, floor: null, offPeakPct: null, outlook: null, conviction: null, nextReport: null, reportDays: null, waiting: null,
+    vsSpy1M: null, vsSpy3M: null, vs50dPct: null, offHighPct: null, buy: null, sinceWatchPct: null, watchDays: null,
+    sinceBuyPct: null, floor: null, outlook: null, conviction: null, nextReport: null, reportDays: null, waiting: null,
   };
   const table = { asOf: null, rows: [row] };
 
@@ -131,8 +131,8 @@ describe("a trade tool's reply on the page", () => {
   it("with the stock still in the book: the trade's row, then the stock's, and no sentence left of the tool's own row (addLines' order)", () => {
     const stockRow: StockTableRow = {
       ticker: "NVDA", status: "held", analyst: null, situations: [], playbook: null, price: 180, dayPct: 1.2, volume: 1, move5dPct: null,
-      vsSpy1M: null, vsSpy3M: null, vs50dPct: null, offHighPct: null, buy: null, sinceWatchPct: null, watchDays: null, weightPct: null,
-      heldDays: null, sinceBuyPct: null, floor: null, offPeakPct: null, outlook: null, conviction: null, nextReport: null, reportDays: null, waiting: null,
+      vsSpy1M: null, vsSpy3M: null, vs50dPct: null, offHighPct: null, buy: null, sinceWatchPct: null, watchDays: null,
+      sinceBuyPct: null, floor: null, outlook: null, conviction: null, nextReport: null, reportDays: null, waiting: null,
     };
     const withdrawn = { orderIds: ["o1"], items: [{ kind: "ticker", ticker: "NVDA", tag: "Withdrawn", text: "Withdrew the sale." }] };
     const items = withStockRow(withTradeRows(withdrawn, [sale]), "Withdrew the sale.", { asOf: null, rows: [stockRow] }).items as Array<{ kind: string; rows?: Array<{ ticker?: string }> }>;

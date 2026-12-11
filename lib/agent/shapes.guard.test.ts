@@ -1,6 +1,6 @@
 /**
  * One shape each (ER-150, T-53): a thesis is written to the model by the row's builder, a stock by the stock table's
- * writer, a trade by the trade line's writer. Each writer's own words live in its one file. This test fails when code
+ * writer, a position by the position's writer, a trade by the trade line's writer. Each writer's own words live in its one file. This test fails when code
  * anywhere else writes one of those words, which means it writes a thesis, a stock or a trade another way: use the
  * writer instead (`rowForModel`, `stockTableLines` / `stockLines`, `proposalLine` / `proposalsText` / `proposalsTable`).
  *
@@ -24,7 +24,13 @@ const SHAPES = [
   {
     shape: "a stock",
     home: "lib/agent/stock-table.ts",
-    words: ['label: "Waiting for you"', 'label: "Off high since buy"', 'label: "Since watch"', 'label: "Since buy"'],
+    words: ['label: "Waiting for you"', 'key: "position", label: "Position"', 'label: "Since watch"'],
+  },
+  {
+    // A holding's position, in the stock table's Position cell and the one-stock read alike (position-line.ts).
+    shape: "a position",
+    home: "lib/agent/position-line.ts",
+    words: ["sh at ${money(p.avgCost)}", "most in one stock, which limits new buys and adds", "high since we bought ${money(high)}"],
   },
   {
     shape: "a thesis",
