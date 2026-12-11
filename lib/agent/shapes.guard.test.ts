@@ -34,8 +34,8 @@ const SHAPES = [
 
 /**
  * The wording of a waiting trade the stock's row still uses (`waitingTradeWords`, lib/proposals/waiting-words.ts),
- * from before the build: its own file and its one caller. ER-150's follow-up gives the row the trade line and
- * deletes this entry. A new caller fails.
+ * from before the build: its own file and its one caller. Its follow-up, Hindsight Issues T-57, gives the row the
+ * trade line and deletes this entry. A new caller fails.
  */
 const KNOWN = { words: "waitingTradeWords(", homes: ["lib/proposals/waiting-words.ts", "lib/agent/row-for-model.ts"] };
 
