@@ -96,17 +96,17 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   the_stock: {
     title: "The stock",
-    about: "The stock as every run reads it (get_theses): the belief, its triggers with ids, the position, the last notes and the Street, and what its playbook checks before a buy. Its price and chart are the stock's data's.",
-    source: "lib/agent/row-for-model.ts (stockFromRead)",
+    about: "The stock as every run reads it, get_theses' text as the tool sends it: its line of the stock table (the price, the day and its moves), its chart line, then its row: the belief, its triggers with ids, the position, the last notes and the Street, and what its playbook checks before a buy. A stock with no thesis yet is its row and chart line as get_stocks writes them.",
+    source: "lib/agent/theses-text.ts (thesesText); lib/agent/row-for-model.ts (rowText)",
   },
   the_stock_row: {
     title: "The stock",
-    about: "The stock as every run reads it (get_theses), at a row's depth: the position, the floor and its triggers with ids (no reasons), a trade waiting, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_theses by name.",
-    source: "lib/agent/row-for-model.ts (stockFromRead, depth row)",
+    about: "The stock as every run reads it, get_theses' text at a row's depth: its line of the stock table (the price, the day and its moves), its chart line, then its row: the position, the floor and its triggers with ids (no reasons), a trade waiting, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_theses by name.",
+    source: "lib/agent/theses-text.ts (thesesText); lib/agent/row-for-model.ts (rowText, depth row)",
   },
   stock_data: {
     title: "The stock's data",
-    about: "The stock's row (the price, the day and its moves, against the S&P, market cap, next report) and its chart in one line, for any stock; then, when the run pulls it, its dated levels (swings, the base, gaps, the report day), financials, earnings history, the Street's view, insiders, peers, filings, headlines, our history with the stock, and the business's returns over its last five filed fiscal years (return on capital, gross margin, free cash flow against net income).",
+    about: "When the run pulls it: its dated levels (swings, the base, gaps, the report day), financials, earnings history, the Street's view, insiders, peers, filings, headlines, our history with the stock, and the business's returns over its last five filed fiscal years (return on capital, gross margin, free cash flow against net income).",
     source: "lib/agent/thesis-research/format-data-block.ts; lib/market-data/business-quality.ts",
   },
   this_week: {

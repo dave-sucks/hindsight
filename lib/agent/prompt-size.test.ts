@@ -147,7 +147,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +206, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
   // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
   // 2026-12-11: -7, ER-150 PR 2: a stock with no playbook says "none" on its line, as the stock table's Playbook column does.
-  tactical: 13_841,
+  // 2026-12-11: -69, ER-150 item 7: the stock's row is text (rowText), its fields as lines, where it was pretty-printed JSON.
+  tactical: 13_772,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -370,7 +371,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −9, ER-150 PR 4: wait_for_thesis_refresh's run id is the one dispatch_thesis_research's reply gave, not a data field.
   // 2026-12-11: −35, ER-150 PR 5 review: get_theses' detail and description no longer name the raw log, which full no longer has.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  "research-run": 32_419,
+  // 2026-12-11: +34, ER-150 item 7: get_theses says each row comes beside its stock table line and chart line, which it no longer carries.
+  "research-run": 32_453,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -458,7 +460,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −9, ER-150 PR 4: wait_for_thesis_refresh's run id is the one dispatch_thesis_research's reply gave, not a data field.
   // 2026-12-11: −35, ER-150 PR 5 review: get_theses' detail and description no longer name the raw log, which full no longer has.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  tactical: 31_810,
+  // 2026-12-11: +34, ER-150 item 7: get_theses says each row comes beside its stock table line and chart line, which it no longer carries.
+  tactical: 31_844,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -568,7 +571,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −9, ER-150 PR 4: wait_for_thesis_refresh's run id is the one dispatch_thesis_research's reply gave, not a data field.
   // 2026-12-11: −35, ER-150 PR 5 review: get_theses' detail and description no longer name the raw log, which full no longer has.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  principal: 41_653,
+  // 2026-12-11: +34, ER-150 item 7: get_theses says each row comes beside its stock table line and chart line, which it no longer carries.
+  principal: 41_687,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

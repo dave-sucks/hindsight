@@ -37,6 +37,7 @@ import { etDateOf } from "@/lib/market-data/intraday-window";
 import { dayBound, proposalPrices, proposalsHeader, proposedOn, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { passedPrices, type PassedFacts } from "@/lib/agent/passed-line";
 import { getThesesDataToday, listProposalsToday, proposalsToday } from "./todays-words";
+import { rowText } from "@/lib/agent/row-for-model";
 
 type Row = Record<string, unknown>;
 
@@ -142,9 +143,26 @@ export function readsIn(messages: ReadonlyArray<ModelMessage | { role: string; c
 
 const tickerOfModelRow = (r: Row): string | null => (typeof r.stock === "string" ? r.stock.split(" ")[0].replace(/^\$/, "").toUpperCase() : typeof r.ticker === "string" ? r.ticker.toUpperCase() : null);
 
+/**
+ * The rows a first message sent as text (rowText, lib/agent/row-for-model.ts): each "### " heading with an "id: "
+ * line under it, to the next heading. Each is kept as it was sent: its stock line, its id and its text.
+ */
+function textRowsIn(text: string): Row[] {
+  const out: Row[] = [];
+  for (const block of text.split(/\n(?=#{2,3} )/)) {
+    if (!block.startsWith("### ")) continue;
+    const id = /^id: (\S+)$/m.exec(block)?.[1];
+    if (!id) continue;
+    out.push({ stock: block.slice(4, block.indexOf("\n") < 0 ? undefined : block.indexOf("\n")).trim(), id, text: block.trimEnd() });
+  }
+  return out;
+}
+
 /** The rows a fact sent in a first message holds (a book read, or one stock's row), as the model was sent them. */
 export function rowsSentIn(text: string): Row[] {
-  // The JSON starts a line after the fact's heading and summary, and runs to its end.
+  const asText = textRowsIn(text);
+  if (asText.length) return asText;
+  // A first message recorded before rows were text: the JSON starts a line after the fact's heading and summary, and runs to its end.
   for (let at = text.startsWith("{") ? 0 : text.indexOf("\n{"); at >= 0; at = text.indexOf("\n{", at + 1)) {
     let parsed: unknown;
     try {
@@ -232,11 +250,15 @@ async function sameCall(toolName: string, input: Record<string, unknown>, state:
 
 // ── get_theses: a cut, and the passed stocks a gain ───────────────────────────
 
-/** Rows added to a reply after its hook: as JSON beside its rows, or as text after it. */
+/** Rows added to a reply after its hook: as JSON beside its rows, or as text after it (each as it was sent, or rowText). */
 function withRows(out: ModelOutput, extra: { theses?: Row[]; notRecorded?: string[] }): ModelOutput {
   const add = Object.fromEntries(Object.entries(extra).filter(([, v]) => v?.length)) as Row;
   if (!Object.keys(add).length) return out;
-  if (typeof out.value === "string") return { ...out, value: `${out.value}\n\n${JSON.stringify(add)}` };
+  // As text, the rows; the stocks not recorded are the reply's summary's.
+  if (typeof out.value === "string") {
+    const rows = (extra.theses ?? []).map((r) => (typeof r.text === "string" ? r.text : rowText(r)));
+    return rows.length ? { ...out, value: `${out.value}\n\n${rows.join("\n\n")}` } : out;
+  }
   const value = (out.value ?? {}) as Row;
   const data = (value.data ?? {}) as Row;
   return { ...out, value: { ...value, data: { ...data, ...add, theses: [...((data.theses as Row[] | undefined) ?? []), ...((add.theses as Row[] | undefined) ?? [])] } } };

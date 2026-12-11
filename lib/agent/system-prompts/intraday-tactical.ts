@@ -16,7 +16,7 @@ import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { guidanceCodes, type SituationCode } from "@/lib/agent/situations";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { situationsText } from "@/lib/agent/context/situations";
-import { rowForModel, rowTriggerId, stripSourceTags } from "@/lib/agent/row-for-model";
+import { rowForModel, rowTriggerId, stripSourceTags, rowText } from "@/lib/agent/row-for-model";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
@@ -129,10 +129,15 @@ function trailingPeakText(args: FireArgs): string {
   return `${move} is measured from $${peak.toFixed(2)}, the ${extreme}, ${watched}. The sale line is $${line.toFixed(2)}, ${pct}% ${isShort ? "over" : "under"} it.`;
 }
 
-/** The stock's row, under its heading: the read "the_stock", for every agent given the stock. */
+/** The stock's get_theses read as the tool sent it (its text), under its heading: "the_stock", for every agent given the stock. */
+export function stockReadText(ticker: string, text: string | null): string {
+  const T = ticker.toUpperCase();
+  return `## $${T}, the stock and its thesis\n${text ?? `(not read on this pass: get_theses(tickers: ["${T}"]))`}`;
+}
+
+/** The stock's row as a replay or a test has it in hand, written as a read writes it (rowText), under the same heading. */
 export function stockRowText(stock: Pick<TacticalPromptArgs["stock"], "ticker" | "row">): string {
-  return `## $${stock.ticker}, its row (get_theses)
-${stock.row ? JSON.stringify(stock.row, null, 2) : `(not read on this pass: get_theses(tickers: ["${stock.ticker}"]))`}`;
+  return stockReadText(stock.ticker, stock.row ? rowText(stock.row) : null);
 }
 
 /**

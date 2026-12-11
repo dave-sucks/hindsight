@@ -18,7 +18,7 @@ import { replayTool, thesisRow, positionRow, agentConfigRow, REPLAY_ANALYST_ID }
 import { stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { situationText } from "@/lib/agent/situation-skills";
-import { rowForModel } from "@/lib/agent/row-for-model";
+import { rowForModel, rowText } from "@/lib/agent/row-for-model";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 type Fire = { now: string; price: number; thesis: Record<string, unknown> & { id: string; ticker: string; triggers: Trigger[] }; fire: { triggerId: string; at: string; price: number; summary: string }; position?: Record<string, unknown>; answer?: Record<string, unknown> };
@@ -111,7 +111,7 @@ describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
     // Plan checks were deleted (2026-11-13): no plan_checks line, and the writer's own read of the case waits for the review clock.
     rowDepth(row, saved, ["kpis"], ["position", "plan_checks"]);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.docu.fire.triggerId.slice(0, 4)}`))).toMatch(/^Buy if below \$67 · met now, the price 1\.7% under it · fired 09-28 13:30 ET/);
-    expect(prompt).toContain(JSON.stringify(row, null, 2));
+    expect(prompt).toContain(rowText(row));
     expect(prompt).toContain(situationText("BUY_FIRED", false));
     expect(prompt).toContain(`(trigger ${fx.docu.fire.triggerId.slice(0, 4)}).`);
     for (const name of DELETED) expect([name, prompt.includes(name)]).toEqual([name, false]);
@@ -132,7 +132,7 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_thes
     // A sale signal reads the position and the KPIs, not the Street or the writer's dated read.
     rowDepth(row, saved, ["position", "kpis"], []);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.nvda.fire.triggerId.slice(0, 4)}`))).toMatch(/^Sell if below \$236 · met now, the price 0\.7% under it · fired 10-08 13:31 ET/);
-    expect(prompt).toContain(JSON.stringify(row, null, 2));
+    expect(prompt).toContain(rowText(row));
     expect(prompt).toContain(situationText("SALE_FIRED", true));
     expect(prompt).toContain(`(trigger ${fx.nvda.fire.triggerId.slice(0, 4)}).`);
     for (const name of DELETED) expect([name, prompt.includes(name)]).toEqual([name, false]);

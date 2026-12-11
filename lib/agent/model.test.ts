@@ -179,7 +179,7 @@ describe("a trigger run", () => {
     // The stock's playbook is with the instructions (expert review 2.5-1); its first message ends with the stock and the fire.
     expect(names).toContain("The stock's playbook");
     // The stock's own part (its row and chart, ER-150 item 3) comes with the stock's data, pulled or not.
-    expect(names.slice(-4)).toEqual(["The stock", "The stock's data", "The message", "Tool menu"]);
+    expect(names.slice(-3)).toEqual(["The stock", "The message", "Tool menu"]);
     expect(categories.find((c) => c.name === "The message")!.sections.map((s) => s.text).join("")).toMatch(/^A trigger fired on \$V: /);
   });
 

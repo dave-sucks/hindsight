@@ -105,7 +105,8 @@ describe("reads through the run's own tools", () => {
     const toolset = {
       get_theses: {
         execute: async (input: unknown) => (asked.push(input), { ok: true, ui: "thesis-card", summary: "2 theses (1 active, 1 watching)", data: { raw: true } }),
-        toModelOutput: () => ({ type: "json", value: { ok: true, summary: "2 theses (1 active, 1 watching)", data: { theses: [{ ticker: "NVDA" }], quiet_theses: ["WST · watching"] } } }),
+        // The tool's text (lib/agent/theses-text.ts), as it hands it to the model.
+        toModelOutput: () => ({ type: "text", value: "2 theses (1 active, 1 watching)\n\nWST · watching\n\n### NVDA\nid: t_nvda" }),
       },
     } as unknown as ContextRun["toolset"];
     const text = await withDb({}, async ({ FACTS }) =>
@@ -113,7 +114,8 @@ describe("reads through the run's own tools", () => {
     );
     // The work list as rows (lib/agent/context/the-book.ts, BOOK_READ).
     expect(asked).toEqual([{ detail: "row" }]);
-    expect(text).toBe('## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\n{"theses":[{"ticker":"NVDA"}],"quiet_theses":["WST · watching"]}');
+    // The tool's own text under the book's heading: one writer of a read, rows and all (ER-150 item 7).
+    expect(text).toBe("## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\nWST · watching\n\n### NVDA\nid: t_nvda");
   });
 
   it("a stock's row and its situations are one read", async () => {
@@ -123,7 +125,7 @@ describe("reads through the run's own tools", () => {
     const run = thesisRun("NVDA", "t1", toolset);
     const [stock, situations] = await withDb({}, async ({ FACTS }) => Promise.all([FACTS.the_stock.thesis!(run as never), FACTS.situations.thesis!(run as never)]));
     expect(reads).toBe(1);
-    expect(stock).toContain("## $NVDA, its row (get_theses)");
+    expect(stock).toContain("## $NVDA, the stock and its thesis");
     expect(situations).toContain("## Its situations\nThe situations $NVDA is in, and what each asks:\n\nPossible sell\n");
   });
 });
@@ -386,19 +388,14 @@ describe("stock_data: the stock's data, its returns read live unless the run han
     equity: null,
   });
 
-  // The stock's own part (lib/agent/stock-part.ts), stood in: its quote is a network read.
-  const PART = "## $NVDA, its row and chart\n(the stock's row and chart line)";
-  const stockPart = { "@/lib/agent/stock-part": { loadStockPart: async () => PART } };
-
   it("reads the business's returns from its filed annual statements when the run hands none over", async () => {
     const getReportedFinancials = jest.fn(async () => ({ periods: [year("2025-12-31", "2026-02-20")] }));
     const run = thesisRun("NVDA", "t1");
-    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials }, ...stockPart }, () =>
+    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials } }, () =>
       withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!({ ...run, given: { stockData: "## NVDA data block" } } as never)),
     );
     expect(getReportedFinancials).toHaveBeenCalledWith("NVDA", "annual", 12);
-    // The stock's row and chart line first, then the pull, then its returns (ER-150 item 3).
-    expect(text).toMatch(/^## \$NVDA, its row and chart\n[^\n]+\n\n## NVDA data block\n\n## \$NVDA's returns, from its filed annual statements\n/);
+    expect(text).toMatch(/^## NVDA data block\n\n## \$NVDA's returns, from its filed annual statements\n/);
     expect(text).toContain("Fiscal year 2025");
     expect(text).toContain("Return on capital");
   });
@@ -406,21 +403,30 @@ describe("stock_data: the stock's data, its returns read live unless the run han
   it("leaves the returns out, and reads nothing, when the run hands over none (quality: null)", async () => {
     const getReportedFinancials = jest.fn();
     const run = thesisRun("NVDA", "t1");
-    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials }, ...stockPart }, () =>
+    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials } }, () =>
       withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!({ ...run, given: { stockData: "## NVDA data block", quality: null } } as never)),
     );
     expect(getReportedFinancials).not.toHaveBeenCalled();
-    expect(text).toBe(`${PART}\n\n## NVDA data block`);
+    expect(text).toBe("## NVDA data block");
   });
 
-  it("is the stock's row and chart line alone for a run that pulled no data (a trigger run's, a write-up's)", async () => {
+  it("is nothing for a run that pulled no data: the stock's row and chart are the stock's (the_stock), said once", async () => {
     const getReportedFinancials = jest.fn();
     const run = thesisRun("NVDA", "t1");
-    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials }, ...stockPart }, () =>
+    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials } }, () =>
       withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!(run as never)),
     );
     expect(getReportedFinancials).not.toHaveBeenCalled();
-    expect(text).toBe(PART);
+    expect(text).toBeNull();
+  });
+
+  it("a stock with no thesis yet (the Writer's first look) is its row and chart line, as get_stocks writes them", async () => {
+    const part = "## $NVDA, its row and chart\n(the stock's row and chart line)";
+    const loadStockPart = jest.fn(async () => part);
+    const run = thesisRun("NVDA", null as never);
+    const text = await withVendors({ "@/lib/agent/stock-part": { loadStockPart } }, () => withDb({}, async ({ FACTS }) => FACTS.the_stock.thesis!(run as never)));
+    expect(loadStockPart).toHaveBeenCalledWith("NVDA", expect.objectContaining({ now: NOW }));
+    expect(text).toBe(part);
   });
 });
 
@@ -431,7 +437,8 @@ describe("the_book in the chat: pinned, the analyst's get_theses read; at the po
     const execute = jest.fn(async () => ({ ok: true, summary: "1 thesis (1 watching)", data: { theses: [{ ticker: "NVDA" }] } }));
     const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(REPLAY_ANALYST_ID, { get_theses: { execute } }) as never));
     expect(execute).toHaveBeenCalledWith({ detail: "row" }, expect.anything());
-    expect(text).toBe('## Your book, as of 9:00 AM ET\n1 thesis (1 watching)\n\n{"theses":[{"ticker":"NVDA"}]}');
+    // No text from this stand-in tool: the read's one writer writes it (lib/agent/theses-text.ts).
+    expect(text).toBe("## Your book, as of 9:00 AM ET\n1 thesis (1 watching)\n\n### NVDA\nticker: NVDA");
   });
 
   it("at the portfolio level, the chat gets the account's stock table, as the Portfolio Manager reads it, and no analyst's book (ER-150 review)", async () => {

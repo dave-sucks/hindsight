@@ -43,6 +43,7 @@
  *   the first message's analyst_room.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+import { rowText } from "@/lib/agent/row-for-model";
 import { atRowDepth } from "./__fixtures__/trigger-run-row-text";
 import { withPlaybookShape } from "@/lib/agent/engine/__fixtures__/playbook-shape-text";
 import { withPlaybookNames } from "./__fixtures__/playbook-names-text";
@@ -160,6 +161,18 @@ const roomMoved = (brief: string): [string, string | undefined] => {
   return [line ? brief.replace(`\n${line}`, "") : brief, line?.slice(2)];
 };
 
+
+/** ER-150 item 7: the stock's row is text (rowText), under "the stock and its thesis"; a row the old part sent as JSON, the same row so. */
+function asRowText(t: string): string {
+  const m = /^## \$(\S+), its row \(get_theses\)\n([\s\S]*)$/.exec(t);
+  if (!m) return t;
+  try {
+    return `## $${m[1]}, the stock and its thesis\n${rowText(JSON.parse(m[2]) as Record<string, unknown>)}`;
+  } catch {
+    return `## $${m[1]}, the stock and its thesis\n${m[2]}`;
+  }
+}
+
 describe("the morning run", () => {
   const names = Object.keys(MORNING_CASES) as MorningCaseName[];
   const build = (name: MorningCaseName) => {
@@ -249,7 +262,8 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       // ER-139: the trigger run reads it at a row's depth, its triggers without their reasons (./__fixtures__/trigger-run-row-text.ts).
       const rowDepth = is === "the_stock_row" ? atRowDepth : (t: string) => t;
       const before = is.startsWith("the_stock") && old[`message:${was}`] !== undefined ? rowDepth(withShortIds(withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "")))) : old[`message:${was}`];
-      expect([is, now[`message:${is}`]]).toEqual(withPlaybookShape([is, notRead ? undefined : before]));
+      // ER-150 item 7: the stock is the read's text, its row written by rowText; no JSON.
+      expect([is, now[`message:${is}`]]).toEqual(withPlaybookShape([is, notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? asRowText(before) : before]));
     }
     // The message: the trigger and its price once, what else the check knows, and nothing after the facts: the job is in the instructions (expert review F1-31).
     const t = a.trigger as Trigger;

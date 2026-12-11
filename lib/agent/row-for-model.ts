@@ -492,6 +492,20 @@ const paragraphAtRow = (v: unknown, depth: Depth) => {
   const first = firstParagraph(t);
   return first && t.trim().split(/\n\s*\n/).length > 1 ? `${first} …` : first;
 };
+/** A sale the owner declined or let lapse, in a line: how often, their words, the low since. The floor is its trigger's, said there. */
+function heldThroughFloorLine(r: Row): string | null {
+  const h = obj(r.heldThroughFloor);
+  if (!h) return null;
+  const times = (n: number) => (n === 1 ? "once" : `${n} times`);
+  const declined = num(h.declined) ?? 0;
+  const lapsed = num(h.lapsed) ?? 0;
+  const what =
+    declined && lapsed ? `The owner declined its sale ${times(declined)} and let it lapse ${times(lapsed)}` : declined ? `The owner declined its sale ${times(declined)}` : `The owner let its sale lapse ${times(lapsed)}`;
+  const low = num(h.recentLow);
+  const words = str(h.rejectMessage);
+  return `${[what, words ? `their words: "${words}"` : null, low != null ? `the low since ${money(low)}` : null].filter(Boolean).join("; ")}.`;
+}
+
 /** A row's live price: the quote, else the resolver's. */
 export const livePrice = (row: Row) => num(obj(row.price)?.current) ?? num(obj(row.resolved)?.currentPrice);
 const bullets = (v: unknown) => strings(list<{ text?: unknown }>(obj(v)?.bullets).map((b) => b?.text));
@@ -521,7 +535,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "proposal_waiting", from: "row", atRow: "its reason by its first sentence", what: "A trade on it that waits for the owner: its line as get_trades gives it, less the playbook the row names (when and at what price it was proposed, until when it waits, how often it was proposed before, the move and the S&P since, what a sale would realize), the trigger that made it, its order, the last close against the line it fired on, its limit and a buy's floor, and its reason", when: "one waits", read: (r, d) => waitingTradeLine(r, d) },
   { key: "waiting_elsewhere", from: "row", what: "A trade on the ticker that waits for the owner under another thesis: its line as get_trades gives it (whose, what, when and at what price it was proposed, the move since), its size against the account, a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },
   { key: "buyBlockedByFull", from: "row", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },
-  { key: "heldThroughFloor", from: "row", what: "The owner declined its sale or let it lapse: how often, their words, the low since", when: "it is held, that happened in the last 7 days and the price is still past the floor", read: (r) => r.heldThroughFloor },
+  { key: "heldThroughFloor", from: "row", what: "The owner declined its sale or let it lapse: how often, their words, the low since", when: "it is held, that happened in the last 7 days and the price is still past the floor", read: (r) => heldThroughFloorLine(r) },
   { key: "repeat", from: "row", what: "That the same trigger has fired again with nothing changed since", when: "it has", read: (r) => str(obj(r.needsAction)?.repeatLine) },
   { key: "catalyst", from: "row", what: "Its event date", when: "its thesis has one, or its playbook needs one and it is missing", read: (r) => { const d = date(r.catalystDate); return d ? isoDay(d) : catalystDateMissing(r) ? "date missing" : null; } },
   { key: "last_report", from: "row", what: "Its last report: what the company reported against the estimates, and how the report day (the first session that traded it) went: its move against the S&P's, its volume against normal, its low, middle and high", when: "it reported in the last 10 trading days", read: (r) => str(r.lastReport) },
@@ -551,3 +565,31 @@ export function rowForModel(row: Row, ask: RowAsk = {}): Row {
   }
   return out;
 }
+
+/** A field's value in words: a string as it is, a yes or no, a number, a small object's facts in one line. */
+function valueWords(v: unknown): string {
+  if (typeof v === "string") return v;
+  if (typeof v === "boolean") return v ? "yes" : "no";
+  if (typeof v === "number") return String(v);
+  if (v && typeof v === "object") return Object.entries(v as Row).filter(([, x]) => !empty(x)).map(([k, x]) => `${k} ${valueWords(x)}`).join(", ");
+  return "";
+}
+
+/**
+ * A row as text, the one way a row is printed (ER-150, final review item 7): its stock line as a heading, then
+ * each field under its name: `name: the line`, a list one item a line under its name, a paragraph under its name.
+ * A get_theses reply, the book and the stock up front all print it so; no row is sent as JSON.
+ */
+export function rowText(row: Row): string {
+  const lines: string[] = [`### ${valueWords(row.stock ?? row.ticker)}`];
+  for (const [key, v] of Object.entries(row)) {
+    if (key === "stock" || empty(v)) continue;
+    if (Array.isArray(v)) lines.push(`${key}:`, ...v.map((x) => `- ${valueWords(x)}`));
+    else {
+      const words = valueWords(v);
+      lines.push(words.includes("\n") ? `${key}:\n${words}` : `${key}: ${words}`);
+    }
+  }
+  return lines.join("\n");
+}
+

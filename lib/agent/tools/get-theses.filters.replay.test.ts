@@ -31,9 +31,9 @@ async function read(args: Record<string, unknown>) {
     args,
     quotes: { SYK: 273, CEG: 280, NVDA: 180, AMD: 150 },
   });
-  const { getTheses } = await import("@/lib/agent/tools/get-theses");
-  type ForModel = { toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: { data?: Record<string, unknown> } } };
-  const model = (getTheses({ runId: "r", userId: "u", analystId: "a", runMode: "MORNING_PLAN" } as never) as unknown as ForModel).toModelOutput({ toolCallId: "c1", input: args, output: result }).value.data ?? {};
+  const { thesesForModel } = await import("@/lib/agent/tools/get-theses");
+  // What the model's text is written from (thesesText): the read at its depth.
+  const model = result.ok ? thesesForModel(result.data as Record<string, unknown>, args as never) : {};
   // The stocks a list's table names, in its order.
   const tickers = ((model.stocks as string[] | undefined) ?? []).filter((l) => / \| /.test(l) && !l.startsWith("Stock | ")).map((l) => l.split(" | ")[0]);
   return { result, model, tickers };

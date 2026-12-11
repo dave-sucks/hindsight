@@ -33,6 +33,7 @@ import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
 import { BUY_FACTS, DEPTHS, inheritedOnce, LINE_FACTS, livePrice, ROW_FACTS, rowForModel, SIZE_FACTS, type Depth } from "@/lib/agent/row-for-model";
 import { tickerChartLine } from "@/lib/agent/chart-line";
+import { thesesText } from "@/lib/agent/theses-text";
 import { buyLine, watchExpectation, type Expectation } from "@/lib/agent/expectation";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
@@ -168,20 +169,22 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
   };
 }
 
+export { thesesText };
+
 export const getTheses = defineTool({
   description:
     "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks in full by ticker or id, several in one call, for a part of the list (one playbook, the stocks in a situation, sorted by a move), or for stocks passed on or dropped (status). " +
-    "A row is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the chart, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
+    "A row, beside its stock table line and chart line, is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
   schema,
   ui: "thesis-card" as const,
   // The cards are the "Read theses" carousel: the same rows again in the
   // renderer's shape. The screen keeps them and the raw rows; the model reads
-  // the rows at the read's depth (thesesForModel).
+  // the read as text, each row at the read's depth (thesesForModel, thesesText).
   forModel: (result, input) => {
     if (!result.ok) return result;
     const data = result.data as Record<string, unknown> | undefined;
     if (!data) return result;
-    return { ...result, data: thesesForModel(data, input) };
+    return thesesText(result.summary, thesesForModel(data, input));
   },
 
   progressLabel: (args) => {

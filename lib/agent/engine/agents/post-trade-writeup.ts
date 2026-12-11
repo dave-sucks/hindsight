@@ -7,7 +7,7 @@
  *
  * Its instructions: post-trade-writeup.md, the same on every run (it imports
  * the rules); the analyst is sent before it. Its context: the market
- * numbers, the stock (its thesis's row, then its own row and chart) and its playbook. Its message is the trade, from the
+ * numbers, the stock (its table line, its chart line and its thesis's row) and its playbook. Its message is the trade, from the
  * trigger check.
  */
 import { MODES } from "@/lib/agent/modes";
@@ -24,7 +24,7 @@ export const POST_TRADE_WRITEUP: AgentRecord = {
   maxSteps: MODES["tactical"].maxSteps,
   instructions: ["the_analyst", "post-trade-writeup.md"],
   // The stock's playbook: the trade came from one of its triggers, and the note says the case for it (the Dec 9 playbook review, F11).
-  context: ["analyst_room", "market_numbers", "the_stock", "stock_data", "the_playbook", "message"],
+  context: ["analyst_room", "market_numbers", "the_stock", "the_playbook", "message"],
   // The trade is made, and it writes up this one stock: a read of the stock and the news, and its note. The rest of the
   // trigger run's list was called 0 times in 18 runs (docs/plans/TOOLS.md §3, 2026-12-10).
   tools: ["get_stocks", "web_search", "write_note"],

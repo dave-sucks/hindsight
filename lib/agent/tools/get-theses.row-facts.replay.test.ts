@@ -67,9 +67,13 @@ async function read(args: { limit?: number; tickers?: string[]; detail?: string 
   if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
   const mod: Tool = await import("@/lib/agent/tools/get-theses");
   const tool = mod.getTheses({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID } as never) as unknown as {
-    toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: { data: Record<string, unknown> } };
+    toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { type: string; value: unknown };
   };
-  const model = tool.toModelOutput({ toolCallId: "c1", input: args, output: result }).value.data;
+  // What the model's text is written from (thesesText): the read at its depth.
+  const model = mod.thesesForModel(result.data as Record<string, unknown>, args as never);
+  // What the tool sends: that read as text, rows and all; no JSON (ER-150 item 7).
+  const sent = tool.toModelOutput({ toolCallId: "c1", input: args, output: result });
+  expect(sent).toEqual({ type: "text", value: mod.thesesText((result as { summary?: string }).summary, model) });
   const screen = result.data as Record<string, unknown>;
   // The screen's row has a ticker; the model's row opens with its stock line.
   const row = (d: Record<string, unknown>, ticker: string) => ((d.theses as Array<Record<string, unknown>>) ?? []).find((t) => t.ticker === ticker || String(t.stock ?? "").startsWith(`${ticker} ·`)) as Record<string, unknown>;
