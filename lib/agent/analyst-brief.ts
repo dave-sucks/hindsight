@@ -108,11 +108,12 @@ function directionLabel(bias: string | null | undefined): string {
 }
 
 /**
- * The playbooks it trades, by name and id (`setupsForAnalyst`): the ones it chose, or with none chosen the eight every
- * such analyst trades. Before the ER-150 review an analyst with none chosen said "none" and traded the eight.
+ * The playbooks it trades (`setupsForAnalyst`): the ones it chose, or with none chosen the eight every such analyst
+ * trades. Before the ER-150 review an analyst with none chosen said "none" and traded the eight. By name and id for
+ * the model; by name on the owner's page, where an id is the model's.
  */
-function playbookTitles(setupIds: readonly string[] | null | undefined): string {
-  return setupsForAnalyst(setupIds).map(playbookTitle).join(", ");
+function playbookTitles(setupIds: readonly string[] | null | undefined, ids = true): string {
+  return setupsForAnalyst(setupIds).map((s) => (ids ? playbookTitle(s) : s.words.name)).join(", ");
 }
 
 /** The playbooks it trades, by name and id, one line. */
@@ -153,19 +154,19 @@ export interface LineAnalyst {
 export const ANALYST_COLUMNS = ["Analyst", "Status", "For", "Positions", "Trade size", "Most in one stock", "Playbooks"] as const;
 
 
-/** One analyst's cells, in ANALYST_COLUMNS' order. */
-export function analystCells(a: LineAnalyst): string[] {
+/** One analyst's cells, in ANALYST_COLUMNS' order: with its id and its playbooks' ids for the model, by name on the page. */
+export function analystCells(a: LineAnalyst, ids = true): string[] {
   const trade = tradeSizeOf({ tradeSize: amount(a.tradeSize) });
   const most = mostInOneStock({ maxPositionTotal: amount(a.maxPositionTotal) });
   const book = a.tradingEnvironment ? ` · ${a.tradingEnvironment.toLowerCase()}` : "";
   return [
-    `${a.name} (${a.id})`,
+    ids ? `${a.name} (${a.id})` : a.name,
     `${a.enabled === false ? PAUSED : "on"}${book}`,
     forCell(a.description),
     roomCell(a.room) || "not read",
     trade != null ? dollars(trade) : "not set",
     most != null ? dollars(most) : "not set",
-    playbookTitles(a.setupIds),
+    playbookTitles(a.setupIds, ids),
   ];
 }
 
@@ -174,9 +175,9 @@ export function analystsTable(analysts: readonly LineAnalyst[]): string {
   return [ANALYST_COLUMNS.join(" | "), ...analysts.map((a) => analystCells(a).join(" | "))].join("\n");
 }
 
-/** The same rows, as the page draws them. */
+/** The same rows, as the page draws them: an analyst and its playbooks by name; the ids are the model's. */
 export function analystsTableItem(analysts: readonly LineAnalyst[]): Extract<ToolUIItem, { kind: "table" }> {
-  return { kind: "table", columns: [...ANALYST_COLUMNS], rows: analysts.map((a) => ({ cells: analystCells(a) })) };
+  return { kind: "table", columns: [...ANALYST_COLUMNS], rows: analysts.map((a) => ({ cells: analystCells(a, false) })) };
 }
 
 /**

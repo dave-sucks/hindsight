@@ -254,12 +254,17 @@ describe("the analyst's line: one row, the model's text and the page's table fro
     expect(analystCells({ ...paused, room: null })[3]).toBe("not read");
   });
 
-  it("the model reads the columns, then a line each; the page draws the same columns and cells", () => {
+  it("the model reads the columns, then a line each; the page draws the same columns and cells, by name: the ids are the model's", () => {
     const text = analystsTable([on, paused]).split("\n");
     const item = analystsTableItem([on, paused]);
     expect(text[0]).toBe(ANALYST_COLUMNS.join(" | "));
+    expect(text.slice(1)).toEqual([analystCells(on).join(" | "), analystCells(paused).join(" | ")]);
     expect(item.columns).toEqual([...ANALYST_COLUMNS]);
-    expect(item.rows.map((r) => r.cells.join(" | "))).toEqual(text.slice(1));
+    const page = item.rows.map((r) => r.cells);
+    expect(page[0]).toEqual(["Tech Leaders", ...analystCells(on).slice(1, -1), "Base breakout, Pullback to a rising moving average"]);
+    expect(page[1][0]).toBe("Catalyst Event PM");
+    expect(page[1].at(-1)).toBe(setupsForAnalyst([]).map((s) => s.words.name).join(", "));
+    expect(page.flat().join(" ")).not.toMatch(/\((tech|cat|BASE_BREAKOUT|MA_PULLBACK)\)/);
   });
 
   it("a paused analyst's brief says so at its head", () => {
