@@ -1,8 +1,8 @@
 /**
- * get-theses.passed.replay.test.ts — a stock passed on or dropped, read by
- * every agent the same way (docs/plans/TOOLS.md §2, T-31): one line, the day
- * and why, that day's close, the move since and the S&P since
- * (lib/agent/passed-line.ts). The Portfolio Manager and the look back read it
+ * get-theses.passed.replay.test.ts — a thesis passed on or retired, read by
+ * every agent the same way (docs/plans/TOOLS.md §2, T-31): a line of the one
+ * stock table (positions design, PR 7c), its Status how and why it ended, its
+ * Since the move since that day's close against the S&P. The Portfolio Manager and the look back read it
  * through the one schema, on the account; until PR 2 their read had no
  * status. Stand-in stocks and prices.
  *
@@ -43,7 +43,6 @@ async function read(args: Record<string, unknown>, ctx: Record<string, unknown>)
   try {
     const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed() as never, args, ctx: { userId: REPLAY_USER_ID, analystId: undefined, ...ctx }, quotes: {} });
     if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
-    console.log("DBG", JSON.stringify(result).slice(0, 400));
     const { thesesForModel } = await import("@/lib/agent/tools/get-theses");
     // What the model's text is written from (thesesText): the read at its depth.
     return { summary: (result as { summary?: string }).summary, data: thesesForModel(result.data as Record<string, unknown>, args as never) };
@@ -56,30 +55,37 @@ describe.each([
   ["the Portfolio Manager", { runMode: "PORTFOLIO_MANAGER", subject: "account" }],
   ["the look back", { runMode: "LOOK_BACK", subject: "account" }],
   ["a morning run", { runMode: "MORNING_PLAN" }],
-])("%s reads the stocks passed on or dropped", (_who, ctx) => {
-  it("as one line each, newest first: the day and why, that day's close, the move since and the S&P since", async () => {
-    const { data } = await read({ status: ["PASSED", "RETIRED"] }, ctx);
-    const passed = data.passed as string[];
-    expect(passed[0]).toMatch(/^3 stocks passed on or dropped, newest first/);
-    expect(passed.slice(1)).toEqual([
-      'AXGN · passed Dec 1 at $20.00, Nov 30\'s close · Replay Analyst · "Too extended after the run." · $25.00 at Dec 9\'s close, +25.0% since; S&P +2.0% · id t_axgn',
-      'BBB · sold Nov 20 at $50.00, Nov 19\'s close · Replay Analyst · "Sold at the floor." · $40.00 at Dec 9\'s close, −20.0% since; S&P +2.0% · id t_bbb',
-      'DDD · passed Nov 10 at $10.00, Nov 9\'s close · Replay Analyst · "No edge." · $11.00 at Dec 9\'s close, +10.0% since; S&P +2.0% · id t_ddd',
-    ]);
-    // With no analyst of the run's own, each line names its analyst. A live stock is not among them: the read asked only for the ended ones.
+])("%s reads the theses passed on or retired", (_who, ctx) => {
+  const lines = (data: Record<string, unknown>) => ((data.stocks as string[] | undefined) ?? []).filter((l) => /^[A-Z]+ \| /.test(l));
+  const cell = (line: string | undefined, i: number) => line?.split(" | ")[i];
+
+  it("as lines of the one table: Status says how and why it ended, Since the move since that day's close against the S&P", async () => {
+    const { summary, data } = await read({ status: ["PASSED", "RETIRED"] }, ctx);
+    const got = lines(data);
+    expect(got.map((l) => cell(l, 0)).sort()).toEqual(["AXGN", "BBB", "DDD"]);
+    expect((data.stocks as string[])[1]).toBe("Theses (3)");
+    const of = (t: string) => got.find((l) => l.startsWith(`${t} | `));
+    expect(cell(of("AXGN"), 1)).toBe('passed · "Too extended after the run."');
+    expect(cell(of("BBB"), 1)).toBe('retired (sold) · "Sold at the floor."');
+    expect(cell(of("DDD"), 1)).toBe('passed · "No edge."');
+    // The day it ended, that day's last close (or the one before it), and the S&P over the same days.
+    expect(of("AXGN")).toMatch(/ \| [+−-][\d.]+% since passed Dec 1 at \$20\.00, \d+d \(S&P \+2\.0%\) \| /);
+    expect(of("BBB")).toMatch(/ \| [+−-][\d.]+% since sold Nov 20 at \$50\.00, \d+d \(S&P \+2\.0%\) \| /);
+    expect(of("DDD")).toMatch(/ \| [+−-][\d.]+% since passed Nov 10 at \$10\.00, \d+d \(S&P \+2\.0%\) \| /);
+    expect(summary).toMatch(/^3 stocks: 0 held, 0 watching, 2 passed, 1 retired/);
+    // A live stock is not among them: the read asked only for the ended ones. No line in another format.
     expect(JSON.stringify(data)).not.toContain("CCC");
+    expect(data.passed).toBeUndefined();
   });
 
-  it("follows limit, and says how many more: the newest pass is kept, not cut behind the sales", async () => {
+  it("follows limit, newest ended first, and says how many more: the newest pass is kept, not cut behind the sales", async () => {
     const { data } = await read({ status: ["PASSED", "RETIRED"], limit: 1 }, ctx);
-    const passed = data.passed as string[];
-    expect(passed).toHaveLength(2);
-    expect(passed[0]).toContain("2 more: narrow with since, tickers or analyst.");
-    expect(passed[1]).toMatch(/^AXGN · passed Dec 1/);
+    expect(lines(data).map((l) => cell(l, 0))).toEqual(["AXGN"]);
+    expect(String(data.left_out)).toMatch(/^2 more stocks match this read/);
   });
 
   it("since filters on the same date", async () => {
     const { data } = await read({ status: ["PASSED"], since: "2026-11-15" }, ctx);
-    expect((data.passed as string[]).slice(1).map((l) => l.split(" · ")[0])).toEqual(["AXGN"]);
+    expect(lines(data).map((l) => cell(l, 0))).toEqual(["AXGN"]);
   });
 });

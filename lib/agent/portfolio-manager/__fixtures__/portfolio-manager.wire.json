@@ -51,7 +51,7 @@
          }
         },
         "status": {
-         "description": "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or dropped stock is a line: the day and why, that day's close, and the move since against the S&P.",
+         "description": "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or retired one is a line of the same table: its Status says how it ended and why, its Since the move since that day's close against the S&P, a sold one's Position what the sale made.",
          "type": "array",
          "items": {
           "type": "string",
@@ -118,7 +118,7 @@
          }
         },
         "limit": {
-         "description": "Max stocks to return. Default 25 on one analyst's list, else 50; hard cap 50. Every stock in a situation is returned; the limit cuts only the quiet ones, and the passed and dropped lines, with how many more.",
+         "description": "Max stocks to return. Default 25 on one analyst's list, else 50; hard cap 50. Every stock in a situation is returned; the limit cuts only the quiet ones, and the passed and retired ones, newest ended first, with how many more.",
          "type": "integer",
          "minimum": 1,
          "maximum": 50
@@ -641,7 +641,7 @@
           }
          },
          "status": {
-          "description": "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or dropped stock is a line: the day and why, that day's close, and the move since against the S&P.",
+          "description": "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or retired one is a line of the same table: its Status says how it ended and why, its Since the move since that day's close against the S&P, a sold one's Position what the sale made.",
           "type": "array",
           "items": {
            "type": "string",
@@ -708,7 +708,7 @@
           }
          },
          "limit": {
-          "description": "Max stocks to return. Default 25 on one analyst's list, else 50; hard cap 50. Every stock in a situation is returned; the limit cuts only the quiet ones, and the passed and dropped lines, with how many more.",
+          "description": "Max stocks to return. Default 25 on one analyst's list, else 50; hard cap 50. Every stock in a situation is returned; the limit cuts only the quiet ones, and the passed and retired ones, newest ended first, with how many more.",
           "type": "integer",
           "minimum": 1,
           "maximum": 50

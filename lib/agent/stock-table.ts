@@ -316,7 +316,7 @@ export function stockTableNote(table: StockTable): string {
   const sold = table.rows.some((r) => r.status !== "held" && !!r.position);
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `Every stock we hold and watch${ended ? ", and each thesis passed on or retired," : ""} a line each, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live)${ended ? ", then the ones that ended, with why in their Status" : ""}, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
+    `Every stock we hold and watch${ended ? ", and each thesis passed on or retired," : ","} a line each, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live)${ended ? ", then the ones that ended, with why in their Status" : ""}, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
     `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since${sold ? "; on one we don't hold, its last sale and what it made" : ""}. Since: the move since we first bought it or since the watch began${ended ? ", or since it was passed on or retired" : ""}, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the price is already there.`,
   ].join(" ");
 }
