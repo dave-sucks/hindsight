@@ -10,6 +10,7 @@
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
+import { itemsText } from "@/lib/agent/reply-lines";
 
 /** The chat, opened with a message in its box, not sent. */
 export const chatWith = (message: string) => `/chat?message=${encodeURIComponent(message)}`;
@@ -22,6 +23,8 @@ export const suggestChat = defineTool({
     why: z.string().min(10).describe("One sentence of why, with the evidence: the stocks, the dates and the numbers."),
   }),
   ui: "tool-ui" as const,
+  // The model reads the reply's rows or its sentence, never the raw data (lib/agent/reply-lines.ts).
+  forModel: itemsText,
   progressLabel: () => "Suggesting a chat",
 
   execute: async (args) => {

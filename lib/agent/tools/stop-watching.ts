@@ -14,6 +14,7 @@ import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { inOwnWords, saveThesis } from "@/lib/agent/tools/update-thesis";
 import { withoutCard } from "@/lib/agent/tools/thesis-reply";
+import { withReplyLines } from "@/lib/agent/reply-lines";
 
 const schema = z.object({
   thesis_id: z.string().describe("The stock's thesis id."),
@@ -23,13 +24,13 @@ const schema = z.object({
     .describe("The stock's closing note, written by How you write like any note: what happened to the company or the stock, and why it ends the watch. No note follows it: the stock is closed."),
 });
 
-export const stopWatching = defineTool({
+export const stopWatching = withReplyLines(defineTool({
   description: "For a stock we watch: stops watching it. The stock shows as Stopped watching, with your reason as its closing note, so write it in full here: no note follows it. A stock we hold is sold with sell.",
   schema,
   // A one-stock run stops watching its own stock.
   schemaFor: (ctx) => (ctx.runStock ? schema.omit({ thesis_id: true }) : schema),
   fromRun: (ctx) => (ctx.runStock ? { thesis_id: ctx.runStock.thesisId } : null),
-  ui: "thesis-card" as const,
+  ui: "tool-ui" as const,
   gateLog: "stop_watching",
   progressLabel: () => "Stopping the watch",
   forModel: withoutCard,
@@ -39,4 +40,4 @@ export const stopWatching = defineTool({
     const save = (c: typeof ctx) => saveThesis({ thesis_id: args.thesis_id, change_status: "ARCHIVED", rationale: args.reason }, c);
     return inOwnWords(await save(ctx), "stop_watching");
   },
-});
+}));

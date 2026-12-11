@@ -13,6 +13,7 @@
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
+import { itemsText } from "@/lib/agent/reply-lines";
 
 const citationSchema = z.object({
   claim: z
@@ -127,6 +128,8 @@ export const writeSegmentTranscript = defineTool({
   // record_thesis renders inline as a ThesisCard. See
   // components/domain/transcript-card.tsx.
   ui: "transcript-card" as const,
+  // The model reads the reply's rows or its sentence, never the raw data (lib/agent/reply-lines.ts).
+  forModel: itemsText,
 
   progressLabel: (args) => `Writing the script: ${args.title.slice(0, 60)}`,
 

@@ -7,6 +7,7 @@
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { changePosition } from "@/lib/trading/change-position";
+import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
 
 const schema = z.object({
   ticker: z.string().describe("The stock to add to."),
@@ -16,7 +17,7 @@ const schema = z.object({
   note: z.string().optional().describe("Why you're adding, by How you write: what happened to the company and the stock, then the add; the owner reads it on the proposal and in the approval email."),
 });
 
-export const add = defineTool({
+export const add = withReplyLines(defineTool({
   description: "Buys more of a stock we hold: half this analyst's trade size, or the room left under the most it may hold in one stock when that is less. With the approval switch on, the add waits for the owner.",
   schema,
   // A run never sizes a trade nor writes its reason here: its note on the stock is the reason (lib/proposals/auto-writeup.ts).
@@ -24,9 +25,11 @@ export const add = defineTool({
   // A one-stock run adds to its own stock.
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker } : null),
   ui: "tool-ui" as const,
+  // The model reads the trade's line and the stock's (lib/agent/reply-lines.ts); the page, the card.
+  forModel: actingText,
   gateLog: "add",
   groupId: "Executing",
   progressLabel: (args) => `Adding to ${args.ticker.toUpperCase()}`,
   execute: (args, ctx) =>
     changePosition({ symbol: args.ticker, action: "add_to_position", add_notional: args.notional, reason: args.note }, ctx),
-});
+}));

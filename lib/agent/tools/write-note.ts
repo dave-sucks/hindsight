@@ -23,6 +23,7 @@ import { reviewProblem } from "@/lib/agent/thesis-review";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { SHARED_NOTE_CHARS, type NoteAudience } from "@/lib/agent/shared-notes";
 import { writeSharedNote } from "@/lib/agent/shared-notes.server";
+import { withReplyLines } from "@/lib/agent/reply-lines";
 
 const LIVE = ["HOLDING", "WATCHING", "PROMOTED"] as const;
 
@@ -121,7 +122,7 @@ export async function thesisOfTicker(
   return { refused: `${T} is on ${open.length} analysts' books (${whose}), so the note isn't written. Name whose (analyst).` };
 }
 
-export const writeNoteTool = defineTool({
+export const writeNoteTool = withReplyLines(defineTool({
   description: "Writes your note on a stock: one line in its Activity that the owner and the next run on it read, ending a review with your verdict.",
   descriptionFor: (ctx) =>
     isChat(ctx)
@@ -180,7 +181,7 @@ export const writeNoteTool = defineTool({
         ctx,
         { noteAnswer: true },
       );
-      return { ...(await withTriggersNow(saved, thesisId, ctx)), ui: "thesis-card" as const };
+      return withTriggersNow(saved, thesisId, ctx);
     }
     const tickers = [...new Set((args.tickers ?? []).map((t) => t.trim().toUpperCase()).filter(Boolean))];
 
@@ -239,4 +240,4 @@ export const writeNoteTool = defineTool({
       sources: [],
     };
   },
-});
+}));

@@ -12,7 +12,8 @@
  * trade's (`resultLines`). The run page draws the same trades in its one table. It only reads: approving or declining
  * is the owner's, on the card (docs/plans/TRADE_AS_PROPOSAL.md).
  *
- * Proposals: one batched live quote for every stock and SPY, and one read of the stored closes (`DailyPrice`).
+ * Proposals: their facts from `proposalFactsOf` (lib/agent/proposal-facts-load.ts), the loader the replies of the
+ * tools that act read too.
  * Closed trades: the builder /performance uses (lib/performance/trade-results.ts), so the chat and the page cannot
  * disagree about a win rate. Realized trade P&L only, never the account's return, which is measured against deposits
  * (lib/portfolio/contributions.ts).
@@ -27,13 +28,8 @@ import { etDateOf } from "@/lib/market-data/intraday-window";
 import { prisma } from "@/lib/prisma";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 import type { ToolContext } from "@/lib/agent/tool-context";
-import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { getLiveQuotes } from "@/lib/market-data/live-quote";
-import type { DayBar } from "@/lib/discovery/pick-grades";
-import { wasProposed } from "@/lib/proposals/staged";
-import { moveOf } from "@/lib/proposals/move-card";
-import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, priceNowOf, proposalPrices, proposalsHeader, proposalsTable, proposalsText, proposedOn, type PriceNow, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
-import { answeredAt } from "@/lib/thesis/activity-feed";
+import { ORDER_WITH_ANALYST, proposalFactsOf } from "@/lib/agent/proposal-facts-load";
+import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, proposalsHeader, proposalsTable, proposalsText, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD");
@@ -210,61 +206,14 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
     const [orders, total] = await Promise.all([
       prisma.order.findMany({
         where,
-        include: { position: { include: { analyst: { select: { name: true } } } } },
+        include: ORDER_WITH_ANALYST,
         orderBy: { createdAt: "desc" },
         take,
       }),
       prisma.order.count({ where }),
     ]);
 
-    // The prices: each stock's and SPY's stored closes from a week before the
-    // oldest (its price then, when the proposal price wasn't saved, and the
-    // S&P's start), and one batched live quote for all of them: the price in
-    // the session, the last close after the bell (lib/market-data/live-quote.ts).
-    const symbols = [...new Set(orders.map((o) => o.symbol.toUpperCase()))];
-    const nowAt = new Date();
-    let bars = new Map<string, DayBar[]>();
-    let quotes: Awaited<ReturnType<typeof getLiveQuotes>> = {};
-    if (orders.length > 0) {
-      const oldest = new Date(Math.min(...orders.map((o) => proposedOn(o).getTime())));
-      const from = etDateOf(new Date(oldest.getTime() - 7 * 86_400_000));
-      const creds = ctx.alpacaCreds ?? (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER")) ?? undefined;
-      [bars, quotes] = await Promise.all([
-        loadDailyBars([...symbols, BENCHMARK], from).catch(() => new Map<string, DayBar[]>()),
-        getLiveQuotes([...symbols, BENCHMARK], { caller: "other", creds, now: nowAt }),
-      ]);
-    }
-    /** The price now: the quote (live in the session, else its session's close), or the last stored close. */
-    const priceNow = (symbol: string): PriceNow | null => priceNowOf(quotes[symbol]?.quote, bars.get(symbol) ?? [], nowAt);
-    const spy = bars.get(BENCHMARK) ?? [];
-    const spyNow = priceNow(BENCHMARK)?.price ?? null;
-
-    const proposals: ProposalFacts[] = orders.map((o) => ({
-      id: o.id,
-      symbol: o.symbol.toUpperCase(),
-      intent: o.intent,
-      side: o.side,
-      direction: o.position.direction,
-      quantity: o.quantity,
-      analyst: o.position.analyst?.name ?? null,
-      analystId: o.position.analystId,
-      moveTo: moveOf(o.move)?.toAnalyst ?? null,
-      status: o.status,
-      proposed: wasProposed(o),
-      createdAt: o.createdAt.toISOString(),
-      proposedAt: o.proposedAt?.toISOString() ?? null,
-      answeredAt: wasProposed(o) ? (answeredAt(o)?.toISOString() ?? null) : null,
-      proposedPrice: o.proposedPrice,
-      // The S&P over the same days as the move: from the fill once filled.
-      ...proposalPrices(proposedOn(o), bars.get(o.symbol.toUpperCase()) ?? [], spy, priceNow(o.symbol.toUpperCase()), spyNow, (o.status === "FILLED" && o.filledPrice != null ? o.filledAt : null) ?? proposedOn(o)),
-      rationale: o.rationale,
-      rejectionMessage: o.rejectionMessage,
-      withdrawnReason: o.withdrawnReason,
-      filledPrice: o.filledPrice,
-      filledAt: o.filledAt?.toISOString() ?? null,
-      expiresAt: o.expiresAt?.toISOString() ?? null,
-      avgCost: o.position.avgCost,
-    }));
+    const proposals = await proposalFactsOf(orders, ctx);
     const more = Math.max(0, total - proposals.length);
 
     const header = proposalsHeader(proposals.length, status, more);

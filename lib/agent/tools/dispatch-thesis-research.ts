@@ -24,6 +24,7 @@ import { findInFlightWriter } from "@/lib/agent/thesis-writer-dispatch";
 import { isAccountRun, newStockRefusal } from "@/lib/agent/portfolio-manager/limits";
 import { checkUniverse } from "@/lib/agent/universe";
 import { getStockGics } from "@/lib/universe/stock-gics";
+import { itemsText } from "@/lib/agent/reply-lines";
 
 
 /** The longest screen row the writer's prompt carries. */
@@ -123,6 +124,8 @@ export const dispatchThesisResearch = defineTool({
   },
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker } : null),
   ui: "thesis-card" as const,
+  // The model reads the sentence (the Writer's run id in it), a refusal's note and any red flag in the filings (lib/agent/reply-lines.ts).
+  forModel: (r) => itemsText(r.ok && typeof (r.data as { redFlag?: unknown })?.redFlag === "string" ? { ...r, summary: `${r.summary}\n${(r.data as { redFlag: string }).redFlag}` } : r),
   groupId: "thesis-dispatch",
 
   progressLabel: ({ ticker }) => `Sending $${ticker.toUpperCase()} to the Writer`,

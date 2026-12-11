@@ -18,6 +18,7 @@ import { getStockQuote } from "@/lib/actions/finnhub.actions";
 import { AWAITING_WORDS, proposedLine, recordProposalRunEvent } from "@/lib/proposals/maybe-await-approval";
 import { answeredLine, answers } from "@/lib/proposals/staged";
 import { changePosition } from "@/lib/trading/change-position";
+import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
 
 const schema = z.object({
   ticker: z.string().describe("The stock to sell."),
@@ -34,7 +35,7 @@ const schema = z.object({
     .describe("Why you're selling, by How you write: what happened to the company and the stock, then the sale; the owner reads it on the proposal and in the approval email."),
 });
 
-export const sell = defineTool({
+export const sell = withReplyLines(defineTool({
   description: "Sells all or part of a holding; with the approval switch on, the sale waits for the owner. Code sets the sale's label from the trigger that fired.",
   schema,
   // A run's note on the stock is the sale's reason (lib/proposals/auto-writeup.ts); only your chat gives it its own words.
@@ -42,6 +43,8 @@ export const sell = defineTool({
   // A one-stock run sells its own stock.
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker } : null),
   ui: "tool-ui" as const,
+  // The model reads the trade's line and the stock's (lib/agent/reply-lines.ts); the page, the card.
+  forModel: actingText,
   gateLog: "sell",
   groupId: "Executing",
 
@@ -356,4 +359,4 @@ export const sell = defineTool({
       };
     }
   },
-});
+}));

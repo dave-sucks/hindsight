@@ -126,7 +126,8 @@ describe("an add while an add waits for the owner", () => {
     const r = await tool("INTRADAY_TACTICAL").execute({ ticker: "SMMT", note: "Pressing the winner on the pullback into the rising 20-day, per the seat's add rule." });
     expect(r.summary).toBe("$SMMT: an add already waits for the owner");
     expect(r.data).toMatchObject({ status: "PROPOSED", orderId: "ord_waiting", message: "An add of 8 shares of $SMMT already waits for the owner. It stays as it is: no second card is made." });
-    expect(r.data.items).toBeUndefined();
+    // A stock outside the stand-in book has no row: its sentence is its row on the page.
+    expect(r.data.items).toEqual([{ kind: "generic", text: "$SMMT: an add already waits for the owner" }]);
     expect(mockRecordEvent).toHaveBeenCalledWith(expect.objectContaining({ type: "position_modify_proposed", orderId: "ord_waiting", title: "An add of SMMT already waits" }));
   });
 });

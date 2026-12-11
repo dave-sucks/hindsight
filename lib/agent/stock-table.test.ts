@@ -1,4 +1,4 @@
-import { groupsOf, sortStockRows, sortStockRowsBy, stockCell, stockTableLines, stockTableNote, tableOf, HELD_COLUMNS, MARKET_COLUMNS, WATCH_COLUMNS, type StockTableRow } from "./stock-table";
+import { groupsOf, sortStockRows, sortStockRowsBy, stockCell, stockLines, stockTableLines, stockTableNote, tableOf, HELD_COLUMNS, MARKET_COLUMNS, WATCH_COLUMNS, type StockTableRow } from "./stock-table";
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 
 const row = (over: Partial<StockTableRow>): StockTableRow => ({
@@ -13,6 +13,20 @@ describe("the stock table", () => {
   const panw = row({ ticker: "PANW", status: "held", price: 361.73, dayPct: 6.4, volume: 2.8, sinceBuyPct: 1.2, conviction: "MEDIUM" });
   const iot = row({ ticker: "IOT", status: "held", price: 38.4, dayPct: -3.7, volume: 0.9, sinceBuyPct: -10.1, outlook: "not rated", conviction: "LOW", waiting: "sell 300" });
   const srrk = row({ ticker: "SRRK", price: 50.37, dayPct: 4.9, volume: 1.5 });
+
+  // ER-150, PR 4: what a tool's reply gives the stock it acted on, the row in the words of its cells.
+  it("writes each stock as one line: its group, then each cell after its column's name, the empty ones left out", () => {
+    const [line, more] = stockLines({ asOf: null, rows: [iot] });
+    expect(more).toBeUndefined();
+    expect(line.startsWith("IOT (held) · ")).toBe(true);
+    // The same words as its cells in the table.
+    expect(line).toContain("Price $38.40 · Day -3.7% · Volume 0.9x");
+    expect(line).toContain("Since buy -10.1%");
+    expect(line).toContain("Waiting for you sell 300");
+    // An empty cell is left out, never a dash.
+    expect(line).not.toContain("—");
+    expect(stockLines({ asOf: null, rows: [luxe, iot] }).map((l) => l.split(" · ")[0])).toEqual(["IOT (held)", "LUXE (watching)"]);
+  });
 
   it("lists held stocks first, each group by the day's move, biggest rise first", () => {
     expect(sortStockRows([luxe, iot, srrk, panw]).map((r) => r.ticker)).toEqual(["PANW", "IOT", "SRRK", "LUXE"]);

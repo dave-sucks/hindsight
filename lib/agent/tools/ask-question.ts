@@ -41,6 +41,7 @@
 
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
+import { itemsText } from "@/lib/agent/reply-lines";
 
 /** Slugify an option label into a stable id (a–z, 0–9, dashes). */
 function toOptionId(label: string, i: number): string {
@@ -143,6 +144,8 @@ export const askQuestion = defineTool({
       },
     ),
   ui: "ask-question" as const,
+  // The model reads the reply's rows or its sentence, never the raw data (lib/agent/reply-lines.ts).
+  forModel: itemsText,
 
   // NOTE: intentionally no groupId and no progressLabel.
   // Questions render as a standalone QuestionFlow panel — no progress row,

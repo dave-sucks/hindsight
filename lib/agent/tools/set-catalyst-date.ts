@@ -24,6 +24,7 @@ import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { missingPlaybookTriggers } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { withReplyLines } from "@/lib/agent/reply-lines";
 
 const F = thesisFields();
 
@@ -56,7 +57,7 @@ export function eventDateLines(o: {
   return out;
 }
 
-export const setCatalystDate = defineTool({
+export const setCatalystDate = withReplyLines(defineTool({
   description:
     "Sets the day a stock's dated event lands, once the company or a regulator has set it (an FDA decision date, a vote, a readout on a named day); the pre-catalyst triggers count the days to it. " +
     "Never the next earnings report: the report lines read that from the earnings calendar. The answer lists each line that counts from the date with the day it can first fire, and the playbook's lines the stock lacks.",
@@ -64,7 +65,7 @@ export const setCatalystDate = defineTool({
     thesis_id: z.string().describe("The stock's thesis id."),
     catalyst_date: F.catalyst_date,
   }),
-  ui: "thesis-card" as const,
+  ui: "tool-ui" as const,
   gateLog: "set_catalyst_date",
   progressLabel: () => "Setting the catalyst date",
   forModel: withoutCard,
@@ -89,4 +90,4 @@ export const setCatalystDate = defineTool({
     });
     return withTriggersNow({ ...saved, data: { ...data, counts_from_the_date: lines } }, args.thesis_id, ctx);
   },
-});
+}));

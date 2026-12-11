@@ -1425,7 +1425,7 @@ export async function saveThesis(
     if (!isNote) {
       return {
         summary: `Nothing changed on $${existing.ticker}.${notChanged ? ` ${notChanged}` : ""}`,
-        data: { ok: true, thesis_id: existing.id, type: "UNCHANGED" as const, trigger_ops: opResults, ...refusedData },
+        data: { ok: true, thesis_id: existing.id, ticker: existing.ticker, type: "UNCHANGED" as const, trigger_ops: opResults, ...refusedData },
         sources: [],
       };
     }
@@ -1454,6 +1454,7 @@ export async function saveThesis(
       data: {
         ok: true,
         thesis_id: existing.id,
+        ticker: existing.ticker,
         type: "REVIEWED" as const,
         trigger_ops: opResults,
         ...refusedData,
@@ -1684,6 +1685,7 @@ export async function saveThesis(
     data: {
       ok: true,
       thesis_id: existing.id,
+      ticker: existing.ticker,
       type: updateType,
       changed_fields: changedFields,
       trigger_ops: opResults,

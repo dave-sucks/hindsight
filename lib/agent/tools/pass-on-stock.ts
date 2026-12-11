@@ -16,6 +16,7 @@ import { recordThesis } from "@/lib/agent/tools/record-thesis";
 import { forTheStock } from "@/lib/agent/analyst-scope";
 import { getOrCreateManualRun } from "@/lib/agent/manual-run-anchor";
 import type { ToolResult } from "@/lib/agent/tool-result";
+import { itemsText } from "@/lib/agent/reply-lines";
 
 const namesAnalyst = (ctx: ToolContext) => !ctx.analystId;
 
@@ -28,7 +29,9 @@ export const passOnStock = defineTool({
   }),
   // Pinned, it is the pinned analyst's; the chat with no analyst pinned names one.
   schemaFor: (ctx, schema) => (namesAnalyst(ctx) ? schema : schema.omit({ analyst_id: true })),
-  ui: "thesis-card" as const,
+  ui: "tool-ui" as const,
+  // The model reads the reply's rows or its sentence, never the raw data (lib/agent/reply-lines.ts).
+  forModel: itemsText,
   progressLabel: (args) => `Passing on ${args.ticker?.toUpperCase() ?? "the stock"}`,
   execute: async (args, ctx) => {
     let saveCtx = ctx;
@@ -46,6 +49,7 @@ export const passOnStock = defineTool({
       { toolCallId: "pass-on-stock", messages: [] },
     );
     if (!saved.ok) throw new Error(saved.error);
-    return { summary: saved.summary, data: saved.data, sources: saved.sources };
+    // A passed stock is in no table of the book: the page says the pass as its sentence.
+    return { summary: saved.summary, data: { ...(saved.data as Record<string, unknown>), items: [{ kind: "generic" as const, text: saved.summary }] }, sources: saved.sources };
   },
 });

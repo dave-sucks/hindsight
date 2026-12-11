@@ -272,9 +272,13 @@ export function proposalsHeader(shown: number, status: string, more: number): st
   return `${shown} proposal${shown === 1 ? "" : "s"} ${which}, newest first.${more > 0 ? ` ${more} more: narrow with since, until or ticker.` : ""}`;
 }
 
-/** The whole reply the model reads. */
+/**
+ * The whole reply the model reads: a line each, newest first, then how many more its limit left out. How many there
+ * are is the page's label, not a sentence for the model (ER-150, T-48); with none, the reply says so.
+ */
 export function proposalsText(o: { proposals: readonly ProposalFacts[]; status: string; more: number }, detail: ProposalDetail = "line"): string {
-  return [proposalsHeader(o.proposals.length, o.status, o.more), ...o.proposals.map((p) => proposalLine(p, detail))].join("\n");
+  if (o.proposals.length === 0) return proposalsHeader(0, o.status, 0);
+  return [...o.proposals.map((p) => proposalLine(p, detail)), ...(o.more > 0 ? [`${o.more} more: narrow with since, until or ticker.`] : [])].join("\n");
 }
 
 /** Facts in this shape: a reply saved before Dec 10 kept other fields, and is read as it was. */

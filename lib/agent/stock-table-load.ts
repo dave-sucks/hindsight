@@ -381,12 +381,15 @@ export async function loadStockTable(args: {
   environment: "PAPER" | "LIVE";
   alpacaCreds?: AlpacaCredentials;
   now?: Date;
+  /** Only these stocks: the line a tool's reply gives the stock it acted on. */
+  tickers?: readonly string[];
 }): Promise<StockTable | null> {
   try {
     const theses = await prisma.thesis.findMany({
       where: {
         userId: args.userId,
         status: { in: ["HOLDING", "WATCHING", "PROMOTED"] },
+        ...(args.tickers ? { ticker: { in: args.tickers.map((t) => t.toUpperCase()) } } : {}),
         researchRun: { agentConfig: { accountId: args.accountId, tradingEnvironment: args.environment } },
       },
       orderBy: [{ ticker: "asc" }, { id: "asc" }],

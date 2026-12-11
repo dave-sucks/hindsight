@@ -11,6 +11,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { SETUP_IDS } from "@/lib/agent/knowledge/setups";
 import { stageMove, moveWords } from "@/lib/proposals/move";
 import { notifyProposalPending, recordProposalRunEvent } from "@/lib/proposals/maybe-await-approval";
+import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
 
 const schema = z.object({
   ticker: z.string().describe("The stock we hold, e.g. MU."),
@@ -21,7 +22,7 @@ const schema = z.object({
     .describe("The one of that analyst's playbooks the stock fits, when you can name it. That analyst's research agent decides once the move is approved."),
 });
 
-export const proposeMove = defineTool({
+export const proposeMove = withReplyLines(defineTool({
   description:
     "Proposes moving a stock we hold to another analyst, as a card the owner approves or rejects like a trade. " +
     "Once approved, the new analyst's rules and sizing apply, its triggers stay as they are (the floor included), and that analyst's research agent files it under one of its playbooks. " +
@@ -32,6 +33,8 @@ export const proposeMove = defineTool({
   schemaFor: (ctx) => (ctx.runStock ? schema.omit({ ticker: true }) : schema),
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker } : null),
   ui: "tool-ui" as const,
+  // The model reads the trade's line and the stock's (lib/agent/reply-lines.ts); the page, the card.
+  forModel: actingText,
   gateLog: "propose_move",
   groupId: "Executing",
   progressLabel: (args) => `Proposing a move of $${String(args.ticker ?? "").toUpperCase()} to ${args.analyst ?? "another analyst"}`,
@@ -73,4 +76,4 @@ export const proposeMove = defineTool({
       sources: [],
     };
   },
-});
+}));
