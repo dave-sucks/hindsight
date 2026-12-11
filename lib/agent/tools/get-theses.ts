@@ -9,15 +9,16 @@
  * already carries: the day's, or the one since the status began (Since).
  *
  * The depth (`detail`), one rule in every run:
- *   - `line`: every live stock a line of the stock table, every passed or
- *     dropped one its line (lib/agent/passed-line.ts). A list defaults to it.
+ *   - `line`: every stock a line of the stock table, at any status; a passed
+ *     or retired one says how and why it ended in its Status and the move
+ *     since in its Since. A list defaults to it.
  *   - `row`: on a list, the stocks in a situation also come as rows, at the
  *     work list's depth, with what each situation asks once; the book's
  *     loader reads it so (lib/agent/context/the-book.ts).
  *   - `full`: everything a row has. A read by name defaults to it.
  *
- * Capped at 50 stocks a read; the passed and dropped lines at `limit`, with
- * how many more.
+ * Capped at 50 stocks a read; the passed and retired ones, newest ended
+ * first, at `limit`, with how many more.
  */
 
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
@@ -39,7 +40,7 @@ import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { sortStockRowsBy, STOCK_SORTS, stockTableLines, type StockTable } from "@/lib/agent/stock-table";
-import { lineContext, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
+import { lastSales, lineContext, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
 import { lineStates } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
@@ -74,7 +75,7 @@ const schema = z.object({
     .array(z.enum(THESIS_STATUSES))
     .optional()
     .describe(
-      "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or dropped stock is a line: the day and why, that day's close, and the move since against the S&P.",
+      "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or retired one is a line of the same table: its Status says how it ended and why, its Since the move since that day's close against the S&P, a sold one's Position what the sale made.",
     ),
   analyst: z.string().optional().describe("One analyst's stocks, by its name or id."),
   playbook: z.string().optional().describe("One playbook's stocks, by its name or id; none for the stocks with no playbook."),
@@ -110,7 +111,7 @@ const schema = z.object({
     .max(MAX_STOCKS)
     .optional()
     .describe(
-      "Max stocks to return. Default 25 on one analyst's list, else 50; hard cap 50. Every stock in a situation is returned; the limit cuts only the quiet ones, and the passed and dropped lines, with how many more.",
+      "Max stocks to return. Default 25 on one analyst's list, else 50; hard cap 50. Every stock in a situation is returned; the limit cuts only the quiet ones, and the passed and retired ones, newest ended first, with how many more.",
     ),
 });
 
@@ -458,6 +459,7 @@ export const getTheses = defineTool({
             nameAnalyst: !ctx.analystId,
             reports: await nextReports(resolverNow, theses.map((t) => t.ticker)),
             starts: await sinceStarts(theses, facts.load.positions, { now: resolverNow, creds: ctx.alpacaCreds, watchStarts: starts }),
+            sales: await lastSales(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id)).catch(() => new Map<string, string>()),
             places: await getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
             sinceClose: await sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: ctx.alpacaCreds, now: resolverNow }),
             caps: await marketCaps(theses.map((t) => t.ticker)),

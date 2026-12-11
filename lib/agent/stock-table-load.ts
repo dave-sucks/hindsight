@@ -25,7 +25,9 @@ import { storedBars } from "@/lib/market-data/screen-table";
 import { EARNINGS_LOOKAHEAD_DAYS, fetchEarningsWindow } from "@/lib/agent/triggers/earnings";
 import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
 import { sortStockRows, type SinceFacts, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
-import { openPositionWords } from "@/lib/agent/position-line";
+import { openPositionWords, soldPositionWords } from "@/lib/agent/position-line";
+import { positionsOfTheses } from "@/lib/trading/position-thesis";
+import { positionCosts } from "@/lib/trading/sale-result";
 import { lineStates, lineWords, type LineContext } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
@@ -191,6 +193,33 @@ export async function sinceStarts(
       const move = moveSince(spy, s.at, spyNow);
       return [id, { ...s, spPct: move != null ? move * 100 : null }] as const;
     }),
+  );
+}
+
+/**
+ * The last sale of each thesis that has one, by thesis id: its newest closed position (by the one link, its orders'
+ * thesis id), as the position writer says a sold one ("sold 25 sh Dec 2 at $105.00, made +$125 (+5.0%)"). For the
+ * theses we don't hold: a watch we sold before, a retired one.
+ */
+export async function lastSales(thesisIds: readonly string[]): Promise<Map<string, string>> {
+  const links = await positionsOfTheses(thesisIds);
+  if (links.size === 0) return new Map();
+  const closed = await prisma.position.findMany({
+    where: { id: { in: [...links.keys()] }, status: "CLOSED" },
+    select: { id: true, quantity: true, avgCost: true, openedAt: true, closedAt: true, closePrice: true, realizedPnl: true },
+  });
+  const costs = await positionCosts(prisma, closed.map((p) => p.id)).catch(() => new Map<string, number>());
+  const newest = new Map<string, (typeof closed)[number]>();
+  for (const p of closed) {
+    const id = links.get(p.id)!;
+    const had = newest.get(id);
+    if (!had || (p.closedAt ?? p.openedAt) > (had.closedAt ?? had.openedAt)) newest.set(id, p);
+  }
+  return new Map(
+    [...newest].map(([id, p]) => [
+      id,
+      soldPositionWords({ quantity: p.quantity > 0 ? p.quantity : null, avgCost: p.avgCost, openedAt: p.openedAt, closedAt: p.closedAt, closePrice: p.closePrice, realizedPnl: p.realizedPnl, cost: costs.get(p.id) ?? null }),
+    ]),
   );
 }
 
@@ -387,6 +416,8 @@ export function stockTableFromFacts(
     reports: Map<string, string | null> | null;
     /** Where each thesis's status began (sinceStarts), by thesis id; absent, Since is empty. */
     starts?: Map<string, SinceStart>;
+    /** Each thesis we don't hold's last sale, by thesis id (`lastSales`): its Position. */
+    sales?: Map<string, string>;
     /** Each stock's saved GICS place (getStockGics), for the Industry column; absent, every stock reads as not classified. */
     places?: Map<string, StockGics>;
     /** While the market is shut, each stock's move since the close (sinceCloseMoves), by ticker. */
@@ -430,7 +461,8 @@ export function stockTableFromFacts(
       situations: sources ? situationTags(sources) : [],
       playbook: t.setupId ?? null,
       ...market,
-      position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, dayPct: load.dayChange[t.ticker] ?? null, mostInOne: load.mostInOne.get(t.id) ?? null }) : null,
+      // Held: the open position. Not held: its last sale, when it had one.
+      position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, dayPct: load.dayChange[t.ticker] ?? null, mostInOne: load.mostInOne.get(t.id) ?? null }) : (t.status !== "HOLDING" ? (opts.sales?.get(t.id) ?? null) : null),
       since: start && start.price > 0 ? { from: start.from, on: start.at.toISOString(), price: start.price, pct: pct(price, start.price), days: days(start.at), spPct: start.spPct } : null,
       triggers: ownTriggers(ladder).map((r) => triggerCell(r, x)),
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),
