@@ -151,7 +151,7 @@ interface PeersInput {
 }
 
 interface FilingsInput {
-  filings: { type: string; date: string; description: string; tier?: string }[];
+  filings: { type: string; date: string; description: string; tier?: string; items?: string[]; url?: string }[];
   /** Set when EDGAR couldn't be read — said in words, never as "no filings". */
   error?: string;
 }
@@ -665,14 +665,32 @@ function buildPeers(p: PeersInput | null, targetTicker: string, own: OwnNumbers)
   return lines.join("\n");
 }
 
+/** How far back the stock's filings are read: past one quarter's gap between two earnings releases (pull-data.ts). */
+export const FILINGS_DAYS = 120;
+
+/**
+ * The company's own latest words, named with their links, so one `read` gets each (Expert Review ER-149: 9 of 15
+ * Writer runs never opened the release). The newest earnings release (an 8-K with item 2.02) and the newest 10-Q or 10-K.
+ */
+function latestOwnWords(f: FilingsInput): string[] {
+  const release = f.filings.find((r) => r.type.startsWith("8-K") && r.items?.includes("2.02") && r.url);
+  const report = f.filings.find((r) => /^10-[QK]/.test(r.type) && r.url);
+  return [
+    release ? `The latest earnings release: ${release.date}, ${release.url}` : null,
+    report ? `The latest ${report.type.startsWith("10-K") ? "annual report (10-K)" : "quarterly report (10-Q)"}: ${report.date}, ${report.url}` : null,
+  ].filter((x): x is string => !!x);
+}
+
 function buildFilings(f: FilingsInput | null): string {
   if (!f) return "(SEC filings not pulled)";
   if (f.error) return `(SEC filings unavailable — ${f.error})`;
-  if (f.filings.length === 0) return "(no watched SEC filings in 90 days)";
-  return f.filings
+  if (f.filings.length === 0) return `(no watched SEC filings in ${FILINGS_DAYS} days)`;
+  const own = latestOwnWords(f);
+  const rows = f.filings
     .slice(0, 12)
     .map((r) => `${r.date} — ${r.description}${r.tier && r.tier !== "CONTEXT" ? ` [${r.tier === "RED" ? "serious" : "material"}]` : ""}`)
     .join("\n");
+  return own.length ? `${own.join("\n")}\n(get_sec_filings reads either with \`read\`: its link.)\n\n${rows}` : rows;
 }
 
 // ── Main exporter ───────────────────────────────────────────────────────────

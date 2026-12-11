@@ -14,6 +14,7 @@ import { searchCatalystEvents } from "@/lib/market-data/catalyst-calendar";
 import { pickCatalystOnFile, type CatalystOnFile } from "./catalyst-on-file";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import {
+  FILINGS_DAYS,
   formatDataBlock,
   type DataBlockInputs,
 } from "@/lib/agent/thesis-research/format-data-block";
@@ -137,7 +138,8 @@ export async function pullThesisData(
     loadInsiderActivity(T, 90),
     // 3 peers: see the 2026-05-18 data-block trim note in git history.
     loadPeers(T, 3),
-    filingsTool.execute({ symbols: [T] }, SUB_TOOL_OPTS),
+    // Past one quarter, so the latest earnings release is always among them (FILINGS_DAYS).
+    filingsTool.execute({ symbols: [T], days: FILINGS_DAYS }, SUB_TOOL_OPTS),
     // The company's own dated event, fenced to this one filer: one EDGAR
     // search and a filing or two, a second or so. Fail-open.
     searchCatalystEvents({ now: pulledAt, tickers: [T], eventWindowDays: [-60, 400], announcedWithinDays: 400, maxFilings: 6 }),

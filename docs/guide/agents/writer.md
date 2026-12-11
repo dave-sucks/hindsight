@@ -16,7 +16,7 @@ Saves: the whole thesis, and its playbook's watch triggers
 caption: The Writer researching CRWD for the PEAD Specialist.
 tools: Pulling $CRWD's 5-year financials (+6 more)
 - Financial statements, earnings track record, insider activity
-- Peers, analyst coverage, recent filings, the live price
+- Peers, analyst coverage, the filings of the last 120 days (the latest earnings release and 10-Q or 10-K named first, with their links), the live price
 tools: Searching the web for "CrowdStrike Q2 call guidance" (+3 more)
 - The call, the guide raise, estimate revisions since the print
 tools: Writing the thesis on $CRWD
@@ -109,6 +109,7 @@ That evening the three refreshes still filed none. Each was told to name the pla
 
 ## Decisions
 
+- **Dec 10, 2026 (Expert Review ER-149, context).** The stock's data names the company's latest earnings release (an 8-K with item 2.02) and its latest 10-Q or 10-K, each with its date and link, above the filings list, and the filings reach back 120 days instead of 90, past one quarter's gap. Before, 9 of 15 Writer runs (Dec 5-10) never opened the release: they searched filings in a short window, got 0 or 1 back, and wrote from web search. Now one `read` gets it (`latestOwnWords`, `lib/agent/thesis-research/format-data-block.ts`).
 - **Dec 10, 2026 (Expert Review ER-149, a tool).** The save is `submit_thesis`'s own, and the triggers are tailored in the same run. Before, the research call ended at a check-only save, code saved the thesis, and a second model call with other tools started over from the note to tailor the triggers: 33% of a run's cost was that second call, uncached because its tools differed. 9 of 15 runs also sent the whole decision twice, 8 of them because the save handed back dropped KPIs. Now the reply to the save lists the triggers, edit_triggers is in the same call, dropped KPIs are saved as dropped and named in the reply, and a refresh sends only what changed. About $0.35 a thesis before, $0.20 to $0.22 expected.
 - **Dec 10, 2026 (Hindsight Issues ER-137, a tool).** An old KPI is matched to a new one by its name, the text before its first colon, not its whole line. Each line carries its latest reading, so after a report every line's text changed and the save handed the decision back as if the KPIs were dropped: 6 of the 10 Writer runs of Dec 9, each re-typing its whole decision. By name, 3 of 10 (the 3 left renamed a KPI), and about 7,700 output tokens of re-sent decisions are no longer written.
 - **Dec 10, 2026 (the tools plan, `docs/plans/TOOLS.md` PR 5).** The playbook library left the Holding refresh's list: its analyst's playbooks are in its request in full.

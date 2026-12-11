@@ -201,3 +201,28 @@ describe("formatDataBlock — what reads wrong left out (expert review F2-5)", (
     expect(days.map((d) => [d.side, d.shares, d.count])).toEqual([["SELL", 2_000, 2], ["BUY", 200, 1]]);
   });
 });
+
+describe("formatDataBlock — the company's own latest words (Expert Review ER-149)", () => {
+  const row = (type: string, date: string, items: string[], url: string) => ({ type, date, description: `${type} filed`, tier: "CONTEXT", items, url });
+  const filings = {
+    filings: [
+      row("8-K", "2026-11-20", ["5.02"], "https://www.sec.gov/a"),
+      row("8-K", "2026-11-05", ["2.02", "9.01"], "https://www.sec.gov/release"),
+      row("10-Q", "2026-11-06", [], "https://www.sec.gov/q3"),
+      row("8-K", "2026-08-06", ["2.02"], "https://www.sec.gov/old-release"),
+    ],
+  };
+
+  it("names the newest earnings release and the newest 10-Q with their links, before the list", () => {
+    const block = formatDataBlock({ ...inputs(chart), filings });
+    expect(block).toContain("The latest earnings release: 2026-11-05, https://www.sec.gov/release\nThe latest quarterly report (10-Q): 2026-11-06, https://www.sec.gov/q3");
+    expect(block).not.toContain("old-release");
+    expect(block).toContain("2026-11-20 — 8-K filed");
+  });
+
+  it("names neither when the window holds neither, and keeps the list as it was", () => {
+    const block = formatDataBlock({ ...inputs(chart), filings: { filings: [filings.filings[0]] } });
+    expect(block).not.toContain("The latest");
+    expect(block).toContain("## Recent SEC Filings\n\n2026-11-20 — 8-K filed");
+  });
+});
