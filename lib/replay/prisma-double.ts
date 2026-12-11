@@ -103,6 +103,17 @@ const updated = (name: string, data: Row): Row => {
   return out;
 };
 
+/** Prisma's number steps on an update (`{ increment }`, `{ decrement }`), applied to the row's own value. */
+const stepped = (row: Row, data: Row): Row => {
+  const out = { ...data };
+  for (const [k, v] of Object.entries(out)) {
+    if (!isPlainObject(v) || Object.keys(v).length !== 1) continue;
+    if (typeof v.increment === "number") out[k] = Number(row[k] ?? 0) + v.increment;
+    else if (typeof v.decrement === "number") out[k] = Number(row[k] ?? 0) - v.decrement;
+  }
+  return out;
+};
+
 function unsupported(what: string, value: unknown): never {
   throw new Error(
     `[prisma-double] unsupported ${what}: ${JSON.stringify(value)}\n` +
@@ -394,13 +405,13 @@ export function prismaDouble(seed: StoreSeed = {}): PrismaDouble {
         note("update");
         const hit = rows().find((r) => matchWhere(r, a.where));
         if (!hit) throw new Error(`[prisma-double] ${name}.update matched no row: ${JSON.stringify(a.where)}`);
-        Object.assign(hit, updated(name, a.data as Row));
+        Object.assign(hit, stepped(hit, updated(name, a.data as Row)));
         return project(hit, a.select, a.include);
       },
       updateMany: async (a: Record<string, unknown> = {}) => {
         note("updateMany");
         const hits = rows().filter((r) => matchWhere(r, a.where));
-        for (const h of hits) Object.assign(h, updated(name, a.data as Row));
+        for (const h of hits) Object.assign(h, stepped(h, updated(name, a.data as Row)));
         return { count: hits.length };
       },
       delete: async (a: Record<string, unknown> = {}) => {

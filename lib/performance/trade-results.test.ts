@@ -104,15 +104,7 @@ describe("the numbers cannot disagree with themselves", () => {
     expect(pead?.avgR).toBe(3.7);
   });
 
-  it("a trimmed trade's dollars are named as the closing leg only, never summed silently", () => {
-    const trimmed = BOOK.map((t, i) => (i < 2 ? { ...t, trimmed: true } : t));
-    const r = buildTradeResults(trimmed);
-    expect(r.trimmedTrades).toBe(2);
-    const h = resultsHeadline(r, "since 2026-05-27", "PAPER");
-    expect(h).toContain("The dollars are the closing leg only: 2 of these were trimmed first");
-  });
-
-  it("with no trims the caveat is absent", () => {
+  it("names no caveat about trims: a position's dollars count every sale, trims included (positions design, PR 1)", () => {
     expect(resultsHeadline(buildTradeResults(BOOK), "since 2026-05-27", "PAPER")).not.toContain("closing leg only");
   });
 

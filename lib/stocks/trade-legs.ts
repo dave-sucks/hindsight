@@ -43,8 +43,8 @@ function leg(fills: FillFacts[], at: "first" | "last"): TradeLeg | null {
  * A trade's two sides from its fills: everything bought (the open and its
  * adds) and everything sold (its trims and its close). The position row alone
  * says less than this once a trade is trimmed: at the close it keeps the
- * shares that were left and the last sale's price and gain. With no fills at
- * hand the sides are read off the position.
+ * shares that were left and the last sale's price (its realized dollars count
+ * every sale). With no fills at hand the sides are read off the position.
  */
 export function tradeLegs(position: LegPosition, fills: FillFacts[]): TradeLegs {
   const own = position.id ? fills.filter((f) => f.positionId === position.id && f.status === "FILLED") : [];
