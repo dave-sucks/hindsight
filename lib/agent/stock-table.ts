@@ -52,10 +52,16 @@ export interface StockTableRow {
   /** A watch's move since the watch began, in %, and how many days ago that was. */
   sinceWatchPct: number | null;
   watchDays: number | null;
+  /** A holding's shares. */
+  shares?: number | null;
+  /** What a holding is worth at the price, in dollars. */
+  valueUsd?: number | null;
   /** A holding's share of the account, in %. */
   weightPct: number | null;
   /** Days since the buy. */
   heldDays: number | null;
+  /** What a holding has made or lost on its shares against what we paid, in dollars. */
+  gainUsd?: number | null;
   /** A holding's price against what we paid, in %. */
   sinceBuyPct: number | null;
   /** A holding's floor: its line in dollars and how far the price is from it; "none" with no floor. */
@@ -86,7 +92,7 @@ export interface StockTable {
   extraColumns?: Array<{ key: string; label: string }>;
 }
 
-export type StockColumnKind = "text" | "money" | "pct" | "times";
+export type StockColumnKind = "text" | "money" | "pct" | "times" | "count";
 
 export interface StockColumn {
   key: keyof StockTableRow;
@@ -100,6 +106,7 @@ export interface StockColumn {
 
 const NONE = "—";
 const signedPct = (v: number) => `${v >= 0 ? "+" : "-"}${Math.abs(v).toFixed(1)}%`;
+const dollars = (v: number) => `$${Math.round(Math.abs(v)).toLocaleString("en-US")}`;
 const shortDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { timeZone: "UTC", month: "short", day: "numeric" });
 
 const STOCK: StockColumn = { key: "ticker", label: "Stock", kind: "text" };
@@ -155,11 +162,14 @@ export const WATCH_COLUMNS: readonly StockColumn[] = [
   OUTLOOK, CONVICTION, WAITING,
 ];
 
-/** A holding's columns, in order: the market columns, then its size, its age, its gain and where its floor is. */
+/** A holding's columns, in order: the market columns, then the position (its shares, what they're worth, its weight, its age, its gain) and where its floor is. */
 export const HELD_COLUMNS: readonly StockColumn[] = [
   STOCK, ANALYST, SITUATION, PLAYBOOK, ...MARKET_COLUMNS,
+  { key: "shares", label: "Shares", kind: "count" },
+  { key: "valueUsd", label: "Value", kind: "money", cell: (r) => (r.valueUsd == null ? null : dollars(r.valueUsd)) },
   { key: "weightPct", label: "Weight", kind: "pct", cell: (r) => (r.weightPct == null ? null : `${r.weightPct.toFixed(1)}%`) },
   { key: "heldDays", label: "Held", kind: "text", cell: (r) => (r.heldDays == null ? null : `${r.heldDays}d`) },
+  { key: "gainUsd", label: "Gain", kind: "money", cell: (r) => (r.gainUsd == null ? null : `${r.gainUsd >= 0 ? "+" : "-"}${dollars(r.gainUsd)}`) },
   { key: "sinceBuyPct", label: "Since buy", kind: "pct" },
   { key: "floor", label: "Floor", kind: "text" },
   { key: "offPeakPct", label: "Off high since buy", kind: "pct" },
@@ -220,6 +230,8 @@ export function stockCell(row: StockTableRow, col: StockColumn): string {
       return signedPct(v);
     case "times":
       return `${v.toFixed(1)}x`;
+    case "count":
+      return v.toLocaleString("en-US", { maximumFractionDigits: 4 });
     default:
       return String(v);
   }
@@ -232,8 +244,8 @@ const NAMES: ReadonlySet<keyof StockTableRow> = new Set(["analyst", "industry", 
  * One group as the run page's one table draws it (components/ai-elements/tool-progress.tsx):
  * the same columns, labels and cells as the agent's rows, the stock in the
  * first column, and the numbers before the names so they show without
- * scrolling. Numbers right-aligned; a move coloured by its sign (a weight is
- * a share, not a move).
+ * scrolling. Numbers right-aligned; a move and a holding's gain coloured by
+ * its sign (a weight is a share, not a move).
  */
 export function tableOf(group: StockGroup): { columns: string[]; align: number[]; rows: { ticker: string; cells: Array<string | { text: string; tone?: "pos" | "neg" }> }[] } {
   const rest = group.columns.filter((c) => c.key !== "ticker");
@@ -246,7 +258,7 @@ export function tableOf(group: StockGroup): { columns: string[]; align: number[]
       cells: cols.map((c) => {
         const text = stockCell(row, c);
         const v = row[c.key];
-        if (c.kind !== "pct" || c.key === "weightPct" || typeof v !== "number" || v === 0) return text;
+        if ((c.kind !== "pct" && c.key !== "gainUsd") || c.key === "weightPct" || typeof v !== "number" || v === 0) return text;
         return { text, tone: v > 0 ? ("pos" as const) : ("neg" as const) };
       }),
     })),

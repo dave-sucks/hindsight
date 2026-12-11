@@ -37,7 +37,7 @@ describe("the stock table", () => {
   it("draws two groups, Held then Watching, the market columns then each group's own, and no Status column", () => {
     const mu = row({
       ticker: "MU", status: "held", playbook: "COMPOUNDER_ACCUMULATION", price: 741.83, dayPct: 1.4, volume: 2.5, vsSpy1M: -15.1, vsSpy3M: -20.3, vs50dPct: -15.3,
-      weightPct: 21.4, heldDays: 48, sinceBuyPct: 7.7, floor: "$804.00 · price 7.7% under it", offPeakPct: -25.1, outlook: "NEUTRAL", conviction: "LOW",
+      shares: 31, valueUsd: 22996.73, weightPct: 21.4, heldDays: 48, gainUsd: 1644.2, sinceBuyPct: 7.7, floor: "$804.00 · price 7.7% under it", offPeakPct: -25.1, outlook: "NEUTRAL", conviction: "LOW",
       nextReport: "2026-12-17", reportDays: 15, waiting: "sell 31",
     });
     const ndaq = row({
@@ -46,8 +46,8 @@ describe("the stock table", () => {
     });
     const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRows([ndaq, mu]) });
     expect(lines[1]).toBe("Held (1)");
-    expect(lines[2]).toBe("Stock | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Weight | Held | Since buy | Floor | Off high since buy | Outlook | Conviction | Waiting for you");
-    expect(lines[3]).toBe("MU | — | Compounder accumulation | not classified | $741.83 | +1.4% | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | 21.4% | 48d | +7.7% | $804.00 · price 7.7% under it | -25.1% | neutral | low | sell 31");
+    expect(lines[2]).toBe("Stock | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Shares | Value | Weight | Held | Gain | Since buy | Floor | Off high since buy | Outlook | Conviction | Waiting for you");
+    expect(lines[3]).toBe("MU | — | Compounder accumulation | not classified | $741.83 | +1.4% | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | 31 | $22,997 | 21.4% | 48d | +$1,644 | +7.7% | $804.00 · price 7.7% under it | -25.1% | neutral | low | sell 31");
     expect(lines[4]).toBe("Watching (1)");
     expect(lines[5]).toBe("Stock | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Buy | Since watch | Outlook | Conviction | Waiting for you");
     expect(lines[6]).toBe("NDAQ | — | Pullback to a rising moving average | not classified | $112.79 | +0.8% | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | $102.86 · -8.8% | +24.6% · 65d | bullish | high | —");
@@ -57,7 +57,7 @@ describe("the stock table", () => {
     const held = tableOf(groupsOf({ asOf: null, rows: [mu] })[0]);
     expect(held.columns).toEqual([
       "Price", "Day", "Volume", "5-day", "vs S&P, 1-month", "vs S&P, 3-month", "vs 21-day", "vs 50-day", "Off 52w high", "Mkt cap", "Next report",
-      "Weight", "Held", "Since buy", "Floor", "Off high since buy", "Outlook", "Conviction", "Waiting for you", "Situation", "Playbook", "Industry",
+      "Shares", "Value", "Weight", "Held", "Gain", "Since buy", "Floor", "Off high since buy", "Outlook", "Conviction", "Waiting for you", "Situation", "Playbook", "Industry",
     ]);
     expect(held.rows[0].ticker).toBe("MU");
     const agent = lines[3].split(" | ").slice(1); // Situation, Playbook, Industry, then the numbers
@@ -67,6 +67,10 @@ describe("the stock table", () => {
     expect(cell("Day")).toEqual({ text: "+1.4%", tone: "pos" });
     expect(cell("vs 50-day")).toEqual({ text: "-15.3%", tone: "neg" });
     expect(cell("Weight")).toBe("21.4%");
+    // A holding's position: its shares, what they are worth, and what they made against what we paid, coloured like a move.
+    expect(cell("Shares")).toBe("31");
+    expect(cell("Value")).toBe("$22,997");
+    expect(cell("Gain")).toEqual({ text: "+$1,644", tone: "pos" });
     expect(cell("Floor")).toBe("$804.00 · price 7.7% under it");
     expect(cell("Playbook")).toBe("Compounder accumulation");
     expect(held.align).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 15]);
