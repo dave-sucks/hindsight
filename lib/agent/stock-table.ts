@@ -1,12 +1,13 @@
 /**
  * The stock table: one row a stock, the same for every reader. Every row
  * carries the market columns (`MARKET_COLUMNS`), one writer for any stock,
- * ours or not. A table of our stocks (get_theses, the `the_book` fact) has two
- * groups, Held and Watching, which add our own columns; a table of stocks
- * (get_stocks) has one group, with our status on each row. The run page draws
- * the same rows in its one table (`tableOf`; components/domain/stock-table.tsx
- * for our stocks, a `table` item for get_stocks). Pure: no database, safe in
- * the browser.
+ * ours or not. A table of our stocks (get_theses, the `the_book` fact) is one
+ * row per thesis, the same columns whatever its status (`THESIS_COLUMNS`):
+ * Status is a column, and the Position, Since and Triggers cells carry what
+ * the thesis has, holdings first. A table of stocks (get_stocks) names our
+ * status on each row. The run page draws the same rows in its one table
+ * (`tableOf`; components/domain/stock-table.tsx for our stocks, a `table`
+ * item for get_stocks). Pure: no database, safe in the browser.
  */
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 import { playbookName } from "@/lib/agent/knowledge/setups";
@@ -15,7 +16,7 @@ export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
   id?: string;
   ticker: string;
-  /** held, watch or promoted: which group the stock is in (a promoted stock is in Watching). On a table of stocks, our status: held, watching, passed or retired, else empty. */
+  /** Our status on it (`STATUS_WORD`, lib/agent/stock-table-load.ts): held, watch, promoted (just moved from paper to live), passed or retired; on a table of stocks, empty when we have none. */
   status: string;
   /** The stock's analyst; null on one analyst's own read. */
   analyst: string | null;
@@ -47,17 +48,16 @@ export interface StockTableRow {
   marketCap?: number | null;
   /** On a table of stocks, the numbers of the columns it was filtered or sorted on beyond the market columns, in `StockTable.extraColumns` order, as cells. */
   extra?: string[];
-  /** A watch's nearest buy: its line in dollars and how far the price is from it (lib/agent/triggers/distance.ts); "none" with no buy trigger. */
-  buy: string | null;
-  /** A watch's move since the watch began, in %, and how many days ago that was. */
-  sinceWatchPct: number | null;
-  watchDays: number | null;
-  /** A holding's position in its own words, the one-stock read's words (`openPositionWords`, lib/agent/position-line.ts): its shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought, the high since. */
+  /**
+   * A holding's open position in its own words, the one-stock read's (`openPositionWords`, lib/agent/position-line.ts):
+   * its shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its
+   * share of the account, when we bought, the high since. Empty when the thesis holds none.
+   */
   position?: string | null;
-  /** A holding's price against what we paid, in %: not a column (the Position cell says it); get_theses sorts on it. */
-  sinceBuyPct: number | null;
-  /** A holding's floor: its line in dollars and how far the price is from it; "none" with no floor. */
-  floor: string | null;
+  /** The move since the status began, against the S&P over the same days (`sinceCell`); null when its start isn't known. */
+  since?: SinceFacts | null;
+  /** The stock's own triggers, each its sentence with where its line is and how far the price is from it (lib/agent/triggers/distance.ts). */
+  triggers?: string[];
   /** The analyst's outlook: bullish, neutral or bearish; "not rated" on a stock with a view and no outlook yet. */
   outlook: string | null;
   conviction: string | null;
@@ -70,11 +70,26 @@ export interface StockTableRow {
   waiting: string | null;
 }
 
+/** Where a thesis's status began: a holding's first buy, a watch's first saved price. */
+export interface SinceFacts {
+  from: "bought" | "watch";
+  /** When (ISO). */
+  on: string;
+  /** The price then: the first buy's fill, the watch's first saved price. */
+  price: number;
+  /** The price now against it, in %. */
+  pct: number | null;
+  /** Days since. */
+  days: number;
+  /** The S&P (SPY) over the same days, in %. */
+  spPct: number | null;
+}
+
 export interface StockTable {
   /** When the newest price printed (ISO): the session Day and Volume are of. */
   asOf: string | null;
   rows: StockTableRow[];
-  /** "stocks": any stocks, one group, our status on each (get_stocks). Absent: our stocks, Held then Watching. */
+  /** "stocks": any stocks, our status on each (get_stocks). Absent: our stocks, one row per thesis, holdings first. */
   of?: "stocks";
   /** On a table of stocks: the close the evening screen table is of (YYYY-MM-DD): the extra columns' numbers are that close's. */
   closeOf?: string | null;
@@ -134,6 +149,17 @@ const NEXT_REPORT: StockColumn = {
   cell: (r) => (r.nextReport ? `${shortDay(r.nextReport)}${r.reportDays != null ? ` · ${r.reportDays}d` : ""}` : r.reportNotRead ? "not available" : null),
 };
 const WAITING: StockColumn = { key: "waiting", label: "Waiting for you", kind: "text" };
+const STATUS: StockColumn = { key: "status", label: "Status", kind: "text" };
+const POSITION: StockColumn = { key: "position", label: "Position", kind: "text" };
+const money2 = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+/** "+15.9% since first bought Oct 24 at $640.00, 48d (S&P +2.1%)", "+6.2% since the watch began Nov 12 at $190.00, 29d (S&P +1.4%)". */
+export function sinceCell(s: SinceFacts | null | undefined): string | null {
+  if (!s) return null;
+  const from = `${s.from === "bought" ? "since first bought" : "since the watch began"} ${shortDay(s.on.slice(0, 10))} at ${money2(s.price)}, ${s.days}d`;
+  return `${s.pct != null ? `${signedPct(s.pct)} ` : ""}${from} (S&P ${s.spPct != null ? signedPct(s.spPct) : "not priced"})`;
+}
+const SINCE: StockColumn = { key: "since", label: "Since", kind: "text", cell: (r) => sinceCell(r.since) };
+const TRIGGERS: StockColumn = { key: "triggers", label: "Triggers", kind: "text", cell: (r) => (r.triggers?.length ? r.triggers.join("; ") : null) };
 
 /**
  * The market columns, one writer for every stock, ours or not, in this order:
@@ -143,20 +169,13 @@ export const MARKET_COLUMNS: readonly StockColumn[] = [
   INDUSTRY, PRICE, DAY, SINCE_CLOSE, VOLUME, MOVE_5D, VS_SPY_1M, VS_SPY_3M, VS_21D, VS_50D, OFF_HIGH, MKT_CAP, NEXT_REPORT,
 ];
 
-/** A watch's columns, in order: the market columns, then where its buy is and what it has done since we started watching. */
-export const WATCH_COLUMNS: readonly StockColumn[] = [
-  STOCK, ANALYST, SITUATION, PLAYBOOK, ...MARKET_COLUMNS,
-  { key: "buy", label: "Buy", kind: "text" },
-  { key: "sinceWatchPct", label: "Since watch", kind: "pct", cell: (r) => (r.sinceWatchPct == null ? null : `${signedPct(r.sinceWatchPct)}${r.watchDays != null ? ` · ${r.watchDays}d` : ""}`) },
-  OUTLOOK, CONVICTION, WAITING,
-];
-
-/** A holding's columns, in order: the market columns, then its position in its own words (the one-stock read's) and where its floor is. */
-export const HELD_COLUMNS: readonly StockColumn[] = [
-  STOCK, ANALYST, SITUATION, PLAYBOOK, ...MARKET_COLUMNS,
-  { key: "position", label: "Position", kind: "text" },
-  { key: "floor", label: "Floor", kind: "text" },
-  OUTLOOK, CONVICTION, WAITING,
+/**
+ * A thesis's columns, the same whatever its status, in order: the stock and its status, the market columns, then
+ * three cells from their own writers (its position, the move since its status began, its own triggers with how far
+ * the price is from each), and the analyst's view.
+ */
+export const THESIS_COLUMNS: readonly StockColumn[] = [
+  STOCK, STATUS, ANALYST, SITUATION, PLAYBOOK, ...MARKET_COLUMNS, POSITION, SINCE, TRIGGERS, OUTLOOK, CONVICTION, WAITING,
 ];
 
 /** Our status on a stock (the thesis's), on a table of stocks; blank when we have none. */
@@ -172,7 +191,7 @@ export function stockColumns(table: StockTable): StockColumn[] {
 }
 
 export interface StockGroup {
-  label: "Held" | "Watching" | "Stocks";
+  label: "Theses" | "Stocks";
   columns: StockColumn[];
   rows: StockTableRow[];
 }
@@ -180,22 +199,15 @@ export interface StockGroup {
 /** Since close is there only while the market is shut: some row has a move since the close. */
 const afterTheClose = (table: StockTable) => table.rows.some((r) => r.sinceClosePct != null);
 
-/** The table's groups: Held then Watching, each with its own columns, a group with no stock left out; or, on a table of stocks, one. Analyst only when a row names one; Since close only while the market is shut. */
+/** The table's one group: our stocks, one row per thesis whatever its status; or any stocks. Analyst only when a row names one; Since close only while the market is shut. Empty with no row. */
 export function groupsOf(table: StockTable): StockGroup[] {
   const named = table.rows.some((r) => r.analyst);
   const shut = afterTheClose(table);
   const cols = (c: readonly StockColumn[]) => c.filter((x) => (x.key !== "analyst" || named) && (x.key !== "sinceClosePct" || shut));
-  if (table.of === "stocks") return table.rows.length ? [{ label: "Stocks", columns: cols(stockColumns(table)), rows: table.rows }] : [];
-  const held = table.rows.filter((r) => r.status === "held");
-  const watching = table.rows.filter((r) => r.status === "watch" || r.status === "promoted");
-  // A stock passed on or dropped that a read names (a full sale's write-up reads its retired stock): a line as a
-  // table of stocks writes any stock, our status on it, never under Watching.
-  const ended = table.rows.filter((r) => !held.includes(r) && !watching.includes(r));
-  return [
-    ...(held.length ? [{ label: "Held" as const, columns: cols(HELD_COLUMNS), rows: held }] : []),
-    ...(watching.length ? [{ label: "Watching" as const, columns: cols(WATCH_COLUMNS), rows: watching }] : []),
-    ...(ended.length ? [{ label: "Stocks" as const, columns: cols(stockColumns(table)), rows: ended }] : []),
-  ];
+  if (!table.rows.length) return [];
+  return table.of === "stocks"
+    ? [{ label: "Stocks", columns: cols(stockColumns(table)), rows: table.rows }]
+    : [{ label: "Theses", columns: cols(THESIS_COLUMNS), rows: table.rows }];
 }
 
 /** One cell as text: the same words for the agent and the screen. */
@@ -253,15 +265,15 @@ export function sortStockRows(rows: StockTableRow[]): StockTableRow[] {
   );
 }
 
-/** The orders get_theses can sort a list by: a move the table already carries. */
-export const STOCK_SORTS = ["day", "since_watch", "since_buy"] as const;
-const SORT_KEY: Record<(typeof STOCK_SORTS)[number], keyof StockTableRow> = { day: "dayPct", since_watch: "sinceWatchPct", since_buy: "sinceBuyPct" };
+/** The orders get_theses can sort a list by: a move the table already carries, the day's or the one since the status began (Since). */
+export const STOCK_SORTS = ["day", "since"] as const;
+const SORT_OF: Record<(typeof STOCK_SORTS)[number], (r: StockTableRow) => number | null | undefined> = { day: (r) => r.dayPct, since: (r) => r.since?.pct };
 
-/** Held first, then Watching, each by the move asked for; a stock without it last, then by ticker. */
+/** Holdings first, then the rest, each by the move asked for; a stock without it last, then by ticker. */
 export function sortStockRowsBy(rows: StockTableRow[], by: (typeof STOCK_SORTS)[number], order: "asc" | "desc"): StockTableRow[] {
   const held = (r: StockTableRow) => (r.status === "held" ? 0 : 1);
   const of = (r: StockTableRow) => {
-    const v = r[SORT_KEY[by]];
+    const v = SORT_OF[by](r);
     return typeof v === "number" ? (order === "asc" ? v : -v) : Infinity;
   };
   return [...rows].sort((a, b) => held(a) - held(b) || of(a) - of(b) || a.ticker.localeCompare(b.ticker));
@@ -298,8 +310,8 @@ export function stockTableNote(table: StockTable): string {
   if (table.of === "stocks") return stocksNote(table);
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `Every stock we hold and watch, a line each: Held, then Watching (a stock just moved from paper to live is in Watching), each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met": the price is already there; "none": no buy trigger. Since watch: the move since we started watching, and the days since. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since.`,
+    `Every stock we hold and watch, a line each, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since. Since: the move since we first bought it or since the watch began, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the price is already there.`,
   ].join(" ");
 }
 
@@ -313,15 +325,15 @@ function stocksNote(table: StockTable): string {
 }
 
 /**
- * Each stock as one line: its group, then each cell after its column's name, the empty ones left out. The table's
- * row in the words of its cells, the way the run page draws a table of one row; what a tool's reply gives the stock
- * it acted on (lib/agent/reply-lines.ts).
+ * Each stock as one line: the stock, then each cell after its column's name (its status among them), the empty ones
+ * left out. The table's row in the words of its cells, the way the run page draws a table of one row; what a tool's
+ * reply gives the stock it acted on (lib/agent/reply-lines.ts).
  */
 export function stockLines(table: StockTable): string[] {
   return groupsOf(table).flatMap((g) =>
     g.rows.map((r) => {
       const cells = g.columns.filter((c) => c.key !== "ticker").map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE);
-      return [`${r.ticker} (${g.label.toLowerCase()})`, ...cells.map(([k, v]) => `${k} ${v}`)].join(" · ");
+      return [r.ticker, ...cells.map(([k, v]) => `${k} ${v}`)].join(" · ");
     }),
   );
 }

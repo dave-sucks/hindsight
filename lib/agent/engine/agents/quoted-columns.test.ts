@@ -5,9 +5,9 @@
  */
 import { readFileSync, readdirSync } from "fs";
 import { join } from "path";
-import { HELD_COLUMNS, WATCH_COLUMNS } from "@/lib/agent/stock-table";
+import { THESIS_COLUMNS } from "@/lib/agent/stock-table";
 
-const LABELS = new Set([...HELD_COLUMNS, ...WATCH_COLUMNS].map((c) => c.label));
+const LABELS = new Set(THESIS_COLUMNS.map((c) => c.label));
 const DIRS = [__dirname, join(__dirname, "..", "skills")];
 const texts = DIRS.flatMap((d) => readdirSync(d).filter((f) => f.endsWith(".md")).map((f) => ({ file: f, text: readFileSync(join(d, f), "utf8") })));
 

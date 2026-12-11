@@ -375,7 +375,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −35, ER-150 PR 5 review: get_theses' detail and description no longer name the raw log, which full no longer has.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
   // 2026-12-11: +34, ER-150 item 7: get_theses says each row comes beside its stock table line and chart line, which it no longer carries.
-  "research-run": 32_453,
+  // 2026-12-11: −15, positions design PR 7: get_theses sorts by the day's move or the one since the status began (since), one Since in the table.
+  "research-run": 32_438,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -464,7 +465,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −35, ER-150 PR 5 review: get_theses' detail and description no longer name the raw log, which full no longer has.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
   // 2026-12-11: +34, ER-150 item 7: get_theses says each row comes beside its stock table line and chart line, which it no longer carries.
-  tactical: 31_844,
+  // 2026-12-11: −15, positions design PR 7: get_theses sorts by the day's move or the one since the status began (since), one Since in the table.
+  tactical: 31_829,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -576,7 +578,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
   // 2026-12-11: +34, ER-150 item 7: get_theses says each row comes beside its stock table line and chart line, which it no longer carries.
   // 2026-12-11: +1,983, positions design PR 4: get_positions reads the positions, open or sold, a row each or the totals by analyst or playbook; get_trades is orders only, with a position filter.
-  principal: 43_670,
+  // 2026-12-11: −15, positions design PR 7: get_theses sorts by the day's move or the one since the status began (since), one Since in the table.
+  principal: 43_655,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

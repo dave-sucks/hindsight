@@ -24,7 +24,7 @@ const SHAPES = [
   {
     shape: "a stock",
     home: "lib/agent/stock-table.ts",
-    words: ['label: "Waiting for you"', 'key: "position", label: "Position"', 'label: "Since watch"'],
+    words: ['label: "Waiting for you"', 'key: "position", label: "Position"', 'label: "Since"'],
   },
   {
     // A position, open or sold, wherever an agent reads one: the stock table's Position cell, the one-stock read, a recent

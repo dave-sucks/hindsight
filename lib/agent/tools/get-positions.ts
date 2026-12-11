@@ -34,6 +34,7 @@ import { giveBackPts, reasonName, setupName, tradeR, type ClosedTrade } from "@/
 import { loadClosedTrades, SCORECARD_SINCE } from "@/lib/performance/load-setup-scorecard";
 import { thesisOfPositions } from "@/lib/trading/position-thesis";
 import { positionCosts } from "@/lib/trading/sale-result";
+import { firstBuysOf } from "@/lib/trading/first-buy";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { moveBetween, type DayBar } from "@/lib/discovery/pick-grades";
 import { etDateOf } from "@/lib/market-data/intraday-window";
@@ -202,22 +203,6 @@ async function setupsOf(positionIds: string[]): Promise<Map<string, string | nul
     : [];
   const setup = new Map(theses.map((t) => [t.id, t.setupId]));
   return new Map(positionIds.map((id) => [id, setup.get(thesisOf.get(id) ?? "") ?? null]));
-}
-
-/** Each position's first filled buy: its shares and price. */
-async function firstBuysOf(positionIds: string[]): Promise<Map<string, { shares: number; price: number }>> {
-  if (!positionIds.length) return new Map();
-  const orders = await prisma.order.findMany({
-    where: { positionId: { in: positionIds }, intent: "OPEN", status: "FILLED" },
-    orderBy: { createdAt: "asc" },
-    select: { positionId: true, filledQty: true, quantity: true, filledPrice: true },
-  });
-  const out = new Map<string, { shares: number; price: number }>();
-  for (const o of orders) {
-    if (!o.positionId || out.has(o.positionId) || o.filledPrice == null) continue;
-    out.set(o.positionId, { shares: o.filledQty ?? o.quantity, price: o.filledPrice });
-  }
-  return out;
 }
 
 /** Who sent each position's closing sale: the owner, its analyst or a trigger (the closing order's closeSource). */
