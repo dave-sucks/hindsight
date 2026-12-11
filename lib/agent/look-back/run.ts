@@ -3,8 +3,8 @@
  * lib/agent/engine/schedule.ts). Its record (lib/agent/engine/agents/look-back.ts)
  * holds its job, the facts it is given and its tools; the agent runner builds
  * its request from it and keeps its books. Its last reply is its write-up,
- * kept in the run's thread and as a RunEvent, as the Portfolio Manager's is
- * (keepWriteup), which the account agents' next runs read (lastWriteups); its
+ * kept in the run's thread and by the runner (lib/agent/writeups.ts), as the
+ * Portfolio Manager's is, which the account agents' next runs read (lastWriteups); its
  * suggested chats are its suggest_chat calls, kept in the thread like every
  * tool call.
  *
@@ -17,7 +17,7 @@
  * have the account runs' budgets (lib/agent/portfolio-manager/limits.ts).
  * Its record gives it none of the trade tools and no edit_triggers.
  */
-import { keepWriteup, managerArgs } from "@/lib/agent/portfolio-manager/run";
+import { managerArgs } from "@/lib/agent/portfolio-manager/run";
 import { LOOK_BACK } from "@/lib/agent/engine/agents/look-back";
 import type { AgentToRun } from "@/lib/agent/engine/run";
 
@@ -28,5 +28,4 @@ export const LOOK_BACK_RUN: AgentToRun = {
   record: LOOK_BACK,
   mode: LOOK_BACK_RUN_MODE,
   args: async (book, runId) => ({ ...(await managerArgs(book, runId, { mode: LOOK_BACK_RUN_MODE, record: LOOK_BACK })), source: "look-back" }),
-  keep: keepWriteup(LOOK_BACK.name),
 };

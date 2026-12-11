@@ -35,13 +35,12 @@ jest.mock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot: async
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/prisma", () => ({
   prisma: {
-    portfolioDigest: { findFirst: async () => ({ narrative: "The account had a good day.", createdAt: new Date("2026-11-12T01:00:00Z") }) },
-    marketDigest: { findFirst: async () => ({ digest: "### Market overview\n\nStocks rose.", createdAt: new Date("2026-11-11T12:40:00Z") }) },
-    runEvent: {
-      findFirst: async () => ({ message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z") }),
-      // The account agents' last write-ups: the Portfolio Manager's alone, as before the look back kept one.
-      findMany: async () => [{ id: "w1", message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z"), run: { mode: "PORTFOLIO_MANAGER" } }],
-    },
+    // The write-ups (lib/agent/writeups.ts): its own last (no look back's yet), the market digest and the evening summary.
+    runEvent: jest.requireActual("@/lib/agent/__fixtures__/writeups-standin").writeupEvents(() => [
+      { mode: "PORTFOLIO_MANAGER", text: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z") },
+      { mode: "MARKET_REVIEWER", text: "### Market overview\n\nStocks rose.", createdAt: new Date("2026-11-11T12:40:00Z") },
+      { mode: "PORTFOLIO_DIGEST", text: "The account had a good day.", createdAt: new Date("2026-11-12T01:00:00Z") },
+    ]),
     thesis: { findMany: async () => [{ ticker: "AAA", status: "HOLDING", coreBelief: "The company sells a product people keep buying.", triggers: [], researchRun: { agentConfig: { name: "Case Analyst" } } }] },
     // No open position; one analyst, so its room is in the first message (expert review 5.7-5).
     position: { findMany: async () => [], count: async () => 0, groupBy: async () => [] },

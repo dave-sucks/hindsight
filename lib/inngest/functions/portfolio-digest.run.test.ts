@@ -11,10 +11,8 @@ import type { RequestRecord, viewOfRecord as ViewOf } from "@/lib/agent/run-requ
 type Handler = (ctx: { step: { run: (name: string, fn: () => unknown) => Promise<unknown> } }) => Promise<unknown>;
 type Row = { runId: string; role: string; content: string };
 
-type Digest = { key: string; narrative: string; createdAt: Date };
-type Upsert = { where: unknown; create: { narrative: string }; update: Record<string, unknown> };
+type Event = { runId: string; type: string; title: string; message?: string };
 
-/** `digests` is the PortfolioDigest table, kept across runs: an upsert updates the row its where matches, or adds one stamped now (the column's default). */
 /** A Responses API reply that is `text` (the digest is on the Responses API since ER-132, for OpenAI's own search). */
 const says = (text: string) => async () =>
   new Response(JSON.stringify({ id: "r", object: "response", created_at: 1, model: "gpt-5.4", status: "completed", output: [{ type: "message", id: "m", role: "assistant", status: "completed", content: [{ type: "output_text", text, annotations: [] }] }], usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 } }), {
@@ -28,18 +26,13 @@ const said = (body: { input: Array<{ content: string | Array<{ text: string }> }
   return typeof c === "string" ? c : c.map((p) => p.text).join("");
 };
 
-async function runTheJob(reply: () => Promise<Response>, digests: Digest[] = [], writeup: { message: string; createdAt: Date } | null = null) {
+async function runTheJob(reply: () => Promise<Response>, writeup: { message: string; createdAt: Date } | null = null) {
   const sent: unknown[] = [];
   const rows: Row[] = [];
   const runCreate = jest.fn(async (_a: unknown) => ({ id: "run_digest" }));
   const runUpdate = jest.fn(async (_a: unknown) => ({ count: 1 }));
-  const upsert = jest.fn(async (a: Upsert) => {
-    const key = JSON.stringify(a.where);
-    const hit = digests.find((d) => d.key === key);
-    if (hit) Object.assign(hit, a.update);
-    else digests.push({ key, createdAt: new Date(), ...a.create });
-    return {};
-  });
+  // The run's events; its write-up among them (lib/agent/writeups.ts).
+  const events: Event[] = [];
   let handler: Handler | null = null;
   let viewOfRecord: typeof ViewOf | null = null;
   const realFetch = globalThis.fetch;
@@ -61,9 +54,17 @@ async function runTheJob(reply: () => Promise<Response>, digests: Digest[] = [],
         position: { findMany: async () => [] },
         order: { findMany: async () => [] },
         agentConfig: { findMany: async () => [{ accountId: "account_live", tradingEnvironment: "LIVE" }] },
-        portfolioDigest: { upsert },
-        // The Portfolio Manager's newest write-up in this book.
-        runEvent: { findFirst: async () => writeup },
+        runEvent: {
+          create: async ({ data }: { data: Event }) => (events.push(data), data),
+          findFirst: async () => null,
+          // The Portfolio Manager's newest write-up in this book: its id and mode, then its text.
+          findMany: async (q: { where: { id?: unknown } }) =>
+            !writeup
+              ? []
+              : q.where.id
+                ? [{ runId: "run_pm", title: "Portfolio Manager write-up", message: writeup.message, createdAt: writeup.createdAt, run: { mode: "PORTFOLIO_MANAGER" } }]
+                : [{ id: "w_pm", run: { mode: "PORTFOLIO_MANAGER" } }],
+        },
         runMessage: {
           create: async ({ data }: { data: Row }) => (rows.push(data), data),
           // As the database would: the thread's save replaces the rows its where matches.
@@ -91,7 +92,7 @@ async function runTheJob(reply: () => Promise<Response>, digests: Digest[] = [],
   for (const m of ["@/lib/inngest/client", "@/lib/prisma", "@/lib/portfolio/load-snapshot", "@/lib/auth/account"]) jest.dontMock(m);
   const record = JSON.parse(rows.find((r) => r.role === "request")!.content) as RequestRecord;
   const thread = JSON.parse(rows.find((r) => r.role === "thread")?.content ?? "[]") as Array<{ role: string; content: unknown }>;
-  return { sent, rows, record, thread, runCreate, runUpdate, upsert, view: viewOfRecord!(record) };
+  return { sent, rows, record, thread, runCreate, runUpdate, writeups: events.filter((e) => e.type === "writeup"), view: viewOfRecord!(record) };
 }
 
 afterEach(() => jest.restoreAllMocks());
@@ -109,7 +110,7 @@ describe("the 8 PM Portfolio Digest's run", () => {
   });
 
   it("keeps the request exactly as it went over the wire, and the thread is the digest", async () => {
-    const { sent, rows, record, thread, runUpdate, upsert } = await runTheJob(says(DIGEST));
+    const { sent, rows, record, thread, runUpdate, writeups } = await runTheJob(says(DIGEST));
     expect(sent).toHaveLength(1);
     // The record is kept first; saving the thread after it leaves it.
     expect(rows.map((r) => r.role)).toEqual(["request", "thread"]);
@@ -118,13 +119,13 @@ describe("the 8 PM Portfolio Digest's run", () => {
     // Its first message is all context (the snapshot, in the Context panel), so the thread opens with the digest.
     expect(thread).toEqual([expect.objectContaining({ role: "assistant", content: [expect.objectContaining({ type: "text", text: DIGEST })] })]);
     expect(runUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: "run_digest" }), data: expect.objectContaining({ status: "COMPLETE" }) }));
-    // What the digest says and where it is saved are as before.
-    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ create: expect.objectContaining({ narrative: DIGEST, model: "gpt-5.4", facts: STANDIN_SNAPSHOT }) }));
+    // Its reply is its write-up, kept on its run by the runner, for the home page (lib/agent/writeups.ts).
+    expect(writeups).toEqual([{ runId: "run_digest", type: "writeup", title: "Portfolio digest write-up", message: DIGEST }]);
   });
 
   it("shows in its Context panel part by part, in the order sent, adding up to what was sent", async () => {
     // The Portfolio Manager wrote on the digest's day (the snapshot's), that afternoon.
-    const { sent, view } = await runTheJob(says(DIGEST), [], { message: WRITEUP, createdAt: new Date(new Date(STANDIN_SNAPSHOT.at).getTime() - 4 * HOUR) });
+    const { sent, view } = await runTheJob(says(DIGEST), { message: WRITEUP, createdAt: new Date(new Date(STANDIN_SNAPSHOT.at).getTime() - 4 * HOUR) });
     const body = sent[0] as { input: Array<{ content: string | Array<{ text: string }> }> };
     // One row per part the agent engine built: its own text, then its context: the date line, the portfolio and what the Portfolio Manager wrote today (expert review F1-33). Then its tools.
     expect(view.categories.map((c) => [c.group, c.name, c.part])).toEqual([
@@ -147,7 +148,7 @@ describe("the 8 PM Portfolio Digest's run", () => {
 
   it("on a day the Portfolio Manager didn't write, its older write-up is not sent and has no row (expert review F1-33)", async () => {
     // Its last was the day before the digest's.
-    const { sent, view } = await runTheJob(says(DIGEST), [], { message: WRITEUP, createdAt: new Date(new Date(STANDIN_SNAPSHOT.at).getTime() - 28 * HOUR) });
+    const { sent, view } = await runTheJob(says(DIGEST), { message: WRITEUP, createdAt: new Date(new Date(STANDIN_SNAPSHOT.at).getTime() - 28 * HOUR) });
     const body = sent[0] as { input: Array<{ content: string | Array<{ text: string }> }> };
     expect(view.categories.map((c) => [c.group, c.name, c.part])).toEqual([
       ["Instructions", "Its instructions (portfolio-digest.md)", "job"],
@@ -162,25 +163,17 @@ describe("the 8 PM Portfolio Digest's run", () => {
     expect(none.view.categories.map((c) => c.name)).not.toContain("What the Portfolio Manager wrote today");
   });
 
-  it("a second run on the same day saves its own text and its own written time", async () => {
-    const digests: Digest[] = [];
-    // Thu Nov 12: by hand at 4:23 PM ET, then on schedule at 8:00 PM ET.
-    jest.useFakeTimers({ now: new Date("2026-11-12T21:23:00Z"), doNotFake: ["nextTick", "setImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask"] });
-    try {
-      await runTheJob(says("Written by hand at 4:23."), digests);
-      jest.setSystemTime(new Date("2026-11-13T01:00:00Z"));
-      await runTheJob(says("Written on schedule at 8."), digests);
-    } finally {
-      jest.useRealTimers();
-    }
-    expect(digests).toEqual([expect.objectContaining({ narrative: "Written on schedule at 8.", createdAt: new Date("2026-11-13T01:00:00Z") })]);
+  it("a second run on the same day keeps its own write-up beside the first; the home page reads the newest", async () => {
+    const first = await runTheJob(says("Written by hand at 4:23."));
+    const second = await runTheJob(says("Written on schedule at 8."));
+    expect([...first.writeups, ...second.writeups].map((w) => w.message)).toEqual(["Written by hand at 4:23.", "Written on schedule at 8."]);
   });
 
-  it("ends FAILED when the model call fails, with why kept on the run; the digest is the plain facts, as before", async () => {
-    const { record, runUpdate, upsert } = await runTheJob(async () => new Response(JSON.stringify({ error: { message: "Bad request" } }), { status: 400, headers: { "content-type": "application/json" } }));
+  it("ends FAILED when the model call fails, with why kept on the run, and keeps no write-up: the home page keeps the last one written", async () => {
+    const { record, runUpdate, writeups } = await runTheJob(async () => new Response(JSON.stringify({ error: { message: "Bad request" } }), { status: 400, headers: { "content-type": "application/json" } }));
     expect(record.requests).toHaveLength(1);
     expect(runUpdate).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ status: "FAILED" }) }));
     expect(runUpdate).toHaveBeenCalledWith(expect.objectContaining({ data: { parameters: { error: "Bad request" } } }));
-    expect(upsert).toHaveBeenCalledWith(expect.objectContaining({ create: expect.objectContaining({ model: "fallback" }) }));
+    expect(writeups).toEqual([]);
   });
 });

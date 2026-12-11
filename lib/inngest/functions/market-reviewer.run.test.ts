@@ -140,7 +140,8 @@ async function runTheJob(at = AT) {
     record,
     thread: threadRow ? String(threadRow.content) : "",
     runs: (db.store.researchRun ?? []) as Array<Record<string, unknown>>,
-    digests: (db.store.marketDigest ?? []) as Array<Record<string, unknown>>,
+    // The write-ups (lib/agent/writeups.ts): the digests.
+    digests: ((db.store.runEvent ?? []) as Array<Record<string, unknown>>).filter((e) => e.type === "writeup"),
     notes: (db.store.sharedNote ?? []) as Array<Record<string, unknown>>,
   };
 }
@@ -158,7 +159,8 @@ beforeEach(() => {
       inBook({ id: "t_asml", ticker: "ASML", status: "WATCHING", coreBelief: "ASML compounds as High-NA EUV ramps." }),
     ],
     tickerIndicators: [STANDIN_SPY_ROW],
-    marketDigest: [{ id: "md_tue", accountId: ACCOUNT, environment: "LIVE", date: new Date("2026-11-10T00:00:00.000Z"), digest: "### Market overview\n\nStocks slipped on Tuesday.", createdAt: new Date("2026-11-10T12:40:00Z") }],
+    // Tuesday's digest, its write-up on Tuesday's run.
+    runEvent: [{ id: "md_tue", runId: "run_tue", type: "writeup", title: "Market Reviewer write-up", message: "### Market overview\n\nStocks slipped on Tuesday.", createdAt: new Date("2026-11-10T12:40:00Z"), run: { accountId: ACCOUNT, environment: "LIVE", mode: "MARKET_REVIEWER" } }],
   });
   jest.spyOn(console, "log").mockImplementation(() => {});
   jest.spyOn(console, "warn").mockImplementation(() => {});
@@ -287,9 +289,9 @@ describe("the 7:30 Market Reviewer", () => {
     expect(thread).not.toContain("flagged for review");
     expect(thread).toContain("**Note on MU · low · neutral**");
 
-    // Today's digest is the digest, as written, linked to its run.
-    const today = digests.find((d) => (d.date as Date).toISOString() === "2026-11-11T00:00:00.000Z")!;
-    expect(today).toMatchObject({ accountId: ACCOUNT, environment: "LIVE", model: "gpt-5.4", runId: runs[0].id, digest: DIGEST });
+    // Today's digest is the digest, as written, its write-up on its run.
+    const today = digests.find((d) => d.runId === runs[0].id)!;
+    expect(today).toMatchObject({ type: "writeup", title: "Market Reviewer write-up", message: DIGEST });
 
     // Each note is saved on its stocks by the Market Reviewer, with its run, its two fields and each stock's price then. None is pinned; the saved high note starts the check of the triggers that watch notes, once.
     expect(notes).toEqual([
@@ -378,7 +380,7 @@ describe("the 7:30 Market Reviewer", () => {
     };
     const { runs, digests, notes } = await runTheJob();
     expect(runs[0].status).toBe("COMPLETE");
-    expect(digests.map((d) => d.digest)).toContain(DIGEST);
+    expect(digests.map((d) => d.message)).toContain(DIGEST);
     expect(notes.map((n) => n.impact)).toEqual(["low"]);
   });
 

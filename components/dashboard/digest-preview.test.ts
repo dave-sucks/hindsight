@@ -2,7 +2,7 @@ import { openingDigestTab, stripMarkdown } from './digest-preview';
 import type { LatestDigest } from '@/lib/actions/digest.actions';
 
 const digest = (createdAt: string): LatestDigest => ({
-  id: 'd', date: '2026-01-05T00:00:00.000Z', narrative: 'x', model: null, createdAt,
+  id: 'd', date: '2026-01-05T00:00:00.000Z', narrative: 'x', createdAt,
 });
 
 describe('openingDigestTab', () => {
