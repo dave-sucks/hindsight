@@ -119,7 +119,7 @@ jest.mock("@/lib/agent/tools", () => {
 });
 
 import { writerResearchPhase } from "./run-thesis-writer";
-import { prismaDouble, replayTool, thesisRow, positionRow, agentConfigRow } from "@/lib/replay";
+import { prismaDouble, replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow } from "@/lib/replay";
 
 const GOLDEN = join(__dirname, "__fixtures__", "writer.wire.json");
 
@@ -174,6 +174,8 @@ async function muRead(): Promise<unknown> {
       }),
     ],
     position: [positionRow({ id: "pos_mu", symbol: "MU", analystId: "analyst_pead", quantity: 20, initialQty: 20, avgCost: 560 })],
+    // Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+    order: [openingOrderRow(positionRow({ id: "pos_mu", symbol: "MU", analystId: "analyst_pead", quantity: 20, initialQty: 20, avgCost: 560 }), "thesis_mu")],
     tickerIndicators: [{ id: "ind_mu", ticker: "MU", asOf: snapshot.asOf, computedAt: new Date("2026-11-18T11:30:00Z"), volumeFeed: "sip", snapshot }],
   };
   mockDb = prismaDouble(seed);
