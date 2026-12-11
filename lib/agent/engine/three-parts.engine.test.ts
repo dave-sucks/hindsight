@@ -41,6 +41,10 @@
  * - the stable prefix (docs/plans/TOOLS.md, PR 2, 2026-12-10): the analyst's
  *   room (its "Positions:" line) leaves its text, the same on every run, for
  *   the first message's analyst_room.
+ * - each agent sent what its decisions need (the positions design, PRs 8 and
+ *   9, 2026-12-11): the trigger run reads the portfolio snapshot (its cash and
+ *   industries before a buy or an add); the Writer and the Holding refresh
+ *   no longer read the room (neither buys).
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { rowText } from "@/lib/agent/row-for-model";
@@ -260,13 +264,15 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["portfolio_digest", "portfolio_digest"], ["stock_row", a.autoTrade ? "the_stock" : "the_stock_row"]]) {
       // A run about a thesis reads the market numbers alone of the Market and portfolio reads: the write-up too.
       const notRead = a.autoTrade && ["market_digest", "portfolio", "portfolio_digest"].includes(is);
+      // The positions design, PR 8: the trigger run reads the portfolio snapshot too, the old builder's no part of it.
+      const readNow = !a.autoTrade && is === "portfolio" ? (TRIGGER_CASES[name] as { pieces?: Array<{ id: string; text: string }> }).pieces?.find((p) => p.id === "portfolio_snapshot")?.text : undefined;
       // The stock's line says its outlook since 2026-11-20; these cases' stocks have none yet.
       // And its research line no longer says how to get the full row: every opened stock is the one row (2026-11-23); it reads before the KPIs (2026-12-02).
       // ER-139: the trigger run reads it at a row's depth, its triggers without their reasons (./__fixtures__/trigger-run-row-text.ts).
       const rowDepth = is === "the_stock_row" ? atRowDepth : (t: string) => t;
       const before = is.startsWith("the_stock") && old[`message:${was}`] !== undefined ? rowDepth(withShortIds(withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "")))) : old[`message:${was}`];
       // ER-150 item 7: the stock is the read's text, its row written by rowText; no JSON.
-      expect([is, now[`message:${is}`]]).toEqual(withPlaybookShape([is, notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? withoutRowPosition(asRowText(before)) : before]));
+      expect([is, now[`message:${is}`]]).toEqual(withPlaybookShape([is, readNow ?? (notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? withoutRowPosition(asRowText(before)) : before)]));
     }
     // The message: the trigger and its price once, what else the check knows, and nothing after the facts: the job is in the instructions (expert review F1-31).
     const t = a.trigger as Trigger;
@@ -310,10 +316,10 @@ describe("the Writer and the Holding refresh", () => {
     const old = before(`writer.${name}`);
     const c = WRITER_CASES[name] as Parameters<typeof writerRequest>[0];
     const now = partsOf(writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW));
-    // The room line moves after every older move (TOOLS.md, the stable prefix).
-    const [analystText, room] = roomMoved(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.analyst), c.analyst))));
+    // The room line moves after every older move (TOOLS.md, the stable prefix), and is the Writer's no more (the positions design, PR 9: neither agent buys).
+    const [analystText] = roomMoved(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.analyst), c.analyst))));
     expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(analystText)));
-    expect(now["message:analyst_room"]).toBe(room);
+    expect(now["message:analyst_room"]).toBeUndefined();
     expect(now["instructions:house_rules"]).toBe(withFitsNowRules(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`))));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
     // Expert review 2.5-3: a plain heading, and each playbook ends with our record on it (./__fixtures__/review-2-5-text.ts).

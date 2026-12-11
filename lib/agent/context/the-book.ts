@@ -9,6 +9,10 @@
  *   of the table, the work list (the stocks in a situation) also a row, the
  *   rules every stock inherits once, and what each situation asks once. It
  *   is the one loader that reads rows; a stock read by name is full.
+ * - the_book_lines: the same read at a line's depth, every stock a line of
+ *   the table and nothing more, for an agent that only needs to know which
+ *   stocks the analyst covers (the five discovery agents), the way
+ *   the_stock_row is the_stock at a row's depth.
  * The run page draws the same read at its top (lib/agent/book-card.ts).
  */
 import { thesesText } from "@/lib/agent/theses-text";
@@ -39,17 +43,22 @@ export function bookReadText(read: ModelRead | null, at?: Date): string {
 
 /** The book's read: the work list as rows, every stock as a line (get_theses' detail). */
 export const BOOK_READ = { detail: "row" } as const;
+/** The same read at a line's depth: every stock a line, no rows. */
+const LINES_READ = { detail: "line" } as const;
+/** Each depth's read is its own: a run reads one of them. */
+const KEY = { row: "the-book", line: "the-book:lines" } as const;
 
 type Tool = { execute?: (input: unknown, options: unknown) => Promise<unknown>; toModelOutput?: (o: { output: unknown; input: unknown; toolCallId: string }) => { value?: unknown } };
 
-function read(run: ContextRun): Promise<BookRead | null> {
-  return once(run, "the-book", async () => {
+function read(run: ContextRun, depth: keyof typeof KEY = "row"): Promise<BookRead | null> {
+  const input = depth === "row" ? BOOK_READ : LINES_READ;
+  return once(run, KEY[depth], async () => {
     const getTheses = run.toolset?.get_theses as Tool | undefined;
     try {
       if (!getTheses?.execute) throw new Error("the run has no get_theses to read it with");
-      const output = (await getTheses.execute(BOOK_READ, { toolCallId: BOOK_CALL_ID, messages: [] })) as { ok?: boolean };
+      const output = (await getTheses.execute(input, { toolCallId: BOOK_CALL_ID, messages: [] })) as { ok?: boolean };
       if (!output?.ok) return null;
-      const forModel = getTheses.toModelOutput ? getTheses.toModelOutput({ output, input: BOOK_READ, toolCallId: BOOK_CALL_ID }).value : output;
+      const forModel = getTheses.toModelOutput ? getTheses.toModelOutput({ output, input, toolCallId: BOOK_CALL_ID }).value : output;
       return { forModel: forModel as ModelRead, onScreen: output };
     } catch (err) {
       console.warn("[context] the book's read failed:", err);
@@ -63,9 +72,9 @@ export async function readBook(run: ContextRun): Promise<ModelRead | null> {
   return (await read(run))?.forModel ?? null;
 }
 
-/** The same read as the screen gets it, when the run's context read the book; null otherwise. Never reads it again. */
+/** The same read as the screen gets it, when the run's context read the book (at either depth); null otherwise. Never reads it again. */
 export async function bookOnScreen(run: ContextRun): Promise<unknown> {
-  return (await readSoFar<BookRead | null>(run, "the-book"))?.onScreen ?? null;
+  return ((await readSoFar<BookRead | null>(run, KEY.row)) ?? (await readSoFar<BookRead | null>(run, KEY.line)))?.onScreen ?? null;
 }
 
 /** The account's table as the first message prints it, under its heading. */
@@ -84,7 +93,7 @@ const tableOnScreen = (table: StockTable) => ({
 
 /** The account's table, under the book's key, so the run page shows it where an analyst's book goes. */
 function readTable(run: ContextRun<SubjectOf<"account"> | SubjectOf<"chat">>) {
-  return once(run, "the-book", async (): Promise<BookRead | null> => {
+  return once(run, KEY.row, async (): Promise<BookRead | null> => {
     const { loadStockTable } = await import("@/lib/agent/stock-table-load");
     const { resolveAlpacaCredentials } = await import("@/lib/actions/api-keys.actions");
     const { userId, accountId, environment } = run.subject;
@@ -107,4 +116,9 @@ export const theBook: Fact = {
   // Portfolio Manager reads it: every stock we own or watch, its trade waiting and its next report (the ER-150 review:
   // the market numbers named the reports until then, and the chat at the portfolio level read no stock of ours).
   chat: async (run) => (run.subject.analystId ? bookReadText(await readBook(run), run.now) : accountTableText(run)),
+};
+
+/** The analyst's stocks at a line's depth: the table's lines, no work list, no rules, no situations. */
+export const theBookLines: Fact = {
+  analyst: async (run) => bookReadText((await read(run, "line"))?.forModel ?? null, run.now),
 };

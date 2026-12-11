@@ -149,7 +149,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-11: -7, ER-150 PR 2: a stock with no playbook says "none" on its line, as the stock table's Playbook column does.
   // 2026-12-11: -69, ER-150 item 7: the stock's row is text (rowText), its fields as lines, where it was pretty-printed JSON.
   // 2026-12-11: −55, positions design PR 7b: the sample row no longer says when the watch began; the stock's table line says it (Since).
-  tactical: 13_717,
+  // 2026-12-11: +48, the positions design PR 8: the trigger run's first line says its first message has the account as the portfolio snapshot gives it (the sample sends no snapshot).
+  tactical: 13_765,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
