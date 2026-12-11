@@ -255,7 +255,7 @@ gone reads that, not the inputs before the hooks.
 ## A case that runs a read
 
 A case may list read-only tools under `execute` (only `get_theses`,
-`list_proposals`, `get_market_context`, `get_stock_data`, `get_sec_filings` and
+`get_trades`, `get_market_context`, `get_stocks`, `get_sec_filings` and
 `read_knowledge_library`).
 When the model calls one, it runs for real, as the owner of the case's
 `source.runId`, on the account as it is today, and the model reads its
@@ -282,16 +282,18 @@ replay can ask for what its run never read, or read it in a new shape
   the tool's own hook with the call's input (so a `detail` reaches it), or
   the row the run was sent in its first message (the book, the trigger run's
   stock), which is the model's already and comes back as it was sent.
-  `get_stock_data` for several tickers: the run's own reply on each, joined.
+  `get_stocks` for several tickers (or a recorded `get_stock_data` call): the
+  run's own reply on each, joined.
   `web_search`: the run's reply to the same search, else its newest on the
   same stock.
 - **A gain** (a shape that says more) is the recorded reply with what the
-  database says as of the case's moment added, read-only. `list_proposals`:
-  filtered from the run's `status: all` read, each proposal with its price
+  database says as of the case's moment added, read-only. `get_trades` (or a
+  recorded `list_proposals` call): filtered from the run's `status: all` read, each proposal with its price
   then (`Order.proposedPrice`, else the last close before it), the last close
   at the moment, the move since and the S&P since (the stored daily bars,
   `DailyPrice`, SPY), written as the tool's own lines.
-  `read_trade_results`: the S&P over each trade's days, in the tool's lines.
+  `get_trades` at `CLOSED` (or a recorded `read_trade_results` call): the S&P
+  over each trade's days, in the tool's lines.
   `get_theses` with status `PASSED` or `RETIRED`: each stock passed on or
   dropped by the moment, with its day, why, that day's close and the moves
   since.

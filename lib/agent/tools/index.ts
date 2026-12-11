@@ -13,7 +13,7 @@ import type { AlpacaCredentials } from "@/lib/alpaca";
 
 import { getMarketContext } from "./get-market-context";
 import { getStocks } from "./get-stocks";
-import { readTradeResultsTool } from "./read-trade-results";
+import { getTrades } from "./get-trades";
 import { getSecFilings } from "./get-sec-filings";
 import { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
@@ -46,7 +46,6 @@ import { readPastTranscripts } from "./read-past-transcripts";
 // Principal-chat cross-cutting read tools
 import { listAnalysts } from "./list-analysts";
 import { readAnalystConfig } from "./read-analyst-config";
-import { listProposals } from "./list-proposals";
 import { suggestChat } from "./suggest-chat";
 
 interface ToolCtx {
@@ -107,7 +106,7 @@ export function createResearchTools(ctx: ToolCtx) {
   const toolsBase = {
     get_market_context: getMarketContext(newCtx),
     get_stocks: getStocks(newCtx),
-    read_trade_results: readTradeResultsTool(newCtx),
+    get_trades: getTrades(newCtx),
     get_sec_filings: getSecFilings(newCtx),
     get_catalyst_calendar: getCatalystCalendar(newCtx),
     // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
@@ -142,7 +141,6 @@ export function createResearchTools(ctx: ToolCtx) {
     // because the per-mode allowlist filters them out everywhere else.
     list_analysts: listAnalysts(newCtx),
     read_analyst_config: readAnalystConfig(newCtx),
-    list_proposals: listProposals(newCtx),
     // The look back's suggested change: a message the owner can send the chat (expert review 12.1).
     suggest_chat: suggestChat(newCtx),
   };
@@ -153,7 +151,7 @@ export function createResearchTools(ctx: ToolCtx) {
 // ── Individual tool exports ────────────────────────────────────────────────────
 export { getMarketContext } from "./get-market-context";
 export { getStocks } from "./get-stocks";
-export { readTradeResultsTool } from "./read-trade-results";
+export { getTrades } from "./get-trades";
 export { getSecFilings } from "./get-sec-filings";
 export { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
@@ -186,5 +184,4 @@ export type { SuggestedPodcastConfig } from "./suggest-podcast-config";
 // Principal-chat tools
 export { listAnalysts } from "./list-analysts";
 export { readAnalystConfig } from "./read-analyst-config";
-export { listProposals } from "./list-proposals";
 export { suggestChat } from "./suggest-chat";

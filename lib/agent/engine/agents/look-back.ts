@@ -31,8 +31,7 @@ export const LOOK_BACK: RunnableRecord = {
   instructions: ["look-back.md"],
   context: ["market_numbers", "industries", "portfolio", "the_analyst", "the_book", "account_writeups", "discovery_picks", "message"],
   tools: [
-    "list_proposals",
-    "read_trade_results",
+    "get_trades",
     "get_theses",
     "get_stocks",
     "read_analyst_config",

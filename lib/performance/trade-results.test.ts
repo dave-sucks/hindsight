@@ -6,7 +6,7 @@
  * PRAX +6.6% and SRRK −3.8% and CYTK −6.3% on the Catalyst seat, EME −8.8%
  * on the Compounder. Eight closes, four up: 50% win.
  */
-import { buildTradeResults, resultsHeadline, toTradeLine, tradeLineText } from "./trade-results";
+import { buildTradeResults, closedTradeLine, resultsHeadline, toTradeLine } from "./trade-results";
 import type { ClosedTrade } from "./setup-scorecard";
 
 const d = (s: string) => new Date(`${s}T16:00:00Z`);
@@ -130,10 +130,10 @@ describe("each trade beside the S&P over the same days (T-30)", () => {
   it("the line carries the S&P from the last close the buy knew to the last close the sale knew", () => {
     const line = toTradeLine(BOOK[0], spy);
     expect(line.spMove).toBeCloseTo(618 / 600 - 1);
-    expect(tradeLineText(line)).toBe("LONG $53.90 → $51.83 (−3.8%) · 32d · Pre-catalyst run-up (PDUFA and dated binaries) · closed Sep 14 (stop) · −$192.51 · S&P +3.0% over the same days");
+    expect(closedTradeLine(line)).toBe(`${line.symbol} · Loss · −3.8% · entry $53.90 · exit $51.83 · held 32d · −$192.51 · S&P +3.0% over the same days · closed Sep 14 (stop) · playbook Pre-catalyst run-up (PDUFA and dated binaries)`);
   });
 
   it("without the S&P's closes, it says so", () => {
-    expect(tradeLineText(toTradeLine(BOOK[0]))).toMatch(/S&P not priced over the same days$/);
+    expect(closedTradeLine(toTradeLine(BOOK[0]))).toMatch(/S&P not priced over the same days · closed /);
   });
 });

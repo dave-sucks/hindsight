@@ -151,11 +151,11 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     sources: ["hindsight"],
     summary: "The analyst's book: every stock it holds or watches, each with its situations and the guidance for them. Ask for one stock to get its full thesis and history.",
   },
-  list_proposals: {
-    name: "Waiting for you",
+  get_trades: {
+    name: "Trades",
     kind: "book",
     sources: ["hindsight"],
-    summary: "Trade proposals, waiting or answered, a line each: the price it was proposed at, your answer, the price now, the move since and the S&P since; in full, its reason and how it ended. Read only: approving is yours.",
+    summary: "The trades, a line each: the ones waiting for you (and when each ends), your answers (the price it was proposed at, the price now, the move since and the S&P since, what your answer made or lost), and the closed trades: win rate, average R, days held and give-back from the high, by playbook and by analyst, each beside the S&P over the same days. Read only: approving is yours.",
   },
   list_analysts: {
     name: "Analysts",
@@ -168,12 +168,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     kind: "book",
     sources: ["hindsight"],
     summary: "One analyst in full, as its own runs read it: its strategy, its rules and its playbooks.",
-  },
-  read_trade_results: {
-    name: "Trade results",
-    kind: "book",
-    sources: ["hindsight"],
-    summary: "How closed trades did: win rate, average R, days held and give-back from the high, by setup and by analyst; each trade beside the S&P over the same days.",
   },
   read_knowledge_library: {
     name: "Strategy library",
