@@ -25,7 +25,7 @@
  */
 import fixture from "./__fixtures__/trigger-proposals-2026-10.json";
 import { endedFailed } from "@/lib/replay/ended-failed";
-import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, type PrismaDouble } from "@/lib/replay";
+import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, type PrismaDouble } from "@/lib/replay";
 
 type Ev = [kind: string, at: string, ...rest: unknown[]];
 type Stock = (typeof fixture.stocks)["NVDA"];
@@ -98,6 +98,7 @@ function tape(stock: Stock, ticker: string, at: Date, px: number | null) {
 }
 
 function book(ticker: string, stock: Stock): PrismaDouble {
+  const held = positionRow({ ...stock.position, userId: ACCOUNT, accountId: ACCOUNT, analystId: stock.analyst, symbol: ticker, environment: "LIVE", peakAt: new Date(stock.position.peakAt), openedAt: new Date(stock.position.openedAt) });
   return prismaDouble({
     account: [accountRow({ id: ACCOUNT, requireApprovalSellsLive: true, requireApprovalBuysLive: true, triggers: [], triggersSeededAt: new Date("2026-09-18T12:00:00Z") })],
     agentConfig: [agentConfigRow({ id: stock.analyst, accountId: ACCOUNT, userId: ACCOUNT, tradingEnvironment: "LIVE", triggers: stock.analystTriggers.map((t) => ({ ...t, rationale: "(not kept)" })) })],
@@ -108,7 +109,8 @@ function book(ticker: string, stock: Stock): PrismaDouble {
         researchRun: { agentConfigId: stock.analyst, agentConfig: { enabled: true, name: "x", setupIds: [] } },
       }),
     ],
-    position: [positionRow({ ...stock.position, userId: ACCOUNT, accountId: ACCOUNT, analystId: stock.analyst, symbol: ticker, environment: "LIVE", peakAt: new Date(stock.position.peakAt), openedAt: new Date(stock.position.openedAt) })],
+    position: [held],
+    order: [openingOrderRow(held, stock.thesis)],
   });
 }
 

@@ -18,6 +18,7 @@ import {
   agentConfigRow,
   accountRow,
   positionRow,
+  openingOrderRow,
   REPLAY_ACCOUNT_ID,
   REPLAY_ANALYST_ID,
 } from "@/lib/replay";
@@ -44,6 +45,9 @@ const trail = (id: string) => ({
 });
 
 async function pass() {
+  const positions = ["AAA", "BBB"].map((symbol) =>
+    positionRow({ id: `position_${symbol}`, analystId: REPLAY_ANALYST_ID, symbol, avgCost: 120, peakPrice: 125, openedAt: new Date("2026-09-01T14:00:00Z") }),
+  );
   const db = prismaDouble({
     thesis: ["AAA", "BBB"].map((ticker) =>
       thesisRow({
@@ -57,9 +61,8 @@ async function pass() {
     ),
     agentConfig: [agentConfigRow({ accountId: REPLAY_ACCOUNT_ID, triggers: [], enabled: true })],
     account: [accountRow({ triggers: [] })],
-    position: ["AAA", "BBB"].map((symbol) =>
-      positionRow({ id: `position_${symbol}`, analystId: REPLAY_ANALYST_ID, symbol, avgCost: 120, peakPrice: 125, openedAt: new Date("2026-09-01T14:00:00Z") }),
-    ),
+    position: positions,
+    order: positions.map((p) => openingOrderRow(p, `thesis_${p.symbol}`)),
   });
   const sent: Array<{ name: string; data: Record<string, unknown> }> = [];
   const errors: string[] = [];

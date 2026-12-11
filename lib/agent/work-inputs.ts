@@ -18,7 +18,7 @@ import { proposalLine, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { prisma } from "@/lib/prisma";
 import { analystOf } from "@/lib/agent/analyst-scope";
 import { getBars, type AlpacaCredentials } from "@/lib/alpaca";
-import { getLiveQuotes } from "@/lib/market-data/live-quote";
+import { getLiveQuotes, type LiveQuoteResult } from "@/lib/market-data/live-quote";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
@@ -124,6 +124,8 @@ export interface WorkLoad {
   /** What the read also shows from the same loads. */
   ladders: Map<string, Trigger[]>;
   livePrice: Record<string, number>;
+  /** The quotes those prices came from, for the trigger check's read of the same stocks (check-read.ts). */
+  quotes: Record<string, LiveQuoteResult>;
   priceAsOf: Record<string, string>;
   /** The day's change in %, per ticker, from the quote; absent when the quote had no prior close. */
   dayChange: Record<string, number>;
@@ -173,7 +175,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
   const analystIds = Array.from(new Set(theses.map(analystOfRow).filter((id): id is string => !!id)));
   const live = theses.filter((t) => LIVE.has(t.status));
   const load: WorkLoad = {
-    inputs: new Map(), ladders: new Map(), livePrice: {}, priceAsOf: {}, dayChange: {}, dayVolume: {}, priceFetchFailed: false,
+    inputs: new Map(), ladders: new Map(), livePrice: {}, quotes: {}, priceAsOf: {}, dayChange: {}, dayVolume: {}, priceFetchFailed: false,
     indicators: new Map(), positions: new Map(), proposals: new Map(), unapprovedExitCount: new Map(), declines: new Map(), recentLow: new Map(),
     lastLadderEditAt: new Map(), equity: null, activityFailed: false, proposalHistory: new Map(),
     otherCards: new Map(), expectations: new Map(), mostInOne: new Map(),
@@ -188,9 +190,10 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
   const dayChange = load.dayChange;
   if (theses.length > 0) {
     try {
+      if (!ctx.prices) load.quotes = await getLiveQuotes(Array.from(new Set(theses.map((t) => t.ticker))), { caller: "other", creds: ctx.alpacaCreds });
       const quotes = ctx.prices
         ? Object.entries(ctx.prices).map(([ticker, q]) => [ticker, { c: q.price, t: q.t, dp: q.dp }] as const)
-        : Object.entries(await getLiveQuotes(Array.from(new Set(theses.map((t) => t.ticker))), { caller: "other", creds: ctx.alpacaCreds })).map(([ticker, r]) => [ticker, r.quote] as const);
+        : Object.entries(load.quotes).map(([ticker, r]) => [ticker, r.quote] as const);
       for (const [ticker, quote] of quotes) {
         if (!quote) continue;
         load.livePrice[ticker] = quote.c;

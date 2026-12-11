@@ -10,7 +10,7 @@
  *
  * The evaluator's cron handler and get_theses, on one database; doubled: the database, Alpaca, the clock.
  */
-import { prismaDouble, replayTool, thesisRow, agentConfigRow, accountRow, positionRow, type PrismaDouble } from "@/lib/replay";
+import { prismaDouble, replayTool, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, type PrismaDouble } from "@/lib/replay";
 
 const SECULAR = "cmmqxola3000004lbj7c11bfn";
 const ACCOUNT = "34f5c589-e216-4afe-9ee8-613c13f300e7";
@@ -30,6 +30,7 @@ const V_TRIGGERS = [
 const POSITION = "cmuvl5233000204jp3njifila";
 
 function book(): PrismaDouble {
+  const held = positionRow({ id: POSITION, userId: ACCOUNT, accountId: ACCOUNT, analystId: SECULAR, symbol: "V", quantity: 27, avgCost: 369.2526, environment: "LIVE", openedAt: new Date("2026-10-05T18:55:56.870Z"), peakPrice: 442.2254, peakAt: new Date("2026-11-05T14:35:06.235Z") });
   return prismaDouble({
     account: [accountRow({ id: ACCOUNT, triggers: [TRAIL], triggersSeededAt: new Date("2026-09-01T00:00:00Z"), requireApprovalSellsLive: true, requireApprovalBuysLive: true })],
     agentConfig: [agentConfigRow({ id: SECULAR, accountId: ACCOUNT, userId: ACCOUNT, name: "Secular Compounder", tradingEnvironment: "LIVE", triggers: [] })],
@@ -40,8 +41,8 @@ function book(): PrismaDouble {
         researchRun: { agentConfigId: SECULAR, agentConfig: { enabled: true, name: "Secular Compounder", setupIds: [] } },
       }),
     ],
-    position: [positionRow({ id: POSITION, userId: ACCOUNT, accountId: ACCOUNT, analystId: SECULAR, symbol: "V", quantity: 27, avgCost: 369.2526, environment: "LIVE", openedAt: new Date("2026-10-05T18:55:56.870Z"), peakPrice: 442.2254, peakAt: new Date("2026-11-05T14:35:06.235Z") })],
-    order: [],
+    position: [held],
+    order: [openingOrderRow(held, V)],
   });
 }
 
@@ -111,7 +112,7 @@ describe("V: the 6% trail fired and was declined", () => {
     expect(await pass(db, "2026-11-19T15:00:00Z", snap(410.4, "2026-11-19T15:00:00Z", 411.6))).toEqual([]);
     expect(await pass(db, "2026-11-19T21:20:05Z", close("2026-11-19", 412.4))).toEqual([]);
     expect(await morning(db, "2026-11-20T13:01:00Z", 412.4)).toContain("SALE_FIRED");
-    expect(db.store.order.map((o) => (o as { status: string }).status)).toEqual(["REJECTED"]);
+    expect(db.store.order.map((o) => (o as { status: string }).status)).toEqual(["FILLED", "REJECTED"]);
 
     // 11-20 closes $417.20, back above the $415.69 line: the close pass marks the trail ready.
     await pass(db, "2026-11-20T21:20:05Z", close("2026-11-20", 417.2));

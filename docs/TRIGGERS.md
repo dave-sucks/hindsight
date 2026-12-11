@@ -261,7 +261,7 @@ There are two evaluation paths, sharing the pure `shouldFire` in
 **The daily-move nuance (read this):** a move from yesterday's close fires on
 the cron because the evaluator reads the quote's own daily % change
 (`latestQuote.changePct` — the price against the prior session's close;
-`trigger-evaluator.ts`). It does **not** need candles. The moves from 5 or 20
+`check-read.ts`). It does **not** need candles. The moves from 5 or 20
 sessions back read the snapshot's closes.
 
 **The gain-protection nuance (read this):** the move from our entry and the
@@ -686,6 +686,7 @@ on the row's `fieldChanges.triggerOps`.
 - `lib/agent/triggers/evaluate.ts` — `shouldFire`: the condition, a stale quote, fired since a false close
 - `lib/agent/triggers/defaults.ts` — `mergeTriggers` + `accountStandingRules()` (the account's add prompts)
 - `lib/inngest/functions/trigger-evaluator.ts` — the cron and close passes, one catch per trigger
+- `lib/agent/triggers/check-read.ts` — `readStocks`: what the check reads for each stock, the one read of what is true now (place_trade, edit_triggers and the stock table read it too)
 - `lib/agent/triggers/fire-mode.ts` — on fire: the three modes, their defaults, where a fire goes (`waitsForMorning`, `doItTrade`), the words
 - `lib/agent/triggers/do-it.ts` — the trade tool call an Auto trigger makes
 - `lib/agent/triggers/filled.ts` — a trigger whose trim or add filled comes off the stock

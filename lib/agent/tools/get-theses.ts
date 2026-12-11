@@ -41,8 +41,8 @@ import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { sortStockRowsBy, STOCK_SORTS, stockTableLines, type StockTable } from "@/lib/agent/stock-table";
-import { endedTheses, lastSales, lineContext, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
-import { lineStates } from "@/lib/agent/triggers/distance";
+import { endedTheses, lastSales, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, tableReads, watchStarts } from "@/lib/agent/stock-table-load";
+import { lineStates, type LineContext } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -395,6 +395,7 @@ export const getTheses = defineTool({
       sinceLastLook: rowDepth === "row",
     });
     const load = facts.load;
+    const reads = await tableReads(theses, facts, { userId: ctx.userId, creds: ctx.alpacaCreds });
     // The analysts' names, for a note to one of them.
     const analystNames = new Map(theses.map((t) => [t.researchRun?.agentConfigId ?? "", t.researchRun?.agentConfig?.name ?? ""] as const));
     const streetByTicker = await newestStreetRows(theses.map((t) => t.ticker)).catch(() => new Map<string, StreetFacts>());
@@ -460,6 +461,7 @@ export const getTheses = defineTool({
             places: await getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
             sinceClose: await sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: ctx.alpacaCreds, now: resolverNow }),
             caps: await marketCaps(theses.map((t) => t.ticker)),
+            reads,
           })
         : null;
 
@@ -544,7 +546,9 @@ export const getTheses = defineTool({
         .filter((t) => t.status === "WATCHING" && t.setupId && getSetup(t.setupId, setupOverrides)?.words.expects)
         .map(async (t) => {
           const setup = getSetup(t.setupId!, setupOverrides)!;
-          const buy = buyLine(load.ladders.get(t.id) ?? [], lineContext(t, load, streetByTicker.get(t.ticker.toUpperCase()) ?? null), resolverPriceMap[t.ticker] ?? null);
+          const x = reads.get(t.id)?.ctx;
+          if (!x) return;
+          const buy = buyLine(load.ladders.get(t.id) ?? [], x, resolverPriceMap[t.ticker] ?? null);
           if (buy == null || !(buy > 0)) return void watchExpect.set(t.id, "no buy");
           const e = watchExpectation({ setup, buy, chart: await chartOf(t.ticker), templates: playbookOf ? playbookOf(setup.id) : null, widestPct: await widestOf(t.researchRun?.agentConfigId), event: t.catalystDate ? new Date(t.catalystDate) : null });
           if (e) watchExpect.set(t.id, e);
@@ -618,7 +622,7 @@ export const getTheses = defineTool({
         // numbers the trigger check reads, and the rules the stock inherits
         // from the analyst and the account. Saved for the screen and the
         // run; rowForModel decides what the model reads of them.
-        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, streetByTicker.get(t.ticker.toUpperCase()) ?? null, resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, watchExpect.get(t.id) ?? null),
+        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, reads.get(t.id)?.ctx, resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, watchExpect.get(t.id) ?? null),
         // Wall Street's ratings, target range and EPS consensus (StreetConsensus).
         street: streetByTicker.get(t.ticker.toUpperCase()) ?? null,
         streetMonthAgo: streetMonthAgoByTicker.get(t.ticker.toUpperCase()) ?? null,
@@ -895,7 +899,7 @@ function rowFacts(
   t: { id: string; ticker: string; status: string; direction: string | null },
   load: StockFacts["load"],
   currentPrice: number | null,
-  street: StreetFacts | null,
+  x: LineContext | undefined,
   floorTriggerId: string | null,
   watchExpect: Expectation | "no buy" | null = null,
 ): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number] | (typeof BUY_FACTS)[number], unknown> {
@@ -904,11 +908,10 @@ function rowFacts(
   const dayChange = load.dayChange[t.ticker];
   const ladder = load.ladders.get(t.id) ?? [];
   // Each trigger's line today, priced where the trigger check and edit_triggers price it (lib/agent/triggers/distance.ts).
-  const x = lineContext(t, load, street);
   const lines = Object.fromEntries(
     ladder.flatMap((r) => {
       const w = shapeOf(r.predicate);
-      const priced = w ? lineStates(w, x) : [];
+      const priced = w && x ? lineStates(w, x) : [];
       return priced.length ? [[r.id, priced] as const] : [];
     }),
   );
