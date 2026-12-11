@@ -45,7 +45,6 @@ export interface TickerTrade {
   /** What its buys and adds paid (positionCosts, lib/trading/sale-result.ts), when on record. */
   cost?: number | null;
   realizedPnlUSD: number | null;
-  returnPct: number | null;
   outcome: string | null;
   closeReason: string | null;
   /** Who sent the sale: "user", "agent" or "price_monitor" (Position.closeSource). */
@@ -197,7 +196,6 @@ export async function getTickerHistories(args: {
       quantity: c.quantity,
       cost: costs.get(c.id) ?? null,
       realizedPnlUSD: c.realizedPnl,
-      returnPct: soldPct(c, costs.get(c.id)),
       outcome: c.outcome,
       closeReason: c.closeReason,
       closeSource: c.closeSource,

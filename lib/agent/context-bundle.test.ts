@@ -51,7 +51,6 @@ describe("formatTickerHistory", () => {
           exitPrice: 62.98,
           quantity: 100,
           realizedPnlUSD: -586,
-          returnPct: -8.5,
           outcome: "LOSS",
           closeReason: "MANUAL",
         },
@@ -64,7 +63,6 @@ describe("formatTickerHistory", () => {
           exitPrice: 66.24,
           quantity: 75,
           realizedPnlUSD: 966,
-          returnPct: 24.1,
           outcome: "WIN",
           closeReason: "STOP",
         },
@@ -156,7 +154,6 @@ describe("formatTickerHistory", () => {
           exitPrice: 109.86,
           quantity: 84,
           realizedPnlUSD: -675,
-          returnPct: -6.8,
           outcome: "LOSS",
           closeReason: "STOP",
         },
@@ -178,7 +175,7 @@ describe("formatTickerHistory", () => {
       ...noHistory,
       ticker: "MU",
       trades: [
-        { analystName: null, openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: 50, realizedPnlUSD: -250, returnPct: -5, outcome: "LOSS", closeReason: "MANUAL", closeSource: "agent" },
+        { analystName: null, openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: 50, realizedPnlUSD: -250, outcome: "LOSS", closeReason: "MANUAL", closeSource: "agent" },
       ],
       thesis: { id: "th_mu", status: "PROMOTED", direction: "LONG", conviction: "HIGH", coreBelief: "…", retiredReason: null, catalystDate: null, researchUpdatedAt: null },
     }, NOW)!;
@@ -201,7 +198,7 @@ describe("formatTickerHistory", () => {
       ...noHistory,
       ticker: "MU",
       trades: [
-        { analystName: null, openedAt: new Date("2025-11-02T15:00:00Z"), closedAt: new Date("2025-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: 50, realizedPnlUSD: -250, returnPct: -5, outcome: "LOSS", closeReason: null },
+        { analystName: null, openedAt: new Date("2025-11-02T15:00:00Z"), closedAt: new Date("2025-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: 50, realizedPnlUSD: -250, outcome: "LOSS", closeReason: null },
       ],
     }, NOW)!;
     expect(out).toContain("50 sh, bought Nov 2, 2025 at $100.00, sold Nov 3, 2025 at $95.00, lost $250 (-5.0%), held 1 day");
@@ -214,11 +211,11 @@ describe("formatTickerHistoryShort", () => {
       ...noHistory,
       ticker: "XENE",
       trades: [
-        { analystName: null, openedAt: null, closedAt: null, heldDays: null, entryPrice: null, exitPrice: null, realizedPnlUSD: 966, returnPct: 24.1, outcome: "WIN", closeReason: "STOP" },
-        { analystName: null, openedAt: null, closedAt: null, heldDays: null, entryPrice: null, exitPrice: null, realizedPnlUSD: -586, returnPct: -8.5, outcome: "LOSS", closeReason: "MANUAL" },
+        { analystName: null, openedAt: null, closedAt: null, heldDays: null, entryPrice: null, exitPrice: null, realizedPnlUSD: 966, outcome: "WIN", closeReason: "STOP" },
+        { analystName: null, openedAt: null, closedAt: null, heldDays: null, entryPrice: null, exitPrice: null, realizedPnlUSD: -586, outcome: "LOSS", closeReason: "MANUAL" },
       ],
       otherSeatTrades: [
-        { analystName: "PEAD Specialist", openedAt: null, closedAt: null, heldDays: null, entryPrice: null, exitPrice: null, realizedPnlUSD: 74, returnPct: 9.7, outcome: "WIN", closeReason: "TARGET" },
+        { analystName: "PEAD Specialist", openedAt: null, closedAt: null, heldDays: null, entryPrice: null, exitPrice: null, realizedPnlUSD: 74, outcome: "WIN", closeReason: "TARGET" },
       ],
       thesis: { id: "t", status: "RETIRED", direction: "LONG", conviction: "HIGH", coreBelief: "…", retiredReason: "SOLD", catalystDate: null, researchUpdatedAt: null },
     });
