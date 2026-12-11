@@ -68,10 +68,10 @@ describe.each([
     expect(cell(of("AXGN"), 1)).toBe('passed · "Too extended after the run."');
     expect(cell(of("BBB"), 1)).toBe('retired (sold) · "Sold at the floor."');
     expect(cell(of("DDD"), 1)).toBe('passed · "No edge."');
-    // The day it ended, that day's last close (or the one before it), and the S&P over the same days.
-    expect(of("AXGN")).toMatch(/ \| [+−-][\d.]+% since passed Dec 1 at \$20\.00, \d+d \(S&P \+2\.0%\) \| /);
-    expect(of("BBB")).toMatch(/ \| [+−-][\d.]+% since sold Nov 20 at \$50\.00, \d+d \(S&P \+2\.0%\) \| /);
-    expect(of("DDD")).toMatch(/ \| [+−-][\d.]+% since passed Nov 10 at \$10\.00, \d+d \(S&P \+2\.0%\) \| /);
+    // The day it ended, that day's last close (or the one before it), and the S&P over the same days; no price now (no quote here), so no move.
+    expect(of("AXGN")).toMatch(/ \| (?:[+−-][\d.]+% )?since passed Dec 1 at \$20\.00, \d+d \(S&P \+2\.0%\) \| /);
+    expect(of("BBB")).toMatch(/ \| (?:[+−-][\d.]+% )?since sold Nov 20 at \$50\.00, \d+d \(S&P \+2\.0%\) \| /);
+    expect(of("DDD")).toMatch(/ \| (?:[+−-][\d.]+% )?since passed Nov 10 at \$10\.00, \d+d \(S&P \+2\.0%\) \| /);
     expect(summary).toMatch(/^3 stocks: 0 held, 0 watching, 2 passed, 1 retired/);
     // A live stock is not among them: the read asked only for the ended ones. No line in another format.
     expect(JSON.stringify(data)).not.toContain("CCC");
