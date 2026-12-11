@@ -62,6 +62,7 @@ import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-sta
 import { dayBound } from "@/lib/agent/proposal-line";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { ToolContext } from "@/lib/agent/tool-context";
+import { positionsOfTheses } from "@/lib/trading/position-thesis";
 
 /** The most stocks one read returns. */
 const MAX_STOCKS = 50;
@@ -707,14 +708,12 @@ export const getTheses = defineTool({
             },
           },
         });
-        const soldPositions = soldRows.length
+        // Each sold thesis's sale: the position its orders name (the one link), never the stock's newest sale by
+        // analyst, which found it for 56 of 104 sold theses.
+        const thesisOfSold = soldRows.length ? await positionsOfTheses(soldRows.map((r) => r.id)) : new Map<string, string>();
+        const soldPositions = thesisOfSold.size
           ? await prisma.position.findMany({
-              where: {
-                analystId: ctx.analystId,
-                symbol: { in: soldRows.map((r) => r.ticker) },
-                status: "CLOSED",
-                closedAt: { gte: since },
-              },
+              where: { id: { in: [...thesisOfSold.keys()] }, status: "CLOSED" },
               orderBy: { closedAt: "desc" },
               select: {
                 id: true,
@@ -726,7 +725,11 @@ export const getTheses = defineTool({
               },
             })
           : [];
-        const posBySymbol = new Map(soldPositions.map((p) => [p.symbol, p]));
+        const posByThesis = new Map<string, (typeof soldPositions)[number]>();
+        for (const p of soldPositions) {
+          const id = thesisOfSold.get(p.id);
+          if (id && !posByThesis.has(id)) posByThesis.set(id, p);
+        }
         // Who sent each sale (the closing order), and the closes since it: the stock's and the S&P's (6:30 AM snapshot, no new quote).
         const closingOrders = soldPositions.length
           ? await prisma.order
@@ -741,7 +744,7 @@ export const getTheses = defineTool({
         for (const o of closingOrders) if (o.positionId && !sourceByPosition.has(o.positionId)) sourceByPosition.set(o.positionId, o.closeSource);
         const soldSnaps = soldRows.length ? await loadIndicatorSnapshots([...soldRows.map((r) => r.ticker.toUpperCase()), "SPY"], resolverNow).catch(() => new Map()) : new Map();
         for (const r of soldRows) {
-          const pos = posBySymbol.get(r.ticker);
+          const pos = posByThesis.get(r.id);
           const cost = pos ? Number(pos.avgCost) * Number(pos.quantity) : 0;
           const realized = pos?.realizedPnl != null ? Number(pos.realizedPnl) : null;
           const review: SoldReview | null = soldReview({

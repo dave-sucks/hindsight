@@ -3,7 +3,7 @@
 import { prisma } from "@/lib/prisma";
 import { asFiredLine, type FiredLine } from "@/lib/proposals/staged";
 import { moveOf } from "@/lib/proposals/move-card";
-import { thesisForTradeRow } from "@/lib/thesis/row-thesis";
+import { thesisOfPositions } from "@/lib/trading/position-thesis";
 import { watchAnchorPrice } from "@/lib/thesis/watch-anchor";
 import { getAccountId } from "@/lib/auth/account";
 import { getLatestPricesWithMeta } from "@/lib/alpaca";
@@ -176,16 +176,6 @@ export async function getCoverageData(
           take: 1,
           select: { id: true, status: true, intent: true, quantity: true, expiresAt: true, createdAt: true, proposedPrice: true, orderType: true, limitPrice: true, stopPrice: true, timeInForce: true, firedLine: true, move: true },
         },
-        // The thesis this position was bought on. Fallback for when the
-        // by-ticker lookup below finds none in this environment — a LIVE
-        // position whose thesis was written by a PAPER run (CEG, 2026-09-11)
-        // otherwise had no thesis and its row opened /trades instead.
-        decisions: {
-          where: { thesisId: { not: null } },
-          orderBy: { createdAt: "desc" },
-          take: 1,
-          select: { thesisId: true },
-        },
       },
     }).catch(() => [] as never[]),
     prisma.thesis.findMany({
@@ -277,24 +267,9 @@ export async function getCoverageData(
     });
   }
 
-  // Every thesis on each traded ticker, newest-updated first. Which one a row
-  // opens is `thesisForTradeRow` — see lib/thesis/row-thesis.ts.
-  const tradeTickers = Array.from(new Set(positions.map((p) => p.symbol)));
-  const thesesByTicker = new Map<string, { id: string; status: string }[]>();
-  if (tradeTickers.length > 0) {
-    const tradeTheses = await prisma.thesis
-      .findMany({
-        where: { accountId, ticker: { in: tradeTickers }, researchRun: { environment } },
-        orderBy: { updatedAt: "desc" },
-        select: { id: true, ticker: true, status: true },
-      })
-      .catch(() => [] as { id: string; ticker: string; status: string }[]);
-    for (const t of tradeTheses) {
-      const seen = thesesByTicker.get(t.ticker);
-      if (seen) seen.push(t);
-      else thesesByTicker.set(t.ticker, [t]);
-    }
-  }
+  // The thesis each row opens: the one its orders name (the one link), in either environment: a LIVE position
+  // whose thesis a PAPER run wrote (CEG, 2026-09-11) opens that thesis.
+  const thesisOfPosition = await thesisOfPositions(positions.map((p) => p.id)).catch(() => new Map<string, string>());
 
   // ── Prices + 1D/5D/30D candle moves for every ticker on the board ───────────
   const tickers = Array.from(
@@ -414,10 +389,7 @@ export async function getCoverageData(
       costBasis !== 0 && sinceDollar != null ? (sinceDollar / costBasis) * 100 : null;
     return {
       key: p.id,
-      thesisId: thesisForTradeRow({
-        decisionThesisId: p.decisions[0]?.thesisId,
-        tickerTheses: thesesByTicker.get(p.symbol) ?? [],
-      }),
+      thesisId: thesisOfPosition.get(p.id) ?? null,
       ticker: p.symbol,
       direction: p.direction ?? null,
       analystName: p.analyst?.name ?? null,

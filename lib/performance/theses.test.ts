@@ -33,10 +33,10 @@ const raw: ThesesRaw = {
     thesis({ id: "gev3", ticker: "gev", status: "WATCHING", createdAt: at("2026-11-21T15:00:00Z"), analystId: "a2", run: run("seed", "BUILDER_SEED", null, "BUILDER") }),
   ],
   positions: [
-    { analystId: "a1", symbol: "MU", openedAt: at("2026-10-25T15:00:00Z") },
+    { thesisId: "mu2", openedAt: at("2026-10-25T15:00:00Z") },
     // Another analyst's buy, and one before the thesis, are not this thesis's.
-    { analystId: "a2", symbol: "DOCU", openedAt: at("2026-11-05T15:00:00Z") },
-    { analystId: "a1", symbol: "GEV", openedAt: at("2026-11-22T15:00:00Z") },
+    { thesisId: "docu-other-analyst", openedAt: at("2026-11-05T15:00:00Z") },
+    { thesisId: "gev1", openedAt: at("2026-11-22T15:00:00Z") },
   ],
   picks: [
     { agent: "discovery_earnings_winners", writerRunId: "writer-1", createdAt: at("2026-11-10T14:00:00Z") },

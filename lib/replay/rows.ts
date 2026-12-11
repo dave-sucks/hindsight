@@ -123,6 +123,30 @@ export function positionRow(over: Row = {}): Row {
   };
 }
 
+/**
+ * A position's opening order, naming its thesis: the one link from a position to its thesis
+ * (lib/trading/position-thesis.ts). Seed it beside a position that a test reads through its thesis.
+ */
+export function openingOrderRow(position: Row, thesisId: string, over: Row = {}): Row {
+  return {
+    id: `order_${position.id}`,
+    positionId: position.id,
+    thesisId,
+    userId: position.userId,
+    symbol: position.symbol,
+    side: position.direction === "SHORT" ? "SELL" : "BUY",
+    intent: "OPEN",
+    status: "FILLED",
+    quantity: position.initialQty ?? position.quantity,
+    filledPrice: position.avgCost,
+    filledAt: position.openedAt,
+    createdAt: position.openedAt,
+    environment: position.environment,
+    triggerIds: [],
+    ...over,
+  };
+}
+
 export function thesisUpdateRow(over: Row = {}): Row {
   return {
     id: "thesis_update_replay",
