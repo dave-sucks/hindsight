@@ -24,7 +24,7 @@ import type { StockTable } from "@/lib/agent/stock-table";
 import { statSync } from "fs";
 import fx from "@/lib/agent/__fixtures__/sale-card-pinned-note-2026-11-16.json";
 import { replayWorkList } from "@/lib/replay/replay";
-import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow, thesisUpdateRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
 import { rowForModel } from "@/lib/agent/row-for-model";
 
 const FIXTURE = "lib/agent/__fixtures__/sale-card-pinned-note-2026-11-16.json";
@@ -68,7 +68,8 @@ function seed(c: Case, { card = true, activity = c.activity, earlier = [] }: Opt
     agentConfig: [agentConfigRow({ id: c.analyst.id, name: c.analyst.name })],
     thesis: [thesisRow({ ...dated(c.thesis, ["createdAt", "lastReviewedAt", "researchUpdatedAt"]), analystId: c.analyst.id, triggers: ((c.thesis.triggers ?? []) as Row[]).filter((t) => t.id !== MU_PRICE_REVIEW) })],
     position: [position],
-    order: [...(card ? [order(c.order)] : []), ...earlier.map(order)],
+    // Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+    order: [openingOrderRow(position, id), ...(card ? [order(c.order)] : []), ...earlier.map(order)],
     thesisUpdate: activity.map((u) => thesisUpdateRow({ ...dated(u, ["timestamp"]), thesisId: id })),
     sharedNote: [{ ...dated(fx.note as unknown as Row, ["pinnedUntil", "createdAt"]), userId: REPLAY_USER_ID, eventDate: null, analystId: null }],
   };

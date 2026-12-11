@@ -13,7 +13,7 @@
  *         unprotected gain behind it (expert review 3.5-1).
  */
 import { replayWorkList } from "@/lib/replay/replay";
-import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_RUN_ID } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_RUN_ID } from "@/lib/replay";
 // The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
 import { BOOK_READ } from "@/lib/agent/context/the-book";
 
@@ -37,6 +37,12 @@ const seed = () => ({
     positionRow({ id: "pos_aaa", symbol: "AAA", avgCost: 100, quantity: 10, openedAt: ago(20) }),
     positionRow({ id: "pos_ccc", symbol: "CCC", avgCost: 20, quantity: 10, openedAt: ago(20) }),
     positionRow({ id: "pos_ddd", symbol: "DDD", avgCost: 50, quantity: 10, openedAt: ago(20) }),
+  ],
+  // Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+  order: [
+    openingOrderRow(positionRow({ id: "pos_aaa", symbol: "AAA", avgCost: 100, quantity: 10, openedAt: ago(20) }), "t_aaa"),
+    openingOrderRow(positionRow({ id: "pos_ccc", symbol: "CCC", avgCost: 20, quantity: 10, openedAt: ago(20) }), "t_ccc"),
+    openingOrderRow(positionRow({ id: "pos_ddd", symbol: "DDD", avgCost: 50, quantity: 10, openedAt: ago(20) }), "t_ddd"),
   ],
   thesisUpdate: [thesisUpdateRow({ id: "fire", thesisId: "t_aaa", type: "TRIGGER_FIRED", triggerId: FLOOR_ID, runId: null, timestamp: ago(0.05) })],
 });

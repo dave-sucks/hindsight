@@ -72,6 +72,7 @@ const SMMT_SOLD = {
 };
 
 const SMMT_POSITION = {
+  id: "pos_smmt",
   symbol: "SMMT",
   closePrice: 16.9232,
   realizedPnl: 1157.94,
@@ -88,7 +89,10 @@ async function run(args: Record<string, unknown> = {}): Promise<any> {
 
 beforeEach(() => {
   mockThesisUpdateFindMany.mockResolvedValue([]);
-  mockOrderFindMany.mockResolvedValue([]);
+  // The sold position's orders name its thesis (the one link, lib/trading/position-thesis.ts).
+  mockOrderFindMany.mockImplementation(async (a: { where?: { thesisId?: unknown } }) =>
+    a?.where?.thesisId ? [{ positionId: SMMT_POSITION.id, thesisId: SMMT_SOLD.id }] : [],
+  );
   mockPositionCount.mockResolvedValue(0);
   // The live book is empty; the sold row comes back on the RETIRED scan.
   mockThesisFindMany.mockImplementation(async (a: { where?: { status?: unknown } }) =>

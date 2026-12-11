@@ -23,6 +23,7 @@ import {
   prismaDouble,
   thesisRow,
   positionRow,
+  openingOrderRow,
   agentConfigRow,
   accountRow,
   REPLAY_ANALYST_ID,
@@ -67,6 +68,13 @@ function seed0930(floor: number, opts: { analystTrail?: boolean } = {}) {
     // The owner's edit stamps the floor his (lib/agent/triggers/ops.ts).
     t.id === fx.principalEdit.floorTriggerId ? { ...t, predicate: { ...(t.predicate as Row), value: floor }, ...(floor === fx.principalEdit.to ? { source: "PRINCIPAL" } : {}) } : t,
   );
+  const held = positionRow({
+    ...fx.position,
+    analystId: REPLAY_ANALYST_ID,
+    openedAt: new Date(fx.position.openedAt),
+    peakAt: new Date(fx.position.peakAt),
+    environment: "LIVE",
+  });
   return {
     ...rules(opts.analystTrail === false ? [] : fx.analyst.triggers),
     thesis: [
@@ -79,15 +87,9 @@ function seed0930(floor: number, opts: { analystTrail?: boolean } = {}) {
         researchRun: onAnalyst,
       }),
     ],
-    position: [
-      positionRow({
-        ...fx.position,
-        analystId: REPLAY_ANALYST_ID,
-        openedAt: new Date(fx.position.openedAt),
-        peakAt: new Date(fx.position.peakAt),
-        environment: "LIVE",
-      }),
-    ],
+    position: [held],
+    // Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+    order: [openingOrderRow(held, fx.thesisBefore.id)],
     thesisUpdate: [
       {
         id: "u_0930_fire",
@@ -231,24 +233,25 @@ describe("CEG 2026-08-13 — the fill at $280.33 with June's $220 floor", () => 
     expect(db.store.thesis[0]).toMatchObject({ status: "HOLDING" });
     expect(triggerSentences(db.store.thesis[0])).toContain("Sell if below $220");
 
+    const filled = positionRow({
+      ...fx.position,
+      analystId: REPLAY_ANALYST_ID,
+      quantity: fill.filledQty,
+      initialQty: fill.filledQty,
+      avgCost: fill.filledPrice,
+      peakPrice: null,
+      openedAt: FILL_AT,
+      environment: "LIVE",
+    });
     const { result } = await read(
       {
         ...rules(),
         thesis: db.store.thesis,
         // The double applies no column defaults; the fill's audit row is stamped as Prisma would.
         thesisUpdate: db.store.thesisUpdate.map((u) => ({ timestamp: FILL_AT, ...u })),
-        position: [
-          positionRow({
-            ...fx.position,
-            analystId: REPLAY_ANALYST_ID,
-            quantity: fill.filledQty,
-            initialQty: fill.filledQty,
-            avgCost: fill.filledPrice,
-            peakPrice: null,
-            openedAt: FILL_AT,
-            environment: "LIVE",
-          }),
-        ],
+        position: [filled],
+        // Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+        order: [openingOrderRow(filled, String(db.store.thesis[0].id))],
       },
       { at: new Date(FILL_AT.getTime() + 60_000), price: fill.filledPrice, equity: fx.equity["2026-08-13"] },
     );
