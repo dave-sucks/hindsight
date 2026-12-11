@@ -13,7 +13,8 @@
  * and says so; nothing here refuses anything.
  */
 import { holdingFloor } from "@/lib/trading/holding-floor";
-import { tradeLineMap } from "@/lib/agent/proposal-facts-load";
+import { tradeFactsMap } from "@/lib/agent/proposal-facts-load";
+import { proposalLine, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { prisma } from "@/lib/prisma";
 import { analystOf } from "@/lib/agent/analyst-scope";
 import { getAccount, getBars, type AlpacaCredentials } from "@/lib/alpaca";
@@ -378,12 +379,16 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     }
 
     // Each waiting trade's line, the one get_trades gives it, with its history: the row says the trade in those
-    // words, and nothing else writes a waiting trade (ER-150 final review, item 2).
-    const cards: Array<{ id: string; line?: string | null }> = [...Array.from(load.proposals.values()).flat(), ...Array.from(load.otherCards.values()).flat()];
-    if (cards.length && ctx.userId) {
+    // words, and nothing else writes a waiting trade (ER-150 final review, item 2). The stock's own trade leaves out
+    // its playbook, which the row's first line names; a trade under another thesis names its own.
+    const own: Array<{ id: string; line?: string | null }> = Array.from(load.proposals.values()).flat();
+    const others: Array<{ id: string; line?: string | null }> = Array.from(load.otherCards.values()).flat();
+    if (own.length + others.length && ctx.userId) {
       try {
-        const lines = await tradeLineMap(cards.map((c) => c.id), { userId: ctx.userId, alpacaCreds: ctx.alpacaCreds, runEnvironment: ctx.runEnvironment });
-        for (const c of cards) c.line = lines.get(c.id) ?? null;
+        const facts = await tradeFactsMap([...own, ...others].map((c) => c.id), { userId: ctx.userId, alpacaCreds: ctx.alpacaCreds, runEnvironment: ctx.runEnvironment });
+        const lineOf = (id: string, f: Partial<ProposalFacts> = {}) => { const p = facts.get(id); return p ? proposalLine({ ...p, ...f }) : null; };
+        for (const c of own) c.line = lineOf(c.id, { playbook: null });
+        for (const c of others) c.line = lineOf(c.id);
       } catch (err) {
         console.warn("[work-inputs] the waiting trades' lines couldn't be read:", err);
       }

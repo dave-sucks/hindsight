@@ -42,17 +42,19 @@ const snapshot = {
 };
 
 /** AAA: held, its floor fired with an add waiting for approval, research stale, so it is a full row (a waiting sale would make it quiet); BBB: watched and quiet. */
-const seed = () => ({
+const seed = (more: { thesis?: Array<Record<string, unknown>>; order?: Array<Record<string, unknown>> } = {}) => ({
   agentConfig: [agentConfigRow({ triggers: [rung("analyst-clock", "REVIEW", { watch: "repeat", value: 7 }, 7)] })],
   thesis: [
     thesisRow({ id: "t_aaa", ticker: "AAA", status: "HOLDING", lastReviewedAt: ago(1), researchUpdatedAt: ago(60), triggers: [rung("floor-aaa", "EXIT", { watch: "price", is: "below", value: 95 })] }),
     thesisRow({ id: "t_bbb", ticker: "BBB", status: "WATCHING", createdAt: ago(5), lastReviewedAt: ago(1), researchUpdatedAt: ago(1), triggers: [rung("buy-bbb", "ENTER", { watch: "price", is: "above", value: 36 })] }),
+    ...(more.thesis ?? []),
   ],
   position: [AAA_POSITION()],
   // Every order has its position in production; the waiting trade's line (get_trades') joins it.
   order: [
     { position: { ...AAA_POSITION(), analyst: { name: "Replay Analyst" } }, id: "o_add", positionId: "pos_aaa", userId: REPLAY_USER_ID, environment: "PAPER", symbol: "AAA", side: "BUY", quantity: 10, status: "AWAITING_APPROVAL", intent: "ADD", thesisId: "t_aaa", createdAt: ago(0.1), expiresAt: new Date(Date.now() + 0.9 * DAY), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [] },
     { id: "o_old", positionId: "pos_aaa", userId: REPLAY_USER_ID, environment: "PAPER", symbol: "AAA", side: "SELL", quantity: 10, status: "EXPIRED", intent: "CLOSE", thesisId: "t_aaa", createdAt: ago(3), expiresAt: ago(2) },
+    ...(more.order ?? []),
   ],
   tickerIndicators: [{ id: "ind_aaa", ticker: "AAA", asOf: snapshot.asOf, computedAt: ago(0.5), volumeFeed: "sip", snapshot }],
   thesisUpdate: [thesisUpdateRow({ id: "fire", thesisId: "t_aaa", type: "TRIGGER_FIRED", triggerId: "floor-aaa", runId: null, timestamp: ago(0.05) })],
@@ -60,8 +62,8 @@ const seed = () => ({
 
 type Tool = typeof import("@/lib/agent/tools/get-theses");
 
-async function read(args: { limit?: number; tickers?: string[]; detail?: string } = { limit: 50, detail: "row" }) {
-  const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed(), args, quotes: { AAA: 91, BBB: 33 } });
+async function read(args: { limit?: number; tickers?: string[]; detail?: string } = { limit: 50, detail: "row" }, more: Parameters<typeof seed>[0] = {}) {
+  const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed(more), args, quotes: { AAA: 91, BBB: 33 } });
   if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
   const mod: Tool = await import("@/lib/agent/tools/get-theses");
   const tool = mod.getTheses({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID } as never) as unknown as {
@@ -126,6 +128,25 @@ describe("get_theses — the facts on the saved row", () => {
     expect(model.inherited).toEqual(["Every holding also inherits these rules from its analyst and the account: Review every 7 days."]);
     // A read by name keeps it on the row: nothing a run could name to edit or remove.
     expect((named.triggers as string[]).at(-1)).toBe("Review every 7 days · inherited");
+  });
+
+  it("the stock's own waiting trade leaves its playbook to the row's first line; one under another thesis names its own", async () => {
+    // Another analyst's buy waits on AAA under its own thesis, on another playbook.
+    const other = {
+      thesis: [thesisRow({ id: "t_other", ticker: "AAA", status: "WATCHING", setupId: "PEAD", analystId: "analyst_other" })],
+      order: [
+        { position: { ...positionRow({ id: "pos_other", symbol: "AAA", quantity: 0, avgCost: 0, analystId: "analyst_other" }), analyst: { name: "Other Analyst" } }, id: "o_other", positionId: "pos_other", userId: REPLAY_USER_ID, environment: "PAPER", symbol: "AAA", side: "BUY", quantity: 5, status: "AWAITING_APPROVAL", intent: "OPEN", thesisId: "t_other", createdAt: ago(0.2), expiresAt: new Date(Date.now() + 0.9 * DAY), proposedPrice: 92, triggerIds: [] },
+      ],
+    };
+    // A seed of its own: the database an earlier read doubled stays with the tool this file imported, so drop it first.
+    jest.resetModules();
+    const { modelRow } = await read({ tickers: ["AAA"], detail: "full" }, other);
+    // AAA's playbook, said once: on the row's first line. Its own trade's line is get_trades' without it.
+    expect(String(modelRow.stock)).toMatch(/^AAA · held · long · Base breakout · /);
+    expect(String(modelRow.proposal_waiting)).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed /);
+    expect(String(modelRow.proposal_waiting)).not.toContain("playbook");
+    // The other thesis's trade is on its own playbook, and its line says which.
+    expect(String(modelRow.waiting_elsewhere)).toMatch(/^AAA · Buy 5 sh · Other Analyst · playbook Post-earnings drift · proposed /);
   });
 
   it("a quiet stock is a line of the stock table and no row", async () => {

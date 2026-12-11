@@ -314,7 +314,8 @@ function floorLine(row: Row): string | null {
 
 /**
  * The trade on the stock that waits for the owner: its line, the one
- * `get_trades` gives it (`proposalLine`, lib/agent/proposal-line.ts: what it
+ * `get_trades` gives it less the playbook the row's first line names
+ * (`proposalLine`, lib/agent/proposal-line.ts; work-inputs.ts: what it
  * is, when and at what price it was proposed, until when it waits, how often
  * it was proposed before, the move and the S&P since, what a sale would
  * realize, its id), then what only the stock's row knows: the trigger that made
@@ -552,7 +553,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "expectation", from: "row", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", from: "row", what: "How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
   { key: "triggers", from: "row", atRow: "each of its own as its sentence with its id, no reason; an inherited rule only when it fired, the rest said once above the rows", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids and the reason each was written, then the ones it inherits", when: ALWAYS, read: (r, d) => triggerLines(r, d) },
-  { key: "proposal_waiting", from: "row", atRow: "its reason by its first sentence", what: "A trade on it that waits for the owner: its line as get_trades gives it (when and at what price it was proposed, until when it waits, how often it was proposed before, the move and the S&P since, what a sale would realize), the trigger that made it, its order, the last close against the line it fired on, its limit and a buy's floor, and its reason", when: "one waits", read: (r, d) => waitingTradeLine(r, d) },
+  { key: "proposal_waiting", from: "row", atRow: "its reason by its first sentence", what: "A trade on it that waits for the owner: its line as get_trades gives it, less the playbook the row names (when and at what price it was proposed, until when it waits, how often it was proposed before, the move and the S&P since, what a sale would realize), the trigger that made it, its order, the last close against the line it fired on, its limit and a buy's floor, and its reason", when: "one waits", read: (r, d) => waitingTradeLine(r, d) },
   { key: "waiting_elsewhere", from: "row", what: "A trade on the ticker that waits for the owner under another thesis: its line as get_trades gives it (whose, what, when and at what price it was proposed, the move since), its size against the account, a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },
   { key: "buyBlockedByFull", from: "row", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },
   { key: "heldThroughFloor", from: "row", what: "The owner declined its sale or let it lapse: how often, their words, the low since", when: "it is held, that happened in the last 7 days and the price is still past the floor", read: (r) => r.heldThroughFloor },
