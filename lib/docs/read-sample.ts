@@ -80,8 +80,10 @@ export const CRWD_ROW: Row = {
 /** The same stock as its line of the stock table. */
 const CRWD_LINE: StockTableRow = {
   ticker: "CRWD", status: "held", analyst: null, situations: [], playbook: "PEAD", price: 418.2, dayPct: 6.8, volume: 1.8, move5dPct: 3.1,
-  vsSpy1M: 4, vsSpy3M: 9, vs50dPct: 7.8, offHighPct: -0.7, buy: null, sinceWatchPct: null, watchDays: null, shares: 14, valueUsd: 5854.8, weightPct: 5.2, heldDays: 1,
-  gainUsd: 197.97, sinceBuyPct: 3.5, floor: "$384.00 · -8.2%", offPeakPct: -0.5, outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, reportDays: null, waiting: "sell 14",
+  vsSpy1M: 4, vsSpy3M: 9, vs50dPct: 7.8, offHighPct: -0.7, buy: null, sinceWatchPct: null, watchDays: null,
+  // The position cell is the row's own position, the one writer's words (lib/agent/position-line.ts).
+  position: (rowForModel(CRWD_ROW, { depth: "row" }) as Row).position as string,
+  sinceBuyPct: 3.5, floor: "$384.00 · -8.2%", outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, reportDays: null, waiting: "sell 14",
 };
 
 /** One read as the model gets it, as text: the one line as is; a row as `key: value` lines, a list's items joined. */

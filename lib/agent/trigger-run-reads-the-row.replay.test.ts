@@ -125,7 +125,7 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_thes
     expect(stock).not.toBeNull();
     const row = stock!.row;
     expect((row.situations as string[])[0]).toBe("Possible sell · below $236");
-    expect(row.position).toBe("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730, 7.7% of the account; bought Aug 31, 37 days ago; high since we bought $242.51, now 3.4% under it");
+    expect(row.position).toBe("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730 (+$528), 7.7% of the account; bought Aug 31, 37 days ago; high since we bought $242.51, now 3.4% under it");
     // A holding: its triggers are on the stock; how to read its playbook is the playbook's block, not the row's (ER-150).
     const full = rowForModel(saved) as Record<string, unknown>;
     for (const k of ["playbook_checks", "setup"]) expect([k, k in full]).toEqual([k, false]);

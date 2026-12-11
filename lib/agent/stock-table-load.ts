@@ -25,6 +25,7 @@ import { storedBars } from "@/lib/market-data/screen-table";
 import { EARNINGS_LOOKAHEAD_DAYS, fetchEarningsWindow } from "@/lib/agent/triggers/earnings";
 import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
 import { sortStockRows, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
+import { openPositionWords } from "@/lib/agent/position-line";
 import { windowOpens } from "@/lib/agent/triggers/condition/read";
 import { lineCell, lineStates, type LineContext, type LineState } from "@/lib/agent/triggers/distance";
 import { conditionSentence, shapeOf } from "@/lib/agent/triggers/condition";
@@ -331,7 +332,6 @@ export function stockTableFromFacts(
     const ladder = (load.ladders.get(t.id) ?? []) as Trigger[];
     const x = lineContext(t, load);
     const start = held ? null : (opts.watchStarts?.get(t.id) ?? null);
-    const peak = pos?.peakPrice != null && price != null ? Math.max(pos.peakPrice, price) : (pos?.peakPrice ?? null);
     const T = t.ticker.toUpperCase();
     const market = marketCells(
       {
@@ -358,14 +358,9 @@ export function stockTableFromFacts(
       buy: held ? null : buyCell(ladder, x, t.catalystDate, now),
       sinceWatchPct: start ? pct(price, start.price) : null,
       watchDays: start ? days(start.at) : null,
-      shares: pos ? pos.quantity : null,
-      valueUsd: pos && price != null ? pos.quantity * price : null,
-      weightPct: pos && price != null && load.equity != null && load.equity > 0 ? ((pos.quantity * price) / load.equity) * 100 : null,
-      gainUsd: pos && price != null && pos.avgCost != null ? pos.quantity * (price - pos.avgCost) : null,
-      heldDays: pos?.openedAt ? days(new Date(pos.openedAt)) : null,
+      position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice }, { price, equity: load.equity, now }) : null,
       sinceBuyPct: pct(price, pos?.avgCost),
       floor: held ? floorCell(ladder, facts.resolved.get(t.id)?.ladderHealth?.floor?.triggerId, x) : null,
-      offPeakPct: pct(price, peak),
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),
       conviction: t.conviction ?? null,
       waiting: waitingLine(load.proposals.get(t.id) ?? []),
