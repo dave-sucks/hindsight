@@ -31,13 +31,10 @@ export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "analyst_
 /** The last line of the sender's brief. */
 export const WRITER_GO = "Write the research note now, then call submit_thesis.";
 
-/** What the Writer is given after its save: the stock's triggers, one at a time (writerTailorPhase, run-thesis-writer.ts). */
-export const WRITER_AFTER_SAVE = ["edit_triggers"] as const;
-
 export const WRITER: AgentRecord = {
   id: "writer",
   name: "Writer",
-  does: "Researches a new stock or one we watch and writes its thesis: the view, the playbook (whose watch triggers the save writes at prices from the chart), and the claim every other agent reads; then tailors the triggers.",
+  does: "Researches a new stock or one we watch and writes its thesis: the view, the playbook (whose watch triggers the save writes at prices from the chart), and the claim every other agent reads; then, in the same run, tailors the triggers the save's reply lists.",
   runsWhen: "When a stock is sent to it: from the chat, a run or the Portfolio Manager.",
   messageFrom: "The sender's brief (dispatch_thesis_research, from the chat, a run or the Portfolio Manager): why it was sent, what the sender found, whose idea it was.",
   subject: "thesis",
@@ -48,12 +45,10 @@ export const WRITER: AgentRecord = {
   instructions: ["the_analyst", "writer.md", "playbooks", "the_playbook", "situations"],
   // The stock's data ends with the business's returns: the numbers a playbook's "Needs" is read against.
   context: WRITER_CONTEXT,
-  // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts).
+  // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts): it saves, and its reply is the stock's triggers as saved.
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
-  tools: ["web_search", "submit_thesis", "get_sec_filings"],
+  // edit_triggers tailors the triggers in the same run, as every other agent edits them (ER-149: one loop, no second call).
+  tools: ["web_search", "submit_thesis", "get_sec_filings", "edit_triggers"],
   searchesPerCall: WEB_SEARCH_MAX_USES,
-  // The run ends once its save goes through; then it tailors the stock's triggers.
-  endsWith: "submit_thesis",
-  afterSave: WRITER_AFTER_SAVE,
-  output: "Research (the latest earnings release and filings first), then one submit_thesis call with every field: the company, the belief, the opinion, the KPIs, the bull and bear cases and the playbook; the save writes the thesis and the playbook's watch triggers, and edit_triggers tailors them.",
+  output: "Research (the latest earnings release and filings first), then submit_thesis with every field: the company, the belief, the opinion, the KPIs, the bull and bear cases and the playbook. The save writes the thesis and the playbook's watch triggers, and its reply lists them; edit_triggers tailors them, or one line says they fit.",
 };

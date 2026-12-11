@@ -187,7 +187,7 @@ export function frameworkAgent(record: AgentRecord, tools: Record<string, ToolDe
     swatch: swatchOf(p),
   }));
 
-  const all = [...record.tools, ...(record.afterSave ?? [])];
+  const all = [...record.tools];
   const measured = all.filter((n) => tools[n]);
   return {
     id: record.id,

@@ -93,8 +93,8 @@ describe("the save", () => {
   });
 });
 
-describe("submit_thesis names the dropped KPIs once, then saves", () => {
-  it("hands back once with the save's words, and accepts the same decision the second time", async () => {
+describe("submit_thesis saves and names the dropped KPIs in its reply (ER-149)", () => {
+  it("saves the first time, with no hand-back, and says which KPIs left with no reason", async () => {
     let makeSubmit!: typeof import("@/lib/agent/run-thesis-writer").makeSubmitThesisTool;
     await jest.isolateModulesAsync(async () => {
       jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
@@ -107,9 +107,10 @@ describe("submit_thesis names the dropped KPIs once, then saves", () => {
       ticker: "CRM",
       validate: { mode: "refresh", existingStatus: "WATCHING", currentPrice: 250 },
       check: async () => ({ thesisId: null, wouldSave: true, error: null, fixable: false, kpisNote: note }),
+      save: async (d) => ({ saved: true, thesisId: "thesis_crm", decision: d, reply: "$CRM's triggers now:\n(none)", savedWithout: [], kpisNote: note }),
       onAttempt: () => 1,
       onAccept,
-    }) as unknown as { execute: (raw: unknown) => Promise<{ accepted: boolean; errors?: string[] }> };
+    }) as unknown as { execute: (raw: unknown) => Promise<{ accepted: boolean; errors?: string[]; kpis_dropped?: string; stock_now?: string }> };
     const decision = {
       direction: "LONG",
       rationale: "Salesforce reported: ARR missed, retention held.",
@@ -126,11 +127,9 @@ describe("submit_thesis names the dropped KPIs once, then saves", () => {
       setup_id: "COMPOUNDER",
     };
     const first = await tool.execute(decision);
-    expect(first.accepted).toBe(false);
-    expect(first.errors).toEqual([note]);
-    expect(onAccept).not.toHaveBeenCalled();
-    const second = await tool.execute(decision);
-    expect(second.accepted).toBe(true);
+    expect(first.accepted).toBe(true);
+    expect(first.kpis_dropped).toContain(note);
+    expect(first.stock_now).toContain("$CRM's triggers now:");
     expect(onAccept).toHaveBeenCalledTimes(1);
   });
 });

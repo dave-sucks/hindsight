@@ -11,12 +11,12 @@
  * full and the analyst's playbooks in full after it, as the trigger run gets them, so it can say whether the holding
  * still fits and which playbook fits better (expert reviews 5.5, 2.5). Its
  * message is the Writer's; its context is the Writer's and the other
- * analysts in the book, and after its save it may propose moving the stock to
+ * analysts in the book, and after its save, in the same run, it may propose moving the stock to
  * one of them (g-writer-move: CSCO, Dec 4, on the PEAD Specialist, belonged
  * with Tech Leaders' base breakout and no run could say so).
  */
 import { MODES } from "@/lib/agent/modes";
-import { WEB_SEARCH_MAX_USES, WRITER_AFTER_SAVE, WRITER_CONTEXT } from "./writer";
+import { WEB_SEARCH_MAX_USES, WRITER_CONTEXT } from "./writer";
 import type { AgentRecord } from "../types";
 
 export const HOLDING_REFRESH: AgentRecord = {
@@ -36,11 +36,9 @@ export const HOLDING_REFRESH: AgentRecord = {
   // The other analysts last: where the stock belongs when none of its own analyst's playbooks fits (g-writer-move).
   context: [...WRITER_CONTEXT, "the_trade", "other_analysts"],
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
-  tools: ["web_search", "submit_thesis", "get_sec_filings"],
+  // In the same run (ER-149), after its save: edit_triggers where the research changed a trigger, and propose_move
+  // when another analyst's playbook fits and none of its own does.
+  tools: ["web_search", "submit_thesis", "get_sec_filings", "edit_triggers", "propose_move"],
   searchesPerCall: WEB_SEARCH_MAX_USES,
-  // The run ends once its save goes through; then it edits the holding's triggers where the research changed one,
-  // and proposes moving the stock to another analyst when that analyst's playbook fits and none of its own does.
-  endsWith: "submit_thesis",
-  afterSave: [...WRITER_AFTER_SAVE, "propose_move"],
-  output: "Research (the latest earnings release and filings first), then one submit_thesis call with every field: the company, the belief, the opinion, the KPIs, the bull and bear cases; the save writes the thesis, and edit_triggers changes a trigger the research changed.",
+  output: "Research (the latest earnings release and filings first), then submit_thesis with what changed: a field left out keeps what is saved. The save writes the thesis and its reply lists the holding's triggers; edit_triggers changes one the research changed.",
 };

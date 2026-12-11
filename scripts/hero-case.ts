@@ -86,7 +86,7 @@ import { getThesesDataToday, inTodaysWords, rowToday, sentFactToday, sentFactsTo
 import { workListMessage } from "@/lib/agent/work-list-check";
 import { chartFromText } from "@/lib/agent/yardstick/chart-text";
 import { afterTailoring, salePricesSaved, savedByWriter, withKeysPriced, writerInOldShape, writerOwnCalls, type WriterReplayCase } from "@/lib/agent/yardstick/writer-replay";
-import { tailorMessage } from "@/lib/agent/run-thesis-writer";
+import { savedReply } from "@/lib/agent/run-thesis-writer";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
 import { accountRequest, gradeManager, gradeReviewer, type Graded, type ManagerGrade, type ReviewerGrade, type ReviewNoteLike } from "@/lib/agent/yardstick/account-cases";
@@ -228,7 +228,8 @@ function describedTools(c: HeroCase): ToolSet {
   if (c.mode === "thesis-writer") {
     // The tools its record names, its save among them. Its web search is left off: the note is written from the recorded data block.
     const submit = makeSubmitThesisTool({ ticker: String(c.promptArgs.ticker), held: writerArgs(c).existingThesis?.status === "HOLDING", setupIds: writerArgs(c).analyst.setupIds ?? [] } as never);
-    const reads = createResearchTools({ runId: "hero-case", userId: "hero", accountId: "hero", runMode: "THESIS_WRITER", runEnvironment: "PAPER", ...c.toolCtx } as never) as Record<string, { description?: string; inputSchema: unknown; toModelOutput?: unknown }>;
+    // With its stock, as production builds them (ER-149): edit_triggers takes the Writer's shape.
+    const reads = createResearchTools({ runId: "hero-case", userId: "hero", accountId: "hero", runMode: "THESIS_WRITER", runEnvironment: "PAPER", ...c.toolCtx, runStock: { ticker: String(c.promptArgs.ticker), thesisId: "case-thesis", triggerId: "" } } as never) as Record<string, { description?: string; inputSchema: unknown; toModelOutput?: unknown }>;
     const named = (name: string) => (name === "submit_thesis" ? { description: submit.description, inputSchema: submit.inputSchema, toModelOutput: undefined } : reads[name]);
     return Object.fromEntries(
       writerRecordFor(writerArgs(c))
@@ -294,10 +295,11 @@ function tailorTools(c: HeroCase): ToolSet {
 }
 
 /**
- * After its save the Writer tailors the stock's triggers (writerTailorPhase in
- * run-thesis-writer.ts): its first message, its note, then the triggers as
- * saved; up to 4 steps of edit_triggers, each answered by the stub reply, and
- * once more if a directional watch is left with nothing that can fire.
+ * After its save the Writer tailors the stock's triggers. Since ER-149 that
+ * happens in the same loop (submit_thesis's reply lists them); the scorer
+ * still replays it as turns after the note: its first message, its note, then
+ * the triggers as saved (savedReply); up to 4 steps of edit_triggers, each
+ * answered by the stub reply.
  */
 async function tailorTurns(o: {
   c: HeroCase; model: Parameters<typeof generateText>[0]["model"]; modelId: string; system: string; provider: "anthropic" | "openai"; providerOptions: Parameters<typeof generateText>[0]["providerOptions"];
@@ -309,7 +311,7 @@ async function tailorTurns(o: {
   const messages: ModelMessage[] = [
     { role: "user", content: said },
     { role: "assistant", content: o.note || "(research note)" },
-    { role: "user", content: tailorMessage({ ticker: o.wc.ticker, decision: o.decision, status: o.saved.status, direction: o.saved.direction, triggers: o.saved.triggers, notWritten: o.saved.notWritten, trueNow: new Set(o.c.trueNow ?? []) }) },
+    { role: "user", content: savedReply({ ticker: o.wc.ticker, status: o.saved.status, direction: o.saved.direction, triggers: o.saved.triggers, notWritten: o.saved.notWritten, trueNow: new Set(o.c.trueNow ?? []) }) },
   ];
   const calls: Call[] = [];
   const invalid: Array<{ tool: string; error: string }> = [];

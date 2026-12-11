@@ -241,7 +241,7 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     const writer = SAMPLE_PROMPTS.writer();
     expect(wordsOf(submit().company)).toContain("What the company sells, to whom, and how it makes money");
     expect(wordsOf(submit().core_belief)).toContain("Why the business is worth owning");
-    expect(writer).toContain("Every field goes in the one submit_thesis call, every time, on a LONG or a SHORT; each field says what it holds.");
+    expect(writer).toContain("A new thesis carries every field, on a LONG or a SHORT; each field says what it holds.");
     expect(writer).not.toMatch(/\*\*company\*\*|\*\*core_belief\*\*|outcome \+ timeframe \+\s+mechanism|which of YOUR\s+SETUPS it is/);
   });
 

@@ -14,7 +14,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
 import { brief, clearable, lastEntry, stampFor, type Watch } from "./rewrite-watches";
-import { tailorMessage } from "@/lib/agent/run-thesis-writer";
+import { savedReply } from "@/lib/agent/run-thesis-writer";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { describeTrigger } from "@/lib/agent/triggers/ops";
 import { triggerInputSchema } from "@/lib/agent/triggers/schema";
@@ -156,7 +156,7 @@ describe("a line that holds today is named to the Writer before it acts", () => 
 
   it("the triggers the Writer reads after its save name it too", () => {
     const etn = stamped(stampFor(ETN, ETN_CHART, playbooks).add).map((t) => ({ ...t, playbook: "WATCH" as const }));
-    const msg = tailorMessage({ ticker: "ETN", decision: {}, status: "WATCHING", direction: "LONG", triggers: etn, notWritten: [], trueNow: new Set(["stamp-0"]) });
+    const msg = savedReply({ ticker: "ETN", status: "WATCHING", direction: "LONG", triggers: etn, notWritten: [], trueNow: new Set(["stamp-0"]) });
     expect(msg).toContain("- Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average (the playbook's; true today: fires at the next check) — ");
     expect(msg.match(/true today/g)).toHaveLength(1);
   });

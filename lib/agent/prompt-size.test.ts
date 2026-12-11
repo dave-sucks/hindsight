@@ -195,7 +195,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
   // 2026-12-10: +418, the tools plan PR 7 (training): the rules' reads (+315) and How you write's one line (+103).
   // 2026-12-10: −272, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full (the Writer no longer gets it).
-  writer: 14_474,
+  // 2026-12-10: +140, ER-149 (one loop): a refresh sends what changed; the save's reply lists the triggers, tailored in the same run.
+  writer: 14_614,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.

@@ -212,19 +212,18 @@ describe("how the model is called, from the record", () => {
 });
 
 describe("on Anthropic, and an agent with a save", () => {
-  const WRITER_LIKE = { ...RECORD, model: "claude-sonnet-4-6", tools: ["web_search", "save"], searchesPerCall: 4, endsWith: "save" };
+  const WRITER_LIKE = { ...RECORD, model: "claude-sonnet-4-6", tools: ["web_search", "save"], searchesPerCall: 4 };
   const toolset = { save: { description: "Save.", execute: async () => ({ accepted: true }) } };
 
-  it("marks its instructions and its last tool for the cache, puts the provider's search first with its cap, and stops once its save goes through", async () => {
+  it("marks its instructions and its last tool for the cache, puts the provider's search first with its cap, and goes on after its save (ER-149)", async () => {
     await runAgentAsRun(agent({ record: WRITER_LIKE, args: () => ({ ...args(), toolset: toolset as never }) }), FOR);
     const call = calls[0] as { system: { role: string; providerOptions: unknown }; tools: Record<string, { providerOptions?: unknown; args?: { maxUses?: number } }>; stopWhen: Array<(o: { steps: unknown[] }) => boolean> };
     expect(call.system).toEqual(expect.objectContaining({ role: "system", providerOptions: { anthropic: { cacheControl: { type: "ephemeral" } } } }));
     expect(Object.keys(call.tools)).toEqual(["web_search", "save"]);
     expect(call.tools.save.providerOptions).toEqual({ anthropic: { cacheControl: { type: "ephemeral" } } });
     expect(call.tools.web_search.args).toEqual({ maxUses: 4 });
-    const stop = call.stopWhen[2];
-    expect(stop({ steps: [{ toolResults: [{ toolName: "save", output: { accepted: false } }] }] })).toBe(false);
-    expect(stop({ steps: [{ toolResults: [{ toolName: "save", output: { accepted: true } }] }] })).toBe(true);
+    // Its steps and the repeat-refusal guard end it; a save that went through does not: it tailors the triggers in the same call.
+    expect(call.stopWhen).toHaveLength(2);
   });
 
   it("a call cut short hands back what it wrote and called, so its thread is kept", async () => {

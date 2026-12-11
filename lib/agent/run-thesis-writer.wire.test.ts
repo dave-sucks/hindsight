@@ -18,9 +18,14 @@
  * Rewritten for g-writer-move: the Holding refresh's new words, the other
  * analysts in the book last in its first message, and propose_move after its
  * save (not on the research call, so not in this body).
+ *
+ * Rewritten for ER-149: edit_triggers (and the Holding refresh's propose_move)
+ * are on the research call now, the save is submit_thesis's own, and a
+ * refresh sends only what changed.
  */
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
+import { gzipSync } from "zlib";
 
 const saved: string[] = [];
 jest.mock("@/lib/prisma", () => ({
@@ -164,6 +169,11 @@ const golden = (): Record<string, unknown> => {
 const wires: Record<string, unknown> = {};
 afterAll(() => {
   if (process.env.UPDATE_WIRE) writeFileSync(GOLDEN, JSON.stringify(wires, null, 1) + "\n");
+  // Tests run on CI, not a laptop: a changed wire prints the new golden, gzipped, so it can be written from the log
+  // (`echo <b64> | base64 -d | gunzip > lib/agent/__fixtures__/writer.wire.json`).
+  else if (process.env.CI && JSON.stringify(wires) !== JSON.stringify(golden())) {
+    console.log(`WIRE_GOLDEN_GZ_B64 ${gzipSync(JSON.stringify(wires, null, 1) + "\n").toString("base64")}`);
+  }
 });
 
 it("a new stock: sends the same body and keeps the same record of it", async () => {

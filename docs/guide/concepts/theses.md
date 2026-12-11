@@ -192,7 +192,7 @@ The home table's tabs are `getCoverageData` in `lib/actions/coverage.actions.ts`
 `company`, `coreBelief`, the opinion (stored in `outlookReason`), `outlook`, `kpis`, `bullCase`, `bearCase`, `conviction`, `setupId`, `triggers`
 
 #### Written by
-The Writer: `submit_thesis`, then code runs the save (`record_thesis` for a new thesis, `update_thesis` for a rewrite; neither is on any agent's list), which writes its playbook's watch triggers; then the Writer tailors them with `edit_triggers`. A seed is minted by the app or the analyst builder, never by an agent. Send to agent on a stock's page is `sendToThesisWriter` in `lib/actions/watchlist.actions.ts`.
+The Writer: `submit_thesis`, which runs the save itself (`record_thesis` for a new thesis, `update_thesis` for a rewrite, where a field left out keeps what is saved; neither is on any agent's list), writes its playbook's watch triggers and lists them in its reply; then the Writer tailors them with `edit_triggers` in the same run. A seed is minted by the app or the analyst builder, never by an agent. Send to agent on a stock's page is `sendToThesisWriter` in `lib/actions/watchlist.actions.ts`.
 
 #### Agent Watch
 `isAgentWatched` in `lib/agent/triggers/agent-watch.ts`: a watch with a review schedule of its own.
