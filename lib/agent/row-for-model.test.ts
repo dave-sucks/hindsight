@@ -277,7 +277,7 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
   const priced = (): Row => ({
     ...held(),
     lines: {
-      t_floor: [{ low: 40.8, high: 40.8, fires: "below", typed: true, met: true, toLinePct: 0, pastPct: -0.71 }],
+      t_floor: [{ low: 40.8, high: 40.8, fires: "below", typed: true, met: true, toLinePct: 0, pastPct: -0.71, holds: true }],
       t_target: [{ low: 47, high: 47, fires: "above", typed: true, met: false, toLinePct: 16.02, pastPct: null }],
       a_trail: [{ low: 37.7, high: 37.7, fires: "below", typed: false, met: false, toLinePct: -6.94, pastPct: null }],
     },

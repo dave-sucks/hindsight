@@ -98,6 +98,11 @@ describe("the stock table", () => {
     expect(sinceCell({ from: "watch", on: new Date("2026-10-24T23:30:00-04:00").toISOString(), price: 190, pct: null, days: 0, spPct: null })).toBe("since the watch began Oct 24 at $190.00, 0d (S&P not priced)");
   });
 
+  it("writes each trigger in the Triggers cell as its own sentence: inside one, its lines are joined by semicolons", () => {
+    const cell = stockCell(row({ triggers: ["Buy if above $120 (0.9% above the price)", "Review every 30 days", "Stop watching if below $100 (16.0% under the price)"] }), THESIS_COLUMNS.find((c) => c.key === "triggers")!);
+    expect(cell).toBe("Buy if above $120 (0.9% above the price). Review every 30 days. Stop watching if below $100 (16.0% under the price)");
+  });
+
   it("says a promoted stock's status and a missing playbook as none, and has no group with no stock", () => {
     const groups = groupsOf({ asOf: null, rows: [row({ status: "promoted" })] });
     expect(groups.map((g) => g.label)).toEqual(["Theses"]);

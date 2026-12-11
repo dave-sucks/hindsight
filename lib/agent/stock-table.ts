@@ -161,7 +161,8 @@ export function sinceCell(s: SinceFacts | null | undefined): string | null {
   return `${s.pct != null ? `${signedPct(s.pct)} ` : ""}${from} (S&P ${s.spPct != null ? signedPct(s.spPct) : "not priced"})`;
 }
 const SINCE: StockColumn = { key: "since", label: "Since", kind: "text", cell: (r) => sinceCell(r.since) };
-const TRIGGERS: StockColumn = { key: "triggers", label: "Triggers", kind: "text", cell: (r) => (r.triggers?.length ? r.triggers.join("; ") : null) };
+// Each trigger a sentence: "; " is taken inside a trigger's parentheses, " | " and " · " by the columns.
+const TRIGGERS: StockColumn = { key: "triggers", label: "Triggers", kind: "text", cell: (r) => (r.triggers?.length ? r.triggers.join(". ") : null) };
 
 /**
  * The market columns, one writer for every stock, ours or not, in this order:
@@ -316,7 +317,7 @@ export function stockTableNote(table: StockTable): string {
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
     `Each thesis a line, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since; on a stock we don't hold, its last sale and what it made. Since: the move since we first bought it, the watch began or it ended, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the price is already there.`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since; on a stock we don't hold, its last sale and what it made. Since: the move since we first bought it, the watch began or it ended, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true today; "reached": the price is there, and the rest isn't true or couldn't be read.`,
   ].join(" ");
 }
 

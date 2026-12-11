@@ -6,7 +6,7 @@
  */
 import type { EvaluationContext } from "./evaluate";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
-import { lineCell, lineState, lineStates, lineWords, type LineContext } from "./distance";
+import { lineState, lineStates, lineWords, type LineContext } from "./distance";
 import { READERS, windowOpens } from "./condition/read";
 import type { Condition } from "./condition/types";
 
@@ -71,16 +71,22 @@ describe("a trigger's line on a book row", () => {
     expect(l.low).toBeCloseTo(98.82, 2);
     expect(l.high).toBeCloseTo(102.86, 2);
     expect(l.met).toBe(false);
-    expect(lineWords(l)).toBe("today $98.82–$102.86, 8.8% under the price");
-    expect(lineCell(l, 112.79)).toBe("$102.86 · -8.8%");
+    expect(lineWords([l])).toBe("today $98.82–$102.86, 8.8% under the price");
   });
 
   it("says MU's $804 floor as met with the price 7.7% under it, and a typed line by its distance alone", () => {
     const l = lineState({ watch: "price", is: "below", value: 804 }, ctxAt(741.83))!;
     expect(l.met).toBe(true);
-    expect(lineCell(l, 741.83)).toBe("$804.00 · price 7.7% under it");
-    expect(lineWords(l)).toBe("met now, the price 7.7% under it");
-    expect(lineWords(lineState({ watch: "price", is: "below", value: 730 }, ctxAt(815))!)).toBe("10.4% under the price");
+    expect(lineWords([{ ...l, holds: true }])).toBe("met now, the price 7.7% under it");
+    expect(lineWords([lineState({ watch: "price", is: "below", value: 730 }, ctxAt(815))!])).toBe("10.4% under the price");
+  });
+
+  // A buy whose price line was passed read "met now" while its window before the event was shut.
+  it("says a passed line is met now only when its whole trigger is true, and otherwise reached, with the part that isn't", () => {
+    const l = lineState({ watch: "price", is: "below", value: 804 }, ctxAt(741.83))!;
+    expect(lineWords([{ ...l, holds: false, notTrue: "within 70 to 21 days before the event date" }])).toBe("reached, the price 7.7% under it; not true today: within 70 to 21 days before the event date");
+    // A recorded line, or one whose trigger reads what the read couldn't load, carries no answer.
+    expect(lineWords([l])).toBe("reached, the price 7.7% under it");
   });
 
   it.each(CASES)("prices %s where the check fires, long and short", (_name, c) => {
@@ -109,12 +115,12 @@ describe("a trigger's line on a book row", () => {
   // Expert review F1 (change 12): two distances on one trigger read "today $A, …; today $B, …" with nothing saying which was which.
   it("names each condition when a trigger has two priced ones, and stays plain with one", () => {
     const add = { match: "all" as const, conditions: [{ watch: "price" as const, is: "above" as const, variable: "sma50" as const }, { watch: "move" as const, is: "above" as const, value: 1, variable: "entry" as const }] };
-    const words = lineStates(add, ctxAt(112.79)).map(lineWords);
+    const words = lineStates(add, ctxAt(112.79)).map((l) => lineWords([l]));
     expect(words).toHaveLength(2);
     expect(words[0]).toMatch(/^above the 50-day average: today \$/);
     expect(words[1]).toMatch(/^up 1% from what we paid: today \$/);
     const one = lineStates({ watch: "price", is: "above", variable: "sma50" }, ctxAt(112.79));
     expect(one[0].of).toBeUndefined();
-    expect(lineWords(one[0])).toMatch(/^today \$/);
+    expect(lineWords(one)).toMatch(/^today \$/);
   });
 });

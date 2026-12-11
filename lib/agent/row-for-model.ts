@@ -184,7 +184,7 @@ function triggerLines(row: Row, depth: Depth): string[] {
   const lines = obj(row.lines) ?? {};
   const where = (t: TriggerLine) => {
     const ls = list<LineState>(t.id ? lines[t.id] : null);
-    return ls.length ? ls.map(lineWords).join("; ") : null;
+    return ls.length ? lineWords(ls) : null;
   };
   // Each id cut to its short form among the row's triggers (triggers/short-id.ts): the tools take either.
   const idOf = (t: TriggerLine) => (t.id ? rowTriggerId(row, t.id) : t.id);

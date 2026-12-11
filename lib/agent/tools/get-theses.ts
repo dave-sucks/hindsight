@@ -41,9 +41,8 @@ import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { sortStockRowsBy, STOCK_SORTS, stockTableLines, type StockTable } from "@/lib/agent/stock-table";
-import { endedTheses, lastSales, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, tableReads, watchStarts } from "@/lib/agent/stock-table-load";
-import { lineStates, type LineContext } from "@/lib/agent/triggers/distance";
-import { shapeOf } from "@/lib/agent/triggers/condition";
+import { endedTheses, lastSales, linesNow, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, tableReads, watchStarts } from "@/lib/agent/stock-table-load";
+import type { StockRead } from "@/lib/agent/triggers/check-read";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { guidanceCodes, listsTheStock, situationLabels, situationNamed, situationSaid, situationsFor, situationsTap, SITUATIONS, type SituationCode } from "@/lib/agent/situations";
@@ -622,7 +621,7 @@ export const getTheses = defineTool({
         // numbers the trigger check reads, and the rules the stock inherits
         // from the analyst and the account. Saved for the screen and the
         // run; rowForModel decides what the model reads of them.
-        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, reads.get(t.id)?.ctx, resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, watchExpect.get(t.id) ?? null),
+        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, reads.get(t.id), resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, watchExpect.get(t.id) ?? null),
         // Wall Street's ratings, target range and EPS consensus (StreetConsensus).
         street: streetByTicker.get(t.ticker.toUpperCase()) ?? null,
         streetMonthAgo: streetMonthAgoByTicker.get(t.ticker.toUpperCase()) ?? null,
@@ -899,7 +898,7 @@ function rowFacts(
   t: { id: string; ticker: string; status: string; direction: string | null },
   load: StockFacts["load"],
   currentPrice: number | null,
-  x: LineContext | undefined,
+  read: StockRead | undefined,
   floorTriggerId: string | null,
   watchExpect: Expectation | "no buy" | null = null,
 ): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number] | (typeof BUY_FACTS)[number], unknown> {
@@ -907,14 +906,6 @@ function rowFacts(
   const snap = load.indicators.get(t.ticker.toUpperCase());
   const dayChange = load.dayChange[t.ticker];
   const ladder = load.ladders.get(t.id) ?? [];
-  // Each trigger's line today, priced where the trigger check and edit_triggers price it (lib/agent/triggers/distance.ts).
-  const lines = Object.fromEntries(
-    ladder.flatMap((r) => {
-      const w = shapeOf(r.predicate);
-      const priced = w && x ? lineStates(w, x) : [];
-      return priced.length ? [[r.id, priced] as const] : [];
-    }),
-  );
   return {
     position: pos ? { quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt, peakPrice: pos.peakPrice } : null,
     proposals: load.proposals.get(t.id) ?? [],
@@ -928,7 +919,8 @@ function rowFacts(
     inheritedTriggers: ladder
       .filter((x) => ((x as { level?: string }).level ?? "THESIS") !== "THESIS")
       .map((x) => ({ ...triggerForAgent(x), level: (x as { level?: string }).level })),
-    lines,
+    // Each trigger's lines today off the trigger check's own read, and what keeps a reached one from being true.
+    lines: linesNow(ladder, read),
     // A watch with no buy trigger, own or inherited: said on its row.
     hasBuy: ladder.some((r) => r.action === "ENTER"),
     // The holding's floor (the tightest protective sale, ladder-health) and the account it is weighed against.
