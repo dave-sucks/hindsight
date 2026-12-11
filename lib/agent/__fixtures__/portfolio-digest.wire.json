@@ -100,7 +100,7 @@
      "source": "lib/portfolio/snapshot.ts",
      "where": "message",
      "sep": "\n\n",
-     "chars": 345
+     "chars": 433
     },
     {
      "id": "the_book",

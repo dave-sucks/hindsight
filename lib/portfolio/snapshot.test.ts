@@ -225,7 +225,7 @@ describe("how hard the account swings with the market (expert review 1.14-5)", (
     // AAA 25,000 at 2.0 and BBB 15,000 at 1.0, of an 85,000 account: 65,000 / 85,000 = 0.76; / 40,000 = 1.63.
     const s = buildSnapshot({ ...STANDIN_INPUTS, holdings: [{ ...STANDIN_INPUTS.holdings[0], beta: 2 }, { ...STANDIN_INPUTS.holdings[1], beta: 1 }] });
     expect(betaLine(s)).toBe("The account moves about 0.8% for each 1% the S&P moves (the stocks alone 1.6%), from each holding's last 90 trading days.");
-    expect(snapshotText(s)).toContain("put in\n\nThe account moves about 0.8%");
+    expect(snapshotText(s)).toContain("past year: −15.8% (−$15,000)\n\nThe account moves about 0.8%");
   });
 
   it("names a holding without one, and says nothing when none has one", () => {
