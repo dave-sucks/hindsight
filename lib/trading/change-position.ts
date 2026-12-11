@@ -22,6 +22,7 @@ import { forHeldStock } from "@/lib/agent/analyst-scope";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { prisma } from "@/lib/prisma";
 import { getAccount, getOrder, getLatestPrice, closePositionPartial, placeMarketOrder } from "@/lib/alpaca";
+import { classifyAlpacaError } from "@/lib/trading/submit-error";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { addPositionValue, addShareCount, addWholeLine } from "@/lib/agent/tools/add-sizing";
 import { holdingFloor } from "@/lib/trading/holding-floor";
@@ -50,22 +51,6 @@ import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
 import { mostInOneStock, sizeAdd } from "@/lib/agent/position-sizing";
 import { cashProblem } from "@/lib/trading/margin";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
-
-/**
- * Classify an Alpaca submit error — same shape as place_trade / closeOpenPosition.
- *
- *   "rejected"  — 4xx with a definitive "no". Mark Order REJECTED; Position
- *                 unchanged (we never mutated it).
- *   "uncertain" — Network/5xx/timeout. Leave Order PENDING; reconcile-orders
- *                 looks it up by client_order_id and adopts whatever Alpaca
- *                 actually has.
- */
-function classifyAlpacaError(err: unknown): "rejected" | "uncertain" {
-  const e = err as { statusCode?: number; status?: number; message?: string };
-  const code = e?.statusCode ?? e?.status;
-  if (typeof code === "number" && code >= 400 && code < 500) return "rejected";
-  return "uncertain";
-}
 
 type ManagePositionStatus = "NO_POSITION" | "CLOSED" | "PARTIAL_CLOSE" | "ADDED" | "FAILED" | "PROPOSED";
 

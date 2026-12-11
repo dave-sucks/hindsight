@@ -22,6 +22,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { accountWide, analystOf, forTheStock } from "@/lib/agent/analyst-scope";
 import { prisma } from "@/lib/prisma";
 import { placeMarketOrder, getOrder, getLatestPrice, getAccount } from "@/lib/alpaca";
+import { classifyAlpacaError } from "@/lib/trading/submit-error";
 import { isExcluded } from "@/lib/agent/universe";
 import { sendEmail } from "@/lib/email";
 import { getEmailRecipients } from "@/lib/emails/recipients";
@@ -55,24 +56,6 @@ import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
 import { buySizeWords } from "@/lib/agent/position-line";
 
 type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
-
-/**
- * Classify an Alpaca submit error.
- *
- *   "rejected" — Alpaca returned a 4xx with a definitive "no" (validation,
- *                buying-power, market closed, symbol unknown). Safe to mark
- *                Order REJECTED and Position CANCELLED — Alpaca holds nothing.
- *   "uncertain" — Network failure, timeout, 5xx. The order may or may not
- *                 have landed. We must NOT mark anything as failed; leave
- *                 Order PENDING and let reconcile-orders look it up by
- *                 client_order_id.
- */
-function classifyAlpacaError(err: unknown): "rejected" | "uncertain" {
-  const e = err as { statusCode?: number; status?: number; message?: string };
-  const code = e?.statusCode ?? e?.status;
-  if (typeof code === "number" && code >= 400 && code < 500) return "rejected";
-  return "uncertain";
-}
 
 /** The principal's chat is the one caller that may name a dollar amount. */
 const isPrincipalChat = (ctx: ToolContext) => ctx.runMode === "PRINCIPAL_CHAT";

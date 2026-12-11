@@ -1,7 +1,7 @@
 /**
  * The Writer sees our history with the stock (2026-11-13). Its pull runs
  * get_stock_data with the analyst set, which reads our trades on the stock
- * and the last thesis (getTickerHistory) and writes them as `priorCoverage`;
+ * and the last thesis (getTickerHistories) and writes them as `priorCoverage`;
  * the pull then dropped it. PRAX's two Writer runs on Nov 13 never saw our
  * trade (bought Jul 20, stopped out Aug 31 at a gain) or the thesis dropped
  * at LOW conviction in October, except as the chat retold them in its reason.
@@ -119,7 +119,7 @@ async function pullWith(stockReply: unknown): Promise<ThesisPullResult> {
   return pull;
 }
 
-// Every replay here reads the same rows: getTickerHistory loads the database with a dynamic import, which
+// Every replay here reads the same rows: getTickerHistories loads the database with a dynamic import, which
 // jest's module isolation does not reset, so a second replay in this file would read the first one's rows.
 describe("PRAX: our history with the stock reaches the Writer's data block", () => {
   // The clock is Dec 9 at 16:30 ET, after its bell: the replay's quotes are stamped with it, and the days since count to it.
