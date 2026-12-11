@@ -34,7 +34,6 @@ const EMPTY_DASHBOARD: DashboardData = {
   pnlCurve: [], realizedCurve: [], agentConfigs: [], recentRuns: [],
   todaysPicks: [], recentPicks: [], hasAlpacaKey: false, analystCount: 0,
   hasCompletedRun: false, hasBrief: false, analysts: [], analystEquityCurves: {},
-  spyBenchmark: { '1W': null, '1M': null, '1Y': null },
   spyCandles: [],
 };
 

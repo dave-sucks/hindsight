@@ -13,6 +13,7 @@ describe("the account's text", () => {
     "### Portfolio snapshot",
     "Value $120,000.00 · cash $40,000.00 (33.3% of the account)",
     "Today: +0.8% (+$900) · since the start: +20.0% (+$20,000) on $100,000 put in",
+    "Past week: −2.4% (−$2,000) · past month: +1.5% (+$1,800) · past year: the account is under a year old",
     "- MU: 30 shares at $700.00 = $21,000 (17.5%) · day +2.0% (+$412) · since bought at $600.00: +16.7% (+$3,000) · outlook neutral (Neutral at $701 — still a hold.)",
     "- Sell 30 shares of MU, proposed 3 times since Mon, Nov 2 · Secular Compounder. Its reason: \"Micron is down to about $650.\"",
   ].join("\n");
@@ -22,6 +23,7 @@ describe("the account's text", () => {
       "### Portfolio snapshot",
       "Value $60,000.00 · cash $20,000.00 (33.3% of the account)",
       "Today: +0.8% (+$450) · since the start: +20.0% (+$10,000) on $50,000 put in",
+      "Past week: −2.4% (−$1,000) · past month: +1.5% (+$900) · past year: the account is under a year old",
       "- MU: 15 shares at $700.00 = $10,500 (17.5%) · day +2.0% (+$206) · since bought at $600.00: +16.7% (+$1,500) · outlook neutral (Neutral at $701 — still a hold.)",
       "- Sell 15 shares of MU, proposed 3 times since Mon, Nov 2 · Secular Compounder. Its reason: \"Micron is down to about $650.\"",
     ].join("\n"));

@@ -173,6 +173,9 @@ function asRowText(t: string): string {
   }
 }
 
+/** Positions design PR 7b: the row says no position; the stock's table line does. */
+const withoutRowPosition = (t: string) => t.replace(/\nposition: [^\n]*/g, "");
+
 describe("the morning run", () => {
   const names = Object.keys(MORNING_CASES) as MorningCaseName[];
   const build = (name: MorningCaseName) => {
@@ -263,7 +266,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       const rowDepth = is === "the_stock_row" ? atRowDepth : (t: string) => t;
       const before = is.startsWith("the_stock") && old[`message:${was}`] !== undefined ? rowDepth(withShortIds(withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "")))) : old[`message:${was}`];
       // ER-150 item 7: the stock is the read's text, its row written by rowText; no JSON.
-      expect([is, now[`message:${is}`]]).toEqual(withPlaybookShape([is, notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? asRowText(before) : before]));
+      expect([is, now[`message:${is}`]]).toEqual(withPlaybookShape([is, notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? withoutRowPosition(asRowText(before)) : before]));
     }
     // The message: the trigger and its price once, what else the check knows, and nothing after the facts: the job is in the instructions (expert review F1-31).
     const t = a.trigger as Trigger;

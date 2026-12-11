@@ -429,7 +429,7 @@ async function applyFillByIntent(
       case "CLOSE": {
         if (position.status !== "OPEN") break;
         // Every sale's dollars, the trims already on the position plus this one, judged on the whole (sale-result.ts).
-        const { closing, realizedPnl, outcome } = await closingResult(tx, position, fillPrice, position.quantity);
+        const { closing, realizedPnl, outcome } = await closingResult(tx, position, fillPrice, fillQty);
         const sign = realizedPnl >= 0 ? "+" : "";
         await tx.position.update({
           where: { id: position.id },
