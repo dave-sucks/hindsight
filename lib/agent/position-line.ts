@@ -20,6 +20,8 @@ export interface PositionFacts {
   openedAt: Date | null;
   /** The high since we bought, as the trigger check keeps it. */
   peakPrice: number | null;
+  /** "SHORT" for a short: it gains as the price falls below what we sold at. */
+  direction?: string | null;
 }
 
 export interface PositionAt {
@@ -46,14 +48,17 @@ const shareOf = (worth: number, equity: number | null | undefined) => (equity !=
 
 /** "31 sh at $688.61 → $742.00 (+7.8%), worth $23,002 (+$1,655, -$212 on the day), 21.4% of the account; bought Oct 24, 48 days ago; high since we bought $760.00, now 2.4% under it". */
 export function openPositionWords(p: PositionFacts, at: PositionAt): string {
-  const parts = [`${p.quantity} sh at ${money(p.avgCost)}`];
+  const short = p.direction === "SHORT";
+  const parts = [short ? `${p.quantity} sh short at ${money(p.avgCost)}` : `${p.quantity} sh at ${money(p.avgCost)}`];
   if (at.price != null) {
     const worth = p.quantity * at.price;
-    const gain = p.quantity * (at.price - p.avgCost);
-    const move = p.avgCost > 0 ? ` (${pct(((at.price - p.avgCost) / p.avgCost) * 100)})` : "";
-    // The day's dollars: the shares on the stock's move on the day; bought on the read's own day, the move since the buy.
+    const perShare = short ? p.avgCost - at.price : at.price - p.avgCost;
+    const gain = p.quantity * perShare;
+    const move = p.avgCost > 0 ? ` (${pct((perShare / p.avgCost) * 100)})` : "";
+    // The day's dollars: the shares on the stock's move on the day, a short's the other way; bought on the read's own day, the gain since the buy.
     const boughtToday = p.openedAt != null && etDay(p.openedAt) === etDay(at.now);
-    const today = boughtToday ? gain : at.dayPct != null && Number.isFinite(at.dayPct) && at.dayPct > -100 ? worth - worth / (1 + at.dayPct / 100) : null;
+    const dayMove = at.dayPct != null && Number.isFinite(at.dayPct) && at.dayPct > -100 ? worth - worth / (1 + at.dayPct / 100) : null;
+    const today = boughtToday ? gain : dayMove != null ? (short ? -dayMove : dayMove) : null;
     const share = shareOf(worth, at.equity);
     parts[0] += ` → ${money(at.price)}${move}, worth ${money0(worth)} (${signed0(gain)}${today != null ? `, ${signed0(today)} on the day` : ""})${share ? `, ${share}` : ""}`;
     // Over the analyst's most in one stock, however it got there (a rise, a buy before the setting, the owner's hand). The
