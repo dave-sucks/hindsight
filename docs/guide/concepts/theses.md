@@ -123,7 +123,7 @@ Read by an expert trader in review 2.1 (Dec 2): the old read gave every stock th
 ### Decisions
 
 Dave approved these on Dec 2 (review 2.1, Batch 1):
-- Two groups, Held and Watching, each with only its own columns; a playbook column on both.
+- Two groups, Held and Watching, each with only its own columns; a playbook column on both. A stock passed on or dropped that a read names (a full sale's write-up reads its retired stock, Dec 11) is a line in a third group, Stocks, as a table of any stocks writes it: our status on it and its market columns.
 - Watches: the nearest buy in dollars and its distance; the move since the watch began and how long ago. A watch with no buy trigger says so, on its row and in the book.
 - Holdings: weight in the account, days held, the floor in dollars and its distance, and how far the price is off its high since we bought.
 - Against the S&P over three months as well as one; the plain one-month move is dropped. The next report shows whenever it is known, with the days to it.

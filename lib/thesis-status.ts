@@ -17,6 +17,13 @@ export type ThesisStatus =
   | "PASSED"
   | "RETIRED";
 
+/** The statuses of a stock we hold or watch. */
+export const LIVE_STATUSES = ["HOLDING", "WATCHING", "PROMOTED"] as const;
+/** The statuses of a stock passed on or dropped. */
+export const ENDED_STATUSES = ["PASSED", "RETIRED"] as const;
+/** Every status a thesis can have. */
+export const THESIS_STATUSES = [...LIVE_STATUSES, ...ENDED_STATUSES] as const;
+
 export interface ThesisStatusDisplay {
   label: string;
   /** Tailwind class for the colored dot. */

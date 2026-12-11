@@ -57,13 +57,12 @@ import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { passedHeader, passedLine, type PassedFacts } from "@/lib/agent/passed-line";
-import { ENDED_STATUSES, loadPassedFacts } from "@/lib/agent/passed-line-load";
+import { loadPassedFacts } from "@/lib/agent/passed-line-load";
+import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
 import { dayBound } from "@/lib/agent/proposal-line";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
-const LIVE_STATUSES = ["HOLDING", "WATCHING", "PROMOTED"] as const;
-const STATUS_VALUES = [...LIVE_STATUSES, ...ENDED_STATUSES] as const;
 /** The most stocks one read returns. */
 const MAX_STOCKS = 50;
 
@@ -71,7 +70,7 @@ const schema = z.object({
   tickers: z.array(z.string()).optional().describe("Stocks by ticker (any case)."),
   ids: z.array(z.string()).optional().describe("Stocks by thesis id."),
   status: z
-    .array(z.enum(STATUS_VALUES))
+    .array(z.enum(THESIS_STATUSES))
     .optional()
     .describe(
       "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or dropped stock is a line: the day and why, that day's close, and the move since against the S&P.",

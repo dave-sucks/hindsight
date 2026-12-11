@@ -8,6 +8,7 @@
  * Through the real get_theses result and model-output hook, the real save,
  * the real replay converter and the SDK's own UI-stream reader.
  */
+import { THESIS_STATUSES } from "@/lib/thesis-status";
 import { readUIMessageStream, type ToolSet, type UIMessage, type UIMessageChunk } from "ai";
 import { replayTool, thesisRow } from "@/lib/replay";
 // The book's read: the work list as rows, every other stock as a line (docs/plans/TOOLS.md, PR 2).
@@ -256,7 +257,8 @@ describe("a trigger run's one stock", () => {
     await readStock(run as never, "row");
     await readStock(run as never);
     expect(await stockOnScreen(run)).toBe(result);
-    expect(asked).toEqual([{ tickers: ["CEG"], detail: "row" }]);
+    // By the thesis's id at any status: a stock the fill retired is still the run's (ER-150 item 7 review).
+    expect(asked).toEqual([{ ids: ["t_ceg"], status: [...THESIS_STATUSES], detail: "row" }]);
   });
 
   it("nothing for the page when the read failed", async () => {

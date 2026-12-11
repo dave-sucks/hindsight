@@ -96,12 +96,12 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   the_stock: {
     title: "The stock",
-    about: "The stock as every run reads it, get_theses' text as the tool sends it: its line of the stock table (the price, the day and its moves), its chart line, then its row: the belief, its triggers with ids, the position, the last notes and the Street, and what its playbook checks before a buy. A stock with no thesis yet is its row and chart line as get_stocks writes them.",
+    about: "The stock as every run reads it, get_theses' text as the tool sends it, by its thesis's id at any status: its line of the stock table (the price, the day and its moves), its chart line, then its row: the belief, its triggers with ids, the position, the last notes and the Street, and what its playbook checks before a buy. A stock with no thesis yet is its row and chart line as get_stocks writes them.",
     source: "lib/agent/theses-text.ts (thesesText); lib/agent/row-for-model.ts (rowText)",
   },
   the_stock_row: {
     title: "The stock",
-    about: "The stock as every run reads it, get_theses' text at a row's depth: its line of the stock table (the price, the day and its moves), its chart line, then its row: the position, the floor and its triggers with ids (no reasons), a trade waiting, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_theses by name.",
+    about: "The stock as every run reads it, get_theses' text at a row's depth, by its thesis's id at any status: its line of the stock table (the price, the day and its moves), its chart line, then its row: the position, the floor and its triggers with ids (no reasons), a trade waiting, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_theses by name.",
     source: "lib/agent/theses-text.ts (thesesText); lib/agent/row-for-model.ts (rowText, depth row)",
   },
   stock_data: {
