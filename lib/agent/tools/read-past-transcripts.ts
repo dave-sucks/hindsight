@@ -16,6 +16,7 @@
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
+import { itemsText } from "@/lib/agent/reply-lines";
 
 const SNIPPET_CHARS = 400;
 const HARD_LIMIT = 12;
@@ -37,6 +38,8 @@ export const readPastTranscripts = defineTool({
       ),
   }),
   ui: "tool-ui" as const,
+  // The model reads the reply's rows or its sentence, never the raw data (lib/agent/reply-lines.ts).
+  forModel: itemsText,
   groupId: "research",
 
   progressLabel: (args) => {

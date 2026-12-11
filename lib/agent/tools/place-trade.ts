@@ -51,6 +51,7 @@ import { SHORT_CASH_LINE, cashProblem } from "@/lib/trading/margin";
 import { sendBuyFilled } from "@/lib/proposals/after-buy";
 import { alreadyWaits } from "@/lib/proposals/one-card";
 import { watchEndedForBuy } from "@/lib/proposals/watch-ends";
+import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
 
 type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 
@@ -189,7 +190,7 @@ async function priceTheFloor(a: { thesisId: string; ticker: string; entry: numbe
   return playbookFloor({ setup, entry: a.entry, chart, atr: atr != null ? Math.round(atr * 100) / 100 : null, buyAverage: buyAverageOf(templates), widestPct: a.widestPct });
 }
 
-export const placeTrade = defineTool({
+export const placeTrade = withReplyLines(defineTool({
   description:
     "Buys a stock we don't own yet, at the live price; long or short comes from its research. " +
     "Spends this analyst's trade size, full or half (size), capped by the most it may hold in one stock; it sells at its sell price (sell_if_below, or the playbook's floor priced from today's chart). To buy more of a stock we own, use add.",
@@ -208,6 +209,8 @@ export const placeTrade = defineTool({
     ),
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker, thesis_id: ctx.runStock.thesisId } : null),
   ui: "tool-ui" as const,
+  // The model reads the trade's line and the stock's (lib/agent/reply-lines.ts); the page, the card.
+  forModel: actingText,
   gateLog: "place_trade",
   groupId: "Executing",
 
@@ -1177,4 +1180,4 @@ export const placeTrade = defineTool({
       };
     }
   },
-});
+}));

@@ -44,6 +44,7 @@ import {
   writerHandoffLine,
   type WriterHandoff,
 } from "@/lib/agent/thesis-research/writer-handoff";
+import { itemsText, withReplyLines } from "@/lib/agent/reply-lines";
 
 const POLL_INTERVAL_MS = 2_000;
 
@@ -60,14 +61,14 @@ export function endingLine(run: { status: string; startedAt?: Date | null; endRe
   return run.endNote ? `Failed: ${run.endNote}` : "Failed, with no reason saved";
 }
 
-export const waitForThesisRefresh = defineTool({
+export const waitForThesisRefresh = withReplyLines(defineTool({
   description:
     "Waits for, or checks on, a stock you sent to the Writer. It answers when the Writer finishes or the wait runs out: COMPLETE, with what the Writer left (the outlook, the conviction, the opinion, the KPIs, the triggers and how old the research is); STILL_WORKING, with the Writer's last step; or FAILED, with how the run ended and why. Use it when your next action depends on the new research, and before you report any batch of sends as done: a send is not a result.",
   schema: z.object({
     child_run_id: z
       .string()
       .describe(
-        "The Writer's run id, as dispatch_thesis_research returned it (childRunId).",
+        "The Writer's run id, as dispatch_thesis_research's reply gave it.",
       ),
     timeout_seconds: z
       .number()
@@ -86,6 +87,14 @@ export const waitForThesisRefresh = defineTool({
       ),
   }),
   ui: "tool-ui" as const,
+  // The model reads the Writer's plan and what to do next, the stock's line after the write, and what the thesis
+  // now says (its opinion, what it watches); never the raw excerpt (lib/agent/reply-lines.ts).
+  forModel: (r) => {
+    const text = itemsText(r);
+    if (typeof text !== "string" || !r.ok) return text;
+    const x = (r.data as { thesisExcerpt?: { opinion?: string | null; kpis?: string[] } | null })?.thesisExcerpt;
+    return [text, x?.opinion ? `Opinion: ${x.opinion}` : null, x?.kpis?.length ? `What it watches: ${x.kpis.join("; ")}` : null].filter(Boolean).join("\n");
+  },
   groupId: "thesis-dispatch",
 
   progressLabel: ({ child_run_id }) =>
@@ -353,4 +362,4 @@ export const waitForThesisRefresh = defineTool({
       sources: [],
     };
   },
-});
+}));

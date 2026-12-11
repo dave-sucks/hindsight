@@ -19,12 +19,13 @@ import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { applyTriggerOps } from "@/lib/agent/triggers/ops";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { LOOK_AFTER_EVENT, LOOK_AFTER_REPORT } from "@/lib/agent/thesis-research/decision";
+import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
 
 const LIVE = ["HOLDING", "WATCHING", "PROMOTED"] as const;
 const namesAnalyst = (ctx: ToolContext) => !ctx.analystId;
 const refused = (summary: string, note: string, extra: Record<string, unknown> = {}) => ({ summary, data: { status: "FAILED" as const, note, ...extra }, sources: [] });
 
-export const watchStock = defineTool({
+export const watchStock = withReplyLines(defineTool({
   description:
     "Puts a stock on watch with no view yet, for one you want back at a price, after its next report or after an event; code writes the one Review that brings it back. " +
     "A stock you have a view on goes to the Writer (dispatch_thesis_research); one you looked at and won't trade is pass_on_stock.",
@@ -43,6 +44,8 @@ export const watchStock = defineTool({
   // Pinned, it is the pinned analyst's; the chat with no analyst pinned names one.
   schemaFor: (ctx, schema) => (namesAnalyst(ctx) ? schema : schema.omit({ analyst_id: true })),
   ui: "tool-ui" as const,
+  // The model reads the trade's line and the stock's (lib/agent/reply-lines.ts); the page, the card.
+  forModel: actingText,
   groupId: "thesis",
   progressLabel: ({ ticker }) => `Watching $${String(ticker).toUpperCase()}`,
 
@@ -121,4 +124,4 @@ export const watchStock = defineTool({
       sources: [],
     };
   },
-});
+}));

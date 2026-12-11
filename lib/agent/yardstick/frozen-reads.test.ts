@@ -163,14 +163,14 @@ describe("get_trades' proposals, recorded as list_proposals, gained from the dat
   const text = async (input: Record<string, unknown>, reads: RecordedRead[] = [all]) => String((await answerRead("get_trades", input, frozenState({ at, reads, asOf }), hook, "c1"))?.value);
 
   it("filters the run's read of every proposal by the call's filters, and drops one after the moment", async () => {
-    expect(await text({ status: "all" })).toMatch(/^2 proposals of every status, newest first\.\nNVDA .*\nMU /);
-    expect((await text({ status: "EXPIRED", ticker: "mu" })).split("\n").slice(1).map((l) => l.split(" ")[0])).toEqual(["MU"]);
-    expect((await text({ status: "all", analyst_id: "a2" })).split("\n").slice(1).map((l) => l.split(" ")[0])).toEqual(["NVDA"]);
-    expect((await text({ status: "all", since: "2026-12-05" })).split("\n").slice(1).map((l) => l.split(" ")[0])).toEqual(["NVDA"]);
+    expect(await text({ status: "all" })).toMatch(/^NVDA .*\nMU [^\n]*$/);
+    expect((await text({ status: "EXPIRED", ticker: "mu" })).split("\n").map((l) => l.split(" ")[0])).toEqual(["MU"]);
+    expect((await text({ status: "all", analyst_id: "a2" })).split("\n").map((l) => l.split(" ")[0])).toEqual(["NVDA"]);
+    expect((await text({ status: "all", since: "2026-12-05" })).split("\n").map((l) => l.split(" ")[0])).toEqual(["NVDA"]);
   });
 
   it("writes the tool's line: the price then, the answer, the last close at the moment, the move since and the S&P since", async () => {
-    const [, nvda, mu] = (await text({ status: "all" })).split("\n");
+    const [nvda, mu] = (await text({ status: "all" })).split("\n");
     // SPY from the Dec 3 close (the last before the proposal, 10:00 ET Dec 4) to the Dec 9 close: +1.0%.
     expect(mu).toBe("MU · Sell 10 sh · Tech Leaders · proposed Dec 4 at $700.00 · expired unanswered · $770.00 at Dec 9's close, +10.0% since; S&P +1.0% · letting it run out made $700.00 · id o1");
     // NVDA's sale reads against its price then, never against what was paid.
@@ -192,9 +192,9 @@ describe("get_trades' proposals, recorded as list_proposals, gained from the dat
       bars: { MU: [bar("2026-12-03", 690), bar("2026-12-04", 700), bar("2026-12-09", 770)], NVDA: [bar("2026-12-03", 131), bar("2026-12-09", 117)], SPY: [bar("2026-12-03", 600), bar("2026-12-04", 603), bar("2026-12-09", 606)] },
     });
     const out = String((await answerRead("get_trades", { stage: "all" }, frozenState({ at, reads, asOf: db }), hook, "c1"))?.value);
-    const [head, mu, nvda] = out.split("\n");
-    // The cancel order is no proposal.
-    expect(head).toBe("2 proposals of every status, newest first.");
+    // The cancel order is no proposal: two lines.
+    const [mu, nvda, more] = out.split("\n");
+    expect(more).toBeUndefined();
     // SPY from the Dec 3 close (the last before the 11:00 ET fill) to Dec 9's: +1.0%.
     expect(mu).toBe("MU · Buy 10 sh · Tech Leaders · proposed Dec 4 at $700.00 · approved Dec 4, filled at $704.00 · $770.00 at Dec 9's close, +9.4% since the fill; S&P +1.0% · approving it made $660.00 · id f1");
     expect(nvda).toContain("· declined · ");
@@ -205,7 +205,7 @@ describe("get_trades' proposals, recorded as list_proposals, gained from the dat
   });
 
   it("says how many more its limit left out", async () => {
-    expect((await text({ status: "all", limit: 1 })).split("\n")[0]).toBe("1 proposal of every status, newest first. 1 more: narrow with since, until or ticker.");
+    expect((await text({ status: "all", limit: 1 })).split("\n").slice(1)).toEqual(["1 more: narrow with since, until or ticker."]);
   });
 
   it("reads a date bound as New York's day, in summer time too", async () => {
@@ -213,7 +213,7 @@ describe("get_trades' proposals, recorded as list_proposals, gained from the dat
       { orderId: "j1", symbol: "MU", status: "FILLED", proposedAt: "2026-07-01T03:30:00.000Z" }, // 11:30 PM ET Jun 30
       { orderId: "j2", symbol: "MU", status: "FILLED", proposedAt: "2026-07-01T04:30:00.000Z" }, // 12:30 AM ET Jul 1
     ] } } };
-    expect((await text({ status: "all", since: "2026-07-01" }, [july])).split("\n").slice(1).map((l) => l.split(" · ").at(-1))).toEqual(["id j2"]);
+    expect((await text({ status: "all", since: "2026-07-01" }, [july])).split("\n").map((l) => l.split(" · ").at(-1))).toEqual(["id j2"]);
   });
 });
 

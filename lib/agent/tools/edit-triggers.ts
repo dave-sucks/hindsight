@@ -46,6 +46,7 @@ import type { ToolResult } from "@/lib/agent/tool-result";
 import { refusedOpLine, refusedTriggerOps } from "@/lib/agent/gate-rejections";
 import { resolveTriggerId, shortIds } from "@/lib/agent/triggers/short-id";
 import { analystPlaybookIds, notTheAnalystsPlaybook } from "@/lib/agent/thesis-research/decision";
+import { withReplyLines } from "@/lib/agent/reply-lines";
 
 /** The chart keys a price may be, said once on the adds (the condition says which prices take one). */
 const CHART_KEYS = `A chart key is a price code fills with today's number: ${Object.keys(PLACEHOLDERS).join(", ")}.`;
@@ -405,7 +406,7 @@ function editTriggersForModel(result: ToolResult<unknown>): unknown {
   return `${JSON.stringify({ ...r, data: rest })}\n\n${playbook}`;
 }
 
-export const editTriggers = defineTool({
+export const editTriggers = withReplyLines(defineTool({
   description:
     "Adds, changes or removes a stock's triggers. The reply says which changes were made and which were refused and why (a refused one leaves the rest in place), " +
     "then lists every trigger on the stock against today's price: how far away each is, which are already true, and whether a watch has no buy left or a holding has no working floor. " +
@@ -514,4 +515,4 @@ export const editTriggers = defineTool({
     if (!refused.length && !said.length && !refusedLines.length && !warned.length) return { ...saved, data: reply };
     return { ...saved, summary, data: { ...reply, ...(said.length ? { now: said } : {}), ...(warned.length ? { trades_now: warned } : {}) } };
   },
-});
+}));

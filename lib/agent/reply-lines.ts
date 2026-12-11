@@ -1,0 +1,104 @@
+/**
+ * What a tool that acts answers with (ER-150, PR 4): the trade's line and the stock's line, in the words every other
+ * reader of a trade and a stock gets them. The trade's line is `get_trades`' (`proposalLine`, through
+ * `tradeLinesFor`, lib/agent/proposal-facts-load.ts); the stock's is its row in the stock table, written as one line
+ * (`stockLines`, lib/agent/stock-table.ts), after the change.
+ *
+ * `withReplyLines` wraps a tool's factory: after the tool runs, it reads the order(s) the reply names (`orderId`,
+ * `orderIds`) and the stock (`ticker`), and puts their lines on the reply's data (`trade_lines`, `stock_line`). It
+ * changes nothing the tool did or decided; a line it can't read is left out. `actingText` is the model's text of a
+ * trade tool's reply. When the reply made a card, the trade's line takes the place of the tool's own sentence, which
+ * was the same trade in other words. Otherwise the tool's sentence comes first (a refusal says why and what to do
+ * instead; "already waits" says no second card was made), then the line of any trade it names. Then the sizing's
+ * lines and the stock's line.
+ */
+import type { ToolContext } from "@/lib/agent/tool-context";
+import { tradeLinesFor } from "@/lib/agent/proposal-facts-load";
+import { loadStockTable } from "@/lib/agent/stock-table-load";
+import { stockLines } from "@/lib/agent/stock-table";
+
+type Envelope = { ok: boolean; summary?: string; data?: unknown };
+type Data = Record<string, unknown>;
+
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim().length > 0) : []);
+
+/** A reply that changed nothing: the tool refused, failed, or found nothing to do. */
+function refused(d: Data): boolean {
+  return d.success === false || d.ok === false || d.status === "FAILED";
+}
+
+/** The stock's line, as its row in the stock table reads after the change; null when it is no longer held or watched. */
+export async function stockLineFor(ticker: string, ctx: Pick<ToolContext, "userId" | "accountId" | "alpacaCreds" | "runEnvironment">): Promise<string | null> {
+  if (!ctx.accountId) return null;
+  const table = await loadStockTable({ userId: ctx.userId, accountId: ctx.accountId, environment: ctx.runEnvironment ?? "PAPER", alpacaCreds: ctx.alpacaCreds, tickers: [ticker] });
+  return table ? (stockLines(table)[0] ?? null) : null;
+}
+
+/** The lines a reply gives: the trade(s) it names, unless it refused, and the stock. */
+async function addLines(out: Envelope, args: Data, ctx: ToolContext): Promise<Envelope> {
+  if (!out?.ok || ctx.dryRun || !out.data || typeof out.data !== "object") return out;
+  const d = out.data as Data;
+  const ids = [...strings(d.orderIds), ...(typeof d.orderId === "string" ? [d.orderId] : [])];
+  const ticker = typeof d.ticker === "string" ? d.ticker : typeof args.ticker === "string" ? args.ticker : null;
+  const [trade, stock] = await Promise.all([
+    ids.length && !refused(d) ? tradeLinesFor([...new Set(ids)], ctx).catch(() => []) : Promise.resolve([]),
+    ticker ? stockLineFor(ticker, ctx).catch(() => null) : Promise.resolve(null),
+  ]);
+  return { ...out, data: { ...d, ...(trade.length ? { trade_lines: trade } : {}), ...(stock ? { stock_line: stock } : {}) } };
+}
+
+/** A tool factory whose replies carry the trade's line and the stock's line. */
+export function withReplyLines<F extends (ctx: ToolContext) => object>(factory: F): F {
+  return ((ctx: ToolContext) => {
+    const built = factory(ctx) as { execute?: (args: unknown, opts: unknown) => Promise<unknown> };
+    const run = built.execute;
+    if (!run) return built;
+    return Object.assign(built, { execute: async (args: unknown, opts: unknown) => addLines((await run(args, opts)) as Envelope, (args ?? {}) as Data, ctx) });
+  }) as F;
+}
+
+/** The reply made a card: it draws one for the owner to answer. */
+const madeCard = (d: Data) => Array.isArray(d.items) && d.items.some((i) => (i as { kind?: unknown })?.kind === "proposal");
+
+/** A trade tool's reply as the model reads it: the tool's own sentence unless the trade's line says it, the trade's line, the sizing, the stock. */
+export function actingText(result: Envelope): string | Envelope {
+  if (!result.ok) return result;
+  const d = (result.data ?? {}) as Data;
+  const trade = refused(d) ? [] : strings(d.trade_lines);
+  const said = typeof d.message === "string" && d.message.trim() ? d.message.trim() : (result.summary ?? "");
+  const first = trade.length && madeCard(d) ? trade : [said, ...trade];
+  return [...first, ...strings(d.sizing), ...(typeof d.stock_line === "string" ? [d.stock_line] : [])].filter(Boolean).join("\n");
+}
+
+type Item = { kind?: string; text?: string; ticker?: string; tag?: string; columns?: readonly string[]; rows?: ReadonlyArray<{ ticker?: string; cells: ReadonlyArray<string | { text: string }> }> };
+
+/** One of the page's rows, in its words: a line, a stock's line, or a table's header and rows. A trade card is its trade's line instead. */
+function itemLines(i: Item): string[] {
+  const cell = (c: string | { text: string }) => (typeof c === "string" ? c : c.text);
+  switch (i.kind) {
+    case "generic":
+      return i.text ? [i.text] : [];
+    case "ticker":
+      return [`${i.ticker}${i.tag ? ` ${i.tag}` : ""}: ${i.text ?? ""}`];
+    case "table":
+      // The page draws a row's stock in a leading column of its own; the header names it.
+      return [[...((i.rows ?? []).some((r) => r.ticker) ? ["Stock"] : []), ...(i.columns ?? [])].join(" | "), ...(i.rows ?? []).map((r) => [r.ticker, ...r.cells.map(cell)].filter(Boolean).join(" | "))];
+    default:
+      return [];
+  }
+}
+
+/**
+ * Any other tool's reply as the model reads it (ER-150, T-48): the page's rows in their words when it has rows,
+ * else its sentence; then its note (a refusal's why and what to do instead) and the stock's line. No raw data, and
+ * nothing the rows already say.
+ */
+export function itemsText(result: Envelope): string | Envelope {
+  if (!result.ok) return result;
+  const d = (result.data ?? {}) as Data;
+  const items = Array.isArray(d.items) ? (d.items as Item[]) : [];
+  const lines = items.length ? items.flatMap(itemLines) : [result.summary ?? ""];
+  if (!lines.some((l) => l.trim())) lines.push(result.summary ?? "");
+  for (const extra of [d.note, d.stock_line]) if (typeof extra === "string" && extra.trim() && !lines.includes(extra)) lines.push(extra);
+  return lines.filter((l) => l.trim()).join("\n");
+}

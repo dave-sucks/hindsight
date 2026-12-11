@@ -97,8 +97,9 @@ describe("a proposal's line", () => {
     expect(proposalLine({ ...sale, intent: "OPEN", side: "BUY", status: "AWAITING_APPROVAL" })).toContain("· Buy 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · waiting for the owner, until Dec 9's close ·");
   });
 
-  it("the reply's first line says how many, and how to narrow it when the limit left some out", () => {
-    expect(proposalsText({ proposals: [sale], status: "REJECTED", more: 7 }).split("\n")[0]).toBe("1 proposal declined, newest first. 7 more: narrow with since, until or ticker.");
+  it("the reply is the lines, then how many more and how to narrow when the limit left some out; no count sentence", () => {
+    expect(proposalsText({ proposals: [sale], status: "REJECTED", more: 7 }).split("\n")).toEqual([proposalLine(sale), "7 more: narrow with since, until or ticker."]);
+    expect(proposalsText({ proposals: [sale], status: "REJECTED", more: 0 })).toBe(proposalLine(sale));
     expect(proposalsText({ proposals: [], status: "AWAITING_APPROVAL", more: 0 })).toBe("Nothing waits for the owner.");
   });
 });
@@ -114,6 +115,12 @@ describe("a waiting sale", () => {
     expect(proposalLine({ ...waiting, direction: "SHORT", now: { price: 140, close: null } })).toContain("· would realize +$120.00 ·");
   });
 
+  it("once filled, what it realized against our cost, then what approving it made or lost since", () => {
+    const sold: ProposalFacts = { ...waiting, status: "FILLED", answeredAt: "2026-12-05T16:00:00.000Z", filledPrice: 176, filledAt: "2026-12-05T16:00:01.000Z" };
+    // 12 shares bought at $150, sold at $176: +$312; the price fell $5 since, so approving it made $60.
+    expect(proposalLine(sold)).toContain("· approved Dec 5, filled at $176.00 · now $171.00, −2.8% since the fill; S&P +1.2% · realized +$312.00 · approving it made $60.00 · id ord1");
+  });
+
   it("without the position's cost (a recorded reply), says no dollars", () => {
     expect(proposalLine({ ...waiting, avgCost: undefined })).not.toContain("realize");
   });
@@ -123,7 +130,7 @@ describe("the trades on the run page", () => {
   it("one row each, from the same facts and in the same words as the line", () => {
     const waiting: ProposalFacts = { ...sale, status: "AWAITING_APPROVAL", answeredAt: null, avgCost: 150 };
     const t = proposalsTable([waiting, sale]);
-    expect(t.columns).toEqual(["Trade", "Proposed", "Price then", "Answer", "Price now", "Since", "S&P since", "Made, lost or would realize", "Analyst"]);
+    expect(t.columns).toEqual(["Trade", "Proposed", "Price then", "Answer", "Price now", "Since", "S&P since", "Realized, made or lost", "Analyst"]);
     const text = (c: string | { text: string }) => (typeof c === "string" ? c : c.text);
     expect(t.rows.map((r) => [r.ticker, ...r.cells.map(text)])).toEqual([
       ["NVDA", "Sell 12 sh", "Dec 4", "$180.00", "waiting for the owner, until Dec 9's close", "$171.00", "−5.0%", "+1.2%", "would realize +$252.00", "Tech Leaders"],

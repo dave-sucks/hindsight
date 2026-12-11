@@ -15,6 +15,7 @@
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { searchCatalystEvents, type CatalystEvent } from "@/lib/market-data/catalyst-calendar";
+import { itemsText } from "@/lib/agent/reply-lines";
 
 /** The tool's own default: decisions in the next 100 days, past the longest buying window any playbook reads today. */
 const DEFAULT_WINDOW: [number, number] = [0, 100];
@@ -65,6 +66,8 @@ export const getCatalystCalendar = defineTool({
       .describe("How far back to look for the announcement. Default 120: a decision is usually announced months ahead."),
   }),
   ui: "tool-ui" as const,
+  // The model reads the reply's rows or its sentence, never the raw data (lib/agent/reply-lines.ts).
+  forModel: itemsText,
   groupId: "Researching",
 
   progressLabel: (args) =>

@@ -19,6 +19,7 @@ import { prisma } from "@/lib/prisma";
 import { notExpired } from "@/lib/proposals/position-lock";
 import { tradeWords, WITHDRAWN_BY_ANALYST, WITHDRAWN_BY_MANAGER } from "@/lib/proposals/one-card";
 import { TRADE_WITHDRAWN_EVENT } from "@/lib/proposals/run-orders";
+import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
 
 const schema = z.object({
   ticker: z.string().describe("The stock whose waiting trade to withdraw."),
@@ -32,7 +33,7 @@ const failed = (ticker: string, msg: string, tag: string) => ({
   sources: [],
 });
 
-export const withdrawTrade = defineTool({
+export const withdrawTrade = withReplyLines(defineTool({
   description: "Withdraws the trade on a stock that waits for the owner, when you no longer want it made. Your note on the stock says why.",
   schema,
   // A one-stock run withdraws its own stock's trade; an analyst's run, its own analyst's.
@@ -42,6 +43,8 @@ export const withdrawTrade = defineTool({
   },
   fromRun: (ctx) => (ctx.runStock ? { ticker: ctx.runStock.ticker } : null),
   ui: "tool-ui" as const,
+  // The model reads the trade's line and the stock's (lib/agent/reply-lines.ts); the page, the card.
+  forModel: actingText,
   gateLog: "withdraw_trade",
   groupId: "Executing",
   progressLabel: (args) => `Withdrawing the trade on $${String(args.ticker ?? "").toUpperCase()}`,
@@ -104,4 +107,4 @@ export const withdrawTrade = defineTool({
       sources: [],
     };
   },
-});
+}));

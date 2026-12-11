@@ -16,6 +16,7 @@ import { recordThesis } from "@/lib/agent/tools/record-thesis";
 import { forTheStock } from "@/lib/agent/analyst-scope";
 import { getOrCreateManualRun } from "@/lib/agent/manual-run-anchor";
 import type { ToolResult } from "@/lib/agent/tool-result";
+import { itemsText } from "@/lib/agent/reply-lines";
 
 const namesAnalyst = (ctx: ToolContext) => !ctx.analystId;
 
@@ -29,6 +30,8 @@ export const passOnStock = defineTool({
   // Pinned, it is the pinned analyst's; the chat with no analyst pinned names one.
   schemaFor: (ctx, schema) => (namesAnalyst(ctx) ? schema : schema.omit({ analyst_id: true })),
   ui: "thesis-card" as const,
+  // The model reads the reply's rows or its sentence, never the raw data (lib/agent/reply-lines.ts).
+  forModel: itemsText,
   progressLabel: (args) => `Passing on ${args.ticker?.toUpperCase() ?? "the stock"}`,
   execute: async (args, ctx) => {
     let saveCtx = ctx;

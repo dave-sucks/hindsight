@@ -9,10 +9,11 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
 import { withTriggersNow, withoutCard } from "@/lib/agent/tools/thesis-reply";
+import { withReplyLines } from "@/lib/agent/reply-lines";
 
 const F = thesisFields();
 
-export const setConviction = defineTool({
+export const setConviction = withReplyLines(defineTool({
   description: "Changes a stock's conviction or its outlook, each with its reason; one line in its Activity.",
   schema: z.object({
     thesis_id: z.string().describe("The stock's thesis id."),
@@ -31,4 +32,4 @@ export const setConviction = defineTool({
       args.thesis_id,
       ctx,
     ),
-});
+}));

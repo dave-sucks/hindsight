@@ -9,8 +9,8 @@
  * it, said in words); the owner's answer and when, or, while it waits, the close it waits until (`answeredAt`,
  * lib/thesis/activity-feed.ts, the time its Activity line carries), and a
  * fill's price; the price now, the move since and the S&P since; what the
- * answer made or lost on its own shares, or what a waiting sale or trim would
- * realize at the price now; its id. `full` adds its reason and how it ended. A
+ * answer made or lost on its own shares; on a sale or trim, what it realized
+ * against our cost (while it waits, what it would at the price now); its id. `full` adds its reason and how it ended. A
  * move to another analyst has no price: its line says none. The run page's
  * table (`proposalsTable`) is written from the same facts, in the same words.
  *
@@ -175,19 +175,26 @@ function dollarsOf(p: ProposalFacts, then: number | null): string | null {
   return `${filled && !p.proposed ? "the trade" : who} ${made >= 0 ? "made" : "lost"} ${money(Math.abs(made))}`;
 }
 
-/** A waiting sale or trim: what it would realize on its shares at the price now, against the position's cost. */
-function wouldRealize(p: ProposalFacts): number | null {
+/**
+ * A sale or trim against the position's cost: what it realized at its fill, or, while it waits, what it would realize
+ * at the price now. Null on a buy, an add, a move, or a reply read without the position's cost.
+ */
+function realizedOf(p: ProposalFacts): { words: string; n: number } | null {
   const selling = String(p.side).toUpperCase() === "SELL" || p.intent === "CLOSE" || p.intent === "PARTIAL_CLOSE";
-  if (p.status !== "AWAITING_APPROVAL" || !selling || p.avgCost == null || !p.now) return null;
-  return (p.direction === "SHORT" ? -1 : 1) * p.quantity * (p.now.price - p.avgCost);
+  if (!selling || p.avgCost == null) return null;
+  const at = p.status === "FILLED" ? p.filledPrice : p.status === "AWAITING_APPROVAL" ? (p.now?.price ?? null) : null;
+  if (at == null) return null;
+  const n = (p.direction === "SHORT" ? -1 : 1) * p.quantity * (at - p.avgCost);
+  return { words: `${p.status === "FILLED" ? "realized" : "would realize"} ${n >= 0 ? "+" : "−"}${money(Math.abs(n))}`, n };
 }
 
-/** What the answer made or lost, or what a waiting sale would realize, in words; null when neither applies. */
+/** What the sale realized or would realize, then what the answer made or lost since, in words; null when neither applies. */
 function dollarsWords(p: ProposalFacts, then: number | null): { words: string; n: number } | null {
-  const realize = wouldRealize(p);
-  if (realize != null) return { words: `would realize ${realize >= 0 ? "+" : "−"}${money(Math.abs(realize))}`, n: realize };
-  const words = dollarsOf(p, then);
-  return words ? { words, n: words.includes(" lost ") ? -1 : 1 } : null;
+  const realized = realizedOf(p);
+  const made = dollarsOf(p, then);
+  const after = made ? { words: made, n: made.includes(" lost ") ? -1 : 1 } : null;
+  if (realized && after) return { words: `${realized.words} · ${after.words}`, n: realized.n };
+  return realized ?? after;
 }
 
 /** One proposal, one line; `full` adds its reason on the next. */
@@ -223,7 +230,7 @@ const toned = (n: number | null | undefined, text: string): Cell => (n == null |
  */
 export function proposalsTable(proposals: readonly ProposalFacts[]): Omit<Extract<ToolUIItem, { kind: "table" }>, "kind"> {
   return {
-    columns: ["Trade", "Proposed", "Price then", "Answer", "Price now", "Since", "S&P since", "Made, lost or would realize", "Analyst"],
+    columns: ["Trade", "Proposed", "Price then", "Answer", "Price now", "Since", "S&P since", "Realized, made or lost", "Analyst"],
     align: [2, 4, 5, 6, 7],
     rows: proposals.map((p) => {
       const action = tradeActionOf(p.intent, p.side, p.direction);
@@ -272,9 +279,13 @@ export function proposalsHeader(shown: number, status: string, more: number): st
   return `${shown} proposal${shown === 1 ? "" : "s"} ${which}, newest first.${more > 0 ? ` ${more} more: narrow with since, until or ticker.` : ""}`;
 }
 
-/** The whole reply the model reads. */
+/**
+ * The whole reply the model reads: a line each, newest first, then how many more its limit left out. How many there
+ * are is the page's label, not a sentence for the model (ER-150, T-48); with none, the reply says so.
+ */
 export function proposalsText(o: { proposals: readonly ProposalFacts[]; status: string; more: number }, detail: ProposalDetail = "line"): string {
-  return [proposalsHeader(o.proposals.length, o.status, o.more), ...o.proposals.map((p) => proposalLine(p, detail))].join("\n");
+  if (o.proposals.length === 0) return proposalsHeader(0, o.status, 0);
+  return [...o.proposals.map((p) => proposalLine(p, detail)), ...(o.more > 0 ? [`${o.more} more: narrow with since, until or ticker.`] : [])].join("\n");
 }
 
 /** Facts in this shape: a reply saved before Dec 10 kept other fields, and is read as it was. */

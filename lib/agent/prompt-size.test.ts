@@ -367,8 +367,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
   // 2026-12-10: +4,112, ER-150 PR 1: get_stock_data is get_stocks, any stock a row each with the screen's filters (their column list), or up to 10 in full.
   // 2026-12-11: +892, ER-150 PR 2: get_theses reads a part of the list (playbook, situation, sort_by and sort).
+  // 2026-12-11: −9, ER-150 PR 4: wait_for_thesis_refresh's run id is the one dispatch_thesis_research's reply gave, not a data field.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  "research-run": 32_463,
+  "research-run": 32_454,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -453,8 +454,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
   // 2026-12-10: +4,112, ER-150 PR 1: the same get_stocks.
   // 2026-12-11: +892, ER-150 PR 2: get_theses reads a part of the list (playbook, situation, sort_by and sort).
+  // 2026-12-11: −9, ER-150 PR 4: wait_for_thesis_refresh's run id is the one dispatch_thesis_research's reply gave, not a data field.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  tactical: 31_854,
+  tactical: 31_845,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -561,8 +563,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: +892, ER-150 PR 2: get_theses reads a part of the list (playbook, situation, sort_by and sort).
   // 2026-12-11: −627, ER-150 PR 3: get_trades replaces list_proposals and read_trade_results.
   // 2026-12-11: +45, the same: get_trades' playbook takes none.
+  // 2026-12-11: −9, ER-150 PR 4: wait_for_thesis_refresh's run id is the one dispatch_thesis_research's reply gave, not a data field.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  principal: 41_697,
+  principal: 41_688,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
