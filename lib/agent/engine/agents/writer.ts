@@ -29,7 +29,7 @@ export const WEB_SEARCH_MAX_USES = 4;
 export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "analyst_room", "market_numbers", "the_stock", "stock_data"];
 
 /** The last line of the sender's brief. */
-export const WRITER_GO = "Write the research note now, then call submit_thesis.";
+export const WRITER_GO = "Research the stock, then call submit_thesis.";
 
 export const WRITER: AgentRecord = {
   id: "writer",
