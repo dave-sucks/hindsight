@@ -93,11 +93,12 @@ describe("the other analysts, as CSCO's refresh for the PEAD Specialist reads th
 describe("the record: the refresh reads them and may propose the move after its save; the Writer does neither", () => {
   it("Holding refresh", () => {
     expect(HOLDING_REFRESH.context).toContain("other_analysts");
-    expect(HOLDING_REFRESH.afterSave).toEqual(["edit_triggers", "propose_move"]);
+    expect(HOLDING_REFRESH.tools).toEqual(expect.arrayContaining(["edit_triggers", "propose_move"]));
   });
   it("Writer", () => {
     expect(WRITER.context).not.toContain("other_analysts");
-    expect(WRITER.afterSave).toEqual(["edit_triggers"]);
+    expect(WRITER.tools).toContain("edit_triggers");
+    expect(WRITER.tools).not.toContain("propose_move");
   });
 });
 

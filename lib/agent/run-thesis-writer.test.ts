@@ -55,8 +55,7 @@ import {
   ideaSourceLine,
   missingPlaybookTriggers,
   runThesisWriterAgent,
-  tailorMessage,
-  afterSaveTools,
+  savedReply,
   writerRecordFor,
   writerRequest,
   type WriterResearchPromptOpts,
@@ -590,7 +589,7 @@ describe("after the save: when each trigger can fire, and the playbook's trigger
   const closes = { id: "s1", action: "STOP_WATCHING", predicate: { watch: "from_date", is: "before", value: 21, variable: "event" }, rationale: "The window closed with no buy.", playbook: "WATCH" } as never;
 
   it("SRRK, Nov 19: a dated buy says when it can first fire, a date alone when it fires, a clock nothing new", () => {
-    const msg = tailorMessage({ ticker: "SRRK", decision: {}, status: "WATCHING", direction: "LONG", triggers: [buy, clock, closes], notWritten: [], dates });
+    const msg = savedReply({ ticker: "SRRK", status: "WATCHING", direction: "LONG", triggers: [buy, clock, closes], notWritten: [], dates });
     expect(msg).toContain("(the playbook's; can first fire Apr 21, 2027) — The reclaim. [id b1]");
     expect(msg).toContain("(the playbook's; fires Jun 9, 2027) — The window closed with no buy. [id s1]");
     expect(msg).toContain("Review every 7 days (the playbook's) — A weekly look. [id c1]");
@@ -601,7 +600,7 @@ describe("after the save: when each trigger can fire, and the playbook's trigger
     // Review 1.8: W1 the live 20-day high in its window, W2 the dip in the same window (hub row 1.16-2), W3 the review when the window opens, W4 the swing-low Stop watching, W5 the review after the decision.
     expect(missing.map((m) => m.ref)).toEqual(["W1", "W2", "W3", "W4", "W5"]);
     expect(missing.map((m) => m.fires)).toEqual(["can first fire Apr 21, 2027", "can first fire Apr 21, 2027", "fires Apr 21, 2027", null, "fires Jul 1, 2027"]);
-    const msg = tailorMessage({ ticker: "SRRK", decision: {}, status: "WATCHING", direction: "LONG", triggers: [clock, closes], notWritten: [], dates, missing });
+    const msg = savedReply({ ticker: "SRRK", status: "WATCHING", direction: "LONG", triggers: [clock, closes], notWritten: [], dates, missing });
     expect(msg).toContain("Your playbook's watch triggers that aren't on the stock now:");
     expect(msg).toMatch(/- W1 · Buy if above the 20-day high and within 70 to 21 days before the event date \(can first fire Apr 21, 2027\) — /);
     expect(msg).not.toContain("50-day average");
@@ -609,19 +608,19 @@ describe("after the save: when each trigger can fire, and the playbook's trigger
   });
 
   it("says nothing of missing triggers when none are given", () => {
-    expect(tailorMessage({ ticker: "SRRK", decision: {}, status: "WATCHING", direction: "LONG", triggers: [buy], notWritten: [] })).not.toContain("aren't on the stock now");
+    expect(savedReply({ ticker: "SRRK", status: "WATCHING", direction: "LONG", triggers: [buy], notWritten: [] })).not.toContain("aren't on the stock now");
   });
 });
 
-describe("after the save, as the record says (review of #1251)", () => {
-  it("the refresh gets edit_triggers and propose_move; one the owner's chat started keeps its levels and still gets propose_move", () => {
-    expect(afterSaveTools(HOLDING_REFRESH.id, false).names).toEqual(["edit_triggers", "propose_move"]);
-    expect(afterSaveTools(HOLDING_REFRESH.id, true).names).toEqual(["propose_move"]);
-    expect(afterSaveTools(WRITER.id, true).names).toEqual([]);
-    expect(afterSaveTools(WRITER.id, false).record).toBe(WRITER);
+describe("after the save, in the same loop, as the record says (ER-149)", () => {
+  it("the Writer has edit_triggers; the Holding refresh edit_triggers and propose_move; neither has a second call", () => {
+    expect(WRITER.tools).toEqual(expect.arrayContaining(["submit_thesis", "edit_triggers"]));
+    expect(HOLDING_REFRESH.tools).toEqual(expect.arrayContaining(["submit_thesis", "edit_triggers", "propose_move"]));
+    expect(WRITER.tools).not.toContain("propose_move");
+    expect("afterSave" in WRITER || "endsWith" in WRITER || "afterSave" in HOLDING_REFRESH || "endsWith" in HOLDING_REFRESH).toBe(false);
   });
   it("the chat's refresh is told its triggers stay, not to tailor them", () => {
-    const msg = tailorMessage({ ticker: "CSCO", decision: {}, status: "HOLDING", direction: "LONG", triggers: [], notWritten: [], levelsKept: true });
+    const msg = savedReply({ ticker: "CSCO", status: "HOLDING", direction: "LONG", triggers: [], notWritten: [], levelsKept: true });
     expect(msg.endsWith("These stay as the owner's chat left them.")).toBe(true);
     expect(msg).not.toContain("edit_triggers");
   });

@@ -12,7 +12,7 @@ The stock's data in the first message is authoritative for every number, date, r
 
 ## What you save
 
-Every field goes in the one submit_thesis call, every time, on a LONG or a SHORT; each field says what it holds. On a refresh, send a field unchanged when nothing changed it: the company line usually stays the same for years. On a PASS, send the rationale and one or more KPI lines: what would change your mind.
+A new thesis carries every field, on a LONG or a SHORT; each field says what it holds. A refresh is an edit: send what changed, and a field you leave out keeps what is saved. The company line usually stays the same for years. On a PASS, send the rationale and one or more KPI lines: what would change your mind.
 
 Cite every bull and bear line, and anything in the opinion a reader might doubt: [STRUCTURED:<field>] for the stock's data, [WEB:<url>] for a filing or a search. Write the date of anything recent.
 
@@ -24,4 +24,4 @@ A stock's own report trigger is a trade the report decides, such as a sale on a 
 
 ## When the save refuses
 
-If submit_thesis comes back with errors, fix the fields it names and call it again; leave the rest as it was. When it is accepted, stop: the stock's triggers as saved come to you next, for edit_triggers.
+If submit_thesis comes back with errors, fix the fields it names and call it again; leave the rest as it was. Once it is accepted, the thesis is saved and its reply lists the stock's triggers: tailor them with edit_triggers, or say in one line that they fit, and stop.

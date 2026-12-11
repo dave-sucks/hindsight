@@ -11,15 +11,16 @@
  *
  *   Phase P — pull    deterministic parallel data pulls (~10s)
  *                     lib/agent/thesis-research/pull-data.ts
- *   Phase R — research ONE generateText call: the model researches and
- *                     finishes by calling `submit_thesis` with every
- *                     thesis field. Validation errors come back as the
- *                     tool result, so repairs cost one step. Nothing is
- *                     parsed out of its prose.
- *   Phase Z — persist server-side: build the record_thesis /
- *                     update_thesis args from the decision, and call the
- *                     EXISTING tools' execute() — every Layer-1 gate runs
- *                     unchanged. Terminal status is derived from whether a
+ *   Phase R — research ONE model call (the agent runner): the model
+ *                     researches and calls `submit_thesis`, which saves:
+ *                     it builds the record_thesis / update_thesis args
+ *                     from the decision and calls the EXISTING tools'
+ *                     execute(), so every Layer-1 gate runs unchanged.
+ *                     Errors come back as the tool result, so repairs
+ *                     cost one step; the reply lists the triggers as
+ *                     saved, and edit_triggers tailors them in the same
+ *                     call (ER-149). Nothing is parsed out of its prose.
+ *   Phase Z — finalize: terminal status is derived from whether a
  *                     thesis row actually landed (a run that wrote
  *                     nothing can never report COMPLETE). The RunMessage thread and phase RunEvents
  *                     persist on EVERY outcome, including timeouts.
@@ -47,7 +48,6 @@ import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
 import { otherAnalystsText, type OtherAnalyst } from "@/lib/agent/context/other-analysts";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
-import { AGENTS } from "@/lib/agent/engine/agents";
 import type { AgentId, AgentRecord, BuiltRequest, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
 import { runAgent } from "@/lib/agent/engine/run";
 import { createResearchTools } from "@/lib/agent/tools";
@@ -58,14 +58,12 @@ import type { Setup } from "@/lib/agent/knowledge/setups";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
-import { generateText, stepCountIs, tool } from "ai";
+import { tool } from "ai";
 import type { ModelMessage, ToolSet } from "ai";
-import { modelFor } from "@/lib/agent/model";
 import { prisma } from "@/lib/prisma";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { MODES } from "@/lib/agent/modes";
-import { addTokenUsage, emptyTokenUsage, recordTokenUsage } from "@/lib/agent/token-usage";
-import { cachedSystem, cachedTools } from "@/lib/agent/prompt-cache";
+import { recordTokenUsage } from "@/lib/agent/token-usage";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
@@ -107,10 +105,10 @@ import { shortIds } from "@/lib/agent/triggers/short-id";
 // run — the safety net was the routine operating point, and losing the
 // race produced empty-section runs (CEG 2026-08-11). The research call is
 // the long pole; give it real headroom. Worst-case pipeline:
-// pulls ~15s + research ≤330s + persist ~5s ≈ 350s,
+// pulls ~15s + research and tailoring ≤450s + finalize ~5s ≈ 470s,
 // well inside the Inngest route's window with margin — and typically
 // ~200-220s total.
-const RESEARCH_TIMEOUT_MS = 330_000;
+const RESEARCH_TIMEOUT_MS = 450_000;
 /** Native web-search budget for the research call (V1 synthesis used 3). */
 
 /** Where a stock's idea came from: a link (dispatch_thesis_research's source_link), or an author on older runs. */
@@ -257,6 +255,8 @@ interface WriterExistingThesis {
   catalystDate?: Date | null;
   /** The stored triggers, with ids — a refresh edits them one at a time. */
   triggers: Trigger[];
+  /** The decision's fields it already has, by name: a refresh that leaves one out keeps it (ER-149). */
+  stored?: string[];
 }
 
 /** The thesis a refresh starts from (also read by scripts/hero-case-from-run.ts). */
@@ -274,9 +274,21 @@ export async function loadExistingThesis(
       setupId: true,
       catalystDate: true,
       triggers: true,
+      kpis: true,
+      bullCase: true,
+      bearCase: true,
+      conviction: true,
+      convictionRationale: true,
+      outlook: true,
+      outlookReason: true,
     },
   });
   if (!row) return null;
+  const has: Array<[string, unknown]> = [
+    ["company", row.company], ["core_belief", row.coreBelief], ["kpis", row.kpis?.length ? row.kpis : null],
+    ["bull_case", row.bullCase], ["bear_case", row.bearCase], ["conviction", row.conviction],
+    ["conviction_rationale", row.convictionRationale], ["outlook", row.outlook], ["opinion", row.outlookReason],
+  ];
   return {
     id: row.id,
     status: row.status,
@@ -286,6 +298,7 @@ export async function loadExistingThesis(
     setupId: row.setupId ?? null,
     catalystDate: row.catalystDate ?? null,
     triggers: parseTriggersResilient(row.triggers).triggers as Trigger[],
+    stored: has.filter(([, v]) => v !== null && v !== undefined && v !== "").map(([k]) => k),
   };
 }
 
@@ -598,6 +611,12 @@ export interface WriterResearchPhaseOutput {
   requestParts?: SentPartManifest[];
   /** The agent whose record built it, kept with the tailoring's request too. */
   requestAgent?: AgentId;
+  /** The thesis submit_thesis saved in the loop (ER-149); null when nothing saved. */
+  thesisId?: string | null;
+  /** Why the last save failed, in the save's words. */
+  saveError?: string | null;
+  /** The save code made, for the run's thread (its thesis card). */
+  lastSave?: WriterSave | null;
   stepCount: number;
   toolCallCount: number;
   submitAttempts: number;
@@ -666,34 +685,70 @@ export async function writerResearchPhase(
     let accepted: ValidatedThesisDecision | null = null;
     let submitAttempts = 0;
     // The check saves what the save will: the playbook's watch triggers included.
-    const stock = await stockForSave(args, existingThesis);
     const playbooks = await loadPlaybooks(analyst.accountId);
+    const t0 = Date.now();
+    // What the next save writes onto. Once a new stock's thesis is saved, a later submit_thesis in the loop (a fix) is a refresh of it.
+    let saveArgs: RunThesisWriterArgs = args;
+    let stock = await stockForSave(args, existingThesis);
+    let status = existingThesis?.status ?? null;
+    const stored = new Set(existingThesis?.stored ?? []);
+    let saved: WriterSaved | null = null;
+    let saveError: string | null = null;
+    // The stock the tools edit: a new one's thesis id is set when its save lands (edit_triggers reads it as it runs).
+    const runStock = { ticker: T, thesisId: existingThesis?.id ?? "", triggerId: "" };
 
     const submitThesisTool = makeSubmitThesisTool({
       ticker: T,
       held: existingThesis?.status === "HOLDING",
       setupIds: analyst.setupIds,
-      validate: {
-        mode: args.mode,
-        existingStatus: existingThesis?.status ?? null,
+      validate: () => ({
+        mode: saveArgs.mode,
+        existingStatus: status,
         currentPrice,
         // The owner's classification is kept: a different pick is refused with theirs (expert review 1.14-3).
         ownerSubIndustry: pullOutput.pull?.gics?.setBy === "OWNER" ? pullOutput.pull.gics.place.subIndustry.name : null,
-      },
+        stored: [...stored],
+      }),
       check: (d) =>
         checkDecisionAgainstSave({
-          args,
+          args: saveArgs,
           pull: pullOutput.pull,
           decision: d,
           ctx: saveCtx,
           existing: stock,
           playbooks,
         }),
+      save: async (d) => {
+        const done = await saveWriterThesis({ args: saveArgs, pull: pullOutput.pull, decision: d, ctx: saveCtx, playbooks, t0, firstSave: saved === null });
+        if (!done.thesisId) {
+          saveError = done.error;
+          return { saved: false, error: done.error ?? "unknown", fixable: done.fixable };
+        }
+        saved = done;
+        saveError = null;
+        runStock.thesisId = done.thesisId;
+        for (const [k, v] of Object.entries(done.decision)) if (v !== undefined && v !== null && v !== "") stored.add(k);
+        // A fix after a new stock's save refreshes the thesis it saved; levels the owner's chat set stay only on a refresh it sent.
+        if (saveArgs.mode === "mint") saveArgs = { ...args, mode: "refresh", existingThesisId: done.thesisId, parentRunId: null, keepLevels: false };
+        const now = await loadExistingThesis(done.thesisId);
+        stock = await stockForSave(saveArgs, now);
+        status = now?.status ?? status;
+        const reply = (await savedTriggersText(saveCtx, done.thesisId, done)) ?? `$${T} is saved.`;
+        return { saved: true, thesisId: done.thesisId, decision: done.decision, reply, savedWithout: done.without, kpisNote: done.kpisNote };
+      },
       onAttempt: () => ++submitAttempts,
       onAccept: (d) => {
         accepted = d;
       },
     });
+    // The rest of its tools act on its own stock: edit_triggers once the thesis is saved, propose_move on a holding (ER-149: one loop).
+    const tools = createResearchTools({ ...saveCtx, runStock }) as ToolSet;
+    const levelsKept = () => !!stock?.keep;
+    const toolset = {
+      ...tools,
+      edit_triggers: writerEditTriggers(tools.edit_triggers, { ticker: T, runStock, levelsKept }),
+      submit_thesis: submitThesisTool,
+    } as ToolSet;
 
     // The research call, through the agent runner (lib/agent/engine/run.ts):
     // its record's request and tools, Anthropic's web search and its save,
@@ -707,7 +762,7 @@ export async function writerResearchPhase(
       // Its own pull, which the save checks against: the stock's data.
       given: { stockData: first.dataBlock },
       runId: args.childRunId,
-      toolset: { ...(createResearchTools(saveCtx) as ToolSet), submit_thesis: submitThesisTool } as ToolSet,
+      toolset,
       source: "thesis-writer",
     });
     const request = run.request;
@@ -720,7 +775,7 @@ export async function writerResearchPhase(
     const searchCount = run.toolCalls.filter((c) => c.tool === "web_search").length;
     const loopError = run.error ?? null;
     // Every request this phase makes, recorded on the child run at the end
-    // (token-usage.ts); the trigger tailoring records its own.
+    // (token-usage.ts): the research, the save and the tailoring, one loop.
     const tokenUsage = run.usage;
     console.log(`[thesis-writer] research call child=${args.childRunId} ticker=${T}: ${stepCount} step(s), tools=[${run.toolCalls.map((c) => c.tool).join(", ") || "none"}]${loopError ? `, ended: ${loopError}` : ""}`);
 
@@ -731,6 +786,7 @@ export async function writerResearchPhase(
     // (microsoft/TypeScript#9998), so without the assertion `accepted`
     // stays narrowed to its `null` initializer here.
     const finalDecision = accepted as ValidatedThesisDecision | null;
+    const savedNow = saved as WriterSaved | null;
     // How many of the three research sections the decision carries (a count for the run's record).
     const sectionCount = finalDecision ? [finalDecision.company, finalDecision.bull_case?.length, finalDecision.bear_case?.length].filter(Boolean).length : 0;
 
@@ -743,6 +799,9 @@ export async function writerResearchPhase(
       systemPrompt,
       requestParts: request.parts,
       requestAgent: request.agent,
+      thesisId: savedNow?.thesisId ?? null,
+      saveError,
+      lastSave: savedNow?.lastSave ?? null,
       stepCount,
       toolCallCount,
       submitAttempts,
@@ -895,7 +954,7 @@ async function executeThroughSchema(
 type SchemaIssue = { path: Array<string | number>; message: string };
 
 /** A save code made: the tool, the input it was given, and what it returned. */
-interface WriterSave {
+export interface WriterSave {
   toolName: "record_thesis" | "update_thesis";
   input: Record<string, unknown>;
   output: PersistToolEnvelope;
@@ -1187,6 +1246,7 @@ export function readWriterSaveResult(
   return {
     thesisId: null, wouldSave: false, error: null, fixable: false,
     ...(refusedFields.length ? { notApplied: refusedFields.map((f) => `${f.field} — ${f.reason}`).join(" · ") } : {}),
+    ...(typeof data.kpis_note === "string" ? { kpisNote: data.kpis_note } : {}),
   };
 }
 
@@ -1263,10 +1323,18 @@ export async function saveWhatCan(
   return outcome.wouldSave || outcome.partial ? { decision: current } : { error: outcome.error ?? "the save refused it" };
 }
 
-/** The submit_thesis tool: the decision's own rules, then the save's check. */
+/** What the real save did, as submit_thesis reports it. */
+export type WriterSaveReply =
+  | { saved: true; thesisId: string; decision: ValidatedThesisDecision; reply: string; savedWithout: DroppedItem[]; kpisNote?: string }
+  | { saved: false; error: string; fixable: boolean };
+
+/** The submit_thesis tool: the decision's own rules, the save's check, then the save; its reply is the stock's triggers as saved. */
 export function makeSubmitThesisTool(opts: {
-  validate: Parameters<typeof validateThesisDecision>[1];
+  /** The decision's rules; a function when they change once the first save lands (a new stock is then refreshed). */
+  validate: Parameters<typeof validateThesisDecision>[1] | (() => Parameters<typeof validateThesisDecision>[1]);
   check: (d: ValidatedThesisDecision) => Promise<WriterSaveOutcome>;
+  /** The real save, once the check passes. */
+  save?: (d: ValidatedThesisDecision) => Promise<WriterSaveReply>;
   onAccept: (d: ValidatedThesisDecision) => void;
   onAttempt: () => number;
   ticker: string;
@@ -1276,12 +1344,10 @@ export function makeSubmitThesisTool(opts: {
   setupIds?: readonly string[];
 }) {
   let handBacks = 0;
-  // Old KPIs left out with no reason are named once, so the Writer can keep or strike each; the next call saves as it stands.
-  let kpisNamed = false;
   return tool({
     description:
-      "Hand in the finished thesis once its note is written. If the reply names problems, fix those fields and hand it in again. " +
-      "After the save, the stock's triggers come back to you for edit_triggers: add your own there (a review after the next report, say), and change or remove any, each with a reason.",
+      "Saves the thesis. If the reply names problems, fix those fields and call it again. " +
+      "Once it saves, the reply lists the stock's triggers as saved: tailor them with edit_triggers (add your own, such as a review after the next report, and change or remove any, each with a reason), or say in one line that they fit.",
     // NOT strict, on purpose. Anthropic's strict mode compiles the schema
     // into a grammar and refuses one with more than 24 optional parameters
     // or 16 union-typed parameters; this schema has 119 and 121 (measured
@@ -1299,7 +1365,7 @@ export function makeSubmitThesisTool(opts: {
     inputSchema: submitThesisInput(opts.held, opts.setupIds),
     execute: async (raw: ThesisDecisionInput) => {
       const attempt = opts.onAttempt();
-      const v = validateThesisDecision(raw, opts.validate);
+      const v = validateThesisDecision(raw, typeof opts.validate === "function" ? opts.validate() : opts.validate);
       if (!v.ok) {
         console.log(
           `[thesis-writer] submit_thesis attempt ${attempt} rejected ticker=${opts.ticker}: ${v.errors.length} error(s)`,
@@ -1323,14 +1389,6 @@ export function makeSubmitThesisTool(opts: {
           instruction: "Fix what the save refused and save again; your research note stands as written.",
         };
       }
-      if (saved.wouldSave && saved.kpisNote && !kpisNamed) {
-        kpisNamed = true;
-        return {
-          accepted: false,
-          errors: [saved.kpisNote],
-          instruction: "Nothing was refused. Send the decision again with each of these KPIs kept or struck with its reason; whatever you send next saves.",
-        };
-      }
       // Past the hand-backs, the thesis saves without what was refused: accepted
       // only when the check says it will save (PRAX 11-13 was told "accepted" and lost).
       const kept = await saveWhatCan(v.decision!, saved, opts.check);
@@ -1341,14 +1399,23 @@ export function makeSubmitThesisTool(opts: {
           instruction: "This refuses the whole decision, not one field. Fix it and save again; your research note stands as written.",
         };
       }
-      opts.onAccept(kept.decision);
-      const without = kept.decision.dropped ?? [];
+      const done = opts.save ? await opts.save(kept.decision) : null;
+      if (done && !done.saved) {
+        return {
+          accepted: false,
+          errors: [`The save failed — ${done.error}`],
+          instruction: done.fixable ? "Fix it and save again; your research note stands as written." : "Nothing was saved, and nothing you send can fix it: stop.",
+        };
+      }
+      opts.onAccept(done?.decision ?? kept.decision);
+      const without = done ? done.savedWithout : (kept.decision.dropped ?? []);
       return {
         accepted: true,
         ...(without.length ? { saved_without: without.map((x) => `${x.why} — ${x.reason}`) } : {}),
-        instruction: without.length
-          ? "Saved, except the items listed with this reply; each is noted on the stock. The stock's triggers come to you next."
-          : "Saved. The stock's triggers come to you next.",
+        // Old KPIs the new list left out with no reason: saved as dropped, each an Activity line (g-kpi-dropped).
+        ...(done?.kpisNote ? { kpis_dropped: `${done.kpisNote} They are saved as dropped, each on the stock's Activity; to keep one, send kpis again with it.` } : {}),
+        instruction: without.length ? "Saved, except the items listed with this reply; each is noted on the stock." : "Saved.",
+        ...(done ? { stock_now: done.reply } : {}),
       };
     },
   });
@@ -1375,10 +1442,6 @@ async function writeDropped(thesisId: string, runId: string, dropped: DroppedIte
   }
 }
 
-/** How many steps the Writer has after its save to tailor the stock's triggers, and for how long. */
-const TAILOR_MAX_STEPS = 4;
-const TAILOR_TIMEOUT_MS = 120_000;
-
 /**
  * A watch with a view and nothing on it that can fire: what that means, said once in the reply to the save. It is
  * saved, as a watch with no triggers is everywhere else (watch_stock's, one watched again after a sale), and the
@@ -1390,10 +1453,9 @@ export function nothingCanFire(ticker: string, direction: string): string {
   return `$${ticker} is saved as a ${direction} watch with no buy, no trigger and no Review, so nothing on it can fire: it comes back only when your morning run reads it with the rest of your watches, on your run days. If you are waiting for a price, a report or a date, add that Review with edit_triggers, with your reason (at a price: {watch:"price", is:"below", value}; on a schedule: {watch:"repeat", value: days}).`;
 }
 
-/** What the Writer reads after its save: the decision it sent, the stock's triggers as saved with when each dated one can fire, what wasn't written, and on a refresh its playbook's triggers the stock lacks. */
-export function tailorMessage(o: {
+/** What submit_thesis's reply says once the thesis is saved: the stock's triggers as saved with when each dated one can fire, what wasn't written, and on a refresh its playbook's triggers the stock lacks. */
+export function savedReply(o: {
   ticker: string;
-  decision: unknown;
   status: string;
   direction: string | null;
   triggers: Trigger[];
@@ -1417,9 +1479,7 @@ export function tailorMessage(o: {
   };
   const missing = o.missing ?? [];
   return [
-    `You submitted this decision:\n${JSON.stringify(o.decision)}`,
-    "",
-    `Saved. $${o.ticker}'s triggers now:`,
+    `$${o.ticker}'s triggers now:`,
     ...(o.triggers.length ? o.triggers.map(line) : ["(none)"]),
     ...(o.notWritten.length ? ["Not written:", ...o.notWritten.map((n) => `- ${n.why}: ${n.reason}`)] : []),
     ...(missing.length
@@ -1439,98 +1499,187 @@ export function tailorMessage(o: {
   ].join("\n");
 }
 
-/**
- * After the save, the Writer tailors the stock's triggers with edit_triggers:
- * the conversation continues from its note, with the saved triggers in front
- * of it. A directional watch the save left with nothing that can fire is told
- * what that means in that message, once. Not on a refresh the chat asked for: its levels stay as set (ruling
- * 2026-10-15). Returns the replies, for the run's thread.
- */
-/** The tools a Writer run gets after its save: its record's afterSave, without edit_triggers when the owner's chat kept the levels. */
-export function afterSaveTools(agentId: string | null | undefined, levelsKept: boolean): { record: AgentRecord; names: string[] } {
-  const record = AGENTS.find((a) => a.id === agentId) ?? WRITER;
-  return { record, names: (record.afterSave ?? []).filter((name) => !(levelsKept && name === "edit_triggers")) };
+/** What a save of the thesis did, for submit_thesis's reply and the run's record. */
+export interface WriterSaved {
+  thesisId: string | null;
+  /** The decision as saved: without what the save went without. */
+  decision: ValidatedThesisDecision;
+  error: string | null;
+  fixable: boolean;
+  notApplied: string | null;
+  /** What the save went without, each a "Not applied" line on the stock. */
+  without: DroppedItem[];
+  notWritten: DroppedItem[];
+  kpisNote?: string;
+  /** The save code made, for the run's thread (its thesis card). */
+  lastSave: WriterSave | null;
+  /** The owner's chat started the refresh: its levels stay as set. */
+  levelsKept: boolean;
+  /** On a watch refreshed on the same playbook, that playbook's templates: the save wrote none of them. */
+  samePlaybook: Template[] | null;
 }
 
-async function writerTailorPhase(input: {
+/**
+ * Save the thesis: record_thesis for a new one, update_thesis for a rewrite,
+ * through the same checks as every other save. submit_thesis calls it once the
+ * decision passes its check (ER-149: the save is the tool's, in the Writer's
+ * own loop). `firstSave` guards an Inngest retry of a step that already
+ * saved: the row it wrote is reused, never written twice.
+ */
+export async function saveWriterThesis(o: {
   args: RunThesisWriterArgs;
-  research: WriterResearchPhaseOutput;
-  ctx: ToolContext;
-  thesisId: string;
+  pull: WriterPullPhaseOutput["pull"];
   decision: ValidatedThesisDecision;
-  notWritten: DroppedItem[];
-  /** On a watch refreshed on the same playbook, that playbook's templates: the save wrote none of them. */
-  samePlaybook?: Template[] | null;
-  /** The owner's chat started the refresh: its levels stay, so no edit_triggers (keepsExistingLevels). */
-  levelsKept?: boolean;
-}): Promise<ModelMessage[]> {
-  const { args, research, thesisId } = input;
-  const read = () => prisma.thesis.findUnique({ where: { id: thesisId }, select: { ticker: true, status: true, direction: true, triggers: true, catalystDate: true } });
-  const row = await read();
-  if (!row || !research.systemPrompt || !["WATCHING", "HOLDING", "PROMOTED"].includes(row.status)) return [];
-  const { notes: _notes, dropped: _dropped, ...sent } = input.decision;
-  void _notes;
-  void _dropped;
+  ctx: ToolContext;
+  playbooks: WriterPlaybooks | null;
+  t0: number;
+  firstSave: boolean;
+}): Promise<WriterSaved> {
+  const { args } = o;
+  const T = args.ticker.toUpperCase();
+  let d = o.decision;
+  let thesisId: string | null = null;
+  let lastSave: WriterSave | null = null;
+  let notWritten: DroppedItem[] = [];
+
+  if (o.firstSave && args.mode === "mint") {
+    const priorMint = await prisma.thesis.findFirst({ where: { researchRunId: args.childRunId, ticker: T }, select: { id: true }, orderBy: { createdAt: "desc" } });
+    if (priorMint) thesisId = priorMint.id;
+  } else if (o.firstSave && args.existingThesisId) {
+    const priorTouch = await prisma.thesisUpdate.findFirst({ where: { runId: args.childRunId, thesisId: args.existingThesisId }, select: { thesisId: true } });
+    if (priorTouch) thesisId = priorTouch.thesisId;
+  }
+
+  const existing = args.mode === "refresh" && args.existingThesisId ? await loadExistingThesis(args.existingThesisId) : null;
+  const saveExisting = await stockForSave(args, existing);
+  // A later save in the same run (a fix after the first) proves itself by an audit row newer than the run's last one.
+  const lastRow = !o.firstSave && args.existingThesisId
+    ? await prisma.thesisUpdate.findFirst({ where: { runId: args.childRunId, thesisId: args.existingThesisId }, orderBy: { timestamp: "desc" }, select: { timestamp: true } })
+    : null;
+  const saveOnce = async (decision: ValidatedThesisDecision): Promise<WriterSaveOutcome> => {
+    const call = buildWriterSaveCall(args, o.pull, decision, saveExisting, o.playbooks);
+    notWritten = call.notWritten;
+    const toolInstance = call.toolName === "record_thesis" ? recordThesis(o.ctx) : updateThesis(o.ctx);
+    const result = await executeThroughSchema(toolInstance, call.toolName, call.toolArgs);
+    if (!("__schemaError" in result)) lastSave = { toolName: call.toolName, input: call.toolArgs, output: result };
+    const outcome = readWriterSaveResult(call.toolName, result);
+    if (call.toolName === "update_thesis" && !outcome.error && args.existingThesisId) {
+      // The audit row is the proof — a missing row means nothing was
+      // saved, whatever the envelope said. Never default to the existing
+      // id here (ABT 2026-09-08, DAV-231).
+      const touch = await prisma.thesisUpdate.findFirst({
+        where: { runId: args.childRunId, thesisId: args.existingThesisId, ...(lastRow ? { timestamp: { gt: lastRow.timestamp } } : {}) },
+        select: { thesisId: true },
+      });
+      return touch
+        ? { ...outcome, thesisId: touch.thesisId }
+        : { ...outcome, error: `update_thesis returned ok but wrote no audit row for ${args.existingThesisId} — nothing was saved`, fixable: false };
+    }
+    return outcome;
+  };
+
+  let error: string | null = null;
+  let fixable = false;
+  let notApplied: string | null = null;
+  let kpisNote: string | undefined;
+  const canSave = args.mode === "mint" || !!args.existingThesisId;
+  if (thesisId === null && canSave) {
+    let outcome = await saveOnce(d);
+    // ── Go without what the save refused (a trigger, an optional field) ──
+    for (let round = 0; round < 3 && !outcome.thesisId && outcome.fixable && outcome.issues?.length; round++) {
+      const smaller = withoutRefused(d, outcome.issues);
+      if (!smaller) break;
+      d = smaller;
+      outcome = await saveOnce(d);
+    }
+    thesisId = outcome.thesisId;
+    error = outcome.thesisId ? null : outcome.error ?? "unknown";
+    fixable = outcome.fixable;
+    notApplied = outcome.notApplied ?? null;
+    kpisNote = outcome.kpisNote;
+    // Who sent a stock nobody covered, and why, in their words: dated when the Writer started, so it reads first.
+    if (thesisId && args.mode === "mint" && args.sentBrief) {
+      await writeThesisUpdate({ thesisId, type: "UPDATED", summary: `Sent $${T} to research`, rationale: args.sentBrief, runId: args.parentRunId, timestamp: new Date(o.t0) });
+    }
+    const without = [...(d.dropped ?? []), ...notWritten];
+    if (thesisId && without.length) await writeDropped(thesisId, args.childRunId, without);
+    // Where the company sits in GICS, from the save (expert review 1.14-8): saved when it differs, never over the owner's.
+    if (thesisId) {
+      const changed = await saveAgentGics(T, gicsCodeOfName(d.sub_industry)).catch((err) => {
+        console.error(`[thesis-writer] could not save $${T}'s sub-industry:`, err instanceof Error ? err.message : err);
+        return null;
+      });
+      if (changed) {
+        await writeThesisUpdate({ thesisId, type: "UPDATED", summary: changed.from ? `Sub-industry: ${changed.to}, was ${changed.from}` : `Sub-industry: ${changed.to}`, runId: args.childRunId });
+      }
+    }
+  } else if (!canSave) {
+    error = "a refresh with no thesis to refresh";
+  }
+
+  await writePhaseEvent(
+    args.childRunId,
+    thesisId ? "Thesis persisted" : "Persist refused",
+    thesisId
+      ? `${args.mode === "mint" ? "record_thesis" : "update_thesis"} landed (${d.direction}${d.conviction ? `, ${d.conviction}` : ""}).${notApplied ? ` Not applied: ${notApplied}` : ""}${d.dropped?.length ? ` Saved without: ${d.dropped.map((x) => `${x.why} (${x.reason})`).join("; ")}.` : ""}`
+      : error ?? "unknown",
+    { ticker: T, thesisId, mode: args.mode },
+  );
+  // A watch refreshed on the same playbook had none of its playbook's triggers written: it sees the ones it lacks.
+  const samePlaybook = saveExisting?.status === "WATCHING" && !!saveExisting.setupId && saveExisting.setupId === d.setup_id ? (o.playbooks?.(saveExisting.setupId) ?? null) : null;
+  return { thesisId, decision: d, error, fixable, notApplied, without: [...(d.dropped ?? []), ...notWritten], notWritten, kpisNote, lastSave, levelsKept: !!saveExisting?.keep, samePlaybook };
+}
+
+/** The stock's triggers as saved, in words, for submit_thesis's reply (savedReply). Null when the thesis can't be read or is no longer live. */
+async function savedTriggersText(ctx: ToolContext, thesisId: string, saved: WriterSaved): Promise<string | null> {
+  const row = await prisma.thesis.findUnique({ where: { id: thesisId }, select: { ticker: true, status: true, direction: true, triggers: true, catalystDate: true } });
+  if (!row) return null;
+  if (!["WATCHING", "HOLDING", "PROMOTED"].includes(row.status)) return `$${row.ticker} is saved as ${row.status.toLowerCase()}: it has no triggers.`;
   const triggers = parseTriggersResilient(row.triggers).triggers as Trigger[];
   // When each dated trigger can first fire: counted from the event date, or from our buy on a holding.
   const opened =
-    row.status === "HOLDING" && input.ctx.analystId
-      ? await prisma.position.findFirst({ where: { analystId: input.ctx.analystId, symbol: row.ticker, status: "OPEN" }, select: { openedAt: true }, orderBy: { openedAt: "desc" } }).catch(() => null)
+    row.status === "HOLDING" && ctx.analystId
+      ? await prisma.position.findFirst({ where: { analystId: ctx.analystId, symbol: row.ticker, status: "OPEN" }, select: { openedAt: true }, orderBy: { openedAt: "desc" } }).catch(() => null)
       : null;
   const dates = { now: new Date(), event: row.catalystDate ?? null, boughtAt: opened?.openedAt ?? null };
-  // The tools its record gives it after the save (afterSave): the Writer's edit_triggers, and the Holding refresh's propose_move too.
-  // On a refresh the owner's chat started, the levels are the chat's: everything but edit_triggers.
-  const all = createResearchTools({ ...input.ctx, runStock: { ticker: row.ticker, thesisId, triggerId: "" } }) as ToolSet;
-  const { record, names: named } = afterSaveTools(research.requestAgent, !!input.levelsKept);
-  const unknown = named.filter((name) => !all[name]);
-  if (unknown.length) console.warn(`[thesis-writer] ${record.id}'s afterSave names no tool: ${unknown.join(", ")} (run ${args.childRunId})`);
-  const tools = Object.fromEntries(named.filter((name) => all[name]).map((name) => [name, all[name]])) as ToolSet;
-  if (!Object.keys(tools).length) return [];
-  const modeConfig = MODES["thesis-writer"];
-  const model = modelFor(modeConfig.model, { runId: args.childRunId, call: "Tailor triggers", source: "thesis-writer", parts: research.requestParts, agent: research.requestAgent });
-  const messages: ModelMessage[] = [
-    { role: "user", content: research.userPrompt },
-    { role: "assistant", content: research.noteText || "(research note)" },
-    {
-      role: "user",
-      content: tailorMessage({
-        ticker: row.ticker,
-        decision: sent,
-        status: row.status,
-        direction: row.direction,
-        triggers,
-        notWritten: input.notWritten,
-        trueNow: await trueNowIds(thesisId, { userId: input.ctx.userId, analystId: input.ctx.analystId, alpacaCreds: input.ctx.alpacaCreds }, triggers),
-        dates,
-        missing: input.samePlaybook ? missingPlaybookTriggers(input.samePlaybook, triggers, dates) : [],
-        levelsKept: input.levelsKept,
-      }),
-    },
-  ];
-  const replies: ModelMessage[] = [];
-  const usage = emptyTokenUsage();
-  try {
-    // One pass: a watch left with nothing that can fire was told what that means in the message above, once (F7, Dec 9).
-    const res = await generateText({
-      model,
-      system: cachedSystem(modeConfig.provider, research.systemPrompt),
-      messages,
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      tools: cachedTools(modeConfig.provider, tools) as any,
-      stopWhen: stepCountIs(TAILOR_MAX_STEPS),
-      abortSignal: AbortSignal.timeout(TAILOR_TIMEOUT_MS),
-    });
-    for (const step of res.steps) addTokenUsage(usage, step.usage);
-    const reply = (res.response?.messages ?? []) as ModelMessage[];
-    messages.push(...reply);
-    replies.push(...reply);
-  } catch (err) {
-    console.warn(`[thesis-writer] tailoring failed ticker=${args.ticker} child=${args.childRunId}:`, err instanceof Error ? err.message : err);
-  }
-  await recordTokenUsage(args.childRunId, usage, modeConfig.model);
-  return replies;
+  return savedReply({
+    ticker: row.ticker,
+    status: row.status,
+    direction: row.direction,
+    triggers,
+    notWritten: saved.notWritten,
+    trueNow: await trueNowIds(thesisId, { userId: ctx.userId, analystId: ctx.analystId, alpacaCreds: ctx.alpacaCreds }, triggers),
+    dates,
+    missing: saved.samePlaybook ? missingPlaybookTriggers(saved.samePlaybook, triggers, dates) : [],
+    levelsKept: saved.levelsKept,
+  });
 }
 
+/**
+ * The Writer's edit_triggers, on its own stock: before a new stock's thesis
+ * is saved there is nothing to edit, and on a refresh the owner's chat
+ * started, the levels are the chat's (ruling 2026-10-15). Each refused says
+ * what to do instead.
+ */
+function writerEditTriggers(edit: ToolSet[string], o: { ticker: string; runStock: { thesisId: string }; levelsKept: () => boolean }): ToolSet[string] {
+  return {
+    ...edit,
+    execute: async (input: unknown, opts: unknown) => {
+      if (!o.runStock.thesisId) return { ok: false, error: `No thesis on $${o.ticker} yet: save it with submit_thesis first; its reply lists the triggers to tailor.` };
+      if (o.levelsKept()) return { ok: false, error: `The owner's chat set $${o.ticker}'s levels: they stay as set. Say in your note what you would change.` };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      return (edit.execute as any)(input, opts);
+    },
+  } as ToolSet[string];
+}
+
+/**
+ * The run's end, once the Writer's loop is done (the save is submit_thesis's,
+ * inside the loop): a move it proposed takes the save's note as its reason,
+ * the thread is saved, and the run ends complete only with a saved thesis.
+ * A research step from before ER-149 (an Inngest retry across a deploy) hands
+ * back a decision it never saved: that one is saved here.
+ */
 export async function writerPersistPhase(
   args: RunThesisWriterArgs,
   pullOutput: WriterPullPhaseOutput,
@@ -1538,134 +1687,31 @@ export async function writerPersistPhase(
   t0: number,
 ): Promise<RunThesisWriterResult> {
   const T = args.ticker.toUpperCase();
-  let thesisId: string | null = null;
-  let persistError: string | null = research.ok ? null : research.error ?? "research failed";
-  let notApplied: string | null = null;
-  // The last save code made, as it went; the one that saved the thesis goes into the run's thread.
-  let lastSave: WriterSave | null = null;
-  // The Writer's tailoring after the save (edit_triggers), for the thread.
-  let tailored: ModelMessage[] = [];
+  let thesisId: string | null = research.thesisId ?? null;
+  let persistError: string | null = thesisId ? null : research.saveError ?? (research.ok ? null : research.error ?? "research failed");
+  let lastSave: WriterSave | null = research.lastSave ?? null;
 
   try {
-    const analyst = await loadWriterAnalyst(args.analystId);
-
-    // ── Persist the thesis through the existing Layer-1 gates ──────────
-    if (research.ok && research.decision && analyst) {
-      let d = research.decision;
-      const ctx = await buildWriterToolCtx(args, analyst);
-
-      if (args.mode === "mint") {
-        // Retry-idempotency inside the persist step: if a prior attempt of
-        // THIS step already minted (step abandoned after the DB write but
-        // before reporting), reuse the row instead of double-minting.
-        const priorMint = await prisma.thesis.findFirst({
-          where: { researchRunId: args.childRunId, ticker: T },
-          select: { id: true },
-          orderBy: { createdAt: "desc" },
-        });
-        if (priorMint) thesisId = priorMint.id;
-      } else if (args.existingThesisId) {
-        // Same retry-idempotency for refresh: a prior attempt's audit row
-        // means the update already landed — don't write it twice.
-        const priorTouch = await prisma.thesisUpdate.findFirst({
-          where: { runId: args.childRunId, thesisId: args.existingThesisId },
-          select: { thesisId: true },
-        });
-        if (priorTouch) thesisId = priorTouch.thesisId;
+    if (!thesisId && research.ok && research.decision) {
+      const analyst = await loadWriterAnalyst(args.analystId);
+      if (analyst) {
+        const saved = await saveWriterThesis({ args, pull: pullOutput.pull, decision: research.decision, ctx: await buildWriterToolCtx(args, analyst), playbooks: await loadPlaybooks(analyst.accountId), t0, firstSave: true });
+        thesisId = saved.thesisId;
+        persistError = saved.error;
+        lastSave = saved.lastSave;
       }
-
-      const existing =
-        args.mode === "refresh" && args.existingThesisId
-          ? await loadExistingThesis(args.existingThesisId)
-          : null;
-      const saveExisting = await stockForSave(args, existing);
-      const playbooks = await loadPlaybooks(analyst.accountId);
-      let notWritten: DroppedItem[] = [];
-      const saveOnce = async (decision: ValidatedThesisDecision): Promise<WriterSaveOutcome> => {
-        const call = buildWriterSaveCall(args, pullOutput.pull, decision, saveExisting, playbooks);
-        notWritten = call.notWritten;
-        const toolInstance = call.toolName === "record_thesis" ? recordThesis(ctx) : updateThesis(ctx);
-        const result = await executeThroughSchema(toolInstance, call.toolName, call.toolArgs);
-        if (!("__schemaError" in result)) lastSave = { toolName: call.toolName, input: call.toolArgs, output: result };
-        const outcome = readWriterSaveResult(call.toolName, result);
-        if (call.toolName === "update_thesis" && !outcome.error && args.existingThesisId) {
-          // The audit row is the proof — a missing row means nothing was
-          // saved, whatever the envelope said. Never default to the existing
-          // id here (ABT 2026-09-08, DAV-231).
-          const touch = await prisma.thesisUpdate.findFirst({
-            where: { runId: args.childRunId, thesisId: args.existingThesisId },
-            select: { thesisId: true },
-          });
-          return touch
-            ? { ...outcome, thesisId: touch.thesisId }
-            : { ...outcome, error: `update_thesis returned ok but wrote no audit row for ${args.existingThesisId} — nothing was saved`, fixable: false };
-        }
-        return outcome;
-      };
-
-      const canSave = args.mode === "mint" || !!args.existingThesisId;
-      if (thesisId === null && canSave) {
-        let outcome = await saveOnce(d);
-
-        // ── Go without what the save refused (a trigger, an optional field) ──
-        for (let round = 0; round < 3 && !outcome.thesisId && outcome.fixable && outcome.issues?.length; round++) {
-          const smaller = withoutRefused(d, outcome.issues);
-          if (!smaller) break;
-          d = smaller;
-          outcome = await saveOnce(d);
-        }
-
-        thesisId = outcome.thesisId;
-        // Who sent a stock nobody covered, and why, in their words: dated when the Writer started, so it reads first.
-        if (thesisId && args.mode === "mint" && args.sentBrief) {
-          await writeThesisUpdate({ thesisId, type: "UPDATED", summary: `Sent $${T} to research`, rationale: args.sentBrief, runId: args.parentRunId, timestamp: new Date(t0) });
-        }
-        persistError = outcome.thesisId ? null : outcome.error ?? "unknown";
-        notApplied = outcome.notApplied ?? null;
-        const without = [...(d.dropped ?? []), ...notWritten];
-        if (thesisId && without.length) await writeDropped(thesisId, args.childRunId, without);
-        // Where the company sits in GICS, from the save (expert review 1.14-8): saved when it differs, never over the owner's.
-        if (thesisId) {
-          const changed = await saveAgentGics(T, gicsCodeOfName(d.sub_industry)).catch((err) => {
-            console.error(`[thesis-writer] could not save $${T}'s sub-industry:`, err instanceof Error ? err.message : err);
-            return null;
-          });
-          if (changed) {
-            await writeThesisUpdate({
-              thesisId,
-              type: "UPDATED",
-              summary: changed.from ? `Sub-industry: ${changed.to}, was ${changed.from}` : `Sub-industry: ${changed.to}`,
-              runId: args.childRunId,
-            });
-          }
-        }
-      }
-
-      await writePhaseEvent(
-        args.childRunId,
-        thesisId ? "Thesis persisted" : "Persist refused",
-        thesisId
-          ? `${args.mode === "mint" ? "record_thesis" : "update_thesis"} landed (${d.direction}${d.conviction ? `, ${d.conviction}` : ""}).${notApplied ? ` Not applied: ${notApplied}` : ""}${d.dropped?.length ? ` Saved without: ${d.dropped.map((x) => `${x.why} (${x.reason})`).join("; ")}.` : ""}`
-          : persistError ?? "unknown",
-        { ticker: T, thesisId, mode: args.mode },
-      );
-      // A watch refreshed on the same playbook had none of its playbook's triggers written: it sees the ones it lacks.
-      const samePlaybook = saveExisting?.status === "WATCHING" && !!saveExisting.setupId && saveExisting.setupId === d.setup_id ? (playbooks?.(saveExisting.setupId) ?? null) : null;
-      if (thesisId) {
-        tailored = await writerTailorPhase({ args, research, ctx, thesisId, decision: d, notWritten, samePlaybook, levelsKept: !!saveExisting?.keep });
-        // A move proposed after the save takes the save's note as its reason, as a run's trade does (auto-writeup.ts).
-        try {
-          for (const orderId of await putNotesOnRunProposals({ runId: args.childRunId, analystId: args.analystId, since: new Date(t0) })) await sendNoteWritten(orderId);
-        } catch (err) {
-          console.error(`[thesis-writer] could not put the note on run ${args.childRunId}'s proposals:`, err instanceof Error ? err.message : err);
-        }
+    }
+    if (thesisId) {
+      // A move proposed after the save takes the save's note as its reason, as a run's trade does (auto-writeup.ts).
+      try {
+        for (const orderId of await putNotesOnRunProposals({ runId: args.childRunId, analystId: args.analystId, since: new Date(t0) })) await sendNoteWritten(orderId);
+      } catch (err) {
+        console.error(`[thesis-writer] could not put the note on run ${args.childRunId}'s proposals:`, err instanceof Error ? err.message : err);
       }
     }
   } catch (err) {
     persistError = err instanceof Error ? err.message : String(err);
-    console.error(
-      `[thesis-writer] persist phase failed ticker=${T} child=${args.childRunId}: ${persistError}`,
-    );
+    console.error(`[thesis-writer] persist phase failed ticker=${T} child=${args.childRunId}: ${persistError}`);
   }
 
   // ── Finalize — runs on EVERY outcome ─────────────────────────────────
@@ -1676,15 +1722,15 @@ export async function writerPersistPhase(
   //    no RunMessage at all; that observability hole is the reason CEG/CRWD
   //    took a diagnosis agent to reconstruct.
   //    The writer's tools hand the model what the screen gets, so it has
-  //    no tool results to put back (run-thread.ts). Its save is code's, not
-  //    the model's: the call that saved the thesis, and what it returned,
-  //    end the thread, so the run page draws the thesis's card.
+  //    no tool results to put back (run-thread.ts). The record_thesis or
+  //    update_thesis call submit_thesis made, and what it returned, end the
+  //    thread, so the run page draws the thesis's card.
   if (research.userPrompt || research.threadMessages.length > 0) {
     await saveRunThread(
       args.childRunId,
       {
         opening: [{ role: "user", content: research.userPrompt || `Write a deep-research thesis on $${T} (${args.mode}).` }],
-        messages: [...research.threadMessages, ...(thesisId && lastSave ? saveInThread(lastSave) : []), ...tailored],
+        messages: [...research.threadMessages, ...(thesisId && lastSave ? saveInThread(lastSave) : [])],
         steps: [],
       },
       "thesis-writer",

@@ -24,9 +24,8 @@ export interface AgentView {
   instructions: { file: string; imports: string[]; text: string } | { file: string; imports: string[]; error: string } | null;
   /** The context items it is given, by id. */
   context: string[];
-  /** The tools it may call, by name, those given after its save included. */
+  /** The tools it may call, by name. */
   tools: string[];
-  afterSave: string[];
   /** The model provider's own tools, named (its web search). */
   providerTools: string[];
   /** Its line in the schedule, for an agent that runs on a clock. */

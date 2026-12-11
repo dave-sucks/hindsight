@@ -432,15 +432,17 @@ export const MODES: Record<AgentMode, ModeConfig> = {
   "thesis-writer": {
     model: "claude-sonnet-4-6",
     provider: "anthropic",
-    // Steps for the single research loop: note-writing turns + up to 4
-    // native web searches + submit_thesis (+ validation-repair calls).
-    maxSteps: 8,
+    // Steps for the one loop: reading (the release, the filings; web
+    // searches run inside a step), submit_thesis (+ fixes it hands back),
+    // then edit_triggers on the triggers its reply lists (ER-149: the old
+    // separate tailoring call had 4 of its own).
+    maxSteps: 12,
     // Vestigial in V2 — kept for the ModeConfig shape. The research loop
     // does not read this; persistence calls record/update_thesis directly.
     toolAllowlist: [] as const,
     hasSuggestConfig: false,
     // V2 phase budgets live in run-thesis-writer.ts (RESEARCH_TIMEOUT_MS
-    // 330s etc.); typical pipeline is ~200-250s, worst case ~440s. This
+    // 450s); typical pipeline is ~200-250s, worst case ~480s. This
     // value no longer drives an AbortSignal — the /api/inngest route's own
     // maxDuration (800) is the process ceiling.
     maxDuration: 800,

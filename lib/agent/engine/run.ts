@@ -9,8 +9,8 @@
  * refused call sent a third time ends the loop (lib/agent/repeat-refusal.ts). An OpenAI call asks for
  * strict tool schemas and, on a run, caches its prompt under its agent and analyst (openaiCache);
  * an Anthropic call marks its instructions and its last tool for the cache.
- * A call ends at its step limit, its time limit, or once its save goes
- * through (the record's `endsWith`); one cut short hands back what it did.
+ * A call ends at its step limit, its time limit, or when the model stops;
+ * one cut short hands back what it did.
  * How the model is called sits beside the model on the record: the API, the
  * reply's budget, its searches a call on Anthropic and the reply's
  * JSON schema when the reply is data.
@@ -47,14 +47,8 @@ const workingFor = (s: Subject): string => ("analystId" in s && s.analystId ? s.
 interface StepLike {
   text?: string;
   toolCalls?: ReadonlyArray<{ toolName: string; input: unknown }>;
-  toolResults?: ReadonlyArray<{ toolName: string; output?: unknown }>;
 }
 
-/** A save went through: our tools say `ok`, the Writer's save says `accepted`. */
-const wentThrough = (output: unknown) => {
-  const o = output as { ok?: unknown; accepted?: unknown } | null | undefined;
-  return o?.ok === true || o?.accepted === true;
-};
 
 export interface RunAgentArgs {
   input: AgentInput;
@@ -110,8 +104,6 @@ export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Prom
     texts: steps.flatMap((s) => (s.text?.trim() ? [s.text] : [])),
   });
   const done = (out: Partial<AgentRun>): AgentRun => ({ request, text: null, messages: [], steps: [], toolCalls: [], texts: [], usage, ...out });
-  const saved = ({ steps }: { steps: ReadonlyArray<StepLike> }) =>
-    Boolean(record.endsWith && steps.at(-1)?.toolResults?.some((r) => r.toolName === record.endsWith && wentThrough(r.output)));
   try {
     const result = await generateText({
       model: modelFor(record.model, { runId: args.runId, call: "Main", source: args.source, parts: request.parts, agent: request.agent, api: record.api }),
@@ -121,7 +113,7 @@ export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Prom
       ...(reply ? { output: reply } : {}),
       ...(record.maxOutputTokens ? { maxOutputTokens: record.maxOutputTokens } : {}),
       ...(args.runId ? { providerOptions: { openai: openaiCache(request.agent, workingFor(args.subject)) } } : {}),
-      stopWhen: [stepCountIs(record.maxSteps), repeatRefusalGuard.stopWhen, saved],
+      stopWhen: [stepCountIs(record.maxSteps), repeatRefusalGuard.stopWhen],
       // Each step's messages with the last one marked, so the next step reads the conversation so far from the cache (Anthropic; the chat does the same).
       prepareStep: ({ messages }) => ({ messages: cachedMessages(provider, messages) }),
       abortSignal: AbortSignal.timeout(record.timeoutMs),

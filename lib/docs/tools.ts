@@ -31,14 +31,15 @@ export const DOCS_AGENTS: readonly DocsAgent[] = [
  * in code before it writes (lib/agent/thesis-research/pull-data.ts: the stock
  * lookup and the filings, then its own loaders for the financials, the
  * earnings history, insiders, rivals and Wall Street's coverage), then one
- * research call uses Claude's own web search and ends with submit_thesis
- * (lib/agent/run-thesis-writer.ts).
+ * research call uses Claude's own web search, saves with submit_thesis and
+ * tailors the triggers with edit_triggers (lib/agent/run-thesis-writer.ts).
  */
 export const WRITER_TOOLS: readonly string[] = [
   "get_stock_data",
   "get_sec_filings",
   "web_search",
   "submit_thesis",
+  "edit_triggers",
 ];
 
 export const TOOL_KINDS: readonly { id: ToolKind; name: string; short: string }[] = [

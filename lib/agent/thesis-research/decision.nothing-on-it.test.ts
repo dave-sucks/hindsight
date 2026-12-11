@@ -14,7 +14,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { validateThesisDecision, type ThesisDecisionInput } from "./decision";
 import { ratedNow } from "@/lib/replay/rated";
-import { tailorMessage } from "@/lib/agent/run-thesis-writer";
+import { savedReply } from "@/lib/agent/run-thesis-writer";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 /** The writer's submit_thesis input, verbatim from the run's messages. */
@@ -56,7 +56,7 @@ const LUXE_SUBMIT = {
 } as unknown as ThesisDecisionInput;
 
 const saved = (triggers: Trigger[]) =>
-  tailorMessage({ ticker: "LUXE", decision: LUXE_SUBMIT, status: "WATCHING", direction: "LONG", triggers, notWritten: [] });
+  savedReply({ ticker: "LUXE", status: "WATCHING", direction: "LONG", triggers, notWritten: [] });
 
 describe("LUXE 2026-09-18 — LONG with nothing on it", () => {
   it("the decision is accepted: its triggers come after the save", () => {

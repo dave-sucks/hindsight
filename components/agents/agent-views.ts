@@ -24,7 +24,7 @@ const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
 export function catalogs(agents: readonly AgentRecord[], tools: Readonly<Record<string, BuiltTool>>): { context: CatalogRow[]; tools: CatalogRow[] } {
   const context: CatalogRow[] = (Object.keys(CONTEXT) as ContextId[]).map((id) => ({ id, title: CONTEXT[id].title, about: CONTEXT[id].about }));
   // Every tool an agent can be given: the tool set, and a record's own (the Writer's submit_thesis). In the tool catalog's order (by kind), the rest after it.
-  const all = new Set([...Object.keys(tools), ...agents.flatMap((a) => [...a.tools, ...(a.afterSave ?? [])])]);
+  const all = new Set([...Object.keys(tools), ...agents.flatMap((a) => [...a.tools])]);
   const names = [...Object.keys(TOOL_DOCS).filter((name) => all.has(name)), ...[...all].filter((name) => !TOOL_DOCS[name]).sort()];
   const toolRows: CatalogRow[] = names.map((name) => ({
     id: name,
@@ -53,8 +53,7 @@ export function viewOf(record: AgentRecord, stats: Record<string, RunStats>): Ag
     model: record.model,
     instructions,
     context: readsOf(record),
-    tools: [...record.tools, ...(record.afterSave ?? [])],
-    afterSave: [...(record.afterSave ?? [])],
+    tools: [...record.tools],
     providerTools: providerToolNames(record),
     schedule: line ? { cron: line.cron, when: cronInWords(line.cron), per: line.per, marketDaysOnly: line.marketDaysOnly, on: line.on } : null,
     runsWhen: record.runsWhen ?? null,

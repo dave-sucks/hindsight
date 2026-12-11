@@ -165,6 +165,8 @@ export interface DecisionValidationOpts {
   currentPrice?: number | null;
   /** The sub-industry the owner set on the stock, by name: the save keeps it (expert review 1.14-3). */
   ownerSubIndustry?: string | null;
+  /** On a refresh, the decision's fields the thesis already has, by name (`company`, `kpis`…): one left out keeps what is saved (ER-149). */
+  stored?: readonly string[];
 }
 
 export interface DecisionValidationResult {
@@ -241,35 +243,37 @@ export function validateThesisDecision(
 
   if (directional) {
     // ── Belief fields ─────────────────────────────────────────────────
-    // Every field of the thesis comes with every save on a view: nothing is kept from an older save unless it is sent again.
-    if (!d.company || d.company.trim().length < 20) {
-      errors.push("company: required for LONG/SHORT, at least 20 characters. What the company sells, to whom and how it makes money, in three or four sentences; send the stored text again if the business has not changed.");
+    // A refresh is an edit (ER-149): a field left out keeps what is saved, as update_thesis writes only what it is sent.
+    // A field sent is checked as on a new thesis; one the thesis doesn't have yet is required.
+    const kept = (field: keyof ThesisDecisionInput) => opts.mode === "refresh" && d[field] === undefined && !!opts.stored?.includes(field);
+    if (!kept("company") && (!d.company || d.company.trim().length < 20)) {
+      errors.push("company: required for LONG/SHORT, at least 20 characters. What the company sells, to whom and how it makes money, in three or four sentences. On a refresh, leave it out to keep the saved one.");
     }
-    if (!d.core_belief || d.core_belief.trim().length < 10) {
+    if (!kept("core_belief") && (!d.core_belief || d.core_belief.trim().length < 10)) {
       errors.push("core_belief: required for LONG/SHORT. Why the business is worth owning, in two or three plain sentences: never a stock price, a target or a date.");
     }
-    if (!d.kpis || d.kpis.filter((a) => a.trim().length > 0).length < 2) {
+    if (!kept("kpis") && (!d.kpis || d.kpis.filter((a) => a.trim().length > 0).length < 2)) {
       errors.push("kpis: at least two lines required for LONG/SHORT (two to four is the aim). Each is a number the company reports or a named event, with the reading that says we are on track, the reading that says we are wrong, and when it is read.");
     }
-    if (!d.bull_case || d.bull_case.filter((b) => b.trim().length > 0).length < 2) {
+    if (!kept("bull_case") && (!d.bull_case || d.bull_case.filter((b) => b.trim().length > 0).length < 2)) {
       errors.push("bull_case: at least two lines required for LONG/SHORT (three to five is the aim).");
     }
-    if (!d.bear_case || d.bear_case.filter((b) => b.trim().length > 0).length < 2) {
+    if (!kept("bear_case") && (!d.bear_case || d.bear_case.filter((b) => b.trim().length > 0).length < 2)) {
       errors.push("bear_case: at least two lines required for LONG/SHORT, on a LONG too (three to five is the aim).");
     }
 
     // ── Conviction Expression v4 ──────────────────────────────────────
-    if (!d.conviction) {
+    if (!kept("conviction") && !d.conviction) {
       errors.push("conviction: required for LONG/SHORT — HIGH, MEDIUM or LOW: how confident you are in the outlook and its reasons.");
     }
-    if (!d.conviction_rationale || d.conviction_rationale.trim().length === 0) {
+    if (!kept("conviction_rationale") && (!d.conviction_rationale || d.conviction_rationale.trim().length === 0)) {
       errors.push("conviction_rationale: required — the judgment in plain speech, not a paraphrase of the bull case.");
     }
     // What it expects of the stock is the Writer's main judgment: never left out, never guessed from the direction.
-    if (!d.outlook) {
+    if (!kept("outlook") && !d.outlook) {
       errors.push("outlook: required for LONG/SHORT — BULLISH, NEUTRAL or BEARISH: what you expect of the stock from here.");
     }
-    if (!d.opinion || d.opinion.trim().length === 0) {
+    if (!kept("opinion") && (!d.opinion || d.opinion.trim().length === 0)) {
       errors.push("opinion: required. Your full view of the stock at today's price: two or three sentences that stand alone, then the reasoning with its numbers.");
     }
   }

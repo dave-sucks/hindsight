@@ -23,7 +23,7 @@
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
-import { buildWriterSaveCall, nothingCanFire, tailorMessage, writerPlaybookWrites, type RunThesisWriterArgs, type StockForSave } from "./run-thesis-writer";
+import { buildWriterSaveCall, nothingCanFire, savedReply, writerPlaybookWrites, type RunThesisWriterArgs, type StockForSave } from "./run-thesis-writer";
 import type { ValidatedThesisDecision } from "./thesis-research/decision";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
@@ -76,7 +76,7 @@ describe("A. a watch the save leaves with nothing that can fire is saved, and th
     const call = buildWriterSaveCall(args("SNDK"), pull(SNDK_CHART), noLook as ValidatedThesisDecision, null, playbooks);
     expect(call.toolName).toBe("record_thesis");
     expect(call.toolArgs.triggers).toEqual([]);
-    const reply = tailorMessage({ ticker: "SNDK", decision: noLook, status: "WATCHING", direction: "LONG", triggers: [], notWritten: [] });
+    const reply = savedReply({ ticker: "SNDK", status: "WATCHING", direction: "LONG", triggers: [], notWritten: [] });
     expect(reply).toContain(nothingCanFire("SNDK", "LONG"));
     expect(nothingCanFire("SNDK", "LONG")).toBe(
       "$SNDK is saved as a LONG watch with no buy, no trigger and no Review, so nothing on it can fire: it comes back only when your morning run reads it with the rest of your watches, on your run days. " +
@@ -102,7 +102,7 @@ describe("A. a watch the save leaves with nothing that can fire is saved, and th
 
   it("a stock we hold, a PASS, or a watch with something on it hears none of it", () => {
     const own = { id: "own", action: "REVIEW", predicate: { watch: "report", is: "before", value: 3 }, rationale: "Before the print." } as Trigger;
-    const reply = (status: string, direction: string, triggers: Trigger[]) => tailorMessage({ ticker: "MA", decision: MA, status, direction, triggers, notWritten: [] });
+    const reply = (status: string, direction: string, triggers: Trigger[]) => savedReply({ ticker: "MA", status, direction, triggers, notWritten: [] });
     expect(reply("HOLDING", "LONG", [])).not.toContain("nothing on it can fire");
     expect(reply("WATCHING", "PASS", [])).not.toContain("nothing on it can fire");
     expect(reply("WATCHING", "LONG", [own])).not.toContain("nothing on it can fire");

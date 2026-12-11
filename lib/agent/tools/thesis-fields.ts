@@ -89,7 +89,7 @@ export function thesisFields() {
       .string()
       .describe(
         "What the company sells, to whom, and how it makes money, in three or four plain sentences: the revenue mix and the deal or change that last reshaped the business, with its date. " +
-          "Send the stored text again unless the business has changed.",
+          "On a refresh, leave it out unless the business has changed: the saved text stays.",
       ),
     sub_industry: z
       .string()
@@ -105,7 +105,7 @@ export function thesisFields() {
           "(\"Northwind freight bookings: on track at 10%+ a year (12% in Q3), broken under 5%. Read at each report.\"). " +
           "Every agent that reads the stock reads these lines, so what a miss would mean and where the number comes from go in the opinion and the bear case, not here. " +
           "Choose what the case truly rests on: a look after the next report finds exactly these numbers and judges the case by them. Allow for what the company has already told us: a line its own guide will cross is the wrong line. " +
-          "Business readings only, never a stock price: the triggers hold the price. Replaces the stored list whole.",
+          "Business readings only, never a stock price: the triggers hold the price. Replaces the stored list whole; on a refresh, leave it out to keep the saved list.",
       ),
     kpis_struck: z
       .array(
@@ -117,7 +117,7 @@ export function thesisFields() {
       .describe(
         "On a refresh, each KPI from the last thesis that is not in kpis, with why it left. Each one goes on the stock's Activity, where the owner reads it. " +
           "A KPI the report missed is the case being tested: strike it with the number that missed rather than rewrite the line. " +
-          "A line that leaves kpis with no reason here is named in the save's reply.",
+          "A line that leaves kpis with no reason here is saved as dropped, on the stock's Activity, and named in the save's reply.",
       ),
     outlook: z
       .enum(OUTLOOKS)
