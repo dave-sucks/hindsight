@@ -4,7 +4,11 @@
  * the changes of watch status, beside the attempts that never became a
  * proposal (lib/portfolio/attempt-outcomes.ts). A line is kept, and named, by
  * its stored fields alone (its type, its status change, its order's intent
- * and status), never by its words. The loader is account-activity.server.ts.
+ * and status), never by its words. A proposal is every step the stock's tab
+ * shows (Proposed, then how it ended), each with the note the feed gives it:
+ * the proposing run's on Proposed, the withdrawing run's on Withdrawn (ER-157:
+ * FEIM's Proposed line vanished once withdrawn, and its Withdrawn line read
+ * the buy's reason). The loader is account-activity.server.ts.
  */
 import { titleSegments } from "@/components/agent/sheets/thesis-timeline-utils";
 import { asTimelineUpdate } from "@/lib/agent/stock-context";
@@ -124,8 +128,6 @@ export function accountActivityKind(item: Pick<FeedItem, "type" | "fieldChanges"
   return null;
 }
 
-const orderOf = (item: Pick<FeedItem, "fieldChanges">) => (item.fieldChanges as Fields | null)?.proposal?.to?.orderId;
-
 /**
  * The homepage leaves off a change of status a trade made: the trade's own
  * line says it (`statusSaidByTrade`, lib/thesis/activity-feed.ts), so a buy
@@ -139,22 +141,6 @@ export function withoutTradeStatus(feed: FeedItem[]): FeedItem[] {
     if (!said.has(i.id)) return [i];
     const status = (i.fieldChanges as Fields | null)?.status;
     return status?.to === "WATCHING" ? [{ ...i, type: "STATUS_CHANGED", rationale: null, fieldChanges: { status } }] : [];
-  });
-}
-
-/**
- * The homepage shows a proposal once, at its latest step: the Proposed step
- * while it waits, its outcome once it is answered (Bought, Sold, Declined,
- * Expired …), which carries the proposal's reason. The stock's Activity tab
- * keeps every step.
- */
-export function oneRowPerProposal(feed: FeedItem[]): FeedItem[] {
-  const proposed = new Map(feed.filter((i) => i.type === "PROPOSAL_PROPOSED").map((i) => [orderOf(i), i] as const));
-  const answered = new Set(feed.filter((i) => i.type !== "PROPOSAL_PROPOSED" && orderOf(i) != null).map(orderOf));
-  return feed.flatMap((i) => {
-    if (i.type === "PROPOSAL_PROPOSED") return answered.has(orderOf(i)) ? [] : [i];
-    const reason = orderOf(i) != null && !i.rationale ? proposed.get(orderOf(i))?.rationale : null;
-    return [reason ? { ...i, rationale: reason } : i];
   });
 }
 

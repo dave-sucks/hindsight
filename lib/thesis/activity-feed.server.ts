@@ -21,6 +21,14 @@ export const FEED_ORDER_SELECT = {
   triggerIds: true, proposedAt: true, filledAt: true, move: true, position: { select: { avgCost: true } },
 } as const;
 
+/** A saved Activity line as the feed reads it: the stock's tab, and the homepage's notes on its orders (account-activity.server.ts). */
+export const FEED_LINE_SELECT = {
+  id: true, timestamp: true, type: true, summary: true, rationale: true, fieldChanges: true, priceAtTime: true,
+  positionAtTime: true, triggerId: true, signalIds: true, runId: true, tradeId: true, run: { select: { mode: true, startedAt: true, agentConfig: { select: { name: true } } } },
+  verdict: true, answersUpdateId: true, answers: { select: { timestamp: true } },
+  triggerAction: true, triggerCondition: true,
+} as const;
+
 export interface FeedThesis {
   id: string;
   ticker: string;
@@ -36,12 +44,7 @@ export async function loadActivityFeed(thesis: FeedThesis, limit: number): Promi
     where: { thesisId: thesis.id },
     orderBy: { timestamp: "desc" },
     take: limit,
-    select: {
-      id: true, timestamp: true, type: true, summary: true, rationale: true, fieldChanges: true, priceAtTime: true,
-      positionAtTime: true, triggerId: true, signalIds: true, runId: true, tradeId: true, run: { select: { mode: true, startedAt: true, agentConfig: { select: { name: true } } } },
-      verdict: true, answersUpdateId: true, answers: { select: { timestamp: true } },
-      triggerAction: true, triggerCondition: true,
-    },
+    select: FEED_LINE_SELECT,
   });
 
   const terminalAt = thesis.closedAt ?? thesis.invalidatedAt ?? null;

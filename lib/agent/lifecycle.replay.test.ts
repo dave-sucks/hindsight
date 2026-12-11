@@ -283,25 +283,31 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
 
   it("7. the homepage Activity shows each step once, with its label", async () => {
     const { activityFeed } = await import("@/lib/thesis/activity-feed");
-    const { accountActivityLine, oneRowPerProposal } = await import("@/lib/thesis/account-activity");
-    // The rows loadAccountActivity reads: each stock's orders and its status lines (account-activity.server.ts).
-    const lines = rows("thesisUpdate").filter((u) => (u.fieldChanges as { status?: unknown } | null)?.status != null);
+    const { accountActivityLine } = await import("@/lib/thesis/account-activity");
+    const { wasProposed } = await import("@/lib/proposals/staged");
+    // The rows loadAccountActivity reads: each stock's orders, the notes stamped with them, and its status lines (account-activity.server.ts).
+    const orderIds = new Set(rows("order").map((o) => String(o.id)));
+    const lines = rows("thesisUpdate").filter((u) => (u.fieldChanges as { status?: unknown } | null)?.status != null || (u.tradeId != null && orderIds.has(String(u.tradeId))));
     const feed = rows("thesis").flatMap((t) => {
       const items = activityFeed({
         updates: lines.filter((u) => u.thesisId === t.id) as never,
         orders: rows("order").filter((o) => o.thesisId === t.id) as never,
       });
-      return oneRowPerProposal(items).flatMap((i) => accountActivityLine(i, String(t.ticker)) ?? []);
+      return items.flatMap((i) => accountActivityLine(i, String(t.ticker)) ?? []);
     });
+    // Every proposal's steps, as the stock's tab shows them: its Proposed line, then how it ended.
+    const proposals = rows("order").filter((o) => wasProposed(o as never));
     const of = (ticker: string, kind: string) => feed.filter((l) => l.ticker === ticker && l.kind === kind);
     // No line twice.
     expect(new Set(feed.map((l) => l.id)).size).toBe(feed.length);
     // 1. the mint: one watch line (5. the sale retires the stock; the Just sold look decides the rest).
     expect(of(T, "watching")).toHaveLength(1);
-    // 2–3. the buy, once, at its outcome, with the proposal's reason; and the stock becoming a holding.
+    // 2–3. the buy's proposal with its reason, then the buy once, at its fill; and the stock becoming a holding.
     // Its label says Trade · Buy; the text after it is the trade's sentence, at the fill.
     expect(of(T, "bought").map((l) => [l.trade, l.text])).toEqual([[{ action: "BUY", state: "filled" }, "Bought 268 shares, $13,984.24 cost"]]);
-    expect(of(T, "bought")[0].detail).toContain("sell if below $48.61");
+    const buy = rows("order").find((o) => o.symbol === T && o.intent === "OPEN")!;
+    expect(feed.find((l) => l.id === `order:${String(buy.id)}:proposed`)?.detail).toContain("sell if below $48.61");
+    expect(of(T, "proposed")).toHaveLength(proposals.filter((o) => o.symbol === T).length);
     expect(of(T, "holding")).toHaveLength(1);
     // 4. the sale, once, at its fill, with its loss on the $52.18 cost.
     const sold = of(T, "sold");
@@ -313,7 +319,7 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(JSON.stringify(feed)).not.toMatch(OLD_KEYS);
     // 5. the stock off Holding, once.
     expect(of(T, "closed")).toHaveLength(1);
-    expect(feed).toHaveLength(6);
+    expect(feed).toHaveLength(6 + proposals.length);
   });
 });
 
