@@ -94,8 +94,12 @@ jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: jest
 // The stock's row and chart (lib/agent/stock-part.ts) from stand-in market facts: its live quote is a network read.
 jest.mock("@/lib/agent/stock-part", () => {
   const real = jest.requireActual("@/lib/agent/stock-part");
-  const facts = { price: 78.71, priceAt: "2026-11-18T15:00:00.000Z", dayPct: 1.2, dayVolume: 410_000, snap: null, marketCap: 6.4e9, industry: "Building Products" };
-  return { ...real, loadStockPart: async (t: string, o: { now: Date }) => real.stockPartText(t, facts, null, o.now) };
+  // Each ticker at the price pullOutput gives it below.
+  const facts: Record<string, object> = {
+    AAON: { price: 78.71, priceAt: "2026-11-18T15:00:00.000Z", dayPct: 1.2, dayVolume: 410_000, snap: null, marketCap: 6.4e9, industry: "Building Products" },
+    MU: { price: 650, priceAt: "2026-11-18T15:00:00.000Z", dayPct: -0.8, dayVolume: 9_100_000, snap: null, marketCap: 7.3e11, industry: "Semiconductors & Semiconductor Equipment" },
+  };
+  return { ...real, loadStockPart: async (t: string, o: { now: Date }) => real.stockPartText(t, facts[t] ?? null, null, o.now) };
 });
 
 import { writerResearchPhase } from "./run-thesis-writer";
@@ -118,7 +122,7 @@ const pullOutput = (ticker: string, price: number) =>
   ({
     ok: true,
     pull: {
-      rawDataBlock: `STRUCTURED DATA: $${ticker}\nPrice $${price}.`,
+      rawDataBlock: `STRUCTURED DATA: $${ticker}`,
       pullErrors: [],
       currentPrice: price,
       chart: { atr14: null, pivot: null, brokenOut: null, sma20: null, sma50: null, daysSinceReport: null },

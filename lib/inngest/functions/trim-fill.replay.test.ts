@@ -28,6 +28,8 @@ async function pass(db: PrismaDouble, at: Date, price: number) {
     await jest.isolateModulesAsync(async () => {
       let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
       jest.doMock("@/lib/prisma", () => ({ prisma: db }));
+      // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
+      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
       jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
       jest.doMock("@/lib/agent/research-helpers", () => ({
         finnhub: async (path: string) => (path.startsWith("/quote?symbol=") ? { data: { c: price, pc: price - 1, o: price - 1, dp: 0.1, t: Math.floor(at.getTime() / 1000) } } : { data: null }),
@@ -52,6 +54,8 @@ async function triggerRun(db: PrismaDouble, data: Record<string, unknown>) {
   await jest.isolateModulesAsync(async () => {
     let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
+    // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
+    jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
     jest.doMock("ai", () => ({ generateText: jest.fn(async () => ((modelCalls += 1), { steps: [], response: { messages: [] }, text: "" })), stepCountIs: () => () => false }));
     jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
@@ -81,6 +85,8 @@ async function fill(db: PrismaDouble, at: Date, over: Record<string, unknown> = 
   const order = (db.store.order as Array<Record<string, unknown>>).find((o) => o.id === row.id)!;
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
+    // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
+    jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({}), send: jest.fn() } }));
     const { __test__ } = await import("@/lib/inngest/functions/reconcile-orders");
     await __test__.applyFillByIntent(order as never, price, Number(row.quantity), at);

@@ -58,6 +58,8 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
     }));
     let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
+    // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
+    jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
     jest.doMock("@/lib/inngest/client", () => ({
       inngest: { createFunction: (c: { onFailure?: unknown }, _t: unknown, fn: typeof handler) => ((onFailure = c.onFailure), (handler = fn), {}), send: jest.fn(async (e: { name: string; data: unknown }) => sent.push(e)) },
     }));

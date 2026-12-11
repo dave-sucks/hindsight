@@ -12,6 +12,8 @@
  * Pure. A recorded row's chart is read as saved: a number it lacks is left out.
  */
 
+import { chartFacts, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
+
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const pct = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(1)}%`;
@@ -54,3 +56,8 @@ export function tickerChartLine(ticker: string, chart: Record<string, unknown> |
 
 /** Named chart lines under their heading, as every reply and first message prints them; nothing when there are none. */
 export const chartsText = (lines: string[]): string => (lines.length ? ["Charts:", ...lines].join("\n") : "");
+
+/** A stock's chart line from its indicator snapshot, with the live price as today's close; null with no snapshot. */
+export function snapChartLine(ticker: string, snap: IndicatorSnapshot | null | undefined, price: number | null): string | null {
+  return snap ? tickerChartLine(ticker, chartFacts(snap, price) as unknown as Record<string, unknown>, price) : null;
+}

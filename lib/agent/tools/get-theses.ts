@@ -31,7 +31,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
-import { BUY_FACTS, DEPTHS, inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel, SIZE_FACTS, type Depth } from "@/lib/agent/row-for-model";
+import { BUY_FACTS, DEPTHS, inheritedOnce, LINE_FACTS, livePrice, ROW_FACTS, rowForModel, SIZE_FACTS, type Depth } from "@/lib/agent/row-for-model";
 import { tickerChartLine } from "@/lib/agent/chart-line";
 import { buyLine, watchExpectation, type Expectation } from "@/lib/agent/expectation";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -118,13 +118,6 @@ type Args = z.infer<typeof schema>;
 /** The read's playbook filter: one playbook's id, or none (no playbook, or none fits). */
 type PlaybookWhere = { setupId: string } | { OR: [{ setupId: null }, { setupId: string }] };
 
-/** A row's live price: the quote, else the resolver's. */
-const livePriceOf = (r: Record<string, unknown>): number | null => {
-  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-  const o = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : null);
-  return n(o(r.price)?.current) ?? n(o(r.resolved)?.currentPrice);
-};
-
 /** The depth a read asked for, or its default: full for stocks by name, line for a list. */
 export function depthOf(input: Pick<Args, "detail" | "tickers" | "ids"> | undefined): Depth {
   const named = (input?.tickers?.length ?? 0) > 0 || (input?.ids?.length ?? 0) > 0;
@@ -157,7 +150,7 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
       : {};
   const passed = Array.isArray(passedRaw) ? (passedRaw as PassedFacts[]) : null;
   // Each row's chart, its one line (lib/agent/chart-line.ts): the stock's, beside its row, as the stock's table line says its price.
-  const charts = rows.flatMap((r) => tickerChartLine(String(r.ticker), r.chart && typeof r.chart === "object" ? (r.chart as Record<string, unknown>) : null, livePriceOf(r)) ?? []);
+  const charts = rows.flatMap((r) => tickerChartLine(String(r.ticker), r.chart && typeof r.chart === "object" ? (r.chart as Record<string, unknown>) : null, livePrice(r)) ?? []);
   return {
     ...rest,
     // A sold stock's situation by its name too, as on a row: the model reads no code.

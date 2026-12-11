@@ -23,8 +23,7 @@
  * rows. No raw data goes to the model.
  */
 
-import { chartsText, tickerChartLine } from "@/lib/agent/chart-line";
-import { chartFacts } from "@/lib/market-data/indicator-snapshot";
+import { chartsText, snapChartLine } from "@/lib/agent/chart-line";
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
@@ -390,7 +389,7 @@ export const getStocksOver = (source: StocksSource) =>
         ? chartsText(
             shownTickers.flatMap((t) => {
               const m = market.get(t);
-              return (m?.snap ? tickerChartLine(t, chartFacts(m.snap, m.price) as unknown as Record<string, unknown>, m.price) : null) ?? [];
+              return snapChartLine(t, m?.snap, m?.price ?? null) ?? [];
             }),
           )
         : "";
@@ -418,7 +417,7 @@ export const getStocksOver = (source: StocksSource) =>
   });
 
 /** Our stake in every stock the account has a thesis on: the live thesis's status and analyst, else the newest's. */
-export async function oursOn(ctx: ToolContext): Promise<Map<string, Ours>> {
+export async function oursOn(ctx: Pick<ToolContext, "accountId">): Promise<Map<string, Ours>> {
   if (!ctx.accountId) return new Map();
   const theses = await prisma.thesis.findMany({
     where: { accountId: ctx.accountId },

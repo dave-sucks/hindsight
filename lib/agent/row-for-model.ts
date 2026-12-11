@@ -492,7 +492,8 @@ const paragraphAtRow = (v: unknown, depth: Depth) => {
   const first = firstParagraph(t);
   return first && t.trim().split(/\n\s*\n/).length > 1 ? `${first} …` : first;
 };
-const livePrice = (row: Row) => num(obj(row.price)?.current) ?? num(obj(row.resolved)?.currentPrice);
+/** A row's live price: the quote, else the resolver's. */
+export const livePrice = (row: Row) => num(obj(row.price)?.current) ?? num(obj(row.resolved)?.currentPrice);
 const bullets = (v: unknown) => strings(list<{ text?: unknown }>(obj(v)?.bullets).map((b) => b?.text));
 
 /**
