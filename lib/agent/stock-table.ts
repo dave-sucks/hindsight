@@ -258,14 +258,15 @@ export function tableOf(group: StockGroup): { columns: string[]; align: number[]
   };
 }
 
-/** Held stocks first, then the rest; each by the day's move, biggest rise first, a stock with no move last. */
 /** A thesis passed on or retired: its Status cell opens with the word (`statusCell`, stock-table-load.ts). */
 export const endedRow = (r: Pick<StockTableRow, "status">): boolean => /^(passed|retired)\b/.test(r.status);
+/** Held first, then the live watches, then the theses that ended. */
+const rank = (r: StockTableRow) => (r.status === "held" ? 0 : endedRow(r) ? 2 : 1);
 
+/** Held stocks first, then the watches, then the theses that ended; each by the day's move, biggest rise first, a stock with no move last. */
 export function sortStockRows(rows: StockTableRow[]): StockTableRow[] {
-  const held = (r: StockTableRow) => (r.status === "held" ? 0 : endedRow(r) ? 2 : 1);
   return [...rows].sort(
-    (a, b) => held(a) - held(b) || (b.dayPct ?? -Infinity) - (a.dayPct ?? -Infinity) || a.ticker.localeCompare(b.ticker),
+    (a, b) => rank(a) - rank(b) || (b.dayPct ?? -Infinity) - (a.dayPct ?? -Infinity) || a.ticker.localeCompare(b.ticker),
   );
 }
 
@@ -273,14 +274,13 @@ export function sortStockRows(rows: StockTableRow[]): StockTableRow[] {
 export const STOCK_SORTS = ["day", "since"] as const;
 const SORT_OF: Record<(typeof STOCK_SORTS)[number], (r: StockTableRow) => number | null | undefined> = { day: (r) => r.dayPct, since: (r) => r.since?.pct };
 
-/** Holdings first, then the rest, each by the move asked for; a stock without it last, then by ticker. */
+/** Holdings first, then the watches, then the theses that ended, each by the move asked for; a stock without it last, then by ticker. */
 export function sortStockRowsBy(rows: StockTableRow[], by: (typeof STOCK_SORTS)[number], order: "asc" | "desc"): StockTableRow[] {
-  const held = (r: StockTableRow) => (r.status === "held" ? 0 : 1);
   const of = (r: StockTableRow) => {
     const v = SORT_OF[by](r);
     return typeof v === "number" ? (order === "asc" ? v : -v) : Infinity;
   };
-  return [...rows].sort((a, b) => held(a) - held(b) || of(a) - of(b) || a.ticker.localeCompare(b.ticker));
+  return [...rows].sort((a, b) => rank(a) - rank(b) || of(a) - of(b) || a.ticker.localeCompare(b.ticker));
 }
 
 const ET = { timeZone: "America/New_York" } as const;
@@ -312,12 +312,10 @@ function pricesSentence(table: StockTable): string {
 
 export function stockTableNote(table: StockTable): string {
   if (table.of === "stocks") return stocksNote(table);
-  const ended = table.rows.some(endedRow);
-  const sold = table.rows.some((r) => r.status !== "held" && !!r.position);
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `Every stock we hold and watch${ended ? ", and each thesis passed on or retired," : ","} a line each, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live)${ended ? ", then the ones that ended, with why in their Status" : ""}, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since${sold ? "; on one we don't hold, its last sale and what it made" : ""}. Since: the move since we first bought it or since the watch began${ended ? ", or since it was passed on or retired" : ""}, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the price is already there.`,
+    `Each thesis a line, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since; on a stock we don't hold, its last sale and what it made. Since: the move since we first bought it, the watch began or it ended, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the price is already there.`,
   ].join(" ");
 }
 

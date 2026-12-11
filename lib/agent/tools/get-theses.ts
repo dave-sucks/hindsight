@@ -262,7 +262,8 @@ export const getTheses = defineTool({
     // path that lacks analystId. Never return cross-user theses.
     const where: object = {
       userId: ctx.userId,
-      ...(ended?.ids.length ? { OR: [{ status: { in: statuses } }, { id: { in: ended.ids } }] } : { status: { in: statuses } }),
+      // Under AND, so a playbook's own OR (playbookWhere: "none") never replaces the status filter.
+      AND: [ended?.ids.length ? { OR: [{ status: { in: statuses } }, { id: { in: ended.ids } }] } : { status: { in: statuses } }],
       ...(analystId ? { researchRun: { agentConfigId: analystId } } : {}),
       ...(playbookWhere ?? {}),
       ...(args.tickers && args.tickers.length > 0

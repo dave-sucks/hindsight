@@ -133,11 +133,12 @@ function endedAs(status: string, retiredReason: string | null | undefined): "pas
 }
 
 /** Our status on a stock as its Status cell says it: the word, and on one that ended, how and why ("retired (sold) · "The case broke.""). */
-export function statusCell(t: { status: string; retiredReason?: string | null }, why: string | null | undefined): string {
+export function statusCell(t: { status: string; retiredReason?: string | null }, start: Pick<SinceStart, "from" | "why"> | undefined): string {
   const word = STATUS_WORD[t.status] ?? t.status.toLowerCase();
-  const as = endedAs(t.status, t.retiredReason);
+  // How it ended, the same word its Since cell says (sinceStarts reads the ending's Activity line when the column is empty).
+  const as = endedAs(t.status, t.retiredReason) && (start?.from ?? endedAs(t.status, t.retiredReason));
   if (!as) return word;
-  const reason = firstSentence(why ?? null);
+  const reason = firstSentence(start?.why ?? null);
   return `${t.status === "RETIRED" ? `${word} (${as})` : word}${reason ? ` · "${reason}"` : " · no reason kept"}`;
 }
 
@@ -456,7 +457,7 @@ export function stockTableFromFacts(
     return {
       id: t.id,
       ticker: T,
-      status: statusCell(t, start?.why),
+      status: statusCell(t, start),
       analyst: opts.nameAnalyst ? (t.researchRun?.agentConfig?.name ?? null) : null,
       situations: sources ? situationTags(sources) : [],
       playbook: t.setupId ?? null,
