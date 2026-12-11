@@ -66,6 +66,10 @@ Scoring costs money, so: build every case's request free with `--inputs-only`, o
 
 The [triggers](triggers.md) page says what a trigger is; [Saving a thesis](../deep-dives/saving-a-thesis.md) says how an edit lands or is refused.
 
+## Lists of stocks and trades on the run page
+
+Every list of stocks or trades on a run page is one table: the stocks a run was given at the start (Held, then Watching), the screen, the movers, the earnings, the proposals, the closed trades and the record by playbook and by analyst. Each row starts with the stock's logo and ticker, the columns carry the names the agent reads, and the numbers come before the names (analyst, industry, situation, playbook), so they show without scrolling; a move is green or red by its sign. A list of one draws as one line instead, in the look of a trade card: the logo, the ticker, then each number after its column's name. A trade card is that line with its approve and decline buttons. A row of the stocks given at the start opens the stock. Theses read by name keep their own list: the ticker, one badge, one line.
+
 ## Sources
 
 The design follows two Anthropic articles: [Effective context engineering for AI agents](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) (what goes in context, and what stays a tool) and [Writing effective tools for agents](https://www.anthropic.com/engineering/writing-tools-for-agents) (one job a tool, and results and refusals the model can act on).
@@ -93,4 +97,7 @@ A tool's row starts open when its items hold something you act on (`actedOn`, `l
 
 #### The yardstick
 `scripts/hero-case.ts` replays a case; `scripts/hero-case-from-run.ts` cuts one from a run; `scripts/yardstick-regrade.ts` regrades saved results; the graders are in `lib/agent/yardstick/`. The design is `docs/plans/AGENT_ENGINE.md`.
+
+#### The run page's one table
+`ToolProgressTable` (`components/ai-elements/tool-progress.tsx`) draws every `table` item (`lib/agent/tool-result.ts`), and one row as one line (`ToolProgressTickerItem`'s look). The stocks given at the start draw through it from `tableOf` (`lib/agent/stock-table.ts`, the same columns and words as the agent's rows; `components/domain/stock-table.tsx`); a `proposal` item is its line with `ProposalActions`. The screen's columns are named by `NumericField.label` (`lib/discovery/stock-screen.ts`). The screen and the movers keep what the model reads in `data.lines`, handed to it by their `forModel`, so the page's table changes no word an agent reads; the proposals and closed trades were already written for the model apart from their rows (`proposalsText`, `resultRows`).
 </details>

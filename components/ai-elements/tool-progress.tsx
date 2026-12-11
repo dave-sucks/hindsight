@@ -111,11 +111,21 @@ export const ToolProgressHeader = memo(
 ToolProgressHeader.displayName = "ToolProgressHeader";
 
 // ── Table ──────────────────────────────────────────────────────────────────
-// Rows that all carry the same fields, lined up. The alternative is what this
-// replaced: the same five facts written as a sentence, twenty-one times, with
-// nothing in the same place twice.
+// The one table on the run page: every list of stocks or trades (the stocks
+// given at the start, the screen, the movers, the earnings, the proposals, the
+// closed trades and the record) draws here. Rows that all carry the same
+// fields, lined up; the alternative is what this replaced, the same facts
+// written as a sentence a row, with nothing in the same place twice.
 //
-// It knows nothing about what the columns are — a tool declares them.
+// Many rows draw as the grid. One row draws as one line in the look of a
+// proposal's row (logo, ticker, then its cells inline, each after its
+// column's label): a grid of one row is a header and a row of empty space.
+//
+// It knows nothing about what the columns are: the tool's writer declares
+// them, with the labels the model reads. The shadcn parts take no classes of
+// their own; alignment, figures and colour sit on the text inside each cell.
+
+export type ToolProgressTableCell = string | { text: string; tone?: "pos" | "neg" };
 
 export type ToolProgressTableProps = {
   columns: readonly string[];
@@ -123,63 +133,102 @@ export type ToolProgressTableProps = {
   align?: readonly number[];
   rows: ReadonlyArray<{
     ticker?: string;
-    cells: ReadonlyArray<string | { text: string; tone?: "pos" | "neg" }>;
+    cells: ReadonlyArray<ToolProgressTableCell>;
   }>;
+  /** A row that opens something (a stock's sheet): called with its index. */
+  onRowClick?: (index: number) => void;
+  /** One row only: what ends its line (a proposal's Approve and Decline). */
+  trailing?: ReactNode;
+  /** One row only: the mark on its logo (a buy's plus, a sale's minus). */
+  actionIcon?: TickerActionIcon;
 };
 
-export const ToolProgressTable = memo(
-  ({ columns, align, rows }: ToolProgressTableProps) => {
-    const right = new Set(align ?? []);
-    const hasTicker = rows.some((r) => r.ticker);
+const cellText = (cell: ToolProgressTableCell) => (typeof cell === "string" ? cell : cell.text);
+const cellTone = (cell: ToolProgressTableCell) =>
+  typeof cell === "string" ? undefined : cell.tone === "pos" ? "text-positive" : cell.tone === "neg" ? "text-negative" : undefined;
+
+/** A row you can open: a click, or Enter or space on it. */
+const opener = (open: () => void) => ({
+  role: "button" as const,
+  tabIndex: 0,
+  onClick: open,
+  onKeyDown: (e: React.KeyboardEvent) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      open();
+    }
+  },
+});
+
+/** One row as one line: each cell after its column's label (a column with no label, its cell alone); an empty cell is left out. */
+function TableLine({ columns, align, rows, onRowClick, trailing, actionIcon }: ToolProgressTableProps) {
+  const right = new Set(align ?? []);
+  const row = rows[0];
+  const cells = row.cells
+    .map((cell, i) => ({ text: cellText(cell), tone: cellTone(cell), label: columns[i] ?? "", number: right.has(i) }))
+    .filter((c) => c.text !== "" && c.text !== "—");
+  const line = cells.map((c, i) => (
+    <span key={i}>
+      {i > 0 ? " · " : null}
+      {c.label ? `${c.label} ` : null}
+      <span className={cn("text-foreground", c.number && "tabular-nums", c.tone)}>{c.text}</span>
+    </span>
+  ));
+  const open = onRowClick ? opener(() => onRowClick(0)) : {};
+  if (!row.ticker)
     return (
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {hasTicker && <TableHead>Ticker</TableHead>}
-            {columns.map((c, i) => (
-              <TableHead key={c + i} className={right.has(i) ? "text-right" : undefined}>
-                {c}
-              </TableHead>
+      <ToolProgressItem trailing={trailing} {...open}>
+        {line}
+      </ToolProgressItem>
+    );
+  return (
+    <ToolProgressTickerItem ticker={row.ticker} actionIcon={actionIcon} trailing={trailing} {...open}>
+      {line}
+    </ToolProgressTickerItem>
+  );
+}
+
+export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
+  const { columns, align, rows, onRowClick } = props;
+  if (rows.length === 1) return <TableLine {...props} />;
+  const right = new Set(align ?? []);
+  const hasTicker = rows.some((r) => r.ticker);
+  return (
+    <Table>
+      <TableHeader>
+        <TableRow>
+          {hasTicker && <TableHead>Stock</TableHead>}
+          {columns.map((c, i) => (
+            <TableHead key={c + i}>
+              <span className={cn("block", right.has(i) && "text-right")}>{c}</span>
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((r, ri) => (
+          <TableRow key={(r.ticker ?? "") + ri} {...(onRowClick ? opener(() => onRowClick(ri)) : {})}>
+            {hasTicker && (
+              <TableCell>
+                <span className={cn("flex items-center gap-1.5", onRowClick && "cursor-pointer")}>
+                  {r.ticker ? <StockLogo ticker={r.ticker} size="xs" /> : null}
+                  <span className="font-medium text-foreground">{r.ticker ? `$${r.ticker}` : ""}</span>
+                </span>
+              </TableCell>
+            )}
+            {r.cells.map((cell, ci) => (
+              <TableCell key={ci}>
+                <span className={cn("block tabular-nums", right.has(ci) && "text-right", onRowClick && "cursor-pointer", cellTone(cell))}>
+                  {cellText(cell)}
+                </span>
+              </TableCell>
             ))}
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.map((r, ri) => (
-            <TableRow key={(r.ticker ?? "") + ri}>
-              {hasTicker && (
-                <TableCell>
-                  <span className="flex items-center gap-1.5">
-                    {r.ticker ? <StockLogo ticker={r.ticker} size="xs" /> : null}
-                    <span className="font-medium text-foreground">
-                      {r.ticker ? `$${r.ticker}` : ""}
-                    </span>
-                  </span>
-                </TableCell>
-              )}
-              {r.cells.map((cell, ci) => {
-                const text = typeof cell === "string" ? cell : cell.text;
-                const tone = typeof cell === "string" ? undefined : cell.tone;
-                return (
-                  <TableCell
-                    key={ci}
-                    className={cn(
-                      "tabular-nums",
-                      right.has(ci) && "text-right",
-                      tone === "pos" && "text-positive",
-                      tone === "neg" && "text-negative",
-                    )}
-                  >
-                    {text}
-                  </TableCell>
-                );
-              })}
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    );
-  },
-);
+        ))}
+      </TableBody>
+    </Table>
+  );
+});
 ToolProgressTable.displayName = "ToolProgressTable";
 
 // ── Content ────────────────────────────────────────────────────────────────

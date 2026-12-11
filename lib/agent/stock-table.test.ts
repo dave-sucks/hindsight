@@ -1,4 +1,4 @@
-import { groupsOf, sortStockRows, stockCell, stockTableLines, stockTableNote, HELD_COLUMNS, WATCH_COLUMNS, type StockTableRow } from "./stock-table";
+import { groupsOf, sortStockRows, stockCell, stockTableLines, stockTableNote, tableOf, HELD_COLUMNS, WATCH_COLUMNS, type StockTableRow } from "./stock-table";
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 
 const row = (over: Partial<StockTableRow>): StockTableRow => ({
@@ -38,6 +38,21 @@ describe("the stock table", () => {
     expect(lines[5]).toBe("Stock | Industry | Situation | Playbook | Price | Day | Volume | Buy | Since watch | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 20-day | vs 50-day | Off 52w high | Outlook | Conviction | Next report | Waiting for you");
     expect(lines[6]).toBe("NDAQ | not classified | — | Pullback to a rising moving average | $112.79 | +0.8% | 1.1x | $102.86 · -8.8% | +24.6% · 65d | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | bullish | high | — | —");
     for (const g of groupsOf({ asOf: null, rows: [ndaq, mu] })) for (const r of g.rows) expect(g.columns.map((c) => stockCell(r, c))).toHaveLength(g.columns.length);
+
+    // The run page draws the same group in its one table: the agent's labels and words, the stock first, the numbers before the names.
+    const held = tableOf(groupsOf({ asOf: null, rows: [mu] })[0]);
+    expect(held.columns).toEqual(["Price", "Day", "Volume", "Weight", "Held", "Since buy", "Floor", "Off high since buy", "vs S&P, 1-month", "vs S&P, 3-month", "vs 50-day", "Outlook", "Conviction", "Next report", "Waiting for you", "Industry", "Situation", "Playbook"]);
+    expect(held.rows[0].ticker).toBe("MU");
+    const agent = lines[3].split(" | ").slice(1); // Industry, Situation, Playbook, then the numbers
+    expect(held.rows[0].cells.map((c) => (typeof c === "string" ? c : c.text))).toEqual([...agent.slice(3), ...agent.slice(0, 3)]);
+    // A move is coloured by its sign; a weight is a share of the account, not a move.
+    const cell = (label: string) => held.rows[0].cells[held.columns.indexOf(label)];
+    expect(cell("Day")).toEqual({ text: "+1.4%", tone: "pos" });
+    expect(cell("vs 50-day")).toEqual({ text: "-15.3%", tone: "neg" });
+    expect(cell("Weight")).toBe("21.4%");
+    expect(cell("Floor")).toBe("$804.00 · price 7.7% under it");
+    expect(cell("Playbook")).toBe("Compounder accumulation");
+    expect(held.align).toEqual([0, 1, 2, 3, 5, 7, 8, 9, 10]);
   });
 
   it("puts a promoted stock in Watching, says a missing playbook as none, and leaves out a group with no stock", () => {

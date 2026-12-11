@@ -83,7 +83,7 @@ describe("screen_stocks' filter list", () => {
     expect(r.data.stocks.map((s) => [s.ticker, s.industry])).toEqual([["MU", "Semiconductors & Semiconductor Equipment"], ["NVDA", "Semiconductors & Semiconductor Equipment"]]);
     expect(r.summary).toContain("1 more matched every other filter but have no industry yet");
     const shown = r.data.items.find((i) => i.kind === "table")!;
-    expect(shown.columns!.slice(0, 4)).toEqual(["Close", "Mkt cap", "Sector", "Industry"]);
+    expect(shown.columns!.slice(-2)).toEqual(["Sector", "Industry"]);
     expect((await over({ industries: ["Software"] })).data.stocks.map((s) => s.ticker)).toEqual(["PANW"]);
   });
 
@@ -98,5 +98,24 @@ describe("screen_stocks' filter list", () => {
     const r = await screen({ exclude: ["MU", "NVDA"], filters: [{ column: "sma200_rising", is: true }] });
     expect(r.data.stocks.map((s) => s.ticker)).toEqual(["PANW"]);
     expect(r.summary).toContain("Hidden though they matched, as you asked (exclude): MU.");
+  });
+});
+
+describe("screen_stocks on the run page and to the model", () => {
+  type Built = { execute: (a: unknown, o: unknown) => Promise<Reply>; toModelOutput: (o: { output: Reply; input: unknown }) => { type: string; value: Reply } };
+  const built = screenStocksOver({ table: async () => table, today: () => "2026-12-08" })({ runId: "r", userId: "u", groupId: () => "g" } as never) as unknown as Built;
+  const args = { filters: [{ column: "volume", min: 0.5 }] };
+
+  it("draws each column by its label, the numbers before the sector and industry", async () => {
+    const r = await built.execute(args, { toolCallId: "t", messages: [] });
+    const page = r.data.items.find((i) => i.kind === "table")!;
+    expect(page.columns).toEqual(["Close", "Mkt cap", "Volume", "Strength rank", "Sector", "Industry"]);
+  });
+
+  it("hands the model the reply it always read: the rows under their filter keys, the page's table left out", async () => {
+    const r = await built.execute(args, { toolCallId: "t", messages: [] });
+    const sent = built.toModelOutput({ output: r, input: args }).value as Reply & { data: Record<string, unknown> };
+    expect(Object.keys(sent.data)).toEqual(["items", "asOf", "total", "matched", "stocks", "absent"]);
+    expect(sent.data.items.find((i) => i.kind === "table")!.columns).toEqual(["Close", "Mkt cap", "Sector", "Industry", "volume", "strength_rank"]);
   });
 });

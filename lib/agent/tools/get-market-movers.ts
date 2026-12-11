@@ -7,14 +7,16 @@
  * tool is how any analyst reads them — the feeds subscription that once
  * routed them automatically was deleted 2026-09-11.
  *
- * Renders via the generic ToolUIRenderer (`ui: "tool-ui"`). Each mover
- * becomes a ticker row item with the % change in the tag and price in the
+ * Renders via the generic ToolUIRenderer (`ui: "tool-ui"`): the movers are
+ * one `table` item, the run page's one table. The model reads its rows as a
+ * ticker row a mover (`lines`), the % change in the tag and the price in the
  * text. NEVER add a per-tool renderer — the recurring-bugs guidance in
  * CLAUDE.md is explicit on that.
  */
 
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
+import type { ToolUIItem } from "@/lib/agent/tool-result";
 import { getAlpacaMovers, type MoverRow } from "@/lib/market-data/alpaca-screener";
 import { fetchClosesBatch, trailingMoves } from "@/lib/market-data/movers";
 import { loadCompanyList } from "@/lib/market-data/sec-filings";
@@ -52,6 +54,14 @@ export const getMarketMovers = defineTool({
     if (scope === "universe") return `Pulling ${label.toLowerCase()} outside your coverage`;
     if (scope === "coverage") return `Pulling ${label.toLowerCase()} on your book`;
     return `Pulling ${label.toLowerCase()}`;
+  },
+
+  // The page draws `items`; the model reads the reply as it always has, a row a mover.
+  // `items` keeps its place among the keys, so the reply reads byte for byte as before.
+  forModel: (result) => {
+    if (!result.ok) return result;
+    const { lines, ...rest } = result.data as { lines?: unknown } & Record<string, unknown>;
+    return lines ? { ...result, data: { ...rest, items: lines } } : result;
   },
 
   execute: async (args, ctx) => {
@@ -194,26 +204,58 @@ export const getMarketMovers = defineTool({
         ? `No ${label.toLowerCase()} matched (${fenceNote}).`
         : `${label}: ${sorted.length} name${sorted.length === 1 ? "" : "s"} (${fenceNote}).`;
 
-    const items: Array<
+    // What the model reads (`forModel`): a row a mover, its day in the tag.
+    const lines: Array<
       | { kind: "generic"; text: string }
       | { kind: "ticker"; ticker: string; tag: string; text: string }
     > = [{ kind: "generic", text: headerText }];
 
+    const nameOf = (row: MoverRow) => row.name ?? companies?.byTicker.get(row.symbol.toUpperCase())?.name ?? row.symbol;
     for (const row of visible) {
       const pct = pctOf(row);
       const sign = pct >= 0 ? "+" : "";
       const priceText = row.price != null ? ` · $${row.price.toFixed(2)}` : "";
-      items.push({
+      lines.push({
         kind: "ticker",
         ticker: row.symbol,
         tag: `${sign}${pct.toFixed(2)}%`,
-        text: `${row.name ?? companies?.byTicker.get(row.symbol.toUpperCase())?.name ?? row.symbol}${priceText}${runText(row)}`,
+        text: `${nameOf(row)}${priceText}${runText(row)}`,
       });
     }
 
-    if (remaining > 0) {
-      items.push({ kind: "generic", text: `… and ${remaining} more (use get_stock_data on specific names).` });
-    }
+    const more = remaining > 0 ? { kind: "generic" as const, text: `… and ${remaining} more (use get_stock_data on specific names).` } : null;
+    if (more) lines.push(more);
+
+    // What the page draws: the movers in the run page's one table, the numbers before the company's name.
+    const toned = (n: number | null, text: string | null) => (n == null || text == null ? "—" : n === 0 ? text : { text, tone: n > 0 ? ("pos" as const) : ("neg" as const) });
+    const items: ToolUIItem[] = [
+      { kind: "generic", text: headerText },
+      ...(visible.length
+        ? [
+            {
+              kind: "table" as const,
+              columns: ["Day", "Price", "5-day", "1-month", "6-month", "Company"],
+              align: [0, 1, 2, 3, 4],
+              rows: visible.map((row) => {
+                const pct = pctOf(row);
+                const run = runOf(row);
+                return {
+                  ticker: row.symbol,
+                  cells: [
+                    toned(pct, `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`),
+                    row.price != null ? `$${row.price.toFixed(2)}` : "—",
+                    toned(run.move5d, fmtPct(run.move5d)),
+                    toned(run.move1m, fmtPct(run.move1m)),
+                    toned(run.move6m, fmtPct(run.move6m)),
+                    nameOf(row),
+                  ],
+                };
+              }),
+            },
+          ]
+        : []),
+      ...(more ? [more] : []),
+    ];
 
     return {
       summary: sorted.length
@@ -225,6 +267,7 @@ export const getMarketMovers = defineTool({
         scope,
         count: sorted.length,
         rows: sorted.map((row) => ({ ...row, ...runOf(row) })),
+        lines,
       },
       sources: [
         {
