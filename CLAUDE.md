@@ -184,7 +184,7 @@ Written output (run reviews, audits, discovery prep) goes in the folders above; 
 
 **Portfolio P&L is net of deposits — never measured against a fixed baseline** (`lib/portfolio/contributions.ts`, `lib/actions/portfolio.actions.ts`, `components/dashboard/DashboardClient.tsx`, `lib/alpaca.ts`)
 - **The model:** gain = `equity − net contributed capital` (Σ deposits − Σ withdrawals: Alpaca's `CSD` and `CSW` activities, `getFundingActivities()`). Not `equity − $100k`, not `last equity point − first`: a deposit raises equity without being a gain (funding the live account once showed as a +1016% gain). Pure, tested math in `lib/portfolio/contributions.ts`. LIVE only; paper uses the `STARTING_CAPITAL` seed, which matches Alpaca's paper seed, which is how the bug hid.
-- **The header:** "Balance" is the portfolio snapshot's value (`lib/portfolio/load-snapshot.ts`); 1D is the snapshot's day, All-Time its value − net contributed, 1W/1M/1Y the deposit-adjusted curve's delta. Never a delta off the raw equity curve. Still deposit-naive: the chart's Unrealized-Only and vs-S&P toggles; sub-period % is not time-weighted.
+- **The header:** "Balance" is the portfolio snapshot's value (`lib/portfolio/load-snapshot.ts`); 1D is the snapshot's day, All-Time its value − net contributed, 1W/1M/1Y the deposit-adjusted curve's delta, from `periodChange` (`lib/portfolio/periods.ts`), which the snapshot calls too, so every agent reads the same week, month and year. Never a delta off the raw equity curve. Still deposit-naive: the chart's Unrealized-Only and vs-S&P toggles; sub-period % is not time-weighted.
 
 ## Key Technical Notes
 - AI SDK v6: useChat sends UIMessage[] (parts array), streamText needs ModelMessage[] — ALWAYS convert with convertToModelMessages()

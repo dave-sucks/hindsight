@@ -14,7 +14,7 @@
       "content": [
        {
         "type": "input_text",
-        "text": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\nThe account, Wed, Nov 11 at the close\nValue $80,000.00 · cash $40,000.00 (50.0% of the account)\nWed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000 put in\n\nBy sector and industry (GICS), largest first:\n- Not classified yet: AAA, BBB\n\nBought or sold on Wed, Nov 11: nothing.\n\n## The stock table\nThe stocks couldn't be read this run.\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run."
+        "text": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\nThe account, Wed, Nov 11 at the close\nValue $80,000.00 · cash $40,000.00 (50.0% of the account)\nWed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000 put in\nPast week: −2.4% (−$2,000) · past month: −9.1% (−$8,000) · past year: −15.8% (−$15,000)\n\nBy sector and industry (GICS), largest first:\n- Not classified yet: AAA, BBB\n\nBought or sold on Wed, Nov 11: nothing.\n\n## The stock table\nThe stocks couldn't be read this run.\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run."
        }
       ]
      }
@@ -54,7 +54,7 @@
        "content": [
         {
          "type": "input_text",
-         "text": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\nThe account, Wed, Nov 11 at the close\nValue $80,000.00 · cash $40,000.00 (50.0% of the account)\nWed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000 put in\n\nBy sector and industry (GICS), largest first:\n- Not classified yet: AAA, BBB\n\nBought or sold on Wed, Nov 11: nothing.\n\n## The stock table\nThe stocks couldn't be read this run.\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run."
+         "text": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\nThe account, Wed, Nov 11 at the close\nValue $80,000.00 · cash $40,000.00 (50.0% of the account)\nWed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000 put in\nPast week: −2.4% (−$2,000) · past month: −9.1% (−$8,000) · past year: −15.8% (−$15,000)\n\nBy sector and industry (GICS), largest first:\n- Not classified yet: AAA, BBB\n\nBought or sold on Wed, Nov 11: nothing.\n\n## The stock table\nThe stocks couldn't be read this run.\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run."
         }
        ]
       }
