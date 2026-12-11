@@ -45,9 +45,19 @@ describe("a trigger's lines say met now only when the whole trigger is true", ()
     expect(l).toMatchObject({ met: true, holds: false });
     expect(l.notTrue).toMatch(/before the event/);
   });
-  it("with a part the read couldn't load and the trigger not true, no answer", () => {
+  it("with a part the read couldn't load and the trigger not true, reached, naming nothing", () => {
     const [l] = linesNow([buy], read("2026-09-20T14:00:00Z", false)).b;
-    expect(l.holds).toBeUndefined();
+    expect(l.holds).toBe(false);
+    expect(l.notTrue).toBeUndefined();
+  });
+  it("names no part that is true as it stands: a review that already fired on today's note is reached, naming nothing", () => {
+    const review = { id: "r", action: "REVIEW", lastFiredAt: "2026-09-20T13:05:00Z", predicate: { match: "all", conditions: [{ watch: "price", is: "below", value: 100 }, { watch: "note" }] } } as unknown as Trigger;
+    const onNote = {
+      ctx: { latestQuote: { price: 90, changePct: -1 }, notes: [{ id: "n", createdAt: new Date("2026-09-20T13:00:00Z"), body: "" }], thesis: { createdAt: new Date("2026-09-01T14:00:00Z"), direction: "LONG" }, now: new Date("2026-09-20T14:00:00Z") },
+      inHand: () => true,
+    } as unknown as StockRead;
+    const [l] = linesNow([review], onNote).r;
+    expect(l).toMatchObject({ met: true, holds: false });
     expect(l.notTrue).toBeUndefined();
   });
   it("with no read, no lines", () => {

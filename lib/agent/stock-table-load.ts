@@ -269,9 +269,8 @@ export function linesNow(ladder: Trigger[], read: StockRead | undefined): Record
     const ls = w ? lineStates(w, read.ctx) : [];
     if (!w || !ls.length) return [];
     const holds = conditionHolds(r, read.ctx);
-    // A part the read couldn't load is unknown, not false: the trigger's answer is then left unsaid.
-    if (!holds && !read.inHand(r)) return [[r.id, ls] as const];
-    const off = holds || !ls.every((l) => l.met) ? [] : conditionsOf(w).filter((c) => !conditionHolds({ ...r, predicate: c }, read.ctx));
+    // Each part as it stands, not against what the trigger already fired on; with a part the read couldn't load, none is named.
+    const off = holds || !read.inHand(r) || !ls.every((l) => l.met) ? [] : conditionsOf(w).filter((c) => !conditionHolds({ predicate: c }, read.ctx));
     return [[r.id, ls.map((l) => ({ ...l, holds, ...(off.length ? { notTrue: whenText({ match: "all", conditions: off }) } : {}) }))] as const];
   }));
 }
@@ -538,6 +537,7 @@ export async function loadStockTable(args: {
         direction: true,
         triggers: true,
         catalystDate: true,
+        lastReviewedAt: true,
         createdAt: true,
         setupId: true,
         outlook: true,

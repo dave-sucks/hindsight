@@ -134,7 +134,7 @@ export interface LineState {
   pastPct: number | null;
   /** Which condition this line is, in its own words, when its trigger has two or more priced conditions. */
   of?: string;
-  /** Its trigger is true as a whole now, by the trigger check's own read; absent when the read lacks a part it reads, and on a recorded line. */
+  /** The trigger check's own read finds its whole trigger true at today's price (false too when it couldn't load a part); absent on a recorded line. */
   holds?: boolean;
   /** Reached but not true as a whole: the part that isn't, in its sentence's words. */
   notTrue?: string;
@@ -240,7 +240,7 @@ export function edgeOf(l: LineState, price: number): number {
 export function lineWords(lines: LineState[]): string {
   const said = lines.map((l) => {
     const past = l.pastPct == null || Math.abs(l.pastPct) < 0.05 ? "" : `, the price ${Math.abs(l.pastPct).toFixed(1)}% ${l.pastPct < 0 ? "under" : "over"} it`;
-    const at = l.met ? `${l.holds ? "met now" : "reached"}${past}` : `${Math.abs(l.toLinePct).toFixed(1)}% ${l.toLinePct < 0 ? "under" : "above"} the price`;
+    const at = l.met ? `${l.holds === false ? "reached" : "met now"}${past}` : `${Math.abs(l.toLinePct).toFixed(1)}% ${l.toLinePct < 0 ? "under" : "above"} the price`;
     return `${l.of ? `${l.of}: ` : ""}${l.typed ? at : `today ${lineDollars(l)}, ${at}`}`;
   });
   const off = lines.find((l) => l.notTrue)?.notTrue;

@@ -85,8 +85,9 @@ describe("a trigger's line on a book row", () => {
   it("says a passed line is met now only when its whole trigger is true, and otherwise reached, with the part that isn't", () => {
     const l = lineState({ watch: "price", is: "below", value: 804 }, ctxAt(741.83))!;
     expect(lineWords([{ ...l, holds: false, notTrue: "within 70 to 21 days before the event date" }])).toBe("reached, the price 7.7% under it; not true today: within 70 to 21 days before the event date");
-    // A recorded line, or one whose trigger reads what the read couldn't load, carries no answer.
-    expect(lineWords([l])).toBe("reached, the price 7.7% under it");
+    // One whose trigger reads what the read couldn't load names nothing; a recorded line carries no answer and says what it said then.
+    expect(lineWords([{ ...l, holds: false }])).toBe("reached, the price 7.7% under it");
+    expect(lineWords([l])).toBe("met now, the price 7.7% under it");
   });
 
   it.each(CASES)("prices %s where the check fires, long and short", (_name, c) => {
