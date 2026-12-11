@@ -468,7 +468,7 @@ export async function closeOpenPosition(
   // trims already on it plus this one, and win or loss is judged on the whole (sale-result.ts), read under the lock.
   const finalFilledAt = filledAt ?? new Date();
   let realizedPnl = 0;
-  let outcome: PositionOutcome = "BREAKEVEN";
+  let outcome = "BREAKEVEN" as PositionOutcome;
   let positionCost = position.avgCost * saleQty;
   let closing = 0;
 
