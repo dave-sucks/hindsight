@@ -1,4 +1,4 @@
-import { groupsOf, sinceCell, sortStockRows, sortStockRowsBy, stockCell, stockLines, stockTableLines, stockTableNote, tableOf, MARKET_COLUMNS, THESIS_COLUMNS, type StockTableRow } from "./stock-table";
+import { groupsOf, sinceCell, sortStockRowsBy, stockCell, stockLines, stockTableLines, stockTableNote, tableOf, MARKET_COLUMNS, THESIS_COLUMNS, type StockTableRow } from "./stock-table";
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 import { openPositionWords } from "./position-line";
 
@@ -35,12 +35,12 @@ describe("the stock table", () => {
     expect(line).toContain("Waiting for you sell 300");
     // An empty cell is left out, never a dash.
     expect(line).not.toContain("—");
-    // In the order given (sortStockRows orders them), each with its status.
+    // In the order given (sortStockRowsBy orders them), each with its status.
     expect(stockLines({ asOf: null, rows: [luxe, iot] }).map((l) => l.split(" · ").slice(0, 2).join(" · "))).toEqual(["LUXE · Status watch", "IOT · Status held"]);
   });
 
   it("lists held stocks first, then the rest, each by the day's move, biggest rise first", () => {
-    expect(sortStockRows([luxe, iot, srrk, panw]).map((r) => r.ticker)).toEqual(["PANW", "IOT", "SRRK", "LUXE"]);
+    expect(sortStockRowsBy([luxe, iot, srrk, panw], "day", "desc").map((r) => r.ticker)).toEqual(["PANW", "IOT", "SRRK", "LUXE"]);
   });
 
   // Dec 2 on the live account, the Secular Compounder's book: MU was 21.4% of the account with its price 7.7% under its $804 floor,
@@ -58,7 +58,7 @@ describe("the stock table", () => {
       since: { from: "watch", on: "2026-09-28T14:00:00.000Z", price: 90.52, pct: 24.6, days: 65, spPct: 3.1 }, triggers: ["Buy if below $102.86 (8.8% under the price)"],
       outlook: "BULLISH", conviction: "HIGH",
     });
-    const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRows([ndaq, mu]) });
+    const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRowsBy([ndaq, mu], "day", "desc") });
     expect(lines[1]).toBe("Theses (2)");
     expect(lines[2]).toBe("Stock | Status | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Since | Triggers | Outlook | Conviction | Waiting for you");
     expect(lines[3]).toBe(`MU | held | — | Compounder accumulation | not classified | $741.83 | +1.4% | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_POSITION} | +7.7% since first bought Oct 15 at $688.79, 48d (S&P +1.9%) | Sell if below $804 on the close (met now, the price 7.7% under it) | neutral | low | sell 16`);

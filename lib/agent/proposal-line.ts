@@ -25,6 +25,7 @@ import { etDateOf, etInstant } from "@/lib/market-data/intraday-window";
 import { TRADE_ACTION_WORD, tradeActionOf } from "@/lib/trade-tag";
 import type { RowMark, ToolUIItem } from "@/lib/agent/tool-result";
 import { isMarketOpen } from "@/lib/market-hours";
+import { money, toned } from "@/lib/agent/position-line";
 
 /** Where an order stands: the Order model's own values (prisma/schema.prisma; APPROVED is an approved move). */
 export const ORDER_STATUSES = ["AWAITING_APPROVAL", "PENDING", "FILLED", "APPROVED", "REJECTED", "EXPIRED", "WITHDRAWN", "CANCELLED"] as const;
@@ -117,11 +118,9 @@ export function dayBound(ymd: string | undefined, end: boolean): Date | null {
   return ymd && /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? etInstant(ymd, end ? 24 * 60 - 1 : 0) : null;
 }
 
-/** A price the way the row, the stock table and the snapshot say it: "$1,200.00" (one price, one way). */
-const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
+export const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
 /** "Dec 8", a New York date or an instant. */
-const day = (v: string) =>
+export const day = (v: string) =>
   (/^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00Z`) : new Date(etDateOf(v) + "T12:00:00Z")).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
 /**
@@ -261,8 +260,6 @@ export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"):
   return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
 }
 
-type Cell = string | { text: string; tone?: "pos" | "neg" };
-const toned = (n: number | null | undefined, text: string): Cell => (n == null || n === 0 ? text : { text, tone: n > 0 ? "pos" : "neg" });
 
 /**
  * The same proposals as the run page draws them: one row each in the page's one table, from the facts and in the

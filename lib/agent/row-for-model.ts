@@ -34,7 +34,7 @@ import { asFiredLine } from "@/lib/proposals/staged";
 import { shortIds } from "@/lib/agent/triggers/short-id";
 import { shareOfMove } from "@/lib/agent/expectation";
 import { firstSentence } from "@/lib/portfolio/snapshot";
-import { shareOf } from "@/lib/agent/position-line";
+import { money, money0, shareOf, shortDate } from "@/lib/agent/position-line";
 
 /** A text's first sentence, ending "…" when more was cut: a row says it is short of the whole. */
 function sentenceCut(t: string): string | null {
@@ -90,8 +90,6 @@ const obj = (v: unknown): Row | null => (v && typeof v === "object" && !Array.is
 const list = <T = unknown>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const strings = (v: unknown): string[] => list(v).map((x) => (typeof x === "string" ? stripSourceTags(x) : "")).filter(Boolean);
 
-const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const money0 = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const pct = (n: number, places = 1) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(places)}%`;
 const ET = { timeZone: "America/New_York" } as const;
 /** `MM-DD HH:MM ET`. */
@@ -235,7 +233,6 @@ export function inheritedOnce(rows: Row[]): string[] {
   ];
 }
 
-const shortDate = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" });
 /** The read's own time: when the row was resolved, else when its price printed. A recorded row replays the same. */
 const readAt = (row: Row) => date(obj(row.resolved)?.resolvedAt) ?? date(obj(row.price)?.asOf) ?? new Date();
 
