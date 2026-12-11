@@ -102,7 +102,7 @@ describe("one read, two versions", () => {
 
     const onScreen = await bookOnScreen(run);
     expect(onScreen).toBe(result);
-    expect(asked).toEqual([BOOK_READ]);
+    expect(asked).toEqual([{ ...BOOK_READ, analyst: "a" }]);
   });
 
   it("the table on the page is the text the model was sent, stock for stock: one read feeds both", async () => {
@@ -142,7 +142,7 @@ describe("one read, two versions", () => {
     // A stock in a situation is a full row in the text too.
     for (const r of shown.filter((x) => x.situations.length > 0)) expect(JSON.stringify(sent.theses)).toContain(r.ticker);
     // One read: get_theses ran once for both.
-    expect(asked).toEqual([BOOK_READ]);
+    expect(asked).toEqual([{ ...BOOK_READ, analyst: "a" }]);
   });
 
   it("the saved thread has no get_theses call: the replay opens with the run's own first message", async () => {

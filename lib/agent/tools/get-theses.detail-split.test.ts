@@ -449,6 +449,13 @@ describe("get_theses detail split — the same default at every door (step 8)", 
     const named = await run(makeCtx("PRINCIPAL_CHAT"), { tickers: ["QUIET"] });
     expect(named.data.theses).toHaveLength(1);
   });
+
+  it("the chat, pinned or not, reads every analyst's stocks; an analyst's own run reads its own (positions design PR 6)", async () => {
+    mockThesisFindMany.mockResolvedValue([thesisRow({ id: "t_quiet", ticker: "QUIET" })]);
+    const whereOf = async (mode: string) => (mockThesisFindMany.mockClear(), await run(makeCtx(mode)), mockThesisFindMany.mock.calls[0][0].where);
+    expect(await whereOf("PRINCIPAL_CHAT")).not.toHaveProperty("researchRun");
+    expect((await whereOf("MORNING_PLAN")).researchRun).toEqual({ agentConfigId: "analyst_1" });
+  });
 });
 
 // ── DAV-292 / DAV-286 — two inputs the run wasn't getting ──────────────────

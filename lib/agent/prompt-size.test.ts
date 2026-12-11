@@ -256,7 +256,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-11: +75, held positions: chat.md finds what we own, and each holding's shares, value and gain, in the Held rows on each message (the snapshot lists no holding since ER-150 PR 5).
   // 2026-12-11: +97, held positions review: pinned, the Held rows are the analyst's; the portfolio snapshot names every holding by its industry.
   // 2026-12-11: +142, positions design PR 4: the record is get_positions (open or sold, totals by analyst or playbook), a position's own trades get_trades by its id.
-  chat: 19_084,
+  // 2026-12-11: +62, positions design PR 6: pinned, the chat reads across every analyst; its trades and edits act for the pinned one.
+  chat: 19_146,
 };
 
 /**

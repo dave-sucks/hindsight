@@ -29,6 +29,7 @@ import { isNotelessEdit } from "@/lib/agent/no-note";
 import { z } from "zod";
 import { triggerForAgent } from "@/lib/agent/triggers/format";
 import { defineTool } from "@/lib/agent/define-tool";
+import { accountWide } from "@/lib/agent/analyst-scope";
 import { prisma } from "@/lib/prisma";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
@@ -195,13 +196,6 @@ export const getTheses = defineTool({
   },
 
   execute: async (args, ctx) => {
-    if (!ctx.analystId && !ctx.userId) {
-      return {
-        summary: "No analyst context — cannot read theses.",
-        data: { count: 0, theses: [] },
-        sources: [],
-      };
-    }
     const named = !!((args.tickers && args.tickers.length > 0) || (args.ids && args.ids.length > 0));
     const depth = depthOf(args);
     // Rows are built at a row's depth or in full; a line is the table's.
@@ -211,8 +205,8 @@ export const getTheses = defineTool({
     const asked = (args.status ?? [...LIVE_STATUSES]).map((s) => s.toString());
     const endedAsLines = asked.filter((s) => (ENDED_STATUSES as readonly string[]).includes(s) && !(named && depth !== "line"));
     const statuses = asked.filter((s) => !endedAsLines.includes(s));
-    // One analyst's stocks: the run's own analyst, or the one it names on a run with none.
-    let analystId: string | null = ctx.analystId ?? null;
+    // One analyst's stocks: the one it names, else the run's own; the chat, pinned or not, reads every analyst's.
+    let analystId: string | null = accountWide(ctx) ? null : (ctx.analystId ?? null);
     if (args.analyst?.trim()) {
       const want = args.analyst.trim().toLowerCase();
       const found = await prisma.agentConfig.findMany({ where: { accountId: ctx.accountId }, select: { id: true, name: true } });
@@ -253,9 +247,7 @@ export const getTheses = defineTool({
     // outage can't hide one in a situation behind the quiet split.
     let priceFetchFailed = false;
 
-    // Scope by analyst when present (the right thing for normal calls);
-    // fall back to userId scope for any builder/editor or system call
-    // path that lacks analystId. Never return cross-user theses.
+    // The user's stocks, never another user's; one analyst's when the read is.
     const where: object = {
       userId: ctx.userId,
       status: { in: statuses },
@@ -390,11 +382,12 @@ export const getTheses = defineTool({
     const tickerFiltered = !!(args.tickers && args.tickers.length > 0);
     const facts = await loadStockFacts(theses, {
       userId: ctx.userId,
-      analystId: ctx.analystId,
+      analystId,
       runEnvironment: ctx.runEnvironment,
       alpacaCreds: ctx.alpacaCreds,
       accountId: ctx.accountId,
-      maxOpenPositions: ctx.maxOpenPositions,
+      // The slot cap is the run's analyst's: a read of another analyst's, or of every analyst's, counts none.
+      maxOpenPositions: analystId === (ctx.analystId ?? null) ? ctx.maxOpenPositions : null,
       slots: tickerFiltered ? "positions" : "rows",
       fullNotes: args.note_ids,
       // A row's Activity is since the last look; in full, the 45 days.
@@ -459,7 +452,7 @@ export const getTheses = defineTool({
     const stocks: StockTable | null =
       theses.length > 0
         ? stockTableFromFacts(theses, facts, {
-            nameAnalyst: !ctx.analystId,
+            nameAnalyst: !analystId,
             reports: await nextReports(resolverNow, theses.map((t) => t.ticker)),
             starts: await sinceStarts(theses, facts.load.positions, { now: resolverNow, creds: ctx.alpacaCreds, watchStarts: starts }),
             sales: await lastSales(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id)).catch(() => new Map<string, string>()),
@@ -478,9 +471,8 @@ export const getTheses = defineTool({
     const fullTheses = theses.filter(work);
     const quietTheses = theses.filter((t) => !work(t));
 
-    // The analyst a stock belongs to, named on an account-wide read only.
-    const analystOf = (t: (typeof theses)[number]) =>
-      ctx.analystId ? {} : { analyst: t.researchRun?.agentConfig?.name ?? null };
+    // The analyst a stock belongs to, named on a read of every analyst's.
+    const analystOf = (t: (typeof theses)[number]) => (analystId ? {} : { analyst: t.researchRun?.agentConfig?.name ?? null });
 
     // Compact index row — the roster line for a thesis nothing fired on.
     // Enough to reason about exposure and to decide whether to drill down
@@ -686,7 +678,7 @@ export const getTheses = defineTool({
     // status scope. Fail-soft: the book still returns if this throws.
     const soldToReview: Array<{ thesis_id: string; ticker: string; sold_on: string; days_ago: number; ask: string; situations: SituationCode[] }> = [];
     // They are the "just sold" situation: a read of other situations leaves them out, and a playbook keeps its own.
-    if (!tickerFiltered && !(args.status && args.status.length > 0) && ctx.analystId && (!inSituation || inSituation.has("SOLD_ONE_REVIEW"))) {
+    if (!tickerFiltered && !(args.status && args.status.length > 0) && analystId && (!inSituation || inSituation.has("SOLD_ONE_REVIEW"))) {
       try {
         const since = new Date(resolverNow.getTime() - RECENTLY_SOLD_WINDOW_DAYS * 86_400_000);
         const soldRows = await prisma.thesis.findMany({
@@ -696,7 +688,7 @@ export const getTheses = defineTool({
             retiredReason: "SOLD",
             ...(playbookWhere ?? {}),
             closedAt: { gte: since },
-            researchRun: { agentConfigId: ctx.analystId },
+            researchRun: { agentConfigId: analystId },
           },
           orderBy: { closedAt: "desc" },
           take: 20,
