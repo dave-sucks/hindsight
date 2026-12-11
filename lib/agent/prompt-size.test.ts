@@ -146,7 +146,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +577, the tools plan PR 7 (training): the rules' reads (+315) and How you write's one line (+103), as the morning run; the trigger run's stock data is live as of its time, read again only for a later price (+159).
   // 2026-12-10: +206, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
   // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
-  tactical: 13_848,
+  // 2026-12-11: -7, ER-150 PR 2: a stock with no playbook says "none" on its line, as the stock table's Playbook column does.
+  tactical: 13_841,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.

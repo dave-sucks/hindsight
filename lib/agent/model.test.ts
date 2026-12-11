@@ -117,7 +117,7 @@ describe("the morning run", () => {
     const firstUser = (body: string) =>
       (JSON.parse(body).input as Array<{ role: string; content: Array<{ text: string }> }>).find((m) => m.role === "user")!.content.map((c) => c.text).join("");
     expect(toModel).toHaveLength(1);
-    for (const body of toModel) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n(?:Positions: [^\n]+\n\n)?## Your book, as of [\d:]+ [AP]M ET\n[\s\S]*\n\n## Your playbooks\n[\s\S]*\n\nIt's the start of the trading day\./);
+    for (const body of toModel) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n(?:Positions: [^\n]+\n\n)?## Your book, as of [\d:]+ [AP]M ET(?:\n[\s\S]*)?\n\n## Your playbooks\n[\s\S]*\n\nIt's the start of the trading day\./);
     for (const body of toModel) expect(firstUser(body)).not.toContain("this week");
     // The run page opens with its message alone (the snapshot couldn't be read here, so the kickoff says the cash): the reads are on the Context panel.
     const thread = (db.store.runMessage as Kept[]).find((m) => m.role === "thread")!;

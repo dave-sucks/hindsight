@@ -115,7 +115,9 @@ describe("one read, two versions", () => {
     const run = runWith(tool);
     const { theBook, bookOnScreen } = await import("./context/the-book");
     const text = (await theBook.analyst!(run as never))!;
-    const sent = JSON.parse(text.slice(text.indexOf("{"))) as { theses: Array<{ stock: string }>; stocks: string[] };
+    // The table is the text's own lines, as the account's book prints it; the rows of the stocks in a situation are the JSON at its end.
+    const ends = ["\n\nEvery holding also inherits", "\n\nEvery watch also inherits", "\n\nWhat each situation asks:", "\n{"].map((m) => text.indexOf(m)).filter((i) => i >= 0);
+    const sent = { ...(JSON.parse(text.slice(text.indexOf("\n{") + 1)) as { theses: Array<{ stock: string }> }), stocks: text.slice(0, Math.min(...ends)).split("\n") };
     const table = (bookOnScreen(run) as Promise<{ data: { stocks: { rows: Array<{ ticker: string; status: string; situations: string[] }> } } }>);
     const shown = (await table).data.stocks.rows;
 

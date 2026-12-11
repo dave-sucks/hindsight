@@ -74,7 +74,7 @@ describe("the newest writer run on a stock, on its row", () => {
     expect(listed).toBe(false);
     expect(row.writerRun).toEqual({ status: "FAILED", startedAt: ago(2).toISOString() });
     const full = (await rowForModel(row, "full")) as Record<string, unknown>;
-    expect(full.stock).toBe("MA · watch · no view · no playbook");
+    expect(full.stock).toBe("MA · watch · no view · none");
     expect(full.research).toBe("No write-up yet; the last write-up failed 2026-10-07.");
   });
 

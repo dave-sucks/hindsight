@@ -218,7 +218,6 @@ export function triggersReadEventDate(setupId: string | null | undefined, templa
   return triggers.some((t) => conditionsOf(t.predicate).some((c) => c.variable === "event"));
 }
 
-
 /**
  * The buying window a playbook's buy trigger reads on the event date, in days before it, [closes, opens]: "from 70 days
  * before the event, until 21" is [21, 70]. Read off the triggers given (the account's, or the catalog's); null when no
@@ -525,9 +524,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
 
 export const SETUPS: Setup[] = CATALOG.map((s) => ({ ...s, triggers: PLAYBOOK_TEMPLATES[s.id] }));
 
-
 // ── Read off the triggers ─────────────────────────────────────────────────
-
 
 /** The playbook's floor trigger, "Sell if below the sell price", the sale the buy names. */
 export const isFloorTemplate = (t: Template): boolean => t.action === "EXIT" && conditionsOf(t.predicate).some((c) => c.value === "{sellPrice}");
@@ -539,7 +536,6 @@ export function floorOf(s: Pick<Setup, "triggers">): FloorLine | null {
 
 /** The closest a buy's floor sits under the buy on this playbook, in normal days' moves (ATR). */
 export const closestAtrOf = (s: Pick<Setup, "triggers">): number => floorOf(s)?.closestAtr ?? DEFAULT_CLOSEST_ATR;
-
 
 // ── The analyst's setups (DAV-280) ────────────────────────────────────────
 
@@ -591,7 +587,6 @@ export function getSetup(id: string, overrides?: SetupOverrides): Setup | undefi
 export function setupIndex(): { id: SetupId; name: string }[] {
   return SETUPS.map((s) => ({ id: s.id, name: s.words.name }));
 }
-
 
 /** The `{placeholders}` a template uses. */
 export function templatePlaceholders(p: TemplatePredicate | null): string[] {

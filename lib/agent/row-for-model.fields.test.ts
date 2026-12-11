@@ -46,10 +46,9 @@ describe("the row", () => {
     // or one read away (ER-150).
     const named = rowForModel(mu({ setupId: "COMPOUNDER_ACCUMULATION", setup: { id: "COMPOUNDER_ACCUMULATION", name: "Compounder accumulation", lines: ["Fails on a guidance cut."] } }));
     for (const k of ["playbook_checks", "setup"]) expect([k, k in named]).toEqual([k, false]);
-    // A stock filed under none says so in words, never the tools' "NONE"; one never filed says it has none.
-    expect(String(rowForModel(mu({ setupId: "NONE" })).stock)).toContain(" · no playbook fits");
-    expect(String(rowForModel(mu({ setupId: "NONE" })).stock)).not.toContain("NONE");
-    expect(String(rowForModel(mu({ setupId: null })).stock)).toContain(" · no playbook");
+    // A stock filed under none and one never filed both say "none", the word the stock table's Playbook column says (playbookName); never the tools' "NONE".
+    expect(String(rowForModel(mu({ setupId: "NONE" })).stock)).toBe("MU · held · long · none · outlook neutral · conviction MEDIUM");
+    expect(String(rowForModel(mu({ setupId: null })).stock)).toContain(" · none · ");
   });
 
   it("every field says what it is and when it is included, once", () => {
