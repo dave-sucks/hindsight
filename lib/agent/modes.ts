@@ -300,10 +300,12 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // ── Cross-cutting reads (principal-only) ────────────────────────
       "list_analysts",
       "read_analyst_config",
-      // The trades: the approval queue, the owner's answers and how the closed
-      // trades did (ER-150). Read-only by design — approve/reject is the
-      // principal's call in the UI, never a tool the agent can reach.
+      // The trades: the approval queue and the owner's answers (ER-150). Read-only by
+      // design — approve/reject is the principal's call in the UI, never a tool the
+      // agent can reach.
       "get_trades",
+      // The positions, open or sold, and the record by analyst and playbook (positions design, PR 4).
+      "get_positions",
       // ── Analyst-scoped reads ────────────────────────────────────────
       "get_theses",
       "read_knowledge_library",

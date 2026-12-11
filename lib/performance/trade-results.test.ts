@@ -6,7 +6,7 @@
  * PRAX +6.6% and SRRK −3.8% and CYTK −6.3% on the Catalyst seat, EME −8.8%
  * on the Compounder. Eight closes, four up: 50% win.
  */
-import { buildTradeResults, closedTradeLine, resultsHeadline, toTradeLine } from "./trade-results";
+import { buildTradeResults, resultsHeadline, toTradeLine } from "./trade-results";
 import type { ClosedTrade } from "./setup-scorecard";
 
 const d = (s: string) => new Date(`${s}T16:00:00Z`);
@@ -75,15 +75,15 @@ describe("the closed book, 2026-09-18", () => {
 
   it("the headline says it is trade P&L, never the account's return", () => {
     const h = resultsHeadline(r, "since 2026-05-27");
-    expect(h).toContain("8 closed trades since 2026-05-27");
+    expect(h).toContain("8 positions sold since 2026-05-27");
     expect(h).toContain("50% win (4 of 8)");
     expect(h).toContain("+3.7R average over the 1 with a readable entry stop");
     expect(h).toContain("+$2,619.16 realized");
-    expect(h).toContain("Realized trade P&L, not the account's return.");
+    expect(h).toContain("What the positions made, not the account's return.");
   });
 
   it("an empty window says so rather than reporting zeros as a result", () => {
-    expect(resultsHeadline(buildTradeResults([]), "in the last 7 days")).toBe("No closed trades in the last 7 days.");
+    expect(resultsHeadline(buildTradeResults([]), "in the last 7 days")).toBe("No positions sold in the last 7 days.");
   });
 
   it("a SHORT is measured the other way", () => {
@@ -110,7 +110,7 @@ describe("the numbers cannot disagree with themselves", () => {
 
   it("the book is always said, and an empty window says it too", () => {
     expect(resultsHeadline(buildTradeResults(BOOK), "since 2026-05-27", "PAPER")).toContain("on the paper book");
-    expect(resultsHeadline(buildTradeResults([]), "in the last 7 days", "LIVE")).toBe("No closed trades in the last 7 days on the live book.");
+    expect(resultsHeadline(buildTradeResults([]), "in the last 7 days", "LIVE")).toBe("No positions sold in the last 7 days on the live book.");
   });
 });
 
@@ -120,12 +120,10 @@ describe("each trade beside the S&P over the same days (T-30)", () => {
   const spy = [bar("2026-08-12", 600), bar("2026-08-13", 601), bar("2026-09-11", 618), bar("2026-09-14", 620)];
 
   it("the line carries the S&P from the last close the buy knew to the last close the sale knew", () => {
-    const line = toTradeLine(BOOK[0], spy);
-    expect(line.spMove).toBeCloseTo(618 / 600 - 1);
-    expect(closedTradeLine(line)).toBe(`${line.symbol} · Loss · −3.8% · entry $53.90 · exit $51.83 · held 32d · −$192.51 · S&P +3.0% over the same days · closed Sep 14 (stop) · playbook Pre-catalyst run-up (PDUFA and dated binaries)`);
+    expect(toTradeLine(BOOK[0], spy).spMove).toBeCloseTo(618 / 600 - 1);
   });
 
-  it("without the S&P's closes, it says so", () => {
-    expect(closedTradeLine(toTradeLine(BOOK[0]))).toMatch(/S&P not priced over the same days · closed /);
+  it("without the S&P's closes, it has none", () => {
+    expect(toTradeLine(BOOK[0]).spMove).toBeNull();
   });
 });

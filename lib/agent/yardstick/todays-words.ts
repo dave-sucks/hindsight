@@ -453,9 +453,10 @@ const TOOL_MERGED: Readonly<Record<string, { into: string; args: Record<string, 
   screen_stocks: { into: "get_stocks", args: {} },
   get_market_movers: { into: "get_stocks", args: {} },
   get_earnings_calendar: { into: "get_stocks", args: { days: "reports_within_days" } },
-  // ER-150, PR 3: the trades, proposed or done, are one read. A closed-trades read's days back has no date to become.
+  // ER-150, PR 3: the trades, proposed or answered, are one read.
   list_proposals: { into: "get_trades", args: { status: "stage", analyst_id: "analyst" } },
-  read_trade_results: { into: "get_trades", args: { setup_id: "playbook" }, set: { stage: "CLOSED" } },
+  // Positions design, PR 4: the closed trades are get_positions' sold ones. A closed-trades read's days back has no date to become.
+  read_trade_results: { into: "get_positions", args: { setup_id: "playbook" }, set: { status: "sold" } },
 };
 
 /** A part of a merged tool's call or result, under the tool it was merged into. */

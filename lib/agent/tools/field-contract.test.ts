@@ -144,6 +144,20 @@ describe("the field contract — every field on every write tool, in every mode"
     });
   });
 
+  // The positions design, PR 4: the positions' read, the same rules.
+  describe("get_positions", () => {
+    const rows = new Map(FIELD_CONTRACT.get_positions.map((r) => [r.field, r]));
+    const props = (zodSchema(tools.getPositions(ctxFor("PRINCIPAL_CHAT") as never).inputSchema as never).jsonSchema as JsonSchema).properties ?? {};
+
+    it("every field the model can pass has a row in the registry", () => {
+      expect(Object.keys(props).filter((f) => !rows.has(f))).toEqual([]);
+    });
+
+    it("a CHOSEN field is a closed set on the wire", () => {
+      expect(Object.keys(props).filter((f) => rows.get(f)?.kind === "CHOSEN" && !isClosedSet(props[f]))).toEqual([]);
+    });
+  });
+
   // One schema for every agent (docs/plans/TOOLS.md §3, PR 2): each field has its row, a chosen one is a closed list.
   describe("get_theses", () => {
     const rows = new Map(FIELD_CONTRACT.get_theses.map((r) => [r.field, r]));

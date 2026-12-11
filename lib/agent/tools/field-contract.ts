@@ -231,17 +231,30 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("why", "TEXT", { note: "One sentence with the evidence, shown beside the message." }),
   ],
   /** A read the tools plan reshaped (docs/plans/TOOLS.md, PR 1): its filters, each a closed list, an identity or a date. */
-  /** ER-150, PR 3: list_proposals and read_trade_results, one read of the trades. */
+  /** ER-150, PR 3: list_proposals, one read of the trades; the positions design, PR 4: orders only, a position's by its id. */
   get_trades: [
-    f("stage", "CHOSEN", { note: "The Order model's own values (ORDER_STATUSES, lib/agent/proposal-line.ts), all, and CLOSED for the positions closed." }),
+    f("stage", "CHOSEN", { note: "The Order model's own values (ORDER_STATUSES, lib/agent/proposal-line.ts) and all." }),
     f("intent", "CHOSEN", { note: "The Order model's own values (ORDER_INTENTS)." }),
     f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD; the schema refuses any other shape." }),
     f("until", "JUDGED", { note: "As since." }),
     f("ticker", "IDENTITY"),
+    f("position", "IDENTITY", { note: "A position's id, as get_positions gives it." }),
     f("analyst", "IDENTITY", { note: "By name or id; a miss names the analysts there are." }),
     f("playbook", "IDENTITY", { note: "By name or id; a miss names the playbooks there are." }),
     f("detail", "CHOSEN"),
-    f("limit", "JUDGED", { note: "1 to 100: default 50 proposals, or 10 closed trades and at most 25; the reply says how many more and how to narrow." }),
+    f("limit", "JUDGED", { note: "1 to 100, default 50; the reply says how many more and how to narrow." }),
+  ],
+  /** The positions design, PR 4: the positions, open or sold (read_trade_results' closed trades are its sold ones). */
+  get_positions: [
+    f("status", "CHOSEN", { note: "open, sold or both." }),
+    f("ticker", "IDENTITY"),
+    f("analyst", "IDENTITY", { note: "By name or id; a miss names the analysts there are." }),
+    f("playbook", "IDENTITY", { note: "By name or id; a miss names the playbooks there are." }),
+    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD: the day bought for an open one, the day sold for a sold one." }),
+    f("until", "JUDGED", { note: "As since." }),
+    f("detail", "CHOSEN"),
+    f("group", "CHOSEN", { note: "analyst or playbook: the totals instead of a row each." }),
+    f("limit", "JUDGED", { note: "Sold ones, 1 to 50, default 10; every open one is listed." }),
   ],
   /** One schema for every agent (docs/plans/TOOLS.md §3). */
   get_theses: [

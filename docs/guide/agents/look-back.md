@@ -6,7 +6,7 @@
 Model: gpt-5.4
 Starts: Fri · 5:00 PM ET
 Steps: up to 40
-Tools: the trades (proposed, answered and closed), theses by ticker, any stock, each analyst's settings, the analysts, the playbooks, web search, a research request, a note, a suggested chat
+Tools: the trades (proposed and answered), the positions (open and sold), theses by ticker, any stock, each analyst's settings, the analysts, the playbooks, web search, a research request, a note, a suggested chat
 Saves: a write-up, notes on stocks, research requests, suggested chats
 ```
 
@@ -24,7 +24,7 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 ## What it reads for itself
 
 - The trades proposed and how each was answered (`get_trades`, by stage, side, stock, analyst, playbook and dates: `since`, `until`), one line each: the stock, the side and shares, the analyst, the date and price proposed (on one proposed before Nov 14, the last close before it, said so), your answer and when (while it waits, the close it waits until), a fill's price, the price now, the move since (from the fill once filled) and the S&P over the same days, what your answer made or lost in dollars on its shares, and its id; a move to another analyst has no price, so its line has none. 50 lines a read, with how many more and how to narrow; `detail: full` adds each one's reason and how it ended. Its instructions have it read every stage from the first day of the week it reviews (`stage` all, `since`). The dates read when it was proposed; a cancel order is no proposal and isn't listed.
-- The closed trades (`get_trades` at `stage` CLOSED): how many won, the gain in multiples of the risk, days held, how much each gave back from its high, overall, by playbook and by analyst, between any two dates; each group and each trade with the S&P over the same days.
+- The positions, open and sold (`get_positions`): an open one's worth and gain; a sold one's result, the gain in multiples of the risk, days held and how much it gave back from its high, with the S&P over the same days; one row each or the totals by analyst or by playbook (how many won, made or lost), between any two dates.
 - A stock's thesis and its Activity, by ticker (`get_theses`), in full as every agent reads a stock by name: what each look said, the triggers, the position, any proposal waiting. Any stock we own or watch. The stocks passed on or dropped (`status`, `since`), a line each: the day and why, that day's close, and the move since against the S&P.
 - Every US stock (`get_stocks`), a row each in the same columns as our stocks' rows, with our status on each: by its numbers and by GICS sector, industry group or industry (the stock's saved place), for the leaders nothing of ours covers, or up to ten by name in full. The reply says how many matched, how many matched every other filter but have no industry yet, and what it left out (a match on its exclude list, by name).
 - An analyst in full, as its own runs read it (`read_analyst_config`; the analysts, a line each, are in its first message), a playbook in full (`read_knowledge_library`) and the web (`web_search`).
@@ -32,7 +32,7 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 ## How it judges
 
 - **A decision is graded on what was known that day,** not on how it turned out: a sound buy can lose and a careless one can win.
-- **What we didn't do counts as much as what we did.** Most lost return is in sales left too late and buys never made, and neither is a closed trade.
+- **What we didn't do counts as much as what we did.** Most lost return is in sales left too late and buys never made, and neither is a sold position.
 - **Every move is measured against the S&P over the same days.**
 - **One week is never the reason for a change.** A change needs a pattern across many weeks, or across the whole market; it says for each finding whether it is a pattern yet. Its own last write-up is last week's findings: a miss it named then that shows again is on its way to a pattern. A pattern names the weeks it showed in; another agent calling something a pattern does not make it one.
 - **What ran that nothing of ours covers** it finds with `get_stocks`, filtered by industry, in the groups leading the market, and in the hunters' picks: what discovery found and how each did against the S&P since, the ones never sent to research included (the tools plan, PR 7).
@@ -51,7 +51,7 @@ Its last reply, kept in the run's thread, under four headings: what we did, what
 
 ## Why
 
-The desk proposes, you answer, and until now nothing looked back at both. Most of what a desk loses is invisible in its closed trades: the buy that was never made because the stock ran away from its line, the sale left a week too late, the card that expired while the stock did what the analyst said it would. A weekly review is where a real desk finds those, and it is the head of the desk's job, not an analyst's: it reads across every analyst and every playbook. It suggests and never acts on the desk's settings, because one week is noise and the change is yours. It is built only from pieces that exist (its reads are other agents' reads, its tools other agents' tools) and one new tool, `suggest_chat`, so the change it suggests lands in the chat you already use to change an analyst.
+The desk proposes, you answer, and until now nothing looked back at both. Most of what a desk loses is invisible in its sold positions: the buy that was never made because the stock ran away from its line, the sale left a week too late, the card that expired while the stock did what the analyst said it would. A weekly review is where a real desk finds those, and it is the head of the desk's job, not an analyst's: it reads across every analyst and every playbook. It suggests and never acts on the desk's settings, because one week is noise and the change is yours. It is built only from pieces that exist (its reads are other agents' reads, its tools other agents' tools) and one new tool, `suggest_chat`, so the change it suggests lands in the chat you already use to change an analyst.
 
 <details>
 <summary>Technical details</summary>

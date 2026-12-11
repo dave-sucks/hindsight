@@ -59,7 +59,7 @@ export async function loadClosedTrades(opts: {
       ...(opts.analystId ? { analystId: opts.analystId } : {}),
     },
     select: {
-      id: true, symbol: true, direction: true, avgCost: true, initialStop: true, closePrice: true, peakPrice: true,
+      id: true, symbol: true, quantity: true, direction: true, avgCost: true, initialStop: true, closePrice: true, peakPrice: true,
       realizedPnl: true, closeReason: true,
       openedAt: true, closedAt: true, environment: true, analystId: true, analyst: { select: { name: true } },
     },
@@ -72,6 +72,7 @@ export async function loadClosedTrades(opts: {
       id: p.id,
       analystId: p.analystId,
       symbol: p.symbol,
+      quantity: p.quantity,
       thesisId: t.thesisId,
       realizedPnl: p.realizedPnl,
       closeReason: p.closeReason,
