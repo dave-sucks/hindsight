@@ -149,6 +149,28 @@ describe("get_stocks", () => {
     expect((await screen({ depth: "full" })).summary).toBe("Nothing read. depth full reads stocks by name: give tickers.");
   });
 
+  it("shows every stock named, however many, and calls one not matching only when a filter left it out; at full the rows and the full text are the same stocks", async () => {
+    const many = Array.from({ length: 30 }, (_, i) => stock(`T${String(i).padStart(2, "0")}`, { strengthRank: i }, 1e9 * (30 - i)));
+    const named = over(many);
+    const line = await named({ tickers: many.map((s) => s.ticker) });
+    expect(rowsOf(line)).toHaveLength(30);
+    expect(line.data.text).not.toContain("not matching");
+    // 12 named in full, the smallest first: the first 10 asked are the rows and the full text, in the rows' order; the other 2 are said.
+    const asked = many.map((s) => s.ticker).reverse().slice(0, 12);
+    const full = await named({ tickers: asked, depth: "full" });
+    const shown = rowsOf(full).map((s) => s.ticker as string);
+    expect([...shown].sort()).toEqual(asked.slice(0, 10).sort());
+    expect(full.data.text).toContain(shown.map((t) => `# $${t} (full)`).join("\n\n"));
+    expect(full.data.text).toContain(`Not read in full: ${asked.slice(10).join(", ")} (up to 10 a call).`);
+  });
+
+  it("draws every fact but the count on the page, and says a stock left out as asked once", async () => {
+    const r = await screen({ tickers: ["MU", "PANW"], exclude: ["MU"] });
+    expect(rowsOf(r).map((s) => s.ticker)).toEqual(["PANW"]);
+    expect(r.data.items.filter((i) => i.kind === "generic").map((i) => i.text)).toEqual(["Left out as asked (exclude): MU."]);
+    expect(r.data.text).not.toContain("not matching");
+  });
+
   it("in the session, a whole-market filter on the day's move searches today's movers and says so; named stocks are never swapped for them", async () => {
     const movers = jest.fn(async () => ({ moves: new Map([["MU", { price: 108, dayPct: 8 }]]), error: null }));
     const live = over(table, { now: () => new Date("2026-12-08T16:00:00Z"), movers });

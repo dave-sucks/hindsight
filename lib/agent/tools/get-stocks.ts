@@ -292,6 +292,8 @@ export const getStocksOver = (source: StocksSource) =>
       const full = args.depth === "full";
       const said = (text: string) => ({ summary: text, data: { text, items: [{ kind: "generic" as const, text }] }, sources: [] });
       if (full && named.length === 0) return said("Nothing read. depth full reads stocks by name: give tickers.");
+      // The stocks read: every one named, or at full the first ${FULL_LIMIT} (the rest are said as not read in full).
+      const asked = full ? named.slice(0, FULL_LIMIT) : named;
 
       const read = readFilters(args.filters);
       const places = readIndustries(args);
@@ -299,13 +301,13 @@ export const getStocksOver = (source: StocksSource) =>
       if (args.sort_by != null && !SORT_KEYS.includes(args.sort_by)) read.problems.push(`sort_by ${args.sort_by} is not a number column: name one from the list, or market_cap.`);
       if (read.problems.length) return said(`Nothing read. ${read.problems.join(" ")}`);
 
-      const [all, ours] = await Promise.all([source.table(named.length ? named : undefined), source.ours(ctx).catch(() => new Map<string, Ours>())]);
+      const [all, ours] = await Promise.all([source.table(asked.length ? asked : undefined), source.ours(ctx).catch(() => new Map<string, Ours>())]);
       if (all.length === 0 && !named.length) return said("The screen table is empty: it is built each trading evening at 5:30 PM ET and hasn't been yet.");
 
       const now = source.now();
       const session = isMarketOpen(now);
       // Named stocks: their market facts first, so a filter or sort on the day's move reads their live move, never the movers'.
-      const namedFacts = named.length ? await source.market(named, ctx).catch(() => new Map<string, MarketFacts>()) : new Map<string, MarketFacts>();
+      const namedFacts = asked.length ? await source.market(asked, ctx).catch(() => new Map<string, MarketFacts>()) : new Map<string, MarketFacts>();
       let pool = all.map((s) => {
         const f = namedFacts.get(s.ticker);
         return f?.price != null ? { ...s, close: f.price, values: { ...s.values, changePct: f.dayPct } } : s;
@@ -346,7 +348,8 @@ export const getStocksOver = (source: StocksSource) =>
           : null,
         exclude: args.exclude,
         sort: { by: sortBy, direction: args.sort ?? "desc" },
-        limit: full ? FULL_LIMIT : (args.limit ?? SCREEN_LIMIT),
+        // Named stocks are each shown unless a filter leaves one out: the limit is how many were named.
+        limit: asked.length || (args.limit ?? SCREEN_LIMIT),
         today,
       });
 
@@ -358,7 +361,7 @@ export const getStocksOver = (source: StocksSource) =>
         ...(quarter ? [typeof s.values.lastQuarterEnd === "string" ? s.values.lastQuarterEnd : "—"] : []),
       ];
       // A stock asked for by name and not in the screen table (too new for a chart) is still its row, when nothing was filtered.
-      const unscreened = named.filter((t) => !all.some((s) => s.ticker === t));
+      const unscreened = asked.filter((t) => !all.some((s) => s.ticker === t));
       const shownTickers = [...answer.shown.map((s) => s.ticker), ...(read.problems.length || args.filters?.length || args.trends?.length ? [] : unscreened)];
       const market = named.length ? namedFacts : await source.market(shownTickers, ctx).catch(() => new Map<string, MarketFacts>());
       const screened = new Map(answer.shown.map((s) => [s.ticker, s]));
@@ -379,11 +382,12 @@ export const getStocksOver = (source: StocksSource) =>
       // What the read found, as data: how many matched, which are shown, what was left out and why.
       const filters = filtersSaid(args, read);
       const missing = unscreened.filter((t) => !shownTickers.includes(t));
-      const unmatched = named.filter((t) => all.some((s) => s.ticker === t) && !screened.has(t));
-      const facts = [
+      const unmatched = asked.filter((t) => all.some((s) => s.ticker === t) && !screened.has(t) && !answer.hidden.excluded.includes(t));
+      const count =
         named.length && !filters
           ? null
-          : `${answer.matched} of ${answer.total}${searched ? ` ${searched}` : ""} match${filters ? ` (${filters})` : ""}${answer.matched > answer.shown.length ? `; the ${answer.shown.length} ${args.sort === "asc" ? "lowest" : "highest"} by ${sortBy}` : ""}.`,
+          : `${answer.matched} of ${answer.total}${searched ? ` ${searched}` : ""} match${filters ? ` (${filters})` : ""}${answer.matched > answer.shown.length ? `; the ${answer.shown.length} ${args.sort === "asc" ? "lowest" : "highest"} by ${sortBy}` : ""}.`;
+      const notes = [
         unmatched.length ? `Named, and not matching: ${unmatched.join(", ")}.` : null,
         missing.length ? `No row in the screen table: ${missing.join(", ")} (not listed, or too new for a chart).` : null,
         answer.unclassified > 0 ? `Not classified yet, so no sector, group or industry to check: ${answer.unclassified} more that matched every other filter.` : null,
@@ -391,24 +395,26 @@ export const getStocksOver = (source: StocksSource) =>
         answer.hidden.outsideUniverse > 0 ? `Left out: ${answer.hidden.outsideUniverse} outside this analyst's universe (its sectors, market-cap band or exclusion list).` : null,
         moversError ? `Today's movers couldn't be read (${moversError}): the day's move searched is the last close's.` : null,
       ].filter((x): x is string => x != null);
+      const facts = count ? [count, ...notes] : notes;
 
-      // In full: the named stocks' rows, then each in full; the rows say the price, the moves and the market cap once.
+      // In full: the named stocks' rows, then each of those rows in full, in the rows' order; the rows say the price, the moves and the market cap once.
       const lines = [...facts, ...(rows.length ? stockTableLines(table) : [])].join("\n");
       const text = full
-        ? [lines, await source.full(named.slice(0, FULL_LIMIT), args.since, ctx), named.length > FULL_LIMIT ? `Not read in full: ${named.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null]
+        ? [lines, (shownTickers.length ? await source.full(shownTickers, args.since, ctx) : null), named.length > FULL_LIMIT ? `Not read in full: ${named.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null]
             .filter(Boolean)
             .join("\n\n")
         : lines;
 
       return {
-        summary: facts[0] ?? `${rows.length} stock${rows.length === 1 ? "" : "s"}.`,
+        summary: count ?? notes[0] ?? `${rows.length} stock${rows.length === 1 ? "" : "s"}.`,
         data: {
           text,
           // The rows the text and the table were written from (the tests and the replay read them; the model reads `text`).
           ...(rows.length ? { table } : {}),
           items: [
             ...groupsOf(table).map((group) => ({ kind: "table" as const, ...tableOf(group) })),
-            ...facts.slice(1).map((t) => ({ kind: "generic" as const, text: t })),
+            // The count is the summary (the row's label counts the rows); every other fact is its own line.
+            ...notes.map((t) => ({ kind: "generic" as const, text: t })),
           ],
         },
         sources: [],
