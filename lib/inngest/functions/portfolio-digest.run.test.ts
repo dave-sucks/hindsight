@@ -132,16 +132,19 @@ describe("the 8 PM Portfolio Digest's run", () => {
       ["Instructions", "Its instructions (portfolio-digest.md)", "job"],
       ["Context", "The date and account", "read"],
       ["Context", "The portfolio", "portfolio"],
+      // Each holding and each waiting trade once: the stock table's rows, the trades' lines (ER-150, PR 5).
+      ["Context", "Our stocks", "read"],
+      ["Context", "Waiting for the owner", "read"],
       ["Context", "What the Portfolio Manager wrote today", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
-    expect(view.categories[3].sections[0].text).toBe(`## What the Portfolio Manager wrote today\n${WRITEUP}`);
+    expect(view.categories[5].sections[0].text).toBe(`## What the Portfolio Manager wrote today\n${WRITEUP}`);
     expect(view.categories[0].sections[0].text).toBe(said(body, 0));
-    expect([1, 2, 3].map((i) => view.categories[i].sections[0].text).join("\n\n")).toBe(said(body, 1));
+    expect([1, 2, 3, 4, 5].map((i) => view.categories[i].sections[0].text).join("\n\n")).toBe(said(body, 1));
     // The blank lines between the reads are sent and aren't a part. The tool menu is its own row, beside the text.
     const text = view.categories.filter((c) => c.part !== "tools");
-    expect(text.reduce((n, c) => n + c.chars, 0) + 4).toBe(said(body, 0).length + said(body, 1).length);
-    expect(view.chars - view.categories[4].chars + 4).toBe(said(body, 0).length + said(body, 1).length);
+    expect(text.reduce((n, c) => n + c.chars, 0) + 8).toBe(said(body, 0).length + said(body, 1).length);
+    expect(view.chars - view.categories[6].chars + 8).toBe(said(body, 0).length + said(body, 1).length);
     expect(view.raw).toEqual(body);
     expect(view.rawChars).toBe(JSON.stringify(body).length);
   });
@@ -154,6 +157,8 @@ describe("the 8 PM Portfolio Digest's run", () => {
       ["Instructions", "Its instructions (portfolio-digest.md)", "job"],
       ["Context", "The date and account", "read"],
       ["Context", "The portfolio", "portfolio"],
+      ["Context", "Our stocks", "read"],
+      ["Context", "Waiting for the owner", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
     expect(said(body, 1)).not.toMatch(/Portfolio Manager/);
