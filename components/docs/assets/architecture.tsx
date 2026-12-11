@@ -8,8 +8,8 @@ import { SourceMark } from "../tool-catalog";
 const LAYERS: readonly { tag: string; title: string; body: string; chips: ReactNode }[] = [
   {
     tag: "Market data",
-    title: "Five vendors, read live",
-    body: "Prices, bars, earnings, filings and the web.",
+    title: "Read live",
+    body: "Prices, bars, earnings, filings, the Street's numbers and the web.",
     chips: (["alpaca", "finnhub", "sec", "openai", "anthropic"] as ToolSource[]).map((s) => <SourceMark key={s} source={s} size="sm" />),
   },
   {
@@ -26,14 +26,14 @@ const LAYERS: readonly { tag: string; title: string; body: string; chips: ReactN
   },
   {
     tag: "The analysts",
-    title: "One desk, five agents",
-    body: "Morning runs, trigger runs, chat, discovery and the Writer, each with its own tools.",
+    title: "One desk, many agents",
+    body: "Discovery, the Writer, the morning and trigger runs, chat, the managers and the digests, each with its own tools.",
     chips: null,
   },
   {
     tag: "You",
     title: "The only veto",
-    body: "Every trade waits for your approval. Every edit is yours to change.",
+    body: "With your approval switch on, every trade waits for you. Every edit is yours to change.",
     chips: null,
   },
 ];

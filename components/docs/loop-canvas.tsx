@@ -52,12 +52,12 @@ const WAKE: Record<Wake, { bar: string; label: string }> = {
 
 /**
  * Each agent: its name, the doc it opens, the record it runs on (Discovery
- * is a job the chat does), what wakes it, its place on the grid (columns 1,
+ * is drawn as Earnings winners, the discovery agent that runs most), what wakes it, its place on the grid (columns 1,
  * 3 and 5; 2 and 4 are the gaps), and the read it writes for the others.
  * An agent with no doc of its own says when it starts and what it does here.
  */
 const AGENTS: Record<AgentNode, { name: string; doc: DocSlug; record: AgentId; wake: Wake; place: string; creates?: ContextId; starts?: string; blurb?: string }> = {
-  discovery: { name: "Discovery", doc: "discovery", record: "chat", wake: "asked", place: "lg:col-start-1 lg:row-start-1 lg:mb-6" },
+  discovery: { name: "Discovery", doc: "discovery", record: "discovery_earnings_winners", wake: "clock", place: "lg:col-start-1 lg:row-start-1 lg:mb-6", starts: "6:30 PM on its days" },
   "portfolio-digest": { name: "Portfolio Digest", doc: "portfolio-digest", record: "portfolio_digest", wake: "clock", place: "lg:col-start-3 lg:row-start-1 lg:mb-6", creates: "portfolio_digest" },
   "market-reviewer": { name: "Market Reviewer", doc: "market-reviewer", record: "market_reviewer", wake: "clock", place: "lg:col-start-5 lg:row-start-1 lg:mb-6", creates: "market_digest" },
   writer: { name: "The Writer", doc: "writer", record: "writer", wake: "asked", place: "lg:col-start-1 lg:row-start-2 lg:mb-10" },
@@ -104,8 +104,8 @@ const TRIGGER: PillSpec = { action: "EXIT", when: { watch: "price", is: "below",
 /** Its Activity, newest first, titled the way the sheet titles each line. */
 const ACTIVITY: ReadonlyArray<{ title: string; rest: string; text: string; waiting?: boolean }> = [
   { title: "News", rest: "· Thesis unchanged", text: "A peer's weak guide hit security stocks. Nothing in it touches CrowdStrike's renewals." },
-  { title: "Proposed adding", rest: "6 shares · Thesis stronger", text: "The drift held through a weak tape for a third day. Adding at half the first buy's risk.", waiting: true },
-  { title: "Reviewed", rest: "· On schedule · Thesis unchanged", text: "Nothing new since the beat, and the drift is intact. The plan stands; we hold." },
+  { title: "Proposed adding", rest: "6 shares · Thesis stronger", text: "The drift held through a weak tape for a third day. Adding half the trade size.", waiting: true },
+  { title: "Reviewed", rest: "· On schedule · Thesis unchanged", text: "Nothing new since the beat, and the drift is intact. The thesis stands; we hold." },
 ];
 
 interface Wire {

@@ -50,13 +50,13 @@ A situation is why a stock is in front of its analyst now. Each is raised by a t
 | **Report coming** | A trigger | A Review trigger that watches the company's earnings report fired in the days before the report. |
 | **Report out** | A trigger | A Review trigger that watches the company's earnings report or its result fired after the report. |
 | **SEC filing** | A trigger | A Review trigger that watches the company's SEC filings fired. |
-| **News or big move** | A trigger | A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired, or one counted after the event date (the day after an FDA decision): your account's "down 7%" and "up 8%" looks are this. |
+| **News or big move** | A trigger | A Review trigger that watches the Market Reviewer's high notes, a % move, volume or a gap fired, or one counted after the event date (the day after an FDA decision): your account's big-day looks (up or down 4% on twice the normal volume) are this. |
 | **Review** | A trigger | A review set ahead of time came due: a “Review every N days” trigger, a count of days from the buy or before the event date, or a Review trigger on a price level, an average or another indicator. Its reason says what it waits for, and the review reads it first. |
-| **Floor to fix** | A check in the code | A holding has no working floor (no “Sell if below” trigger, or every one fired with the price still past it); a floor the owner didn't set sits further under what we paid than its analyst's widest stop; or, once up by its playbook's floor width, its floor would give back more than that width. |
+| **Floor to fix** | A check in the code | A holding has no working floor (no “Sell if below” trigger, or every one fired with the price still past it); a floor the owner didn't set sits further under what we paid than its analyst's widest stop; or, once up by its analyst's widest stop, its floor would give back more than that. |
 | **Just sold** | A check in the code | The stock was sold in the last two weeks and no run has looked at it since. |
 | **Promoted to live** | A check in the code | A paper analyst was promoted to live money, and its holdings need a decision. |
 
-A possible sell is not raised while a sale card for the stock waits for you. News or a big move needs a Review rule of yours: "Review if the Market Reviewer writes a high note on it", or one on a % move, volume or a gap, like your account's "down 7%" and "up 8%".
+A sale you declined is not raised again beside a new sale card for that stock. News or a big move needs a Review rule of yours: "Review if the Market Reviewer writes a high note on it", or one on a % move, volume or a gap, like your account's big-day looks.
 
 On a watch, a review, a report and news can each end in a buy: when the case is stronger and the playbook's buy is true today, the analyst proposes it.
 
@@ -114,13 +114,13 @@ A report, a filing, a headline or a big day is the market telling us something b
 - The trigger run's instructions still carry rules about a fired trigger (the next gain checkpoint after an add, a sale cut to a trim on news) that belong in these skills; the trigger run's review moves them.
 - No agent can see how a stock moved on its past report days: the report-coming look can only find the usual move in a preview (gap g-report-moves on the Expert Review hub).
 - What happens when a compounder's quiet buy line is crossed by a gap (wait for it to settle, or leave the gap to a playbook that buys gaps) is the compounder playbook's review to decide.
-- Early warnings beyond one day's move (a fast fall over several days, heavy selling short of 7%, news during the trading day, a slide under what we paid) are open on the hub as your settings or a build, in the floor decision pack from review 3.5.
+- Early warnings beyond one day's move (heavy selling short of the big-day line, news during the trading day) are open on the hub as your settings or a build, in the floor decision pack from review 3.5.
 
 <details>
 <summary>Technical details</summary>
 
 #### The list
-`situationsFor` in `lib/agent/situations.ts`, over the flags from `computeNeedsAction`, today's lead first. A fired trade trigger maps by its action; a fired review by what its measures wake (`wakesOf`: a report coming or out, a filing, news or a big move, a report or filing taking the place of news); any other is a review (`fireCodes`). A watch with no view carries no flag (`computeNeedsAction`); `sendNoViewWatch` (`lib/agent/thesis-writer-dispatch.ts`) sends it to the Writer from the morning job and from a fire. A sale or trim card waiting for you is read there, as a waiting buy is: `computeNeedsAction` leaves out the sale fires, the sales true now and the declined sale, and nothing else. The close-out owes the stocks the read lists (`listsTheStock`), so it owes these too.
+`situationsFor` in `lib/agent/situations.ts`, over the flags from `computeNeedsAction`, today's lead first. A fired trade trigger maps by its action; a fired review by what its measures wake (`wakesOf`: a report coming or out, a filing, news or a big move, a report or filing taking the place of news); any other is a review (`fireCodes`). A watch with no view carries no flag (`computeNeedsAction`); `sendNoViewWatch` (`lib/agent/thesis-writer-dispatch.ts`) sends it to the Writer from the morning job and from a fire. A sale or trim card waiting for you is read there, as a waiting buy is: `computeNeedsAction` leaves out only the declined sale. The close-out owes the stocks the read lists (`listsTheStock`), so it owes these too.
 
 #### The texts
 The skill files in `lib/agent/engine/skills/`, one per situation, named in `SITUATIONS`; `lib/agent/situation-skills.ts` reads them and picks the part for a stock we hold or one we watch. Each is held under 1,650 characters by test, with no tool name and nothing for code to fill in; every situation has one, promoted to live (`promoted.md`) included. An Auto trade's note is written by its own agent, the post-trade write-up (`lib/agent/engine/agents/post-trade-writeup.ts`), which gets no situations.
@@ -129,7 +129,7 @@ The skill files in `lib/agent/engine/skills/`, one per situation, named in `SITU
 `loadWorkInputs` and `loadStockFacts`, shared by the read, the thesis sheet, the quote route and the run close-out. `loadWorkInputs` also reads each analyst's widest stop and most in one stock, and the account's playbook numbers, for the floor check and the position line.
 
 #### Floor to fix
-`computeLadderHealth` (`lib/agent/ladder-health.ts`) finds the floor still able to sell (`workingFloor`; a floor that fired with the price still past it is in `spentFloors`) and the unprotected gain against the playbook's width (`floorWidthPct`, `lib/agent/knowledge/setups.ts`; 8% when the playbook has none). `floorTooFar` (`lib/agent/floor-risk.ts`) writes the line: no working floor, or a working floor that isn't the owner's (`isOwnersFloor`: a trigger he set, or an inherited rule) further under the average cost than the analyst's widest stop, measured as `stopCapProblem` measures it (`lib/agent/triggers/stop-cap.ts`).
+`computeLadderHealth` (`lib/agent/ladder-health.ts`) finds the floor still able to sell (`workingFloor`; a floor that fired with the price still past it is in `spentFloors`) and the unprotected gain against the analyst's widest stop (`floorWidthPct`, from `loadWorkInputs`; 8% when none). `floorTooFar` (`lib/agent/floor-risk.ts`) writes the line: no working floor, or a working floor that isn't the owner's (`isOwnersFloor`: a trigger he set, or an inherited rule) further under the average cost than the analyst's widest stop, measured as `stopCapProblem` measures it (`lib/agent/triggers/stop-cap.ts`).
 
 #### Just sold
 `soldReview` (`lib/agent/sold-review.ts`): the sale's day, price and result, who sold it (`soldByWords`, from the closing order's `closeSource`) and `sinceSaleLine` from the 6:30 snapshots of the stock and SPY. The 6:30 job keeps a stock sold in the last two weeks among its tickers so those closes exist.

@@ -235,7 +235,7 @@ export function ReadDemo({ data }: { data?: FrameworkData }) {
         </div>
       </div>
 
-      <p className="text-sm text-muted-foreground">Blue is what this read sends. A stock in a situation and a stock an agent opens get the same row.</p>
+      <p className="text-sm text-muted-foreground">Blue is what this read sends. A stock in a situation gets the row; one an agent opens by ticker gets everything.</p>
     </div>
   );
 }

@@ -71,7 +71,7 @@ export interface DocMeta {
 }
 
 export const DOCS: readonly DocMeta[] = [
-  { slug: "discovery", title: "Discovery", group: "Agents", icon: Search, blurb: "Screens earnings, movers and the web for stocks that fit an analyst, and sends the best to the Writer." },
+  { slug: "discovery", title: "Discovery", group: "Agents", icon: Search, blurb: "Five agents on a clock, and chat when you ask, find stocks that fit an analyst and send the best to the Writer." },
   { slug: "writer", title: "The Writer", group: "Agents", icon: PenLine, blurb: "Researches one stock in depth and writes its thesis and its first triggers." },
   { slug: "morning-runs", title: "Morning runs", group: "Agents", icon: Sun, blurb: "On its run days, each analyst reads its whole book and answers every stock in a situation." },
   { slug: "trigger-runs", title: "Trigger runs", group: "Agents", icon: Zap, blurb: "A trigger fires and the analyst looks at that one stock within minutes." },

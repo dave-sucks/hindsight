@@ -28,7 +28,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **Wake:** a review trigger on a watch with no buy, like a price or a date, that brings the stock back for a fresh review.
 - **Watching:** on the watchlist, waiting for its buy.
 - **Agent Watch:** a watch with its own review clock, so its analyst looks at it on a schedule. A plain watch waits for its triggers.
-- **Holding:** bought. A watch turns into a holding when the broker takes the buy.
+- **Holding:** bought. A watch turns into a holding when the buy fills.
 - **After the buy:** the run on a stock right after a buy or an add fills. It puts on the playbook's holding triggers, each fitted to the thesis with its reason, and writes the trade's note when nobody has, or a note to you when the holding needs you. It can't trade.
 - **Passed:** researched and declined, kept so the stock isn't pitched again without a reason.
 - **Retired:** sold, dropped, proven wrong, or replaced by a newer thesis. The history stays.
@@ -65,7 +65,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **Holding refresh:** the Writer's twin for a stock we own: the same research and shared rules, sent by the chat, a run or the Portfolio Manager. It rewrites the thesis and keeps the holding's sale, trim and add triggers current, and may propose moving the stock to an analyst whose playbook fits it better. See [the Writer](agents/writer.md).
 - **After the buy:** the run on a stock right after a buy or an add fills. See [After the buy](agents/after-the-buy.md).
 - **Post-trade write-up:** the agent that writes the note on a trade an Auto trigger made, with no trade tools. See [Trigger runs](agents/trigger-runs.md).
-- **Portfolio Manager:** the agent that reviews at the whole account once a week, on Thursday, ranks the trades waiting for you and may propose trades. See [Portfolio Manager](agents/portfolio-manager.md).
+- **Portfolio Manager:** the agent that reviews at the whole account once a week, on Thursday, and when one of the account's market triggers fires; it ranks the trades waiting for you and may propose trades. See [Portfolio Manager](agents/portfolio-manager.md).
 - **Market Reviewer:** the 9:00 AM agent that researches the market and writes the market digest and notes on stocks. See [Market Reviewer](agents/market-reviewer.md).
 - **Agent:** its instructions, its context, its tools, its message and the moment it runs. See [How an agent is built](concepts/agents.md).
 - **Record:** one agent's definition in code: its model, steps, the facts it reads and the tools it may call (`lib/agent/engine/agents/`).

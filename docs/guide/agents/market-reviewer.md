@@ -2,7 +2,7 @@
 
 **The market, researched fresh every morning.** At 9:00 every weekday, after most pre-market earnings reports and before the open, the model researches the market on the web, opens the stocks the morning's news touches, and writes the market digest, plus a note on each held or watched stock its research touched.
 
-It never trades and never changes a stock's triggers. You read the digest, and every agent that decides on stocks is given the same text, in its [Market and portfolio block](portfolio-digest.md#the-portfolio-snapshot), stamped with when it was written. Its notes go on the stocks they name, where you and their analysts read them.
+It never trades and never changes a stock's triggers. You read the digest, and so do the chat, the morning runs and the Portfolio Manager, the same text, in their [Market and portfolio block](portfolio-digest.md#the-portfolio-snapshot), stamped with when it was written. Its notes go on the stocks they name, where you and their analysts read them.
 
 ```facts
 Model: gpt-5.4
@@ -92,7 +92,7 @@ At 9:00 AM ET every weekday the market trades, once for each book being traded: 
 
 The digest is on the home page, on the digest card's **Market** tab (the card opens on whichever digest was written last), and its run is in Runs. The notes its run wrote are listed under it, on the card and under **Agent notes** in its dialog: one row per note, its stocks' chips (each opens the stock) and its signal, high first.
 
-Its run page is read only: your first message, then one line with the searches it made and the tokens the call used (in and out), then the digest, then each note under a title ("Note on NVDA, AMD · high · weaker · flagged for review"). **Context** shows the request exactly as it was sent: the instructions, the first message (the market numbers its own section), and its one tool; the reply's shape is in the raw request.
+Its run page is read only: your first message, then one line with the searches it made and the tokens the call used (in and out), then the digest, then each note under a title ("Note on NVDA, AMD · high · weaker · flagged for review"). **Context** shows the request exactly as it was sent: the instructions, the first message (the market numbers its own section), and its two tools, `get_theses` and the model's web search; the reply's shape is in the raw request.
 
 ## Why
 
