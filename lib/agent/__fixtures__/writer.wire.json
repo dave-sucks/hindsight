@@ -1214,7 +1214,7 @@
       "source": "lib/agent/theses-text.ts (thesesText); lib/agent/row-for-model.ts (rowText)",
       "where": "message",
       "sep": "\n\n",
-      "chars": 513
+      "chars": 444
      },
      {
       "id": "stock_data",
