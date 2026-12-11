@@ -88,7 +88,7 @@ const CRWD_LINE: StockTableRow = {
     { price: 418.2, equity: 112_000, now: new Date("2026-10-16T15:40:00.000Z"), dayPct: 6.8 },
   ),
   since: { from: "bought", on: "2026-10-15T14:31:00.000Z", price: 404.1, pct: 3.5, days: 1, spPct: 0.4 },
-  // The stock's own triggers, each its sentence and where its line is (the Triggers cell, lib/agent/stock-table-load.ts `triggerCell`).
+  // The stock's own triggers, each its sentence and where its line is (the Triggers cell, lib/agent/stock-table-load.ts `linesNow`).
   triggers: [
     "Sell if below $384 on the close (8.2% under the price)",
     "Review if up 10% from what we paid (today $444.51, 6.3% above the price)",

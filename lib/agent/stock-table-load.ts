@@ -28,8 +28,9 @@ import { sortStockRows, type SinceFacts, type StockTable, type StockTableRow } f
 import { openPositionWords, soldPositionWords } from "@/lib/agent/position-line";
 import { positionsOfTheses } from "@/lib/trading/position-thesis";
 import { positionCosts } from "@/lib/trading/sale-result";
-import { lineStates, lineWords, type LineContext } from "@/lib/agent/triggers/distance";
-import { shapeOf } from "@/lib/agent/triggers/condition";
+import { lineStates, lineWords, type LineState } from "@/lib/agent/triggers/distance";
+import { conditionsOf, shapeOf, whenText } from "@/lib/agent/triggers/condition";
+import { conditionHolds } from "@/lib/agent/triggers/evaluate";
 import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { readStocks, type StockRead } from "@/lib/agent/triggers/check-read";
@@ -260,11 +261,18 @@ export async function lastSales(thesisIds: readonly string[]): Promise<Map<strin
   );
 }
 
-/** A trigger as the Triggers cell says it: its sentence, and where each of its lines is today and how far the price is from it. */
-export function triggerCell(t: Trigger, x: LineContext | undefined): string {
-  const w = shapeOf(t.predicate);
-  const lines = w && x ? lineStates(w, x) : [];
-  return lines.length ? `${sentenceOf(t)} (${lines.map(lineWords).join("; ")})` : sentenceOf(t);
+/** Each priced trigger's lines today off the trigger check's own read, each saying whether its trigger is true as a whole and, reached but not, which part isn't: the row's `lines` and the Triggers cell's words. */
+export function linesNow(ladder: Trigger[], read: StockRead | undefined): Record<string, LineState[]> {
+  if (!read) return {};
+  return Object.fromEntries(ladder.flatMap((r) => {
+    const w = shapeOf(r.predicate);
+    const ls = w ? lineStates(w, read.ctx) : [];
+    if (!w || !ls.length) return [];
+    const holds = conditionHolds(r, read.ctx);
+    // Each part as it stands, not against what the trigger already fired on; with a part the read couldn't load, none is named.
+    const off = holds || !read.inHand(r) || !ls.every((l) => l.met) ? [] : conditionsOf(w).filter((c) => !conditionHolds({ predicate: c }, read.ctx));
+    return [[r.id, ls.map((l) => ({ ...l, holds, ...(off.length ? { notTrue: whenText({ match: "all", conditions: off }) } : {}) }))] as const];
+  }));
 }
 
 /** The stock's own triggers, not the rules it inherits from its analyst and the account. */
@@ -465,7 +473,7 @@ export function stockTableFromFacts(
     const pos = held ? (load.positions.get(t.id) ?? null) : null;
     const sources = facts.sources.get(t.id);
     const ladder = (load.ladders.get(t.id) ?? []) as Trigger[];
-    const x = opts.reads?.get(t.id)?.ctx;
+    const lines = linesNow(ladder, opts.reads?.get(t.id));
     const start = opts.starts?.get(t.id) ?? null;
     const T = t.ticker.toUpperCase();
     const market = marketCells(
@@ -493,7 +501,7 @@ export function stockTableFromFacts(
       // Held: the open position. Not held: its last sale, when it had one.
       position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, dayPct: load.dayChange[t.ticker] ?? null, mostInOne: load.mostInOne.get(t.id) ?? null }) : (t.status !== "HOLDING" ? (opts.sales?.get(t.id) ?? null) : null),
       since: sinceOf(start, price, now),
-      triggers: ownTriggers(ladder).map((r) => triggerCell(r, x)),
+      triggers: ownTriggers(ladder).map((r) => (lines[r.id] ? `${sentenceOf(r)} (${lineWords(lines[r.id])})` : sentenceOf(r))),
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),
       conviction: t.conviction ?? null,
       waiting: waitingLine(load.proposals.get(t.id) ?? []),
@@ -529,6 +537,7 @@ export async function loadStockTable(args: {
         direction: true,
         triggers: true,
         catalystDate: true,
+        lastReviewedAt: true,
         createdAt: true,
         setupId: true,
         outlook: true,

@@ -126,7 +126,7 @@ export interface LineState {
   fires: "below" | "above" | "within";
   /** A typed price: its sentence already says the dollars. */
   typed: boolean;
-  /** It holds at this price. */
+  /** The price has reached it. */
   met: boolean;
   /** How far the price has to move to reach the line, in % of the price, signed (a fall negative); 0 when met. */
   toLinePct: number;
@@ -134,6 +134,10 @@ export interface LineState {
   pastPct: number | null;
   /** Which condition this line is, in its own words, when its trigger has two or more priced conditions. */
   of?: string;
+  /** The trigger check's own read finds its whole trigger true at today's price (false too when it couldn't load a part); absent on a recorded line. */
+  holds?: boolean;
+  /** Reached but not true as a whole: the part that isn't, in its sentence's words. */
+  notTrue?: string;
 }
 
 const MOVE_SESSIONS: Readonly<Partial<Record<string, number>>> = { close_5d: 5, close_20d: 20 };
@@ -215,7 +219,6 @@ export function lineStates(w: When, ctx: LineContext): LineState[] {
 }
 
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const signed = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(1)}%`;
 
 /** The line's dollars: one price, a band, or a band open above. */
 export function lineDollars(l: LineState): string {
@@ -229,28 +232,19 @@ export function edgeOf(l: LineState, price: number): number {
   return l.fires === "within" && price > l.high ? l.high : l.low;
 }
 
-/** "8.8% under the price", the words `distanceWords` uses, or "met now, the price N% under it". */
-function stateDistance(l: LineState): string {
-  if (!l.met) return `${Math.abs(l.toLinePct).toFixed(1)}% ${l.toLinePct < 0 ? "under" : "above"} the price`;
-  if (l.pastPct == null || Math.abs(l.pastPct) < 0.05) return "met now";
-  return `met now, the price ${Math.abs(l.pastPct).toFixed(1)}% ${l.pastPct < 0 ? "under" : "over"} it`;
-}
-
 /**
- * On a trigger's sentence: "today $98.82–$102.86, 8.8% under the price"; a typed price says only the distance.
- * One of several priced conditions names itself first: "above the 50-day average: today $862.36, 18.6% above the price".
+ * A trigger's lines on its sentence: "today $98.82–$102.86, 8.8% under the price", a typed price by its distance alone, one of several
+ * priced conditions named first ("above the 50-day average: today $862.36, …"). A line the price has passed is "met now" when its trigger
+ * is true as a whole, else "reached", with the part that isn't true after it.
  */
-export function lineWords(l: LineState): string {
-  const words = l.typed ? stateDistance(l) : `today ${lineDollars(l)}, ${stateDistance(l)}`;
-  return l.of ? `${l.of}: ${words}` : words;
-}
-
-/** A table cell: "$102.86 · -8.8%", "$351.64 · met", "$804.00 · price 7.7% under it". */
-export function lineCell(l: LineState, price: number): string {
-  if (!l.met) return `${money(edgeOf(l, price))} · ${signed(l.toLinePct)}`;
-  // A line fired on the way down (a floor the price is under) says by how much.
-  if (l.fires === "below" && l.pastPct != null && l.pastPct < -0.05) return `${lineDollars(l)} · price ${Math.abs(l.pastPct).toFixed(1)}% under it`;
-  return `${lineDollars(l)} · met`;
+export function lineWords(lines: LineState[]): string {
+  const said = lines.map((l) => {
+    const past = l.pastPct == null || Math.abs(l.pastPct) < 0.05 ? "" : `, the price ${Math.abs(l.pastPct).toFixed(1)}% ${l.pastPct < 0 ? "under" : "over"} it`;
+    const at = l.met ? `${l.holds === false ? "reached" : "met now"}${past}` : `${Math.abs(l.toLinePct).toFixed(1)}% ${l.toLinePct < 0 ? "under" : "above"} the price`;
+    return `${l.of ? `${l.of}: ` : ""}${l.typed ? at : `today ${lineDollars(l)}, ${at}`}`;
+  });
+  const off = lines.find((l) => l.notTrue)?.notTrue;
+  return [...said, ...(off ? [`not true today: ${off}`] : [])].join("; ");
 }
 
 /**
