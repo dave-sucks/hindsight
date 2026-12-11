@@ -46,21 +46,30 @@ export async function endingsOf(ids: string[]): Promise<Map<string, { at: Date; 
  * ended on or after it. `quotes` are the prices now when the caller has them
  * (SPY's among them); without, one batched quote is read.
  */
+const ENDED_SELECT = { id: true, ticker: true, status: true, retiredReason: true, closedAt: true, closeReason: true, invalidReason: true, updatedAt: true, researchRun: { select: { agentConfig: { select: { name: true } } } } } as const;
+
+/**
+ * The theses passed on or retired that match, newest ended first, cut to the limit: one date for a pass or a drop,
+ * the replay's too (lib/agent/passed-line.ts, endedOn), since a pass is written with no closedAt and its updatedAt
+ * moves on any later edit. Filtered, sorted and cut on that date; no prices. get_theses reads them as rows of its table.
+ */
+export async function endedTheses(where: object, opts: { limit: number; since?: Date | null }) {
+  const found = await prisma.thesis.findMany({ where, select: ENDED_SELECT });
+  const endings = await endingsOf(found.map((r) => r.id));
+  const all = found
+    .map((r) => ({ r, on: endedOn({ changedAt: endings.get(r.id)?.at, closedAt: r.closedAt, updatedAt: r.updatedAt }) }))
+    .filter((x) => !opts.since || x.on >= opts.since)
+    .sort((a, b) => b.on.getTime() - a.on.getTime());
+  const rows = all.slice(0, opts.limit);
+  return { rows, endings, more: Math.max(0, all.length - rows.length) };
+}
+
 export async function loadPassedFacts(
   where: object,
   opts: { limit: number; since?: Date | null; quotes?: Record<string, LiveQuoteResult>; creds?: ToolContext["alpacaCreds"]; now?: Date },
 ): Promise<{ lines: PassedFacts[]; more: number }> {
-  const found = await prisma.thesis.findMany({
-    where,
-    select: { id: true, ticker: true, status: true, retiredReason: true, closedAt: true, closeReason: true, invalidReason: true, updatedAt: true, researchRun: { select: { agentConfig: { select: { name: true } } } } },
-  });
-  // One date for a pass or a drop, the replay's too (lib/agent/passed-line.ts, endedOn): a pass is written with no
-  // closedAt, and its updatedAt moves on any later edit. Filtered, sorted and cut on that date.
-  const endings = await endingsOf(found.map((r) => r.id));
-  const dated = found.map((r) => ({ r, on: endedOn({ changedAt: endings.get(r.id)?.at, closedAt: r.closedAt, updatedAt: r.updatedAt }) }));
-  const all = dated.filter((x) => !opts.since || x.on >= opts.since).sort((a, b) => b.on.getTime() - a.on.getTime());
-  const rows = all.slice(0, opts.limit);
-  if (rows.length === 0) return { lines: [], more: all.length };
+  const { rows, endings, more } = await endedTheses(where, opts);
+  if (rows.length === 0) return { lines: [], more };
   const symbols = [...new Set(rows.map((x) => x.r.ticker.toUpperCase()))];
   const nowAt = opts.now ?? new Date();
   const oldest = rows.reduce((a, x) => (x.on < a ? x.on : a), nowAt);
@@ -87,5 +96,5 @@ export async function loadPassedFacts(
       ...passedPrices(on, bars.get(T) ?? [], spy, now(T), spyNow),
     };
   });
-  return { lines, more: Math.max(0, all.length - lines.length) };
+  return { lines, more };
 }

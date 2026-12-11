@@ -57,10 +57,9 @@ import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { passedHeader, passedLine, type PassedFacts } from "@/lib/agent/passed-line";
-import { loadPassedFacts } from "@/lib/agent/passed-line-load";
+import { endedTheses } from "@/lib/agent/passed-line-load";
 import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
 import { dayBound } from "@/lib/agent/proposal-line";
-import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { positionsOfTheses } from "@/lib/trading/position-thesis";
 import { positionCosts } from "@/lib/trading/sale-result";
@@ -247,8 +246,9 @@ export const getTheses = defineTool({
     // An account-wide read (no analyst) covers every analyst's book: the cap by default.
     const limit = Math.min(args.limit ?? (analystId ? 25 : MAX_STOCKS), MAX_STOCKS);
 
-    // The stocks passed on or dropped, a line each (lib/agent/passed-line.ts).
-    const passed = endedAsLines.length > 0 ? await passedRead(args, ctx, endedAsLines, analystId, limit, playbookWhere) : null;
+    // The theses passed on or retired that match, newest ended first, cut to the limit before anything loads: rows of
+    // the same table, with how and why each ended in its Status and the move since in its Since.
+    const ended = endedAsLines.length > 0 ? await endedRead(args, ctx, endedAsLines, analystId, limit, playbookWhere) : null;
 
     // When each live price printed — so the result can say how old it is.
     const priceAsOf: Record<string, string> = {};
@@ -261,7 +261,7 @@ export const getTheses = defineTool({
     // path that lacks analystId. Never return cross-user theses.
     const where: object = {
       userId: ctx.userId,
-      status: { in: statuses },
+      ...(ended?.ids.length ? { OR: [{ status: { in: statuses } }, { id: { in: ended.ids } }] } : { status: { in: statuses } }),
       ...(analystId ? { researchRun: { agentConfigId: analystId } } : {}),
       ...(playbookWhere ?? {}),
       ...(args.tickers && args.tickers.length > 0
@@ -279,7 +279,7 @@ export const getTheses = defineTool({
     // before anyone knows which are work, lost three on a 28-stock book. It takes the book to the hard cap, and
     // `limit` then trims the quiet stocks only.
     const take = named ? limit : MAX_STOCKS;
-    let theses = statuses.length === 0 ? [] : await prisma.thesis.findMany({
+    let theses = statuses.length === 0 && !ended?.ids.length ? [] : await prisma.thesis.findMany({
       where,
       orderBy: { updatedAt: "desc" },
       take,
@@ -444,7 +444,8 @@ export const getTheses = defineTool({
       let room = Math.max(0, limit - listedIds.size);
       theses = theses.filter((t) => listedIds.has(t.id) || room-- > 0);
     }
-    const leftOut = Math.max(0, matched - theses.length);
+    // The ones the cut left out: the live ones past the cap, and the ended ones past the limit.
+    const leftOut = Math.max(0, matched - theses.length) + (ended?.more ?? 0);
     const work = (t: (typeof theses)[number]): boolean => depth !== "line" && (named || priceFetchFailed || listedIds.has(t.id));
 
     // When each watch began and at what price: with a holding's first buy, the table's Since.
@@ -807,15 +808,16 @@ export const getTheses = defineTool({
     const promotedCount = theses.filter(
       (t) => t.status === "PROMOTED",
     ).length;
-    const liveSummary =
+    const passedCount = theses.filter((t) => t.status === "PASSED").length;
+    const retiredCount = theses.filter((t) => t.status === "RETIRED").length;
+    const summary =
       theses.length === 0
-        ? passed ? null : "No theses match those filters."
-        : `${theses.length} stock${theses.length === 1 ? "" : "s"}: ${activeCount} held, ${watchingCount} watching${promotedCount > 0 ? `, ${promotedCount} promoted` : ""}${
+        ? "No theses match those filters."
+        : `${theses.length} stock${theses.length === 1 ? "" : "s"}: ${activeCount} held, ${watchingCount} watching${promotedCount > 0 ? `, ${promotedCount} promoted` : ""}${passedCount > 0 ? `, ${passedCount} passed` : ""}${retiredCount > 0 ? `, ${retiredCount} retired` : ""}${
             quietRows.length > 0 && enriched.length > 0
               ? `; ${enriched.length} in a situation, ${quietRows.length} quiet`
               : ""
           }.`;
-    const summary = [liveSummary, passed ? passedHeader(passed.lines.length, passed.more) : null].filter(Boolean).join(" ");
     // A price that is missing or old is said in words (lib/market-data/
     // quote-age) — it used to come back as a blank or as if it were live.
     // The live stocks it shows (held, watched, promoted): the ones whose missing or old price it says in words.
@@ -855,56 +857,27 @@ export const getTheses = defineTool({
         // Stocks sold in the last two weeks that no run has answered for
         // yet (DAV-240). One review each, then they clear.
         ...(soldToReview.length > 0 ? { sold_to_review: soldToReview } : {}),
-        // The stocks passed on or dropped, their facts (the model reads each as its line).
-        ...(passed ? { passed: passed.lines, passed_more: passed.more } : {}),
         ...(leftOut > 0
           ? { left_out: `${leftOut} more stock${leftOut === 1 ? "" : "s"} match${leftOut === 1 ? "es" : ""} this read and ${leftOut === 1 ? "is" : "are"} not shown; ask for ${leftOut === 1 ? "it" : "them"} by ticker or status.` }
           : {}),
         // ThesisCardData[] for ThesisCardRenderer — drives the
-        // "Read theses" carousel in the chat: the rows, and a passed or dropped stock's line.
-        cards: [...cards, ...(passed?.lines ?? []).map(passedCard)],
+        // "Read theses" carousel in the chat: the rows.
+        cards,
       },
       sources: [],
     };
   },
 });
 
-/** A passed or dropped stock on the screen: a card whose summary is its line. */
-function passedCard(p: PassedFacts) {
-  return {
-    thesis_id: p.thesisId,
-    ticker: p.ticker,
-    direction: null,
-    reasoning_summary: passedLine(p),
-    triggers: [] as string[],
-    paid: null,
-    signal_types: [] as string[],
-    company_name: null,
-    status: p.status,
-    promoted_at: null,
-    paper_tenure_days: null,
-    paper_realized_pnl: null,
-    paper_review_count: null,
-    needs_action: null,
-    situations: [] as string[],
-    research_age: null,
-  };
-}
-
-/**
- * The stocks passed on or dropped that a read asks for, newest first, `limit`
- * of them and how many more (the one loader, lib/agent/passed-line-load.ts):
- * each with the day and why, the last close it knew, the price now and the
- * S&P since.
- */
-async function passedRead(
+/** The theses passed on or retired that a read asks for, newest ended first, `limit` of them and how many more (the one cut, `endedTheses`, lib/agent/passed-line-load.ts). */
+async function endedRead(
   args: Args,
-  ctx: Pick<ToolContext, "userId" | "runEnvironment" | "alpacaCreds">,
+  ctx: Pick<ToolContext, "userId">,
   statuses: string[],
   analystId: string | null,
   limit: number,
   playbookWhere: PlaybookWhere | null,
-): Promise<{ lines: PassedFacts[]; more: number }> {
+): Promise<{ ids: string[]; more: number }> {
   const where: object = {
     userId: ctx.userId,
     status: { in: statuses },
@@ -913,8 +886,8 @@ async function passedRead(
     ...(args.tickers?.length ? { ticker: { in: args.tickers.map((t) => t.toUpperCase()), mode: "insensitive" as const } } : {}),
     ...(args.ids?.length ? { id: { in: args.ids } } : {}),
   };
-  const creds = ctx.alpacaCreds ?? (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER").catch(() => null)) ?? undefined;
-  return loadPassedFacts(where, { limit, since: dayBound(args.since, false), creds });
+  const { rows, more } = await endedTheses(where, { limit, since: dayBound(args.since, false) });
+  return { ids: rows.map((x) => x.r.id), more };
 }
 
 /**
