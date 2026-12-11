@@ -100,13 +100,13 @@ describe("get_theses with no analyst: each stock with its own analyst", () => {
 
   it("names each stock's analyst: a column of the stock table, an `analyst` key on the row", async () => {
     const { model } = await read({});
-    // The table's note, then each group: its name, its column names, a line a stock.
+    // The table's note, then its one group: its name, its column names, a line a stock, its status then its analyst.
     const table = ((model.stocks as string[]) ?? []).slice(1);
     const headers = table.filter((l) => l.startsWith("Stock | "));
-    const lines = table.filter((l) => !l.startsWith("Stock | ") && !/^(Held|Watching) \(\d+\)$/.test(l));
+    const lines = table.filter((l) => !l.startsWith("Stock | ") && !/^Theses \(\d+\)$/.test(l));
     const rows = (model.theses as Array<Record<string, unknown>>) ?? [];
-    for (const columns of headers) expect(columns.split(" | ")[1]).toBe("Analyst");
-    for (const l of lines) expect(["PEAD Specialist", "Secular Compounder"]).toContain(l.split(" | ")[1]);
+    for (const columns of headers) expect(columns.split(" | ")[2]).toBe("Analyst");
+    for (const l of lines) expect(["PEAD Specialist", "Secular Compounder"]).toContain(l.split(" | ")[2]);
     for (const r of rows) expect(["PEAD Specialist", "Secular Compounder"]).toContain(r.analyst);
     expect(lines.length).toBe(3);
   });

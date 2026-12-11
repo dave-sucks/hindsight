@@ -442,7 +442,7 @@
      "source": "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
      "where": "message",
      "sep": "\n\n",
-     "chars": 1868
+     "chars": 1834
     },
     {
      "id": "headlines",

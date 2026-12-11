@@ -56,8 +56,8 @@ describe("the Auto write-up after a full sale: its stock, retired by the fill", 
     expect(calls).toEqual([asked]);
     expect(text).toMatch(/^## \$MU, the stock and its thesis\n/);
     expect(text).not.toContain("No theses match those filters.");
-    // Its table line, our status on it and its price, not under Watching; then its row and its trigger.
-    expect(text).toContain("\nStocks (1)\n");
+    // Its table line, our status on it (the Status column) and its price, in the one group; then its row and its trigger.
+    expect(text).toContain("\nTheses (1)\n");
     expect(text).not.toMatch(/\nWatching \(\d+\)\n/);
     expect(text).toMatch(/\nMU \| retired \| [^\n]*\$650\.00/);
     expect(text).toContain("### MU · retired · ");

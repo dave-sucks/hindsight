@@ -35,7 +35,8 @@ describe("the stock table", () => {
     expect(line).toContain("Waiting for you sell 300");
     // An empty cell is left out, never a dash.
     expect(line).not.toContain("—");
-    expect(stockLines({ asOf: null, rows: [luxe, iot] }).map((l) => l.split(" · ").slice(0, 2).join(" · "))).toEqual(["IOT · Status held", "LUXE · Status watch"]);
+    // In the order given (sortStockRows orders them), each with its status.
+    expect(stockLines({ asOf: null, rows: [luxe, iot] }).map((l) => l.split(" · ").slice(0, 2).join(" · "))).toEqual(["LUXE · Status watch", "IOT · Status held"]);
   });
 
   it("lists held stocks first, then the rest, each by the day's move, biggest rise first", () => {
