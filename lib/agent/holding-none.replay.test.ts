@@ -45,7 +45,7 @@ describe("the trade we're in, as the three refreshes would have read it", () => 
     expect(text).toBe(
       [
         "## The trade we're in",
-        "The buy: Buy 11 sh · filled at $911.41 on Oct 15, by Secular Compounder, on Compounder accumulation.",
+        "The buy: Buy 11 sh · filled at $911.42 on Oct 15, by Secular Compounder, on Compounder accumulation.",
         'Its reason at the buy: "Buying Micron at $906 — 11 shares, ~$9,970. Sitting on the September swing low ($902.60) with RSI at 36, 28% off the $1,255 high, P/E 12.4x on a business that just printed $133B revenue (+256% YoY) and guided higher."',
         "An add: Add 20 sh · filled at $566.75 on Nov 25.",
         "Moved from Secular Compounder to Tech Leaders on Dec 3, 2026, on the owner's approval.",
@@ -129,7 +129,7 @@ describe("read from the database for a run", () => {
       text = await theTrade.thesis!({ subject: { kind: "thesis", userId: "u", accountId: ACCOUNT, environment: "LIVE", analystId: TECH, ticker: "MU", thesisId: "th_mu" }, now: new Date("2026-12-05T02:26:00Z") });
     });
     jest.dontMock("@/lib/prisma");
-    expect(text).toContain("The buy: Buy 11 sh · filled at $911.41 on Oct 15, by Secular Compounder, on Compounder accumulation.");
+    expect(text).toContain("The buy: Buy 11 sh · filled at $911.42 on Oct 15, by Secular Compounder, on Compounder accumulation.");
     expect(text).toContain('Its reason at the buy: "Buying Micron at $906');
     expect(text).toContain("An add: Add 20 sh · filled at $566.75 on Nov 25.");
     expect(text).not.toContain("Selling.");

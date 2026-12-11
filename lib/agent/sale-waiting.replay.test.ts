@@ -138,7 +138,7 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is it
     // Its line, as get_trades gives it, says it was proposed five times since the first sale on the holding (Sep 28).
     const waiting = String(modelRow?.proposal_waiting);
     expect(waiting).toMatch(/^MU · Sell 13 sh · Replay Analyst · proposed Oct 12 at a price not saved · waiting for the owner, until Oct 13's close · proposed 5 times since Sep 28 · /);
-    expect(waiting).toMatch(/ · would realize \+\$[\d.]+ · id cmv5ai923000206jkdvqzvc20; its order Market, Day$/);
+    expect(waiting).toMatch(/ · would realize \+\$[\d,.]+ · id cmv5ai923000206jkdvqzvc20; its order Market, Day$/);
   });
 
   it("the work-list check owes nothing at the run's first close-out: its one note answered the review and the sale", async () => {

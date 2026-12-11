@@ -117,7 +117,8 @@ export function dayBound(ymd: string | undefined, end: boolean): Date | null {
   return ymd && /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? etInstant(ymd, end ? 24 * 60 - 1 : 0) : null;
 }
 
-const money = (n: number) => `$${n.toFixed(2)}`;
+/** A price the way the row, the stock table and the snapshot say it: "$1,200.00" (one price, one way). */
+const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
 /** "Dec 8", a New York date or an instant. */
 const day = (v: string) =>
