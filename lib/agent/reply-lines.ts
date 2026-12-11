@@ -1,9 +1,9 @@
 /**
  * What a tool that acts answers with (ER-150, PR 4): the trade's line and the stock's line, in the words every other
- * reader of a trade and a stock gets them. The trade's line is `get_trades`' (`proposalLine`, through
- * `tradeLinesFor`, lib/agent/proposal-facts-load.ts); the stock's is its row in the stock table, written as one line
- * (`stockLines`, lib/agent/stock-table.ts), after the change. On the page, the stock is its row in the stock table, a
- * table of one row (`withStockRow`).
+ * reader of a trade and a stock gets them. The trade's line is `get_trades`' (`proposalLine`, from the facts
+ * `tradeFactsFor` reads, lib/agent/proposal-facts-load.ts); the stock's is its row in the stock table, written as one
+ * line (`stockLines`, lib/agent/stock-table.ts), after the change. On the page, the trade is `get_trades`' row
+ * (`withTradeRows`) and the stock its row in the stock table, a table of one row (`withStockRow`).
  *
  * `withReplyLines` wraps a tool's factory: after the tool runs, it reads the order(s) the reply names (`orderId`,
  * `orderIds`) and the stock (`ticker`), and puts their lines on the reply's data (`trade_lines`, `stock_line`). It
@@ -14,7 +14,8 @@
  * lines and the stock's line.
  */
 import type { ToolContext } from "@/lib/agent/tool-context";
-import { tradeLinesFor } from "@/lib/agent/proposal-facts-load";
+import { tradeFactsFor } from "@/lib/agent/proposal-facts-load";
+import { proposalLine, proposalsTable, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { loadStockTable } from "@/lib/agent/stock-table-load";
 import { groupsOf, stockLines, tableOf, type StockTable } from "@/lib/agent/stock-table";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
@@ -61,18 +62,44 @@ export function withStockRow(d: Data, summary: string, table: StockTable | null)
   return { ...d, items: [...lead, { kind: "table" as const, ...tableOf(group) }] };
 }
 
-/** The lines a reply gives: the trade(s) it names, unless it refused, and the stock; on the page, the stock's row. */
+/** The lines a reply gives: the trade(s) it names, unless it refused, and the stock; on the page, each trade's row, then the stock's. */
 async function addLines(out: Envelope, args: Data, ctx: ToolContext): Promise<Envelope> {
   if (!out?.ok || ctx.dryRun || !out.data || typeof out.data !== "object") return out;
   const d = out.data as Data;
   const ids = [...strings(d.orderIds), ...(typeof d.orderId === "string" ? [d.orderId] : [])];
   const ticker = typeof d.ticker === "string" ? d.ticker : typeof args.ticker === "string" ? args.ticker : null;
-  const [trade, table] = await Promise.all([
-    ids.length && !refused(d) ? tradeLinesFor([...new Set(ids)], ctx).catch(() => []) : Promise.resolve([]),
+  const [facts, table] = await Promise.all([
+    ids.length && !refused(d) ? tradeFactsFor([...new Set(ids)], ctx).catch((): ProposalFacts[] => []) : Promise.resolve<ProposalFacts[]>([]),
     ticker ? stockTableFor(ticker, ctx).catch(() => null) : Promise.resolve(null),
   ]);
+  const trade = facts.map((p) => proposalLine(p));
   const stock = table ? (stockLines(table)[0] ?? null) : null;
-  return { ...out, data: { ...withStockRow(d, out.summary ?? "", table), ...(trade.length ? { trade_lines: trade } : {}), ...(stock ? { stock_line: stock } : {}) } };
+  // The trade's row first: it takes the place of the tool's own row on the stock, so no sentence is left of it; then the stock's.
+  return { ...out, data: { ...withStockRow(withTradeRows(d, facts), out.summary ?? "", table), ...(trade.length ? { trade_lines: trade } : {}), ...(stock ? { stock_line: stock } : {}) } };
+}
+
+/**
+ * The page's rows of a reply that names trades: each trade is `get_trades`' row (`proposalsTable`). A card is its
+ * trade's row with Approve and Decline; any other reply's row on the stock (a fill, an order at the broker, a
+ * withdrawal, the card that already waits) gives way to the trade's row. A reply that names none, or refused, keeps
+ * its own rows.
+ */
+export function withTradeRows(d: Data, facts: readonly ProposalFacts[]): Data {
+  if (!facts.length) return d;
+  const items = Array.isArray(d.items) ? (d.items as ToolUIItem[]) : [];
+  const byId = new Map(facts.map((p) => [p.id, p] as const));
+  if (items.some((i) => i.kind === "proposal")) {
+    return {
+      ...d,
+      items: items.map((i) => {
+        const p = i.kind === "proposal" ? byId.get(i.orderId) : undefined;
+        return p ? { ...i, ...proposalsTable([p]) } : i;
+      }),
+    };
+  }
+  const traded = new Set(facts.map((p) => p.symbol));
+  const kept = items.filter((i) => !(i.kind === "ticker" && traded.has(i.ticker.toUpperCase())));
+  return { ...d, items: [...kept, { kind: "table" as const, ...proposalsTable(facts) }] };
 }
 
 /** A tool factory whose replies carry the trade's line and the stock's line. */

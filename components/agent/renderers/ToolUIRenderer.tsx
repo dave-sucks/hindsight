@@ -132,10 +132,25 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
               </ToolProgressTickerItem>
             );
           }
+          if (it.kind === "proposal" && it.rows?.length) {
+            // The trade's row as get_trades writes it (proposalsTable), with
+            // [Approve][Decline] at its end: the one row of a trade. Its answer
+            // is the one the reply read; the click is the server's truth now.
+            return (
+              <ToolProgressTable
+                key={i}
+                columns={it.columns ?? []}
+                align={it.align}
+                rows={it.rows}
+                trailing={<ProposalActions orderId={it.orderId} />}
+              />
+            );
+          }
           if (it.kind === "proposal") {
-            // The one table's line for one row, with [Approve][Reject] at its
-            // end: the same look as every other row of a stock or a trade. No
-            // new Card. See docs/plans/TRADE_AS_PROPOSAL.md §6.1.
+            // A card stored before the trade's row was put on it: a run saved
+            // before ER-150, whose card may still wait for an answer, so it keeps
+            // its Approve and Reject. No trade is made in a dry run, so none
+            // draws here. See docs/plans/TRADE_AS_PROPOSAL.md §6.1.
             const verb =
               it.action === "BUY"
                 ? "Buy"

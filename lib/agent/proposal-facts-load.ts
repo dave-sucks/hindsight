@@ -13,7 +13,8 @@ import type { DayBar } from "@/lib/discovery/pick-grades";
 import { wasProposed } from "@/lib/proposals/staged";
 import { moveOf } from "@/lib/proposals/move-card";
 import { answeredAt } from "@/lib/thesis/activity-feed";
-import { priceNowOf, proposalLine, proposalPrices, proposedOn, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
+import { priceNowOf, proposalPrices, proposedOn, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
+import { playbookName } from "@/lib/agent/knowledge/setups";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
 /** An order as a trade's line reads it: with its position and the analyst's name. */
@@ -23,7 +24,7 @@ export type OrderWithAnalyst = Prisma.OrderGetPayload<{ include: typeof ORDER_WI
 /**
  * The orders' facts: each stock's and SPY's stored closes from a week before the oldest (its price then, when the
  * proposal price wasn't saved, and the S&P's start), and one batched live quote for all of them: the price in the
- * session, the last close after the bell (lib/market-data/live-quote.ts).
+ * session, the last close after the bell (lib/market-data/live-quote.ts). Each order's playbook is its thesis's.
  */
 export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: Pick<ToolContext, "userId" | "alpacaCreds" | "runEnvironment">, nowAt: Date = new Date()): Promise<ProposalFacts[]> {
   if (orders.length === 0) return [];
@@ -31,10 +32,13 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
   const oldest = new Date(Math.min(...orders.map((o) => proposedOn(o).getTime())));
   const from = etDateOf(new Date(oldest.getTime() - 7 * 86_400_000));
   const creds = ctx.alpacaCreds ?? (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER")) ?? undefined;
-  const [bars, quotes] = await Promise.all([
+  const thesisIds = [...new Set(orders.flatMap((o) => (o.thesisId ? [o.thesisId] : [])))];
+  const [bars, quotes, theses] = await Promise.all([
     loadDailyBars([...symbols, BENCHMARK], from).catch(() => new Map<string, DayBar[]>()),
     getLiveQuotes([...symbols, BENCHMARK], { caller: "other", creds, now: nowAt }),
+    thesisIds.length ? prisma.thesis.findMany({ where: { id: { in: thesisIds } }, select: { id: true, setupId: true } }) : Promise.resolve([]),
   ]);
+  const setupOf = new Map(theses.map((t) => [t.id, t.setupId] as const));
   /** The price now: the quote (live in the session, else its session's close), or the last stored close. */
   const priceNow = (symbol: string): PriceNow | null => priceNowOf(quotes[symbol]?.quote, bars.get(symbol) ?? [], nowAt);
   const spy = bars.get(BENCHMARK) ?? [];
@@ -64,12 +68,14 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
     filledAt: o.filledAt?.toISOString() ?? null,
     expiresAt: o.expiresAt?.toISOString() ?? null,
     avgCost: o.position.avgCost,
+    // The stock table's word for it (`playbookName`): an order on no thesis, like a thesis filed under none, says "none".
+    playbook: playbookName(o.thesisId ? setupOf.get(o.thesisId) : null),
   }));
 }
 
-/** The lines of the orders named, on the run's own account: the same line `get_trades` gives each. */
-export async function tradeLinesFor(orderIds: readonly string[], ctx: Pick<ToolContext, "userId" | "accountId" | "alpacaCreds" | "runEnvironment">): Promise<string[]> {
+/** The facts of the orders named, on the run's own account: what `get_trades` writes each one's line and row from. */
+export async function tradeFactsFor(orderIds: readonly string[], ctx: Pick<ToolContext, "userId" | "accountId" | "alpacaCreds" | "runEnvironment">): Promise<ProposalFacts[]> {
   if (!orderIds.length || !ctx.accountId) return [];
   const orders = await prisma.order.findMany({ where: { id: { in: [...orderIds] }, position: { accountId: ctx.accountId } }, include: ORDER_WITH_ANALYST, orderBy: { createdAt: "desc" } });
-  return (await proposalFactsOf(orders, ctx)).map((p) => proposalLine(p));
+  return proposalFactsOf(orders, ctx);
 }

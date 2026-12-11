@@ -6,9 +6,10 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn() }));
 jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn() }));
 
-import { actingText, itemsText, withStockRow } from "./reply-lines";
+import { actingText, itemsText, withStockRow, withTradeRows } from "./reply-lines";
 import { stockLines, type StockTableRow } from "./stock-table";
 import { withoutCard } from "@/lib/agent/tools/thesis-reply";
+import { proposalsTable, type ProposalFacts } from "./proposal-line";
 
 const TRADE = "NVDA · Sell 12 sh · Tech Leaders · proposed Dec 11 at $180.00 · waiting for the owner, until Dec 15's close · now $180.00, +0.0% since; S&P +0.0% · would realize +$360.00 · id o1";
 const STOCK = "NVDA (held) · Price $180.00 · Day +1.2% · Waiting for you sell 12";
@@ -93,5 +94,56 @@ describe("a reply on a stock, on the page (ER-150, final review item 5)", () => 
     const line = stockLines(table)[0];
     const d = { ...withStockRow({ items: [{ kind: "generic", text: "Watching NVDA." }] }, "x", table), ticker: "NVDA", stock_line: line };
     expect(itemsText({ ok: true, summary: "x", data: d })).toBe(`Watching NVDA.\n${line}`);
+  });
+});
+
+describe("a trade tool's reply on the page", () => {
+  // The sale the reply names, as its order reads (lib/agent/proposal-facts-load.ts).
+  const sale: ProposalFacts = {
+    id: "o1", symbol: "NVDA", intent: "CLOSE", side: "SELL", direction: "LONG", quantity: 12, analyst: "Tech Leaders", analystId: "a1", moveTo: null,
+    status: "AWAITING_APPROVAL", proposed: true, createdAt: "2026-12-11T15:00:00.000Z", proposedAt: "2026-12-11T15:00:00.000Z", answeredAt: null,
+    proposedPrice: 180, closeBefore: null, now: { price: 180, close: null }, spSince: 0, rationale: null, rejectionMessage: null, withdrawnReason: null,
+    filledPrice: null, filledAt: null, expiresAt: "2026-12-15T21:00:00.000Z", avgCost: 150, playbook: "Pullback",
+  };
+  const row = proposalsTable([sale]);
+
+  it("draws a card as get_trades' row of its trade, with Approve and Decline", () => {
+    const d = withTradeRows({ orderId: "o1", items: [card] }, [sale]);
+    expect(d.items).toEqual([{ ...card, ...row }]);
+  });
+
+  it("draws a fill, an order at the broker, a withdrawal or the card that already waits as the trade's row, in place of the tool's own row on the stock", () => {
+    const filled: ProposalFacts = { ...sale, status: "FILLED", answeredAt: "2026-12-11T15:05:00.000Z", filledPrice: 181, filledAt: "2026-12-11T15:05:01.000Z" };
+    const withdrawn = { orderIds: ["o1"], items: [{ kind: "ticker", ticker: "NVDA", tag: "Withdrawn", text: "Withdrew the sale." }] };
+    expect(withTradeRows(withdrawn, [filled]).items).toEqual([{ kind: "table", ...proposalsTable([filled]) }]);
+    // A reply with only the old ticker rows: the page reads the items first, so the trade's row is all it draws.
+    const waits = { orderId: "o1", tickers: [{ ticker: "NVDA", tag: "Waiting", summary: "A sale already waits." }] };
+    expect(withTradeRows(waits, [sale]).items).toEqual([{ kind: "table", ...row }]);
+  });
+
+  it("keeps a reply's other rows (a note), and a reply that names no trade as it was", () => {
+    const note = { kind: "generic", text: "After the sale: none left." };
+    expect(withTradeRows({ orderId: "o1", items: [note] }, [sale]).items).toEqual([note, { kind: "table", ...row }]);
+    const refused = { success: false, message: "No shares to sell.", tickers: [{ ticker: "NVDA", tag: "Failed", summary: "No shares to sell." }] };
+    expect(withTradeRows(refused, [])).toBe(refused);
+  });
+
+  it("with the stock still in the book: the trade's row, then the stock's, and no sentence left of the tool's own row (addLines' order)", () => {
+    const stockRow: StockTableRow = {
+      ticker: "NVDA", status: "held", analyst: null, situations: [], playbook: null, price: 180, dayPct: 1.2, volume: 1, move5dPct: null,
+      vsSpy1M: null, vsSpy3M: null, vs50dPct: null, offHighPct: null, buy: null, sinceWatchPct: null, watchDays: null, weightPct: null,
+      heldDays: null, sinceBuyPct: null, floor: null, offPeakPct: null, outlook: null, conviction: null, nextReport: null, reportDays: null, waiting: null,
+    };
+    const withdrawn = { orderIds: ["o1"], items: [{ kind: "ticker", ticker: "NVDA", tag: "Withdrawn", text: "Withdrew the sale." }] };
+    const items = withStockRow(withTradeRows(withdrawn, [sale]), "Withdrew the sale.", { asOf: null, rows: [stockRow] }).items as Array<{ kind: string; rows?: Array<{ ticker?: string }> }>;
+    expect(items.map((i) => i.kind)).toEqual(["table", "table"]);
+    expect(items[0]).toEqual({ kind: "table", ...row });
+    expect(items[1].rows?.map((r) => r.ticker)).toEqual(["NVDA"]);
+  });
+
+  it("with the stock no longer in the book (the sale filled): the trade's row alone, its sentence not added as a second row", () => {
+    const filled: ProposalFacts = { ...sale, status: "FILLED", answeredAt: "2026-12-11T15:05:00.000Z", filledPrice: 181, filledAt: "2026-12-11T15:05:01.000Z" };
+    const sold = { orderId: "o1", items: [{ kind: "ticker", ticker: "NVDA", tag: "Filled", text: "Sold 12 NVDA." }] };
+    expect(withStockRow(withTradeRows(sold, [filled]), "Sold 12 NVDA.", null).items).toEqual([{ kind: "table", ...proposalsTable([filled]) }]);
   });
 });

@@ -97,6 +97,12 @@ describe("a proposal's line", () => {
     expect(proposalLine({ ...sale, intent: "OPEN", side: "BUY", status: "AWAITING_APPROVAL" })).toContain("· Buy 12 sh · Tech Leaders · proposed Dec 4 at $180.00 · waiting for the owner, until Dec 9's close ·");
   });
 
+  it("names its playbook after its analyst when it was read, the same word for none; a recorded reply without it says nothing of one", () => {
+    expect(proposalLine({ ...sale, playbook: "Pullback" })).toContain("· Tech Leaders · playbook Pullback · proposed Dec 4 at $180.00 ·");
+    expect(proposalLine({ ...sale, intent: "MOVE", side: "MOVE", moveTo: "Growth", playbook: "Pullback" })).toContain("· Tech Leaders · playbook Pullback · proposed Dec 4 ·");
+    expect(proposalLine(sale)).not.toContain("playbook");
+  });
+
   it("the reply is the lines, then how many more and how to narrow when the limit left some out; no count sentence", () => {
     expect(proposalsText({ proposals: [sale], status: "REJECTED", more: 7 }).split("\n")).toEqual([proposalLine(sale), "7 more: narrow with since, until or ticker."]);
     expect(proposalsText({ proposals: [sale], status: "REJECTED", more: 0 })).toBe(proposalLine(sale));
@@ -130,18 +136,24 @@ describe("a waiting sale", () => {
 describe("the trades on the run page", () => {
   it("one row each, from the same facts and in the same words as the line", () => {
     const waiting: ProposalFacts = { ...sale, status: "AWAITING_APPROVAL", answeredAt: null, avgCost: 150 };
-    const t = proposalsTable([waiting, sale]);
-    expect(t.columns).toEqual(["Trade", "Proposed", "Price then", "Answer", "Price now", "Since", "S&P since", "Made, lost or would realize", "Analyst"]);
+    const t = proposalsTable([{ ...waiting, playbook: "Pullback" }, sale]);
+    expect(t.columns).toEqual(["Trade", "Proposed", "Price then", "Answer", "Price now", "Since", "S&P since", "Made, lost or would realize", "Analyst", "Playbook"]);
     const text = (c: string | { text: string }) => (typeof c === "string" ? c : c.text);
     expect(t.rows.map((r) => [r.ticker, ...r.cells.map(text)])).toEqual([
-      ["NVDA", "Sell 12 sh", "Dec 4", "$180.00", "waiting for the owner, until Dec 9's close", "$171.00", "−5.0%", "+1.2%", "would realize +$252.00", "Tech Leaders"],
-      ["NVDA", "Sell 12 sh", "Dec 4", "$180.00", "declined Dec 5", "$171.00", "−5.0%", "+1.2%", "declining it lost $108.00", "Tech Leaders"],
+      ["NVDA", "Sell 12 sh", "Dec 4", "$180.00", "waiting for the owner, until Dec 9's close", "$171.00", "−5.0%", "+1.2%", "would realize +$252.00", "Tech Leaders", "Pullback"],
+      // A reply read without its playbook (one recorded before it) leaves the column empty.
+      ["NVDA", "Sell 12 sh", "Dec 4", "$180.00", "declined Dec 5", "$171.00", "−5.0%", "+1.2%", "declining it lost $108.00", "Tech Leaders", "—"],
     ]);
     // Every word of a row is in its line.
-    for (const [i, p] of [waiting, sale].entries()) {
-      const line = proposalLine(p);
-      for (const c of t.rows[i].cells.slice(2)) expect(line).toContain(text(c));
-    }
+    const line = proposalLine({ ...waiting, playbook: "Pullback" });
+    for (const c of t.rows[0].cells.slice(2)) expect(line).toContain(text(c));
+    for (const c of t.rows[1].cells.slice(2, -1)) expect(proposalLine(sale)).toContain(text(c));
+  });
+
+  it("marks each row's logo with its side: a buy's plus, a sale's minus, none on a move", () => {
+    const buy: ProposalFacts = { ...sale, intent: "OPEN", side: "BUY" };
+    const move: ProposalFacts = { ...sale, intent: "MOVE", side: "MOVE", moveTo: "Growth" };
+    expect(proposalsTable([buy, sale, move]).rows.map((r) => r.actionIcon)).toEqual(["buy", "sell", undefined]);
   });
 
   it("a move has no prices", () => {

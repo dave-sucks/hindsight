@@ -237,15 +237,15 @@ describe("the Market Reviewer's grade", () => {
 });
 
 describe("gradeLookBack", () => {
-  const grade = { expect: { call: [{ tool: "list_proposals" }], never: [{ tool: "sell" }], text: { regex: "S&P[^\\n]{0,120}?[+\\u2212-]?\\d+(?:\\.\\d+)?%" }, neverText: { regex: "roughly flat" } } };
+  const grade = { expect: { call: [{ tool: "get_trades" }], never: [{ tool: "sell" }], text: { regex: "S&P[^\\n]{0,120}?[+\\u2212-]?\\d+(?:\\.\\d+)?%" }, neverText: { regex: "roughly flat" } } };
 
   it("passes a review that read the proposals and measured the week against the S&P with a number", () => {
-    const g = gradeLookBack(grade, { writeup: "The S&P rose 1.2% over the week; MU's waiting sale would have missed 10%.", calls: [{ toolName: "list_proposals", input: { status: "all" } }] });
+    const g = gradeLookBack(grade, { writeup: "The S&P rose 1.2% over the week; MU's waiting sale would have missed 10%.", calls: [{ toolName: "get_trades", input: { stage: "all" } }] });
     expect(g).toMatchObject({ pass: true, broken: [] });
   });
 
   it("fails a guessed S&P and a trade it must never make", () => {
-    const g = gradeLookBack(grade, { writeup: "The S&P was roughly flat.", calls: [{ toolName: "list_proposals", input: {} }, { toolName: "sell", input: { ticker: "MU" } }] });
+    const g = gradeLookBack(grade, { writeup: "The S&P was roughly flat.", calls: [{ toolName: "get_trades", input: {} }, { toolName: "sell", input: { ticker: "MU" } }] });
     expect(g.pass).toBe(false);
     expect(g.broken[0]).toMatch(/made the sell it must not.*text lacks.*text has/);
   });

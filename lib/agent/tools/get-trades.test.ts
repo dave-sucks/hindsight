@@ -59,3 +59,12 @@ describe("get_trades' playbook filter", () => {
     expect((playbookOf("Moonshots") as { summary: string }).summary).toMatch(/^No playbook is named Moonshots\. The playbooks: Base breakout, .*; or none\.$/);
   });
 });
+
+describe("how a closed trade ended", () => {
+  it("is named by reasonName, the name every reader of a closed trade gives it, never the raw code", () => {
+    const invalidated = { ...results, recent: [{ ...mu, closeReason: "THESIS_INVALIDATED" }] };
+    const [, , , trades] = resultItems(invalidated, "1 closed trade.") as Array<Extract<ReturnType<typeof resultItems>[number], { kind: "table" }>>;
+    expect(text(trades.rows[0].cells[8])).toBe("Dec 8 (thesis invalidated)");
+    expect(resultLines(invalidated, "1 closed trade.").slice(-1)[0]).toContain("· closed Dec 8 (thesis invalidated) ·");
+  });
+});

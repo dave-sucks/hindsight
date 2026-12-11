@@ -106,6 +106,11 @@ export function setupName(setupId: string | null): string {
   return playbookName(setupId);
 }
 
+const REASONS: Record<string, string> = { STOP: "Stop", TARGET: "Target", MANUAL: "Manual", TIME: "Time", PROMOTED: "Promoted" };
+/** How a trade ended, from its close reason: the one name every reader of a closed trade gives it. */
+export const reasonName = (r: string | null | undefined) =>
+  !r ? "Unknown" : REASONS[r] ?? r.charAt(0) + r.slice(1).toLowerCase().replace(/_/g, " ");
+
 export function buildScorecard(trades: ClosedTrade[], sells: SellProposalCount[] = []): SetupRow[] {
   const groups = new Map<string, ClosedTrade[]>();
   for (const t of trades) groups.set(keyOf(t), [...(groups.get(keyOf(t)) ?? []), t]);

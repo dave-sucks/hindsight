@@ -10,7 +10,7 @@
  * costume, so this module never claims to.
  */
 
-import { buildScorecard, giveBackPts, setupName, tradeR, type ClosedTrade } from "./setup-scorecard";
+import { buildScorecard, giveBackPts, reasonName, setupName, tradeR, type ClosedTrade } from "./setup-scorecard";
 import { moveBetween, type DayBar } from "@/lib/discovery/pick-grades";
 
 export interface TradeLine {
@@ -210,7 +210,7 @@ export const CLOSED_TRADE_COLUMNS: readonly Column<ClosedTradeFacts>[] = [
   { label: "Days held", cell: (t) => `${t.daysHeld}d`, said: (x) => `held ${x}` },
   { label: "Made or lost", cell: (t) => (t.realizedPnl != null ? toned(t.realizedPnl, signedUsd(t.realizedPnl)) : "—"), said: dash },
   { label: "S&P same days", cell: (t) => (t.spMove != null ? toned(t.spMove, pctWords(t.spMove * 100)) : "not priced"), said: (x) => `S&P ${x} over the same days` },
-  { label: "Closed", cell: (t) => `${day(t.closedAt)}${t.closeReason ? ` (${t.closeReason.toLowerCase()})` : ""}`, said: (x) => `closed ${x}` },
+  { label: "Closed", cell: (t) => `${day(t.closedAt)}${t.closeReason ? ` (${reasonName(t.closeReason).toLowerCase()})` : ""}`, said: (x) => `closed ${x}` },
   { label: "Playbook", cell: (t) => t.setup, said: (x) => `playbook ${x}` },
 ];
 
