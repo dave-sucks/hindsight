@@ -71,7 +71,7 @@ export interface DocMeta {
 }
 
 export const DOCS: readonly DocMeta[] = [
-  { slug: "discovery", title: "Discovery", group: "Agents", icon: Search, blurb: "Screens earnings, movers and the web for stocks that fit an analyst, and sends the best to the Writer." },
+  { slug: "discovery", title: "Discovery", group: "Agents", icon: Search, blurb: "Five agents on a clock, and chat when you ask, find stocks that fit an analyst and send the best to the Writer." },
   { slug: "writer", title: "The Writer", group: "Agents", icon: PenLine, blurb: "Researches one stock in depth and writes its thesis and its first triggers." },
   { slug: "morning-runs", title: "Morning runs", group: "Agents", icon: Sun, blurb: "On its run days, each analyst reads its whole book and answers every stock in a situation." },
   { slug: "trigger-runs", title: "Trigger runs", group: "Agents", icon: Zap, blurb: "A trigger fires and the analyst looks at that one stock within minutes." },
@@ -85,9 +85,9 @@ export const DOCS: readonly DocMeta[] = [
   { slug: "theses", title: "Theses", group: "Concepts", icon: FileText, blurb: "A belief we can be wrong about, and the triggers that act on it." },
   { slug: "triggers", title: "Triggers", group: "Concepts", icon: Zap, blurb: "One sentence each: sell below, add above, review every 30 days." },
   { slug: "analysts", title: "Analysts", group: "Concepts", icon: UserRound, blurb: "A trading style with its own universe, sizing and sell rules." },
-  { slug: "situations", title: "Situations", group: "Concepts", icon: Flag, blurb: "The eight reasons a stock needs an answer today." },
+  { slug: "situations", title: "Situations", group: "Concepts", icon: Flag, blurb: "The eleven reasons a stock needs an answer today." },
   { slug: "reviews", title: "How a review works", group: "Concepts", icon: Eye, blurb: "One analyst answers one stock: what the news did to the case, what the stock is worth now, and whether to act, saved as one note." },
-  { slug: "approvals", title: "Approvals", group: "Concepts", icon: CheckCircle2, blurb: "Analysts propose. You approve. Proposals expire after a day." },
+  { slug: "approvals", title: "Approvals", group: "Concepts", icon: CheckCircle2, blurb: "Analysts propose. You approve. A proposal waits 3 trading days by default, until you answer it." },
   { slug: "agents", title: "How an agent is built", group: "Concepts", icon: Bot, blurb: "The five parts of every agent, how to change one, and how a change is checked." },
   { slug: "price-targets", title: "Price targets", group: "Concepts", icon: Target, blurb: "The house sets none, and there is no plan. A stock has its triggers; the Street's targets are a card and a price a trigger can watch." },
   { slug: "compounder", title: "Compounder accumulation", group: "Playbooks", icon: TrendingUp, blurb: "Great businesses held for years: who belongs, how it buys in two halves, how it sells, and why." },
@@ -101,7 +101,7 @@ export const DOCS: readonly DocMeta[] = [
   { slug: "architecture", title: "Architecture", group: "Overview", icon: Layers, blurb: "How the pieces fit: data, the record, the clocks, the read, the agents and the gate." },
   { slug: "glossary", title: "Glossary", group: "Overview", icon: BookOpen, blurb: "Every term the app, the docs and the agents use, a sentence each." },
   { slug: "saving-a-thesis", title: "Saving a thesis", group: "Deep dives", icon: PenLine, blurb: "How every agent edit lands or is refused: a save is a patch, one trigger at a time, floors only go up." },
-  { slug: "sizing-and-limits", title: "Sizing and limits", group: "Deep dives", icon: Layers, blurb: "How big a trade is: risk to the floor, conviction, the market, the analyst's band and slots." },
+  { slug: "sizing-and-limits", title: "Sizing and limits", group: "Deep dives", icon: Layers, blurb: "How big a trade is: the analyst's trade size, full or half, an add half of it, never past the most in one stock." },
   { slug: "proposal-to-fill", title: "From proposal to fill", group: "Deep dives", icon: CheckCircle2, blurb: "A trade's life from the agent's call through approval, the broker and the fill." },
   { slug: "trigger-fire-to-run", title: "From fire to run", group: "Deep dives", icon: Zap, blurb: "The five-minute check, what fires, and where each fire goes." },
   { slug: "situations-library", title: "Situations library", group: "Reference", icon: Flag, blurb: "Every situation: each code, what it means and the exact text an agent is sent." },

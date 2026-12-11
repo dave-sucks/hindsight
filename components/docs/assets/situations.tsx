@@ -17,7 +17,7 @@ import { SITUATIONS, situationSaid, type SituationCode } from "@/lib/agent/situa
 
 const INPUTS: readonly { title: string; sub: string }[] = [
   { title: "One of its triggers", sub: "Sell, Trim, Buy, Add or Review: it fired, or its review came due" },
-  { title: "Check: its floor", sub: "The floor lags the gain, or risks too much of the account" },
+  { title: "Check: its floor", sub: "The floor lags the gain, sits past the widest stop, or there is none" },
   { title: "Check: a recent sale", sub: "Sold in the last two weeks, not looked at since" },
   { title: "Check: promoted to live", sub: "A paper analyst went live" },
 ];
@@ -158,7 +158,7 @@ const EXAMPLE: Record<SituationCode, string> = {
   REPORT_AHEAD: "Review · earnings within 5 days",
   REPORT: "Review · traded its report in the last 1 trading day",
   FILING: "Review · filed something material with the SEC",
-  NEWS: "Review · down 7% on the day",
+  NEWS: "Review · down 4% on the day, on twice the volume",
   PROTECTION: "Floor to fix · 20.5% under what we paid, widest stop 10%",
   REVIEW_DUE: "Review · every 30 days, 3 days overdue",
   SOLD_ONE_REVIEW: "Just sold",

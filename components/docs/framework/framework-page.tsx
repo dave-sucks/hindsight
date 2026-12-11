@@ -40,7 +40,7 @@ export function FrameworkPage({ data }: { data: FrameworkData }) {
         id="read"
         eyebrow="The read"
         lead="Each stock at the size today needs."
-        rest="The agents that decide on stocks read them through one tool. Code decides which of each thesis's fields to send: one line when nothing changed, the fields the situation's decision reads when something did, the whole case on the review clock, everything when asked by name."
+        rest="The agents that decide on stocks read them through one tool. Code decides which of each thesis's fields to send: one line when nothing is happening, the same row whenever the stock is in a situation, everything when an agent opens it by name."
       >
         <ReadDemo data={data} />
       </Block>
@@ -49,7 +49,7 @@ export function FrameworkPage({ data }: { data: FrameworkData }) {
         id="situations"
         eyebrow="Situations"
         lead="Instructions travel with the stock they're about."
-        rest="Eight situations a stock can be in, one per trigger action and four the code finds, worked out from its facts on every read. What an agent should do in each lives in one table, and only the ones that are up get sent."
+        rest="Eleven situations a stock can be in: eight a trigger raises and three the code finds, worked out from its facts on every read. What an agent should do in each lives in one skill file per situation, and only the ones that are up get sent."
       >
         <SituationsGrid situations={data.situations} />
       </Block>
@@ -79,7 +79,7 @@ export function FrameworkPage({ data }: { data: FrameworkData }) {
       </Block>
 
       <footer className="flex flex-wrap justify-between gap-2 border-t pt-6 text-xs text-muted-foreground">
-        <span>Every agent&apos;s parts, tools and model are read from its record on this deploy, and the situation texts from their one table.</span>
+        <span>Every agent&apos;s parts, tools and model are read from its record on this deploy, and the situation texts from their skill files.</span>
         <span>Each agent is sized on its latest saved run, the numbers its run&apos;s Context panel shows; one with no saved run yet, on a sample day.</span>
       </footer>
     </div>

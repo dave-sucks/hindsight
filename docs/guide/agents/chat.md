@@ -70,7 +70,7 @@ Chat is your advisor. You make every decision; its job is that each one is made 
 
 When your message is clear ("raise the floor to $1,650", "sell NVDA"), chat says in one sentence what it's doing and what it does to your book, and does it, without asking twice.
 
-- **Edit a trigger:** `edit_triggers`, by the trigger's id, landing in Activity like any other edit. A price you name becomes a trigger on the [thesis](../concepts/theses.md). Like every agent, chat can raise a floor on a holding but not lower one; lowering a floor is yours, on the thesis.
+- **Edit a trigger:** `edit_triggers`, by the trigger's id, landing in Activity like any other edit. A price you name becomes a trigger on the [thesis](../concepts/theses.md). With your setting **Agents can only tighten a stop** on (the default), chat can raise a floor but not lower one. With it off, it can move its own floors either way. A floor you set is always yours to move.
 - **Move a stock onto another playbook:** `edit_triggers` with the playbook, when the stock has become a different trade, in the same words every analyst run reads (`what-holds.md`): a stock whose call hasn't changed stays on its playbook, and one that has run past its buy gets the buy its new setup needs, or none.
 - **Change the belief or direction:** only the Writer can. Chat sends the stock to the Writer, or sets its conviction (`set_conviction`) or catalyst date (`set_catalyst_date`).
 - **Trade:** a [proposal](../concepts/approvals.md) like any analyst's. Chat can name a size, and it's used as given. A buy for an analyst with no free slot is refused. While a buy waits on you, its triggers stay as proposed.
@@ -132,7 +132,7 @@ Its record, `CHAT` (`lib/agent/engine/agents/chat.ts`). Its instructions are one
 `edit_triggers` saves chat's trigger edits as an agent's (`actor: "AGENT"`), so the floor ratchet applies. Your own edits on the thesis sheet are the principal's and skip it.
 
 #### Notes
-`write_note`, only after a yes on `ask_question` or when you asked for one. It writes on one stock, or once to several stocks, one analyst or the whole account.
+`write_note`, when you ask for one, when you tell it what you'll do with a stock, or after a yes on `ask_question`. It writes on one stock, or once to several stocks, one analyst or the whole account.
 
 #### Old lookups
 `hideOldLookups` and `withNewestParts` in `lib/agent/old-lookups.ts`; the date line is the engine's (`dateLine`, `lib/agent/engine/engine.ts`), and the chat's record lists the reads that ride with it (`context`, `conversation`). Every tool result carries `at`, the time it ran (`defineTool`).

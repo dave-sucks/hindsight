@@ -18,7 +18,7 @@ Saves: The digest, and the snapshot it read
 
 1. **Its instructions:** write 3 to 6 short paragraphs on how the account did that day and which holdings moved it, what was bought or sold, each proposal waiting for you with the reason it was proposed, what stands out about the account as a whole and, on a day the Portfolio Manager wrote, what it did and the top of its ranking. It gives no view of its own on whether to approve a proposal: it has read no thesis, and the reason on the proposal is the view of the agent that has. Every number comes from the snapshot. A proposal is not a trade until you approve it. It never names a new price level.
 2. **The portfolio snapshot,** written by code: no run logs, no ids, no buying power.
-3. **What the Portfolio Manager wrote today,** only on a day it ran (Tuesday, Thursday, or a day the market's 2% trigger fired): the digest says what it did, so it reaches the home page. On any other day the digest is sent nothing of it, since you have already read the older one.
+3. **What the Portfolio Manager wrote today,** only on a day it ran (Thursday, or a day one of the account's market triggers fired): the digest says what it did, so it reaches the home page. On any other day the digest is sent nothing of it, since you have already read the older one.
 
 ## Web search
 
@@ -65,7 +65,7 @@ Where each number comes from:
 ## Who reads it
 
 - You: the digest on the home page, on the digest card's **Portfolio** tab (the Market tab beside it holds the 9:00 [market digest](market-reviewer.md); the card opens on whichever was written last), and its run on /runs.
-- The agents whose context lists them, in the Market and portfolio reads: the [market numbers](market-reviewer.md#the-market-numbers), the latest 9:00 [market digest](market-reviewer.md), the snapshot, written fresh for that request, and the latest portfolio digest, each digest from the last 4 days and stamped with when it was written. The chat gets all four; the morning run all but the portfolio digest, since the snapshot is the account as of its request; the Portfolio Manager all but the portfolio digest, so it forms its own view; the Market Reviewer the numbers and the snapshot; every run about one stock (the trigger run, the post-trade write-up, After the buy, the Writer) the market numbers alone. The house rules tell them: where these and a stock's own row differ, the row is right; where the portfolio digest and the snapshot differ, the snapshot is right.
+- The agents whose context lists them, in the Market and portfolio reads: the [market numbers](market-reviewer.md#the-market-numbers), the latest 9:00 [market digest](market-reviewer.md), the snapshot, written fresh for that request, and the latest portfolio digest, each digest from the last 4 days and stamped with when it was written. The chat gets all four; the morning run all but the portfolio digest, since the snapshot is the account as of its request; the Portfolio Manager all but the portfolio digest, so it forms its own view; the Market Reviewer the numbers and the snapshot; the trigger run, the post-trade write-up and the Writer the market numbers alone; After the buy none of them. The house rules tell them: where these and a stock's own row differ, the row is right; where the portfolio digest and the snapshot differ, the snapshot is right.
 
 <details>
 <summary>Technical details</summary>

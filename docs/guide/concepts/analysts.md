@@ -32,7 +32,7 @@ Every agent that touches one of its stocks reads the same brief first: the analy
 - **[The Writer](../agents/writer.md)** researches in its strategy and names the playbook a stock fits, and the save writes that playbook's watch triggers.
 - **Its sell rules** guard every stock it holds without being copied onto them, so changing its style changes every holding at once.
 - **[Morning runs](../agents/morning-runs.md)** review its book on its run days.
-- **[Trigger runs](../agents/trigger-runs.md)** decide in its style. A buy that fires while it's full waits for you to choose what it replaces.
+- **[Trigger runs](../agents/trigger-runs.md)** decide in its style. A buy that fires while it's full is refused: the run's note names the holding it would replace, or says it waits for room. Replacing one is your call.
 - **[Chat](../agents/chat.md)** opened on it makes every edit and trade on its book.
 
 Every [proposal](approvals.md) names the analyst behind it, so you always know whose call it is.

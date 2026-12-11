@@ -37,13 +37,13 @@ const CHAPTERS: ReadonlyArray<{ name: string; doc: DocSlug; blurb: string; steps
         ],
       },
       { kind: "text", text: <><Tk s="CRWD" c={6.8} /> is the cleanest: beat by 9%, raised the year, held the gap on 3× volume. Sending it to the Writer.</> },
-      { kind: "tools", label: "Dispatching $CRWD thesis-writer", rows: [{ ticker: "CRWD", action: "watch", text: "Writing the thesis · buy trigger, floor and target required" }] },
+      { kind: "tools", label: "Dispatching $CRWD thesis-writer", rows: [{ ticker: "CRWD", action: "watch", text: "With the Writer · its playbook's watch triggers come back with the thesis" }] },
     ],
   },
   {
     name: "Thesis Writer",
     doc: "writer",
-    blurb: "The Writer researches CRWD in depth and writes its thesis, with the plan: where to buy, the floor, the target.",
+    blurb: "The Writer researches CRWD in depth, names its playbook and writes its thesis, and the playbook's watch triggers go on: the buy, the line that ends the watch, a review.",
     steps: [
       {
         kind: "tools",
@@ -61,9 +61,9 @@ const CHAPTERS: ReadonlyArray<{ name: string; doc: DocSlug; blurb: string; steps
         kind: "tools",
         label: "Writing the thesis on $CRWD",
         rows: [
-          { ticker: "CRWD", action: "watch", text: "Strategy: drifts toward $480 over two months as estimates rise" },
+          { ticker: "CRWD", action: "watch", text: "Belief: drifts higher into the next report as estimates rise" },
           { text: "Buy if within 2% of the 20-day average · about $401" },
-          { text: "Sell if below $384 on the close · target $480" },
+          { text: "Stop watching if below $384 · only on the close" },
         ],
       },
       { kind: "text", text: <>On the watchlist. It buys only on a pullback to the 20-day, not at today&apos;s pop.</> },
@@ -72,7 +72,7 @@ const CHAPTERS: ReadonlyArray<{ name: string; doc: DocSlug; blurb: string; steps
   {
     name: "Morning Review",
     doc: "morning-runs",
-    blurb: "Every weekday the analyst reads its whole book. Nothing changed on CRWD, so it gets one line and waits.",
+    blurb: "On its run days the analyst reads its whole book. Nothing changed on CRWD, so it gets one line and waits.",
     steps: [
       { kind: "reasoning", text: "Reading the book before the open. Only stocks in a situation need a decision." },
       {
@@ -92,7 +92,7 @@ const CHAPTERS: ReadonlyArray<{ name: string; doc: DocSlug; blurb: string; steps
     blurb: "Three days later CRWD pulls back to its 20-day. The buy trigger fires and the analyst proposes the buy.",
     steps: [
       { kind: "tools", label: "Trigger fired on $CRWD", rows: [{ ticker: "CRWD", text: "Buy if within 2% of the 20-day average · $404.10 now" }] },
-      { kind: "reasoning", text: "The pullback the plan waited for. The drift is intact and nothing in the news is against it." },
+      { kind: "reasoning", text: "The pullback its buy waited for. The drift is intact and nothing in the news is against it." },
       { kind: "tools", label: "Proposing a buy of $CRWD", rows: [{ ticker: "CRWD", action: "buy", tag: "Proposal", text: "14 shares at about $404 · sent for your approval" }] },
       { kind: "text", text: <>Proposed. It waits in your queue until you say yes.</> },
     ],
@@ -107,7 +107,7 @@ const CHAPTERS: ReadonlyArray<{ name: string; doc: DocSlug; blurb: string; steps
         kind: "tools",
         label: 'Searching the web for "CrowdStrike outage"',
         rows: [{ text: "A regional incident on one product, resolved in 40 minutes" }],
-        sources: [{ provider: "Perplexity", title: "CrowdStrike status incident", url: "https://www.perplexity.ai" }],
+        sources: [{ provider: "Web", title: "CrowdStrike status incident", url: "https://www.crowdstrike.com" }],
       },
       { kind: "tools", label: "Reading $CRWD's thesis", rows: [{ ticker: "CRWD", text: "Would prove it wrong: a close under the gap day's low · not hit" }] },
       { kind: "text", text: <>It&apos;s minor and already fixed, and nothing the thesis rests on moved. The buy still fits. It&apos;s in your queue when you&apos;re ready.</> },

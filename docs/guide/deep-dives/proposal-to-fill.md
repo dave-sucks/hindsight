@@ -9,20 +9,20 @@ This page follows one buy from the agent's call to the fill.
 An agent buys with `place_trade`. Before anything is written it checks:
 
 1. The stock isn't on the analyst's exclusion list.
-2. The thesis has a committed view and scores at or above the analyst's minimum.
+2. The stock has research: a view, long or short.
 3. The analyst has a free slot. A buy waiting for approval holds its slot, so a queue can't run past the cap.
 4. The analyst holds none of the stock and has no buy waiting on it.
-5. The buy has a floor: the sale it names (`sell_if_below`, with its reason) or, when it names none, its playbook's, priced by code from the chart. With neither, the buy is refused. The floor sits on the far side of the buy price and the live price (below for a long), and meets the playbook's sale rules.
+5. The buy has a floor: the sale it names (`sell_if_below`, with its reason) or, when it names none, its playbook's, priced by code from the chart. With neither, the floor is the analyst's widest stop under the buy. A short must name its own. The floor sits on the far side of the buy price and the live price (below for a long), and meets the playbook's sale rules.
 
 Nothing here asks that a buy trigger has gone off: a buy on the analyst's own judgment stays allowed. The reply says, in numbers, how far the stock is from its nearest buy trigger when none is true at today's price ("None of KEYS's buy triggers is true at today's price; the nearest, Buy if above $284.99, is at $284.99, 6.2% above the price."), and the agent decides.
 
-The agent doesn't pick the size. It's set by risk: the money at risk, divided by the distance to the floor, scaled by conviction and kept inside the analyst's band. One transaction then writes the position and an `Order` with a fresh idempotency key. The key is the broker's client order ID, so a lost reply can't lose the order.
+The agent picks full or half of the analyst's trade size. Code turns it into shares at the live price, never past the most in one stock. One transaction then writes the position and an `Order` with a fresh idempotency key. The key is the broker's client order ID, so a lost reply can't lose the order.
 
 ## The gate
 
 Next the order meets the [approval](../concepts/approvals.md) setting for its account: one switch for buys and one for sales, set separately for live and paper. Live is on by default, paper off. With the switch off, the order goes straight to the broker.
 
-If it's on, the order becomes `AWAITING_APPROVAL` (`proposedAt` marks it a proposal) and waits the trading days you set (3 by default, to that day's close; `expiresAt`), the new position is held as pending, and you get a phone push at once and an email. The reason on it is the analyst's note. For an Auto trade the analyst writes that note a minute or two after the trade is made: until it lands the card says the analyst is writing it up and reads it again every few seconds, and the email waits for it (up to six minutes). On the stock's sheet the proposal shows the note, three lines with a click for the rest. A live trade whose account can't be read is refused. A sale is staged the same way, already waiting. Only a close you make by hand skips the gate.
+If it's on, the order becomes `AWAITING_APPROVAL` (`proposedAt` marks it a proposal) and waits the trading days you set (3 by default, to that day's close; `expiresAt`), the new position is held as pending, and you get a phone push at once and an email. The reason on it is the analyst's note. For an Auto trade the analyst writes that note a minute or two after the trade is made: until it lands the card says the analyst is writing it up and reads it again every few seconds, and the email waits for it (up to 15 minutes). On the stock's sheet the proposal shows the note, three lines with a click for the rest. A live trade whose account can't be read is refused. A sale is staged the same way, already waiting. Only a close you make by hand skips the gate.
 
 ## Approving
 
@@ -46,7 +46,7 @@ A proposal waits the trading days you set (**How long a trade card waits for you
 
 The thesis moves at the fill, never when the broker accepts the order (expert review 1.13-5): a limit or an order Good till cancelled may work for hours or days, and one that never fills leaves the stock as it was. A fill seen in the first few seconds moves it at once; a later one moves it when the reconcile job sees the fill, as it does for a sale sent while the market is shut, or a buy whose send came back uncertain but landed. A Day order that hasn't filled by the close is cancelled by the broker, and the reconcile job cancels its new position.
 
-- **A buy** turns Watching into Holding. At the fill, the buy and the "Stop watching if below" come off and the floor goes on. Every Review stays, the playbook's watch Reviews included, until After the buy removes one that no longer fits the holding. "Sell if below" goes on at the approved price, written as whoever chose it: the analyst's with its reason, or yours. The Trade ticket names no upside price: an upside line is a trigger you or the analyst add. Nothing else is stamped, from the playbook, the fill price or the horizon: the playbook's other holding triggers are put on by [the run after the fill](#the-run-after-the-fill). With [stop when buying](../concepts/triggers.md) on, the sale floor then goes to that percent under the price when you approve, set to Auto-sell; an analyst's tighter floor stays above it as a review trigger set to Send to Agent, and a tighter floor you set, or typed on the Trade ticket, stays as it is. The buy was sized for the wider of the two stops. The reconcile job then stamps the buy price with what was paid, and moves that sale floor to the same percent under it.
+- **A buy** turns Watching into Holding. At the fill, the buy and the "Stop watching if below" come off and the floor goes on. Every Review stays, the playbook's watch Reviews included, until After the buy removes one that no longer fits the holding. "Sell if below" goes on at the approved price, written as whoever chose it: the analyst's with its reason, or yours. The Trade ticket names no upside price: an upside line is a trigger you or the analyst add. Nothing else is stamped, from the playbook, the fill price or the horizon: the playbook's other holding triggers are put on by [the run after the fill](#the-run-after-the-fill). With [stop when buying](../concepts/triggers.md) on, the floor is set to Auto-sell. A floor wider than that percent, or none, is moved up to that percent under the price when you approve; a tighter one, the analyst's or yours, stays where it is. The reconcile job then stamps the buy price with what was paid, and moves that sale floor to the same percent under it.
 - **A sale** retires the thesis as sold, whatever fired it, with its triggers as they were. The next morning run's Just sold look decides whether it is watched again (`watch_again` takes off every line that needs a position: a sale, a trim, an add, a line counted from our buy or our cost) or let go; code never puts it back on watch itself.
 
 A sale's label is what fired it: stop or target when a protective trigger woke the run that sold, else manual.
@@ -57,7 +57,7 @@ Every buy or add that fills gets one run on that stock, [After the buy](../agent
 
 ## Meanwhile
 
-A sale waiting for you is yours to answer, so no agent proposes it again or argues it. The stock's other situations still reach the agents (a note, a review that's due, an add), and they answer those with a note or an edit. A buy waiting for you keeps its triggers, so an agent can't remove the buy trigger from under it.
+A sale waiting for you is yours to answer, so no agent proposes it again or argues it. The stock's other situations still reach the agents (a note, a review that's due, an add), and they answer those with a note or an edit.
 
 <details>
 <summary>Technical details</summary>
@@ -66,7 +66,7 @@ A sale waiting for you is yours to answer, so no agent proposes it again or argu
 `lib/agent/tools/place-trade.ts`: `isExcluded`, the committed-direction guard, the `maxOpenPositions` count over `OPEN` and `PENDING_APPROVAL`, the duplicate-position check and the live-price guard. Sized by `sizeBuy` in `lib/agent/position-sizing.ts` (the analyst's trade size, full or half). The `Order` carries `idempotencyKey` (a UUID) and `intent: "OPEN"`.
 
 #### Gate
-`maybeAwaitApproval` and `approvalRequired` in `lib/proposals/maybe-await-approval.ts`; `ApprovalGateAccountUnresolvedError` on live. Switches: `requireApprovalBuysLive`, `requireApprovalSellsLive` (default true), `requireApprovalBuysPaper`, `requireApprovalSellsPaper` (default false) in `prisma/schema.prisma`. `PROPOSAL_TTL_MS` is 24 hours. Alerts: `lib/emails/proposal-pending.ts` (skipped when the analyst's `emailAlerts` is off) and `lib/notify/proposal-push.ts` (needs `NTFY_TOPIC`). An Auto trade's write-up: `lib/proposals/auto-writeup.ts` (the note onto the order, and whether one is still coming) and the agent that writes it, `POST_TRADE_WRITEUP` in `lib/agent/engine/agents/post-trade-writeup.ts`; the email waits in `proposal-pending-email` (`lib/inngest/functions/proposal-pending-email.ts`). Sales are staged in `closeOpenPosition` (`lib/actions/closeTrade.actions.ts`), where `source: "user"` skips the gate.
+`maybeAwaitApproval` and `approvalRequired` in `lib/proposals/maybe-await-approval.ts`; `ApprovalGateAccountUnresolvedError` on live. Switches: `requireApprovalBuysLive`, `requireApprovalSellsLive` (default true), `requireApprovalBuysPaper`, `requireApprovalSellsPaper` (default false) in `prisma/schema.prisma`. A card ends at `cardEndsAt` (`lib/proposals/card-life.ts`). `PROPOSAL_TTL_MS`, 24 hours, is only the lapse of a Trade-button order whose send never finished. Alerts: `lib/emails/proposal-pending.ts` (skipped when the analyst's `emailAlerts` is off) and `lib/notify/proposal-push.ts` (needs `NTFY_TOPIC`). An Auto trade's write-up: `lib/proposals/auto-writeup.ts` (the note onto the order, and whether one is still coming) and the agent that writes it, `POST_TRADE_WRITEUP` in `lib/agent/engine/agents/post-trade-writeup.ts`; the email waits in `proposal-pending-email` (`lib/inngest/functions/proposal-pending-email.ts`). Sales are staged in `closeOpenPosition` (`lib/actions/closeTrade.actions.ts`), where `source: "user"` skips the gate.
 
 #### Approval
 `approveProposal` in `lib/proposals/execute.ts`; locks from `lib/proposals/position-lock.ts` (`lockPositionSales`, `lockPositionBuys`, `cancelOrphanedSellProposals`). Errors are `ProposalExecutionError` codes such as `ALPACA_REJECTED`, `ALPACA_UNCERTAIN`, `SALE_UNDER_WAY`, `NO_ROOM_IN_POSITION`.
@@ -84,5 +84,5 @@ A sale waiting for you is yours to answer, so no agent proposes it again or argu
 A sale's label is what fired: the protective trigger's STOP or TARGET, else MANUAL (`lib/agent/tools/sell.ts`).
 
 #### Work list
-`hasPendingSaleProposal` in `lib/agent/needs-action.ts`; the waiting-buy rule is `buyWaiting` in `lib/agent/tools/update-thesis.ts`.
+`hasPendingSaleProposal` in `lib/agent/needs-action.ts`.
 </details>

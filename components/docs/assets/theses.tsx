@@ -17,7 +17,7 @@ export function ThesisLifecycle() {
           </defs>
           <text x="10" y="34" className="fill-muted-foreground text-xs">Every stock is in exactly one of these places.</text>
           {[
-            { x: 10, y: 70, w: 160, h: 62, t: "Watching", c: "On the watchlist, with a plan" },
+            { x: 10, y: 70, w: 160, h: 62, t: "Watching", c: "On the watchlist, with its triggers" },
             { x: 270, y: 70, w: 160, h: 62, t: "Holding", c: "Bought. Its triggers guard it", on: true },
             { x: 530, y: 70, w: 160, h: 62, t: "Sold", c: "Closed, then one look back" },
             { x: 10, y: 172, w: 160, h: 50, t: "Passed", c: "Researched and declined" },

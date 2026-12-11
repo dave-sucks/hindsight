@@ -10,6 +10,8 @@ While the market is open, the check loads every stock an active analyst holds or
 
 At 4:20 PM a close pass runs for the rules that wait for the closing price, with the day's closing bar as the price. A Stop watching line on a stock we only watch is written as one of them: it reacts to a close, never an intraday dip.
 
+When the Market Reviewer saves a high note, around 9:00 AM, the triggers that watch its notes are checked then too.
+
 ## Does it fire
 
 `shouldFire` answers, in this order:
@@ -37,7 +39,7 @@ If a trigger run fails, the fire isn't lost. It is tried again five minutes late
 Several rules stop one move from waking the desk twice:
 
 - **Together:** every fire on one stock in one pass that asks for its analyst goes to one run, which sees them all: the one that moves the most money leads (a sale, a trim, an add, a buy, then a review) and the others are listed with it. Each still gets its own Activity line. A fire set to Auto makes its own trade first, with Auto fires asking the same thing folded into one trade, and the run that follows sees its card.
-- **A trade already waiting:** a fire goes its own way whether or not a trade waits for you on the stock. The run sees the card on the stock's row and leaves it, withdraws it, or proposes the trade it wants now, which replaces it; the same kind of trade again leaves the card as it is and puts its trigger on it, so the card waits while either trigger holds. A proposal a trigger made has no 24 hours: it waits, or the 4:20 PM pass withdraws it on a close back past the line or once its triggers are off the stock. A sale already sent to Alpaca leaves nothing to sell, so a sale or trim fire on it starts no run.
+- **A trade already waiting:** a fire goes its own way whether or not a trade waits for you on the stock. The run sees the card on the stock's row and leaves it, withdraws it, or proposes the trade it wants now, which replaces it; the same kind of trade again leaves the card as it is and adds its trigger to it. Every card waits the trading days you set (3 by default), to that day's close. It ends sooner only on your answer or its analyst taking it back; a close back past the line doesn't end it. A sale already sent to Alpaca leaves nothing to sell, so a sale or trim fire on it starts no run.
 - **One run per stock at a time:** two fires that don't fold, seconds apart, run one after the other. The second starts once the first is done, sees what it did, and ends there if the stock is no longer watched or held.
 
 ## The high the trails use

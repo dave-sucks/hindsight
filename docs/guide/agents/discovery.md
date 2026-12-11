@@ -1,11 +1,11 @@
 # Discovery
 
-**Find it before it's obvious.** Discovery looks for stocks an analyst doesn't cover yet, and sends the best to the Writer. It's a job [chat](chat.md) does when you ask; there is no separate Discovery run.
+**Find it before it's obvious.** Discovery looks for stocks an analyst doesn't cover yet, and sends the best to the Writer. Five [discovery agents](#discovery-agents) run on a clock at 6:30 PM, each for the analysts you have it feed, and [chat](chat.md) does the same job when you ask.
 
 It's where a stock's life starts. It screens wide, scores fast and hands off. It never writes a stock's triggers and never buys.
 
 ```facts
-Starts: In chat · when you ask
+Starts: 6:30 PM on its days · or in chat when you ask
 Saves: A pass or a watch
 ```
 
@@ -53,7 +53,7 @@ Then the places new names show up:
 - **Movers:** `get_market_movers`, today's gainers, losers and most active.
 - **Catalysts and the web:** `get_catalyst_calendar` for dated FDA decisions; `web_search` to check a story.
 
-Asked for the analyst's universe, these tools hide every stock it already watches or holds, so a pass never brings back names it covers.
+The calendars and the movers, asked for stocks outside our coverage, leave out every stock we already watch or hold. The screen, asked for the analyst's universe, keeps them in, so a pass checks what it covers with `get_theses`.
 
 ## What it decides
 
@@ -190,7 +190,7 @@ Discovery in chat uses these of chat's tools. [Chat](chat.md) lists all of them.
 <summary>Technical details</summary>
 
 #### Prompt
-The Batched discovery part of the chat's record, `CHAT` in `lib/agent/engine/agents/chat.ts`.
+The "A list of stocks" section of the chat's instructions, `chat.md` (its record is `CHAT` in `lib/agent/engine/agents/chat.ts`).
 
 #### Mode
 `principal` in `lib/agent/modes.ts`. The standalone `discovery` mode, its prompt and its run (`lib/inngest/functions/discovery-run.ts`) were deleted; old DISCOVERY runs still open on the runs page.

@@ -50,7 +50,7 @@ const PER_DAY = 6;
 
 /**
  * A made-up month for the example stock: it runs up to where we start
- * watching, pulls back to the 20-day where we buy, then runs to the target
+ * watching, pulls back to the 20-day where we buy, then runs to where we sell
  * where we sell. The path goes through those anchors, with seeded noise on top.
  */
 const ANCHORS: ReadonlyArray<[index: number, price: number]> = [
@@ -99,7 +99,7 @@ const MOMENTS = [
     change: "−$1.12 ↘ 0.86%",
     up: false,
     summary:
-      "Bought 40 shares of Arista at $128.40, on the pullback to the 20-day. The floor is $122, under the last swing low, and the target is $146, ahead of the November investor day.",
+      "Bought 40 shares of Arista at $128.40, on the pullback to the 20-day. The floor is $122, under the last swing low, and it sells if above $145, ahead of the November investor day.",
     written: "Sep 24",
   },
   {
@@ -110,7 +110,7 @@ const MOMENTS = [
     change: "+$3.40 ↗ 2.39%",
     up: true,
     summary:
-      "Sold Arista at $145.80, at the target, up 13.6% on the trade. The run-up has priced in most of what the investor day should bring, so I took the gain rather than hold through it.",
+      "Sold Arista at $145.80 when its sell line fired, up 13.6% on the trade. The run-up has priced in most of what the investor day should bring, so I took the gain rather than hold through it.",
     written: "Oct 6",
   },
 ] as const;
@@ -221,9 +221,9 @@ const DESK = {
   up: true,
   message: [
     <>
-      A good month, mostly thanks to <Tk s="CRWD" c={8.2} logo />, which has drifted higher every day since its beat. This morning I added to it, and raised{" "}
+      A good month, mostly thanks to <Tk s="CRWD" c={8.2} logo />, which has drifted higher every day since its beat. This morning I added to it, and moved{" "}
       <Tk s="ANET" logo />
-      &apos;s target ahead of its investor day.
+      &apos;s buy ahead of its investor day.
     </>,
     <ThesisEdits key="edits" />,
     <>
@@ -231,7 +231,7 @@ const DESK = {
       into Friday&apos;s open, I&apos;ll propose a buy.
     </>,
     <>
-      Sold <Tk s="SHOP" logo /> at its target on Monday, up 11%. Next week I&apos;m watching <Tk s="SNOW" logo /> and <Tk s="MDB" logo /> into their reports.
+      Sold <Tk s="SHOP" logo /> on Monday when its sell line fired, up 11%. Next week I&apos;m watching <Tk s="SNOW" logo /> and <Tk s="MDB" logo /> into their reports.
     </>,
   ],
 };
@@ -240,7 +240,7 @@ const DESK = {
 function ThesisEdits() {
   const rows = [
     { s: "CRWD", status: "HOLDING" as const, did: "Added 46 shares.", why: "Bought at $401; the drift held the gap for a third day." },
-    { s: "ANET", status: "WATCHING" as const, did: "Target to $152.", why: "The investor day should lift the AI networking numbers." },
+    { s: "ANET", status: "WATCHING" as const, did: "Buy moved to $152.", why: "The investor day should lift the AI networking numbers." },
   ];
   return (
     <span className="flex flex-col gap-1">
@@ -428,7 +428,7 @@ const CELLS: ReadonlyArray<{ slug: DocSlug; title: string; line: string; art: Re
   {
     slug: "theses",
     title: "Theses",
-    line: "Every stock carries one: a belief we can be wrong about, the plan that acts on it, and the triggers that watch it.",
+    line: "Every stock carries one: a belief we can be wrong about, and the triggers that act on it.",
     // The sheet drawn at full size and shown smaller; zoom keeps its layout size honest, so nothing is cropped.
     art: (
       <div style={{ zoom: 0.6 }}>
@@ -441,8 +441,8 @@ const CELLS: ReadonlyArray<{ slug: DocSlug; title: string; line: string; art: Re
   },
   { slug: "analysts", title: "Analysts", line: "A trading style with its own universe, sizing and sell rules. Every thesis belongs to one.", art: <AnalystDesk />, big: true, fit: "fill" },
   { slug: "triggers", title: "Triggers", line: "One sentence each, checked every five minutes. The one that comes true goes to the analyst.", art: <TriggerLog />, fit: "inset" },
-  { slug: "approvals", title: "Approvals", line: "Analysts propose. You approve. A proposal expires after a day.", art: <ApprovalCard />, fit: "center" },
-  { slug: "situations", title: "Situations", line: "The eight reasons a stock needs an answer today.", art: <WorkList />, fit: "bleed" },
+  { slug: "approvals", title: "Approvals", line: "Analysts propose. You approve. A proposal waits 3 trading days by default, until you answer it.", art: <ApprovalCard />, fit: "center" },
+  { slug: "situations", title: "Situations", line: "The eleven reasons a stock needs an answer today.", art: <WorkList />, fit: "bleed" },
 ];
 
 export function ConceptCards({ onOpen }: { onOpen: (slug: DocSlug) => void }) {

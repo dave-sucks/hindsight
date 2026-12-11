@@ -31,9 +31,9 @@ const TRIGGERS: readonly { id: NodeId; says: string; onFire: string; to: NodeId 
 /** The agents a fire can reach: what each does, the situation it is sent, and its wire to what comes out. */
 const AGENTS: readonly { id: NodeId; title: string; sub: string; icon: LucideIcon; doc: DocSlug; situations: string[]; wire: string; row: string }[] = [
   { id: "trigger", title: "Trigger run", sub: "Reads the stock and decides: sell, trim, buy, hold or move a level.", icon: Zap, doc: "trigger-runs", situations: ["Possible sell"], wire: "decides", row: "lg:row-start-1" },
-  { id: "writeup", title: "Trigger run, write-up", sub: "The Auto trade is made the moment it fires. Then the analyst reads the stock, writes it up, and says if it would have done otherwise.", icon: PenLine, doc: "trigger-runs", situations: [], wire: "writes up", row: "lg:row-start-2" },
-  { id: "morning", title: "Morning run", sub: "At 10 AM it answers what was flagged and every review that came due.", icon: Sun, doc: "morning-runs", situations: ["Review"], wire: "answers", row: "lg:row-start-3" },
-  { id: "chat", title: "Chat", sub: "When you ask about the stock, change its plan or call for a trade.", icon: MessageCircle, doc: "chat", situations: [], wire: "your word", row: "lg:row-start-4" },
+  { id: "writeup", title: "Trade write-up", sub: "The Auto trade goes in the moment it fires: sent, or a card when your approval switch is on. Then the write-up agent reads the stock, writes the trade's reason, and says if the analyst would have done otherwise. It has no trade tools.", icon: PenLine, doc: "trigger-runs", situations: [], wire: "writes up", row: "lg:row-start-2" },
+  { id: "morning", title: "Morning run", sub: "At 10 AM on the analyst's run days it answers what was flagged and every review that came due.", icon: Sun, doc: "morning-runs", situations: ["Review"], wire: "answers", row: "lg:row-start-3" },
+  { id: "chat", title: "Chat", sub: "When you ask about the stock, change its triggers or call for a trade.", icon: MessageCircle, doc: "chat", situations: [], wire: "your word", row: "lg:row-start-4" },
 ];
 
 /** What the agents' work becomes. */
@@ -47,7 +47,7 @@ const OUTCOMES: readonly { what: string; why: string }[] = [
 const ACTIVITY: readonly { by: string; text: string }[] = [
   { by: "Trigger run", text: "CrowdStrike fell 6% after a peer's weak guide and broke the level we bought on. I've proposed the sale." },
   { by: "Write-up", text: "The beat sent it past $460 and your Auto-trim went in. I agree: worth banking some into a crowded rally." },
-  { by: "Morning run", text: "The quarter beat on both lines and guidance rose. The plan stands." },
+  { by: "Morning run", text: "The quarter beat on both lines and guidance rose. The thesis stands." },
 ];
 
 interface Wire {
