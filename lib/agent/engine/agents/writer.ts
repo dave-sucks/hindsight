@@ -24,9 +24,10 @@ export const WEB_SEARCH_MAX_USES = 4;
  * The first message, the same for both Writer agents: the sender's brief right
  * after the date line, then the reads. Measured on sndk-writer-watch (10 runs
  * each): the brief before the stock's data kept the view 9 times of 10, as the
- * old message did; the brief last, 3 times.
+ * old message did; the brief last, 3 times. No room: neither buys, and on a
+ * holding it says nothing (positions design, PR 9).
  */
-export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "analyst_room", "market_numbers", "the_stock", "stock_data"];
+export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "market_numbers", "the_stock", "stock_data"];
 
 /** The last line of the sender's brief. */
 export const WRITER_GO = "Research the stock, then call submit_thesis.";
