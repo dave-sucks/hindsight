@@ -1,6 +1,6 @@
 # The look back
 
-**The desk's weekly review.** Each Friday after the close it reads what the desk did and what happened after, and tells you what to change. It looks at the watched stocks that ran with no buy, every trade proposed and how you answered it, the stocks passed on or dropped, each analyst's and each playbook's record, and the industries that led where nothing of ours is. It never trades and changes no trigger: what it finds goes in its write-up, in a note on a stock, in a stock sent to research, or in a suggested chat, a message you can send the chat with one click.
+**The desk's weekly review.** Each Friday after the close it reads what the desk did and what happened after, and tells you what to change. It starts with the watched stocks that ran with no buy, the holdings past their floor with no sale waiting, and the cards that end by the next close; then every trade proposed and how you answered it, the stocks passed on or dropped, each analyst's and each playbook's record, and the industries that led where nothing of ours is. It never trades and changes no trigger: what it finds goes in its write-up, in a note on a stock, in a stock sent to research, or in a suggested chat, a message you can send the chat with one click.
 
 ```facts
 Model: gpt-5.4
@@ -34,16 +34,16 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 - **A decision is graded on what was known that day,** not on how it turned out: a sound buy can lose and a careless one can win.
 - **What we didn't do counts as much as what we did.** Most lost return is in sales left too late and buys never made, and neither is a closed trade.
 - **Every move is measured against the S&P over the same days.**
-- **One week is never the reason for a change.** A change needs a pattern across many weeks, or across the whole market; it says for each finding whether it is a pattern yet. Its own last write-up is last week's findings: a miss it named then that shows again is on its way to a pattern.
+- **One week is never the reason for a change.** A change needs a pattern across many weeks, or across the whole market; it says for each finding whether it is a pattern yet. Its own last write-up is last week's findings: a miss it named then that shows again is on its way to a pattern. A pattern names the weeks it showed in; another agent calling something a pattern does not make it one.
 - **What ran that nothing of ours covers** it finds with the screen, by industry, in the groups leading the market, and in the hunters' picks: what discovery found and how each did against the S&P since, the ones never sent to research included (the tools plan, PR 7).
 
 ## What it may do
 
 - **A note on a stock**, where what it found should change what its analyst does next. Its analyst and the Portfolio Manager read a stock's notes. Its note is not the analyst's review: the stock's review clock keeps counting.
 - **Send a stock to research**, to refresh a case that looks out of date or to start a watch on a leader nothing of ours covers, for the analyst whose seat fits it. Three new stocks a run.
-- **A suggested chat** (`suggest_chat`), for a change to how the desk works: an analyst's universe, its strategy, its sizing, or the playbooks it trades. It writes the message you would send the chat, naming the analyst and the change, and one sentence of why with the evidence. On the run page it is a row with an **Open in chat** button: the chat opens with the message in its box, not sent. You send it, edit it, or leave it. Two a week at most.
+- **A suggested chat** (`suggest_chat`), for a change to how the desk works: an analyst's universe, its strategy, its sizing, or the playbooks it trades. It writes the message you would send the chat, naming the analyst and the change, and one sentence of why with the evidence. On the run page it is a row with an **Open in chat** button: the chat opens with the message in its box, not sent. You send it, edit it, or leave it. Two a week at most. A chat changes an analyst or a playbook, never your answers: what it makes of those goes in its write-up.
 
-A change the chat can't make (a playbook's own rules, an agent's instructions) is a line in its write-up for the people who build the desk.
+A change the chat can't make (a playbook's own rules, an agent's instructions) is a line in its write-up for the people who build the desk, saying what the agent was missing, never a rule in code that decides for it.
 
 ## Its write-up
 
