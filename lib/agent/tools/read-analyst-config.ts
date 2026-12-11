@@ -28,7 +28,7 @@ export const readAnalystConfig = defineTool({
   progressLabel: (args) =>
     `Reading ${args.analyst_name ?? args.analyst_id ?? "analyst"} config`,
 
-  forModel: (result) => (result.ok ? (result.data as { text: string }).text : result),
+  forModel: (result) => (result.ok ? (result.data as { text: string }).text : result.error),
 
   execute: async (args, ctx) => {
     if (!args.analyst_id && !args.analyst_name) {

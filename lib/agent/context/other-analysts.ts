@@ -16,7 +16,7 @@
  */
 import { analystsTable, type LineAnalyst } from "@/lib/agent/analyst-brief";
 import { playbookLine } from "@/lib/agent/knowledge/playbooks";
-import { getSetup, isNamedSetup, type Setup } from "@/lib/agent/knowledge/setups";
+import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import type { Fact } from "./fact";
 
@@ -42,17 +42,13 @@ export interface OtherAnalyst extends LineAnalyst {
  */
 export function otherAnalystsText(analysts: readonly OtherAnalyst[], own: { ticker?: string; setupIds?: readonly string[] | null } = {}): string | null {
   if (!analysts.length) return null;
-  const ours = new Set(own.setupIds ?? []);
+  // The playbooks each trades (`setupsForAnalyst`): with none chosen, the eight such an analyst trades.
+  const ours = new Set(setupsForAnalyst(own.setupIds).map((s) => s.id));
   const holders = analysts.filter((a) => a.holds).map((a) => a.name);
   const listed = new Set<string>();
   const theirs = analysts
     .filter((a) => a.enabled !== false)
-    .flatMap((a) =>
-      (a.setupIds ?? [])
-        .filter((id) => isNamedSetup(id) && !ours.has(id) && !listed.has(id) && listed.add(id))
-        .map((id) => getSetup(id, a.setupOverrides ?? undefined)),
-    )
-    .filter((s): s is Setup => s != null);
+    .flatMap((a) => setupsForAnalyst(a.setupIds, a.setupOverrides ?? undefined).filter((s) => !ours.has(s.id) && !listed.has(s.id) && listed.add(s.id)));
   return [
     "## The other analysts in this book",
     analystsTable(analysts),

@@ -23,7 +23,7 @@ export const CHAT: AgentRecord = {
   model: MODES["principal"].model,
   maxSteps: MODES["principal"].maxSteps,
   tools: MODES["principal"].toolAllowlist ?? [],
-  // The analyst ends the instructions, after the fixed text: pinned, the analyst; at the portfolio level, each analyst's room.
+  // The analyst ends the instructions, after the fixed text: pinned, the analyst; at the portfolio level, the analysts, a line each.
   instructions: ["chat.md", "the_analyst"],
   // On each message you send: the market and the portfolio, and pinned, the analyst's stocks as its morning run reads them.
   context: ["market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book"],

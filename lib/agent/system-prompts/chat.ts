@@ -29,12 +29,11 @@ export function analystsText(analysts: readonly LineAnalyst[]): string | null {
 }
 
 /**
- * The pinned analyst, as the chat reads it: the analyst's text, its first
- * line the analyst the chat is pinned to and its id (a fact of the pinned
- * chat; the chat's tools act on it).
+ * The pinned analyst, as the chat reads it: the analyst's text, as every run of it reads it, its heading the analyst
+ * and its id (the chat's tools act on it). Until the ER-150 review a heading of the chat's own named the id.
  */
 export function pinnedAnalystText(scope: ScopedAnalyst, room?: AnalystCapacity | null): string {
-  return `## Current scope — pinned to ${scope.name} (Analyst ID: \`${scope.id}\`)\n\n${analystBrief(scope, room)}`;
+  return analystBrief(scope, room);
 }
 
 /** The chat's instructions, each part named for the run's Context panel. */

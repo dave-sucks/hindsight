@@ -83,7 +83,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: −1, the tools plan PR 2 (the stable prefix): the analyst's room line leaves the analyst's text for the first message.
   // 2026-12-10: +635, the tools plan PR 7 (training): the rules say how a stock comes (a line, a row, in full) and to read every stock you need in one call (+315); How you write's one line when nothing changed since your last note (ER-90, +103); the morning run reads what its work list needs before its first decision and its watches together in one call, replacing "read down" (+217).
   // 2026-12-10: −10, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
-  daily: 39_220,
+  // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
+  daily: 39_597,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -144,7 +145,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
   // 2026-12-10: +577, the tools plan PR 7 (training): the rules' reads (+315) and How you write's one line (+103), as the morning run; the trigger run's stock data is live as of its time, read again only for a later price (+159).
   // 2026-12-10: +206, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
-  tactical: 13_471,
+  // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
+  tactical: 13_848,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -197,7 +199,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: −272, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full (the Writer no longer gets it).
   // 2026-12-10: +140, ER-149 (one loop): a refresh sends what changed; the save's reply lists the triggers, tailored in the same run.
   // 2026-12-10: −9, ER-149 change 5 (training): the ask is "Research the stock, then call submit_thesis." (no research note).
-  writer: 14_605,
+  // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
+  writer: 14_982,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -240,7 +243,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +14, the tools plan PR 5: chat.md says what we own is in Market and portfolio, on each message (get_portfolio_context is deleted).
   // 2026-12-10: +418, the tools plan PR 7 (training): the same.
   // 2026-12-10: +185, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
-  chat: 18_420,
+  // 2026-12-10: +314, ER-150 review: the pinned analyst's brief names the eight playbooks it trades (+377) and its id in its heading, where the chat's own scope heading stood (−63).
+  chat: 18_734,
 };
 
 /**

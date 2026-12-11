@@ -27,7 +27,7 @@ export const listAnalysts = defineTool({
 
   progressLabel: () => "Listing your analysts",
 
-  forModel: (result) => (result.ok ? (result.data as { text: string }).text : result),
+  forModel: (result) => (result.ok ? (result.data as { text: string }).text : result.error),
 
   execute: async (args, ctx) => {
     const analysts = await prisma.agentConfig.findMany({

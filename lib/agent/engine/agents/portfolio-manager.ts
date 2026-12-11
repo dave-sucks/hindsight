@@ -4,7 +4,7 @@
  * book (run by lib/agent/portfolio-manager/run.ts), and once more when the
  * account's market trigger fires (lib/agent/triggers/market.ts). Its
  * instructions: portfolio-manager.md, which imports the rules. Its context:
- * the market and the portfolio, each analyst's room, our stocks (the stock
+ * the market and the portfolio, the analysts (a line each), our stocks (the stock
  * table), and the account agents' last write-ups (its own and the look
  * back's).
  * The schedule writes it no message: the date line is its start. A market

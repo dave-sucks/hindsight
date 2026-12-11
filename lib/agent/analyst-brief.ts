@@ -19,7 +19,7 @@
  * renders the brief for the chat.
  */
 import { capacityLine, roomCell, type AnalystCapacity } from "@/lib/agent/capacity";
-import { NO_PLAYBOOK, getSetup, isNamedSetup, playbookTitle } from "@/lib/agent/knowledge/setups";
+import { playbookTitle, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { GICS_SECTORS } from "@/lib/universe/gics";
@@ -32,7 +32,13 @@ import type { ToolUIItem } from "@/lib/agent/tool-result";
  * them.
  */
 export interface BriefAnalyst extends UniverseAnalyst {
+  /** The id a tool takes: its heading names it. */
+  id?: string | null;
   name?: string | null;
+  /** What it is for, in a sentence: its heading's For line. */
+  description?: string | null;
+  /** Its book, paper or live: its heading names it. */
+  tradingEnvironment?: string | null;
   analystPrompt?: string | null;
   directionBias?: string | null;
   tradeSize?: unknown;
@@ -57,7 +63,7 @@ export interface UniverseAnalyst {
 
 /** The fields the brief reads, for a script that saves an analyst for a replay. */
 export const BRIEF_FIELDS = [
-  "name", "analystPrompt", "directionBias",
+  "id", "name", "description", "tradingEnvironment", "analystPrompt", "directionBias",
   "tradeSize", "maxPositionTotal", "maxOpenPositions", "setupIds",
   "sectors", "marketCapMin", "marketCapMax", "exclusionList",
 ] as const;
@@ -101,17 +107,23 @@ function directionLabel(bias: string | null | undefined): string {
   return bias;
 }
 
-/** The playbooks it chose, by name and id; none chosen, null. */
-function playbookTitles(setupIds: readonly string[] | null | undefined): string | null {
-  const chosen = (setupIds ?? []).filter(isNamedSetup);
-  return chosen.length ? chosen.map((id) => playbookTitle(getSetup(id)!)).join(", ") : null;
+/**
+ * The playbooks it trades, by name and id (`setupsForAnalyst`): the ones it chose, or with none chosen the eight every
+ * such analyst trades. Before the ER-150 review an analyst with none chosen said "none" and traded the eight.
+ */
+function playbookTitles(setupIds: readonly string[] | null | undefined): string {
+  return setupsForAnalyst(setupIds).map(playbookTitle).join(", ");
 }
 
-/** The playbooks it chose, by name and id, one line; none chosen, no line. */
-export function playbooksLine(analyst: Pick<BriefAnalyst, "setupIds">): string | null {
-  const titles = playbookTitles(analyst.setupIds);
-  return titles ? `Playbooks: ${titles}` : null;
+/** The playbooks it trades, by name and id, one line. */
+export function playbooksLine(analyst: Pick<BriefAnalyst, "setupIds">): string {
+  return `Playbooks: ${playbookTitles(analyst.setupIds)}`;
 }
+
+/** What it is for, in a line; none saved, "none". */
+const forCell = (description: string | null | undefined) => oneLine(description) || "none";
+
+const oneLine = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
 
 /** How a paused analyst is named, in its line and at the head of its brief. */
 export const PAUSED = "paused: no new buys";
@@ -140,7 +152,6 @@ export interface LineAnalyst {
 
 export const ANALYST_COLUMNS = ["Analyst", "Status", "For", "Positions", "Trade size", "Most in one stock", "Playbooks"] as const;
 
-const oneLine = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ").trim();
 
 /** One analyst's cells, in ANALYST_COLUMNS' order. */
 export function analystCells(a: LineAnalyst): string[] {
@@ -150,11 +161,11 @@ export function analystCells(a: LineAnalyst): string[] {
   return [
     `${a.name} (${a.id})`,
     `${a.enabled === false ? PAUSED : "on"}${book}`,
-    oneLine(a.description),
-    roomCell(a.room),
+    forCell(a.description),
+    roomCell(a.room) || "not read",
     trade != null ? dollars(trade) : "not set",
     most != null ? dollars(most) : "not set",
-    playbookTitles(a.setupIds) ?? NO_PLAYBOOK,
+    playbookTitles(a.setupIds),
   ];
 }
 
@@ -185,11 +196,21 @@ export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | nul
   const roomLine = capacityLine(room);
   if (roomLine) rules.push(`- ${roomLine}`);
   return [
-    `## Analyst: ${analyst.name || "Research Analyst"}${analyst.enabled === false ? ` (${PAUSED})` : ""}`,
+    [briefHeading(analyst), ...(oneLine(analyst.description) ? [`For: ${oneLine(analyst.description)}`] : [])].join("\n"),
     ...(analyst.analystPrompt ? [analyst.analystPrompt] : []),
     ["Rules:", ...rules].join("\n"),
-    ...[playbooksLine(analyst)].filter((l): l is string => l != null),
+    playbooksLine(analyst),
   ].join("\n\n");
+}
+
+/**
+ * The brief's first line: the analyst by name and id (the id a tool takes), its book and whether it is paused, as its
+ * line says them. The chat pinned to it read its id from a heading of its own until the ER-150 review.
+ */
+function briefHeading(a: BriefAnalyst): string {
+  const who = `${a.name || "Research Analyst"}${a.id ? ` (${a.id})` : ""}`;
+  const book = a.tradingEnvironment ? `, ${a.tradingEnvironment.toLowerCase()} book` : "";
+  return `## Analyst: ${who}${book}${a.enabled === false ? ` (${PAUSED})` : ""}`;
 }
 
 function capText(v: unknown): string | null {

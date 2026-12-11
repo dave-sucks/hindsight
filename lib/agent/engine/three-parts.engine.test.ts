@@ -49,7 +49,7 @@ import { withPlaybookNames } from "./__fixtures__/playbook-names-text";
 import { linesLeftBehind, rulesBlockThen } from "./__fixtures__/one-playbook-text";
 import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
-import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
+import { playbookTitle, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { withF3WriterNeeds } from "./__fixtures__/review-f3-text";
 import { withReview25Playbooks } from "./__fixtures__/review-2-5-text";
 import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
@@ -329,8 +329,8 @@ describe("the chat", () => {
     expect(now["instructions:own"]).toBe(withPlaybookShape(CHAT_OWN));
     expect(now["instructions:house_rules"]).toBe(withPlaybookShape(house(old)));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
-    // Pinned: the analyst's text opens with the analyst it is pinned to and its id, the old scope block's first line and its id.
-    if (c.scopedAnalyst) expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(`## Current scope — pinned to ${c.scopedAnalyst.name} (Analyst ID: \`${c.scopedAnalyst.id}\`)\n\n${withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.scopedAnalyst), c.scopedAnalyst)))}`)));
+    // Pinned: the analyst's text, its heading the analyst and its id; the old scope block's own heading went in the ER-150 review.
+    if (c.scopedAnalyst) expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.scopedAnalyst), c.scopedAnalyst))).replace(/^## Analyst: (.*)$/m, `## Analyst: $1 (${c.scopedAnalyst.id})`))));
     // Unpinned: the analyst part is each analyst's room (expert review 2.5-10), since ER-150 in the analyst's line, a row each.
     else if (c.analysts?.length) {
       expect(old["instructions:analyst_rooms"]).toBe("## Each analyst's room (a buy for a FULL analyst is refused)\n  • Case Analyst: 4 of 6 held, 2 free\n  • Other Analyst: FULL, 5 of 5");
@@ -339,7 +339,7 @@ describe("the chat", () => {
           "## The analysts",
           "Analyst | Status | For | Positions | Trade size | Most in one stock | Playbooks",
           "Case Analyst (case_analyst) | on · paper | Buys the case. | 4 of 6 — 2 free. | $10,000 | $20,000 | Base breakout (BASE_BREAKOUT)",
-          "Other Analyst (other_analyst) | on · paper |  | 5 of 5 — this analyst is FULL. place_trade will refuse any new buy until one closes. | $5,000 | $10,000 | none",
+          `Other Analyst (other_analyst) | on · paper | none | 5 of 5 — this analyst is FULL. place_trade will refuse any new buy until one closes. | $5,000 | $10,000 | ${setupsForAnalyst([]).map(playbookTitle).join(", ")}`,
         ].join("\n"),
       );
     } else expect(now["instructions:the_analyst"]).toBeUndefined();
