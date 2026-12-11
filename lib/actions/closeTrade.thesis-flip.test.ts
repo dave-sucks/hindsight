@@ -266,7 +266,8 @@ describe("closeOpenPosition — a fill the order check already applied", () => {
     );
     const result = await closeOpenPosition("pos-1", "STOP", undefined, "price_monitor");
     expect(mockPositionUpdateTx).not.toHaveBeenCalled();
-    expect(mockPositionEventCreate).not.toHaveBeenCalled();
+    // The order's own "submitted" event, and no second CLOSED one.
+    expect(mockPositionEventCreate.mock.calls.map(([a]) => a.data.eventType)).not.toContain("CLOSED");
     expect(result).toMatchObject({ kind: "closed", realizedPnl: -80, outcome: "LOSS" });
   });
 });
