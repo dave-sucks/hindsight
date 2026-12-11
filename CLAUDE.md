@@ -87,7 +87,7 @@ Read `docs/TRIGGERS.md` and the guide's concepts (`docs/guide/concepts/`: trigge
 | Track open work | **Hindsight Issues** (https://claude.ai/artifact/D6GcoSUNpKJT7WQVkxFV2S): one task list for everything open, projects as milestones, small bugs and enhancements, checks. Read and write it with the `task-tracker` skill. The old Hindsight Roadmap and Task Tracker are retired; Linear is no longer used |
 | Note a code smell outside the rework | `docs/TECH_DEBT.md` |
 | Spec a big multi-PR plan | `docs/plans/<NAME>.md` |
-| Kick off a run-review session; write its review | `docs/prompts/REVIEW_DAILY_RUN.md`; `docs/run-reviews/<YYYY-MM-DD>.md` |
+| **Review how the app is doing (the daily check, and each weekday's deep review of one area: trigger runs, morning runs, the Writer, the managers, trades, shape and cost)** | **`docs/prompts/EXPERT_REVIEW_ROUTINE.md`, started with `/review <area>`; reports and findings go on the Expert Review tracker** |
 | **Start a discovery session (find buyable stocks, review what lands)** | **`docs/prompts/DISCOVERY_SESSION.md`**; reviews in `docs/discovery-reviews/<YYYY-MM-DD>-<TICKER>.md` |
 | Kick off a code session | `docs/prompts/SESSION_BOOTSTRAP.md` |
 | **Start the QB (review + product) session** | **`docs/prompts/QB_SESSION.md`** |
