@@ -25,6 +25,8 @@ const mockThesisUpdate = jest.fn().mockResolvedValue({});
 const mockOrderCreate = jest.fn();
 const mockOrderUpdate = jest.fn().mockResolvedValue({});
 const mockPositionUpdateTx = jest.fn().mockResolvedValue({});
+const mockOrderUpdateManyTx = jest.fn();
+const mockPositionFindUniqueTx = jest.fn();
 const mockPositionEventCreate = jest.fn().mockResolvedValue({});
 const mockPositionManagementActionCreate = jest.fn().mockResolvedValue({});
 const mockResearchRunFindUnique = jest.fn().mockResolvedValue(null);
@@ -37,11 +39,11 @@ const mockTransaction = jest.fn(async (cb: (tx: unknown) => unknown) =>
       create: mockOrderCreate,
       update: mockOrderUpdate,
       findMany: jest.fn().mockResolvedValue([]),
-      updateMany: jest.fn().mockResolvedValue({ count: 0 }),
+      updateMany: mockOrderUpdateManyTx,
     },
     position: {
       update: mockPositionUpdateTx,
-      findUnique: jest.fn().mockResolvedValue({ status: "OPEN", quantity: 10 }),
+      findUnique: mockPositionFindUniqueTx,
     },
     positionEvent: { create: mockPositionEventCreate },
     positionManagementAction: { create: mockPositionManagementActionCreate },
@@ -135,6 +137,8 @@ const ACTIVE_THESIS = { id: "thesis-1", status: "HOLDING" };
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockOrderUpdateManyTx.mockResolvedValue({ count: 1 });
+  mockPositionFindUniqueTx.mockResolvedValue({ status: "OPEN", quantity: 10 });
   mockPositionFindUniqueOrThrow.mockResolvedValue({ ...OPEN_POSITION });
   mockThesisFindFirst.mockResolvedValue({ ...ACTIVE_THESIS });
   mockOrderCreate.mockResolvedValue({ id: "order-1", quantity: 10 });
@@ -250,5 +254,19 @@ describe("closeOpenPosition — P1-18 paired-thesis flip", () => {
         fieldChanges: { status: { from: "HOLDING", to: "RETIRED" }, retiredReason: { from: null, to: "SOLD" } },
       }),
     );
+  });
+});
+
+describe("closeOpenPosition — a fill the order check already applied", () => {
+  it("is not counted again: the position keeps the dollars and outcome the check wrote", async () => {
+    // The order check claimed the order while the tool waited for its fill (reconcile-orders.ts).
+    mockOrderUpdateManyTx.mockResolvedValue({ count: 0 });
+    mockPositionFindUniqueTx.mockImplementation(async (args: { select?: { outcome?: boolean } }) =>
+      args?.select?.outcome ? { realizedPnl: -80, outcome: "LOSS" } : { status: "OPEN", quantity: 10 },
+    );
+    const result = await closeOpenPosition("pos-1", "STOP", undefined, "price_monitor");
+    expect(mockPositionUpdateTx).not.toHaveBeenCalled();
+    expect(mockPositionEventCreate).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ kind: "closed", realizedPnl: -80, outcome: "LOSS" });
   });
 });
