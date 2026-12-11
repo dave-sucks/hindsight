@@ -8,15 +8,15 @@ const row = (over: Partial<StockTableRow>): StockTableRow => ({
   sinceBuyPct: null, floor: null, outlook: null, conviction: null, nextReport: null, reportDays: null, waiting: null, ...over,
 });
 
-// MU on Dec 2: 31 shares at $688.79, the price $741.83, 21.4% of the account, bought Oct 15, its high since $990.43.
+// MU on Dec 2 at its price and weight then, with made-up share and account figures (the repo is public).
 const MU_POSITION = openPositionWords(
-  { quantity: 31, avgCost: 688.79, openedAt: new Date("2026-10-15T14:00:00Z"), peakPrice: 990.43 },
-  { price: 741.83, equity: 107_461, now: new Date("2026-12-02T15:07:00Z") },
+  { quantity: 16, avgCost: 688.79, openedAt: new Date("2026-10-15T14:00:00Z"), peakPrice: 990.43 },
+  { price: 741.83, equity: 55_500, now: new Date("2026-12-02T15:07:00Z") },
 );
 
 describe("the stock table", () => {
   it("says a holding's position in the one-stock read's words", () => {
-    expect(MU_POSITION).toBe("31 sh at $688.79 → $741.83 (+7.7%), worth $22,997 (+$1,644), 21.4% of the account; bought Oct 15, 48 days ago; high since we bought $990.43, now 25.1% under it");
+    expect(MU_POSITION).toBe("16 sh at $688.79 → $741.83 (+7.7%), worth $11,869 (+$849), 21.4% of the account; bought Oct 15, 48 days ago; high since we bought $990.43, now 25.1% under it");
   });
 
   // The Nov 19 close on the live account: LUXE fell 10.1% on 2.4x volume and its line on the Nov 20 morning list showed only its price.
@@ -49,7 +49,7 @@ describe("the stock table", () => {
     const mu = row({
       ticker: "MU", status: "held", playbook: "COMPOUNDER_ACCUMULATION", price: 741.83, dayPct: 1.4, volume: 2.5, vsSpy1M: -15.1, vsSpy3M: -20.3, vs50dPct: -15.3,
       position: MU_POSITION, sinceBuyPct: 7.7, floor: "$804.00 · price 7.7% under it", outlook: "NEUTRAL", conviction: "LOW",
-      nextReport: "2026-12-17", reportDays: 15, waiting: "sell 31",
+      nextReport: "2026-12-17", reportDays: 15, waiting: "sell 16",
     });
     const ndaq = row({
       ticker: "NDAQ", playbook: "MA_PULLBACK", price: 112.79, dayPct: 0.8, volume: 1.1, move5dPct: 2.1, vsSpy1M: 7, vsSpy3M: 17.1, vs21dPct: 3.2, vs50dPct: 11.9, offHighPct: 0.9,
@@ -58,7 +58,7 @@ describe("the stock table", () => {
     const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRows([ndaq, mu]) });
     expect(lines[1]).toBe("Held (1)");
     expect(lines[2]).toBe("Stock | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Floor | Outlook | Conviction | Waiting for you");
-    expect(lines[3]).toBe(`MU | — | Compounder accumulation | not classified | $741.83 | +1.4% | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_POSITION} | $804.00 · price 7.7% under it | neutral | low | sell 31`);
+    expect(lines[3]).toBe(`MU | — | Compounder accumulation | not classified | $741.83 | +1.4% | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_POSITION} | $804.00 · price 7.7% under it | neutral | low | sell 16`);
     expect(lines[4]).toBe("Watching (1)");
     expect(lines[5]).toBe("Stock | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Buy | Since watch | Outlook | Conviction | Waiting for you");
     expect(lines[6]).toBe("NDAQ | — | Pullback to a rising moving average | not classified | $112.79 | +0.8% | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | $102.86 · -8.8% | +24.6% · 65d | bullish | high | —");
