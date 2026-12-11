@@ -8,7 +8,7 @@
 
 import { slotCount } from "@/lib/agent/slots";
 import { z } from "zod";
-import { eventWindowLine, floorOf, getSetup } from "@/lib/agent/knowledge/setups";
+import { eventWindowLine, floorOf, getSetup, NO_PLAYBOOK } from "@/lib/agent/knowledge/setups";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -414,7 +414,7 @@ export const placeTrade = defineTool({
           return blocked(
             ticker,
             direction,
-            "no playbook",
+            `playbook ${NO_PLAYBOOK}`,
             `Trade blocked: ${ticker}'s playbook is none, and the owner's setting Buys need a playbook is on. Send it to the Writer to pick one, then buy it.`,
           );
         }

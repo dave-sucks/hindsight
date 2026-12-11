@@ -91,6 +91,13 @@ describe("the model reads a playbook once, as its one text (ER-150)", () => {
     expect(modelSaw).toBe(SETUPS.map((s) => `- ${playbookLine(s)}`).join("\n"));
   });
 
+  it("the builder's archetype list carries each one's tagline, which it offers the owner as the choice (ER-150)", async () => {
+    const { archetypeIndex } = jest.requireActual<typeof import("@/lib/agent/knowledge/strategy-archetypes")>("@/lib/agent/knowledge/strategy-archetypes");
+    const { modelSaw } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "archetype" } });
+    expect(modelSaw).toBe(archetypeIndex().map((a) => `- ${a.name} (${a.id}): ${a.tagline}`).join("\n"));
+    expect(BUILDER_SYSTEM_PROMPT).toContain("its tagline from the index");
+  });
+
   it("an id it doesn't know says so, then lists the ones it does", async () => {
     const { modelSaw } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "situation", id: "Nothing like it" } });
     expect(String(modelSaw).split("\n")[0]).toBe("Unknown situation: Nothing like it");

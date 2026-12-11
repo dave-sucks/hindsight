@@ -200,7 +200,7 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
       proposals: [{ id: "o2", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: null, proposedPrice: 40.75, triggerIds: ["t_floor"], rationale: "The shelf broke on volume. A second sentence." }],
     };
     const row = rowForModel(long, { depth: "row" }) as Row;
-    for (const k of ["bull_case", "bear_case", "history", "company", "playbook_checks", "setup", "supersededBy", "paper_record"]) expect([k, k in row]).toEqual([k, false]);
+    for (const k of ["bull_case", "bear_case", "history", "company", "supersededBy", "paper_record"]) expect([k, k in row]).toEqual([k, false]);
     // A cut text ends "…": the row says it is short of the whole.
     expect(row.belief).toBe("IOT drifts to $47 within 60 days. …");
     expect(row.opinion).toBe("Bullish at $40.51: the drift holds. …");
@@ -239,17 +239,15 @@ describe("what nothing rewrites any more", () => {
 });
 
 describe("the playbook on a row", () => {
-  const withLines = () => ({ ...held(), ...research, setup: { ...(held().setup as Row), lines: ["Post-earnings drift (PEAD): a summary.", "What qualifies: a beat.", "Manage: After +10%: 3 ATR under the high."] } });
-  it("is its checks when it has them, in place of its one line, for every reader", () => {
-    const row = rowForModel(withLines()) as Row;
-    expect(row.playbook_checks).toEqual(["Post-earnings drift (PEAD): a summary.", "What qualifies: a beat.", "Manage: After +10%: 3 ATR under the high."]);
-    expect(row).not.toHaveProperty("setup");
-    for (const k of FROZEN) expect([k, k in row]).toEqual([k, false]);
-  });
-  it("is its one line when it has no checks to list", () => {
-    const row = rowForModel(held()) as Row;
-    expect(row.setup).toBe("Post-earnings drift.");
-    expect(row).not.toHaveProperty("playbook_checks");
+  // The stock line names it; its text is the playbook's own, up front or one read away (ER-150).
+  it("is its name on the stock line, and none of its text", () => {
+    const withLines = { ...held(), ...research, setup: { ...(held().setup as Row), lines: ["Post-earnings drift (PEAD): a summary.", "What qualifies: a beat."] } };
+    for (const depth of ["row", "full"] as const) {
+      const row = rowForModel(withLines, { depth }) as Row;
+      expect(row).not.toHaveProperty("playbook_checks");
+      expect(row).not.toHaveProperty("setup");
+      expect(JSON.stringify(row)).not.toContain("What qualifies: a beat.");
+    }
   });
 });
 

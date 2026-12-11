@@ -371,16 +371,19 @@ export const readKnowledgeLibrary = defineTool({
 
 /**
  * What the model reads of a reply: an entry's one text; a list, a line each (a playbook's line from its writer, any
- * other entry by its name and id); an id it doesn't know, the list of those it does. A failed read is the envelope.
+ * other entry by its name and id, and its tagline when it has one: the builder offers archetypes by it); an id it
+ * doesn't know, the list of those it does. A failed read is its sentence.
  */
-export function libraryForModel(result: { ok: boolean; summary?: string; data?: unknown }): unknown {
-  if (!result.ok) return result;
-  const data = (result.data ?? {}) as { topic?: string; found?: boolean; content?: unknown; index?: Array<{ id?: string; name?: string }>; hint?: string };
+export function libraryForModel(result: { ok: boolean; summary?: string; data?: unknown; error?: string }): unknown {
+  if (!result.ok) return result.error ?? "The library couldn't be read.";
+  const data = (result.data ?? {}) as { topic?: string; found?: boolean; content?: unknown; index?: Array<{ id?: string; name?: string; tagline?: string }>; hint?: string };
   if (typeof data.content === "string") return data.content;
   if (Array.isArray(data.index)) {
-    const line = (x: { id?: string; name?: string }) => {
+    const line = (x: { id?: string; name?: string; tagline?: string }) => {
       const setup = data.topic === "setup" && x.id ? getSetup(x.id) : undefined;
-      return setup ? playbookLine(setup) : x.id && x.name ? `${x.name} (${x.id})` : (x.name ?? x.id ?? "");
+      if (setup) return playbookLine(setup);
+      const named = x.id && x.name ? `${x.name} (${x.id})` : (x.name ?? x.id ?? "");
+      return x.tagline ? `${named}: ${x.tagline}` : named;
     };
     return [...(data.found === false && result.summary ? [result.summary] : []), ...data.index.map((x) => `- ${line(x)}`)].join("\n");
   }

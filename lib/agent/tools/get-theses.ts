@@ -45,7 +45,6 @@ import { runNoteLine } from "@/lib/agent/shared-notes";
 import { loadStockFacts, type StockFacts } from "@/lib/agent/stock-facts";
 import { monthAgoStreetRows, newestStreetRows } from "@/lib/market-data/street-consensus-store";
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
-import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/agent/sold-review";
@@ -566,10 +565,6 @@ export const getTheses = defineTool({
         // rows; `triggerDetail` shows trigger state vs current price;
         // `supersededBy` flags rows killed by a newer sister thesis.
         resolved: resolvedByThesisId.get(t.id) ?? null,
-        // The playbook the stock was written on, compact (DAV-253): its failure
-        // signs and confirmation, and on a watch the playbook's "Sell if
-        // below". Null on rows written before playbooks were named.
-        setup: t.setupId ? setupChecklist(t.setupId, { overrides: setupOverrides, held: t.status === "HOLDING", templates: playbookOf ? playbookOf(t.setupId) : null }) : null,
         // Its buy fired (or is live) and the analyst is full: the portfolio
         // decision, on the row (DAV-286). Null otherwise.
         buyBlockedByFull: blockedByThesisId.get(t.id)?.text ?? null,

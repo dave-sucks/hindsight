@@ -26,7 +26,7 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, playbookName, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
-import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, notWrittenLine, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
+import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, notWrittenLine, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookLines, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -42,6 +42,7 @@ import { editNumber } from "@/lib/agent/triggers/schema";
 import { conditionHolds, type EvaluationContext } from "@/lib/agent/triggers/evaluate";
 import { readNow, triggersNow } from "@/lib/agent/triggers/true-now";
 import { triggersNowFor, withoutCard } from "@/lib/agent/tools/thesis-reply";
+import type { ToolResult } from "@/lib/agent/tool-result";
 import { refusedOpLine, refusedTriggerOps } from "@/lib/agent/gate-rejections";
 import { resolveTriggerId, shortIds } from "@/lib/agent/triggers/short-id";
 import { analystPlaybookIds, notTheAnalystsPlaybook } from "@/lib/agent/thesis-research/decision";
@@ -392,6 +393,18 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; ed
   return { adds: out, edits: reprices, refused };
 }
 
+/**
+ * What the model reads of edit_triggers' reply: the answer without the stock card, and the playbook a stock moved onto
+ * as text after it, its lines one a line, not one escaped string inside the answer (ER-150).
+ */
+function editTriggersForModel(result: ToolResult<unknown>): unknown {
+  const r = withoutCard(result);
+  const data = r.ok ? (r.data as Record<string, unknown> | null) : null;
+  if (!data || typeof data.playbook !== "string") return r;
+  const { playbook, ...rest } = data;
+  return `${JSON.stringify({ ...r, data: rest })}\n\n${playbook}`;
+}
+
 export const editTriggers = defineTool({
   description:
     "Adds, changes or removes a stock's triggers. The reply says which changes were made and which were refused and why (a refused one leaves the rest in place), " +
@@ -409,7 +422,7 @@ export const editTriggers = defineTool({
   ui: "thesis-card" as const,
   gateLog: "edit_triggers",
   // The card is the chat's screen's; the agent reads the reply and the triggers against the price (expert review 4.3-1).
-  forModel: withoutCard,
+  forModel: editTriggersForModel,
   progressLabel: () => "Editing triggers",
   execute: async (args, ctx) => {
     if (!args.add?.length && !args.edit?.length && !args.remove?.length && args.setup_id === undefined) {
@@ -486,11 +499,12 @@ export const editTriggers = defineTool({
     const summary = [saved.summary, ...refusedLines.map((l) => (/[.!?]$/.test(l) ? l : `${l}.`)), ...warned].join(" ");
     // Each trigger the reply names by the short id the agent is shown (short-id.ts), among the stock's triggers as saved.
     const reply: Record<string, unknown> = { ...data, ...ops };
-    // The playbook a watch moved onto, as a run on the stock reads it: the reply gives it whole, as on a holding.
+    // The playbook a watch moved onto: its line and its lines for a watch, each marked on the stock or not, as on a
+    // holding. Its whole text is up front or one read away, so it isn't sent again (ER-150).
     if (move && data.ok !== false && now) {
       const overrides = await loadSetupOverrides(ctx.accountId);
       const setup = getSetup(args.setup_id!, overrides);
-      if (setup) reply.playbook = stockPlaybookText({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates);
+      if (setup) reply.playbook = stockPlaybookLines({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates);
     }
     if (now && Array.isArray(reply.trigger_ops)) {
       const list = reply.trigger_ops as TriggerOpResult[];

@@ -6,7 +6,7 @@
  * (components/domain/stock-table.tsx). Pure: no database, safe in the browser.
  */
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
-import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
+import { playbookName } from "@/lib/agent/knowledge/setups";
 
 export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
@@ -91,7 +91,7 @@ const STOCK: StockColumn = { key: "ticker", label: "Stock", kind: "text" };
 const ANALYST: StockColumn = { key: "analyst", label: "Analyst", kind: "text" };
 const SITUATION: StockColumn = { key: "situations", label: "Situation", kind: "text" };
 /** The playbook by its name, as the stock's own row says it; "none" for a stock with no playbook. */
-const PLAYBOOK: StockColumn = { key: "playbook", label: "Playbook", kind: "text", cell: (r) => (r.playbook && isNamedSetup(r.playbook) ? (getSetup(r.playbook)?.words.name ?? r.playbook) : "none") };
+const PLAYBOOK: StockColumn = { key: "playbook", label: "Playbook", kind: "text", cell: (r) => playbookName(r.playbook) };
 const INDUSTRY: StockColumn = { key: "industry", label: "Industry", kind: "text", cell: (r) => r.industry ?? "not classified" };
 const PRICE: StockColumn = { key: "price", label: "Price", kind: "money" };
 const DAY: StockColumn = { key: "dayPct", label: "Day", kind: "pct" };

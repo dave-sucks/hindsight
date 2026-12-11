@@ -49,7 +49,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { actionProblem, conditionsOf, readsThePosition, sentenceOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
 import { getSetup, isNamedSetup, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
-import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine, stockPlaybookText } from "@/lib/agent/knowledge/playbooks";
+import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine, stockPlaybookLines } from "@/lib/agent/knowledge/playbooks";
 import { isCloseSaleLine } from "@/lib/agent/triggers/condition/slot";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -1216,12 +1216,12 @@ export async function saveThesis(
       { op: "kept", id: "", text: switchNote },
       ...notWritten,
     );
-    // The run that switched read this playbook only as a buy, or as one of a list: the reply gives it as the stock's
-    // own, the block a run on the stock opens with (its rules: how it adds, how its floor moves, what it does at a
-    // report; then its lines for a holding, each marked on the stock or not). The same for every caller.
+    // The reply gives the playbook the holding moved onto as its line and its lines for a holding, each marked on the
+    // stock or not. Its whole text (its rules: how it adds, how its floor moves, what it does at a report) is in the
+    // run's first message or one read away, so it isn't sent again (ER-150). The same for every caller.
     const overrides = await loadSetupOverrides(ctx.accountId);
     const setup = named ? getSetup(named, overrides) : null;
-    if (setup) switchedTo = stockPlaybookText({ ticker: existing.ticker, held: true, triggers: on?.triggers ?? afterOff }, setup, templates);
+    if (setup) switchedTo = stockPlaybookLines({ ticker: existing.ticker, held: true, triggers: on?.triggers ?? afterOff }, setup, templates);
   }
 
   // ── A watch moved onto another playbook (expert review 1.16-5) ──────

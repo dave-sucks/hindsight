@@ -14,7 +14,6 @@ jest.mock("@/lib/agent/knowledge/load-playbook", () => {
 });
 import { SETUPS } from "./setups";
 import { playbooksBlock, playbookText, playbookTemplates } from "./playbooks";
-import { setupChecklist } from "./setup-checklist";
 import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
 import { createToolContext } from "@/lib/agent/tool-context";
 
@@ -33,11 +32,8 @@ describe("a playbook in plain words, everywhere an agent reads one", () => {
     expect(problems(playbooksBlock(SETUPS, (id) => playbookTemplates(null, id)))).toEqual([]);
   });
 
-  it("each playbook's one text, and its row's checks", () => {
-    for (const s of SETUPS) {
-      expect(problems(playbookText(s, playbookTemplates(null, s.id)))).toEqual([]);
-      expect(problems((setupChecklist(s.id, { templates: playbookTemplates(null, s.id) })?.lines ?? []).join("\n"))).toEqual([]);
-    }
+  it("each playbook's one text", () => {
+    for (const s of SETUPS) expect(problems(playbookText(s, playbookTemplates(null, s.id)))).toEqual([]);
   });
 
   it("read_knowledge_library's playbook, every one", async () => {
