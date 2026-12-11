@@ -89,7 +89,7 @@ const schema = z.object({
     .enum(DEPTHS)
     .optional()
     .describe(
-      "line: a line each. row: on a list, the stocks in a situation also come as rows, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look. full: everything, the bull and bear cases, the 45 days of Activity and the raw log among it. Left out: full for stocks named by ticker or id, line for a list.",
+      "line: a line each. row: on a list, the stocks in a situation also come as rows, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look. full: everything, the bull and bear cases and the 45 days of Activity. Left out: full for stocks named by ticker or id, line for a list.",
     ),
   sort_by: z
     .enum(STOCK_SORTS)
@@ -167,7 +167,7 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
 export const getTheses = defineTool({
   description:
     "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks in full by ticker or id, several in one call, for a part of the list (one playbook, the stocks in a situation, sorted by a move), or for stocks passed on or dropped (status). " +
-    "A row is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the chart, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason, the whole 45 days of Activity and the raw log. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
+    "A row is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the chart, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
   schema,
   ui: "thesis-card" as const,
   // The cards are the "Read theses" carousel: the same rows again in the
