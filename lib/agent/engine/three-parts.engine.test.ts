@@ -77,6 +77,7 @@ import { withWriterMoveHeld } from "./__fixtures__/writer-move-text";
 import { withWatchWords } from "./__fixtures__/watch-words-text";
 import { withReviewWords } from "./__fixtures__/review-words-text";
 import { withFitsNowRefresh, withFitsNowRules, withFitsNowWriter } from "./__fixtures__/fits-now-text";
+import { withEr149Own, withEr149Research } from "./__fixtures__/er-149-text";
 import { withHoldingNoneHeld, withHoldingLinesHeld, withHoldingThirdPass, withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withDayOnlyBuyLines } from "./__fixtures__/day-only-buy-lines-text";
 import { withF1HoldingRefresh, withF1PlaybookWords, withF1Situations } from "./__fixtures__/review-f1-text";
@@ -304,9 +305,9 @@ describe("the Writer and the Holding refresh", () => {
     expect(linesLeftBehind(was, was === undefined ? undefined : [now["instructions:the_playbook"], now["instructions:playbooks"]].filter(Boolean).join("\n"))).toEqual([]);
     expect(now["instructions:playbooks"]).toBe(was === undefined ? undefined : analystPlaybooksText(c.setups ?? [], c.playbooks ?? null, c.setupRecord ?? null, c.existingThesis?.setupId ?? null) ?? undefined);
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
-    expect(now["instructions:research_rules"]).toBe(withReviewWords(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))))))))))))));
+    expect(now["instructions:research_rules"]).toBe(withEr149Research(withReviewWords(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
-    expect(now["instructions:own"]).toBe(withFitsNowRefresh(withFitsNowWriter(withReviewWords(withWatchWords(withPlaybookShape(withF3WriterNeeds(withF1WriterOwn(withF1HoldingRefresh(withDayOnlyBuyLines(withHoldingThirdPass(withHoldingLinesHeld(withHoldingNoneHeld(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))))))))))))))))));
+    expect(now["instructions:own"]).toBe(withEr149Own(withFitsNowRefresh(withFitsNowWriter(withReviewWords(withWatchWords(withPlaybookShape(withF3WriterNeeds(withF1WriterOwn(withF1HoldingRefresh(withDayOnlyBuyLines(withHoldingThirdPass(withHoldingLinesHeld(withHoldingNoneHeld(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"]))))))))))))))))))))));
     expect(now["message:playbook_record"]).toBeUndefined();
     // The data opens with its own plain heading (expert review 2.4): the old banner over it is gone.
     expect(now["message:stock_data"]).toBe(withPlaybookShape(old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, "")));

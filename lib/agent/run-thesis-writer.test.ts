@@ -189,7 +189,7 @@ describe("buildWriterResearchPrompt — status branching", () => {
     });
 
     it("sends every field in the one save, and lists none of them: each field says what it holds (expert review F1-7)", () => {
-      expect(prompt).toContain("Every field goes in the one submit_thesis call, every time, on a LONG or a SHORT; each field says what it holds.");
+      expect(prompt).toContain("A new thesis carries every field, on a LONG or a SHORT; each field says what it holds.");
       for (const field of ["**company**", "**core_belief**", "**opinion**", "**kpis**", "**bull_case**", "**bear_case**"]) {
         expect(prompt).not.toContain(field);
       }
