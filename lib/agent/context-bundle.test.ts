@@ -1,27 +1,3 @@
-import { returnPctOf } from "./context-bundle";
-
-describe("returnPctOf", () => {
-  it("is direction-aware — a short that fell is a gain", () => {
-    expect(
-      returnPctOf({ direction: "SHORT", avgCost: 100, closePrice: 90 }),
-    ).toBe(10);
-    expect(
-      returnPctOf({ direction: "SHORT", avgCost: 91.325, closePrice: 96.16 }),
-    ).toBe(-5.3);
-  });
-
-  it("reports a long correctly", () => {
-    expect(
-      returnPctOf({ direction: "LONG", avgCost: 53.36, closePrice: 66.2423 }),
-    ).toBe(24.1);
-  });
-
-  it("returns null on missing or nonsense inputs", () => {
-    expect(returnPctOf({ direction: "LONG", avgCost: 0, closePrice: 10 })).toBeNull();
-    expect(returnPctOf({ direction: "LONG", avgCost: 10, closePrice: null })).toBeNull();
-  });
-});
-
 import {
   formatTickerHistory,
   formatTickerHistoryShort,

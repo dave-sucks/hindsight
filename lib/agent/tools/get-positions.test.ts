@@ -24,7 +24,7 @@ jest.mock("@/lib/performance/load-setup-scorecard", () => ({
   loadClosedTrades: jest.fn(async () => [
     {
       id: "pos_nvda", symbol: "NVDA", quantity: 5, analyst: "Tech Leaders", setupId: null, environment: "PAPER", direction: "LONG",
-      entry: 200, initialStop: 180, close: 240, peak: 250, realizedPnl: 200, outcome: "WIN", closeReason: "STOP",
+      entry: 200, initialStop: 180, close: 240, peak: 250, realizedPnl: 200, cost: 1_000, outcome: "WIN", closeReason: "STOP",
       openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-12-02T20:00:00Z"),
     },
   ]),

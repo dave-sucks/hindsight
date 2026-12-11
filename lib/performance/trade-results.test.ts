@@ -16,6 +16,8 @@ const t = (
 ): ClosedTrade => ({
   symbol, analyst, setupId, environment: "PAPER", direction: "LONG",
   entry, initialStop, close, peak, realizedPnl: pnl, outcome: pnl > 0 ? "WIN" : "LOSS", closeReason: "STOP",
+  // None of the book was trimmed: its shares are its dollars over the move.
+  quantity: Math.abs(Math.round(pnl / (close - entry))),
   openedAt: d(opened), closedAt: d(closed),
 });
 
@@ -88,8 +90,10 @@ describe("the closed book, 2026-09-18", () => {
 
   it("counts a win from the position's outcome, not the closing price: a trimmed one that closed below its cost won", () => {
     // Bought 20 at $100; trimmed 10 at $120 (+$200); the last 10 sold at $95 (−$50): +$150 on $2,000.
-    const trimmed = t("X", "A", "PEAD", 100, 95, 120, 150, "2026-08-01", "2026-08-10");
+    const trimmed = { ...t("X", "A", "PEAD", 100, 95, 120, 150, "2026-08-01", "2026-08-10"), quantity: 10, cost: 2000 };
     expect(buildTradeResults([trimmed])).toMatchObject({ wins: 1, winRatePct: 100, byAnalyst: [expect.objectContaining({ winRatePct: 100 })] });
+    // Its percent is of all it bought, not the closing price against the cost (−5%).
+    expect(toTradeLine(trimmed).gainPct).toBe(7.5);
   });
 
   it("a SHORT is measured the other way", () => {
