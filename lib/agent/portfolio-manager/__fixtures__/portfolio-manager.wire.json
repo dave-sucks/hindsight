@@ -1235,7 +1235,7 @@
      "id": "market_digest",
      "title": "Market digest",
      "kind": "context",
-     "source": "lib/agent/market-reviewer (the MarketDigest row)",
+     "source": "lib/agent/writeups.ts (the Market Reviewer's write-up)",
      "where": "message",
      "sep": "\n\n",
      "chars": 86
@@ -1271,7 +1271,7 @@
      "id": "account_writeups",
      "title": "The account agents' last write-ups",
      "kind": "context",
-     "source": "lib/agent/portfolio-manager/run.ts (lastWriteups)",
+     "source": "lib/agent/portfolio-manager/run.ts (lastWriteups; lib/agent/writeups.ts)",
      "where": "message",
      "sep": "\n\n",
      "chars": 106

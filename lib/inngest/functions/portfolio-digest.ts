@@ -10,9 +10,9 @@
  *   2. the digest's agent, run on the snapshot through the agent runner
  *      (runAgentAsRun, lib/agent/digest-writer.ts) — the owner's summary of
  *      the day, a read-only ResearchRun (mode PORTFOLIO_DIGEST) whose Context
- *      panel shows exactly what the model was sent
- *   3. upsert a PortfolioDigest row, idempotent on (accountId, environment, date);
- *      its `facts` column keeps the snapshot
+ *      panel shows exactly what the model was sent. Its reply is its
+ *      write-up, which the runner keeps (lib/agent/writeups.ts) and the home
+ *      page reads; a run that fails keeps none, so the last one stays
  *
  * The unit of work is an (account, environment) PAIR — PAPER and LIVE share one
  * accountId, so each environment that had activity today gets its own row.
@@ -24,7 +24,7 @@ import { etTradingDayDate } from "@/lib/market-hours";
 import { loadPortfolioSnapshot } from "@/lib/portfolio/load-snapshot";
 import { getOwnerUserId } from "@/lib/auth/account";
 import { runAgentAsRun } from "@/lib/agent/engine/run";
-import { digestRun, narrativeOf, writeDigestNarrative } from "@/lib/agent/digest-writer";
+import { digestRun } from "@/lib/agent/digest-writer";
 import {
   selectDigestPairs,
   TRADING_RUN_MODES,
@@ -129,41 +129,18 @@ export const portfolioDigest = inngest.createFunction(
         continue;
       }
 
-      // A read-only run the runner opens and keeps the books of; an account with no owner gets the call with no run.
-      const { narrative, model } = await step.run(`narrate-${key}`, async () => {
+      // A read-only run the runner opens and keeps the books of, its write-up with them. An account with no owner has no run and no write-up.
+      const kept = await step.run(`narrate-${key}`, async () => {
         const userId = await getOwnerUserId(accountId);
-        if (!userId) return narrativeOf((await writeDigestNarrative(snapshot)).run, snapshot);
-        return narrativeOf(await runAgentAsRun(digestRun(snapshot), { userId, accountId, environment: environment === "LIVE" ? "LIVE" : "PAPER" }), snapshot);
+        if (!userId) {
+          console.warn(`[portfolio-digest] ${key}: skipped, the account has no owner.`);
+          return false;
+        }
+        const run = await runAgentAsRun(digestRun(snapshot), { userId, accountId, environment: environment === "LIVE" ? "LIVE" : "PAPER" });
+        return run.status === "COMPLETE";
       });
 
-      await step.run(`save-${key}`, async () => {
-        await prisma.portfolioDigest.upsert({
-          where: {
-            accountId_environment_date: {
-              accountId,
-              environment,
-              date: digestDate,
-            },
-          },
-          create: {
-            accountId,
-            environment,
-            date: digestDate,
-            narrative,
-            facts: snapshot as unknown as object,
-            model,
-          },
-          // A second run on the same day replaces the text, so its written time moves with it.
-          update: {
-            narrative,
-            facts: snapshot as unknown as object,
-            model,
-            createdAt: new Date(),
-          },
-        });
-      });
-
-      written.push(key);
+      if (kept) written.push(key);
     }
 
     return { written: written.length, pairs: written, date: dateStr };

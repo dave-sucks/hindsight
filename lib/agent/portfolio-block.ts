@@ -3,25 +3,25 @@
  * agent's context (lib/agent/engine/parts.ts), loaded together, each printed
  * under its own heading and all under "## Market and portfolio".
  *
- * - **Market numbers:** the indexes, the regime, the sectors, VIXY and the
- *   book's coming reports, written by code when the request is built
+ * - **Market numbers:** the indexes, the regime, the sectors and VIXY,
+ *   written by code when the request is built
  *   (lib/market-data/market-numbers.ts). get_market_context replies with this
  *   part, word for word (`marketNumbersPiece`).
- * - **Market digest:** the 9:00 Market Reviewer's digest (the market's day,
- *   researched, with its sources), stamped, if it is from the last 4 days.
+ * - **Market digest:** the 9:00 Market Reviewer's write-up (the market's day,
+ *   researched, with its sources; lib/agent/writeups.ts), stamped, if it is from the last 4 days.
  *   Its own headings are moved down to ####, so they sit inside its part, and
  *   each link is its words alone (`withoutLinks`): the source's site stays,
  *   the address goes (expert review 2.3; the owner's page keeps the links).
  * - **Portfolio snapshot:** the account's numbers, written by code when the
  *   request is built (lib/portfolio/snapshot.ts). The same text the 8 PM
  *   digest reads.
- * - **Portfolio digest:** the latest 8 PM digest, stamped with when it was
- *   written, if it is from the last 4 days.
+ * - **Portfolio digest:** the latest 8 PM digest's write-up, stamped with when
+ *   it was written, if it is from the last 4 days.
  *
  * A part that can't be read says so in one line; it is never silently left
  * out. The house rules say how to weigh the block (lib/agent/engine/agents/rules.md).
  */
-import { prisma } from "@/lib/prisma";
+import { newestWriteup } from "@/lib/agent/writeups";
 import { loadPortfolioSnapshot } from "@/lib/portfolio/load-snapshot";
 import { portfolioPieceText } from "@/lib/portfolio/snapshot";
 
@@ -32,12 +32,6 @@ import { etStamp as stamp, marketNumbersPiece } from "@/lib/market-data/market-n
 export const BLOCK_HEADING = "## Market and portfolio";
 /** A digest older than this reads as none: it would describe a book that has moved on. */
 export const DIGEST_SHELF_DAYS = 4;
-/**
- * Digests the old writer wrote, from a dump of run ids, run logs and proposals
- * listed as trades, telling the reader to deploy the cash. The snapshot's
- * writer is gpt-5.4 (lib/agent/digest-writer.ts); no agent gets an old one.
- */
-const OLD_DIGEST_MODEL = "gpt-4o";
 /** How long a run waits for the snapshot and the market numbers before printing that they couldn't be read. The chat waits less (route.ts). */
 const SNAPSHOT_WAIT_MS = 15_000;
 
@@ -90,21 +84,19 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
   const now = args.now ?? new Date();
   const environment = args.environment === "LIVE" ? "LIVE" : "PAPER";
   const wait = args.waitMs ?? SNAPSHOT_WAIT_MS;
+  const book = { accountId: args.accountId, environment };
+  const [{ REVIEWER_RUN_MODE }, { DIGEST_RUN_MODE }] = await Promise.all([import("@/lib/agent/market-reviewer/run"), import("@/lib/agent/digest-writer")]);
   const [numbers, market, snapshot, digest] = await Promise.all([
     withinTime(loadMarketNumbers({ now }), wait).catch((err) => {
       console.warn(`[portfolio-block] the market numbers couldn't be read: ${err instanceof Error ? err.message : err}`);
       return null;
     }),
-    prisma.marketDigest
-      .findFirst({ where: { accountId: args.accountId, environment }, orderBy: { date: "desc" }, select: { digest: true, createdAt: true } })
-      .catch(() => null),
+    newestWriteup(book, REVIEWER_RUN_MODE, { now }).catch(() => null),
     withinTime(loadPortfolioSnapshot({ accountId: args.accountId, environment, now }), wait).catch((err) => {
       console.warn(`[portfolio-block] the snapshot couldn't be read: ${err instanceof Error ? err.message : err}`);
       return null;
     }),
-    prisma.portfolioDigest
-      .findFirst({ where: { accountId: args.accountId, environment, NOT: { model: OLD_DIGEST_MODEL } }, orderBy: { date: "desc" }, select: { narrative: true, createdAt: true } })
-      .catch(() => null),
+    newestWriteup(book, DIGEST_RUN_MODE, { now }).catch(() => null),
   ]);
 
   if (numbers === "timeout") console.warn(`[portfolio-block] the market numbers took over ${wait} ms`);
@@ -119,7 +111,7 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
   pieces.push({
     id: "market_digest",
     // Any heading it has (#, ## or ###) goes to ####, so it sits inside this part, never beside "## Market and portfolio".
-    text: market && marketFresh ? `### Market digest (written ${stamp(market.createdAt)} ET)\n${withoutLinks(market.digest.trim()).replace(/^#{1,3} /gm, "#### ")}` : `### Market digest\nNo market digest in the last ${DIGEST_SHELF_DAYS} days.`,
+    text: market && marketFresh ? `### Market digest (written ${stamp(market.createdAt)} ET)\n${withoutLinks(market.text).replace(/^#{1,3} /gm, "#### ")}` : `### Market digest\nNo market digest in the last ${DIGEST_SHELF_DAYS} days.`,
   });
   const read = snapshot && snapshot !== "timeout" ? snapshot : null;
   pieces.push({ id: "portfolio_snapshot", text: portfolioPieceText(read, args.forAnalyst) });
@@ -127,7 +119,7 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
   const fresh = digest && now.getTime() - digest.createdAt.getTime() <= DIGEST_SHELF_DAYS * 86_400_000;
   pieces.push({
     id: "portfolio_digest",
-    text: digest && fresh ? `### Portfolio digest (written ${stamp(digest.createdAt)} ET)\n${digest.narrative.trim()}` : `### Portfolio digest\nNo digest written from the portfolio snapshot in the last ${DIGEST_SHELF_DAYS} days.`,
+    text: digest && fresh ? `### Portfolio digest (written ${stamp(digest.createdAt)} ET)\n${digest.text}` : `### Portfolio digest\nNo digest written from the portfolio snapshot in the last ${DIGEST_SHELF_DAYS} days.`,
   });
   return pieces;
 }

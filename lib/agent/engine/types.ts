@@ -110,6 +110,8 @@ export interface AgentRecord {
   maxOutputTokens?: number;
   /** A reply that is data: its name, and its JSON schema, made from the run's input only. */
   reply?: { name: string; schema: (input: AgentInput) => Record<string, unknown> };
+  /** Its reply is its write-up, which the runner keeps under its name for the account's agents and the home page to read (lib/agent/writeups.ts); when the reply is data, the field that is the write-up. */
+  writeup?: { field?: string };
   /** What it hands back. */
   output: string;
 }

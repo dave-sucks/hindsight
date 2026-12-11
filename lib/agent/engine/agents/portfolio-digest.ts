@@ -26,4 +26,5 @@ export const PORTFOLIO_DIGEST: RunnableRecord = {
   context: ["portfolio", "manager_writeup_today", "message"],
   tools: ["web_search"],
   output: "One reply: 3 to 6 paragraphs of plain prose, saved as the digest on the home page.",
+  writeup: {},
 };

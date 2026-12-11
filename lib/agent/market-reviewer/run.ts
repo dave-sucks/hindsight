@@ -11,7 +11,8 @@
  */
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
-import { etDateOf } from "@/lib/market-data/intraday-window";
+import { etDateOf, etInstant } from "@/lib/market-data/intraday-window";
+import { newestWriteup } from "@/lib/agent/writeups";
 import { writeSharedNote } from "@/lib/agent/shared-notes.server";
 import { runAgent, type AgentRun, type AgentToRun, type RunAgentArgs, type RunFor } from "@/lib/agent/engine/run";
 import { MARKET_REVIEWER, reviewDay as day } from "@/lib/agent/engine/agents/market-reviewer";
@@ -68,10 +69,8 @@ export async function reviewTickers(book: Pick<ReviewBook, "accountId" | "enviro
 export async function reviewerLastOutput(book: ReviewBook, now: Date): Promise<string> {
   const today = etDateOf(now);
   const [last, notes] = await Promise.all([
-    // A last digest that can't be read is no reason to skip the morning: it reads as none.
-    prisma.marketDigest
-      .findFirst({ where: { accountId: book.accountId, environment: book.environment, date: { lt: new Date(`${today}T00:00:00.000Z`) } }, orderBy: { date: "desc" }, select: { date: true, digest: true } })
-      .catch(() => null),
+    // Its newest digest from before today (lib/agent/writeups.ts). One that can't be read is no reason to skip the morning: it reads as none.
+    newestWriteup(book, REVIEWER_RUN_MODE, { now: new Date(etInstant(today, 0).getTime() - 1) }).catch(() => null),
     // Its own notes, so it writes on a story again only when something new happened. A note has no
     // book (SharedNote has no environment), so the user's PAPER and LIVE books are shown the same notes.
     prisma.sharedNote
@@ -89,7 +88,7 @@ export async function reviewerLastOutput(book: ReviewBook, now: Date): Promise<s
       : ["- none"];
   return [
     `## Your notes in the last 5 days\n${noteLines.join("\n")}`,
-    `## Your last digest\n${last ? `Written for ${day(last.date.toISOString().slice(0, 10))}:\n\n${last.digest}` : "None yet: this is your first."}`,
+    `## Your last digest\n${last ? `Written for ${day(etDateOf(last.createdAt))}:\n\n${last.text}` : "None yet: this is your first."}`,
   ].join("\n\n");
 }
 
@@ -160,17 +159,10 @@ export function reviewThread(run: AgentRun): unknown[] {
   return said.length ? [{ role: "assistant", content: said.map((text) => ({ type: "text", text })) }] : [];
 }
 
-/** Its own save: the day's digest for the book, and each note on its stocks; a saved high note starts the check of the triggers that watch notes. A note that doesn't save never fails the digest. */
+/** Its own save: each note on its stocks; a saved high note starts the check of the triggers that watch notes. The digest is its write-up, which the runner keeps (its record's `writeup`); a reply with no digest fails the run. A note that doesn't save never fails the digest. */
 export async function keepReview(runId: string, run: AgentRun, book: RunFor): Promise<string | void> {
   const review = reviewOf(run);
   if (!review.digest) return review.error;
-  const now = new Date();
-  const day = new Date(`${etDateOf(now)}T00:00:00.000Z`);
-  await prisma.marketDigest.upsert({
-    where: { accountId_environment_date: { accountId: book.accountId, environment: book.environment, date: day } },
-    create: { accountId: book.accountId, environment: book.environment, date: day, digest: review.digest, model: REVIEWER_MODEL, runId },
-    update: { digest: review.digest, model: REVIEWER_MODEL, runId, createdAt: now },
-  });
   let high = 0;
   for (const note of review.notes) {
     try {

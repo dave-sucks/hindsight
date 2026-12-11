@@ -31,6 +31,7 @@ import { saveShown } from "@/lib/agent/book-card";
 import { bookOnScreen } from "@/lib/agent/context/the-book";
 import { stockOnScreen } from "@/lib/agent/context/the-stock";
 import { putNotesOnRunProposals } from "@/lib/proposals/auto-writeup";
+import { saveWriteup, writeupText } from "@/lib/agent/writeups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { openingOf } from "./engine";
 import { buildAgentRequest } from "./build";
@@ -170,7 +171,7 @@ export interface AgentToRun {
   parameters?: Record<string, unknown>;
   /** Its context reads and its tools, made for one run. */
   args: (target: RunFor, runId: string) => Omit<RunAgentArgs, "runId"> | Promise<Omit<RunAgentArgs, "runId">>;
-  /** What it keeps of its own once the run is done (the Portfolio Manager's write-up). A reason back means its reply couldn't be used: the run fails with it. */
+  /** What it keeps of its own once the run is done (the Market Reviewer's notes). A reason back means its reply couldn't be used: the run fails with it. Its write-up is the runner's to keep (`writeup` on its record). */
   keep?: (runId: string, done: AgentRun, target: RunFor) => Promise<string | void>;
   /** How its reply reads on the run page, when the reply is data: the thread's messages after its opening. */
   thread?: (done: AgentRun) => unknown[];
@@ -235,10 +236,20 @@ export async function runAgentAsRun(agent: AgentToRun, target: RunFor, message?:
   // what the run did leave is kept. A save that throws or gives a reason
   // back failed the run, with that reason.
   let missing: string | null = null;
+  // Its write-up, when its record keeps one (lib/agent/writeups.ts): the runner's save, the same for every agent.
+  const writeup = record.writeup && !done.error ? writeupText(record.writeup, done) : null;
+  if (writeup) {
+    try {
+      await saveWriteup(runId, `${record.name} write-up`, writeup);
+    } catch (err) {
+      missing = `Its write-up wasn't kept: ${err instanceof Error ? err.message : String(err)}`;
+      console.error(`[${source}] run ${runId}'s write-up wasn't kept:`, err instanceof Error ? err.message : err);
+    }
+  }
   if (agent.keep) {
     try {
       const unusable = await agent.keep(runId, done, target);
-      if (unusable) missing = unusable;
+      if (unusable) missing ??= unusable;
     } catch (err) {
       missing = `Its save failed: ${err instanceof Error ? err.message : String(err)}`;
       console.error(`[${source}] run ${runId}'s own save failed:`, err instanceof Error ? err.message : err);

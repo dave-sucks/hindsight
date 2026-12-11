@@ -16,12 +16,12 @@ jest.mock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: (
 const findFirst = jest.fn();
 const marketFindFirst = jest.fn();
 jest.mock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot: (...a: unknown[]) => loadPortfolioSnapshot(...a) }));
-jest.mock("@/lib/prisma", () => ({
-  prisma: {
-    portfolioDigest: { findFirst: (...a: unknown[]) => findFirst(...a) },
-    marketDigest: { findFirst: (...a: unknown[]) => marketFindFirst(...a) },
-  },
+// The newest write-up of each digest (lib/agent/writeups.ts): the market's and the evening summary's.
+jest.mock("@/lib/agent/writeups", () => ({
+  newestWriteup: (book: unknown, mode: string, opts: unknown) => (mode === "MARKET_REVIEWER" ? marketFindFirst(book, opts) : findFirst(book, opts)),
 }));
+jest.mock("@/lib/agent/market-reviewer/run", () => ({ REVIEWER_RUN_MODE: "MARKET_REVIEWER" }));
+jest.mock("@/lib/agent/digest-writer", () => ({ DIGEST_RUN_MODE: "PORTFOLIO_DIGEST" }));
 
 import { BLOCK_HEADING, loadPortfolioPieces, withoutLinks, type BlockArgs } from "./portfolio-block";
 
@@ -29,8 +29,8 @@ import { BLOCK_HEADING, loadPortfolioPieces, withoutLinks, type BlockArgs } from
 const blockText = async (args: BlockArgs) => [BLOCK_HEADING, ...(await loadPortfolioPieces(args)).map((p) => p.text)].join("\n\n");
 
 const NOW = new Date("2026-11-12T13:00:00Z"); // 8 AM ET, Thu Nov 12
-const DIGEST = { narrative: "The account had a good day.", createdAt: new Date("2026-11-12T01:00:00Z") }; // 8 PM ET, Wed Nov 11
-const MARKET = { digest: "### Market overview\n\nStocks rose.\n\nSources: [Reuters](https://example.com/r)", createdAt: new Date("2026-11-11T12:40:00Z") }; // 7:40 AM ET, Wed Nov 11
+const DIGEST = { text: "The account had a good day.", createdAt: new Date("2026-11-12T01:00:00Z") }; // 8 PM ET, Wed Nov 11
+const MARKET = { text: "### Market overview\n\nStocks rose.\n\nSources: [Reuters](https://example.com/r)", createdAt: new Date("2026-11-11T12:40:00Z") }; // 7:40 AM ET, Wed Nov 11
 const NUMBERS_PART = `### Market numbers (as of Thu, Nov 12, 8:00 AM ET)\n${marketNumbersText(STANDIN_MARKET_NUMBERS)}`;
 // A link reaches the agent as its words alone (expert review 2.3).
 const MARKET_PART = "### Market digest (written Wed, Nov 11, 7:40 AM ET)\n#### Market overview\n\nStocks rose.\n\nSources: Reuters";
@@ -66,19 +66,20 @@ describe("the Market and portfolio block", () => {
     expect(loadPortfolioSnapshot).toHaveBeenCalledWith({ accountId: "acct", environment: "LIVE", now: NOW });
     // The numbers are the market's: no stock's report date (ER-150: it is on the stock's own line).
     expect(loadMarketNumbers).toHaveBeenCalledWith({ now: NOW });
-    // A digest the old writer wrote (gpt-4o, from the run-log dump) is never given to an agent.
-    expect(findFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { accountId: "acct", environment: "LIVE", NOT: { model: "gpt-4o" } }, orderBy: { date: "desc" } }));
+    // The evening digest is the 8 PM run's newest write-up as of the run (lib/agent/writeups.ts): a row the old writer
+    // wrote with no run (gpt-4o, from the run-log dump) is in no write-up, so it is never given to an agent (T-21).
+    expect(findFirst).toHaveBeenCalledWith({ accountId: "acct", environment: "LIVE" }, { now: NOW });
   });
 
   it("the market digest's own section headings sit one level down, inside its part", async () => {
     const block = await blockText({ accountId: "acct", environment: "LIVE", now: NOW });
     expect(block).toContain("#### Market overview");
     expect(block.match(/^### /gm)).toEqual(["### ", "### ", "### ", "### "]);
-    expect(marketFindFirst).toHaveBeenCalledWith(expect.objectContaining({ where: { accountId: "acct", environment: "LIVE" }, orderBy: { date: "desc" } }));
+    expect(marketFindFirst).toHaveBeenCalledWith({ accountId: "acct", environment: "LIVE" }, { now: NOW });
   });
 
   it("any heading in the market digest, even a stray # or ##, sits below the block's own", async () => {
-    marketFindFirst.mockResolvedValue({ ...MARKET, digest: "# Today\n\n## Overview\n\nStocks rose." });
+    marketFindFirst.mockResolvedValue({ ...MARKET, text: "# Today\n\n## Overview\n\nStocks rose." });
     const block = await blockText({ accountId: "acct", environment: "LIVE", now: NOW });
     expect(block).toContain("#### Today\n\n#### Overview\n\nStocks rose.");
     expect(block.match(/^#{1,2} /gm)).toEqual(["## "]);

@@ -21,7 +21,7 @@ type Handler = (ctx: { step: { run: (name: string, fn: () => unknown) => Promise
 /** The job's own handler at an instant, with the database, the facts and the writer stood in for. */
 async function runTheJobAt(now: string) {
   const loadPortfolioSnapshot = jest.fn(async () => ({ day: "snapshot" }));
-  const upsert = jest.fn(async () => ({}));
+  const runAgentAsRun = jest.fn(async (..._a: unknown[]) => ({ status: "COMPLETE" }));
   const runsQuery = jest.fn(async () => [{ accountId: ACCOUNT, environment: day.digest.environment }]);
   let handler: Handler | null = null;
   await jest.isolateModulesAsync(async () => {
@@ -31,13 +31,12 @@ async function runTheJobAt(now: string) {
         researchRun: { findMany: runsQuery },
         position: { findMany: jest.fn(async () => []) },
         agentConfig: { findMany: jest.fn(async () => [{ accountId: ACCOUNT, tradingEnvironment: day.digest.environment }]) },
-        portfolioDigest: { upsert },
       },
     }));
     jest.doMock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot }));
     jest.doMock("@/lib/auth/account", () => ({ getOwnerUserId: async () => "user_owner" }));
-    jest.doMock("@/lib/agent/engine/run", () => ({ runAgentAsRun: async () => ({ text: "Stand-in digest." }) }));
-    jest.doMock("@/lib/agent/digest-writer", () => ({ digestRun: () => ({}), narrativeOf: () => ({ narrative: "Stand-in digest.", model: "gpt-4o" }), writeDigestNarrative: async () => ({ run: {} }) }));
+    jest.doMock("@/lib/agent/engine/run", () => ({ runAgentAsRun }));
+    jest.doMock("@/lib/agent/digest-writer", () => ({ digestRun: () => ({}) }));
     await import("./portfolio-digest");
   });
   jest.useFakeTimers({ now: new Date(now) });
@@ -47,7 +46,7 @@ async function runTheJobAt(now: string) {
     jest.useRealTimers();
   }
   for (const m of ["@/lib/inngest/client", "@/lib/prisma", "@/lib/portfolio/load-snapshot", "@/lib/agent/digest-writer", "@/lib/agent/engine/run", "@/lib/auth/account"]) jest.dontMock(m);
-  return { loadPortfolioSnapshot, upsert, runsQuery };
+  return { loadPortfolioSnapshot, runAgentAsRun, runsQuery };
 }
 
 /** The New York calendar day an instant falls on. */
@@ -66,10 +65,10 @@ describe("the 8 PM digest on Mon 2026-11-09", () => {
     expect(loadPortfolioSnapshot).toHaveBeenCalledWith({ accountId: ACCOUNT, environment: "LIVE" });
   });
 
-  it("keeps the row's date as it was: Nov 9, at midnight UTC", async () => {
-    const { upsert } = await runTheJobAt(day.digest.createdAt);
-    const where = (upsert.mock.calls[0] as unknown as [{ where: { accountId_environment_date: { date: Date } } }])[0].where;
-    expect(where.accountId_environment_date.date.toISOString()).toBe(`${day.digest.date}T00:00:00.000Z`);
+  it("runs the digest for the book's owner; its write-up is dated by when it was written, in New York: Nov 9 (lib/actions/digest.actions.ts)", async () => {
+    const { runAgentAsRun } = await runTheJobAt(day.digest.createdAt);
+    expect(runAgentAsRun).toHaveBeenCalledWith(expect.anything(), { userId: "user_owner", accountId: ACCOUNT, environment: "LIVE" });
+    expect(nyDay(day.digest.createdAt)).toBe(day.digest.date);
   });
 
   it("looks for the day's activity from before Monday's first run", async () => {

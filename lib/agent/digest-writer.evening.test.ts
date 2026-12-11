@@ -12,7 +12,17 @@
  */
 let writeup: { message: string; createdAt: Date } | null = null;
 const asked: unknown[] = [];
-jest.mock("@/lib/prisma", () => ({ prisma: { runEvent: { findFirst: async (q: unknown) => (asked.push(q), writeup) } } }));
+// The Portfolio Manager's write-up (lib/agent/writeups.ts): the newest's id and mode first, then its text.
+jest.mock("@/lib/prisma", () => ({
+  prisma: {
+    runEvent: {
+      findMany: async (q: { where: { id?: unknown } }) =>
+        q.where.id
+          ? writeup ? [{ runId: "run_pm", title: "Portfolio Manager write-up", message: writeup.message, createdAt: writeup.createdAt, run: { mode: "PORTFOLIO_MANAGER" } }] : []
+          : (asked.push(q), writeup ? [{ id: "w_pm", run: { mode: "PORTFOLIO_MANAGER" } }] : []),
+    },
+  },
+}));
 type Sent = { input: Array<{ role: string; content: string | Array<{ text: string }> }>; tools?: Array<{ type: string }> };
 const sent: Sent[] = [];
 /** The nth item of the request's input as text: the instructions, then the first message (the Responses API, ER-132). */
@@ -82,7 +92,7 @@ describe("the evening summary on Mon, Nov 23", () => {
     expect(message).toContain(`- IOT: sell 100 sh; proposed 17 times since Fri, Oct 16 · PEAD Specialist. Its reason: "${IOT_REASON}"`);
     expect(message.endsWith(`\n\n## What the Portfolio Manager wrote today\n${WRITEUP}`)).toBe(true);
     // The write-up is the live book's: the paper book had its own that afternoon.
-    expect(asked).toEqual([expect.objectContaining({ where: { type: "portfolio_writeup", createdAt: { lte: new Date("2026-11-24T01:00:00.000Z") }, run: { accountId: "account_live", environment: "LIVE", mode: "PORTFOLIO_MANAGER" } } })]);
+    expect(asked).toEqual([expect.objectContaining({ where: { type: "writeup", createdAt: { lte: new Date("2026-11-24T01:00:00.000Z") }, run: { accountId: "account_live", environment: "LIVE", mode: { in: ["PORTFOLIO_MANAGER"] } } } })]);
   });
 
   it("is asked for each proposal's reason and no view of its own, and what the Portfolio Manager did", async () => {

@@ -78,8 +78,8 @@ jest.mock("@/lib/prisma", () => ({
       ],
     },
     position: { findMany: async () => [] },
-    marketDigest: { findFirst: async () => ({ date: new Date("2026-11-11T00:00:00Z"), digest: "### Market overview\n\nStocks rose.", createdAt: new Date("2026-11-11T12:40:00Z") }) },
-    portfolioDigest: { findFirst: async () => null },
+    // The write-ups (lib/agent/writeups.ts): its own of Wed Nov 11, and no evening summary.
+    runEvent: jest.requireActual("@/lib/agent/__fixtures__/writeups-standin").writeupEvents(() => [{ mode: "MARKET_REVIEWER", text: "### Market overview\n\nStocks rose.", createdAt: new Date("2026-11-11T12:40:00Z") }]),
     sharedNote: { findMany: async () => [{ createdAt: new Date("2026-11-10T12:00:00Z"), tickers: ["MU"], impact: "medium", effect: "stronger", body: "Memory prices rose again. More to come." }] },
   },
 }));

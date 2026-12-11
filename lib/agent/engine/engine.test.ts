@@ -48,8 +48,6 @@ import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-st
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 
 const loadPortfolioSnapshot = jest.fn();
-const portfolioDigest = jest.fn(async (..._a: unknown[]) => ({ narrative: "The account had a good day.", createdAt: new Date("2026-11-12T01:00:00Z") }));
-const marketDigest = jest.fn();
 const theses = [
   { ticker: "AAA", status: "HOLDING", coreBelief: "The company sells a product people keep buying. More.", triggers: [], researchRun: { agentConfig: { name: "Case Analyst" } } },
   { ticker: "CCC", status: "WATCHING", coreBelief: "A strong quarter, and the base held.", triggers: [], researchRun: { agentConfig: { name: "Case Analyst" } } },
@@ -63,13 +61,12 @@ jest.mock("@/lib/market-data/funds-board", () => ({
 jest.mock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot: (...a: unknown[]) => loadPortfolioSnapshot(...a) }));
 jest.mock("@/lib/prisma", () => ({
   prisma: {
-    portfolioDigest: { findFirst: (...a: unknown[]) => portfolioDigest(...a) },
-    marketDigest: { findFirst: (...a: unknown[]) => marketDigest(...a) },
-    runEvent: {
-      findFirst: async () => ({ message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z") }),
-      // The account agents' last write-ups: the Portfolio Manager's alone, as before the look back kept one.
-      findMany: async () => [{ id: "w1", message: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z"), run: { mode: "PORTFOLIO_MANAGER" } }],
-    },
+    // The write-ups (lib/agent/writeups.ts): the Portfolio Manager's (no look back's yet), the market digest and the evening summary.
+    runEvent: jest.requireActual("@/lib/agent/__fixtures__/writeups-standin").writeupEvents(() => [
+      { mode: "PORTFOLIO_MANAGER", text: "### Where the money is\nTwo stocks, one bet.", createdAt: new Date("2026-11-10T15:30:00Z") },
+      { mode: "MARKET_REVIEWER", text: "### Market overview\n\nStocks rose.", createdAt: new Date("2026-11-11T12:40:00Z") },
+      { mode: "PORTFOLIO_DIGEST", text: "The account had a good day.", createdAt: new Date("2026-11-12T01:00:00Z") },
+    ]),
     thesis: { findMany: async () => theses },
     position: { findMany: async () => [] },
   },
@@ -96,7 +93,6 @@ const accountRun = (): ContextRun => ({ subject: { kind: "account", userId: "use
 
 beforeEach(() => {
   loadPortfolioSnapshot.mockReset().mockResolvedValue(STANDIN_SNAPSHOT);
-  marketDigest.mockReset().mockResolvedValue({ digest: "### Market overview\n\nStocks rose.", createdAt: new Date("2026-11-11T12:40:00Z") });
   jest.spyOn(console, "warn").mockImplementation(() => {});
 });
 afterEach(() => jest.restoreAllMocks());

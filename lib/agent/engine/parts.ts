@@ -69,7 +69,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   market_digest: {
     title: "Market digest",
     about: "The 9:00 AM Market Reviewer's write-up of the market's day, if it is from the last 4 days.",
-    source: "lib/agent/market-reviewer (the MarketDigest row)",
+    source: "lib/agent/writeups.ts (the Market Reviewer's write-up)",
     group: "market_and_portfolio",
   },
   portfolio: {
@@ -81,7 +81,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   portfolio_digest: {
     title: "Portfolio digest",
     about: "The latest 8 PM summary of the account written for you, if it is from the last 4 days.",
-    source: "lib/agent/digest-writer.ts (the PortfolioDigest row)",
+    source: "lib/agent/writeups.ts (the 8 PM digest's write-up)",
     group: "market_and_portfolio",
   },
   the_book: {
@@ -123,12 +123,12 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   account_writeups: {
     title: "The account agents' last write-ups",
     about: "The newest write-up of each account agent that keeps one (the Portfolio Manager, the look back), with the day each was written: the Portfolio Manager's ranking and what it did, the look back's findings on the week.",
-    source: "lib/agent/portfolio-manager/run.ts (lastWriteups)",
+    source: "lib/agent/portfolio-manager/run.ts (lastWriteups; lib/agent/writeups.ts)",
   },
   manager_writeup_today: {
     title: "What the Portfolio Manager wrote today",
     about: "The Portfolio Manager's write-up, only on the day it wrote one: on any other day nothing is sent.",
-    source: "lib/agent/portfolio-manager/run.ts (todaysWriteup)",
+    source: "lib/agent/portfolio-manager/run.ts (todaysWriteup; lib/agent/writeups.ts)",
   },
   discovery_picks: {
     title: "The hunters' picks",

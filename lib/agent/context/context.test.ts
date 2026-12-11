@@ -471,7 +471,7 @@ describe("account_writeups: the account agents' last write-ups as of the run, on
   const writeup = (id: string, message: string, createdAt: Date, mode = "PORTFOLIO_MANAGER") => ({
     id,
     runId: `run_${id}`,
-    type: "portfolio_writeup",
+    type: "writeup",
     title: "Portfolio Manager write-up",
     message,
     createdAt,
@@ -491,9 +491,11 @@ describe("account_writeups: the account agents' last write-ups as of the run, on
     expect(text).toBe("## The Portfolio Manager's last write-up\nWritten Tue, Nov 17:\n\nThe memo as of the run.");
   });
 
-  it("reads each account agent's newest, newest first: the Portfolio Manager reads the look back's, the look back the Portfolio Manager's (T-20)", async () => {
+  it("reads each account agent's newest, newest first: the Portfolio Manager reads the look back's, the look back the Portfolio Manager's (T-20); the digests are not theirs (T-21)", async () => {
     const seed = {
       runEvent: [
+        writeup("md_last", "The market this morning.", new Date("2026-11-17T14:00:00Z"), "MARKET_REVIEWER"),
+        writeup("pd_last", "The account's evening.", new Date("2026-11-17T01:00:00Z"), "PORTFOLIO_DIGEST"),
         writeup("pm_old", "The older memo.", new Date("2026-11-10T15:00:00Z")),
         writeup("lb_old", "The week before's review.", new Date("2026-11-07T22:00:00Z"), "LOOK_BACK"),
         writeup("lb_last", "Last Friday's review.", new Date("2026-11-13T22:00:00Z"), "LOOK_BACK"),

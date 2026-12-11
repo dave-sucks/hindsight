@@ -65,4 +65,5 @@ export const MARKET_REVIEWER: RunnableRecord = {
   context: ["market_numbers", "industries", "portfolio", "the_book", "this_week", "headlines", "reviewer_last", "message"],
   tools: ["get_theses", "web_search"],
   output: "One reply (JSON): the digest, saved for the day, and its notes (tickers: one of the stocks in this run's book), each saved on the stocks it names. A high note starts a review on a stock only through a trigger the owner saved for it (Review on a high note).",
+  writeup: { field: "digest" },
 };

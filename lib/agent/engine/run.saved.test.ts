@@ -168,6 +168,22 @@ it("marks it FAILED, saying why, when its own save throws: a save that failed is
   expect(statusWrites[0]).toEqual({ where: expect.objectContaining({ id: "run_1" }), data: expect.objectContaining({ status: "FAILED", endReason: "missing_output" }) });
 });
 
+it("keeps its reply as its write-up when its record names one (lib/agent/writeups.ts, T-21); a call that fails keeps none", async () => {
+  shownEvents.length = 0;
+  const record = { ...RECORD, writeup: {} };
+  reply = { text: "Two stocks, one bet." };
+  expect((await runAgentAsRun(agent({ record }), FOR)).status).toBe("COMPLETE");
+  expect(shownEvents.filter((e) => e.type === "writeup")).toEqual([{ runId: "run_1", type: "writeup", title: "Test agent write-up", message: "Two stocks, one bet." }]);
+  shownEvents.length = 0;
+  reply = { text: "", fail: true };
+  expect((await runAgentAsRun(agent({ record }), FOR)).status).toBe("FAILED");
+  expect(shownEvents.filter((e) => e.type === "writeup")).toEqual([]);
+  // A record that names none keeps none.
+  reply = { text: "Done." };
+  await runAgentAsRun(agent(), FOR);
+  expect(shownEvents.filter((e) => e.type === "writeup")).toEqual([]);
+});
+
 it("marks it FAILED, with the thread saved, when a block can't be read", async () => {
   lastWriteups.mockRejectedValueOnce(new Error("no database"));
   const run = await runAgentAsRun(agent(), FOR);
@@ -201,6 +217,14 @@ describe("how the model is called, from the record", () => {
     reply = { text: '{"said":"hi"}', output: { said: "hi" } };
     await runAgentAsRun(agent({ record: DATA, args: () => ({ ...args(), input: { ...args().input, message: null } }), thread: (done) => [{ role: "assistant", content: `It said ${(done.output as { said: string }).said}.` }] }), FOR);
     expect(threads).toEqual([{ runId: "run_1", opening: [], messages: [{ role: "assistant", content: "It said hi." }], steps: [] }]);
+  });
+
+  it("keeps the reply's field as its write-up when its record names one and the reply is data (the Market Reviewer's digest, T-21)", async () => {
+    shownEvents.length = 0;
+    reply = { text: '{"said":"hi"}', output: { said: " The market rose. " } };
+    const run = await runAgentAsRun(agent({ record: { ...DATA, writeup: { field: "said" } } }), FOR);
+    expect(run.status).toBe("COMPLETE");
+    expect(shownEvents.filter((e) => e.type === "writeup")).toEqual([{ runId: "run_1", type: "writeup", title: "Test agent write-up", message: "The market rose." }]);
   });
 
   it("its own save can find the reply unusable: the run fails with why", async () => {
