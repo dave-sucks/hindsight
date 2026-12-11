@@ -26,7 +26,7 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, playbookName, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
-import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, notWrittenLine, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookLines, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
+import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, notWrittenLine, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -499,12 +499,12 @@ export const editTriggers = defineTool({
     const summary = [saved.summary, ...refusedLines.map((l) => (/[.!?]$/.test(l) ? l : `${l}.`)), ...warned].join(" ");
     // Each trigger the reply names by the short id the agent is shown (short-id.ts), among the stock's triggers as saved.
     const reply: Record<string, unknown> = { ...data, ...ops };
-    // The playbook a watch moved onto: its line and its lines for a watch, each marked on the stock or not, as on a
-    // holding. Its whole text is up front or one read away, so it isn't sent again (ER-150).
+    // The playbook a watch moved onto, as a run on the stock reads it: the reply gives it whole, as on a holding. The
+    // agent just picked it and writes the stock's triggers from it (ER-150: the reply is the point).
     if (move && data.ok !== false && now) {
       const overrides = await loadSetupOverrides(ctx.accountId);
       const setup = getSetup(args.setup_id!, overrides);
-      if (setup) reply.playbook = stockPlaybookLines({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates);
+      if (setup) reply.playbook = stockPlaybookText({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates);
     }
     if (now && Array.isArray(reply.trigger_ops)) {
       const list = reply.trigger_ops as TriggerOpResult[];

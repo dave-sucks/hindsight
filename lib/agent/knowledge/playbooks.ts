@@ -150,24 +150,22 @@ export function playbookText(setup: Setup, templates: Template[] | null, read: P
   ];
   if (templates == null) return [...words, "The playbook couldn't be read: write no trigger from it."].join("\n");
   const refs = playbookRefs(templates);
-  const side = (held: boolean) => sideLines(refs, held, read.stock && read.stock.held === held ? read.stock.mark : null, shown);
-  return [...words, ...side(false), ...side(true), ...keysLine(shown)].join("\n");
-}
-
-/** A playbook's lines for a stock we hold or watch, each marked on the stock or not when a stock is read; what it lists goes in `shown`. */
-function sideLines(refs: Array<{ ref: string; template: Template }>, held: boolean, marked: LineOnStock | null, shown: Array<{ ref: string; template: Template }>): string[] {
-  const on: WrittenOn[] = held ? ["PROPOSAL", "FILL"] : ["WATCH"];
-  const mine = refs.filter((r) => on.includes(r.template.writtenOn));
-  const whose = held ? "a stock we hold" : "a stock we watch";
-  if (!mine.length) return marked ? [`Its lines for ${whose}: none.`] : [];
-  shown.push(...mine);
-  const line = (r: { ref: string; template: Template }) => {
-    if (!marked) return refLine(r);
-    const there = marked(r.template);
-    const same = there != null && there === sentenceOf(r.template as unknown as Trigger);
-    return `${refLine(r)}${/[.!?]$/.test(r.template.rationale ?? "") ? "" : "."} ${there ? (same ? "On the stock." : `On the stock: ${there}.`) : "Not on it."}`;
+  const side = (held: boolean): string[] => {
+    const on: WrittenOn[] = held ? ["PROPOSAL", "FILL"] : ["WATCH"];
+    const mine = refs.filter((r) => on.includes(r.template.writtenOn));
+    const whose = held ? "a stock we hold" : "a stock we watch";
+    const marked = read.stock && read.stock.held === held ? read.stock.mark : null;
+    if (!mine.length) return marked ? [`Its lines for ${whose}: none.`] : [];
+    shown.push(...mine);
+    const line = (r: { ref: string; template: Template }) => {
+      if (!marked) return refLine(r);
+      const there = marked(r.template);
+      const same = there != null && there === sentenceOf(r.template as unknown as Trigger);
+      return `${refLine(r)}${/[.!?]$/.test(r.template.rationale ?? "") ? "" : "."} ${there ? (same ? "On the stock." : `On the stock: ${there}.`) : "Not on it."}`;
+    };
+    return [marked ? `Its lines for ${whose}, each marked on the stock or not:` : `Its lines for ${whose}:`, ...mine.map(line)];
   };
-  return [marked ? `Its lines for ${whose}, each marked on the stock or not:` : `Its lines for ${whose}:`, ...mine.map(line)];
+  return [...words, ...side(false), ...side(true), ...keysLine(shown)].join("\n");
 }
 
 /** How a playbook is read: for one stock, its lines for where the stock is each marked on it or not. */
@@ -249,18 +247,6 @@ export function stockPlaybookText(
 ): string {
   const T = stock.ticker.toUpperCase();
   return [`## $${T}'s playbook`, setup ? playbookText(setup, templates, { stock: { held: stock.held, mark: onStock } }) : NO_PLAYBOOK].join("\n");
-}
-
-/**
- * The playbook a stock just moved onto, as a tool's reply gives it: its line, then its lines for where the stock is,
- * each marked on the stock or not, and where each key comes from. Its whole text is in the run's first message (the
- * analyst's playbooks) or one read away (read_knowledge_library), so the reply doesn't send it again (ER-150). Pure.
- */
-export function stockPlaybookLines(stock: PlaybookStock, setup: Setup, templates: Template[] | null, onStock: LineOnStock = onStockBySlot(stock.triggers)): string {
-  const head = [`## $${stock.ticker.toUpperCase()}'s playbook`, playbookLine(setup)];
-  if (templates == null) return [...head, "The playbook couldn't be read: write no trigger from it."].join("\n");
-  const shown: Array<{ ref: string; template: Template }> = [];
-  return [...head, ...sideLines(playbookRefs(templates), stock.held, onStock, shown), ...keysLine(shown)].join("\n");
 }
 
 /**

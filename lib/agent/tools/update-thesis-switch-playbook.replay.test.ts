@@ -40,7 +40,7 @@ jest.mock("@/lib/proposals/fill-chart", () => ({ loadFillChart: mockLoadFillChar
 import { updateThesis } from "./update-thesis";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
-import { getSetup } from "@/lib/agent/knowledge/setups";
+import { expectsWords, getSetup } from "@/lib/agent/knowledge/setups";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 /** CSCO's holding lines from the gap playbook, as the fill and After the buy wrote them; one review of the owner's. */
@@ -115,15 +115,15 @@ describe("a holding switched to the playbook it fits", () => {
     const lines = activity();
     expect(lines).toContain("Playbook now Base breakout, was Episodic pivot / earnings gap: 3 lines of the old playbook's came off; 4 lines of Base breakout's went on. The floor stays: Sell if below $74.40.");
 
-    // The reply gives the new playbook's line and its lines for a holding, each marked on the stock. Its whole text is
-    // in the run's first message or one read away, so its words aren't sent again (ER-150).
+    // The reply gives the new playbook whole, its one text, as every run reads it (expert review 1.16-6): its lines for a
+    // holding each marked on the stock. The agent just picked it and needs its rules and triggers (ER-150).
     const playbook = String(result.data.playbook);
     const breakout = getSetup("BASE_BREAKOUT")!;
-    expect(playbook.split("\n").slice(0, 3)).toEqual(["## $CSCO's playbook", `Base breakout (BASE_BREAKOUT): ${breakout.words.about}`, "Its lines for a stock we hold, each marked on the stock or not:"]);
+    expect(playbook.split("\n").slice(0, 3)).toEqual(["## $CSCO's playbook", `Base breakout (BASE_BREAKOUT): ${breakout.words.about}`, `What it expects: a buy expects ${expectsWords(breakout.words.expects)}`]);
+    expect(playbook).toContain(`Its rules: ${breakout.words.rules.join("; ")}`);
+    expect(playbook).toContain("Its lines for a stock we hold");
     expect(playbook).toMatch(/- H\d · .*On the stock/);
-    expect(playbook).not.toContain("Its rules:");
-    expect(playbook).not.toContain("What it expects:");
-    expect(playbook).not.toContain("Its lines for a stock we watch");
+    expect(playbook).not.toContain("What qualifies:");
   });
 
   it("naming NONE takes the old playbook's holding lines off and puts nothing on; the floor stays", async () => {
