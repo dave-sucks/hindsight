@@ -1,6 +1,7 @@
 import {
   GICS_SECTOR_NODES,
   gicsFundFor,
+  gicsIndustryCell,
   GICS_GROUP_NODES,
   GICS_INDUSTRY_NODES,
   GICS_SUB_INDUSTRY_NODES,
@@ -78,6 +79,20 @@ describe("sub-industry names", () => {
     expect(text.split("\n")).toHaveLength(11);
     expect(GICS_SUB_INDUSTRY_NAMES.filter((n) => !text.includes(n))).toEqual([]);
     expect(text.length).toBeLessThan(5000);
+  });
+});
+
+describe("gicsIndustryCell: the stock table's Industry cell names the stock's own fund (ER-150 review)", () => {
+  it.each([
+    ["40101015", "Banks (KRE)"], // Regional Banks: the board lists KRE at the sub-industry, the cell names the industry
+    ["20304010", "Ground Transportation (IYT)"], // Rail Transportation: IYT tracks the industry group
+    ["45301020", "Semiconductors & Semiconductor Equipment (SMH)"],
+  ])("%s → %s", (code, cell) => {
+    expect(gicsIndustryCell(code)).toBe(cell);
+  });
+  it("a code we don't know has no cell", () => {
+    expect(gicsIndustryCell("99999999")).toBeNull();
+    expect(gicsIndustryCell(null)).toBeNull();
   });
 });
 

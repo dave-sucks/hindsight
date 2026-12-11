@@ -5,7 +5,7 @@
  * lib/agent/triggers/earnings.ts), and the serious and material filings on
  * them in the last 7 days, with what each is (EDGAR, lib/agent/filings-on-book.ts).
  * What came out, never what to do about it (expert review 2.5-9). Coming
- * reports are on each stock's row and in the market numbers. Fail-soft: a
+ * reports are on each stock's row and in the stock table's Next report. Fail-soft: a
  * read that fails (the calendar or EDGAR) is no reason to skip the run, and
  * is said, so an empty week is never a failed read.
  */

@@ -409,7 +409,7 @@ describe("stock_data: the stock's data, its returns read live unless the run han
   });
 });
 
-describe("the_book in the chat: pinned, the analyst's get_theses read; at the portfolio level, none", () => {
+describe("the_book in the chat: pinned, the analyst's get_theses read; at the portfolio level, the account's stock table", () => {
   const chatRun = (analystId: string | null, toolset: unknown) => ({ subject: { kind: "chat" as const, ...IN_BOOK, analystId }, now: NOW, toolset });
 
   it("pinned to an analyst, the chat gets its book as its get_theses read hands it to the model", async () => {
@@ -419,10 +419,17 @@ describe("the_book in the chat: pinned, the analyst's get_theses read; at the po
     expect(text).toBe('## Your book, as of 9:00 AM ET\n1 thesis (1 watching)\n\n{"theses":[{"ticker":"NVDA"}]}');
   });
 
-  it("at the portfolio level, the chat gets no book and reads none", async () => {
+  it("at the portfolio level, the chat gets the account's stock table, as the Portfolio Manager reads it, and no analyst's book (ER-150 review)", async () => {
     const execute = jest.fn();
-    const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(null, { get_theses: { execute } }) as never));
-    expect(text).toBeNull();
+    const table = { asOf: null, rows: [] };
+    const loadStockTable = jest.fn(async () => table);
+    const text = await withVendors(
+      { "@/lib/agent/stock-table-load": { loadStockTable }, "@/lib/actions/api-keys.actions": { resolveAlpacaCredentials: async () => null } },
+      () => withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(null, { get_theses: { execute } }) as never)),
+    );
+    const { stockTableText } = jest.requireActual<typeof import("@/lib/agent/context/the-book")>("@/lib/agent/context/the-book");
+    expect(loadStockTable).toHaveBeenCalledWith(expect.objectContaining({ accountId: IN_BOOK.accountId, environment: IN_BOOK.environment }));
+    expect(text).toBe(stockTableText(table));
     expect(execute).not.toHaveBeenCalled();
   });
 });
