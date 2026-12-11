@@ -1,6 +1,6 @@
 /**
  * A stand-in funds board for the wire tests and the sample day (expert
- * review 1.14-10): three funds, MU and AAA under the chips. Made-up numbers.
+ * review 1.14-10): three funds, a sector's and two industries'. Made-up numbers.
  */
 import type { FundsBoard } from "@/lib/market-data/funds-board";
 
@@ -13,10 +13,3 @@ export const STANDIN_FUNDS_BOARD: FundsBoard = {
   ],
   missing: [],
 };
-
-/** The stand-in book's places: MU and AAA make chips; BBB is not classified. */
-export const STANDIN_PLACES = new Map<string, string | null>([
-  ["MU", "45301020"],
-  ["AAA", "45301020"],
-  ["BBB", null],
-]);

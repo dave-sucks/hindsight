@@ -94,7 +94,7 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
   const environment = args.environment === "LIVE" ? "LIVE" : "PAPER";
   const wait = args.waitMs ?? SNAPSHOT_WAIT_MS;
   const [numbers, market, snapshot, digest] = await Promise.all([
-    withinTime(loadMarketNumbers({ now, book: { accountId: args.accountId, environment } }), wait).catch((err) => {
+    withinTime(loadMarketNumbers({ now }), wait).catch((err) => {
       console.warn(`[portfolio-block] the market numbers couldn't be read: ${err instanceof Error ? err.message : err}`);
       return null;
     }),

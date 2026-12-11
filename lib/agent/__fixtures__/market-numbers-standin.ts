@@ -1,7 +1,8 @@
 /**
  * Stand-in market inputs: made-up closing prices for the two index funds, the
  * 11 sector funds and VIXY at Wednesday Nov 11's close, SPY's 06:30 snapshot
- * row (as of Tuesday's close), and a calendar with one book stock reporting.
+ * row (as of Tuesday's close), and a calendar with one book stock reporting (the
+ * stock table's Next report reads it; the market numbers name no stock's report).
  * Built as live-quote.ts builds a quote after the bell: the close, stamped at 4 PM.
  */
 import type { LiveQuoteResult } from "@/lib/market-data/live-quote";
@@ -41,11 +42,9 @@ export const STANDIN_CALENDAR = {
   ],
 };
 
-/** The numbers those inputs make for a book holding MU and watching ASML, read at 8 AM ET Thu Nov 12. */
+/** The numbers those inputs make, read at 8 AM ET Thu Nov 12. */
 export const STANDIN_MARKET_NUMBERS = buildMarketNumbers({
   now: new Date("2026-11-12T13:00:00Z"),
   quotes: STANDIN_MARKET_QUOTES,
   spy: STANDIN_SPY_ROW.snapshot as never,
-  upcoming: new Map([["MU", { symbol: "MU", reportDate: "2026-11-17", hour: "amc", epsActual: null, epsEstimate: 3.1, surprisePct: null, revenueActual: null, revenueEstimate: null, quarter: null, year: null }]]),
-  book: { held: ["MU"], watched: ["ASML"] },
 });

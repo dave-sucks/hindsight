@@ -8,8 +8,9 @@
  * change, as suggested chats. It never trades and changes no trigger.
  *
  * Its instructions: look-back.md, which imports the rules. Its context: the
- * market and the portfolio, the analysts (a line each), our stocks (the stock
- * table), the industries against the S&P, the account agents' last write-ups
+ * market (its numbers, then the industry funds against the S&P) and the
+ * portfolio, each analyst's line, our stocks (the stock table), the account
+ * agents' last write-ups
  * (its own and the Portfolio Manager's) and the hunters' picks with their
  * grades. The schedule writes it no message: the date line is its start.
  */
@@ -28,7 +29,7 @@ export const LOOK_BACK: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["look-back.md"],
-  context: ["market_numbers", "portfolio", "the_analyst", "the_book", "industries", "account_writeups", "discovery_picks", "message"],
+  context: ["market_numbers", "industries", "portfolio", "the_analyst", "the_book", "account_writeups", "discovery_picks", "message"],
   tools: [
     "list_proposals",
     "read_trade_results",

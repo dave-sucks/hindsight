@@ -63,7 +63,6 @@ jest.mock("@/lib/agent/research-helpers", () => ({
 jest.mock("@/lib/market-data/funds-board", () => ({
   ...jest.requireActual("@/lib/market-data/funds-board"),
   loadFundsBoard: async () => jest.requireActual("@/lib/market-data/__fixtures__/funds-board-standin").STANDIN_FUNDS_BOARD,
-  ourPlaces: async (tickers: string[]) => new Map(tickers.map((t) => [t, jest.requireActual("@/lib/market-data/__fixtures__/funds-board-standin").STANDIN_PLACES.get(t) ?? null])),
 }));
 jest.mock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib/market-data/sec-filings"), fetchBookFilings: async () => ({ byTicker: new Map() }) }));
 /** OpenAI's Responses endpoint, stood in: the bodies it was sent, and its one reply (or a failure the API reports). */
@@ -196,7 +195,7 @@ describe("the 7:30 Market Reviewer", () => {
     expect(body.input[0].content).toMatch(/^Your digest is the desk's morning read of the whole market: what a trader needs to know before the open\./);
     expect(body.input[0].content).not.toMatch(/Market Intelligence Analyst|Do not make trades|My interpretation is/);
     expect(body.input[0].content).toContain("## How you write");
-    expect(body.input[0].content).toContain("The Market numbers in your first message are the index, sector and earnings numbers to use: search the web for what moved them, not for the numbers.");
+    expect(body.input[0].content).toContain("The Market and portfolio part of your first message has the index, sector and industry numbers to use, and the stock table each stock's next report: search the web for what moved them, not for the numbers.");
     expect(body.input[0].content).toContain("Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one.");
     // Its first message: the date line, the market numbers and the portfolio snapshot's own text (as every agent's
     // Market and portfolio reads print them), the stock table (a line a stock, ER-138), the book's headlines
@@ -208,7 +207,7 @@ describe("the 7:30 Market Reviewer", () => {
         "",
         "## Market and portfolio",
         "",
-        // The same numbers every agent's reads print: the stand-in closes, the regime from SPY's snapshot row, the book's coming report.
+        // The same numbers every agent's reads print: the stand-in closes and the regime from SPY's snapshot row; MU's coming report is on its line in the table (ER-150).
         "### Market numbers (as of Wed, Nov 11, 7:30 AM ET)",
         "- S&P 500 (SPY) $600.00 −0.50% · Nasdaq 100 (QQQ) $500.00 −0.99%, at Tuesday's close, Nov 10.",
         "- Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00), as of Tuesday's close, Nov 10. That word says where the S&P sits against its 50-day and 200-day averages, and it changes weeks after the market turns: whether the market has turned is in the lines below.",
@@ -217,7 +216,12 @@ describe("the 7:30 Market Reviewer", () => {
         "- The sector funds against their 50-day average couldn't be read: none is in the morning chart snapshot.",
         "- The sector funds over 3 months couldn't be read: none is in the morning chart snapshot.",
         "- VIXY, a fund of VIX futures (not the VIX itself): +3.09% on the day.",
-        "- Our stocks reporting in the next 14 days: MU (held) Tue, Nov 17 after the close.",
+        "",
+        // Expert review 1.14-10: the funds board (a stand-in), the industry funds under the market's heading (ER-150).
+        "### Industries against the S&P",
+        "Each industry fund, by its 3-month return minus the S&P's, in points, best to worst, as of the close on Tue Nov 10.",
+        "- Semiconductors & Semiconductor Equipment (SMH, industry) +12.4",
+        "- Biotechnology (XBI, industry) −3.2",
         "",
         "### Portfolio snapshot",
         snapshotText(snapshot),
@@ -237,14 +241,6 @@ describe("the 7:30 Market Reviewer", () => {
         "News since the close on Tue Nov 10 (4:00 PM ET) whose title names the company, up to 3 a stock, newest first.",
         "- MU: Micron (MU) raises its quarter's outlook (Wire, Wed 6:05 AM)",
         "1 stock more had none.",
-        "",
-        // Expert review 1.14-10: the funds board (a stand-in), with ours under each.
-        "## Sectors and industries against the S&P",
-        "Each sector's SPDR fund and each industry fund, by its 3-month return minus the S&P's, in points, best to worst, as of the close on Tue Nov 10. After each, the stocks we hold or watch in it.",
-        "- Semiconductors & Semiconductor Equipment (SMH, industry) +12.4: MU",
-        "- Information Technology (XLK, sector) +6.1: MU",
-        "- Biotechnology (XBI, industry) −3.2",
-        "Not classified yet, so on no line: ASML.",
         "",
         "## Your notes in the last 5 days",
         "- none",
@@ -270,10 +266,10 @@ describe("the 7:30 Market Reviewer", () => {
       ["Instructions", "Its instructions (market-reviewer.md)", "job"],
       ["Context", "The date and account", "read"],
       ["Context", "Market numbers", "portfolio"],
+      ["Context", "Industries against the S&P", "read"],
       ["Context", "The portfolio", "portfolio"],
       ["Context", "Our stocks", "read"],
       ["Context", "Headlines on our stocks", "read"],
-      ["Context", "Sectors and industries against the S&P", "read"],
       ["Context", "The Market Reviewer's last digest and notes", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
