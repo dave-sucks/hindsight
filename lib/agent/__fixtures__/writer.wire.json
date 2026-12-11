@@ -1208,15 +1208,6 @@
       "chars": 128
      },
      {
-      "id": "analyst_room",
-      "title": "The analyst's room",
-      "kind": "context",
-      "source": "lib/agent/capacity.ts (capacityLine), lib/agent/context/the-analyst.ts",
-      "where": "message",
-      "sep": "\n\n",
-      "chars": 27
-     },
-     {
       "id": "the_stock",
       "title": "The stock",
       "kind": "context",
@@ -2520,15 +2511,6 @@
       "where": "message",
       "sep": "\n\n",
       "chars": 110
-     },
-     {
-      "id": "analyst_room",
-      "title": "The analyst's room",
-      "kind": "context",
-      "source": "lib/agent/capacity.ts (capacityLine), lib/agent/context/the-analyst.ts",
-      "where": "message",
-      "sep": "\n\n",
-      "chars": 27
      },
      {
       "id": "the_stock",
