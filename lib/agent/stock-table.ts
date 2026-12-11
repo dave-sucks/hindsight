@@ -52,7 +52,7 @@ export interface StockTableRow {
   /** A watch's move since the watch began, in %, and how many days ago that was. */
   sinceWatchPct: number | null;
   watchDays: number | null;
-  /** A holding's position in its own words, the one-stock read's words (`openPositionWords`, lib/agent/position-line.ts): its shares, what we paid, the price and the move, what it is worth and the gain, its share of the account, when we bought, the high since. */
+  /** A holding's position in its own words, the one-stock read's words (`openPositionWords`, lib/agent/position-line.ts): its shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought, the high since. */
   position?: string | null;
   /** A holding's price against what we paid, in %: not a column (the Position cell says it); get_theses sorts on it. */
   sinceBuyPct: number | null;

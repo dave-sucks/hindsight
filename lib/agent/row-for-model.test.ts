@@ -99,7 +99,7 @@ describe("the row in full", () => {
     expect(row.stock).toBe("IOT · held · long · Post-earnings drift · outlook not rated yet · conviction HIGH");
     expect(row.situations).toEqual(["Possible sell", "Review"]);
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
-    expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153 (+$434); bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
+    expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153 (+$434, -$91 on the day); bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
     expect(row.proposal_waiting).toBe(SALE_LINE);
     expect(row).not.toHaveProperty("price");
     // The levels are the triggers: no plan line, no protection line.
@@ -296,7 +296,7 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
 
   it("gives a holding its weight, its days held, how far under its high it is, and its floor with the loss at it against the account", () => {
     const row = rowForModel(priced()) as Row;
-    expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153 (+$434), 10.1% of the account; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
+    expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153 (+$434, -$91 on the day), 10.1% of the account; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
     expect(row.floor).toBe("$40.80: the price 0.7% under it; at it the position keeps $521 of gain, 0.4% of the account.");
     expect(rowForModel({ ...priced(), floorId: null }) as Row).toHaveProperty("floor", "None: no sale trigger protects this holding.");
   });
@@ -304,7 +304,7 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
   // MU, Dec 6: over Tech Leaders' most in one stock. The setting limits new buys and adds, not what the book holds (g-over-most-in-one).
   it("says how far a holding is over its analyst's most in one stock, neutrally; inside it, nothing", () => {
     expect((rowForModel({ ...priced(), mostInOne: 10_000 }) as Row).position).toBe(
-      "300 sh at $39.06 → $40.51 (+3.7%), worth $12,153 (+$434), 10.1% of the account; $2,153 over this analyst's $10,000 most in one stock, which limits new buys and adds, not a holding's size; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it",
+      "300 sh at $39.06 → $40.51 (+3.7%), worth $12,153 (+$434, -$91 on the day), 10.1% of the account; $2,153 over this analyst's $10,000 most in one stock, which limits new buys and adds, not a holding's size; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it",
     );
     expect((rowForModel({ ...priced(), mostInOne: 16_000 }) as Row).position).not.toContain("most in one stock");
   });

@@ -92,7 +92,7 @@ export const WRITER_KEYS = ["stock", "company", "belief", "opinion", "kpis", "co
 
 /** The page's CRWD row as its line of the stock table, under the column names (pinned to the builder by lib/docs/read-cases.test.ts). */
 export const EXAMPLE_LINE =
-  "Stock | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Floor | Outlook | Conviction | Waiting for you\nCRWD | — | Post-earnings drift | not classified | $418.20 | +6.8% | 1.8x | +3.1% | +4.0% | +9.0% | — | +7.8% | -0.7% | — | — | 14 sh at $404.10 → $418.20 (+3.5%), worth $5,855 (+$197), 5.2% of the account; bought Oct 15, 1 day ago; high since we bought $420.50, now 0.5% under it | $384.00 · -8.2% | bullish | medium | sell 14";
+  "Stock | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Floor | Outlook | Conviction | Waiting for you\nCRWD | — | Post-earnings drift | not classified | $418.20 | +6.8% | 1.8x | +3.1% | +4.0% | +9.0% | — | +7.8% | -0.7% | — | — | 14 sh at $404.10 → $418.20 (+3.5%), worth $5,855 (+$197, +$373 on the day), 5.2% of the account; bought Oct 15, 1 day ago; high since we bought $420.50, now 0.5% under it | $384.00 · -8.2% | bullish | medium | sell 14";
 
 /**
  * A thesis as the sheet shows it, field by field, in the sheet's order. Each

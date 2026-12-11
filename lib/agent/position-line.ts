@@ -40,7 +40,8 @@ const money0 = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const pct = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(1)}%`;
 const shortDate = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" });
 const daysSince = (d: Date, now: Date) => Math.max(0, Math.floor((now.getTime() - d.getTime()) / 86_400_000));
-const signed0 = (n: number) => `${n >= 0 ? "+" : "-"}${money0(Math.abs(n))}`;
+const signed0 = (n: number) => `${Math.round(n) >= 0 ? "+" : "-"}${money0(Math.abs(n))}`;
+const etDay = (d: Date) => d.toLocaleDateString("en-CA", ET);
 const shareOf = (worth: number, equity: number | null | undefined) => (equity != null && equity > 0 ? `${((Math.abs(worth) / equity) * 100).toFixed(1)}% of the account` : null);
 
 /** "31 sh at $688.61 → $742.00 (+7.8%), worth $23,002 (+$1,655, -$212 on the day), 21.4% of the account; bought Oct 24, 48 days ago; high since we bought $760.00, now 2.4% under it". */
@@ -50,7 +51,9 @@ export function openPositionWords(p: PositionFacts, at: PositionAt): string {
     const worth = p.quantity * at.price;
     const gain = p.quantity * (at.price - p.avgCost);
     const move = p.avgCost > 0 ? ` (${pct(((at.price - p.avgCost) / p.avgCost) * 100)})` : "";
-    const today = at.dayPct != null && Number.isFinite(at.dayPct) && at.dayPct > -100 ? worth - worth / (1 + at.dayPct / 100) : null;
+    // The day's dollars: the shares on the stock's move on the day; bought on the read's own day, the move since the buy.
+    const boughtToday = p.openedAt != null && etDay(p.openedAt) === etDay(at.now);
+    const today = boughtToday ? gain : at.dayPct != null && Number.isFinite(at.dayPct) && at.dayPct > -100 ? worth - worth / (1 + at.dayPct / 100) : null;
     const share = shareOf(worth, at.equity);
     parts[0] += ` → ${money(at.price)}${move}, worth ${money0(worth)} (${signed0(gain)}${today != null ? `, ${signed0(today)} on the day` : ""})${share ? `, ${share}` : ""}`;
     // Over the analyst's most in one stock, however it got there (a rise, a buy before the setting, the owner's hand). The
