@@ -23,7 +23,7 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 export { ENDED_STATUSES };
 
 /** The status change that passed on or dropped each stock, read off its Activity: its words, and a retirement's reason. */
-async function endingsOf(ids: string[]): Promise<Map<string, { at: Date; why: string | null; retiredReason: string | null }>> {
+export async function endingsOf(ids: string[]): Promise<Map<string, { at: Date; why: string | null; retiredReason: string | null }>> {
   const rows = ids.length
     ? await prisma.thesisUpdate.findMany({
         where: { thesisId: { in: ids }, OR: ENDED_STATUSES.map((to) => ({ fieldChanges: { path: ["status", "to"], equals: to } })) },

@@ -72,10 +72,11 @@ export interface StockTableRow {
 
 /** Where a thesis's status began: a holding's first buy, a watch's first saved price. */
 export interface SinceFacts {
-  from: "bought" | "watch";
+  /** Where the status began: the first buy, the watch, or the day a thesis was passed on or retired (sold, dropped, replaced). */
+  from: "bought" | "watch" | "passed" | "sold" | "dropped" | "replaced";
   /** When (ISO). */
   on: string;
-  /** The price then: the first buy's fill, the watch's first saved price. */
+  /** The price then: the first buy's fill, the watch's first saved price, the last close the day a thesis ended. */
   price: number;
   /** The price now against it, in %. */
   pct: number | null;
@@ -155,7 +156,7 @@ const money2 = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDig
 /** "+15.9% since first bought Oct 24 at $640.00, 48d (S&P +2.1%)", "+6.2% since the watch began Nov 12 at $190.00, 29d (S&P +1.4%)". */
 export function sinceCell(s: SinceFacts | null | undefined): string | null {
   if (!s) return null;
-  const from = `${s.from === "bought" ? "since first bought" : "since the watch began"} ${shortDay(s.on.slice(0, 10))} at ${money2(s.price)}, ${s.days}d`;
+  const from = `${s.from === "bought" ? "since first bought" : s.from === "watch" ? "since the watch began" : `since ${s.from}`} ${shortDay(s.on.slice(0, 10))} at ${money2(s.price)}, ${s.days}d`;
   return `${s.pct != null ? `${signedPct(s.pct)} ` : ""}${from} (S&P ${s.spPct != null ? signedPct(s.spPct) : "not priced"})`;
 }
 const SINCE: StockColumn = { key: "since", label: "Since", kind: "text", cell: (r) => sinceCell(r.since) };
@@ -258,8 +259,11 @@ export function tableOf(group: StockGroup): { columns: string[]; align: number[]
 }
 
 /** Held stocks first, then the rest; each by the day's move, biggest rise first, a stock with no move last. */
+/** A thesis passed on or retired: its Status cell opens with the word (`statusCell`, stock-table-load.ts). */
+export const endedRow = (r: Pick<StockTableRow, "status">): boolean => /^(passed|retired)\b/.test(r.status);
+
 export function sortStockRows(rows: StockTableRow[]): StockTableRow[] {
-  const held = (r: StockTableRow) => (r.status === "held" ? 0 : 1);
+  const held = (r: StockTableRow) => (r.status === "held" ? 0 : endedRow(r) ? 2 : 1);
   return [...rows].sort(
     (a, b) => held(a) - held(b) || (b.dayPct ?? -Infinity) - (a.dayPct ?? -Infinity) || a.ticker.localeCompare(b.ticker),
   );
@@ -308,10 +312,11 @@ function pricesSentence(table: StockTable): string {
 
 export function stockTableNote(table: StockTable): string {
   if (table.of === "stocks") return stocksNote(table);
+  const ended = table.rows.some(endedRow);
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `Every stock we hold and watch, a line each, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since. Since: the move since we first bought it or since the watch began, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the price is already there.`,
+    `Every stock we hold and watch${ended ? ", and each thesis passed on or retired," : ""} a line each, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live)${ended ? ", then the ones that ended, with why in their Status" : ""}, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since. Since: the move since we first bought it or since the watch began${ended ? ", or since it was passed on or retired" : ""}, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the price is already there.`,
   ].join(" ");
 }
 
