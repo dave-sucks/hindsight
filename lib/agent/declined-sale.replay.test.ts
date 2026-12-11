@@ -16,6 +16,7 @@ import {
   replayTool,
   thesisRow,
   positionRow,
+  openingOrderRow,
   REPLAY_ANALYST_ID,
   REPLAY_RUN_ID,
   REPLAY_USER_ID,
@@ -56,6 +57,8 @@ const iotThesis = (over: Record<string, unknown> = {}) =>
 
 const iotPosition = () =>
   positionRow({ id: "pos_iot", symbol: "IOT", avgCost: AVG_COST, quantity: 230 });
+// Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+const iotOpening = () => openingOrderRow(iotPosition(), "t_iot");
 
 /** A protective sale the principal saw and declined. */
 const declinedSaleOrder = (over: Record<string, unknown> = {}) => ({
@@ -116,7 +119,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
       seed: {
         thesis: [iotThesis()],
         position: [iotPosition()],
-        order: [declinedSaleOrder()],
+        order: [iotOpening(), declinedSaleOrder()],
       },
       args: BOOK_READ,
       quotes: { IOT: PRICE_NEXT_DAY },
@@ -134,7 +137,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
       seed: {
         thesis: [iotThesis()],
         position: [iotPosition()],
-        order: [declinedSaleOrder({ closeReason: "TARGET" })],
+        order: [iotOpening(), declinedSaleOrder({ closeReason: "TARGET" })],
       },
       args: BOOK_READ,
       quotes: { IOT: PRICE_NEXT_DAY },
@@ -149,7 +152,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
       seed: {
         thesis: [iotThesis()],
         position: [iotPosition()],
-        order: [declinedSaleOrder()],
+        order: [iotOpening(), declinedSaleOrder()],
       },
       args: {
         thesis_id: "t_iot",
@@ -170,7 +173,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
       seed: {
         thesis: [iotThesis()],
         position: [iotPosition()],
-        order: [],
+        order: [iotOpening()],
       },
       args: {
         thesis_id: "t_iot",
@@ -191,7 +194,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
       researchRun: [runRow()],
       thesis: [iotThesis()],
       position: [iotPosition()],
-      order: [declinedSaleOrder()],
+      order: [iotOpening(), declinedSaleOrder()],
       runEvent: [
         {
           id: "ev_summary",

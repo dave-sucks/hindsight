@@ -12,6 +12,7 @@ export {
   thesisRow,
   positionRow,
   thesisUpdateRow,
+  openingOrderRow,
   agentConfigRow,
   accountRow,
   daysAgo,

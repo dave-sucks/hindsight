@@ -65,6 +65,8 @@ jest.mock("@/lib/alpaca", () => {
 });
 
 import { getDashboardData } from "./portfolio.actions";
+import { loadPortfolioSnapshot } from "@/lib/portfolio/load-snapshot";
+import { periodChange, type Period } from "@/lib/portfolio/periods";
 
 beforeEach(() => {
   mockToday.deposit = 0;
@@ -158,5 +160,44 @@ describe("the 1D chart's Prev, the point the day is measured from", () => {
     mockLiveQuotes.mockRejectedValue(new Error("quotes down"));
     const { intradayEquityCurve } = await getDashboardData("LIVE");
     expect(oneDayWindow(intradayEquityCurve)[0].value).toBeCloseTo(at(night.brokerPriorMark), 6);
+  });
+});
+
+describe("the week, month and year", () => {
+  const PERIODS: [Period, "week" | "month" | "year"][] = [["1W", "week"], ["1M", "month"], ["1Y", "year"]];
+  const read = async () => {
+    const data = await getDashboardData("LIVE");
+    const snapshot = await loadPortfolioSnapshot({ accountId: "acct", environment: "LIVE", now: NOW });
+    return { data, periods: snapshot!.periods! };
+  };
+
+  it("are the same numbers in the header and in the snapshot every agent reads: one function on the same curves", async () => {
+    const { data, periods } = await read();
+    // The header's figure, as DashboardClient works it out from what getDashboardData sends.
+    const curves = { equity: data.equityCurve, pnl: data.pnlCurve, intradayEquity: data.intradayEquityCurve, intradayPnl: data.intradayPnlCurve };
+    const account = { totalPnl: data.portfolio.totalPnl, netContributed: data.portfolio.netContributed };
+    for (const [period, key] of PERIODS) expect(periods[key]).toEqual(periodChange(period, curves, account, NOW.getTime()));
+  });
+
+  it("the month is the deposit-adjusted curve's last day less its first: CEG's 10 shares from $267.76 to $274.73", async () => {
+    const { periods } = await read();
+    expect(periods.month.sinceStart).toBe(false);
+    expect(periods.month.dollars).toBeCloseTo(shares * (night.close.price - night.close.prevClose), 6);
+    expect(periods.month.pct).toBeCloseTo(((shares * (night.close.price - night.close.prevClose)) / at(night.close.prevClose)) * 100, 6);
+  });
+
+  it("a year that reaches back to the account's first day is the whole account, the same as since the start", async () => {
+    const { periods } = await read();
+    expect(periods.year.sinceStart).toBe(true);
+    expect(periods.year.dollars).toBeCloseTo(at(night.close.price) - contributed, 6);
+  });
+
+  it("a deposit posted that day is in none of them", async () => {
+    const before = (await read()).periods;
+    mockToday.deposit = 1_000;
+    const after = (await read()).periods;
+    expect(after.week.dollars).toBeCloseTo(before.week.dollars, 6);
+    expect(after.month.dollars).toBeCloseTo(before.month.dollars, 6);
+    expect(after.year.dollars).toBeCloseTo(before.year.dollars, 6);
   });
 });

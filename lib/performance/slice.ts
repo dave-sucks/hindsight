@@ -285,7 +285,7 @@ export interface TradeStats {
   expectancy: number | null; avgR: number | null; rTrades: number;
   /** Dollars won per dollar lost; null with no losing dollars. */
   profitFactor: number | null;
-  realizedPnl: number; pricedTrades: number; trimmedTrades: number;
+  realizedPnl: number; pricedTrades: number;
   avgHoldDays: number; avgGiveBackPts: number | null; roundTrips: number;
 }
 
@@ -305,7 +305,7 @@ export function tradeStats(trades: readonly TradeFact[]): TradeStats {
     expectancy: priced.length ? Math.round((100 * realized) / priced.length) / 100 : null,
     avgR: round1(mean(rs)), rTrades: rs.length,
     profitFactor: lost > 0 ? Math.round((100 * won) / lost) / 100 : null,
-    realizedPnl: Math.round(realized * 100) / 100, pricedTrades: priced.length, trimmedTrades: trades.filter((t) => t.trimmed).length,
+    realizedPnl: Math.round(realized * 100) / 100, pricedTrades: priced.length,
     avgHoldDays: trades.length ? Math.round(mean(trades.map((t) => t.days)) as number) : 0,
     avgGiveBackPts: round1(mean(nums(trades.map((t) => t.giveBackPts)))),
     roundTrips: trades.filter((t) => (t.bestPct ?? 0) >= ROUND_TRIP_PEAK_PCT && t.gainPct < 0).length,

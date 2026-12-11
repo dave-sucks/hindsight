@@ -21,6 +21,7 @@ import {
   type TradingEnvironment,
 } from "@/lib/inngest/functions/sync-heartbeat";
 import { getSessionUser } from "@/lib/auth/session";
+import { closingResult, saleDollars } from "@/lib/trading/sale-result";
 
 const QTY_TOLERANCE = 0.0001;
 const ENVIRONMENTS: readonly TradingEnvironment[] = ["PAPER", "LIVE"];
@@ -107,7 +108,7 @@ export async function closeStaleDbRow(positionId: string): Promise<Result> {
       where: { id: positionId },
       select: {
         id: true, accountId: true, symbol: true, direction: true,
-        quantity: true, avgCost: true, status: true, environment: true,
+        quantity: true, avgCost: true, status: true, environment: true, realizedPnl: true,
       },
     });
     if (!position) return { ok: false, error: "Position not found" };
@@ -123,15 +124,8 @@ export async function closeStaleDbRow(positionId: string): Promise<Result> {
     const closePrice = creds
       ? await getLatestPrice(position.symbol, creds).catch(() => position.avgCost)
       : position.avgCost;
-    const realizedPnl =
-      position.direction === "LONG"
-        ? (closePrice - position.avgCost) * position.quantity
-        : (position.avgCost - closePrice) * position.quantity;
-    const cost = position.avgCost * position.quantity;
-    const outcome: "WIN" | "LOSS" | "BREAKEVEN" =
-      realizedPnl > 0.01 * cost ? "WIN"
-      : realizedPnl < -0.01 * cost ? "LOSS"
-      : "BREAKEVEN";
+    // Every sale's dollars, the trims already on it plus this close, judged on the whole (sale-result.ts).
+    const { closing, realizedPnl, outcome } = await closingResult(prisma, position, closePrice, position.quantity);
 
     await prisma.$transaction([
       prisma.position.update({
@@ -147,7 +141,7 @@ export async function closeStaleDbRow(positionId: string): Promise<Result> {
           eventType: "CLOSED",
           description: `Reconciled: DB was OPEN but Alpaca had no position. Closed at $${closePrice.toFixed(2)} (P&L $${realizedPnl.toFixed(2)}).`,
           priceAt: closePrice,
-          pnlAt: realizedPnl,
+          pnlAt: closing,
         },
       }),
     ]);
@@ -183,7 +177,7 @@ export async function trustAlpacaQty(
         accountId, environment, symbol: symbol.toUpperCase(), direction, status: "OPEN",
       },
       orderBy: { quantity: "desc" },
-      select: { id: true, quantity: true, avgCost: true },
+      select: { id: true, quantity: true, avgCost: true, realizedPnl: true },
     });
     if (dbRows.length === 0) return { ok: false, error: `No OPEN DB row for ${symbol}` };
     const dbSum = dbRows.reduce((n, r) => n + r.quantity, 0);
@@ -195,13 +189,11 @@ export async function trustAlpacaQty(
     const newQty = Math.max(0, target.quantity + delta);
 
     if (delta < 0) {
-      const missing = -delta;
-      const partialPnl =
-        direction === "LONG"
-          ? (alpacaPrice - target.avgCost) * missing
-          : (target.avgCost - alpacaPrice) * missing;
+      const missing = target.quantity - newQty;
+      // The broker sold shares we hadn't recorded: a sale like a trim, so its dollars go on the position (sale-result.ts).
+      const partialPnl = saleDollars({ direction, avgCost: target.avgCost }, alpacaPrice, missing);
       await prisma.$transaction([
-        prisma.position.update({ where: { id: target.id }, data: { quantity: newQty } }),
+        prisma.position.update({ where: { id: target.id }, data: { quantity: newQty, realizedPnl: (target.realizedPnl ?? 0) + partialPnl } }),
         prisma.positionEvent.create({
           data: {
             positionId: target.id,

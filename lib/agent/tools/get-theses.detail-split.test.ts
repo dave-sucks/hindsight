@@ -287,6 +287,7 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
     mockOrderFindMany.mockResolvedValue([
       {
         positionId: "pos_held",
+        thesisId: "t_held",
         rejectionMessage: "hold, re-propose if it drops more",
         closeReason: "STOP",
         status: "REJECTED",
@@ -363,6 +364,7 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
     mockOrderFindMany.mockResolvedValue([
       {
         positionId: "pos_held",
+        thesisId: "t_held",
         rejectionMessage: "hold, re-propose if it drops more",
         closeReason: "STOP",
         createdAt: new Date(Date.now() - 2 * 86_400_000),

@@ -13,6 +13,7 @@
 import { prisma } from "@/lib/prisma";
 import { computeLadderHealth } from "@/lib/agent/ladder-health";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { thesisOfPositions } from "@/lib/trading/position-thesis";
 
 /** The holding's floor price from its triggers, or null when it has none. A floor the price has passed still counts here. */
 export function holdingFloor(p: {
@@ -37,59 +38,25 @@ export function holdingFloor(p: {
   );
 }
 
-export interface HoldingThesisRow {
-  triggers: unknown;
-}
-
-/**
- * The HOLDING theses behind an account's positions, looked up by analyst and
- * stock: the position's own analyst's, else any HOLDING thesis on the stock.
- */
-export async function loadHoldingTheses(
-  accountId: string,
-  symbols: string[],
-): Promise<(analystId: string | null | undefined, symbol: string) => HoldingThesisRow | null> {
-  const unique = Array.from(new Set(symbols));
-  const rows = unique.length
-    ? await prisma.thesis
-        .findMany({
-          where: { accountId, ticker: { in: unique }, status: "HOLDING" },
-          orderBy: { createdAt: "desc" },
-          select: { ticker: true, triggers: true, researchRun: { select: { agentConfigId: true } } },
-        })
-        .catch(() => [])
-    : [];
-  const byKey = new Map<string, HoldingThesisRow>();
-  for (const t of rows ?? []) {
-    const row = { triggers: t.triggers };
-    const key = `${t.researchRun?.agentConfigId ?? ""}:${t.ticker}`;
-    if (!byKey.has(key)) byKey.set(key, row);
-    if (!byKey.has(t.ticker)) byKey.set(t.ticker, row);
-  }
-  return (analystId, symbol) => byKey.get(`${analystId ?? ""}:${symbol}`) ?? byKey.get(symbol) ?? null;
-}
-
 /**
  * Each position's floor from its triggers, by position id. Fail-open: a lookup that fails reads as no floor.
  *
- * A position that names its thesis (its opening Order's `thesisId`) reads that thesis and no other. A buy still
- * waiting (`status` not OPEN) has no floor trigger yet: it reads as none, and the caller shows its Order's floor.
- * Only an older position with neither falls back to the stock's HOLDING thesis by analyst, then by stock. The
- * fallback by stock once showed Tech Leaders' NVDA $148 for PEAD's waiting $190 buy (review of #1248).
+ * A position reads the thesis its orders name (`thesisOfPositions`, the one link) and no other: never the stock's
+ * HOLDING thesis by analyst or by stock, which once showed Tech Leaders' NVDA $148 for PEAD's waiting $190 buy
+ * (review of #1248). A buy still waiting (`status` not OPEN) has no floor trigger yet: it reads as none, and the
+ * caller shows its Order's floor.
  */
 export async function loadHoldingFloors(
   accountId: string,
-  positions: Array<{ id: string; analystId: string | null; symbol: string; direction: string | null; avgCost: number; peakPrice?: number | null; status?: string | null; thesisId?: string | null }>,
+  positions: Array<{ id: string; symbol: string; direction: string | null; avgCost: number; peakPrice?: number | null; status?: string | null }>,
   prices: Record<string, number | undefined> = {},
 ): Promise<Map<string, number | null>> {
   const live = positions.filter((p) => p.status == null || p.status === "OPEN");
-  const ids = Array.from(new Set(live.map((p) => p.thesisId).filter((x): x is string => !!x)));
-  const [thesisOf, named] = await Promise.all([
-    loadHoldingTheses(accountId, live.filter((p) => !p.thesisId).map((p) => p.symbol)).catch(() => () => null),
-    ids.length
-      ? prisma.thesis.findMany({ where: { accountId, id: { in: ids } }, select: { id: true, triggers: true } }).catch(() => [])
-      : Promise.resolve([]),
-  ]);
+  const thesisOf = await thesisOfPositions(live.map((p) => p.id)).catch(() => new Map<string, string>());
+  const ids = Array.from(new Set(thesisOf.values()));
+  const named = ids.length
+    ? await prisma.thesis.findMany({ where: { accountId, id: { in: ids } }, select: { id: true, triggers: true } }).catch(() => [])
+    : [];
   const byId = new Map((named ?? []).map((t) => [t.id, t.triggers]));
   const out = new Map<string, number | null>();
   for (const p of positions) {
@@ -97,7 +64,8 @@ export async function loadHoldingFloors(
       out.set(p.id, null);
       continue;
     }
-    const thesis = p.thesisId ? (byId.has(p.thesisId) ? { triggers: byId.get(p.thesisId) } : null) : thesisOf(p.analystId, p.symbol);
+    const thesisId = thesisOf.get(p.id);
+    const thesis = thesisId && byId.has(thesisId) ? { triggers: byId.get(thesisId) } : null;
     out.set(
       p.id,
       thesis

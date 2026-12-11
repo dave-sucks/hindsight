@@ -37,7 +37,8 @@ import {
   notifyProposalPending,
   recordProposalRunEvent,
 } from "@/lib/proposals/maybe-await-approval";
-import { lockPositionSales } from "@/lib/proposals/position-lock";
+import { lockPositionRow, lockPositionSales } from "@/lib/proposals/position-lock";
+import { saleDollars } from "@/lib/trading/sale-result";
 import { alreadyWaits, makeRoomFor, tradeWords } from "@/lib/proposals/one-card";
 import { answeredLine, answers, staged as stagedSale } from "@/lib/proposals/staged";
 import { termsColumns } from "@/lib/trading/order-terms";
@@ -412,26 +413,24 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
 
         // 4b. Filled — finalize the partial close.
         const newQty = held - closeQty;
-        const partialPnl = position.direction === "LONG"
-          ? (fillPrice - position.avgCost) * closeQty
-          : (position.avgCost - fillPrice) * closeQty;
+        const partialPnl = saleDollars(position, fillPrice, closeQty);
         const pnlSign = partialPnl >= 0 ? "+" : "";
 
         await prisma.$transaction(async (tx) => {
-          // Decrement, not set: another sale may have landed since `held` was read.
+          // Claim the fill first, as the order check does (reconcile-orders.ts): if it applied this fill while we
+          // waited, the shares and dollars are already off the position.
+          const claimed = await tx.order.updateMany({
+            where: { id: order.id, status: "PENDING" },
+            data: { status: "FILLED", filledPrice: fillPrice!, filledQty: closeQty, filledAt: new Date() },
+          });
+          if (claimed.count === 0) return;
+          // Under the lock, so the trim's dollars add to what the position has made so far and the close counts
+          // them (sale-result.ts). Decrement, not set: another sale may have landed since `held` was read.
+          await lockPositionRow(tx, position.id);
+          const live = await tx.position.findUnique({ where: { id: position.id }, select: { realizedPnl: true } });
           await tx.position.update({
             where: { id: position.id },
-            data: { quantity: { decrement: closeQty } },
-          });
-
-          await tx.order.update({
-            where: { id: order.id },
-            data: {
-              status: "FILLED",
-              filledPrice: fillPrice!,
-              filledQty: closeQty,
-              filledAt: new Date(),
-            },
+            data: { quantity: { decrement: closeQty }, realizedPnl: (live?.realizedPnl ?? 0) + partialPnl },
           });
 
           await tx.positionEvent.create({

@@ -83,6 +83,49 @@ describe("the portfolio snapshot's numbers", () => {
   });
 });
 
+describe("the week, month and year", () => {
+  const line = (s: ReturnType<typeof buildSnapshot>) => snapshotText(s).split("\n")[3];
+
+  it("are the deposit-adjusted curve's last point less its first, against the account's value at the start (periodChange, as the dashboard header has them)", () => {
+    const p = STANDIN_SNAPSHOT.periods!;
+    // The week on the 15-minute curve from 4 PM ET Nov 5 ($82,000), the month from Oct 14 ($88,000), the year from Nov 14, 2025 ($95,000), each to the snapshot's $80,000.
+    expect([p.week.dollars, p.month.dollars, p.year.dollars]).toEqual([-2_000, -8_000, -15_000]);
+    expect([p.week.pct, p.month.pct, p.year.pct].map((x) => Number(x.toFixed(2)))).toEqual([-2.44, -9.09, -15.79]);
+    expect([p.week.from, p.month.from, p.year.from]).toEqual(["2026-11-05T21:00:00.000Z", "2026-10-14", "2025-11-14"]);
+  });
+
+  it("a deposit inside a period is not a gain", () => {
+    const h = STANDIN_INPUTS.history!;
+    // $10,000 put in on Nov 10: the account's value is $10,000 higher from that day, and so is the money put in.
+    const s = buildSnapshot({
+      ...STANDIN_INPUTS,
+      cash: 50_000,
+      contributed: 110_000,
+      history: {
+        daily: h.daily.map((p) => (p.date >= "2026-11-10" ? { ...p, equity: p.equity + 10_000 } : p)),
+        intraday: h.intraday.map((p) => (p.date >= "2026-11-10" ? { ...p, equity: p.equity + 10_000 } : p)),
+        funding: [...h.funding, { date: "2026-11-10", amount: 10_000 }],
+      },
+    });
+    expect([s.periods!.week.dollars, s.periods!.month.dollars, s.periods!.year.dollars]).toEqual([-2_000, -8_000, -15_000]);
+  });
+
+  it("a period that reaches back to the account's first day is since the start, said once on the line above", () => {
+    const h = STANDIN_INPUTS.history!;
+    // Opened Nov 14, 2025: a year back from Nov 12, 2026 reaches its first day.
+    const young = buildSnapshot({ ...STANDIN_INPUTS, history: { ...h, daily: h.daily.filter((p) => p.date >= "2025-11-14") } });
+    expect(young.periods!.year).toMatchObject({ sinceStart: true, dollars: -20_000 });
+    expect(line(young)).toBe("Past week: −2.4% (−$2,000) · past month: −9.1% (−$8,000) · past year: the account is under a year old");
+  });
+
+  it("no history, or no money put in that can be read: the line says they couldn't be read", () => {
+    for (const s of [buildSnapshot({ ...STANDIN_INPUTS, history: null }), buildSnapshot({ ...STANDIN_INPUTS, contributed: null })]) {
+      expect(s.periods).toBeNull();
+      expect(line(s)).toBe("Past week, month and year: couldn't be read");
+    }
+  });
+});
+
 describe("the snapshot's text", () => {
   const text = snapshotText(STANDIN_SNAPSHOT);
 
@@ -91,6 +134,7 @@ describe("the snapshot's text", () => {
       "The account, Wed, Nov 11 at the close",
       "Value $80,000.00 · cash $40,000.00 (50.0% of the account)",
       "Wed, Nov 11: +0.6% (+$500) · since the start: −20.0% (−$20,000) on $100,000 put in",
+      "Past week: −2.4% (−$2,000) · past month: −9.1% (−$8,000) · past year: −15.8% (−$15,000)",
       "",
       "By sector and industry (GICS), largest first:",
       "- Not classified yet: AAA, BBB",
@@ -181,7 +225,7 @@ describe("how hard the account swings with the market (expert review 1.14-5)", (
     // AAA 25,000 at 2.0 and BBB 15,000 at 1.0, of an 85,000 account: 65,000 / 85,000 = 0.76; / 40,000 = 1.63.
     const s = buildSnapshot({ ...STANDIN_INPUTS, holdings: [{ ...STANDIN_INPUTS.holdings[0], beta: 2 }, { ...STANDIN_INPUTS.holdings[1], beta: 1 }] });
     expect(betaLine(s)).toBe("The account moves about 0.8% for each 1% the S&P moves (the stocks alone 1.6%), from each holding's last 90 trading days.");
-    expect(snapshotText(s)).toContain("put in\n\nThe account moves about 0.8%");
+    expect(snapshotText(s)).toContain("past year: −15.8% (−$15,000)\n\nThe account moves about 0.8%");
   });
 
   it("names a holding without one, and says nothing when none has one", () => {

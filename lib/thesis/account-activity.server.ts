@@ -4,13 +4,15 @@
  * the book's whole history. Two kinds of line:
  *
  *  1. Each stock's Activity list, built by the same activityFeed() from its
- *     orders (every order carries its stock since 2026-08-18) and its lines
- *     that changed its status, cut by the one filter (account-activity.ts),
- *     each proposal once, at its latest step.
- *     A stock's other lines (fires, reviews, notes) never pass that filter, so
- *     they are not loaded. A stock is on this book when the run that wrote it
- *     was, or when it has an order on this book (a watch written on paper and
- *     bought live).
+ *     orders (every order carries its stock since 2026-08-18), the runs'
+ *     notes stamped with those orders, and its lines that changed its
+ *     status, cut by the one filter (account-activity.ts): every step of a
+ *     proposal, with the note the stock's tab gives it (the proposing run's
+ *     on Proposed, the withdrawing run's on Withdrawn).
+ *     A stock's other lines (fires, reviews, notes on no order) never pass
+ *     that filter, so they are not loaded. A stock is on this book when the
+ *     run that wrote it was, or when it has an order on this book (a watch
+ *     written on paper and bought live).
  *  2. The attempts that never became a proposal, classified by
  *     attemptOutcomes (lib/portfolio/attempt-outcomes.ts), and the other
  *     refusals still open. A refusal and a run that broke are not Activity
@@ -25,9 +27,9 @@ import { Prisma } from "@/lib/generated/prisma/browser";
 import type { AlpacaEnvironment } from "@/lib/actions/api-keys.actions";
 import { prisma } from "@/lib/prisma";
 import { activityFeed, type ProposalOrder, type StoredLine } from "@/lib/thesis/activity-feed";
-import { FEED_ORDER_SELECT } from "@/lib/thesis/activity-feed.server";
+import { FEED_LINE_SELECT, FEED_ORDER_SELECT } from "@/lib/thesis/activity-feed.server";
 import {
-  ACCOUNT_ITEMS, ACTIVITY_PAGE, accountActivityKind, accountActivityLine, activityPage, attemptActivityLine, inActivityFilter, oneRowPerProposal, withoutTradeStatus,
+  ACCOUNT_ITEMS, ACTIVITY_PAGE, accountActivityKind, accountActivityLine, activityPage, attemptActivityLine, inActivityFilter, withoutTradeStatus,
   type AccountActivityLine, type ActivityFilter, type ActivityPage, type ActivitySource,
 } from "@/lib/thesis/account-activity";
 import { attemptOutcomes, refusalReason, tradeOfTool, TRADE_TOOLS } from "@/lib/portfolio/attempt-outcomes";
@@ -37,7 +39,7 @@ type Book = { accountId: string; environment: AlpacaEnvironment };
 
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-/** The order statuses a proposal's line is about: still waiting, or ended without a trade. */
+/** The order statuses that never traded: still waiting, or ended without a trade. Every proposal has a Proposed line, so only Trades leaves them out. */
 const PROPOSAL_STATUSES = ["AWAITING_APPROVAL", "REJECTED", "EXPIRED", "WITHDRAWN"];
 
 /** The homepage: the book's newest `limit` lines, with the attempts of the last 30 days. */
@@ -85,9 +87,9 @@ async function loadStockLines(book: Book, before: Date | null, take: number, fil
   const onBook = { accountId: book.accountId, environment: book.environment };
   const wantOrders = filter !== "watch";
   const wantLines = filter === "all" || filter === "watch";
-  const status = filter === "proposals" ? { in: PROPOSAL_STATUSES } : filter === "trades" ? { notIn: PROPOSAL_STATUSES } : undefined;
-  // An order's line is at its latest step: after it was written and never after its last write. So the page
-  // reads every order written before the cursor and last written after it, and the newest of the rest.
+  const status = filter === "trades" ? { notIn: PROPOSAL_STATUSES } : undefined;
+  // An order's steps are from when it was written to its last write. So the page reads every order written
+  // before the cursor and last written after it, and the newest of the rest.
   const ordersWhere = { thesisId: { not: null }, position: onBook, ...(status ? { status } : {}) };
   const select = { ...FEED_ORDER_SELECT, thesisId: true };
   const [orders, inFlight, stocksTraded] = await Promise.all([
@@ -109,19 +111,41 @@ async function loadStockLines(book: Book, before: Date | null, take: number, fil
       })
     : [];
 
+  const ordersFloor = orders.length === take ? orders[take - 1].updatedAt : null;
+  const read = new Set([...inFlight, ...orders].map((o) => o.id));
   // The fills behind a position opened or closed, on every filter and every page: the change goes with its
   // trade's line (withoutTradeStatus), and never shows alone because the page read that fill elsewhere.
   const traded = [...new Set(lines.filter((l) => movesPosition(l.fieldChanges)).map((l) => l.thesisId))];
-  const fills = traded.length > 0 ? await prisma.order.findMany({ where: { thesisId: { in: traded }, position: onBook, status: "FILLED", intent: { in: ["OPEN", "CLOSE"] } }, select }) : [];
-  const read = new Set([...inFlight, ...orders].map((o) => o.id));
+  const [fills, late] = await Promise.all([
+    traded.length > 0 ? prisma.order.findMany({ where: { thesisId: { in: traded }, position: onBook, status: "FILLED", intent: { in: ["OPEN", "CLOSE"] } }, select }) : [],
+    // A Withdrawn step is at the withdrawing run's note, which can land just after the order's last write
+    // (FEIM, Dec 11: 0.3 s): a card last written within the hour below the floor can still have its step above it.
+    wantOrders && ordersFloor && filter !== "trades"
+      ? prisma.order.findMany({ where: { ...ordersWhere, status: "WITHDRAWN", updatedAt: { gte: new Date(ordersFloor.getTime() - HOUR), lte: ordersFloor } }, select })
+      : [],
+  ]);
+  const all = [...inFlight, ...orders, ...[...late, ...fills].filter((o) => !read.has(o.id) && read.add(o.id))];
+  // The runs' notes on these orders, as the stock's tab reads them: activityFeed puts each on its step.
+  const notes = all.length > 0
+    ? await prisma.thesisUpdate.findMany({ where: { tradeId: { in: all.map((o) => o.id) }, type: { in: ["UPDATED", "REVIEWED"] } }, orderBy: { timestamp: "desc" }, select: FEED_LINE_SELECT })
+    : [];
 
   const stocks = new Map<string, { ticker: string; updates: StoredLine[]; orders: ProposalOrder[] }>();
   const stock = (id: string, ticker: string) => stocks.get(id) ?? stocks.set(id, { ticker, updates: [], orders: [] }).get(id)!;
-  for (const o of [...inFlight, ...orders, ...fills.filter((f) => !read.has(f.id))]) stock(o.thesisId!, o.symbol).orders.push(o as unknown as ProposalOrder);
-  for (const l of lines) stock(l.thesisId, l.thesis.ticker).updates.push(l);
+  const orderStock = new Map<string, { thesisId: string; symbol: string }>();
+  for (const o of all) {
+    stock(o.thesisId!, o.symbol).orders.push(o as unknown as ProposalOrder);
+    orderStock.set(o.id, { thesisId: o.thesisId!, symbol: o.symbol });
+  }
+  const seen = new Set<string>();
+  for (const l of lines) if (!seen.has(l.id) && seen.add(l.id)) stock(l.thesisId, l.thesis.ticker).updates.push(l);
+  for (const n of notes) {
+    const of = n.tradeId ? orderStock.get(n.tradeId) : undefined;
+    if (of && !seen.has(n.id) && seen.add(n.id)) stock(of.thesisId, of.symbol).updates.push(n);
+  }
   return {
-    lines: [...stocks.entries()].flatMap(([thesisId, s]) => oneRowPerProposal(withoutTradeStatus(activityFeed(s))).flatMap((item) => accountActivityLine(item, s.ticker, thesisId) ?? [])),
-    floor: latest(orders.length === take ? orders[take - 1].updatedAt : null, lines.length === take ? lines[take - 1].timestamp : null),
+    lines: [...stocks.entries()].flatMap(([thesisId, s]) => withoutTradeStatus(activityFeed(s)).flatMap((item) => accountActivityLine(item, s.ticker, thesisId) ?? [])),
+    floor: latest(ordersFloor, lines.length === take ? lines[take - 1].timestamp : null),
   };
 }
 

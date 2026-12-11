@@ -6,7 +6,7 @@
  * sentences and what we paid, and never entry / target / stop.
  */
 import fx from "@/lib/agent/__fixtures__/levels-gone-htfl-mu-2026-11-16.json";
-import { replayTool, thesisRow, positionRow, agentConfigRow } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow } from "@/lib/replay";
 
 type Fx = { id: string; ticker: string; status: string; direction: string; horizon: string; setupId: string; analystId: string; oldColumns: Record<string, number | null>; triggers: unknown[] };
 const htfl = fx.htfl as unknown as Fx;
@@ -23,6 +23,8 @@ const seed = (analystId: string) => ({
   agentConfig: [agentConfigRow({ id: analystId })],
   thesis: [rowOf(htfl), rowOf(mu)].filter((t) => (t.researchRun as { agentConfigId: string }).agentConfigId === analystId),
   position: [positionRow({ ...mu.position, symbol: "MU", analystId: mu.analystId, openedAt: new Date(mu.position.openedAt as string) })],
+  // Its opening order names its thesis, as every position's does (the one link, lib/trading/position-thesis.ts).
+  order: [openingOrderRow(positionRow({ ...mu.position, symbol: "MU", analystId: mu.analystId, openedAt: new Date(mu.position.openedAt as string) }), mu.id)],
 });
 
 const OLD_KEYS = /entry_?price|target_?price|stop_?loss/i;

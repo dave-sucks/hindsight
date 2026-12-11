@@ -17,6 +17,7 @@
  * a live quote: the quote budget is the trigger check's.
  */
 import { prisma } from "@/lib/prisma";
+import { thesisOfPositions } from "@/lib/trading/position-thesis";
 import { AGENTS } from "@/lib/agent/engine/agents";
 import { DISCOVERY_AGENTS } from "@/lib/agent/discovery/agents";
 import { gradePick, type DayBar, type PickGrade } from "@/lib/discovery/pick-grades";
@@ -39,7 +40,8 @@ export interface ThesisRow {
   /** The status its CREATED Activity line says it was written with (PASSED, WATCHING), when the line carries one. */
   createdAs: string | null;
 }
-export interface PositionRow { analystId: string; symbol: string; openedAt: Date }
+/** A bought position: the thesis its orders name (the one link, lib/trading/position-thesis.ts), or none. */
+export interface PositionRow { thesisId: string | null; openedAt: Date }
 export interface PickRow { agent: string; writerRunId: string | null; createdAt: Date }
 export interface ThesesRaw {
   analysts: Array<{ id: string; name: string }>;
@@ -141,9 +143,13 @@ export function buildTheses(raw: ThesesRaw, bars: Bars): ThesisFact[] {
   for (const p of [...raw.picks].sort((a, b) => +a.createdAt - +b.createdAt)) {
     if (p.writerRunId && !pickOf.has(p.writerRunId)) pickOf.set(p.writerRunId, agentName(p.agent));
   }
+  // Each buy counts on its own thesis's chain (the analyst and stock of the thesis its orders name).
+  const thesisById = new Map(raw.theses.map((t) => [t.id, t]));
   const opened = new Map<string, Date[]>();
   for (const p of raw.positions) {
-    const k = keyOf(p.analystId, p.symbol);
+    const t = p.thesisId ? thesisById.get(p.thesisId) : undefined;
+    if (!t) continue;
+    const k = keyOf(t.analystId, t.ticker);
     opened.set(k, [...(opened.get(k) ?? []), p.openedAt]);
   }
 
@@ -214,10 +220,11 @@ export async function loadTheses(opts: { accountId: string; environment: string;
     }),
     prisma.position.findMany({
       where: { accountId, environment, status: { notIn: ["CANCELLED", "PENDING_APPROVAL"] } },
-      select: { analystId: true, symbol: true, openedAt: true },
+      select: { id: true, openedAt: true },
     }),
     prisma.discoveryPick.findMany({ where: { accountId, writerRunId: { not: null } }, select: { agent: true, writerRunId: true, createdAt: true } }),
   ]);
+  const thesisOf = await thesisOfPositions(positions.map((p) => p.id)).catch(() => new Map<string, string>());
   const rows: ThesisRow[] = theses.map((t) => ({
     id: t.id, ticker: t.ticker, status: String(t.status), retiredReason: t.retiredReason, createdAt: t.createdAt,
     analystId: t.researchRun.agentConfigId ?? null,
@@ -233,7 +240,7 @@ export async function loadTheses(opts: { accountId: string; environment: string;
     environment, asOf: etDateOf(opts.now ?? new Date()),
     /** Every discovery agent, for the filter, whether or not it has sent a stock yet. */
     discoveryAgents: DISCOVERY_AGENTS.map((a) => a.name),
-    theses: buildTheses({ analysts, theses: rows, positions, picks }, bars)
+    theses: buildTheses({ analysts, theses: rows, positions: positions.map((p) => ({ thesisId: thesisOf.get(p.id) ?? null, openedAt: p.openedAt })), picks }, bars)
       .sort((a, b) => b.date.localeCompare(a.date) || a.ticker.localeCompare(b.ticker)),
   };
 }
