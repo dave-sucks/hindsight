@@ -207,8 +207,11 @@ describe("one card per stock: a second sale leaves the card, a trim replaces it"
     expect(data.message).toContain(`A sale of 10 shares of $${ticker}, ${c.analyst.name}'s card, already waits for the owner. It stays as it is: no second card is made.`);
     expect(db.store.order.map((o: Row) => [o.id, o.status])).toEqual([[c.order.id, "AWAITING_APPROVAL"]]);
     expect(result.summary).toBe(`$${ticker}: a sale already waits for the owner`);
-    // Its sentence is its row on the page (this replay reads no stock table).
-    expect(data.items).toEqual([{ kind: "generic", text: `$${ticker}: a sale already waits for the owner` }]);
+    // Its row on the page is the waiting sale's, as get_trades draws it (this replay reads no stock table): the
+    // replay's order carries its position, as every order does, so the reply finds the trade it names.
+    const items = data.items as Array<{ kind: string; rows?: Array<{ ticker: string; actionIcon?: string; cells: unknown[] }> }>;
+    expect(items.map((i) => i.kind)).toEqual(["table"]);
+    expect(items[0].rows?.map((r) => [r.ticker, r.actionIcon, r.cells[0], r.cells[3], r.cells[8]])).toEqual([[ticker, "sell", "Sell 10 sh", "waiting for the owner", c.analyst.name]]);
     expect(db.store.runEvent.map((e: Row) => [e.type, e.title])).toEqual([["position_close_proposed", `A sale of ${ticker} already waits`]]);
   });
 
