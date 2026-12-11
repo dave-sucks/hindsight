@@ -5,7 +5,7 @@
  * Dec 9 morning run "we stopped watching it on Nov 25" while it held 33 shares.
  * The dates and statuses are production's; the rest is the replay's.
  */
-import { replayTool, thesisRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_ACCOUNT_ID } from "@/lib/replay";
+import { replayRead, thesisRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_ACCOUNT_ID } from "@/lib/replay";
 
 const holding = thesisRow({
   id: "thesis_nvda_holding",
@@ -24,14 +24,14 @@ const retired = thesisRow({
 });
 
 const history = async (theses: ReturnType<typeof thesisRow>[]) => {
-  const { result, crashed } = await replayTool("get-stock-data", "getStockData", {
+  const { result, crashed } = await replayRead("get-stock-data", "readStockData", (read, ctx) => read(["NVDA"] as never, { ctx } as never), {
     seed: { agentConfig: [agentConfigRow({ name: "Tech Leaders" })], thesis: theses },
     ctx: { runMode: "MORNING_RESEARCH", analystId: REPLAY_ANALYST_ID, accountId: REPLAY_ACCOUNT_ID },
     args: { tickers: ["NVDA"] },
     quotes: { NVDA: 132.82 },
   });
   expect(crashed).toBe(false);
-  return String((result.data as { stocks: Array<{ priorCoverage?: string }> }).stocks[0].priorCoverage);
+  return String((result as { data: { stocks: Array<{ priorCoverage?: string }> } }).data.stocks[0].priorCoverage);
 };
 
 describe("NVDA: our history names the open thesis over a newer ended one", () => {

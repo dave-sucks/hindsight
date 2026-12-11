@@ -20,7 +20,7 @@
  * Since Dec 10 (TOOLS.md PR 3) the tool takes `tickers` and replies with one
  * entry a stock (`data.stocks`), its text the model reads and its row.
  */
-import { replayTool } from "@/lib/replay";
+import { replayRead } from "@/lib/replay";
 import dailyBars from "./__fixtures__/chat-2026-09-14-daily-bars.json";
 
 const CHAT_AT = new Date("2026-09-14T14:47:34Z");
@@ -71,8 +71,7 @@ const barsFor = (ticker: Ticker) =>
   }));
 
 const lookup = (ticker: Ticker, alpaca: "up" | "down" = "up") =>
-  replayTool("get-stock-data", "getStockData", {
-    args: { tickers: [ticker] },
+  replayRead("get-stock-data", "readStockData", (read, ctx) => read([ticker] as never, { ctx } as never), {
     // The chat carried no analyst — it was the principal's.
     ctx: { analystId: undefined, runMode: "PRINCIPAL_CHAT" },
     mocks: {
@@ -119,7 +118,7 @@ type Stock = {
   apiErrors?: string[];
   technicals: { price: number; sma: { d50: { value: number; pctFromPrice: number } } } | null;
 };
-const stockOf = (result: { data?: unknown }) => (result.data as { stocks: Stock[] }).stocks[0];
+const stockOf = (result: unknown) => (result as { data: { stocks: Stock[] } }).data.stocks[0];
 
 describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spent", () => {
   it.each(Object.keys(TAPE) as Ticker[])("%s comes back with a live price and its age", async (ticker) => {
@@ -138,7 +137,6 @@ describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spe
     // Nothing to warn about, and Finnhub's refusal was never reached.
     expect(data.priceWarning).toBeUndefined();
     expect(data.apiErrors).toBeUndefined();
-    expect(result.summary).not.toContain("⚠");
     // The chart is measured from the live price (to the cent), not Friday's close.
     expect(data.technicals?.price).toBe(Math.round(TAPE[ticker].latestTrade.p * 100) / 100);
   });
@@ -149,14 +147,13 @@ describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spe
     // The same 50-day the saved result carried: the bars are the real ones.
     expect(d50.value).toBe(212.58);
     expect(d50.pctFromPrice).toBe(-0.96);
-    const row = (result.data as { items: { text: string }[] }).items[0].text;
-    expect(row).toContain("50-day $212.58 (-1.0%)");
-    expect(row).not.toContain("⚠");
+    // The page draws the stock's row (get_stocks, ER-150); the model's text carries the 50-day.
+    expect(stockOf(result).text).toContain("212.58");
   });
 
   it("the source named on the result is the one that served the price", async () => {
     const { result } = await lookup("CEG");
-    const providers = (result.sources as { provider: string; title: string }[]).filter((s) => s.title.includes("Real-Time Quote"));
+    const providers = (result as { data: { sources: { provider: string; title: string }[] } }).data.sources.filter((s) => s.title.includes("Real-Time Quote"));
     expect(providers).toEqual([expect.objectContaining({ provider: "Alpaca", title: "CEG Real-Time Quote" })]);
   });
 
@@ -168,9 +165,8 @@ describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spe
       "Live price for $NVDA unavailable (the quote was rate-limited) — using the last close $218.29 (Fri, 09/11). " +
         "Distances to averages and levels are measured from that close, not today's price.",
     );
-    // The model reads the stock's text: the warning is in it, and the row leads with it.
+    // The model reads the stock's text: the warning is in it.
     expect(data.text).toContain(data.priceWarning);
-    expect((result.data as { items: { text: string }[] }).items[0].text.startsWith("⚠ Live price unavailable")).toBe(true);
     expect(data.apiErrors?.[0]).toContain("Alpaca getSnapshots(1 symbols) 503");
     expect(data.apiErrors?.[0]).toContain(FINNHUB_429);
   });

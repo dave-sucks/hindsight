@@ -22,7 +22,7 @@ import {
 // createResearchTools (which would create a circular import via the
 // barrel); at call time each is instantiated with the caller's ctx. The rest
 // are the Writer's own loaders: no agent looks them up (expert review 4.4-1).
-import { getStockData, type StockDataEntry } from "@/lib/agent/tools/get-stock-data";
+import { readStockData, type StockDataEntry } from "@/lib/agent/tools/get-stock-data";
 import { getSecFilings } from "@/lib/agent/tools/get-sec-filings";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { loadCompanyList, loadCompanySic } from "@/lib/market-data/sec-filings";
@@ -119,7 +119,6 @@ export async function pullThesisData(
   const T = ticker.toUpperCase();
   const pulledAt = new Date();
 
-  const stockTool = getStockData(ctx) as unknown as RunnableTool;
   const filingsTool = getSecFilings(ctx) as unknown as RunnableTool;
 
   const [
@@ -132,7 +131,7 @@ export async function pullThesisData(
     catalystRes,
     classificationRes,
   ] = await Promise.allSettled([
-    stockTool.execute({ tickers: [T] }, SUB_TOOL_OPTS),
+    readStockData([T], { ctx }),
     loadFinancials(T),
     loadAnalystCoverage(T, ctx.alpacaCreds),
     loadInsiderActivity(T, 90),
@@ -148,7 +147,7 @@ export async function pullThesisData(
   const classification = classificationRes.status === "fulfilled" ? classificationRes.value : { gics: null, sic: null, finnhub: null };
 
   const stockData: StockDataShape | null =
-    stockRes.status === "fulfilled" ? (unwrap<{ stocks?: StockDataEntry[] }>(stockRes.value)?.stocks?.[0] ?? null) : null;
+    stockRes.status === "fulfilled" ? (stockRes.value.stocks[0] ?? null) : null;
   const financials: DataBlockInputs["financials"] = financialsRes.status === "fulfilled" ? financialsRes.value : null;
   const analystCoverage: DataBlockInputs["analystCoverage"] = analystCovRes.status === "fulfilled" ? analystCovRes.value : null;
   const insider: DataBlockInputs["insider"] = insiderRes.status === "fulfilled" ? insiderRes.value : null;

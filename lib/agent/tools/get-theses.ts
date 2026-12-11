@@ -412,7 +412,7 @@ export const getTheses = defineTool({
             reports: await nextReports(resolverNow, theses.map((t) => t.ticker)),
             watchStarts: starts,
             places: await getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
-            sinceClose: await sinceCloseMoves(facts, theses.map((t) => t.ticker), { creds: ctx.alpacaCreds, now: resolverNow }),
+            sinceClose: await sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: ctx.alpacaCreds, now: resolverNow }),
             caps: await marketCaps(theses.map((t) => t.ticker)),
           })
         : null;

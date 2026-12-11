@@ -37,8 +37,8 @@ export interface StockTableRow {
   /** The stock's month and three months against the S&P's, in points. */
   vsSpy1M: number | null;
   vsSpy3M: number | null;
-  /** The price against its 20-day average, in %: a leader that runs shows on it long before the 50-day. */
-  vs20dPct?: number | null;
+  /** The price against its 21-day average (the last 21 closes), in %: a leader that runs shows on it long before the 50-day. The screen's vs_sma21. */
+  vs21dPct?: number | null;
   /** The price against its 50-day average, in %. */
   vs50dPct: number | null;
   /** The price against its 52-week high, in %. */
@@ -80,7 +80,7 @@ export interface StockTable {
   rows: StockTableRow[];
   /** "stocks": any stocks, one group, our status on each (get_stocks). Absent: our stocks, Held then Watching. */
   of?: "stocks";
-  /** On a table of stocks: the close its numbers are of (YYYY-MM-DD), when Price and Day are live and the rest are that close's. */
+  /** On a table of stocks: the close the evening screen table is of (YYYY-MM-DD): the extra columns' numbers are that close's. */
   closeOf?: string | null;
   /** On a table of stocks: the columns it was filtered or sorted on beyond the market columns, by their filter names. */
   extraColumns?: Array<{ key: string; label: string }>;
@@ -122,7 +122,7 @@ const SINCE_CLOSE: StockColumn = {
 const VOLUME: StockColumn = { key: "volume", label: "Volume", kind: "times" };
 const VS_SPY_1M: StockColumn = { key: "vsSpy1M", label: "vs S&P, 1-month", kind: "pct" };
 const VS_SPY_3M: StockColumn = { key: "vsSpy3M", label: "vs S&P, 3-month", kind: "pct" };
-const VS_20D: StockColumn = { key: "vs20dPct", label: "vs 20-day", kind: "pct" };
+const VS_21D: StockColumn = { key: "vs21dPct", label: "vs 21-day", kind: "pct" };
 const VS_50D: StockColumn = { key: "vs50dPct", label: "vs 50-day", kind: "pct" };
 const MOVE_5D: StockColumn = { key: "move5dPct", label: "5-day", kind: "pct" };
 const OFF_HIGH: StockColumn = { key: "offHighPct", label: "Off 52w high", kind: "pct" };
@@ -144,7 +144,7 @@ const WAITING: StockColumn = { key: "waiting", label: "Waiting for you", kind: "
  * where it trades, how it moved, against what, how big it is, when it reports.
  */
 export const MARKET_COLUMNS: readonly StockColumn[] = [
-  INDUSTRY, PRICE, DAY, SINCE_CLOSE, VOLUME, MOVE_5D, VS_SPY_1M, VS_SPY_3M, VS_20D, VS_50D, OFF_HIGH, MKT_CAP, NEXT_REPORT,
+  INDUSTRY, PRICE, DAY, SINCE_CLOSE, VOLUME, MOVE_5D, VS_SPY_1M, VS_SPY_3M, VS_21D, VS_50D, OFF_HIGH, MKT_CAP, NEXT_REPORT,
 ];
 
 /** A watch's columns, in order: the market columns, then where its buy is and what it has done since we started watching. */
@@ -272,18 +272,23 @@ export function sessionStamp(asOf: string | null): string | null {
  * Volume is a count so far against the normal by that time of day (`volumeRatio`), and the note says
  * how far in, in the words get_stocks uses (`todayVolumeRead`).
  */
-export function stockTableNote(table: StockTable): string {
-  if (table.of === "stocks") return stocksNote(table);
+/** When a table's prices are of, the same on every table of stocks: the market columns are all at that price (`marketCells`). */
+function pricesSentence(table: StockTable): string {
   const at = sessionStamp(table.asOf);
   const progress = table.asOf && at ? sessionProgress(new Date(table.asOf)) : null;
   const soFar = progress && progress.minutes < progress.total ? progress : null;
+  return `${
+    soFar
+      ? `Prices as of ${at}, ${minutesIntoSession(soFar)}; Day and Volume are so far today, Volume against the normal volume by this time of day.`
+      : `Prices${at ? ` as of ${at}` : table.closeOf ? ` as of the ${closeDay(table.closeOf)} close` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`
+  }${afterTheClose(table) ? " Since close: how the stock has traded since that close (after hours, overnight, before the open), on how many shares; nothing trades on it." : ""}`;
+}
+
+export function stockTableNote(table: StockTable): string {
+  if (table.of === "stocks") return stocksNote(table);
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `Every stock we hold and watch, a line each: Held, then Watching (a stock just moved from paper to live is in Watching), each sorted by the day's move, biggest rise first. ${
-      soFar
-        ? `Prices as of ${at}, ${minutesIntoSession(soFar)}; Day and Volume are so far today, Volume against the normal volume by this time of day.`
-        : `Prices${at ? ` as of ${at}` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`
-    }${afterTheClose(table) ? " Since close: how the stock has traded since that close (after hours, overnight, before the open), on how many shares; nothing trades on it." : ""}`,
+    `Every stock we hold and watch, a line each: Held, then Watching (a stock just moved from paper to live is in Watching), each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
     `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Buy (the nearest buy trigger) and Floor: the price where it acts today and how far the stock has to move to reach it (-8.8% is a fall of 8.8%); "met": the price is already there; "none": no buy trigger. Since watch: the move since we started watching, and the days since. Held: days since we bought.`,
   ].join(" ");
 }
@@ -291,11 +296,10 @@ export function stockTableNote(table: StockTable): string {
 /** "Dec 9": a close's day as the notes say it. */
 const closeDay = (ymd: string) => shortDay(ymd);
 
-/** A table of stocks' note: when its numbers are of. Price and Day are live in the session; the rest are the last close's. */
+/** A table of stocks' note: when its prices are of, as every table of stocks says it; the columns it was screened on beyond the market columns are the evening table's, as of its close. */
 function stocksNote(table: StockTable): string {
-  const at = sessionStamp(table.asOf);
-  if (table.closeOf && at) return `Price and Day as of ${at}; the other numbers as of the ${closeDay(table.closeOf)} close.`;
-  return table.closeOf ? `As of the ${closeDay(table.closeOf)} close.` : at ? `As of ${at}.` : "";
+  const extra = table.extraColumns?.length && table.closeOf && table.asOf ? ` ${table.extraColumns.map((c) => c.label).join(", ")}: as of the ${closeDay(table.closeOf)} close.` : "";
+  return `${pricesSentence(table)}${extra}`;
 }
 
 /** The table as the agent reads it: the note, then each group's name and count, its column names and a line a stock. */

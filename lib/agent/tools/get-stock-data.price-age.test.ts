@@ -48,13 +48,13 @@ jest.mock("@/lib/agent/context-bundle", () => ({
   formatTickerHistoryShort: jest.fn(() => null),
 }));
 
-import { getStockData } from "./get-stock-data";
+import { readStockData } from "./get-stock-data";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const run = async (): Promise<any> =>
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (getStockData({ runId: "chat_0914", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext) as any).execute({ tickers: ["NVDA"] });
+  ({ ok: true, data: await readStockData(["NVDA"], { ctx: { runId: "chat_0914", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext }) });
 
 describe("NVDA, 2026-09-14 chat — the live quote was rate-limited", () => {
   it("the result tells the agent, in words, that the price is Friday's close", async () => {
@@ -68,17 +68,12 @@ describe("NVDA, 2026-09-14 chat — the live quote was rate-limited", () => {
     expect(out.data.stocks[0].text).toContain(warning);
   });
 
-  it("the row shows the same line", async () => {
-    const out = await run();
-    expect(out.data.items[0].text.startsWith("⚠ Live price unavailable — using Fri, 09/11 close $218.29")).toBe(true);
-  });
-
-  it("the row carries the chart numbers the agent was handed, from the same result", async () => {
+  // The page draws the stock's row (get_stocks, ER-150): the reader has no line of its own on it.
+  it("the text carries the chart numbers the agent was handed, from the same result", async () => {
     const out = await run();
     const t = out.data.stocks[0].technicals;
-    const row: string = out.data.items[0].text;
-    expect(row).toContain(`50-day $${t.sma.d50.value.toFixed(2)}`);
-    expect(row).toContain(`200-day $${t.sma.d200.value.toFixed(2)}`);
-    expect(row).toMatch(/volume (so far today|today).* 0\.44× /);
+    const text: string = out.data.stocks[0].text;
+    expect(text).toContain(t.sma.d50.value.toFixed(2));
+    expect(text).toContain(t.sma.d200.value.toFixed(2));
   });
 });

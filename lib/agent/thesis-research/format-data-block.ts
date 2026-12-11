@@ -256,10 +256,12 @@ function padLeft(s: string, width: number): string {
 
 // ── Section builders ────────────────────────────────────────────────────────
 
-function buildSnapshot(s: StockDataInput): string {
+function buildSnapshot(s: StockDataInput, rowSaysPrice = false): string {
   const q = s.quote;
   const lines: string[] = [];
-  if (q?.current != null) {
+  if (rowSaysPrice) {
+    if (q?.dayLow != null && q.dayHigh != null) lines.push(`Day range: $${q.dayLow.toFixed(2)}-$${q.dayHigh.toFixed(2)}`);
+  } else if (q?.current != null) {
     const chg = q.changePercent != null ? ` (${fmtPct(q.changePercent, 2)})` : "";
     const range =
       q.dayLow != null && q.dayHigh != null
@@ -268,13 +270,13 @@ function buildSnapshot(s: StockDataInput): string {
     lines.push(`Current: $${q.current.toFixed(2)}${chg}${range}`);
   }
   if (s.priceWarning) lines.push(s.priceWarning);
-  if (q?.marketCap != null) lines.push(`Market cap: ${fmtDollar(q.marketCap, { compact: true })} (shares outstanding × the price)`);
+  if (!rowSaysPrice && q?.marketCap != null) lines.push(`Market cap: ${fmtDollar(q.marketCap, { compact: true })} (the day's listing)`);
   const today = s.technicals?.today;
   if (today?.volumeRead || today?.gapPct != null) {
     lines.push(`Today — ${[today.gapPct != null ? `opened ${fmtPct(today.gapPct, 2)} from the last close` : null, today.volumeRead ? `volume ${today.volumeRead}` : null].filter(Boolean).join(" · ")}`);
   }
 
-  if (lines.length === 0) lines.push("(snapshot unavailable)");
+  if (lines.length === 0 && !rowSaysPrice) lines.push("(snapshot unavailable)");
 
   return lines.join("\n");
 }
@@ -770,6 +772,8 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
 export interface StockDataReplyInputs {
   ticker: string;
   pulledAt: Date;
+  /** The stock's row is said beside this text (get_stocks): the price, the day and the market cap aren't said again (ER-150). */
+  rowSaysPrice?: boolean;
   /** Our history with the stock (formatTickerHistory); null when there is none. */
   history?: string | null;
   stockData: StockDataInput;
@@ -824,7 +828,8 @@ export function formatStockData(inputs: StockDataReplyInputs): string {
   const history = historySection(T, inputs.history);
   if (history) sections.push(history);
   if (inputs.outsideUniverse) sections.push(`Outside the analyst's universe: ${inputs.outsideUniverse}.`);
-  sections.push(`## Snapshot\n\n${buildSnapshot(stockData)}${inputs.since ? `\n${inputs.since}` : ""}`);
+  const snapshot = [buildSnapshot(stockData, inputs.rowSaysPrice), inputs.since ?? ""].filter(Boolean).join("\n");
+  if (snapshot) sections.push(`## Snapshot\n\n${snapshot}`);
   sections.push(`## Price structure\n\n${buildPriceStructure(stockData)}`);
   sections.push(`## Company\n\n${buildCompany(stockData)}`);
   sections.push(`## Earnings History\n\n${buildReports(inputs.reports)}`);

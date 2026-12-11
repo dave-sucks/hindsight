@@ -3,7 +3,9 @@ jest.mock("@/lib/agent/gate-rejections", () => ({ recordGateRejection: jest.fn()
 
 import { BOOLEAN_FIELDS, NUMERIC_FIELDS, type ScreenStock } from "@/lib/discovery/stock-screen";
 import type { StockTable } from "@/lib/agent/stock-table";
-import { columnLines, getStocksOver, readFilters, stockRowFromScreen, type StocksSource } from "./get-stocks";
+import { marketCells, type MarketFacts } from "@/lib/agent/stock-table-load";
+import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
+import { columnLines, getStocksOver, readFilters, type StocksSource } from "./get-stocks";
 
 // PANW: Systems Software; MU and NVDA: Semiconductors; NEWCO not classified yet.
 const stock = (ticker: string, values: ScreenStock["values"], marketCap: number | null = 5e9, gicsSubIndustry: string | null = "45301020"): ScreenStock => ({
@@ -19,14 +21,36 @@ const table: ScreenStock[] = [
 type Item = { kind: string; text?: string; columns?: string[]; rows?: Array<{ ticker?: string }> };
 type Reply = { ok: boolean; summary: string; data: { text: string; table?: StockTable; items: Item[] } };
 
-/** The tool over a stand-in source: the table, MU held, no closes; no live price unless given. */
+/** A stand-in snapshot: 21 closes at 80, the 50-day at 96, the 52-week high at 114.29, normal volume 1M. */
+const SNAP = {
+  asOf: "2026-12-07",
+  sma: { 20: 80, 50: 96, 150: null, 200: null },
+  high20: 100, low20: 80, high52w: 114.29, low52w: 60,
+  volumeAvg20: 1_000_000,
+  closes: Array.from({ length: 21 }, () => 80),
+  rsVsSpy: { "1M": 3, "3M": 5, "6M": null },
+  gaps: [], atr14: 2,
+} as unknown as IndicatorSnapshot;
+
+/** Each stock's market facts as its one source gives them: the close at $100 (after the bell), the snapshot, the listing's cap. */
+const factsOf = (rows: ScreenStock[]) => async (tickers: string[]) =>
+  new Map(
+    tickers.map((t) => {
+      const r = rows.find((x) => x.ticker === t);
+      const facts: MarketFacts = { price: r?.close ?? 50, priceAt: "2026-12-07T21:00:00.000Z", dayPct: 1, dayVolume: null, snap: SNAP, marketCap: r?.marketCap ?? null, industry: r ? "Semiconductors & Semiconductor Equipment" : null };
+      return [t, facts] as const;
+    }),
+  );
+
+/** The tool over a stand-in source: the table, MU held by Case Analyst, after the bell; no movers unless given. */
 const over = (rows: ScreenStock[], more: Partial<StocksSource> = {}) => (args: Record<string, unknown>) =>
   (
     getStocksOver({
-      table: async () => rows,
+      table: async (tickers) => (tickers ? rows.filter((r) => tickers.includes(r.ticker)) : rows),
       today: () => "2026-12-08",
-      ours: async () => new Map([["MU", "held"]]),
-      closes: async () => new Map(),
+      now: () => new Date("2026-12-08T01:00:00Z"),
+      ours: async () => new Map([["MU", { status: "held", analyst: "Case Analyst" }]]),
+      market: factsOf(rows),
       full: async (tickers) => tickers.map((t) => `# $${t} (full)`).join("\n\n"),
       ...more,
     })({ runId: "r", userId: "u", accountId: "a", groupId: () => "g" } as never) as unknown as { execute: (a: unknown, o: unknown) => Promise<Reply> }
@@ -63,25 +87,19 @@ describe("get_stocks' filter list", () => {
 });
 
 describe("get_stocks", () => {
-  it("answers a screen with one stock table: the market columns, ours on each, and a column for what it sorted on", async () => {
+  it("answers a screen with one stock table: the market columns from their one writer, ours on each with its analyst, and a column for what it sorted on", async () => {
     const r = await screen({ filters: [{ column: "volume", min: 0.5 }, { column: "sma200_rising", is: true }] });
     expect(r.ok).toBe(true);
     expect(r.summary).toBe("2 of 3 match (volume ≥ 0.5; sma200_rising true).");
-    expect(rowsOf(r).map((x) => [x.ticker, x.status, x.volume])).toEqual([["PANW", "", 1.05], ["MU", "held", 0.84]]);
+    expect(rowsOf(r).map((x) => [x.ticker, x.status, x.analyst])).toEqual([["PANW", "", null], ["MU", "held", "Case Analyst"]]);
+    // The market cells are the one writer's (marketCells), off the facts it was given.
+    expect(rowsOf(r)[1]).toMatchObject({ price: 100, vs21dPct: 25, offHighPct: expect.closeTo(-12.5, 1), vsSpy1M: 3, marketCap: 5e9 });
     // Volume is a market column; the sort's strength_rank is added to the row.
     expect(r.data.table!.extraColumns).toEqual([{ key: "strength_rank", label: "Strength rank" }]);
-    // The run page draws the same rows in its one table: the stock first, the column by its name, the names last.
     expect(r.data.items[0].kind).toBe("table");
-    expect(r.data.items[0].columns![0]).toBe("Ours");
-    expect(r.data.items[0].columns!.slice(-2)).toEqual(["Strength rank", "Industry"]);
     expect(r.data.items[0].rows!.map((x) => x.ticker)).toEqual(["PANW", "MU"]);
-    expect(r.data.text.split("\n").slice(0, 4)).toEqual([
-      "2 of 3 match (volume ≥ 0.5; sma200_rising true).",
-      "As of the Dec 7 close.",
-      "Stocks (2)",
-      "Stock | Ours | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 20-day | vs 50-day | Off 52w high | Mkt cap | Next report | strength_rank",
-    ]);
-    expect(r.data.text).toContain("\nMU | held | Semiconductors & Semiconductor Equipment | $100.00");
+    expect(r.data.text).toContain("vs 21-day | vs 50-day | Off 52w high");
+    expect(r.data.text).not.toContain("vs 20-day");
   });
 
   it("sorts by market cap and by a column, and refuses a sort it doesn't have", async () => {
@@ -117,36 +135,42 @@ describe("get_stocks", () => {
     expect(rowsOf(await screen({ ours: "leave_out" })).map((s) => s.ticker)).toEqual(["PANW", "NVDA"]);
   });
 
-  it("reads named stocks a row each, and in full at depth full; full with no names is refused", async () => {
+  it("reads named stocks a row each, and in full at depth full after their rows; full with no names is refused", async () => {
     const line = await screen({ tickers: ["mu", "$NVDA", "ZZZZ"] });
-    expect(rowsOf(line).map((s) => s.ticker)).toEqual(["NVDA", "MU"]);
-    expect(line.data.text).toContain("No row in the screen table: ZZZZ (not listed, or too new for a chart).");
+    // ZZZZ has no screen row and nothing was filtered: it is still its row, from its market facts.
+    expect(rowsOf(line).map((s) => s.ticker)).toEqual(["NVDA", "MU", "ZZZZ"]);
+    const filtered = await screen({ tickers: ["MU", "ZZZZ"], filters: [{ column: "volume", min: 0.9 }] });
+    expect(filtered.data.text).toContain("Named, and not matching: MU.");
+    expect(filtered.data.text).toContain("No row in the screen table: ZZZZ (not listed, or too new for a chart).");
     const full = await screen({ tickers: ["MU"], depth: "full" });
-    expect(full.data.text).toBe("# $MU (full)");
+    expect(full.data.text.endsWith("\n\n# $MU (full)")).toBe(true);
+    expect(full.data.text).toMatch(/^Prices as of /);
     expect(rowsOf(full).map((s) => s.ticker)).toEqual(["MU"]);
     expect((await screen({ depth: "full" })).summary).toBe("Nothing read. depth full reads stocks by name: give tickers.");
   });
 
-  it("in the session, Price and Day are the live quote's, and a filter on the day's move reads today's movers", async () => {
-    const live = over(table, {
-      live: {
-        now: () => new Date("2026-12-08T16:00:00Z"),
-        movers: async () => ({ moves: new Map([["MU", { price: 108, dayPct: 8 }]]), error: null }),
-        quotes: async () => new Map([["MU", { price: 107.5, dayPct: 7.5, at: "2026-12-08T16:00:00.000Z" }]]),
-      },
-    });
+  it("in the session, a whole-market filter on the day's move searches today's movers and says so; named stocks are never swapped for them", async () => {
+    const movers = jest.fn(async () => ({ moves: new Map([["MU", { price: 108, dayPct: 8 }]]), error: null }));
+    const live = over(table, { now: () => new Date("2026-12-08T16:00:00Z"), movers });
     const r = await live({ filters: [{ column: "move_today", min: 5 }] });
-    expect(rowsOf(r).map((s) => [s.ticker, s.price, s.dayPct])).toEqual([["MU", 107.5, 7.5]]);
-    expect(r.data.table!.closeOf).toBe("2026-12-07");
-    expect(r.data.text).toContain("the other numbers as of the Dec 7 close.");
+    expect(rowsOf(r).map((s) => s.ticker)).toEqual(["MU"]);
+    expect(r.summary).toBe("1 of 1 today's movers (the 50 biggest gainers and 50 biggest losers so far): a quieter stock isn't searched match (move_today ≥ 5).");
+    // Named: their own live move is filtered, never the movers list.
+    movers.mockClear();
+    const named = await live({ tickers: ["MU", "PANW"], filters: [{ column: "move_today", min: 0.5 }] });
+    expect(movers).not.toHaveBeenCalled();
+    expect(rowsOf(named).map((s) => s.ticker).sort()).toEqual(["MU", "PANW"]);
   });
 });
 
-describe("stockRowFromScreen", () => {
-  it("writes a screen row in the stock row's units: the price against the high, the 20-day from the closes, the days to the report", () => {
-    const closes = Array.from({ length: 20 }, () => 80);
-    const row = stockRowFromScreen(stock("MU", { pctFromHigh52: 12.5, vsSma50: 4, strength1M: 3, nextReportDate: "2026-12-17" }), { ours: "watching", today: "2026-12-08", closes20: closes });
-    expect(row).toMatchObject({ ticker: "MU", status: "watching", offHighPct: -12.5, vs50dPct: 4, vsSpy1M: 3, vs20dPct: 25, nextReport: "2026-12-17", reportDays: 9, marketCap: 5e9 });
-    expect(stockRowFromScreen(stock("MU", {}), { ours: null, today: "2026-12-08", closes20: closes.slice(1) }).vs20dPct).toBeNull();
+describe("the market columns' one writer", () => {
+  it("writes every move as the price now against its level: the 21-day from the last 21 closes, the 50-day and the high from the snapshot, the days to the report", () => {
+    const facts: MarketFacts = { price: 100, priceAt: null, dayPct: 1, dayVolume: null, snap: SNAP, marketCap: 5e9, industry: "Software", report: "2026-12-17" };
+    expect(marketCells(facts, new Date("2026-12-08T15:00:00Z"))).toMatchObject({ price: 100, vs21dPct: 25, vs50dPct: expect.closeTo(4.17, 1), offHighPct: expect.closeTo(-12.5, 1), vsSpy1M: 3, nextReport: "2026-12-17", reportDays: 9, marketCap: 5e9 });
+    // A calendar that couldn't be read says so; nothing scheduled is no date.
+    expect(marketCells({ ...facts, report: null }, new Date("2026-12-08T15:00:00Z"))).toMatchObject({ nextReport: null, reportNotRead: true });
+    expect(marketCells({ ...facts, report: undefined }, new Date("2026-12-08T15:00:00Z")).reportNotRead).toBeUndefined();
+    // Fewer than 21 closes: no 21-day.
+    expect(marketCells({ ...facts, snap: { ...SNAP, closes: SNAP.closes.slice(1) } }, new Date()).vs21dPct).toBeNull();
   });
 });

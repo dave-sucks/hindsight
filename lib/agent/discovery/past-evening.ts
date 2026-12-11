@@ -23,7 +23,8 @@ import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { searchSignals } from "@/lib/intelligence/sonar";
-import { getStocksOver, oursOn, storedCloses } from "@/lib/agent/tools/get-stocks";
+import { getStocksOver, oursOn } from "@/lib/agent/tools/get-stocks";
+import { snapshotsFromStoredYear, type MarketFacts } from "@/lib/agent/stock-table-load";
 import { secFilingsOver, type SecFilingsSource } from "@/lib/agent/tools/get-sec-filings";
 import { searchFilings } from "@/lib/market-data/sec-filings";
 import { readFilingText } from "@/lib/market-data/filing-text";
@@ -101,10 +102,34 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
   const standIns: Record<string, () => unknown> = {
     get_stocks: () =>
       getStocksOver({
-        table: async () => table,
+        table: async (tickers) => (tickers?.length ? table.filter((s) => tickers.includes(s.ticker)) : table),
         today: () => date,
+        // That evening, after the close.
+        now: () => new Date(`${date}T22:00:00Z`),
         ours: oursOn,
-        closes: storedCloses,
+        // As of that evening: the close and its day's move from its screen row, the snapshot from its stored year through that day,
+        // and the report date the screen table had; no live quote, no listing of its own day.
+        market: async (tickers) => {
+          const snaps = await snapshotsFromStoredYear(tickers, date);
+          return new Map(
+            tickers.map((t) => {
+              const row = byTicker.get(t);
+              const change = row?.values.changePct;
+              const next = row?.values.nextReportDate;
+              const facts: MarketFacts = {
+                price: row?.close ?? null,
+                priceAt: null,
+                dayPct: typeof change === "number" ? change : null,
+                dayVolume: null,
+                snap: snaps.get(t) ?? null,
+                marketCap: row?.marketCap ?? null,
+                industry: null,
+                ...(typeof next === "string" ? { report: next } : {}),
+              };
+              return [t, facts] as const;
+            }),
+          );
+        },
         full: async (tickers) => {
           const texts = await Promise.all(
             tickers.map(async (t) => {

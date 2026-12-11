@@ -6,15 +6,18 @@
  * other, several values in one widen it. It replaces the screen, the movers,
  * the earnings calendar and one stock's data.
  *
- * The rows are the evening screen table's (ScreenRow, built each trading
- * evening for every US stock; lib/discovery/stock-screen.ts filters it), with
- * the market cap from the day's listing and the industry from the stock's
- * saved GICS place. In the session, the shown rows' Price and Day are the live
- * quote's, and a filter or sort on the day's move reads today's movers
- * (Alpaca's screener); the rest are the last close's, which the table's note
- * says once. At depth full, named stocks (up to 10) are read in full: the
- * chart, the company, the reports, Wall Street's view and the valuation, in
- * the words of a stock's data up front (`getStockData`, get-stock-data.ts).
+ * The filters and the sort read the evening screen table (ScreenRow, built
+ * each trading evening for every US stock; lib/discovery/stock-screen.ts),
+ * with the market cap from the day's listing and the stock's saved GICS place.
+ * The rows shown are written by the one writer of the market columns
+ * (`marketCells`, lib/agent/stock-table-load.ts) from the same sources as our
+ * stocks' rows up front: the live quote, the snapshot the triggers read, the
+ * listing, the GICS place and the earnings calendar. In the session, a filter
+ * or sort on the day's move searches today's movers (Alpaca's screener), and
+ * the count says so; named stocks are never swapped for them. At depth full,
+ * named stocks (up to 10) are their rows, then each in full: the chart, the
+ * company, the reports, Wall Street's view and the valuation
+ * (`readStockData`, get-stock-data.ts).
  *
  * The model reads the table's lines (`stockTableLines`); the page draws its
  * rows. No raw data goes to the model.
@@ -27,11 +30,10 @@ import { getStockGics } from "@/lib/universe/stock-gics";
 import { GICS_SECTORS, gicsGroupsAndIndustriesBySectorText, gicsNodeNamed, gicsPlace } from "@/lib/universe/gics";
 import { nyDate } from "@/lib/market-data/market-prices";
 import { isMarketOpen } from "@/lib/market-hours";
-import { getLiveQuotes } from "@/lib/market-data/live-quote";
 import { getAlpacaMovers } from "@/lib/market-data/alpaca-screener";
-import { loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { groupsOf, stockTableLines, tableOf, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
-import { getStockData } from "@/lib/agent/tools/get-stock-data";
+import { loadMarketFacts, marketCaps, marketCells, STATUS_WORD, type MarketCells, type MarketFacts } from "@/lib/agent/stock-table-load";
+import { readStockData } from "@/lib/agent/tools/get-stock-data";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import {
   ABSENT,
@@ -61,7 +63,7 @@ const BOOLEAN_KEYS: readonly string[] = BOOLEAN_FIELDS.map((b) => b.key);
 const SORT_KEYS: readonly string[] = ["market_cap", ...NUMERIC_KEYS];
 
 /** The filter columns a row already shows among the market columns, so a screen on them adds no column. */
-const IN_MARKET_COLUMNS: ReadonlySet<string> = new Set(["move_today", "move_5d", "vs_sma50", "strength_1m", "strength_3m", "from_high52", "volume"]);
+const IN_MARKET_COLUMNS: ReadonlySet<string> = new Set(["move_today", "move_5d", "vs_sma21", "vs_sma50", "strength_1m", "strength_3m", "off_high52", "volume"]);
 
 /** The columns, once, a line a group: "Moves: move_today (% vs prior close), move_5d, move_20d (% over that many sessions), …". From the catalog, never typed twice. */
 export function columnLines(): string {
@@ -108,23 +110,23 @@ const schema = z.object({
 
 type Args = z.infer<typeof schema>;
 
-/** Table rows with each stock's market cap (today's listing) and saved GICS place (its sector and sub-industry code). */
-export async function withCapsAndSectors(rows: ReadonlyArray<{ ticker: string; asOf: string; close: number; computedAt?: Date }>): Promise<ScreenStock[]> {
+/**
+ * Table rows with each stock's market cap (the day's listing, through `marketCaps`, the one reader) and saved GICS
+ * place (its sector and sub-industry code). The highs are put in the row's sign (− below), as the columns read them.
+ */
+export async function withCapsAndSectors(rows: ReadonlyArray<{ ticker: string; asOf: string; close: number; computedAt?: Date; pctFromHigh52?: number | null; pctFromHigh20?: number | null }>): Promise<ScreenStock[]> {
   if (rows.length === 0) return [];
   const tickers = rows.map((r) => r.ticker);
-  const [caps, gics] = await Promise.all([
-    prisma.stockListing.findMany({ where: { symbol: { in: tickers } }, select: { symbol: true, marketCap: true } }),
-    getStockGics(tickers),
-  ]);
-  const cap = new Map(caps.map((c) => [c.symbol, c.marketCap]));
-  return rows.map(({ ticker, asOf, close, computedAt: _computedAt, ...values }) => ({
+  const [caps, gics] = await Promise.all([marketCaps(tickers), getStockGics(tickers)]);
+  const below = (v: number | null | undefined) => (v == null ? null : v === 0 ? 0 : -v);
+  return rows.map(({ ticker, asOf, close, computedAt: _computedAt, pctFromHigh52, pctFromHigh20, ...values }) => ({
     ticker,
     asOf,
     close,
-    marketCap: cap.get(ticker) ?? null,
+    marketCap: caps.get(ticker) ?? null,
     sector: gics.get(ticker)?.place.sector.name ?? null,
     gicsSubIndustry: gics.get(ticker)?.place.subIndustry.code ?? null,
-    values: values as ScreenStock["values"],
+    values: { ...(values as ScreenStock["values"]), offHigh52: below(pctFromHigh52), offHigh20: below(pctFromHigh20) },
   }));
 }
 
@@ -194,61 +196,46 @@ function filtersSaid(args: Args, read: ReturnType<typeof readFilters>): string {
   return parts.join("; ");
 }
 
-/** Our status on a thesis, as a row says it: held, watching, passed or retired. */
-const OURS_WORD: Record<string, string> = { HOLDING: "held", WATCHING: "watching", PROMOTED: "watching", PASSED: "passed", RETIRED: "retired" };
+/** Our stake in a stock: its status in the words every row uses (`STATUS_WORD`), and its analyst. */
+export interface Ours {
+  status: string;
+  analyst: string | null;
+}
+/** The statuses of a stock we hold or watch now. */
+const LIVE_WORDS: ReadonlySet<string> = new Set(["held", "watch", "promoted"]);
 
 /** Where get_stocks reads from: tonight's table and the live account (the tool), or a past evening's (the past-evening test). */
 export interface StocksSource {
-  /** Every row of the screen table, with its market cap and GICS place. */
-  table: () => Promise<ScreenStock[]>;
+  /** The screen table's rows, with their market cap and GICS place: the named stocks' alone when stocks are named. */
+  table: (tickers?: string[]) => Promise<ScreenStock[]>;
   /** Today, a New York date. */
   today: () => string;
-  /** Our status on each stock the account has a thesis on, by ticker: the live one's, else the newest's. */
-  ours: (ctx: ToolContext) => Promise<Map<string, string>>;
-  /** Each stock's last closes up to a day, oldest first, for its 20-day average. */
-  closes: (tickers: string[], to: string) => Promise<Map<string, number[]>>;
-  /** In the session: the shown stocks' live price and day, and today's movers. Absent on a past evening. */
-  live?: {
-    now: () => Date;
-    quotes: (tickers: string[], ctx: ToolContext) => Promise<Map<string, { price: number; dayPct: number | null; at: string }>>;
-    movers: (ctx: ToolContext) => Promise<{ moves: Map<string, { price: number; dayPct: number }>; error: string | null }>;
-  };
-  /** Named stocks in full, as the model reads them. */
+  /** The time the rows are read at: now, or that past evening. */
+  now: () => Date;
+  /** Our stake in each stock the account has a thesis on, by ticker: the live one's, else the newest's. */
+  ours: (ctx: ToolContext) => Promise<Map<string, Ours>>;
+  /** The shown stocks' market facts, each from its one source (`loadMarketFacts`). */
+  market: (tickers: string[], ctx: ToolContext) => Promise<Map<string, MarketFacts>>;
+  /** Today's movers, read in the session only. Absent on a past evening. */
+  movers?: (ctx: ToolContext) => Promise<{ moves: Map<string, { price: number; dayPct: number }>; error: string | null }>;
+  /** Named stocks in full, as the model reads them, after their rows. */
   full: (tickers: string[], since: string | undefined, ctx: ToolContext) => Promise<string>;
 }
 
-const days = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
-const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const pct = (now: number | null, then: number | null) => (now != null && then != null && then > 0 ? ((now - then) / then) * 100 : null);
+/** A stock with no market facts read: every market cell empty. */
+const NO_FACTS: MarketFacts = { price: null, priceAt: null, dayPct: null, dayVolume: null, snap: null, marketCap: null, industry: null };
 
 /**
- * One stock's row from its screen-table row: the market columns, in the units
- * every stock row uses (lib/agent/stock-table.ts), and our status. Pure.
+ * One stock's row: its market columns as their one writer wrote them (`marketCells`), and our stake in it. Pure.
  */
-export function stockRowFromScreen(s: ScreenStock, opts: { ours: string | null; today: string; closes20?: number[]; extra?: string[] }): StockTableRow {
-  const v = s.values;
-  const closes = opts.closes20 ?? [];
-  const sma20 = closes.length >= 20 ? closes.slice(-20).reduce((a, b) => a + b, 0) / 20 : null;
-  const next = typeof v.nextReportDate === "string" ? v.nextReportDate : null;
-  const fromHigh = num(v.pctFromHigh52);
+export function stockRowOf(ticker: string, market: MarketCells, opts: { ours: Ours | null; extra?: string[] }): StockTableRow {
   return {
-    ticker: s.ticker,
-    status: opts.ours ?? "",
-    analyst: null,
+    ticker,
+    status: opts.ours?.status ?? "",
+    analyst: opts.ours?.analyst ?? null,
     situations: [],
     playbook: null,
-    industry: gicsPlace(s.gicsSubIndustry)?.industry.name ?? null,
-    price: s.close,
-    dayPct: num(v.changePct),
-    volume: num(v.volumeRatio),
-    move5dPct: num(v.move5dPct),
-    vsSpy1M: num(v.strength1M),
-    vsSpy3M: num(v.strength3M),
-    vs20dPct: pct(s.close, sma20),
-    vs50dPct: num(v.vsSma50),
-    // The table keeps how far under the high (+ under it); a row says the price against it (− under it).
-    offHighPct: fromHigh == null ? null : fromHigh === 0 ? 0 : -fromHigh,
-    marketCap: s.marketCap,
+    ...market,
     buy: null,
     sinceWatchPct: null,
     watchDays: null,
@@ -259,8 +246,6 @@ export function stockRowFromScreen(s: ScreenStock, opts: { ours: string | null; 
     offPeakPct: null,
     outlook: null,
     conviction: null,
-    nextReport: next,
-    reportDays: next ? days(opts.today, next) : null,
     waiting: null,
     ...(opts.extra ? { extra: opts.extra } : {}),
   };
@@ -273,15 +258,14 @@ const tickersOf = (asked: string[] | undefined) => [...new Set((asked ?? []).map
 export const getStocksOver = (source: StocksSource) =>
   defineTool({
     description:
-      "Any US stock, ours or not, a row each: Industry, Price, Day, Volume (× its normal), 5-day, vs S&P over 1 and 3 months (points), vs the 20-day and 50-day averages, Off its 52-week high, Mkt cap, Next report, and Ours (held, watching, passed or retired; blank when we have no thesis on it). The same columns as our stocks' rows. " +
-      "Filters combine: different ones narrow each other, several values in one widen it. tickers: stocks by name. " +
-      `depth full: up to ${FULL_LIMIT} named stocks in full (a year of the chart read into its averages, range, base, swings, gaps, volume and strength; the company's GICS place; its last eight reports with how it traded each, and the next; Wall Street's ratings and targets; the valuation at today's price). ` +
-      "A stock with its row or its data in your message has its price as of the time given there: read it in full for a later price, a stock with no row (a rival, a new name), or the swings, base, gaps and reports the row doesn't carry. Ask for every stock you mean to read in one call. " +
-      "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Columns, as the triggers compute them (pts = percentage points vs the S&P):\n" +
+      "Any US stock, ours or not, a row each in the market columns our stocks' rows carry, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
+      `tickers: stocks by name. depth full: up to ${FULL_LIMIT} named stocks, their rows and then each in full (the chart's levels, swings, base and gaps; the company; its last eight reports and the next; Wall Street's view; the valuation). ` +
+      "A row in your message is as of the time it gives: read again for a later price. Ask for every stock in one call. " +
+      "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Filters combine: different ones narrow, several values in one widen. Columns (pts = points vs the S&P):\n" +
       columnLines() +
-      "\nsectors, industry_groups, industries: the stock's saved GICS place; one not classified yet matches none. " +
-      `sort_by: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} rows, the rest counted, so narrow with a tighter range or a market_cap min. A column you filter or sort on that the row doesn't have is added to it. ` +
-      "The numbers are the last close's, built each trading evening; in the session Price and Day are live, and a filter or sort on move_today reads today's movers. " +
+      "\nsectors, industry_groups, industries: the saved GICS place. " +
+      `sort_by: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} rows, the rest counted. A column you filter or sort on is added to the row. ` +
+      "Filters read the evening table of the last close; a whole-market filter or sort on move_today in the session searches today's movers, and the count says so. " +
       ABSENT +
       " No news: the web search has it.",
     schema,
@@ -314,22 +298,30 @@ export const getStocksOver = (source: StocksSource) =>
       if (args.sort_by != null && !SORT_KEYS.includes(args.sort_by)) read.problems.push(`sort_by ${args.sort_by} is not a number column: name one from the list, or market_cap.`);
       if (read.problems.length) return said(`Nothing read. ${read.problems.join(" ")}`);
 
-      const [all, ours] = await Promise.all([source.table(), source.ours(ctx).catch(() => new Map<string, string>())]);
-      if (all.length === 0 && !full) return said("The screen table is empty: it is built each trading evening at 5:30 PM ET and hasn't been yet.");
+      const [all, ours] = await Promise.all([source.table(named.length ? named : undefined), source.ours(ctx).catch(() => new Map<string, Ours>())]);
+      if (all.length === 0 && !named.length) return said("The screen table is empty: it is built each trading evening at 5:30 PM ET and hasn't been yet.");
 
-      // In the session, the day's move is today's: a filter or sort on it reads today's movers.
-      const now = source.live?.now() ?? null;
-      const session = now != null && isMarketOpen(now);
+      const now = source.now();
+      const session = isMarketOpen(now);
+      // Named stocks: their market facts first, so a filter or sort on the day's move reads their live move, never the movers'.
+      const namedFacts = named.length ? await source.market(named, ctx).catch(() => new Map<string, MarketFacts>()) : new Map<string, MarketFacts>();
+      let pool = all.map((s) => {
+        const f = namedFacts.get(s.ticker);
+        return f?.price != null ? { ...s, close: f.price, values: { ...s.values, changePct: f.dayPct } } : s;
+      });
+      // A whole-market filter or sort on the day's move, in the session: only the movers list has today's move, so it is what is searched, and the count says so.
       const onToday = read.ranges.move_today != null || args.sort_by === "move_today";
       let moversError: string | null = null;
-      let pool = all;
-      if (session && onToday && source.live) {
-        const { moves, error } = await source.live.movers(ctx).catch((err) => ({ moves: new Map<string, { price: number; dayPct: number }>(), error: err instanceof Error ? err.message : String(err) }));
+      let searched: string | null = null;
+      if (session && onToday && !named.length && source.movers) {
+        const { moves, error } = await source.movers(ctx).catch((err) => ({ moves: new Map<string, { price: number; dayPct: number }>(), error: err instanceof Error ? err.message : String(err) }));
         if (error) moversError = error;
-        else pool = all.filter((s) => moves.has(s.ticker)).map((s) => ({ ...s, close: moves.get(s.ticker)!.price, values: { ...s.values, changePct: moves.get(s.ticker)!.dayPct } }));
+        else {
+          pool = pool.filter((s) => moves.has(s.ticker)).map((s) => ({ ...s, close: moves.get(s.ticker)!.price, values: { ...s.values, changePct: moves.get(s.ticker)!.dayPct } }));
+          searched = "today's movers (the 50 biggest gainers and 50 biggest losers so far): a quieter stock isn't searched";
+        }
       }
-      if (named.length) pool = pool.filter((s) => named.includes(s.ticker));
-      const live = new Set([...ours].filter(([, word]) => word === "held" || word === "watching").map(([t]) => t));
+      const live = new Set([...ours].filter(([, o]) => LIVE_WORDS.has(o.status)).map(([t]) => t));
       if (args.ours === "leave_out") pool = pool.filter((s) => !live.has(s.ticker));
 
       const sortBy = args.sort_by ?? (named.length ? "market_cap" : "strength_rank");
@@ -364,45 +356,48 @@ export const getStocksOver = (source: StocksSource) =>
         ...extraCols.map((c) => formatValue(s.values[c.column], c.unit)),
         ...(quarter ? [typeof s.values.lastQuarterEnd === "string" ? s.values.lastQuarterEnd : "—"] : []),
       ];
-      const asOf = pool[0]?.asOf ?? all[0]?.asOf ?? null;
-      const shownTickers = answer.shown.map((s) => s.ticker);
-      const [closes, quotes] = await Promise.all([
-        asOf ? source.closes(shownTickers, asOf).catch(() => new Map<string, number[]>()) : Promise.resolve(new Map<string, number[]>()),
-        session && source.live ? source.live.quotes(shownTickers, ctx).catch(() => new Map<string, { price: number; dayPct: number | null; at: string }>()) : Promise.resolve(new Map<string, { price: number; dayPct: number | null; at: string }>()),
-      ]);
-      const rows = answer.shown.map((s) => {
-        const row = stockRowFromScreen(s, { ours: ours.get(s.ticker) ?? null, today, closes20: closes.get(s.ticker), extra: extraCols.length || quarter ? extraCells(s) : undefined });
-        const q = quotes.get(s.ticker);
-        return q ? { ...row, price: q.price, dayPct: q.dayPct } : row;
+      // A stock asked for by name and not in the screen table (too new for a chart) is still its row, when nothing was filtered.
+      const unscreened = named.filter((t) => !all.some((s) => s.ticker === t));
+      const shownTickers = [...answer.shown.map((s) => s.ticker), ...(read.problems.length || args.filters?.length || args.trends?.length ? [] : unscreened)];
+      const market = named.length ? namedFacts : await source.market(shownTickers, ctx).catch(() => new Map<string, MarketFacts>());
+      const screened = new Map(answer.shown.map((s) => [s.ticker, s]));
+      const rows = shownTickers.map((t) => {
+        const s = screened.get(t);
+        return stockRowOf(t, marketCells(market.get(t) ?? NO_FACTS, now), { ours: ours.get(t) ?? null, extra: s && (extraCols.length || quarter) ? extraCells(s) : undefined });
       });
-      const liveAt = [...quotes.values()].map((q) => q.at).sort().at(-1) ?? null;
+      const closeOf = pool[0]?.asOf ?? all[0]?.asOf ?? null;
+      const liveAt = [...market.values()].map((m) => m.priceAt).filter((t): t is string => t != null).sort().at(-1) ?? null;
       const table: StockTable = {
         of: "stocks",
         asOf: liveAt,
-        closeOf: asOf,
+        closeOf,
         rows,
         ...(extraCols.length || quarter ? { extraColumns: [...extraCols.map((c) => ({ key: c.key, label: c.label })), ...(quarter ? [{ key: "quarter", label: "Quarter" }] : [])] } : {}),
       };
 
       // What the read found, as data: how many matched, which are shown, what was left out and why.
       const filters = filtersSaid(args, read);
-      const missing = named.filter((t) => !answer.shown.some((s) => s.ticker === t) && !all.some((s) => s.ticker === t));
+      const missing = unscreened.filter((t) => !shownTickers.includes(t));
+      const unmatched = named.filter((t) => all.some((s) => s.ticker === t) && !screened.has(t));
       const facts = [
         named.length && !filters
           ? null
-          : `${answer.matched} of ${answer.total} match${filters ? ` (${filters})` : ""}${answer.matched > answer.shown.length ? `; the ${answer.shown.length} ${args.sort === "asc" ? "lowest" : "highest"} by ${sortBy}` : ""}.`,
+          : `${answer.matched} of ${answer.total}${searched ? ` ${searched}` : ""} match${filters ? ` (${filters})` : ""}${answer.matched > answer.shown.length ? `; the ${answer.shown.length} ${args.sort === "asc" ? "lowest" : "highest"} by ${sortBy}` : ""}.`,
+        unmatched.length ? `Named, and not matching: ${unmatched.join(", ")}.` : null,
         missing.length ? `No row in the screen table: ${missing.join(", ")} (not listed, or too new for a chart).` : null,
         answer.unclassified > 0 ? `Not classified yet, so no sector, group or industry to check: ${answer.unclassified} more that matched every other filter.` : null,
         answer.hidden.excluded.length ? `Left out as asked (exclude): ${answer.hidden.excluded.join(", ")}.` : null,
         answer.hidden.outsideUniverse > 0 ? `Left out: ${answer.hidden.outsideUniverse} outside this analyst's universe (its sectors, market-cap band or exclusion list).` : null,
-        moversError ? `Today's movers couldn't be read (${moversError}): the day's move is the last close's.` : null,
+        moversError ? `Today's movers couldn't be read (${moversError}): the day's move searched is the last close's.` : null,
       ].filter((x): x is string => x != null);
 
+      // In full: the named stocks' rows, then each in full; the rows say the price, the moves and the market cap once.
+      const lines = [...facts, ...(rows.length ? stockTableLines(table) : [])].join("\n");
       const text = full
-        ? [await source.full(named.slice(0, FULL_LIMIT), args.since, ctx), named.length > FULL_LIMIT ? `Not read in full: ${named.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null]
+        ? [lines, await source.full(named.slice(0, FULL_LIMIT), args.since, ctx), named.length > FULL_LIMIT ? `Not read in full: ${named.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null]
             .filter(Boolean)
             .join("\n\n")
-        : [...facts, ...(rows.length ? stockTableLines(table) : [])].join("\n");
+        : lines;
 
       return {
         summary: facts[0] ?? `${rows.length} stock${rows.length === 1 ? "" : "s"}.`,
@@ -420,63 +415,48 @@ export const getStocksOver = (source: StocksSource) =>
     },
   });
 
-/** Each stock's last 45 days of closes up to a day, from the stored daily prices. */
-export async function storedCloses(tickers: string[], to: string): Promise<Map<string, number[]>> {
-  if (tickers.length === 0) return new Map();
-  const from = new Date(Date.parse(`${to}T12:00:00Z`) - 45 * 86_400_000).toISOString().slice(0, 10);
-  const bars = await loadDailyBars(tickers, from, to);
-  return new Map([...bars].map(([t, list]) => [t, list.map((b) => b.close)]));
-}
-
-/** Our status on every stock the account has a thesis on: the live thesis's, else the newest's. */
-export async function oursOn(ctx: ToolContext): Promise<Map<string, string>> {
+/** Our stake in every stock the account has a thesis on: the live thesis's status and analyst, else the newest's. */
+export async function oursOn(ctx: ToolContext): Promise<Map<string, Ours>> {
   if (!ctx.accountId) return new Map();
   const theses = await prisma.thesis.findMany({
     where: { accountId: ctx.accountId },
-    select: { ticker: true, status: true, updatedAt: true },
+    select: { ticker: true, status: true, updatedAt: true, researchRun: { select: { agentConfig: { select: { name: true } } } } },
     orderBy: { updatedAt: "desc" },
   });
-  const out = new Map<string, string>();
+  const out = new Map<string, Ours>();
   for (const t of theses) {
-    const word = OURS_WORD[t.status];
-    if (!word) continue;
+    const status = STATUS_WORD[t.status];
+    if (!status) continue;
     const T = t.ticker.toUpperCase();
     const had = out.get(T);
-    if (!had || ((word === "held" || word === "watching") && had !== "held" && had !== "watching")) out.set(T, word);
+    if (!had || (LIVE_WORDS.has(status) && !LIVE_WORDS.has(had.status))) out.set(T, { status, analyst: t.researchRun?.agentConfig?.name ?? null });
   }
   return out;
 }
 
+/** Tonight's screen table: every row, or the named stocks' alone. */
+export async function screenTable(tickers?: string[]): Promise<ScreenStock[]> {
+  return withCapsAndSectors(await prisma.screenRow.findMany(tickers?.length ? { where: { ticker: { in: tickers } } } : undefined));
+}
+
 export const getStocks = getStocksOver({
-  table: async () => withCapsAndSectors(await prisma.screenRow.findMany()),
+  table: screenTable,
   today: () => nyDate(),
+  now: () => new Date(),
   ours: oursOn,
-  closes: storedCloses,
-  live: {
-    now: () => new Date(),
-    quotes: async (tickers, ctx) => {
-      const quotes = await getLiveQuotes(tickers, { caller: "other", creds: ctx.alpacaCreds });
-      return new Map(
-        Object.entries(quotes)
-          .filter(([, r]) => r.quote && r.quote.c > 0)
-          .map(([t, r]) => [t, { price: r.quote!.c, dayPct: r.quote!.dp, at: new Date(r.quote!.t * 1000).toISOString() }]),
-      );
-    },
-    movers: async (ctx) => {
-      const [up, down] = await Promise.all([getAlpacaMovers("gainers", { top: 50, creds: ctx.alpacaCreds }), getAlpacaMovers("losers", { top: 50, creds: ctx.alpacaCreds })]);
-      const error = up.error ?? down.error ?? null;
-      const moves = new Map(
-        [...(up.data ?? []), ...(down.data ?? [])]
-          .filter((m) => m.price != null && m.percentChange != null)
-          .map((m) => [m.symbol.toUpperCase(), { price: m.price!, dayPct: m.percentChange! }]),
-      );
-      return { moves, error: moves.size ? null : error ?? "no movers came back" };
-    },
+  market: (tickers, ctx) => loadMarketFacts(tickers, { creds: ctx.alpacaCreds }),
+  movers: async (ctx) => {
+    const [up, down] = await Promise.all([getAlpacaMovers("gainers", { top: 50, creds: ctx.alpacaCreds }), getAlpacaMovers("losers", { top: 50, creds: ctx.alpacaCreds })]);
+    const error = up.error ?? down.error ?? null;
+    const moves = new Map(
+      [...(up.data ?? []), ...(down.data ?? [])]
+        .filter((m) => m.price != null && m.percentChange != null)
+        .map((m) => [m.symbol.toUpperCase(), { price: m.price!, dayPct: m.percentChange! }]),
+    );
+    return { moves, error: moves.size ? null : error ?? "no movers came back" };
   },
   full: async (tickers, since, ctx) => {
-    const tool = getStockData(ctx) as unknown as { execute: (a: unknown, o: unknown) => Promise<{ ok: boolean; data?: { stocks?: Array<{ text?: string }>; more?: string }; error?: string }> };
-    const r = await tool.execute({ tickers, ...(since ? { since } : {}) }, { toolCallId: "get_stocks", messages: [] });
-    if (!r.ok) return `Not read in full: ${r.error ?? "the read failed"}.`;
-    return [...(r.data?.stocks ?? []).map((s) => s.text ?? ""), r.data?.more ?? ""].filter(Boolean).join("\n\n");
+    const read = await readStockData(tickers, { since, ctx, withSnapshot: false });
+    return [...read.stocks.map((s) => s.text), read.more ?? ""].filter(Boolean).join("\n\n");
   },
 });
