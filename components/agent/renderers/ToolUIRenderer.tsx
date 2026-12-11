@@ -48,7 +48,6 @@ import {
   SourceChips,
 } from "@/components/assistant-ui/tool-uis/tool-ui-shared";
 import { ProposalActions } from "@/components/proposals/ProposalActions";
-import { StockTable } from "@/components/domain/stock-table";
 
 interface Props {
   toolName: string;
@@ -165,9 +164,6 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
                 trailing={<ProposalActions orderId={it.orderId} />}
               />
             );
-          }
-          if (it.kind === "stocks") {
-            return <StockTable key={i} table={it.table} />;
           }
           if (it.kind === "table") {
             return (

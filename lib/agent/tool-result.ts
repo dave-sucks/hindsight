@@ -17,7 +17,6 @@
  * collapsible row with header + items + maybe sources, it uses "tool-ui".
  */
 
-import type { StockTable } from "@/lib/agent/stock-table";
 
 // ── UI discriminator ─────────────────────────────────────────────────────────
 
@@ -95,15 +94,6 @@ export type ToolUIItem =
         cells: ReadonlyArray<string | { text: string; tone?: "pos" | "neg" }>;
       }>;
     }
-  /**
-   * Stocks, drawn as the stock table (components/domain/stock-table.tsx), the
-   * same table the run's book is: a tool that lists stocks returns one of
-   * these, built by the one stock-table writer (lib/agent/stock-table.ts).
-   */
-  | {
-      kind: "stocks";
-      table: StockTable;
-    }
   | {
       kind: "proposal";
       orderId: string;
@@ -139,7 +129,7 @@ export function actedOn(items: readonly ToolUIItem[]): boolean {
 export function itemCount(items: readonly ToolUIItem[]): number {
   return items.reduce(
     (n, it) =>
-      n + (it.kind === "table" ? it.rows.filter((r) => r.ticker).length : it.kind === "stocks" ? it.table.rows.length : it.kind === "generic" ? 0 : 1),
+      n + (it.kind === "table" ? it.rows.filter((r) => r.ticker).length : it.kind === "generic" ? 0 : 1),
     0,
   );
 }

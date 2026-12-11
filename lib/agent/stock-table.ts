@@ -83,7 +83,7 @@ export interface StockTable {
   /** On a table of stocks: the close its numbers are of (YYYY-MM-DD), when Price and Day are live and the rest are that close's. */
   closeOf?: string | null;
   /** On a table of stocks: the columns it was filtered or sorted on beyond the market columns, by their filter names. */
-  extraColumns?: string[];
+  extraColumns?: Array<{ key: string; label: string }>;
 }
 
 export type StockColumnKind = "text" | "money" | "pct" | "times";
@@ -92,6 +92,8 @@ export interface StockColumn {
   key: keyof StockTableRow;
   label: string;
   kind: StockColumnKind;
+  /** The column's name on the run page when it differs from the agent's: a screen column the agent knows by its filter key. */
+  heading?: string;
   /** A cell that reads more than its own number ("+24.6% · 65d"); null is a dash. */
   cell?: (row: StockTableRow) => string | null;
 }
@@ -171,7 +173,8 @@ const OURS: StockColumn = { key: "status", label: "Ours", kind: "text" };
 export function stockColumns(table: StockTable): StockColumn[] {
   return [
     STOCK, OURS, ...MARKET_COLUMNS,
-    ...(table.extraColumns ?? []).map((label, i): StockColumn => ({ key: "extra", label, kind: "text", cell: (r) => r.extra?.[i] ?? null })),
+    // The agent reads the filter key it can screen on again; the page, the column's name. A company figure's quarter is a date, the rest numbers.
+    ...(table.extraColumns ?? []).map((c, i): StockColumn => ({ key: "extra", label: c.key, heading: c.label, kind: c.key === "quarter" ? "text" : "times", cell: (r) => r.extra?.[i] ?? null })),
   ];
 }
 
@@ -232,7 +235,7 @@ export function tableOf(group: StockGroup): { columns: string[]; align: number[]
   const rest = group.columns.filter((c) => c.key !== "ticker");
   const cols = [...rest.filter((c) => !NAMES.has(c.key)), ...rest.filter((c) => NAMES.has(c.key))];
   return {
-    columns: cols.map((c) => c.label),
+    columns: cols.map((c) => c.heading ?? c.label),
     align: cols.flatMap((c, i) => (c.kind === "text" ? [] : [i])),
     rows: group.rows.map((row) => ({
       ticker: row.ticker,

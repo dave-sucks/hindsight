@@ -16,8 +16,8 @@ const table: ScreenStock[] = [
   stock("NVDA", { volumeRatio: 2.5, strengthRank: 28, sma200Rising: false, trend: "DOWNTREND" }, 3e12),
 ];
 
-type Item = { kind: string; text?: string; table?: StockTable };
-type Reply = { ok: boolean; summary: string; data: { text: string; items: Item[] } };
+type Item = { kind: string; text?: string; columns?: string[]; rows?: Array<{ ticker?: string }> };
+type Reply = { ok: boolean; summary: string; data: { text: string; table?: StockTable; items: Item[] } };
 
 /** The tool over a stand-in source: the table, MU held, no closes; no live price unless given. */
 const over = (rows: ScreenStock[], more: Partial<StocksSource> = {}) => (args: Record<string, unknown>) =>
@@ -32,7 +32,7 @@ const over = (rows: ScreenStock[], more: Partial<StocksSource> = {}) => (args: R
     })({ runId: "r", userId: "u", accountId: "a", groupId: () => "g" } as never) as unknown as { execute: (a: unknown, o: unknown) => Promise<Reply> }
   ).execute(args, { toolCallId: "t", messages: [] });
 const screen = over(table);
-const rowsOf = (r: Reply) => r.data.items.find((i) => i.kind === "stocks")?.table?.rows ?? [];
+const rowsOf = (r: Reply) => r.data.table?.rows ?? [];
 
 describe("get_stocks' filter list", () => {
   it("names every column of the catalog in the description", () => {
@@ -69,7 +69,12 @@ describe("get_stocks", () => {
     expect(r.summary).toBe("2 of 3 match (volume ≥ 0.5; sma200_rising true).");
     expect(rowsOf(r).map((x) => [x.ticker, x.status, x.volume])).toEqual([["PANW", "", 1.05], ["MU", "held", 0.84]]);
     // Volume is a market column; the sort's strength_rank is added to the row.
-    expect(r.data.items[0].table!.extraColumns).toEqual(["strength_rank"]);
+    expect(r.data.table!.extraColumns).toEqual([{ key: "strength_rank", label: "Strength rank" }]);
+    // The run page draws the same rows in its one table: the stock first, the column by its name, the names last.
+    expect(r.data.items[0].kind).toBe("table");
+    expect(r.data.items[0].columns![0]).toBe("Ours");
+    expect(r.data.items[0].columns!.slice(-2)).toEqual(["Strength rank", "Industry"]);
+    expect(r.data.items[0].rows!.map((x) => x.ticker)).toEqual(["PANW", "MU"]);
     expect(r.data.text.split("\n").slice(0, 4)).toEqual([
       "2 of 3 match (volume ≥ 0.5; sma200_rising true).",
       "As of the Dec 7 close.",
@@ -132,7 +137,7 @@ describe("get_stocks", () => {
     });
     const r = await live({ filters: [{ column: "move_today", min: 5 }] });
     expect(rowsOf(r).map((s) => [s.ticker, s.price, s.dayPct])).toEqual([["MU", 107.5, 7.5]]);
-    expect(r.data.items[0].table!.closeOf).toBe("2026-12-07");
+    expect(r.data.table!.closeOf).toBe("2026-12-07");
     expect(r.data.text).toContain("the other numbers as of the Dec 7 close.");
   });
 });

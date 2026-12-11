@@ -30,7 +30,7 @@ import { isMarketOpen } from "@/lib/market-hours";
 import { getLiveQuotes } from "@/lib/market-data/live-quote";
 import { getAlpacaMovers } from "@/lib/market-data/alpaca-screener";
 import { loadDailyBars } from "@/lib/discovery/pick-grades-load";
-import { stockTableLines, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
+import { groupsOf, stockTableLines, tableOf, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
 import { getStockData } from "@/lib/agent/tools/get-stock-data";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import {
@@ -381,7 +381,7 @@ export const getStocksOver = (source: StocksSource) =>
         asOf: liveAt,
         closeOf: asOf,
         rows,
-        ...(extraCols.length || quarter ? { extraColumns: [...extraCols.map((c) => c.key), ...(quarter ? ["quarter"] : [])] } : {}),
+        ...(extraCols.length || quarter ? { extraColumns: [...extraCols.map((c) => ({ key: c.key, label: c.label })), ...(quarter ? [{ key: "quarter", label: "Quarter" }] : [])] } : {}),
       };
 
       // What the read found, as data: how many matched, which are shown, what was left out and why.
@@ -408,8 +408,10 @@ export const getStocksOver = (source: StocksSource) =>
         summary: facts[0] ?? `${rows.length} stock${rows.length === 1 ? "" : "s"}.`,
         data: {
           text,
+          // The rows the text and the table were written from (the tests and the replay read them; the model reads `text`).
+          ...(rows.length ? { table } : {}),
           items: [
-            ...(rows.length ? [{ kind: "stocks" as const, table }] : []),
+            ...groupsOf(table).map((group) => ({ kind: "table" as const, ...tableOf(group) })),
             ...facts.slice(1).map((t) => ({ kind: "generic" as const, text: t })),
           ],
         },
