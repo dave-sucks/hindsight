@@ -174,7 +174,7 @@ function isOn(call: Call, on: NonNullable<HeroCase["scoreOn"]>): boolean {
 }
 
 /** The tools a case may run for real: each only reads. */
-const READS = new Set(["get_theses", "list_proposals", "get_market_context", "get_stock_data", "get_sec_filings", "read_knowledge_library"]);
+const READS = new Set(["get_theses", "list_proposals", "get_market_context", "get_stocks", "get_sec_filings", "read_knowledge_library"]);
 
 /**
  * What code fills in each call before the tool runs (defineTool's fromRun): a
@@ -1001,7 +1001,7 @@ async function dayRead(c: HeroCase, call: { toolCallId: string; input: unknown }
 const REPLAY_NOT_RUN = "Replay: this call is not run. If it was a trade, a note or a trigger change, it counts as made; if it was a read, it has nothing to add to the facts already in front of you, so decide from those.";
 
 /** The reads that, with nothing frozen to answer them, are said not to run: the case has the day's facts and rows only. */
-const NOT_RUN = new Set(["get_stock_data", "web_search", "get_sec_filings"]);
+const NOT_RUN = new Set(["get_stocks", "web_search", "get_sec_filings"]);
 
 /**
  * A Portfolio Manager, look back or Market Reviewer case (lib/agent/yardstick/account-cases.ts):

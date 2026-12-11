@@ -6,7 +6,7 @@
  * agent inside a sentence. Docs are mostly text; the visual assets sit
  * between paragraphs where a picture explains faster.
  *
- *   <P>It pulls <ToolRef name="get_market_movers" /> and sends the best to <AgentRef slug="writer" />.</P>
+ *   <P>It pulls <ToolRef name="get_stocks" /> and sends the best to <AgentRef slug="writer" />.</P>
  *
  * A ToolRef opens the tool's dialog. An AgentRef opens that agent's page, in
  * the sheet on /docs or as its own page on /docs/<slug>.

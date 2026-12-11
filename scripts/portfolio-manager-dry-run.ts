@@ -15,7 +15,7 @@ import { buildAgentRequest } from "@/lib/agent/engine/build";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 
 /** The tools that only read. Every other tool the run has is stood in for, so a tool added to its record later is never run for real here. */
-const READS = ["get_theses", "get_stock_data", "web_search", "get_sec_filings"];
+const READS = ["get_theses", "get_stocks", "web_search", "get_sec_filings"];
 const isWrite = (name: string) => !READS.includes(name);
 
 async function main() {

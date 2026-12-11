@@ -34,7 +34,8 @@ describe("eleven skills, one file each", () => {
     // Two tools are named by an everyday verb, sell and add; a skill uses the verbs.
     const tools = new Set(Object.values(MODES).flatMap((m) => [...(m.toolAllowlist ?? [])] as string[]).filter((t) => t !== "sell" && t !== "add"));
     const fields = Object.keys(ROW_FIELDS).filter((k) => k.includes("_") || /[a-z][A-Z]/.test(k));
-    expect(tools.size).toBeGreaterThan(30);
+    // The scan reads every tool's name. 2026-12-11: 30 to 25, ER-150 PR 1: get_stocks is one tool where five were; what a skill may not name is unchanged.
+    expect(tools.size).toBeGreaterThan(25);
     for (const c of SKILLS) {
       const words = new Set(file(c).split(/[^A-Za-z_]+/));
       expect([c, [...tools, ...fields].filter((t) => words.has(t))]).toEqual([c, []]);

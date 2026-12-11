@@ -43,7 +43,7 @@ jest.mock("@/lib/agent/context-bundle", () => ({
   formatTickerHistoryShort: jest.fn(() => null),
 }));
 
-import { getStockData } from "./get-stock-data";
+import { readStockData } from "./get-stock-data";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
 const at = (iso: string) => jest.useFakeTimers({ now: new Date(iso), doNotFake: ["nextTick", "setImmediate", "setTimeout", "setInterval", "clearTimeout", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
@@ -53,7 +53,7 @@ afterEach(() => jest.useRealTimers());
 const read = async (ticker: string, soFar: number, ratio: number, lastRatio: number): Promise<any> => {
   Object.assign(SESSION, { soFar, ratio, lastRatio });
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (getStockData({ runId: "chat_1119", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext) as any).execute({ tickers: [ticker] });
+  return { ok: true, data: await readStockData([ticker], { ctx: { runId: "chat_1119", userId: "u", accountId: "a", groupId: (p: string) => p } as unknown as ToolContext }) };
 };
 
 describe("today's volume says it is part of a day (the owner's chat, 2026-11-19 10:09 ET)", () => {
@@ -63,9 +63,9 @@ describe("today's volume says it is part of a day (the owner's chat, 2026-11-19 
     const today = out.data.stocks[0].technicals.today;
     expect(today).toMatchObject({ volumeSoFar: 1_516_014, volumeVsAvg20: 0.48, minutesIntoSession: 39, sessionMinutes: 390 });
     expect(today.volumeRead).toBe("so far today, 39 minutes into the 390-minute session: 0.48× a full day's 20-day average; the last full session (2026-11-18) was 2.29×");
-    const row: string = out.data.items[0].text;
-    expect(row).toContain("volume so far today, 39 minutes into the 390-minute session: 0.48× a full day's 20-day average");
-    expect(row).not.toContain("normal today");
+    const text: string = out.data.stocks[0].text;
+    expect(text).toContain("volume so far today, 39 minutes into the 390-minute session: 0.48× a full day's 20-day average");
+    expect(text).not.toContain("normal today");
   });
 
   it("PANW: today's 0.73× so far and the Nov 18 session's 2.74× read as two different days", async () => {

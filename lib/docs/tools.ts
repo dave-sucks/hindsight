@@ -35,7 +35,7 @@ export const DOCS_AGENTS: readonly DocsAgent[] = [
  * tailors the triggers with edit_triggers (lib/agent/run-thesis-writer.ts).
  */
 export const WRITER_TOOLS: readonly string[] = [
-  "get_stock_data",
+  "get_stocks",
   "get_sec_filings",
   "web_search",
   "submit_thesis",
@@ -86,12 +86,14 @@ export interface CatalogTool extends ToolDoc {
 
 export const TOOL_DOCS: Record<string, ToolDoc> = {
   // ── Market & research ────────────────────────────────────────────────
-  get_stock_data: {
-    name: "Stock data",
+  get_stocks: {
+    name: "Stocks",
     kind: "market",
     sources: ["alpaca", "finnhub", "sec", "hindsight"],
-    summary: "Up to 10 stocks a call, each in the words of the stock's data sent up front: the live price, the chart, the company's GICS place, its last eight reports with how the stock traded each and the next one, Wall Street's ratings and targets, and the valuation. With a date, each stock's move since then against the S&P. No news (that is the web search's) and no annual statements.",
+    summary: "Any US stock, ours or not, a row each in the same columns as our stocks' rows: price, the day, volume, 5-day, against the S&P over a month and three, against the 20-day and 50-day, off the 52-week high, industry, market cap, next report, and our status on it. Filters combine (industry, market cap, the moves, the numbers the triggers read, reporting in the next days, by name, ours kept or left out). Up to 10 named stocks read in full: the chart, the company's GICS place, its last eight reports with how the stock traded each, Wall Street's ratings and targets, and the valuation. The page draws the rows as the stock table.",
     resources: [
+      { source: "hindsight", title: "The screen table", description: "Every US stock's numbers as of the last close, built each trading evening at 5:30 ET from the stored daily prices, the reports and the SEC's figures (ScreenRow): the moves, volume, the averages, the 52-week high, strength against the S&P, the last report and the next. Every row and filter reads it.", endpoint: "ScreenRow", example: "ACME $41.20 · +3.1% · 2.2× volume · +9.5% vs S&P over a month · Dec 17 report" },
+      { source: "alpaca", title: "Today's movers", description: "In the session, a filter or sort on the day's move reads the top gainers and losers, warrants and rights filtered out.", endpoint: "/v1beta1/screener/stocks/movers", example: "SMMT +18.4%" },
       { source: "alpaca", title: "Live price", description: "The current price with the time it printed, the change and the day's range, one call for every stock in the read.", endpoint: "/v2/stocks/snapshots?symbols={tickers}", example: "NVDA $134.23 +2.1%" },
       { source: "hindsight", title: "This morning's chart numbers", description: "The averages, range, ATR, RSI and strength against the S&P, from the 6:30 snapshot (TickerIndicators): the numbers the stock's row and the triggers read.", endpoint: "TickerIndicators", example: "50-day $121.40 (rising; price +10.6%)" },
       { source: "alpaca", title: "The rest of the chart", description: "Swings, the base and its pivot, gaps, volume and the report day, from a year of daily bars through the same session. Today's volume is a count so far, N minutes into the session, against a full day's average, beside the last session's.", endpoint: "/v2/stocks/{ticker}/bars?timeframe=1Day", example: "Base — 34 sessions: pivot $128.10 · volume so far today, 39 minutes in: 0.48× a full day's average" },
@@ -100,7 +102,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
       { source: "sec", title: "Report days", description: "The company's results 8-Ks (item 2.02), with the minute SEC accepted each, and the stock's gap, close and volume on the session that traded it.", endpoint: "data.sec.gov/submissions/CIK{cik}.json", example: "2026-11-23 before the open: EPS $0.34 vs $0.32 est (+7.1%) · traded 2026-11-23: gap +4.1%, close +2.0%, volume 2.8× normal" },
       { source: "finnhub", title: "Wall Street ratings", description: "The stored Nasdaq row's targets and rating split; Finnhub's monthly trend only when the row has no split.", endpoint: "StreetConsensus · /stock/recommendation?symbol={ticker}", example: "Consensus: BUY · 44 analysts · Targets: Avg $175.00" },
     ],
-    notes: ["Forward revenue estimates and annual statements are not on it (ER-91). The tool says what it couldn't read instead of guessing."],
+    notes: ["It replaced the stock screen, the market movers, the earnings calendar and one stock's data (ER-150). Forward revenue estimates and annual statements are not on it (ER-91). No news: that is the web search's."],
   },
   get_market_context: {
     name: "Market context",
@@ -113,32 +115,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
       { source: "finnhub", title: "Earnings density", description: "How many companies report in the next five days.", endpoint: "/calendar/earnings", example: "47 companies reporting · elevated" },
     ],
     notes: ["No economic calendar: neither vendor we pay for serves one, and the reply says so; Fed, jobs and inflation dates come from the web search."],
-  },
-  get_earnings_calendar: {
-    name: "Earnings calendar",
-    kind: "market",
-    sources: ["finnhub"],
-    summary: "Who reports in the next few days, or who just reported and by how much they beat. Scope it to your book, to stocks you don't cover yet, or everything.",
-    resources: [
-      { source: "finnhub", title: "Earnings calendar", description: "Upcoming or just-reported earnings with the time of day, the estimates and the surprise.", endpoint: "/calendar/earnings?from={start}&to={end}", example: "NVDA 2026-05-21 after the close · est. $0.84" },
-    ],
-    notes: ["Coverage is your watchlist and holdings; universe is everything you don't cover yet."],
-  },
-  get_market_movers: {
-    name: "Market movers",
-    kind: "market",
-    sources: ["alpaca"],
-    summary: "Today's gainers, losers and most active, each with its 5-day, 1-month and 6-month move, so a one-day pop reads differently from a steady climber.",
-    resources: [
-      { source: "alpaca", title: "Gainers and losers", description: "Top stocks by percent move today, with warrants and rights filtered out.", endpoint: "/v1beta1/screener/stocks/movers", example: "SMMT +18.4% · 5d +22% · 1m +31%" },
-      { source: "alpaca", title: "Most active", description: "Top stocks by volume today.", endpoint: "/v1beta1/screener/stocks/most-actives", example: "NVDA 312M shares" },
-    ],
-  },
-  screen_stocks: {
-    name: "Stock screen",
-    kind: "market",
-    sources: ["alpaca", "finnhub"],
-    summary: "One search over every US stock as of the last close, with a filter on each number the triggers read (volume, strength, the averages, the high, the last report and the market's reaction to it), sorted and cut, with how many matched.",
   },
   get_catalyst_calendar: {
     name: "FDA catalyst calendar",

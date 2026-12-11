@@ -252,11 +252,6 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("note_ids", "IDENTITY"),
     f("limit", "JUDGED", { note: "1 to 50; on a list it cuts only the quiet stocks and the passed lines, with how many more." }),
   ],
-  /** Several stocks a call (docs/plans/TOOLS.md §2, PR 3). */
-  get_stock_data: [
-    f("tickers", "IDENTITY", { note: "A list, never one value or a union (#771); up to MAX_TICKERS, the rest named in the reply." }),
-    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD; the schema refuses any other shape." }),
-  ],
   /** One list of companies (#771: no symbol beside symbols, no string-or-array union). */
   get_sec_filings: [
     f("symbols", "IDENTITY"),
@@ -270,8 +265,12 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("find", "TEXT", { note: "A phrase to find in each stock's newest filing of the form." }),
     f("part", "CHOSEN"),
   ],
-  /** One search over the evening screen table (docs/plans/TOOLS.md §3, PR 4). */
-  screen_stocks: [
+  /** Any stock, ours or not (ER-150): the screen, the movers, who reports when, and named stocks in full. */
+  get_stocks: [
+    f("tickers", "IDENTITY", { note: "A list, never one value or a union (#771); at depth full up to FULL_LIMIT, the rest named in the reply." }),
+    f("depth", "CHOSEN", { note: "line (a row a stock) or full (the named stocks in full)." }),
+    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD; the schema refuses any other shape." }),
+    f("ours", "CHOSEN", { note: "The stocks we hold or watch kept (the default) or left out." }),
     f("filters", "JUDGED", { note: "{column, min, max} or {column, is}; a column not in the catalog, or a range on a yes/no column, is refused with the fix." }),
     f("trends", "CHOSEN"),
     f("sectors", "CHOSEN", { note: "The 11 GICS sectors." }),
@@ -279,10 +278,10 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("industries", "IDENTITY", { note: "GICS industry names, as industry_groups." }),
     f("reports_within_days", "JUDGED", { note: "0 to 100 calendar days." }),
     f("analyst_universe", "CHOSEN"),
-    f("exclude", "IDENTITY", { note: "Tickers; a match it hides is named in the reply." }),
+    f("exclude", "IDENTITY", { note: "Tickers; a match it leaves out is named in the reply." }),
     f("sort_by", "IDENTITY", { note: "A number column or market_cap; another is refused with the fix." }),
     f("sort", "CHOSEN"),
-    f("limit", "JUDGED", { note: "1 to 25; the reply says how many more and how to narrow." }),
+    f("limit", "JUDGED", { note: "1 to 25; the reply says how many matched." }),
   ],
   /** The builder's and the editor's proposal (suggest-config.ts), one schema per mode. */
   suggest_config: [

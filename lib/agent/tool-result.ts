@@ -17,6 +17,7 @@
  * collapsible row with header + items + maybe sources, it uses "tool-ui".
  */
 
+
 // ── UI discriminator ─────────────────────────────────────────────────────────
 
 export type ToolUI =
@@ -128,12 +129,7 @@ export function actedOn(items: readonly ToolUIItem[]): boolean {
 export function itemCount(items: readonly ToolUIItem[]): number {
   return items.reduce(
     (n, it) =>
-      n +
-      (it.kind === "table"
-        ? it.rows.filter((r) => r.ticker).length
-        : it.kind === "generic"
-          ? 0
-          : 1),
+      n + (it.kind === "table" ? it.rows.filter((r) => r.ticker).length : it.kind === "generic" ? 0 : 1),
     0,
   );
 }
@@ -227,6 +223,7 @@ export function normalizeToolResult(
 function inferLegacyGroupId(toolName: string): string | undefined {
   if (
     toolName === "get_stock_data" ||
+    toolName === "get_stocks" ||
     toolName === "get_sec_filings" ||
     toolName === "get_market_context"
   ) return "Researching";

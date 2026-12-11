@@ -93,11 +93,8 @@ a discovery session should start:
 
 | Tool | What it gives | Limits |
 |---|---|---|
-| `get_earnings_calendar` | Who reports, forward or back; actuals, surprise % | 30 days either way |
-| `screen_stocks` | Every US stock as of the last close, filtered by its numbers (volume, strength, the averages, the high, the last report and the market's reaction to it), with the count matched | Replaced `run_screen` and its five fixed setup screens (review 5.9). |
+| `get_stocks` | Every US stock, a row each in our stocks' columns with our status: filtered by its numbers (volume, strength, the averages, the high, the last report and the market's reaction to it), who reports in the next days, today's movers in the session, with the count matched; up to 10 named stocks in full (quote, chart structure, reports, Wall Street, valuation) | Replaced `screen_stocks`, `get_earnings_calendar`, `get_market_movers` and `get_stock_data` (ER-150). Chart numbers not split-adjusted (see Limits) |
 | `get_catalyst_calendar` | FDA decision dates read from companies' own 8-Ks, with the sentence | PDUFA only. Misses dates (see Limits) |
-| `get_market_movers` | Gainers / losers / most-active, with 5-day, 1-month, 6-month moves | Today's list only |
-| `get_stock_data` | Quote, profile, financials, chart structure, news | Chart numbers not split-adjusted (see Limits) |
 | `get_earnings_data` | Beat history, next report date | — |
 | `get_sec_filings` | Filing list with item codes and links | **No filing text.** The agent can't open a document |
 | `web_search` (Perplexity) | Outside facts, named sources | Budget-limited. There is no X search in the app: bring X posts in by pasting them |
@@ -162,7 +159,7 @@ From three sessions (09-24 Catalyst, 09-26 PEAD, 09-27 "make every watch buyable
    analyst's setup becomes true**: a pullback to a rising 20- or 50-day, a break
    above the last swing high, or a close back above the 50-day. It fires only if
    the stock turns. This took buyable watches from 8 to 15 on 09-27.
-2. **Then new names**: `screen_stocks` / the calendars / outside pastes → the chat
+2. **Then new names**: `get_stocks` / the catalyst calendar / outside pastes → the chat
    checks each against the analyst's rules → dispatches up to the analyst's free
    slots (never more than 5), with *"the thesis must carry a buy trigger, a floor,
    a target and a review clock"* in the screen row.

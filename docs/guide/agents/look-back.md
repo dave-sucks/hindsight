@@ -6,7 +6,7 @@
 Model: gpt-5.4
 Starts: Fri · 5:00 PM ET
 Steps: up to 40
-Tools: the proposals and their answers, the closed trades, theses by ticker, stock data, each analyst's settings, the analysts, the playbooks, web search, the screen, a research request, a note, a suggested chat
+Tools: the proposals and their answers, the closed trades, theses by ticker, any stock, each analyst's settings, the analysts, the playbooks, web search, a research request, a note, a suggested chat
 Saves: a write-up, notes on stocks, research requests, suggested chats
 ```
 
@@ -26,8 +26,8 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 - The trades proposed and how each was answered (`list_proposals`, by status, side, stock and dates: `since`, `until`), one line each: the stock, the side and shares, the analyst, the date and price proposed (on one proposed before Nov 14, the last close before it, said so), your answer and when, a fill's price, the price now, the move since (from the fill once filled) and the S&P over the same days, what your answer made or lost in dollars on its shares, and its id; a move to another analyst has no price, so its line has none. 50 lines a read, with how many more and how to narrow; `detail: full` adds each one's reason and how it ended. Its instructions have it read from the first day of the week it reviews (`since`). The dates read when it was proposed; a cancel order is no proposal and isn't listed.
 - The closed trades (`read_trade_results`): how many won, the gain in multiples of the risk, days held, how much each gave back from its high, overall, by playbook and by analyst, over any number of days; each trade with the S&P over the same days.
 - A stock's thesis and its Activity, by ticker (`get_theses`), in full as every agent reads a stock by name: what each look said, the triggers, the position, any proposal waiting. Any stock we own or watch. The stocks passed on or dropped (`status`, `since`), a line each: the day and why, that day's close, and the move since against the S&P.
-- The screen (`screen_stocks`): every US stock as of the last close, by its numbers and by GICS sector, industry group or industry (the stock's saved place), for the leaders nothing of ours covers. The reply says how many matched every other filter but have no industry yet, and what it hid (a match on its exclude list, by name).
-- Stocks' data, up to ten a call (`get_stock_data`), an analyst in full, as its own runs read it (`read_analyst_config`; the analysts, a line each, are in its first message), a playbook in full (`read_knowledge_library`) and the web (`web_search`).
+- Every US stock (`get_stocks`), a row each in the same columns as our stocks' rows, with our status on each: by its numbers and by GICS sector, industry group or industry (the stock's saved place), for the leaders nothing of ours covers, or up to ten by name in full. The reply says how many matched, how many matched every other filter but have no industry yet, and what it left out (a match on its exclude list, by name).
+- An analyst in full, as its own runs read it (`read_analyst_config`; the analysts, a line each, are in its first message), a playbook in full (`read_knowledge_library`) and the web (`web_search`).
 
 ## How it judges
 
@@ -35,7 +35,7 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 - **What we didn't do counts as much as what we did.** Most lost return is in sales left too late and buys never made, and neither is a closed trade.
 - **Every move is measured against the S&P over the same days.**
 - **One week is never the reason for a change.** A change needs a pattern across many weeks, or across the whole market; it says for each finding whether it is a pattern yet. Its own last write-up is last week's findings: a miss it named then that shows again is on its way to a pattern. A pattern names the weeks it showed in; another agent calling something a pattern does not make it one.
-- **What ran that nothing of ours covers** it finds with the screen, by industry, in the groups leading the market, and in the hunters' picks: what discovery found and how each did against the S&P since, the ones never sent to research included (the tools plan, PR 7).
+- **What ran that nothing of ours covers** it finds with `get_stocks`, filtered by industry, in the groups leading the market, and in the hunters' picks: what discovery found and how each did against the S&P since, the ones never sent to research included (the tools plan, PR 7).
 
 ## What it may do
 
@@ -60,7 +60,7 @@ The desk proposes, you answer, and until now nothing looked back at both. Most o
 Its line in the schedule (`SCHEDULE`, `lib/agent/engine/schedule.ts`): `0 17 * * 5`, one run per traded book, market days only. The one scheduler (`agent-scheduler`, `lib/inngest/functions/agent-scheduler.ts`) runs it through the runner (`runAgentAsRun`, `lib/agent/engine/run.ts`) as `LOOK_BACK_RUN` (`lib/agent/look-back/run.ts`), mode `LOOK_BACK`. The run takes no messages afterwards (`READ_ONLY_RUN_MODES`, `lib/runs/modes.ts`).
 
 #### Its record
-`LOOK_BACK` (`lib/agent/engine/agents/look-back.ts`): the Portfolio Manager's model, 40 steps, 770 seconds; subject the account; instructions `look-back.md`; context `market_numbers`, `portfolio`, `the_analyst`, `the_book`, `industries`, `account_writeups`, `discovery_picks`, `message`; tools `list_proposals`, `read_trade_results`, `get_theses`, `get_stock_data`, `read_analyst_config`, `read_knowledge_library`, `web_search`, `screen_stocks`, `dispatch_thesis_research`, `write_note`, `suggest_chat`. No trade tool, no `withdraw_trade`, no `propose_move`, no `edit_triggers`.
+`LOOK_BACK` (`lib/agent/engine/agents/look-back.ts`): the Portfolio Manager's model, 40 steps, 770 seconds; subject the account; instructions `look-back.md`; context `market_numbers`, `portfolio`, `the_analyst`, `the_book`, `industries`, `account_writeups`, `discovery_picks`, `message`; tools `list_proposals`, `read_trade_results`, `get_theses`, `get_stocks`, `read_analyst_config`, `read_knowledge_library`, `web_search`, `dispatch_thesis_research`, `write_note`, `suggest_chat`. No trade tool, no `withdraw_trade`, no `propose_move`, no `edit_triggers`.
 
 #### Its tools are made as the Portfolio Manager's
 It has no analyst of its own, so its tools are made the way the Portfolio Manager's are (`managerArgs`, `lib/agent/portfolio-manager/run.ts`): `write_note` takes the stock by ticker and names the analyst when two have it, and leaves the review clock; `dispatch_thesis_research` sends a stock to its own analyst, or a new one to the analyst it names, three new stocks a run (`lib/agent/portfolio-manager/limits.ts`); `get_theses` reads any stock, held or watched, as every agent does. Its tools run in its own mode, `LOOK_BACK` (`managerArgs`' `mode`), with the account as their subject. Its Activity lines read "the look back" (`lib/thesis/writers.ts`).

@@ -270,7 +270,7 @@ export const SOURCE_CATALOG: SourceEntry[] = [
     category: "DATA",
     quality: 4,
     bestFor: ["Earnings calendar", "EPS estimates", "Historical EPS"],
-    description: "API-driven earnings calendar. Powers the reports in our get_stock_data tool.",
+    description: "API-driven earnings calendar. Powers the reports in our get_stocks tool.",
   },
   {
     id: "FINNHUB_RECOMMENDATIONS",
@@ -279,7 +279,7 @@ export const SOURCE_CATALOG: SourceEntry[] = [
     category: "DATA",
     quality: 4,
     bestFor: ["Analyst ratings", "Price targets", "Revisions"],
-    description: "Aggregated analyst recommendation data via API. Powers get_stock_data analyst consensus.",
+    description: "Aggregated analyst recommendation data via API. Powers get_stocks analyst consensus.",
   },
 
   // ── SOCIAL / ALT-DATA ────────────────────────────────────────────────────

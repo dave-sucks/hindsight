@@ -4,11 +4,11 @@
  * a thesis.
  *
  * Input: the unwrapped data payloads from the 5 new data tools plus
- * get_stock_data and get_sec_filings. Output: ~3-5KB of markdown.
+ * get_stocks and get_sec_filings. Output: ~3-5KB of markdown.
  *
  * Two writers share its sections: `formatDataBlock`, the stock's data sent up
  * front (the Writer, the holding refresh, the trigger run, After the buy), and
- * `formatStockData`, get_stock_data's reply for each stock it reads: the same
+ * `formatStockData`, get_stocks's reply for each stock it reads: the same
  * words for the same facts, without the annual statements, insiders, peers and
  * filings, and with the reports' days (docs/plans/TOOLS.md §2).
  */
@@ -160,7 +160,7 @@ export interface DataBlockInputs {
   ticker: string;
   pulledAt: Date;
   /**
-   * Our history with the stock, as get_stock_data writes it for every agent
+   * Our history with the stock, as get_stocks writes it for every agent
    * (formatTickerHistory): what we hold, our closed trades on it with their
    * result, the last thesis and what it believed, other seats' coverage and
    * trades. Null when there is none or the lookup failed: nothing is printed,
@@ -172,11 +172,11 @@ export interface DataBlockInputs {
   analystCoverage: AnalystCoverageInput | null;
   insider: InsiderInput | null;
   /**
-   * The stock's reports (./data/reports.ts), get_stock_data's: the last report
+   * The stock's reports (./data/reports.ts), get_stocks's: the last report
    * and how many days ago (a drift window is read off it: HPE 2026-09-15 was
    * written as PEAD 13 days after the print), the next with its estimates, the
    * beats over the last four, each report with how the stock traded it. One
-   * section, the same as every agent's get_stock_data reply. Null when they
+   * section, the same as every agent's get_stocks reply. Null when they
    * couldn't be read.
    */
   reports: Reports | null;
@@ -256,10 +256,12 @@ function padLeft(s: string, width: number): string {
 
 // ── Section builders ────────────────────────────────────────────────────────
 
-function buildSnapshot(s: StockDataInput): string {
+function buildSnapshot(s: StockDataInput, rowSaysPrice = false): string {
   const q = s.quote;
   const lines: string[] = [];
-  if (q?.current != null) {
+  if (rowSaysPrice) {
+    if (q?.dayLow != null && q.dayHigh != null) lines.push(`Day range: $${q.dayLow.toFixed(2)}-$${q.dayHigh.toFixed(2)}`);
+  } else if (q?.current != null) {
     const chg = q.changePercent != null ? ` (${fmtPct(q.changePercent, 2)})` : "";
     const range =
       q.dayLow != null && q.dayHigh != null
@@ -268,13 +270,13 @@ function buildSnapshot(s: StockDataInput): string {
     lines.push(`Current: $${q.current.toFixed(2)}${chg}${range}`);
   }
   if (s.priceWarning) lines.push(s.priceWarning);
-  if (q?.marketCap != null) lines.push(`Market cap: ${fmtDollar(q.marketCap, { compact: true })} (shares outstanding × the price)`);
+  if (!rowSaysPrice && q?.marketCap != null) lines.push(`Market cap: ${fmtDollar(q.marketCap, { compact: true })} (the day's listing)`);
   const today = s.technicals?.today;
   if (today?.volumeRead || today?.gapPct != null) {
     lines.push(`Today — ${[today.gapPct != null ? `opened ${fmtPct(today.gapPct, 2)} from the last close` : null, today.volumeRead ? `volume ${today.volumeRead}` : null].filter(Boolean).join(" · ")}`);
   }
 
-  if (lines.length === 0) lines.push("(snapshot unavailable)");
+  if (lines.length === 0 && !rowSaysPrice) lines.push("(snapshot unavailable)");
 
   return lines.join("\n");
 }
@@ -765,11 +767,13 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
   return sections.join("\n\n");
 }
 
-// ── get_stock_data's reply ──────────────────────────────────────────────────
+// ── get_stocks's reply ──────────────────────────────────────────────────
 
 export interface StockDataReplyInputs {
   ticker: string;
   pulledAt: Date;
+  /** The stock's row is said beside this text (get_stocks): the price, the day and the market cap aren't said again (ER-150). */
+  rowSaysPrice?: boolean;
   /** Our history with the stock (formatTickerHistory); null when there is none. */
   history?: string | null;
   stockData: StockDataInput;
@@ -813,7 +817,7 @@ function buildReports(r: Reports | null): string {
 }
 
 /**
- * One stock's data as get_stock_data gives it: the sections of the data block
+ * One stock's data as get_stocks gives it: the sections of the data block
  * that carry its content (the price, the chart, the company, the reports, Wall
  * Street, the valuation), in the same words.
  */
@@ -824,7 +828,8 @@ export function formatStockData(inputs: StockDataReplyInputs): string {
   const history = historySection(T, inputs.history);
   if (history) sections.push(history);
   if (inputs.outsideUniverse) sections.push(`Outside the analyst's universe: ${inputs.outsideUniverse}.`);
-  sections.push(`## Snapshot\n\n${buildSnapshot(stockData)}${inputs.since ? `\n${inputs.since}` : ""}`);
+  const snapshot = [buildSnapshot(stockData, inputs.rowSaysPrice), inputs.since ?? ""].filter(Boolean).join("\n");
+  if (snapshot) sections.push(`## Snapshot\n\n${snapshot}`);
   sections.push(`## Price structure\n\n${buildPriceStructure(stockData)}`);
   sections.push(`## Company\n\n${buildCompany(stockData)}`);
   sections.push(`## Earnings History\n\n${buildReports(inputs.reports)}`);

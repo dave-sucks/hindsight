@@ -57,7 +57,7 @@ export interface ToolContext {
   watchlist?: string[];
   /**
    * Tickers currently held by this analyst (status=OPEN). Propagated so tools
-   * like get_stock_data can short-circuit the fence check — held positions
+   * like get_stocks can short-circuit the fence check — held positions
    * should always be in-scope for analysis, no matter what the sector fence
    * says about them.
    */

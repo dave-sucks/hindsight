@@ -116,7 +116,7 @@ describe("get_theses — the read", () => {
     expect(full).toEqual(["SYK"]);
     expect(lines.map((l) => l.split(" | ")[0]).sort()).toEqual(["CEG", "SYK"]);
     expect((model.stocks as string[])[1]).toMatch(/^Held \(\d+\)$/);
-    expect(lines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| not classified \| — \| [^|]+ \| \$280\.00 \| /);
+    expect(lines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| — \| [^|]+ \| not classified \| \$280\.00 \| /);
     expect(model.quiet_theses).toBeUndefined();
   });
 

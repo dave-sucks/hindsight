@@ -32,6 +32,6 @@ export const AFTER_BUY: RunnableRecord = {
   context: ["analyst_room", "the_stock", "stock_data", "the_playbook", "playbooks", "message"],
   // The reads it called, and its two writes (docs/plans/TOOLS.md §3): the filings, the catalyst calendar, the theses and the
   // library went on 2026-12-10, with the stock, its data and its playbooks already up front.
-  tools: ["get_stock_data", "web_search", "edit_triggers", "write_note"],
+  tools: ["get_stocks", "web_search", "edit_triggers", "write_note"],
   output: "The holding's triggers, through edit_triggers; the trade's note when it had none, or a note to the owner when the holding needs them; then one closing line.",
 };

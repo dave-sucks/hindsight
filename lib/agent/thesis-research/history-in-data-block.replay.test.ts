@@ -12,7 +12,7 @@
  * real ones; the share count and the dollars are the replay's, not the
  * account's. The price now is Dec 9's close.
  */
-import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_ACCOUNT_ID } from "@/lib/replay";
+import { replayRead, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_ACCOUNT_ID } from "@/lib/replay";
 
 const DROPPED_WHY =
   "Praxis closed at $252.96 on Oct. 23, and the underlying regulatory picture remains constructive: the relutrigine extension was tied to a major amendment rather than a new clinical problem, the ulixacaltamide review is still on track for Jan. 29, and the company has reported clean FDA inspection feedback. The problem is still the tape. PRAX remains below the 20-day, 50-day, 150-day and 200-day averages with no base and no defined entry that fits a long-only pre-catalyst trade, so I am dropping the watch rather than carrying stale research with no way back into the stock. We do not own shares.";
@@ -85,15 +85,14 @@ const seed = {
 
 /** get_stock_data as the Writer's pull calls it (buildWriterToolCtx: runMode THESIS_WRITER, the analyst set). */
 const pullStockData = (runMode: string) =>
-  replayTool("get-stock-data", "getStockData", {
+  replayRead("get-stock-data", "readStockData", (read, ctx) => read(["PRAX"] as never, { ctx } as never), {
     seed,
     ctx: { runMode, analystId: REPLAY_ANALYST_ID, accountId: REPLAY_ACCOUNT_ID },
-    args: { tickers: ["PRAX"] },
     quotes: { PRAX: 373.58, SPY: 724.75 },
   });
 
 type Reply = Awaited<ReturnType<typeof pullStockData>>["result"];
-const historyOf = (r: Reply) => String((r.data as { stocks: Array<{ priorCoverage?: string }> }).stocks[0].priorCoverage);
+const historyOf = (r: Reply) => String((r as { data: { stocks: Array<{ priorCoverage?: string }> } }).data.stocks[0].priorCoverage);
 
 /** The Writer's pull with the filings tool, its five loaders and three lookups answering nothing; get_stock_data's own reply. */
 async function pullWith(stockReply: unknown): Promise<ThesisPullResult> {
@@ -101,7 +100,7 @@ async function pullWith(stockReply: unknown): Promise<ThesisPullResult> {
   const none = { execute: async () => ({ ok: false, error: "replay: no vendor" }) };
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    jest.doMock("@/lib/agent/tools/get-stock-data", () => ({ getStockData: () => ({ execute: async () => stockReply }) }));
+    jest.doMock("@/lib/agent/tools/get-stock-data", () => ({ readStockData: async () => (stockReply as { data: unknown }).data }));
     const fails = async () => {
       throw new Error("replay: no vendor");
     };
@@ -154,7 +153,7 @@ describe("PRAX: our history with the stock reaches the Writer's data block", () 
     expect(block.indexOf(section)).toBeLessThan(block.indexOf("## Snapshot"));
   });
 
-  it("a stock with no history (get_stock_data sends none) gets no section, never a claim of no history", async () => {
-    expect((await pullWith({ ok: true, summary: "", data: {} })).rawDataBlock).not.toContain("## Our history");
+  it("a stock with no history (the reader sends none) gets no section, never a claim of no history", async () => {
+    expect((await pullWith({ ok: true, summary: "", data: { stocks: [], more: null, sources: [] } })).rawDataBlock).not.toContain("## Our history");
   });
 });

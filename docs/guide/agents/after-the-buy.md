@@ -71,6 +71,7 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 
 ## Decisions
 
+- **Dec 10, 2026 (ER-150).** `get_stock_data` is `get_stocks`: the same stock read in full, by name, and any other stock a row each.
 - **Dec 10, 2026 (the tools plan, `docs/plans/TOOLS.md` PR 5).** Its list is the four it uses: `get_stock_data`, `web_search`, `edit_triggers` and `write_note`. The filings, the catalyst calendar, `get_theses` and the playbook library left it: its stock's row and its analyst's playbooks are in its request in full.
 - **Dec 9, 2026 (the playbook reviews' smaller fixes).** It names the playbook that manages the holding by how it will be held, starting from its buy, in the Holding refresh's words: before, it named the playbook of the buy it was.
 - **Dec 9, 2026 (which playbook fits now).** It reads its analyst's playbooks in full, as the trigger run gets them, in place of the index: the analyst block already names them.
@@ -79,7 +80,7 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 
 ## Tools
 
-`get_stock_data` (its reports included), `web_search`, `edit_triggers` and `write_note`. No trade tools.
+`get_stocks` (a stock in full, its reports included), `web_search`, `edit_triggers` and `write_note`. No trade tools.
 
 <details>
 <summary>Technical details</summary>

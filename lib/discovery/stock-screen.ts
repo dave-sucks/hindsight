@@ -58,9 +58,10 @@ export const NUMERIC_FIELDS: readonly NumericField[] = [
   { key: "vs_sma150", label: "vs 150-day", column: "vsSma150", group: "Trend", says: "% vs that average, + above", unit: "%" },
   { key: "vs_sma200", label: "vs 200-day", column: "vsSma200", group: "Trend", says: "% vs that average, + above", unit: "%" },
   { key: "trend_template", label: "Trend checks", column: "trendTemplatePassed", group: "Trend", says: "of 8 checks passed", unit: "" },
-  { key: "from_high52", label: "Below 52w high", column: "pctFromHigh52", group: "Trend", says: "% below 52-week high, 0 = at it", unit: "%" },
+  // In the stock row's sign (ER-150): the price against the high, − below it, as the Off 52w high column reads.
+  { key: "off_high52", label: "Off 52w high", column: "pctFromHigh52", group: "Trend", says: "% vs the 52-week high, − below it, 0 = at it", unit: "%" },
   { key: "days_since_high", label: "Days since high", column: "daysSinceHigh", group: "Trend", says: "sessions since that high", unit: "days" },
-  { key: "from_high20", label: "Below 20-day high", column: "pctFromHigh20", group: "Trend", says: "% below 20-day high, 0 = at it", unit: "%" },
+  { key: "off_high20", label: "Off 20-day high", column: "pctFromHigh20", group: "Trend", says: "% vs the 20-day high, − below it, 0 = at it", unit: "%" },
   { key: "base_days", label: "Base days", column: "baseDays", group: "Trend", says: "sessions in its base", unit: "days" },
   { key: "base_depth", label: "Base depth", column: "baseDepthPct", group: "Trend", says: "% base depth", unit: "%" },
   { key: "higher_low", label: "Above 60-day low", column: "higherLowPct", group: "Trend", says: "% above the 60-day flush low", unit: "%" },

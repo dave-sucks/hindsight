@@ -1,5 +1,7 @@
 /**
- * get_stock_data — up to MAX_TICKERS stocks' data a call (docs/plans/TOOLS.md
+ * A stock in full, a plain reader (`readStockData`), no tool of its own:
+ * get_stocks' depth full (./get-stocks.ts, ER-150) and the Writer's pull
+ * (pull-data.ts) read it here. Up to MAX_TICKERS stocks a call (docs/plans/TOOLS.md
  * §2, "A stock's data"): each stock's price, the chart, the company, its
  * reports with how it traded each, Wall Street's view and the valuation, in
  * the words of the stock's data sent up front (`formatStockData`,
@@ -7,7 +9,8 @@
  * the screen and the Writer's pull (pull-data.ts) read the JSON beside it.
  *
  * One source for each number: the price is the live quote
- * (lib/market-data/live-quote.ts, one batched call a reply); every level the
+ * (lib/market-data/live-quote.ts, one batched call a reply); the market cap is
+ * the day's listing (`marketCaps`, the stock row's); every level the
  * stock's row and the trigger check read is the 6:30 snapshot's
  * (TickerIndicators, `chartOnSnapshot`), the rest of the chart is read from
  * the bars through the same session. No annual statements (ER-91) and no
@@ -22,10 +25,8 @@
  * cache, and our history with all the stocks in one database query per kind.
  */
 
-import { z } from "zod";
 import { streetFor } from "@/lib/market-data/street-consensus-store";
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
-import { defineTool } from "@/lib/agent/define-tool";
 import { finnhub } from "@/lib/agent/research-helpers";
 import { getDailyBars, getTodaySessionBars } from "@/lib/alpaca";
 import { computePriceStructure, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
@@ -47,18 +48,12 @@ import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { dayBound, priceNowOf } from "@/lib/agent/proposal-line";
 import type { ToolContext } from "@/lib/agent/tool-context";
+import { marketCaps } from "@/lib/agent/stock-table-load";
 
 /** The most stocks one call reads; the rest are named, to ask for again. */
 export const MAX_TICKERS = 10;
 
 const NOT_CLASSIFIED_YET = "not classified yet";
-
-/** Market cap at the live price: the profile's shares outstanding (millions) times it; the profile's own figure, at its last price, without one. */
-function marketCapAt(profile: Record<string, unknown>, price: number | null): number | null {
-  const shares = typeof profile.shareOutstanding === "number" ? profile.shareOutstanding : null;
-  if (shares && price && price > 0) return shares * 1_000_000 * price;
-  return typeof profile.marketCapitalization === "number" ? profile.marketCapitalization * 1_000_000 : null;
-}
 
 /**
  * Today's volume, saying what it is: a count so far is that many minutes of trading against a FULL
@@ -102,8 +97,6 @@ export function sinceLine(since: string, at: Date, bars: readonly DayBar[], spy:
 export interface StockDataEntry {
   ticker: string;
   text: string;
-  /** The screen's one line for it. */
-  chip: string;
   /** Our history with the stock (formatTickerHistory), for the Writer's data block. */
   priorCoverage?: string;
   priceWarning?: string;
@@ -129,6 +122,10 @@ interface Shared {
   /** Our history with each stock, one batched read for the call (getTickerHistories); empty outside an analyst's run. */
   histories: Map<string, TickerHistory>;
   since: { ymd: string; at: Date; bars: Map<string, DayBar[]>; spyNow: number | null } | null;
+  /** Each stock's market cap from the day's listing (`marketCaps`): the one the stock's row says. */
+  caps: Map<string, number>;
+  /** False when the stock's row is said beside the text (get_stocks): its price and market cap aren't said again. */
+  withSnapshot: boolean;
 }
 
 async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promise<StockDataEntry> {
@@ -147,7 +144,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     finnhub(`/stock/profile2?symbol=${T}`, 2),
     streetFor(T).catch(() => null as StreetFacts | null),
     getDailyBars(T, REPORT_SESSIONS, ctx.alpacaCreds).catch((err) => {
-      console.warn(`[tool] get_stock_data: bars failed for ${T}:`, err instanceof Error ? err.message : err);
+      console.warn(`[tool] get_stocks (full): bars failed for ${T}:`, err instanceof Error ? err.message : err);
       return null;
     }),
     fund ? getBenchmarkBars(fund.fund, ctx.alpacaCreds).catch(() => undefined) : Promise.resolve(undefined),
@@ -206,7 +203,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
           }
         : null,
     };
-  } else if (own) console.warn(`[tool] get_stock_data: ${own.bars.length} bars for ${T} — too few for a chart.`);
+  } else if (own) console.warn(`[tool] get_stocks (full): ${own.bars.length} bars for ${T} — too few for a chart.`);
 
   // How old the price is, in words when it isn't live (lib/market-data/quote-age): NVDA 2026-09-14 read as
   // above its 50-day while it traded below it, on a failed quote with nothing said.
@@ -220,7 +217,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
         name: profile.name as string,
         sector: place?.sector.name ?? NOT_CLASSIFIED_YET,
         industry: place?.industry.name ?? NOT_CLASSIFIED_YET,
-        marketCap: marketCapAt(profile, quote?.c ?? null),
+        marketCap: shared.caps.get(T) ?? null,
         exchange: (profile.exchange as string) ?? "",
         country: (profile.country as string) ?? "",
       }
@@ -258,6 +255,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
   const text = formatStockData({
     ticker: T,
     pulledAt: now,
+    rowSaysPrice: !shared.withSnapshot,
     history: priorCoverage,
     stockData: {
       ticker: T,
@@ -292,73 +290,25 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     reports,
     ...(universeCheck ? { universeCheck } : {}),
     ...(errors.length ? { apiErrors: errors } : {}),
-    chip: chipOf(T, history ? formatTickerHistoryShort(history) : null, company, priceReading.warningShort, technicals, coverage.consensus, reports),
   };
 }
 
-/** The screen's line for a stock: what it is, the price's age when old, and the chart numbers the agent was handed. */
-function chipOf(
-  T: string,
-  prior: string | null,
-  company: StockDataEntry["company"],
-  warningShort: string | null,
-  t: StockDataEntry["technicals"],
-  consensus: { bullish: number; neutral: number; bearish: number } | null,
-  reports: Reports | null,
-): string {
-  const $ = (n: number) => `$${n.toFixed(2)}`;
-  const vs = (m: { value: number; pctFromPrice: number } | null | undefined, label: string) => (m ? `${label} ${$(m.value)} (${m.pctFromPrice >= 0 ? "+" : ""}${m.pctFromPrice.toFixed(1)}%)` : null);
-  const total = consensus ? consensus.bullish + consensus.neutral + consensus.bearish : 0;
-  const parts = [
-    prior,
-    warningShort ? `⚠ ${warningShort}` : null,
-    company ? `${company.name} · ${company.sector === NOT_CLASSIFIED_YET ? "industry not classified yet" : `${company.sector} › ${company.industry}`}` : T,
-    total > 0 ? `${Math.round((consensus!.bullish / total) * 100)}% Buy` : null,
-    t
-      ? [
-          vs(t.sma.d50, "50-day"),
-          vs(t.sma.d200, "200-day"),
-          t.base && !t.base.brokenOut ? `base breakout ${$(t.base.pivot)}` : null,
-          t.swings.lastLow ? `swing low ${$(t.swings.lastLow.price)}` : null,
-          t.atr14 ? `moves ${$(t.atr14.dollars)}/day` : null,
-          t.today?.volumeVsAvg20 != null ? `volume ${todayVolumeRead(t.today.volumeVsAvg20, t.today.sessionMinutes != null ? { minutes: t.today.minutesIntoSession ?? 0, total: t.today.sessionMinutes } : null)}` : null,
-        ].filter(Boolean).join(" · ")
-      : null,
-    reports?.nextReport ? `next report ${reports.nextReport.date}` : null,
-  ];
-  return parts.filter(Boolean).join(". ");
+
+
+/** What a read returns: each stock's entry (its text, and the facts it was written from), and the stocks past MAX_TICKERS. */
+export interface StockDataRead {
+  stocks: StockDataEntry[];
+  more: string | null;
+  sources: Array<{ provider: string; title: string; url: string }>;
 }
 
-const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD");
-
-export const getStockData = defineTool({
-  description:
-    `Up to ${MAX_TICKERS} stocks' data in one call, each in the words of the stock's data sent up front: the price, the chart (a year of daily bars read into the 20/50/150/200-day averages with their direction, ATR, RSI, the 20-day and 52-week range, the last swing high and low, the base and its pivot, recent gaps, volume against its average, strength against the S&P and the group's fund, the trend checks), the company's GICS place, its last eight reports with how the stock traded each and the next one, Wall Street's ratings and targets, and the valuation at today's price. ` +
-    "The averages, range, ATR, RSI and strength against the S&P are this morning's snapshot, the numbers each stock's row and the triggers read. " +
-    "A stock with its row or its data in your message has its price as of the time given there, with its averages, its range and Wall Street's view: call this when you need a later price, for stocks with no row (a rival, a new name), or for the swings, base, gaps and reports the row doesn't carry. Ask for every stock you mean to read in one call. " +
-    "It has no news (the web search does) and no annual statements.",
-  schema: z.object({
-    tickers: z.array(z.string().min(1).max(10)).min(1).describe(`The stocks, e.g. ["AAPL", "MSFT"]: up to ${MAX_TICKERS} a call; past that, the reply names the rest to ask for again.`),
-    since: ymd.optional().describe("A New York date, YYYY-MM-DD: each stock's move since that day against the S&P's."),
-  }),
-  ui: "tool-ui" as const,
-  groupId: "Researching",
-
-  progressLabel: (args) => {
-    const names = (args.tickers ?? []).map((t) => `$${t.toUpperCase()}`);
-    return names.length === 1 ? `Pulling ${names[0]}'s snapshot` : `Pulling ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
-  },
-
-  // The model reads each stock's text; the JSON is the screen's and the Writer's pull's.
-  forModel: (result) => {
-    if (!result.ok) return result;
-    const data = result.data as { stocks?: Array<{ text?: unknown }>; more?: unknown } | undefined;
-    const texts = (data?.stocks ?? []).map((s) => (typeof s.text === "string" ? s.text : null)).filter((t): t is string => t != null);
-    if (!texts.length) return result;
-    return [...texts, ...(typeof data?.more === "string" ? [data.more] : [])].join("\n\n");
-  },
-
-  execute: async ({ tickers, since }, ctx) => {
+/**
+ * Up to MAX_TICKERS stocks in full. `since`: each stock's move since that New York date against the S&P's.
+ * `withSnapshot` false: the stock's row is said beside the text, so its price and market cap aren't said again.
+ */
+export async function readStockData(tickers: string[], opts: { since?: string; ctx: ToolContext; withSnapshot?: boolean }): Promise<StockDataRead> {
+  const { since, ctx } = opts;
+  const withSnapshot = opts.withSnapshot ?? true;
     const asked = [...new Set(tickers.map((t) => t.trim().toUpperCase().replace(/^\$/, "")).filter(Boolean))];
     const shown = asked.slice(0, MAX_TICKERS);
     const left = asked.slice(MAX_TICKERS);
@@ -366,11 +316,12 @@ export const getStockData = defineTool({
     const sinceAt = dayBound(since, false);
 
     // One batched quote, the S&P's in it: the price, the move since a date, and a passed stock's line all read it.
-    const [quotes, today, snapshots, gics, spy, sinceBars] = await Promise.all([
+    const [quotes, today, snapshots, gics, caps, spy, sinceBars] = await Promise.all([
       getLiveQuotes([...shown, BENCHMARK], { caller: "other", creds: ctx.alpacaCreds, now }),
       getTodaySessionBars(shown, ctx.alpacaCreds, now).catch(() => ({}) as Record<string, { volume: number }>),
       loadIndicatorSnapshots(shown, now).catch(() => new Map<string, IndicatorSnapshot>()),
       getStockGics(shown).catch(() => new Map<string, StockGics>()),
+      marketCaps(shown),
       getBenchmarkBars("SPY", ctx.alpacaCreds).catch(() => undefined),
       sinceAt && since
         ? loadDailyBars([...shown, BENCHMARK], new Date(Date.parse(`${since}T12:00:00Z`) - 10 * 86_400_000).toISOString().slice(0, 10)).catch(() => new Map<string, DayBar[]>())
@@ -388,6 +339,8 @@ export const getStockData = defineTool({
       gics,
       spy,
       histories,
+      caps,
+      withSnapshot,
       since:
         sinceAt && since && sinceBars
           ? { ymd: since, at: sinceAt, bars: sinceBars, spyNow: priceNowOf(quotes[BENCHMARK]?.quote, sinceBars.get(BENCHMARK) ?? [], now)?.price ?? null }
@@ -397,15 +350,8 @@ export const getStockData = defineTool({
     const more = left.length ? `${left.length} more not read (${left.join(", ")}): ask for them in another call.` : null;
 
     return {
-      summary: `${stocks.length} stock${stocks.length === 1 ? "" : "s"}' data${more ? `; ${more}` : "."}`,
-      data: {
-        stocks,
-        ...(more ? { more } : {}),
-        items: [
-          ...stocks.map((s) => ({ kind: "ticker" as const, ticker: s.ticker, tag: s.priorCoverage ? "Prior coverage" : "Research", text: s.chip })),
-          ...(more ? [{ kind: "generic" as const, text: more }] : []),
-        ],
-      },
+      stocks,
+      more,
       sources: stocks.flatMap((s) => [
         quotes[s.ticker]?.quote?.source === "finnhub"
           ? { provider: "Finnhub", title: `${s.ticker} Real-Time Quote`, url: "https://finnhub.io/docs/api/quote" }
@@ -416,5 +362,4 @@ export const getStockData = defineTool({
         ...(s.technicals ? [{ provider: "Alpaca", title: `${s.ticker} Daily Bars`, url: "https://alpaca.markets/docs/api-references/market-data-api/stock-pricing-data/historical/" }] : []),
       ]),
     };
-  },
-});
+}

@@ -45,7 +45,7 @@ export async function loadAnalystCoverage(ticker: string, creds?: ToolContext["a
 /**
  * The coverage from the stored Street row, Finnhub's recommendation trends
  * (its rows, newest month first; read only when the row has no split) and the
- * price now: the one shape get_stock_data and the Writer's block write.
+ * price now: the one shape get_stocks and the Writer's block write.
  */
 export function coverageFrom(street: StreetFacts | null, recommendations: unknown, currentPrice: number | null) {
   const priceTargets = street

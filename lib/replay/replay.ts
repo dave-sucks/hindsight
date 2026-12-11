@@ -312,6 +312,44 @@ export async function replayTool(
   return { result, refused: refusal !== null, refusal, crashed, db, calls: db.calls, sends, modelSaw };
 }
 
+/**
+ * A plain reader (no tool of its own, e.g. `readStockData`), run the way `replayTool` runs a tool: the same doubles,
+ * the same run context, loaded fresh. `call` gets the export and the context. Its answer is `result.data`; a reader
+ * that throws is `crashed`, with its message as `result.error`.
+ */
+export async function replayRead<T>(
+  module: string,
+  exportName: string,
+  call: (read: (...args: never[]) => Promise<T>, ctx: Record<string, unknown>) => Promise<T>,
+  opts: ReplayOptions = {},
+): Promise<{ result: { ok: true; data: T } | { ok: false; error: string }; crashed: boolean; db: ReturnType<typeof prismaDouble>; calls: ReturnType<typeof prismaDouble>["calls"]; sends: Replay["sends"] }> {
+  const db = prismaDouble(opts.seed);
+  const sends: Replay["sends"] = [];
+  let result: { ok: true; data: T } | { ok: false; error: string } = { ok: false, error: "replay did not run" };
+  await jest.isolateModulesAsync(async () => {
+    registerDoubles(db, opts, sends);
+    const mod = (await import(`@/lib/agent/tools/${module}`)) as Record<string, unknown>;
+    const read = mod[exportName];
+    if (typeof read !== "function") throw new Error(`[replay] lib/agent/tools/${module} has no export "${exportName}"`);
+    const ctx = {
+      runId: REPLAY_RUN_ID,
+      userId: REPLAY_USER_ID,
+      accountId: REPLAY_ACCOUNT_ID,
+      analystId: REPLAY_ANALYST_ID,
+      runMode: "MORNING_PLAN",
+      runEnvironment: "PAPER" as const,
+      groupId: (phase: string) => phase,
+      ...opts.ctx,
+    };
+    try {
+      result = { ok: true, data: await call(read as (...args: never[]) => Promise<T>, ctx) };
+    } catch (err) {
+      result = { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  });
+  return { result, crashed: !result.ok, db, calls: db.calls, sends };
+}
+
 /** What the runner's work-list check found (lib/agent/work-list-check.ts), run against the store. */
 export interface WorkListReplay {
   /** The stocks still owed, by ticker. */

@@ -4,18 +4,15 @@
  * All tools live in individual defineTool() files in this directory.
  * createResearchTools() assembles them for the unified route and crons.
  *
- * Pull tools for firm aggregates (get_earnings_calendar, get_market_movers)
- * are how any analyst reads the calendar and the movers, on demand.
+ * get_stocks is how any agent reads any stock, ours or not: the screen, the
+ * day's movers, who reports when, and one stock in full (ER-150).
  */
 
 import type { SubjectKind } from "@/lib/agent/context/bundles";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
 import { getMarketContext } from "./get-market-context";
-import { getStockData } from "./get-stock-data";
-import { getEarningsCalendar } from "./get-earnings-calendar";
-import { getMarketMovers } from "./get-market-movers";
-import { screenStocks } from "./screen-stocks";
+import { getStocks } from "./get-stocks";
 import { readTradeResultsTool } from "./read-trade-results";
 import { getSecFilings } from "./get-sec-filings";
 import { getCatalystCalendar } from "./get-catalyst-calendar";
@@ -109,10 +106,7 @@ export function createResearchTools(ctx: ToolCtx) {
 
   const toolsBase = {
     get_market_context: getMarketContext(newCtx),
-    get_stock_data: getStockData(newCtx),
-    get_earnings_calendar: getEarningsCalendar(newCtx),
-    get_market_movers: getMarketMovers(newCtx),
-    screen_stocks: screenStocks(newCtx),
+    get_stocks: getStocks(newCtx),
     read_trade_results: readTradeResultsTool(newCtx),
     get_sec_filings: getSecFilings(newCtx),
     get_catalyst_calendar: getCatalystCalendar(newCtx),
@@ -158,10 +152,7 @@ export function createResearchTools(ctx: ToolCtx) {
 
 // ── Individual tool exports ────────────────────────────────────────────────────
 export { getMarketContext } from "./get-market-context";
-export { getStockData } from "./get-stock-data";
-export { getEarningsCalendar } from "./get-earnings-calendar";
-export { getMarketMovers } from "./get-market-movers";
-export { screenStocks } from "./screen-stocks";
+export { getStocks } from "./get-stocks";
 export { readTradeResultsTool } from "./read-trade-results";
 export { getSecFilings } from "./get-sec-filings";
 export { getCatalystCalendar } from "./get-catalyst-calendar";

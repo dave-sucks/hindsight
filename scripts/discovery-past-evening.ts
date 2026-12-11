@@ -24,7 +24,7 @@ import { DISCOVERY_AGENTS } from "@/lib/agent/discovery/agents";
 import { eveningOf, pastEveningTools } from "@/lib/agent/discovery/past-evening";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
 import { screenRowsAsOf } from "@/lib/market-data/screen-table";
-import { withCapsAndSectors } from "@/lib/agent/tools/screen-stocks";
+import { withCapsAndSectors } from "@/lib/agent/tools/get-stocks";
 import { runStockScreen } from "@/lib/discovery/stock-screen";
 
 const arg = (name: string) => {

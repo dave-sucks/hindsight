@@ -8,7 +8,7 @@
  *
  * One query per kind for all the theses asked: the theses, their status
  * changes, the stored daily bars. One batched quote for the prices now,
- * unless the caller already holds them (get_stock_data's reply does).
+ * unless the caller already holds them (get_stocks's reply does).
  */
 import { prisma } from "@/lib/prisma";
 import { endedOn, passedPrices, type PassedFacts } from "@/lib/agent/passed-line";

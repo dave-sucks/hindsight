@@ -312,7 +312,7 @@ async function buildWriterToolCtx(
   analyst: WriterAnalyst,
 ): Promise<ToolContext> {
   const T = args.ticker.toUpperCase();
-  // Watchlist parity with V1: get_stock_data's universe fence short-circuits
+  // Watchlist parity with V1: get_stocks's universe fence short-circuits
   // for watchlist names (the Thesis store IS the watchlist), so a refresh on
   // a name outside the sector fence must still be able to pull data.
   let watchlist: string[] = [];
@@ -660,7 +660,7 @@ export async function writerResearchPhase(
 
 
     // A sale of this stock in the last 14 days is in the data's "Our history"
-    // (get_stock_data's prior coverage); record_thesis still refuses a mint at
+    // (get_stocks's prior coverage); record_thesis still refuses a mint at
     // or above a ≤14-day exit price without acknowledge_prior_exit.
 
     // The save's own check, run in check-only mode from the submit step; the stock's row is read through its tools.
