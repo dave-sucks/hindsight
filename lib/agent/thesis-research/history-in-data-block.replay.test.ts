@@ -122,8 +122,8 @@ async function pullWith(stockReply: unknown): Promise<ThesisPullResult> {
 // Every replay here reads the same rows: getTickerHistory loads the database with a dynamic import, which
 // jest's module isolation does not reset, so a second replay in this file would read the first one's rows.
 describe("PRAX: our history with the stock reaches the Writer's data block", () => {
-  // The replay's quote is stamped with the clock, and the line says "now" in the session and the day's close after the bell:
-  // the clock is Dec 9 at 16:30 ET, after its bell, so the price now is Dec 9's close. Only the date is pinned; timers run.
+  // The clock is Dec 9 at 16:30 ET, after its bell: the replay's quotes are stamped with it, and the days since count to it.
+  // Only the date is pinned; timers run.
   beforeAll(() => {
     jest.useFakeTimers({ now: new Date("2026-12-09T21:30:00Z"), doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
   });
@@ -135,9 +135,9 @@ describe("PRAX: our history with the stock reaches the Writer's data block", () 
     const history = historyOf(result);
     // The closed position in the position writer's words (soldPositionRow, lib/agent/position-line.ts): this year's dates name no year.
     expect(history).toContain("We traded it before, 1 closed position: 10 sh, bought Jul 20 at $318.81, sold Aug 31 at $339.69, made +$209 (+6.6%), held 42 days, its floor sold it.");
-    // The ended thesis is its line, written by the one function get_theses writes it with (passedLine, TOOLS.md §2):
-    // the day it was dropped, why, the last close it knew, the move since and the S&P since. No tool to call.
-    expect(history).toContain('Our last thesis on it: PRAX · dropped Oct 26 at $252.96, Oct 23\'s close · Replay Analyst · "Praxis closed at $252.96 on Oct. 23, and the underlying regulatory picture remains constructive: the relutrigine extension was tied to a major amendment rather than a new clinical problem, the ulixacaltamide review is still on track for Jan. 29, and the company has reported clean FDA inspection feedback." · $373.58 at Dec 9\'s close, +47.7% since; S&P −4.6% · id cmrof7ayc000s04juomotwdmh.');
+    // The ended thesis is the stock table's Status and Since cells (TOOLS.md §2: one fact, one writer): how it ended and
+    // why, the last close it knew the day it was dropped, the move since and the S&P since. No tool to call.
+    expect(history).toContain('Our last thesis on it: retired (dropped) · "Praxis closed at $252.96 on Oct. 23, and the underlying regulatory picture remains constructive: the relutrigine extension was tied to a major amendment rather than a new clinical problem, the ulixacaltamide review is still on track for Jan. 29, and the company has reported clean FDA inspection feedback.", +47.7% since dropped Oct 26 at $252.96, 44d (S&P -4.6%) (id cmrof7ayc000s04juomotwdmh).');
     expect(history).not.toContain("get_theses");
     // The record only (expert review 2.4): no belief and no orders.
     expect(history).not.toContain("What we believed");

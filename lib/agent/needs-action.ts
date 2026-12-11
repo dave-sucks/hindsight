@@ -381,6 +381,9 @@ export function computeNeedsAction(
   // its clock or a trigger comes due, code sends it to the Writer
   // (sendNoViewWatch, lib/agent/thesis-writer-dispatch.ts).
   if (thesis.status === "WATCHING" && thesis.direction === null) return [];
+  // A thesis passed on or retired is nobody's work: the trigger check reads only the ones we hold and watch
+  // (live-evaluate.ts), so a trigger left on it never fires, and it is never true "now" either.
+  if (thesis.status === "PASSED" || thesis.status === "RETIRED") return [];
 
   // 0) PROMOTED_AWAITING_RESOLUTION — highest precedence. Any PROMOTED
   //    thesis ALWAYS needs resolution this run regardless of trigger

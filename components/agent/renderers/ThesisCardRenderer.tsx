@@ -30,8 +30,6 @@ import { ThesisCarousel } from "@/components/domain/thesis-carousel";
 import { ReadThesesTable } from "@/components/domain/read-theses-table";
 import { StockTable } from "@/components/domain/stock-table";
 import type { StockTable as StockTableData } from "@/lib/agent/stock-table";
-import { passedTable, type PassedFacts } from "@/lib/agent/passed-line";
-import { ToolProgressTable } from "@/components/ai-elements/tool-progress";
 import { WritingThesesTable } from "@/components/domain/writing-theses-table";
 import { collectDispatched } from "@/lib/chat/dispatched-writers";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
@@ -137,8 +135,7 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
     const stocks = collectStockTable(readParts);
     const listed = collectReadTheses(readParts.filter(carriesTable));
     const opened = collectReadTheses(readParts.filter((p) => !carriesTable(p)));
-    const passed = collectPassed(readParts);
-    if (listed.length === 0 && opened.length === 0 && !stocks && passed.length === 0) return null;
+    if (listed.length === 0 && opened.length === 0 && !stocks) return null;
     const list = (label: string, theses: ThesisCardData[]) =>
       theses.length > 0 ? (
         <Fold label={label} inGroup={inGroup}>
@@ -153,11 +150,6 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
           </Fold>
         ) : null}
         {list(`${count(listed.length, "stock", "stocks")} in a situation`, listed)}
-        {passed.length > 0 ? (
-          <Fold label={`Passed on or dropped · ${count(passed.length, "stock", "stocks")}`} inGroup={inGroup}>
-            <ToolProgressTable {...passedTable(passed)} />
-          </Fold>
-        ) : null}
         {list(stocks || listed.length ? `Opened ${count(opened.length, "stock", "stocks")}` : given ? `Given at the start · ${count(opened.length, "stock", "stocks")}` : `Reading ${count(opened.length, "thesis", "theses")}`, opened)}
         {openThesis ? (
           <ThesisSheet
@@ -211,23 +203,6 @@ function carriesTable(p: Record<string, unknown>): boolean {
   const r = (p.result ?? p.output) as Record<string, unknown> | undefined;
   const data = (r?.ok === true && r.data ? r.data : r) as { stocks?: StockTableData } | undefined;
   return Array.isArray(data?.stocks?.rows);
-}
-
-/** The stocks passed on or dropped that this message's reads listed, each once: the same facts as the agent's lines. */
-function collectPassed(parts: Record<string, unknown>[]): PassedFacts[] {
-  const seen = new Set<string>();
-  const out: PassedFacts[] = [];
-  for (const p of parts) {
-    const r = (p.result ?? p.output) as Record<string, unknown> | undefined;
-    const data = (r?.ok === true && r.data ? r.data : r) as { passed?: unknown } | undefined;
-    if (!Array.isArray(data?.passed)) continue;
-    for (const x of data.passed as PassedFacts[]) {
-      if (typeof x !== "object" || x === null || !x.thesisId || seen.has(x.thesisId)) continue;
-      seen.add(x.thesisId);
-      out.push(x);
-    }
-  }
-  return out;
 }
 
 /** The stock table of the first read of the whole list in this message, when one carries it. */

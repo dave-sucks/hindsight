@@ -103,8 +103,8 @@ describe("formatTickerHistory", () => {
         catalystDate: null,
         researchUpdatedAt: new Date("2026-08-04"),
         ended: {
-          thesisId: "th_1", ticker: "XENE", status: "RETIRED", retiredReason: "SOLD", on: "2026-08-04T15:00:00.000Z", why: "The trial read out; the trade is done.",
-          analyst: "Catalyst Event PM", closeThen: { date: "2026-08-03", close: 61.1 }, now: { price: 55, close: null }, spSince: 0.02,
+          status: 'retired (sold) · "The trial read out; the trade is done."',
+          since: { from: "sold", on: "2026-08-04T15:00:00.000Z", price: 61.1, pct: -10, days: 129, spPct: 2 },
         },
       },
     }, NOW)!;
@@ -112,9 +112,8 @@ describe("formatTickerHistory", () => {
     // Each in the position writer's words (lib/agent/position-line.ts), as get_theses says a sale.
     expect(out).toContain("75 sh, bought Jun 17 at $53.36, sold Jul 16 at $66.24, made +$966 (+24.1%), held 29 days");
     expect(out).toContain("100 sh, bought Jul 17 at $68.84, sold Aug 10 at $62.98, lost $586 (-8.5%), held 24 days");
-    // The ended thesis is its line, from the one function that writes it for get_theses too (TOOLS.md §2: one fact,
-    // one writer): the day, the price then, why, the move since and the S&P since, with the id the tools take.
-    expect(out).toContain('Our last thesis on it: XENE · sold Aug 4 at $61.10, Aug 3\'s close · Catalyst Event PM · "The trial read out; the trade is done." · now $55.00, −10.0% since; S&P +2.0% · id th_1.');
+    // The ended thesis is the stock table's Status and Since cells (TOOLS.md §2: one fact, one writer), with the id the tools take.
+    expect(out).toContain('Our last thesis on it: retired (sold) · "The trial read out; the trade is done.", -10.0% since sold Aug 4 at $61.10, 129d (S&P +2.0%) (id th_1).');
     expect(out).not.toContain("get_theses");
     // Plain sentences (expert review F2-5): no capitals.
     expect(out).not.toMatch(/WE |LAST THESIS/);
@@ -140,18 +139,18 @@ describe("formatTickerHistory", () => {
         catalystDate: null,
         researchUpdatedAt: null,
         ended: {
-          thesisId: "th_2", ticker: "NUVL", status: "PASSED", retiredReason: null, on: "2026-11-12T15:00:00.000Z", why: "No entry: the base hasn't formed.",
-          analyst: null, closeThen: { date: "2026-11-11", close: 90 }, now: { price: 99, close: "2026-12-09" }, spSince: -0.01,
+          status: 'passed · "No entry: the base hasn\'t formed."',
+          since: { from: "passed", on: "2026-11-12T15:00:00.000Z", price: 90, pct: 10, days: 29, spPct: -1 },
         },
       },
     })!;
-    // The pass's day, price and reason are its line (lib/agent/passed-line.ts), said here, not pointed at.
-    expect(out).toContain('Our last thesis on it: NUVL · passed Nov 12 at $90.00, Nov 11\'s close · "No entry: the base hasn\'t formed." · $99.00 at Dec 9\'s close, +10.0% since; S&P −1.0% · id th_2.');
+    // The pass's reason, day, price and move since are its table cells, said here, not pointed at.
+    expect(out).toContain('Our last thesis on it: passed · "No entry: the base hasn\'t formed.", +10.0% since passed Nov 12 at $90.00, 29d (S&P -1.0%) (id th_2).');
     expect(out).not.toContain("get_theses");
     expect(out).not.toContain("Say what is different now");
   });
 
-  it("a dropped stock whose line couldn't be read says so, and writes no day or price of its own (TOOLS.md §2)", () => {
+  it("a dropped stock with no cells read says its status alone, and writes no day or price of its own (TOOLS.md §2)", () => {
     const out = formatTickerHistory({
       ...noHistory,
       ticker: "NWND",
@@ -160,7 +159,7 @@ describe("formatTickerHistory", () => {
         researchUpdatedAt: new Date("2026-11-25"),
       },
     })!;
-    expect(out).toContain("Our last thesis on it: we stopped watching it (th_n); its day and prices couldn't be read.");
+    expect(out).toContain("Our last thesis on it: stopped watching (id th_n).");
     expect(out).not.toMatch(/\$\d|Dec 3|as written then|get_theses/);
   });
 

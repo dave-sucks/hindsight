@@ -669,17 +669,16 @@ async function frozenAnswer(t: { toolName: string; input?: unknown; toolCallId: 
  * A case's frozen state (lib/agent/yardstick/frozen-reads.ts): the reads its
  * recording made and those its cut kept from the whole run, the rows its run
  * was sent (the book, the trigger run's stock), and the database as of the
- * case's moment, on the account of the run it was cut from.
+ * case's moment when it was cut from a run on an account.
  */
 async function frozenOf(c: HeroCase, now: Date, recorded: ModelMessage[]): Promise<FrozenState> {
-  const run = c.source?.runId ? await prisma.researchRun.findUnique({ where: { id: c.source.runId }, select: { accountId: true, environment: true, agentConfig: { select: { name: true } } } }).catch(() => null) : null;
+  const run = c.source?.runId ? await prisma.researchRun.findUnique({ where: { id: c.source.runId }, select: { accountId: true } }).catch(() => null) : null;
   const sent = [c.sentFacts?.the_book, c.sentFacts?.the_stock_row ?? c.sentFacts?.the_stock].map((t) => (t ? sentFactToday(t) : null));
   return frozenState({
     at: now,
     reads: [...readsIn(recorded), ...(c.dayReads?.replies ?? [])],
     sent,
-    asOf: run?.accountId ? asOfDatabase({ accountId: run.accountId, environment: run.environment === "LIVE" ? "LIVE" : "PAPER" }, now) : null,
-    analyst: run?.agentConfig?.name ?? null,
+    asOf: run?.accountId ? asOfDatabase(now) : null,
   });
 }
 
@@ -971,8 +970,8 @@ type ToModel = (o: { toolCallId: string; input: unknown; output: unknown }) => u
  * A get_theses read by name in an account replay: the day's rows the case
  * kept, in the shape the model reads them.
  * A stock whose row wasn't recorded that day comes back with its thesis id
- * and status only, and says so. A read with no tickers (a list, or the stocks
- * passed on or dropped) is answered from the case's frozen state instead.
+ * and status only, and says so. A read with no tickers (a list) is answered
+ * from the case's frozen state instead.
  */
 async function dayRead(c: HeroCase, call: { toolCallId: string; input: unknown }, shape: ToModel | undefined): Promise<unknown> {
   const rows = c.dayReads?.get_theses ?? {};

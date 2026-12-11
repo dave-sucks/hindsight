@@ -3,9 +3,8 @@
  * (docs/plans/TOOLS.md §2).
  *
  * A stock is read at one of three depths, the same rule in every run:
- * - `line`: one line of the stock table (lib/agent/stock-table.ts), or a
- *   passed or dropped stock's line (lib/agent/passed-line.ts). A list read
- *   defaults to it.
+ * - `line`: one line of the stock table (lib/agent/stock-table.ts), at any
+ *   status. A list read defaults to it.
  * - `row`: the work list's depth (the stocks a run is about, sent by the
  *   book's loader, lib/agent/context/the-book.ts): the facts a look rests on,
  *   the long texts by their first sentence or paragraph, the triggers without

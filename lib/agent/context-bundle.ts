@@ -9,7 +9,7 @@
 import { soldByWords } from "@/lib/agent/sold-review";
 import { openPositionWords, soldPositionRow, type SoldFacts } from "@/lib/agent/position-line";
 import { RETIRED_LABEL } from "@/lib/thesis-status";
-import { passedLine, type PassedFacts } from "@/lib/agent/passed-line";
+import { sinceCell, type SinceFacts } from "@/lib/agent/stock-table";
 import type { LiveQuoteResult } from "@/lib/market-data/live-quote";
 
 export function returnPctOf(p: {
@@ -75,8 +75,8 @@ export interface TickerHistory {
     retiredReason: string | null;
     catalystDate: Date | null;
     researchUpdatedAt: Date | null;
-    /** A thesis passed on or dropped: its line's facts (lib/agent/passed-line-load.ts), the one writer of when, why and the prices. */
-    ended?: PassedFacts | null;
+    /** A thesis passed on or retired: its Status cell and its Since, as the stock table has them (lib/agent/stock-table-load.ts). */
+    ended?: { status: string; since: SinceFacts | null } | null;
   } | null;
   /** THIS seat's closed positions on the ticker, most recent first. */
   trades: TickerTrade[];
@@ -142,7 +142,7 @@ const TRADE_SELECT = {
  * Our history with several stocks at once: one query per kind across all of
  * them (an `in` list), never one per stock. `quotes` are the prices now when
  * the caller holds them (get_stocks's one batched quote, SPY's among
- * them), for a passed or dropped thesis's line.
+ * them), for a passed or retired thesis's Since.
  */
 export async function getTickerHistories(args: {
   analystId: string;
@@ -164,7 +164,7 @@ export async function getTickerHistories(args: {
       prisma.thesis.findMany({
         where: { ticker: { in: tickers }, researchRun: { agentConfigId: args.analystId } },
         orderBy: { createdAt: "desc" },
-        select: { ...THESIS_SELECT, ticker: true },
+        select: { ...THESIS_SELECT, ticker: true, closeReason: true, invalidReason: true, closedAt: true, updatedAt: true },
       }),
       // THIS seat's own trades, apart from other seats': one capped query across the account would lose our own
       // rows on a busy name (MU had 10 closes across 5 seats), and ours is the most important line.
@@ -219,13 +219,11 @@ export async function getTickerHistories(args: {
       return mine.find((t) => LIVE.has(String(t.status))) ?? mine[0] ?? null;
     };
 
-    // A passed or dropped thesis is told by its line, from the one loader (one query per kind for all of them).
-    const ended = tickers.map(thesisOf).filter((t): t is NonNullable<typeof t> => t != null && !LIVE.has(String(t.status)));
-    const { loadPassedFacts } = await import("@/lib/agent/passed-line-load");
-    const lines = ended.length
-      ? await loadPassedFacts({ id: { in: ended.map((t) => t.id) } }, { limit: ended.length, quotes: args.quotes }).catch(() => ({ lines: [] as PassedFacts[] }))
-      : { lines: [] as PassedFacts[] };
-    const lineById = new Map(lines.lines.map((l) => [l.thesisId, l]));
+    // A thesis passed on or retired is told by the stock table's own Status and Since.
+    const { sinceOf, sinceStarts, statusCell } = await import("@/lib/agent/stock-table-load");
+    const { priceNowOf } = await import("@/lib/agent/proposal-line");
+    const now = new Date();
+    const starts = await sinceStarts(tickers.flatMap((T) => thesisOf(T) ?? []).filter((t) => !LIVE.has(String(t.status))), new Map(), { now });
 
     // The position we hold on each: the one its thesis's orders name (the one link), never the stock's by analyst.
     const { positionsOfTheses } = await import("@/lib/trading/position-thesis");
@@ -254,7 +252,7 @@ export async function getTickerHistories(args: {
               retiredReason: thesis.retiredReason,
               catalystDate: thesis.catalystDate,
               researchUpdatedAt: thesis.researchUpdatedAt,
-              ...(LIVE.has(String(thesis.status)) ? {} : { ended: lineById.get(thesis.id) ?? null }),
+              ...(LIVE.has(String(thesis.status)) ? {} : { ended: { status: statusCell(thesis, starts.get(thesis.id)), since: sinceOf(starts.get(thesis.id), priceNowOf(args.quotes?.[T]?.quote, [], now)?.price ?? null, now) } }),
             }
           : null,
         trades: shownOf(ownClosed, T).map(toTrade),
@@ -351,14 +349,12 @@ export function formatTickerHistory(h: TickerHistory, now: Date = new Date()): s
       t.researchUpdatedAt ? `researched ${fmtDay(t.researchUpdatedAt)}` : null,
       t.catalystDate ? `its event date ${fmtDay(t.catalystDate)}` : null,
     ].filter(Boolean);
-    // A thesis still open is ours now. A passed or ended one is its line, written by the one function that writes
-    // it for get_theses too (passedLine, lib/agent/passed-line.ts; docs/plans/TOOLS.md §2): when, why, that day's
-    // close, the move since and the S&P since. Its id, on the line, is what watch_again, write_note and edit_triggers take.
+    // A thesis still open is ours now; one that ended, the stock table's cells and the id watch_again, write_note and edit_triggers take.
     if (LIVE.has(String(t.status))) {
       parts.push(`Our thesis on it is ${statusWords(String(t.status), t.retiredReason)}${facts.length ? `: ${facts.join(", ")}` : ""}.`);
       parts.push(`The full thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"]).`);
     } else {
-      parts.push(t.ended ? `Our last thesis on it: ${passedLine(t.ended)}.` : `Our last thesis on it: we ${endedVerb(String(t.status), t.retiredReason)} (${t.id}); its day and prices couldn't be read.`);
+      parts.push(`Our last thesis on it: ${[t.ended?.status ?? statusWords(String(t.status), t.retiredReason), sinceCell(t.ended?.since)].filter(Boolean).join(", ")} (id ${t.id}).`);
     }
   }
 
@@ -393,15 +389,6 @@ export function statusWords(status: string, retiredReason?: string | null): stri
   // How a retired thesis ended is the screens' word for it (expert review 5.10-1), one table: lib/thesis-status.ts.
   const ended = status === "RETIRED" && retiredReason ? RETIRED_LABEL[retiredReason]?.toLowerCase() : undefined;
   return ended ?? said[status] ?? status.toLowerCase();
-}
-
-/** What we did, for "we ... it": "passed on it", "stopped watching it", "sold it", "replaced it with a newer thesis". */
-function endedVerb(status: string, retiredReason?: string | null): string {
-  if (status === "PASSED") return "passed on it";
-  if (retiredReason === "DROPPED") return "stopped watching it";
-  if (retiredReason === "SOLD") return "sold it";
-  if (retiredReason === "REPLACED") return "replaced it with a newer thesis";
-  return "ended it";
 }
 
 /**

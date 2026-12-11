@@ -9,15 +9,16 @@
  * already carries: the day's, or the one since the status began (Since).
  *
  * The depth (`detail`), one rule in every run:
- *   - `line`: every live stock a line of the stock table, every passed or
- *     dropped one its line (lib/agent/passed-line.ts). A list defaults to it.
+ *   - `line`: every stock a line of the stock table, at any status; a passed
+ *     or retired one says how and why it ended in its Status and the move
+ *     since in its Since. A list defaults to it.
  *   - `row`: on a list, the stocks in a situation also come as rows, at the
  *     work list's depth, with what each situation asks once; the book's
  *     loader reads it so (lib/agent/context/the-book.ts).
  *   - `full`: everything a row has. A read by name defaults to it.
  *
- * Capped at 50 stocks a read; the passed and dropped lines at `limit`, with
- * how many more.
+ * Capped at 50 stocks a read; the passed and retired ones, newest ended
+ * first, at `limit`, with how many more.
  */
 
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
@@ -39,7 +40,7 @@ import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { sortStockRowsBy, STOCK_SORTS, stockTableLines, type StockTable } from "@/lib/agent/stock-table";
-import { lineContext, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
+import { endedTheses, lastSales, lineContext, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
 import { lineStates } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
@@ -56,11 +57,8 @@ import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/ag
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
-import { passedHeader, passedLine, type PassedFacts } from "@/lib/agent/passed-line";
-import { loadPassedFacts } from "@/lib/agent/passed-line-load";
 import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
 import { dayBound } from "@/lib/agent/proposal-line";
-import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { positionsOfTheses } from "@/lib/trading/position-thesis";
 import { positionCosts } from "@/lib/trading/sale-result";
@@ -75,7 +73,7 @@ const schema = z.object({
     .array(z.enum(THESIS_STATUSES))
     .optional()
     .describe(
-      "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or dropped stock is a line: the day and why, that day's close, and the move since against the S&P.",
+      "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or retired one is a line of the same table: its Status says how it ended and why, its Since the move since that day's close against the S&P, a sold one's Position what the sale made.",
     ),
   analyst: z.string().optional().describe("One analyst's stocks, by its name or id."),
   playbook: z.string().optional().describe("One playbook's stocks, by its name or id; none for the stocks with no playbook."),
@@ -111,7 +109,7 @@ const schema = z.object({
     .max(MAX_STOCKS)
     .optional()
     .describe(
-      "Max stocks to return. Default 25 on one analyst's list, else 50; hard cap 50. Every stock in a situation is returned; the limit cuts only the quiet ones, and the passed and dropped lines, with how many more.",
+      "Max stocks to return. Default 25 on one analyst's list, else 50; hard cap 50. Every stock in a situation is returned; the limit cuts only the quiet ones, and the passed and retired ones, newest ended first, with how many more.",
     ),
 });
 
@@ -129,12 +127,12 @@ export function depthOf(input: Pick<Args, "detail" | "tickers" | "ids"> | undefi
 /**
  * The read as the model reads it: each row at the read's depth (lib/agent/row-for-model.ts),
  * the rules every stock inherits once above rows at a row's depth, what each
- * situation asks once on a list with rows, the stock table and the passed and
- * dropped stocks as lines. The screen keeps its cards and the raw rows.
+ * situation asks once on a list with rows, and the stock table's lines, the
+ * passed and retired ones among them. The screen keeps its cards and the raw rows.
  */
 export function thesesForModel(data: Record<string, unknown>, input: Partial<Args> | undefined): Record<string, unknown> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { cards: _cards, quiet_theses: _quiet, stocks, sold_to_review: soldRaw, passed: passedRaw, passed_more: passedMore, left_out: leftOut, ...rest } = data;
+  const { cards: _cards, quiet_theses: _quiet, stocks, sold_to_review: soldRaw, left_out: leftOut, ...rest } = data;
   const depth = depthOf(input);
   const named = (input?.tickers?.length ?? 0) > 0 || (input?.ids?.length ?? 0) > 0;
   const rows = Array.isArray(rest.theses) ? (rest.theses as Array<Record<string, unknown>>) : [];
@@ -150,7 +148,6 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
           ...sold.flatMap((x) => x.situations ?? []).map((code) => ({ code, held: false })),
         ])
       : {};
-  const passed = Array.isArray(passedRaw) ? (passedRaw as PassedFacts[]) : null;
   // Each row's chart, its one line (lib/agent/chart-line.ts): the stock's, beside its row, as the stock's table line says its price.
   const charts = rows.flatMap((r) => tickerChartLine(String(r.ticker), r.chart && typeof r.chart === "object" ? (r.chart as Record<string, unknown>) : null, livePrice(r)) ?? []);
   return {
@@ -164,7 +161,6 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
     // The table's lines; a recorded read already in lines keeps them.
     ...(stocks ? { stocks: Array.isArray(stocks) ? stocks : stockTableLines(stocks as StockTable) } : {}),
     ...(charts.length ? { charts } : {}),
-    ...(passed ? { passed: [passedHeader(passed.length, typeof passedMore === "number" ? passedMore : 0), ...passed.map(passedLine)] } : {}),
     // The last line of the read, when its cap left stocks out.
     ...(leftOut ? { left_out: leftOut } : {}),
   };
@@ -208,7 +204,7 @@ export const getTheses = defineTool({
     }
     const named = !!((args.tickers && args.tickers.length > 0) || (args.ids && args.ids.length > 0));
     const depth = depthOf(args);
-    // Rows are built at a row's depth or in full; a line is the table's or a passed stock's.
+    // Rows are built at a row's depth or in full; a line is the table's.
     const rowDepth: Depth = depth === "row" ? "row" : "full";
 
     // Left out, the stocks we hold and watch. A passed or dropped stock is a line, unless it is named at a row's depth or in full.
@@ -247,8 +243,9 @@ export const getTheses = defineTool({
     // An account-wide read (no analyst) covers every analyst's book: the cap by default.
     const limit = Math.min(args.limit ?? (analystId ? 25 : MAX_STOCKS), MAX_STOCKS);
 
-    // The stocks passed on or dropped, a line each (lib/agent/passed-line.ts).
-    const passed = endedAsLines.length > 0 ? await passedRead(args, ctx, endedAsLines, analystId, limit, playbookWhere) : null;
+    // The theses passed on or retired that match, newest ended first, cut to the limit before anything loads: rows of
+    // the same table, with how and why each ended in its Status and the move since in its Since.
+    const ended = endedAsLines.length > 0 ? await endedRead(args, ctx, endedAsLines, analystId, limit, playbookWhere) : null;
 
     // When each live price printed — so the result can say how old it is.
     const priceAsOf: Record<string, string> = {};
@@ -279,10 +276,10 @@ export const getTheses = defineTool({
     // before anyone knows which are work, lost three on a 28-stock book. It takes the book to the hard cap, and
     // `limit` then trims the quiet stocks only.
     const take = named ? limit : MAX_STOCKS;
-    let theses = statuses.length === 0 ? [] : await prisma.thesis.findMany({
-      where,
+    const read = (w: object, n?: number) => prisma.thesis.findMany({
+      where: w,
       orderBy: { updatedAt: "desc" },
-      take,
+      take: n,
       select: {
         id: true,
         ticker: true,
@@ -328,8 +325,15 @@ export const getTheses = defineTool({
       },
     });
 
+    let theses = statuses.length === 0 ? [] : await read(where, take);
     // A read that reached its cap says how many stocks it left out; one count, only then.
     let matched = statuses.length > 0 && theses.length === take ? await prisma.thesis.count({ where }) : theses.length;
+    // The ended ones load apart, already cut to the limit, so they never take a live stock's place or its room.
+    const endedIds = new Set(ended?.ids ?? []);
+    if (endedIds.size) {
+      theses = [...theses, ...(await read({ userId: ctx.userId, id: { in: [...endedIds] } }))];
+      matched += endedIds.size;
+    }
 
     // When the research was written and the price then: the writer's latest
     // save on each stock, its date and its price from the same row. The
@@ -442,9 +446,10 @@ export const getTheses = defineTool({
     // Over the limit, the quiet stocks go, newest-saved kept first; the work never does.
     if (!named && theses.length > limit) {
       let room = Math.max(0, limit - listedIds.size);
-      theses = theses.filter((t) => listedIds.has(t.id) || room-- > 0);
+      theses = theses.filter((t) => listedIds.has(t.id) || endedIds.has(t.id) || room-- > 0);
     }
-    const leftOut = Math.max(0, matched - theses.length);
+    // The ones the cut left out: the live ones past the cap, and the ended ones past the limit.
+    const leftOut = Math.max(0, matched - theses.length) + (ended?.more ?? 0);
     const work = (t: (typeof theses)[number]): boolean => depth !== "line" && (named || priceFetchFailed || listedIds.has(t.id));
 
     // When each watch began and at what price: with a holding's first buy, the table's Since.
@@ -457,6 +462,7 @@ export const getTheses = defineTool({
             nameAnalyst: !ctx.analystId,
             reports: await nextReports(resolverNow, theses.map((t) => t.ticker)),
             starts: await sinceStarts(theses, facts.load.positions, { now: resolverNow, creds: ctx.alpacaCreds, watchStarts: starts }),
+            sales: await lastSales(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id)).catch(() => new Map<string, string>()),
             places: await getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
             sinceClose: await sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: ctx.alpacaCreds, now: resolverNow }),
             caps: await marketCaps(theses.map((t) => t.ticker)),
@@ -807,15 +813,16 @@ export const getTheses = defineTool({
     const promotedCount = theses.filter(
       (t) => t.status === "PROMOTED",
     ).length;
-    const liveSummary =
+    const passedCount = theses.filter((t) => t.status === "PASSED").length;
+    const retiredCount = theses.filter((t) => t.status === "RETIRED").length;
+    const summary =
       theses.length === 0
-        ? passed ? null : "No theses match those filters."
-        : `${theses.length} stock${theses.length === 1 ? "" : "s"}: ${activeCount} held, ${watchingCount} watching${promotedCount > 0 ? `, ${promotedCount} promoted` : ""}${
+        ? "No theses match those filters."
+        : `${theses.length} stock${theses.length === 1 ? "" : "s"}: ${activeCount} held, ${watchingCount} watching${promotedCount > 0 ? `, ${promotedCount} promoted` : ""}${passedCount > 0 ? `, ${passedCount} passed` : ""}${retiredCount > 0 ? `, ${retiredCount} retired` : ""}${
             quietRows.length > 0 && enriched.length > 0
               ? `; ${enriched.length} in a situation, ${quietRows.length} quiet`
               : ""
           }.`;
-    const summary = [liveSummary, passed ? passedHeader(passed.lines.length, passed.more) : null].filter(Boolean).join(" ");
     // A price that is missing or old is said in words (lib/market-data/
     // quote-age) — it used to come back as a blank or as if it were live.
     // The live stocks it shows (held, watched, promoted): the ones whose missing or old price it says in words.
@@ -855,56 +862,27 @@ export const getTheses = defineTool({
         // Stocks sold in the last two weeks that no run has answered for
         // yet (DAV-240). One review each, then they clear.
         ...(soldToReview.length > 0 ? { sold_to_review: soldToReview } : {}),
-        // The stocks passed on or dropped, their facts (the model reads each as its line).
-        ...(passed ? { passed: passed.lines, passed_more: passed.more } : {}),
         ...(leftOut > 0
           ? { left_out: `${leftOut} more stock${leftOut === 1 ? "" : "s"} match${leftOut === 1 ? "es" : ""} this read and ${leftOut === 1 ? "is" : "are"} not shown; ask for ${leftOut === 1 ? "it" : "them"} by ticker or status.` }
           : {}),
         // ThesisCardData[] for ThesisCardRenderer — drives the
-        // "Read theses" carousel in the chat: the rows, and a passed or dropped stock's line.
-        cards: [...cards, ...(passed?.lines ?? []).map(passedCard)],
+        // "Read theses" carousel in the chat: the rows.
+        cards,
       },
       sources: [],
     };
   },
 });
 
-/** A passed or dropped stock on the screen: a card whose summary is its line. */
-function passedCard(p: PassedFacts) {
-  return {
-    thesis_id: p.thesisId,
-    ticker: p.ticker,
-    direction: null,
-    reasoning_summary: passedLine(p),
-    triggers: [] as string[],
-    paid: null,
-    signal_types: [] as string[],
-    company_name: null,
-    status: p.status,
-    promoted_at: null,
-    paper_tenure_days: null,
-    paper_realized_pnl: null,
-    paper_review_count: null,
-    needs_action: null,
-    situations: [] as string[],
-    research_age: null,
-  };
-}
-
-/**
- * The stocks passed on or dropped that a read asks for, newest first, `limit`
- * of them and how many more (the one loader, lib/agent/passed-line-load.ts):
- * each with the day and why, the last close it knew, the price now and the
- * S&P since.
- */
-async function passedRead(
+/** The theses passed on or retired that a read asks for, newest ended first, `limit` of them and how many more (the one cut, `endedTheses`, lib/agent/stock-table-load.ts). */
+async function endedRead(
   args: Args,
-  ctx: Pick<ToolContext, "userId" | "runEnvironment" | "alpacaCreds">,
+  ctx: Pick<ToolContext, "userId">,
   statuses: string[],
   analystId: string | null,
   limit: number,
   playbookWhere: PlaybookWhere | null,
-): Promise<{ lines: PassedFacts[]; more: number }> {
+): Promise<{ ids: string[]; more: number }> {
   const where: object = {
     userId: ctx.userId,
     status: { in: statuses },
@@ -913,8 +891,7 @@ async function passedRead(
     ...(args.tickers?.length ? { ticker: { in: args.tickers.map((t) => t.toUpperCase()), mode: "insensitive" as const } } : {}),
     ...(args.ids?.length ? { id: { in: args.ids } } : {}),
   };
-  const creds = ctx.alpacaCreds ?? (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER").catch(() => null)) ?? undefined;
-  return loadPassedFacts(where, { limit, since: dayBound(args.since, false), creds });
+  return endedTheses(where, { limit, since: dayBound(args.since, false) });
 }
 
 /**

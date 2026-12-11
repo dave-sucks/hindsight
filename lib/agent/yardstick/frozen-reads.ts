@@ -21,10 +21,7 @@
  *   the last close at the moment. A sold position (recorded as a closed
  *   trade, `read_trade_results` or get_trades at CLOSED, before get_positions
  *   took them): the S&P over its days (`spMove`), its row get_positions' in
- *   the position writer's words (lib/agent/position-line.ts). A stock passed on or dropped by the
- *   moment: when, why, the last close before it and the moves since, as
- *   facts through the tool's own hook, so the model reads the line the live
- *   tool writes (lib/agent/passed-line.ts).
+ *   the position writer's words (lib/agent/position-line.ts).
  *   Prices are the stored daily bars (`DailyPrice`, SPY for the S&P), read
  *   up to the last close the moment knew (`lastCloseAt`).
  * - **Any other read** gets the run's reply to the same call.
@@ -37,7 +34,6 @@ import type { ModelMessage } from "ai";
 import { lastCloseAt, moveBetween, type DayBar } from "@/lib/discovery/pick-grades";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { dayBound, proposalPrices, proposalsHeader, proposedOn, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
-import { passedPrices, type PassedFacts } from "@/lib/agent/passed-line";
 import { getThesesDataToday, listProposalsToday, proposalsToday } from "./todays-words";
 import { rowText } from "@/lib/agent/row-for-model";
 import type { PositionRowFacts } from "@/lib/agent/position-line";
@@ -52,39 +48,12 @@ export interface RecordedRead {
   output: unknown;
 }
 
-/** A stock passed on or dropped by a moment: its last status change before it. */
-export interface Passed {
-  thesisId: string;
-  ticker: string;
-  status: "PASSED" | "RETIRED";
-  on: Date;
-  /** The change's own words (its Activity line), when it kept them. */
-  why: string | null;
-  retiredReason: string | null;
-  analyst: string | null;
-}
-
-/** One status change on a stock, as its Activity keeps it (ThesisUpdate). */
-export interface StatusChange {
-  thesisId: string;
-  ticker: string;
-  at: Date;
-  to: string;
-  why: string | null;
-  /** A retirement's reason (SOLD, REPLACED, DROPPED), when the change kept it. */
-  retiredReason?: string | null;
-  /** The stock's analyst, by name. */
-  analyst?: string | null;
-}
-
 /** The database, read for the case's account as of its moment (./frozen-reads-load.ts). */
 export interface AsOf {
   /** Each order's facts the line reads that an old reply didn't keep, by its id: its proposal price (none before Nov 14), when it was proposed and answered, and its fill. */
   orders(orderIds: string[]): Promise<Map<string, OrderAsOf>>;
   /** Each ticker's stored daily bars from a New York date on, ascending. */
   bars(tickers: string[], from: string): Promise<Map<string, DayBar[]>>;
-  /** Every status change on the account's stocks up to the moment, oldest first. */
-  statusChanges(): Promise<StatusChange[]>;
 }
 
 /** An order's facts as the database keeps them (`answeredAt` from lib/thesis/activity-feed.ts). */
@@ -101,8 +70,6 @@ export interface FrozenState {
   sentRows: Map<string, Row>;
   /** The database as of the moment; null when the replay has none (a gain is then not answered). */
   asOf: AsOf | null;
-  /** The run's own analyst, by name; null on a run with none (the account's, the chat's). Its reads are its own stocks, as the live tool's. */
-  analyst: string | null;
 }
 
 /** What the model reads of a tool's reply. */
@@ -185,7 +152,7 @@ export function rowsSentIn(text: string): Row[] {
  * A case's frozen state: the reads its run recorded (in its conversation, and
  * those the cut kept from the whole run), its rows, and the rows it was sent.
  */
-export function frozenState(o: { at: Date; reads: RecordedRead[]; sent?: ReadonlyArray<string | null | undefined>; asOf?: AsOf | null; analyst?: string | null }): FrozenState {
+export function frozenState(o: { at: Date; reads: RecordedRead[]; sent?: ReadonlyArray<string | null | undefined>; asOf?: AsOf | null }): FrozenState {
   const rows = new Map<string, Row>();
   for (const r of o.reads) {
     if (r.toolName !== "get_theses") continue;
@@ -205,7 +172,7 @@ export function frozenState(o: { at: Date; reads: RecordedRead[]; sent?: Readonl
       if (typeof row.id === "string") sentRows.set(row.id, row);
     }
   }
-  return { at: o.at, reads: o.reads, rows, sentRows, asOf: o.asOf ?? null, analyst: o.analyst ?? null };
+  return { at: o.at, reads: o.reads, rows, sentRows, asOf: o.asOf ?? null };
 }
 
 /** The same input, key order and empty fields aside. */
@@ -255,7 +222,7 @@ async function sameCall(toolName: string, input: Record<string, unknown>, state:
   return read ? shaped(hook, read.output, input, toolCallId) : null;
 }
 
-// ── get_theses: a cut, and the passed stocks a gain ───────────────────────────
+// ── get_theses: a cut ──────────────────────────────────────────────────────────
 
 /** Rows added to a reply after its hook: as JSON beside its rows, or as text after it (each as it was sent, or rowText). */
 function withRows(out: ModelOutput, extra: { theses?: Row[]; notRecorded?: string[] }): ModelOutput {
@@ -273,64 +240,18 @@ function withRows(out: ModelOutput, extra: { theses?: Row[]; notRecorded?: strin
 
 async function theses(input: Record<string, unknown>, state: FrozenState, hook: ModelHook, toolCallId: string): Promise<ModelOutput | null> {
   const asked = [...listOf(input.tickers).map((t) => t.toUpperCase()), ...listOf(input.ids)];
-  const statuses = listOf(input.status).map((s) => s.toUpperCase());
-  const passedAsked = statuses.some((s) => s === "PASSED" || s === "RETIRED");
-  const passed = passedAsked ? await passedFacts(state, asked, statuses, input) : null;
-  if (!asked.length && !passed) return sameCall("get_theses", input, state, hook, toolCallId);
+  if (!asked.length) return sameCall("get_theses", input, state, hook, toolCallId);
   const read = asked.filter((k) => state.rows.has(k));
   const sent = asked.filter((k) => !state.rows.has(k) && state.sentRows.has(k));
-  const passedKeys = new Set((passed?.lines ?? []).flatMap((p) => [p.ticker, p.thesisId]));
-  const notRecorded = asked.filter((k) => !state.rows.has(k) && !state.sentRows.has(k) && !passedKeys.has(k));
+  const notRecorded = asked.filter((k) => !state.rows.has(k) && !state.sentRows.has(k));
   const raw = [...new Set(read.map((k) => state.rows.get(k)!))];
   const summary = [
     raw.length + sent.length ? `${raw.length + sent.length} stock${raw.length + sent.length === 1 ? "" : "s"} with its row, as the run had it.` : "",
     notRecorded.length ? `${notRecorded.join(", ")}: no row of ${notRecorded.length === 1 ? "it" : "them"} was recorded in this case.` : "",
   ].filter(Boolean).join(" ");
-  const data = { count: raw.length, theses: raw, ...(passed ? { passed: passed.lines, passed_more: passed.more } : {}) };
+  const data = { count: raw.length, theses: raw };
   const out = await shaped(hook, { ok: true, ui: "thesis-card", summary, data, sources: [] }, input, toolCallId);
   return withRows(out, { theses: [...new Set(sent.map((k) => state.sentRows.get(k)!))], notRecorded });
-}
-
-/**
- * Each stock passed on or dropped by the moment (its last status change then, the date the live read keeps too:
- * `endedOn`, lib/agent/passed-line.ts), the facts its line is written from: the last close it knew, and the last
- * close at the moment as the price now. The run's own analyst's, or the one the read names; newest first, at the
- * read's limit (as the live tool's: 25 on one analyst's list, else 50), with how many more.
- */
-async function passedFacts(state: FrozenState, tickers: string[], statuses: string[], input: Record<string, unknown>): Promise<{ lines: PassedFacts[]; more: number } | null> {
-  if (!state.asOf) return null;
-  const since = dayBound(typeof input.since === "string" ? input.since : undefined, false);
-  const analyst = typeof input.analyst === "string" ? input.analyst : state.analyst;
-  const all = passedAsOf(await state.asOf.statusChanges(), state.at).filter(
-    (p) =>
-      statuses.includes(p.status) &&
-      (!tickers.length || tickers.includes(p.ticker) || tickers.includes(p.thesisId)) &&
-      (!since || p.on >= since) &&
-      (!analyst || p.analyst?.toLowerCase() === analyst.toLowerCase()),
-  );
-  const list = all.slice(0, Math.min(typeof input.limit === "number" ? input.limit : analyst ? 25 : 50, 50));
-  if (!list.length) return { lines: [], more: all.length };
-  const from = etDateOf(list.reduce((a, p) => (p.on < a ? p.on : a), state.at));
-  const bars = await state.asOf.bars([...new Set(list.map((p) => p.ticker)), SPY], shiftDays(from, -7));
-  const spy = bars.get(SPY) ?? [];
-  // The price now is the last close the moment knew.
-  const nowOf = (b: readonly DayBar[]): PriceNow | null => { const c = lastCloseAt(b, state.at); return c ? { price: c.close, close: c.date } : null; };
-  const spyNow = nowOf(spy)?.price ?? null;
-  const lines = list.map((p): PassedFacts => {
-    const b = bars.get(p.ticker) ?? [];
-    return { thesisId: p.thesisId, ticker: p.ticker, status: p.status, retiredReason: p.retiredReason, on: p.on.toISOString(), why: p.why, analyst: p.analyst, ...passedPrices(p.on, b, spy, nowOf(b), spyNow) };
-  });
-  return { lines, more: all.length - lines.length };
-}
-
-/** The stocks whose last status change by the moment passed on or dropped them. */
-export function passedAsOf(changes: readonly StatusChange[], at: Date): Passed[] {
-  const last = new Map<string, StatusChange>();
-  for (const c of [...changes].sort((a, b) => a.at.getTime() - b.at.getTime())) if (c.at <= at) last.set(c.thesisId, c);
-  return [...last.values()]
-    .filter((c): c is StatusChange & { to: "PASSED" | "RETIRED" } => c.to === "PASSED" || c.to === "RETIRED")
-    .map((c) => ({ thesisId: c.thesisId, ticker: c.ticker.toUpperCase(), status: c.to, on: c.at, why: c.why, retiredReason: c.retiredReason ?? null, analyst: c.analyst ?? null }))
-    .sort((a, b) => b.on.getTime() - a.on.getTime());
 }
 
 // ── get_stock_data and web_search: cuts ───────────────────────────────────────

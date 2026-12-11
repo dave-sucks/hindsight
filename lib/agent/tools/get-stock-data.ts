@@ -311,7 +311,7 @@ export async function readStockData(tickers: string[], opts: { since?: string; c
     const now = new Date();
     const sinceAt = dayBound(since, false);
 
-    // One batched quote, the S&P's in it: the price, the move since a date, and a passed stock's line all read it.
+    // One batched quote, the S&P's in it: the price, the move since a date, and an ended thesis's Since all read it.
     const [quotes, today, snapshots, gics, caps, spy, sinceBars] = await Promise.all([
       getLiveQuotes([...shown, BENCHMARK], { caller: "other", creds: ctx.alpacaCreds, now }),
       getTodaySessionBars(shown, ctx.alpacaCreds, now).catch(() => ({}) as Record<string, { volume: number }>),
