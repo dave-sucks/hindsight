@@ -26,7 +26,7 @@ The sizing math, the market's effect and the account-wide limits: [Sizing and li
 
 ## How it shapes the agents
 
-Every agent that touches one of its stocks reads the same brief first: the analyst's name, its strategy word for word, its rule numbers, how many slots are free, and the playbooks it has chosen, by name. It's written once, so no two agents can describe the same analyst differently. Where analysts are listed (the analysts tool, the Portfolio Manager and the look back, the chat across the whole account, the other analysts a run on a stock sees), each is one line from the same place: its name, on or paused, what it is for, its positions against its limit, its sizes and its playbooks. Then:
+Every agent that touches one of its stocks reads the same brief first: the analyst's name, its strategy word for word, its rule numbers and the playbooks it has chosen, by name; the morning run, a trigger run and discovery, which can buy a stock or bring one in, also read how many slots are free. It's written once, so no two agents can describe the same analyst differently. Where analysts are listed (the analysts tool, the Portfolio Manager and the look back, the chat across the whole account, the other analysts a run on a stock sees), each is one line from the same place: its name, on or paused, what it is for, its positions against its limit, its sizes and its playbooks. Then:
 
 - **[Discovery](../agents/discovery.md)** searches only inside its universe and checks each stock against its playbooks.
 - **[The Writer](../agents/writer.md)** researches in its strategy and names the playbook a stock fits, and the save writes that playbook's watch triggers.

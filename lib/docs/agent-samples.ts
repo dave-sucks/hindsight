@@ -197,8 +197,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           pieces: PIECES,
           context: {
             the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
-            // A holding: an add takes no slot, so no room.
-            analyst_room: null,
             the_stock: stockRowText(held),
             stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
             // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).

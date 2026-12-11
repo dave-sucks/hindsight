@@ -74,7 +74,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   portfolio: {
     title: "The portfolio",
-    about: "Today's snapshot of the account: value, cash, the day and since the start, how hard it swings with the S&P, how much of it each sector and industry holds, and the day's buys and sells. Each holding and each trade waiting is said once elsewhere: in the stock's row, and in the trades waiting.",
+    about: "Today's snapshot of the account: its value and cash, what it has made, how hard it swings with the S&P, how much of it each sector and industry holds, and the day's buys and sells. Each holding and each trade waiting is said once elsewhere: in the stock's row, and in the trades waiting.",
     source: "lib/portfolio/snapshot.ts",
     group: "market_and_portfolio",
   },
