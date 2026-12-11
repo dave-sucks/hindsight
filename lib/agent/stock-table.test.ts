@@ -73,7 +73,7 @@ describe("the stock table", () => {
     expect(cell("Gain")).toEqual({ text: "+$1,644", tone: "pos" });
     expect(cell("Floor")).toBe("$804.00 · price 7.7% under it");
     expect(cell("Playbook")).toBe("Compounder accumulation");
-    expect(held.align).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 13, 15]);
+    expect(held.align).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16, 18]);
   });
 
   it("puts a promoted stock in Watching, says a missing playbook as none, and leaves out a group with no stock", () => {

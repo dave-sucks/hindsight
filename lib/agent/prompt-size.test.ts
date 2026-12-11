@@ -251,7 +251,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-11: +6, ER-150 PR 3: the chat's instructions name get_trades for the queue and, at stage CLOSED, the record.
   // 2026-12-11: +11, ER-150 PR 1 final review: chat.md says the last session's movers, what get_stocks now reads.
   // 2026-12-10: +50, ER-150 review: at the portfolio level the chat's text says the analysts end its instructions and the stock table rides on each message, where it said to start with list_analysts.
-  chat: 18_770,
+  // 2026-12-11: +75, held positions: chat.md finds what we own, and each holding's shares, value and gain, in the Held rows on each message (the snapshot lists no holding since ER-150 PR 5).
+  chat: 18_845,
 };
 
 /**
