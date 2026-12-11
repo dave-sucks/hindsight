@@ -89,7 +89,7 @@ describe("the row in full", () => {
   it("has the keys in reading order and nothing that is empty", () => {
     expect(Object.keys(row)).toEqual([
       // Expert review 2.1 (Dec 2): the numbers first, then the case, then the Activity.
-      "stock", "id", "situations", "position", "triggers", "proposal_waiting",
+      "stock", "id", "situations", "triggers", "proposal_waiting",
       "repeat", "catalyst",
       "belief", "research", "kpis", "conviction_rationale", "bull_case", "bear_case", "said",
     ]);
