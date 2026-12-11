@@ -19,7 +19,7 @@ function soldLine(x: Record<string, unknown>): string {
  * A get_theses read as the model reads it, in text: the one writer (ER-150, final review item 7), which the book
  * and the stock up front print as the tool gives it. The summary; the notes every run reads once; the stock table's
  * lines and each row's chart line; the rules every stock inherits and what each situation asks, once; the stocks
- * sold that wait for a review; the stocks passed on and what the read left out; then each row (rowText).
+ * sold that wait for a review; what the read left out; then each row (rowText).
  */
 export function thesesText(summary: string | null | undefined, data: Record<string, unknown>): string {
   const asks = data.guidance && typeof data.guidance === "object" ? Object.entries(data.guidance as Record<string, unknown>).filter(([, t]) => typeof t === "string" && t) : [];
@@ -35,7 +35,6 @@ export function thesesText(summary: string | null | undefined, data: Record<stri
     linesOf(data.inherited).join("\n"),
     asks.length ? ["What each situation asks:", ...asks.map(([name, text]) => `${name}: ${text}`)].join("\n\n") : "",
     sold.length ? ["Sold, and waiting for a review:", ...sold.map(soldLine)].join("\n") : "",
-    linesOf(data.passed).join("\n"),
     typeof data.left_out === "string" ? data.left_out : "",
     ...rows.map(rowText),
   ]

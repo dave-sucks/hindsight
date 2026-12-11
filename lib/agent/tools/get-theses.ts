@@ -40,7 +40,7 @@ import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { sortStockRowsBy, STOCK_SORTS, stockTableLines, type StockTable } from "@/lib/agent/stock-table";
-import { lastSales, lineContext, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
+import { endedTheses, lastSales, lineContext, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
 import { lineStates } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
@@ -57,8 +57,6 @@ import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/ag
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
-import { passedHeader, passedLine, type PassedFacts } from "@/lib/agent/passed-line";
-import { endedTheses } from "@/lib/agent/passed-line-load";
 import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
 import { dayBound } from "@/lib/agent/proposal-line";
 import type { ToolContext } from "@/lib/agent/tool-context";
@@ -129,12 +127,12 @@ export function depthOf(input: Pick<Args, "detail" | "tickers" | "ids"> | undefi
 /**
  * The read as the model reads it: each row at the read's depth (lib/agent/row-for-model.ts),
  * the rules every stock inherits once above rows at a row's depth, what each
- * situation asks once on a list with rows, the stock table and the passed and
- * dropped stocks as lines. The screen keeps its cards and the raw rows.
+ * situation asks once on a list with rows, and the stock table's lines, the
+ * passed and retired ones among them. The screen keeps its cards and the raw rows.
  */
 export function thesesForModel(data: Record<string, unknown>, input: Partial<Args> | undefined): Record<string, unknown> {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { cards: _cards, quiet_theses: _quiet, stocks, sold_to_review: soldRaw, passed: passedRaw, passed_more: passedMore, left_out: leftOut, ...rest } = data;
+  const { cards: _cards, quiet_theses: _quiet, stocks, sold_to_review: soldRaw, left_out: leftOut, ...rest } = data;
   const depth = depthOf(input);
   const named = (input?.tickers?.length ?? 0) > 0 || (input?.ids?.length ?? 0) > 0;
   const rows = Array.isArray(rest.theses) ? (rest.theses as Array<Record<string, unknown>>) : [];
@@ -150,7 +148,6 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
           ...sold.flatMap((x) => x.situations ?? []).map((code) => ({ code, held: false })),
         ])
       : {};
-  const passed = Array.isArray(passedRaw) ? (passedRaw as PassedFacts[]) : null;
   // Each row's chart, its one line (lib/agent/chart-line.ts): the stock's, beside its row, as the stock's table line says its price.
   const charts = rows.flatMap((r) => tickerChartLine(String(r.ticker), r.chart && typeof r.chart === "object" ? (r.chart as Record<string, unknown>) : null, livePrice(r)) ?? []);
   return {
@@ -164,7 +161,6 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
     // The table's lines; a recorded read already in lines keeps them.
     ...(stocks ? { stocks: Array.isArray(stocks) ? stocks : stockTableLines(stocks as StockTable) } : {}),
     ...(charts.length ? { charts } : {}),
-    ...(passed ? { passed: [passedHeader(passed.length, typeof passedMore === "number" ? passedMore : 0), ...passed.map(passedLine)] } : {}),
     // The last line of the read, when its cap left stocks out.
     ...(leftOut ? { left_out: leftOut } : {}),
   };
@@ -208,7 +204,7 @@ export const getTheses = defineTool({
     }
     const named = !!((args.tickers && args.tickers.length > 0) || (args.ids && args.ids.length > 0));
     const depth = depthOf(args);
-    // Rows are built at a row's depth or in full; a line is the table's or a passed stock's.
+    // Rows are built at a row's depth or in full; a line is the table's.
     const rowDepth: Depth = depth === "row" ? "row" : "full";
 
     // Left out, the stocks we hold and watch. A passed or dropped stock is a line, unless it is named at a row's depth or in full.
@@ -872,7 +868,7 @@ export const getTheses = defineTool({
   },
 });
 
-/** The theses passed on or retired that a read asks for, newest ended first, `limit` of them and how many more (the one cut, `endedTheses`, lib/agent/passed-line-load.ts). */
+/** The theses passed on or retired that a read asks for, newest ended first, `limit` of them and how many more (the one cut, `endedTheses`, lib/agent/stock-table-load.ts). */
 async function endedRead(
   args: Args,
   ctx: Pick<ToolContext, "userId">,
@@ -889,8 +885,7 @@ async function endedRead(
     ...(args.tickers?.length ? { ticker: { in: args.tickers.map((t) => t.toUpperCase()), mode: "insensitive" as const } } : {}),
     ...(args.ids?.length ? { id: { in: args.ids } } : {}),
   };
-  const { rows, more } = await endedTheses(where, { limit, since: dayBound(args.since, false) });
-  return { ids: rows.map((x) => x.r.id), more };
+  return endedTheses(where, { limit, since: dayBound(args.since, false) });
 }
 
 /**

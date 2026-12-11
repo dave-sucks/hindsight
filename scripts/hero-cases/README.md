@@ -294,9 +294,6 @@ replay can ask for what its run never read, or read it in a new shape
   `DailyPrice`, SPY), written as the tool's own lines.
   `get_trades` at `CLOSED` (or a recorded `read_trade_results` call): the S&P
   over each trade's days, in the tool's lines.
-  `get_theses` with status `PASSED` or `RETIRED`: each stock passed on or
-  dropped by the moment, with its day, why, that day's close and the moves
-  since.
 - **Any other read** gets the run's reply to the same call.
 
 A proposal's and a closed trade's line are the live tools' own: the replay
@@ -304,9 +301,7 @@ gives the tool's hook the same facts the tool builds
 (`lib/agent/proposal-line.ts`, `tradeLineText` in
 `lib/performance/trade-results.ts`), so no case is scored against a shape
 the live tool doesn't send. A recorded reply from before Dec 10 is put in
-today's facts first (`proposalsToday`, `todays-words.ts`). A passed stock's
-line is the live tool's own (`lib/agent/passed-line.ts`), from the day's
-state (`passedFacts`, `frozen-reads.ts`). Prices are read only up to the case's
+today's facts first (`proposalsToday`, `todays-words.ts`). Prices are read only up to the case's
 own day, and a price then is the last close before the moment, the S&P's
 rule, unless the proposal's own price was saved. When the database fails,
 the stub answers the read and the replay says so.

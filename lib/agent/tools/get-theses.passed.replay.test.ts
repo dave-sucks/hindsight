@@ -23,7 +23,7 @@ function seed() {
       thesisRow({ id: "t_ddd", ticker: "DDD", status: "PASSED", direction: null, closedAt: null, updatedAt: new Date("2026-12-07T15:00:00Z") }),
       thesisRow({ id: "t_live", ticker: "CCC", status: "WATCHING" }),
     ],
-    // The date of a pass or a drop is its status change's Activity line (passed-line.ts, endedOn), live and replay.
+    // The date of a pass or a drop is its status change's Activity line (stock-table-load.ts, endedOn).
     thesisUpdate: [
       thesisUpdateRow({ id: "u_axgn", thesisId: "t_axgn", type: "STATUS_CHANGE", timestamp: new Date("2026-12-01T16:00:00Z"), rationale: "Too extended after the run. A pullback would change it.", fieldChanges: { status: { from: "WATCHING", to: "PASSED" } } }),
       thesisUpdateRow({ id: "u_bbb", thesisId: "t_bbb", type: "STATUS_CHANGE", timestamp: new Date("2026-11-20T16:00:00Z"), rationale: "Sold at the floor.", fieldChanges: { status: { from: "HOLDING", to: "RETIRED" }, retiredReason: { to: "SOLD" } } }),

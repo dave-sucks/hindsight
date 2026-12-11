@@ -35,8 +35,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { firstBuysOf } from "@/lib/trading/first-buy";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
-import { endedOn } from "@/lib/agent/passed-line";
-import { endingsOf } from "@/lib/agent/passed-line-load";
+import { ENDED_STATUSES } from "@/lib/thesis-status";
 import { firstSentence } from "@/lib/portfolio/snapshot";
 import { priceNowOf } from "@/lib/agent/proposal-line";
 import { etDateOf } from "@/lib/market-data/intraday-window";
@@ -132,6 +131,38 @@ function endedAs(status: string, retiredReason: string | null | undefined): "pas
   return retiredReason === "SOLD" ? "sold" : retiredReason === "REPLACED" ? "replaced" : "dropped";
 }
 
+/** The status change that passed on or retired each thesis, read off its Activity: its words, and a retirement's reason. */
+async function endingsOf(ids: string[]): Promise<Map<string, { at: Date; why: string | null; retiredReason: string | null }>> {
+  const rows = ids.length
+    ? await prisma.thesisUpdate.findMany({
+        where: { thesisId: { in: ids }, OR: ENDED_STATUSES.map((to) => ({ fieldChanges: { path: ["status", "to"], equals: to } })) },
+        orderBy: { timestamp: "desc" },
+        select: { thesisId: true, timestamp: true, rationale: true, fieldChanges: true },
+      })
+    : [];
+  const out = new Map<string, { at: Date; why: string | null; retiredReason: string | null }>();
+  for (const r of rows) {
+    if (out.has(r.thesisId)) continue;
+    const reason = (r.fieldChanges as { retiredReason?: { to?: unknown } } | null)?.retiredReason?.to;
+    out.set(r.thesisId, { at: r.timestamp, why: r.rationale?.replace(/^\[USER\]\s*/, "") || null, retiredReason: typeof reason === "string" ? reason : null });
+  }
+  return out;
+}
+
+/** The day a thesis ended: its status change's Activity line; one from before they were kept, its closedAt, else its last update. */
+const endedOn = (x: { changedAt?: Date | null; closedAt?: Date | null; updatedAt: Date }): Date => x.changedAt ?? x.closedAt ?? x.updatedAt;
+
+/** The ids of the theses passed on or retired that match, newest ended first, cut to the limit, and how many more. */
+export async function endedTheses(where: object, opts: { limit: number; since?: Date | null }): Promise<{ ids: string[]; more: number }> {
+  const found = await prisma.thesis.findMany({ where, select: { id: true, closedAt: true, updatedAt: true } });
+  const endings = await endingsOf(found.map((r) => r.id));
+  const all = found
+    .map((r) => ({ id: r.id, on: endedOn({ changedAt: endings.get(r.id)?.at, closedAt: r.closedAt, updatedAt: r.updatedAt }) }))
+    .filter((x) => !opts.since || x.on >= opts.since)
+    .sort((a, b) => b.on.getTime() - a.on.getTime());
+  return { ids: all.slice(0, opts.limit).map((x) => x.id), more: Math.max(0, all.length - opts.limit) };
+}
+
 /** Our status on a stock as its Status cell says it: the word, and on one that ended, how and why ("retired (sold) · "The case broke.""). */
 export function statusCell(t: { status: string; retiredReason?: string | null }, start: Pick<SinceStart, "from" | "why"> | undefined): string {
   const word = STATUS_WORD[t.status] ?? t.status.toLowerCase();
@@ -169,8 +200,7 @@ export async function sinceStarts(
     const w = watches.get(id);
     if (w) starts.set(id, { from: "watch", at: w.at, price: w.price });
   }
-  // One that ended: the day it was passed on or retired (the status change's Activity line, the date the passed read
-  // keeps, endedOn), at that day's last close, and why.
+  // One that ended: the day it was passed on or retired (endedOn), at that day's last close, and why.
   const endedAt = new Map(ended.map((t) => [t.id, endedOn({ changedAt: endings.get(t.id)?.at, closedAt: t.closedAt ?? null, updatedAt: t.updatedAt ?? opts.now })] as const));
   if (starts.size === 0 && ended.length === 0) return new Map();
   const oldest = [...[...starts.values()].map((s) => s.at), ...endedAt.values()].reduce((a, at) => (at < a ? at : a), opts.now);
@@ -195,6 +225,11 @@ export async function sinceStarts(
       return [id, { ...s, spPct: move != null ? move * 100 : null }] as const;
     }),
   );
+}
+
+/** A thesis's Since: its start against the price now, the days since and the S&P over them; none without a price then. */
+export function sinceOf(start: SinceStart | null | undefined, price: number | null, now: Date): SinceFacts | null {
+  return start && start.price > 0 ? { from: start.from, on: start.at.toISOString(), price: start.price, pct: pct(price, start.price), days: Math.max(0, Math.floor((now.getTime() - start.at.getTime()) / DAY)), spPct: start.spPct } : null;
 }
 
 /**
@@ -429,7 +464,6 @@ export function stockTableFromFacts(
 ): StockTable {
   const { load } = facts;
   const now = facts.now;
-  const days = (from: Date) => Math.max(0, Math.floor((now.getTime() - from.getTime()) / DAY));
   const rows: StockTableRow[] = theses.map((t) => {
     const price = load.livePrice[t.ticker] ?? null;
     const snap = load.indicators.get(t.ticker.toUpperCase()) ?? null;
@@ -464,7 +498,7 @@ export function stockTableFromFacts(
       ...market,
       // Held: the open position. Not held: its last sale, when it had one.
       position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, dayPct: load.dayChange[t.ticker] ?? null, mostInOne: load.mostInOne.get(t.id) ?? null }) : (t.status !== "HOLDING" ? (opts.sales?.get(t.id) ?? null) : null),
-      since: start && start.price > 0 ? { from: start.from, on: start.at.toISOString(), price: start.price, pct: pct(price, start.price), days: days(start.at), spPct: start.spPct } : null,
+      since: sinceOf(start, price, now),
       triggers: ownTriggers(ladder).map((r) => triggerCell(r, x)),
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),
       conviction: t.conviction ?? null,
