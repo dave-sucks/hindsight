@@ -5,7 +5,7 @@
  * One level of collapse. Flat dot lists. No per-item icons.
  */
 
-import { memo, useState, type ComponentProps, type ReactNode } from "react";
+import { memo, useEffect, useState, type ComponentProps, type ReactNode } from "react";
 import {
   Collapsible,
   CollapsibleContent,
@@ -66,6 +66,11 @@ export type ToolProgressProps = ComponentProps<"div"> & {
 export const ToolProgress = memo(
   ({ className, defaultOpen = false, children, ...props }: ToolProgressProps) => {
     const [open, setOpen] = useState(defaultOpen);
+    // A row that mounted while its call ran opens when its result turns out
+    // to be one you act on (a trade card arriving after the call started).
+    useEffect(() => {
+      if (defaultOpen) setOpen(true);
+    }, [defaultOpen]);
 
     return (
       <Collapsible open={open} onOpenChange={setOpen}>

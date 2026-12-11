@@ -19,7 +19,7 @@
  * fallback for new tools — set `data.items` explicitly.
  */
 
-import type { ToolResult, ToolUIItem } from "@/lib/agent/tool-result";
+import { actedOn, itemCount, type ToolResult, type ToolUIItem } from "@/lib/agent/tool-result";
 import { getTradeStatusDisplay } from "@/lib/trade-status";
 import {
   ToolProgress,
@@ -60,7 +60,7 @@ interface Props {
 
 type LegacyTicker = { ticker: string; tag?: string; summary?: string; text?: string };
 
-function deriveItems(
+export function deriveItems(
   data: Record<string, unknown> | null,
   args: Record<string, unknown> | undefined,
   summary: string,
@@ -104,24 +104,18 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   const data = result.data as Record<string, unknown> | null;
   const items = deriveItems(data, args, result.summary);
 
-  // While a call is running there is no progressLabel and no summary yet; an
-  // empty header rendered as a bare chevron on its own line. The tool's own
-  // name is a worse label than a written one, and a better label than none.
-  const label =
-    result.progressLabel ||
-    TOOL_LABELS[toolName] ||
-    result.summary.slice(0, 60) ||
-    humanizeToolName(toolName);
+  // A row you act on (a trade card, a suggested chat) starts open; a read
+  // folds, with how many stocks or trades it lists in its label. The tool's
+  // own name stands in while a call runs, never a cut summary.
+  const open = actedOn(items);
+  const count = itemCount(items);
+  const name = result.progressLabel || TOOL_LABELS[toolName] || humanizeToolName(toolName);
+  const label = !open && !loading && count > 1 ? `${name} · ${count}` : name;
 
   const rawResult = { ...(data ?? {}), _sources: result.sources };
   const sources = loading
     ? []
     : extractToolSources(rawResult as Record<string, unknown>);
-
-  // Trade-as-Proposal — when a proposal item is present we force the
-  // ToolProgress wrapper open so the approve/reject buttons render without
-  // an extra expand click. See docs/plans/TRADE_AS_PROPOSAL.md §6.1.
-  const hasProposal = items.some((it) => it.kind === "proposal");
 
   const rows =
     items.length > 0
@@ -214,7 +208,7 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   }
 
   return (
-    <ToolProgress defaultOpen={loading || hasProposal}>
+    <ToolProgress defaultOpen={open}>
       <ToolProgressHeader loading={loading} icon={headerIcon(toolName)}>
         {label}
       </ToolProgressHeader>

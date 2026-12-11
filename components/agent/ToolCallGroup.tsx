@@ -13,7 +13,8 @@
 import { useMessage } from "@assistant-ui/react";
 import { useMemo, type ReactNode } from "react";
 import { ToolCallRow } from "./ToolCallRow";
-import { normalizeToolResult } from "@/lib/agent/tool-result";
+import { actedOn, normalizeToolResult } from "@/lib/agent/tool-result";
+import { deriveItems } from "./renderers/ToolUIRenderer";
 import { useToolDedupeCursor } from "./tool-dedupe-context";
 import {
   ToolProgress,
@@ -176,6 +177,16 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         const loadingAny = block.parts.some(
           (p) => (p.part.result ?? p.part.output) === undefined,
         );
+        // Open when a call in it holds something you act on (a trade card, a
+        // suggested chat); a group of reads folds, like a single read.
+        const groupActedOn = block.parts.some(({ part }) => {
+          const raw = part.result ?? part.output;
+          if (raw == null) return false;
+          const normalized = normalizeToolResult(part.toolName, raw);
+          if (!normalized.ok) return false;
+          const data = normalized.data as Record<string, unknown> | null;
+          return actedOn(deriveItems(data, part.args ?? part.input, normalized.summary));
+        });
 
         // Derive a Chain-of-Thought-style header: use the first part's
         // progressLabel as the narrative lead, append "(+N more)" when
@@ -221,7 +232,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         const allWebSearch = block.parts.every(({ part }) => part.toolName === "web_search");
 
         return (
-          <ToolProgress key={`group-${idx}`} defaultOpen={true}>
+          <ToolProgress key={`group-${idx}`} defaultOpen={groupActedOn}>
             <ToolProgressHeader
               loading={loadingAny}
               icon={allWebSearch ? GlobeIcon : undefined}
