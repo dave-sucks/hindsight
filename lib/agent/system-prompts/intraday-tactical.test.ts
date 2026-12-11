@@ -12,11 +12,10 @@
 import { stockFromRead, type triggerRunRequest } from "./intraday-tactical";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { rowForModel } from "@/lib/agent/row-for-model";
-import { howToReadLines } from "@/lib/agent/analyst-brief";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
-import { playbookTemplates, playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
+import { howToReadLines, playbookTemplates, playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
 import { thePlaybookText } from "@/lib/agent/context/playbooks";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { SITUATIONS } from "@/lib/agent/situations";
@@ -312,7 +311,7 @@ describe("a trigger fire's request: the stock's own playbook (expert review 2.5-
     expect(triggerRunSent(makeArgs({ trigger: review, position: null, playbooks: unread }))).toContain("The playbook couldn't be read: write no trigger from it.");
   });
 
-  it("a stock with no playbook says so", () => {
-    expect(triggerRunSent(makeArgs({ playbooks: thePlaybookText({ ticker: "HPE", held: false, triggers: [] }, null, null) }))).toContain("$HPE has no playbook.");
+  it("a stock with no playbook says so, in the one word (ER-150)", () => {
+    expect(triggerRunSent(makeArgs({ playbooks: thePlaybookText({ ticker: "HPE", held: false, triggers: [] }, null, null) }))).toContain("## $HPE's playbook\nnone");
   });
 });

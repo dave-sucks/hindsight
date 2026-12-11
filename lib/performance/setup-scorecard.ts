@@ -14,7 +14,7 @@
  * A trade with no readable entry stop counts in every column except R.
  */
 
-import { getSetup, NO_SETUP_FITS } from "@/lib/agent/knowledge/setups";
+import { NO_SETUP_FITS, playbookName } from "@/lib/agent/knowledge/setups";
 
 export interface ClosedTrade {
   /** The position's id and its analyst's, for the Performance page's rows. */
@@ -101,10 +101,9 @@ const keyOf = (x: { setupId: string | null; analyst: string; environment: string
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
+/** A trade's playbook by its name, "none" for a trade with none (the one writer, `playbookName`). */
 export function setupName(setupId: string | null): string {
-  if (!setupId) return "Unlabelled";
-  if (setupId === NO_SETUP_FITS) return "No setup fits";
-  return getSetup(setupId)?.words.name ?? setupId;
+  return playbookName(setupId);
 }
 
 export function buildScorecard(trades: ClosedTrade[], sells: SellProposalCount[] = []): SetupRow[] {

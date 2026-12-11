@@ -73,3 +73,26 @@ it("a situation is read by its name on the stock's row, in any case, or by its c
   expect(unknown.content).toBeUndefined();
   expect(unknown.index?.length).toBeGreaterThan(5);
 });
+
+describe("the model reads a playbook once, as its one text (ER-150)", () => {
+  it("an entry is the playbook's text, not the text and the object", async () => {
+    const { playbookText } = jest.requireActual<typeof import("@/lib/agent/knowledge/playbooks")>("@/lib/agent/knowledge/playbooks");
+    const { getSetup } = jest.requireActual<typeof import("@/lib/agent/knowledge/setups")>("@/lib/agent/knowledge/setups");
+    const { result, modelSaw } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "setup", id: "MA_PULLBACK" } });
+    expect(modelSaw).toBe((result.data as { content: string }).content);
+    expect(modelSaw).toBe(playbookText(getSetup("MA_PULLBACK")!, getSetup("MA_PULLBACK")!.triggers));
+    expect((result.data as Record<string, unknown>).entry).toBeUndefined();
+  });
+
+  it("the list is each playbook's line, the first line of its text", async () => {
+    const { playbookLine } = jest.requireActual<typeof import("@/lib/agent/knowledge/playbooks")>("@/lib/agent/knowledge/playbooks");
+    const { SETUPS } = jest.requireActual<typeof import("@/lib/agent/knowledge/setups")>("@/lib/agent/knowledge/setups");
+    const { modelSaw } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "setup" } });
+    expect(modelSaw).toBe(SETUPS.map((s) => `- ${playbookLine(s)}`).join("\n"));
+  });
+
+  it("an id it doesn't know says so, then lists the ones it does", async () => {
+    const { modelSaw } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "situation", id: "Nothing like it" } });
+    expect(String(modelSaw).split("\n")[0]).toBe("Unknown situation: Nothing like it");
+  });
+});

@@ -131,7 +131,7 @@ describe("a holding switched to the playbook it fits", () => {
     const result = await tool().execute({ thesis_id: "t_csco", rationale: "No playbook of mine fits it now.", setup_id: "NONE" });
     const next = saved().triggers!;
     expect(next.map((t) => t.id)).toEqual(["floor", "owners"]);
-    expect(activity()).toContain("No playbook now, was Episodic pivot / earnings gap: 3 lines of the old playbook's came off. The floor stays: Sell if below $74.40.");
+    expect(activity()).toContain("Playbook now none, was Episodic pivot / earnings gap: 3 lines of the old playbook's came off. The floor stays: Sell if below $74.40.");
     // No playbook, no block.
     expect(result.data).not.toHaveProperty("playbook");
   });
@@ -201,7 +201,7 @@ describe("a holding switched off a breakout, with 'Agents can only tighten a sto
     const next = saved().triggers!;
     expect(next.map((t) => t.id)).toEqual(["floor", "owners"]);
     expect(next.find((t) => t.id === "floor")).toEqual(CSCO_TRIGGERS[0]);
-    expect(activity()).toContain("No playbook now, was Base breakout: 2 lines of the old playbook's came off. The floor stays: Sell if below $74.40.");
+    expect(activity()).toContain("Playbook now none, was Base breakout: 2 lines of the old playbook's came off. The floor stays: Sell if below $74.40.");
   });
 
   it("an owner's own sale on the close stays through the switch", async () => {

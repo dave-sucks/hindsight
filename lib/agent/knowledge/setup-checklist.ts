@@ -10,8 +10,7 @@
 import { getSetup, templatePlaceholders } from "./setups";
 import type { SetupOverrides } from "./setup-overrides";
 import type { Template } from "./playbook-templates";
-import { playbookTriggerText } from "./playbooks";
-import { howToReadLines } from "@/lib/agent/analyst-brief";
+import { howToReadLines, playbookTriggerText } from "./playbooks";
 
 export interface SetupChecklist {
   id: string;

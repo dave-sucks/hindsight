@@ -25,7 +25,7 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
-import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
+import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, playbookName, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
 import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, notWrittenLine, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
@@ -230,8 +230,7 @@ export function watchMove(
   to: string,
 ): { add: Array<Record<string, unknown>>; remove: Array<{ id: string; reason: string }>; notWritten: string[]; templates: Template[] } | { refused: string } {
   const name = getSetup(to)?.words.name ?? to;
-  const from = p.onSetupId ? (getSetup(p.onSetupId)?.words.name ?? p.onSetupId) : null;
-  if (!p.templates) return { refused: `Not moved: $${p.ticker} stays on ${from ?? "no playbook"}. ${name} couldn't be read: ${PLAYBOOK_UNREAD}` };
+  if (!p.templates) return { refused: `Not moved: $${p.ticker}'s playbook stays ${playbookName(p.onSetupId)}. ${name} couldn't be read: ${PLAYBOOK_UNREAD}` };
   const w = watchMoveWrites(p.templates, p.stored ?? [], p.at.chart, p.eventDate ?? null);
   // The stock has no buy line after the move only when none of the new playbook's buys went on and none it kept is one.
   const kept = (p.stored ?? []).filter((t) => !w.remove.includes(t.id));
@@ -351,7 +350,7 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; ed
     if (isRef(a)) {
       const ref = a.playbook_trigger.trim().toUpperCase();
       const text = `Added: ${ref}`;
-      if (!isNamedSetup(setupId)) { refuse(text, `${ref} names a playbook trigger, and $${ticker} has no playbook. Name one with setup_id, or write the trigger yourself.`); continue; }
+      if (!isNamedSetup(setupId)) { refuse(text, `${ref} names a playbook trigger, and $${ticker}'s playbook is none. Name one with setup_id, or write the trigger yourself.`); continue; }
       if (!templates) { refuse(text, `${PLAYBOOK_UNREAD}. Write the trigger yourself.`); continue; }
       const found = refs.find((r) => r.ref === ref);
       if (!found) { refuse(text, `$${ticker}'s playbook (${getSetup(setupId)?.words.name ?? setupId}) has no ${ref}: its triggers are ${refs.map((r) => r.ref).join(", ") || "none"}.`); continue; }

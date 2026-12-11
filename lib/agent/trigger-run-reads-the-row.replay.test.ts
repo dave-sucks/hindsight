@@ -14,12 +14,11 @@
  * `stockFromRead` and its prompt builder.
  */
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
-import { playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
+import { howToReadLines, playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
 import raw from "@/lib/agent/__fixtures__/trigger-run-reads-2026-10.json";
 import { replayTool, thesisRow, positionRow, agentConfigRow, REPLAY_ANALYST_ID } from "@/lib/replay";
 import { stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
-import { howToReadLines } from "@/lib/agent/analyst-brief";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { situationText } from "@/lib/agent/situation-skills";
 import { rowForModel } from "@/lib/agent/row-for-model";

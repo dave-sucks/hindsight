@@ -26,7 +26,7 @@ The sizing math, the market's effect and the account-wide limits: [Sizing and li
 
 ## How it shapes the agents
 
-Every agent that touches one of its stocks reads the same brief first: the analyst's name, its strategy word for word, its rule numbers, how many slots are free, and one line per playbook it has chosen. It's written once, so no two agents can describe the same analyst differently. Then:
+Every agent that touches one of its stocks reads the same brief first: the analyst's name, its strategy word for word, its rule numbers, how many slots are free, and the playbooks it has chosen, by name. It's written once, so no two agents can describe the same analyst differently. Then:
 
 - **[Discovery](../agents/discovery.md)** searches only inside its universe and checks each stock against its playbooks.
 - **[The Writer](../agents/writer.md)** researches in its strategy and names the playbook a stock fits, and the save writes that playbook's watch triggers.
@@ -46,6 +46,8 @@ Every [proposal](approvals.md) names the analyst behind it, so you always know w
 Every analyst trades from the same eight playbooks. A playbook is two parts: its words (its name, what it is, what qualifies, how to read it, its rules, its size first) and its triggers, the ones it writes on a stock, its own buy and its floor among them, each with its numbers in it (Settings → Playbook). Nothing else: how often its research is looked at again is its "Review every N days" trigger, a chase limit is in its buy trigger or its words, and the floor's chart line and closest distance are on the floor trigger. The playbook shape was set on Dec 8, 2026 (expert review 1.16). No playbook is only a screen: the insider-buying playbook, the last one with no buy of its own, was deleted on Dec 3, 2026 (expert review 1.9b); insider buying stays in each stock's research, and any trigger can watch it. A new analyst starts with the ones its strategy's playbook lists, signature first (`lib/agent/knowledge/strategy-archetypes.ts`), and you can change them in Settings. The playbooks are defined in `lib/agent/knowledge/setups.ts`.
 
 <!-- asset: playbook -->
+
+A run reads a playbook once, in its one text (`playbookText`): what it is, what qualifies, how to read it, its rules and its triggers, the same wherever it is read. The brief names the playbooks; the run that chooses among them gets each in full; another analyst's, or the library's list, is its first line (its name and what it is). A stock, a trade or an analyst with no playbook says "none", the one word everywhere (`playbookName`, `lib/agent/knowledge/setups.ts`): it was "Unlabelled", "No setup fits", "no playbook" and "no playbook fits" until Dec 10, 2026 (ER-150). `read_knowledge_library` answers the model with the playbook's one text, where it sent the text and the playbook again as data.
 
 Every playbook's rules in full: [Playbooks](../reference/setups.md).
 

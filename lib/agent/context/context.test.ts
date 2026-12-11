@@ -69,7 +69,7 @@ describe("a thesis brings its own playbook, and its analyst's to pick from", () 
 
   it("a stock with no playbook says so; one not written yet has none to read (expert review 2.5-2)", async () => {
     const none = { agentConfig: [analyst], thesis: [thesisRow({ id: "t2", ticker: "NVDA", setupId: null, status: "WATCHING" })] };
-    expect(await withDb(none, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("NVDA", "t2") as never))).toBe("$NVDA has no playbook.");
+    expect(await withDb(none, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("NVDA", "t2") as never))).toBe("## $NVDA's playbook\nnone");
     expect(await withDb({ agentConfig: [analyst] }, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("AAON", null) as never))).toBeNull();
   });
 

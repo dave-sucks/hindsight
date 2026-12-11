@@ -15,6 +15,12 @@
  * it can propose an analyst grounded in a real archetype rather than
  * free-form. The editor uses it when a user says "make it more
  * aggressive" — the archetype delta guides what actually to change.
+ *
+ * The model reads text (`libraryForModel`): an entry's one text, a list a
+ * line each. A playbook is its one text (`playbookText`), the same a run on
+ * a stock reads, and the list is each playbook's line (`playbookLine`).
+ * Before ER-150 the whole envelope went to the model, a playbook in it twice:
+ * as an object and as its text.
  */
 
 import { z } from "zod";
@@ -34,7 +40,7 @@ import {
   playbookTitle,
 } from "@/lib/agent/knowledge";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
-import { playbookText } from "@/lib/agent/knowledge/playbooks";
+import { playbookLine, playbookText } from "@/lib/agent/knowledge/playbooks";
 import { expectsWords } from "@/lib/agent/knowledge/setups";
 import { WRITTEN_ON, type Template } from "@/lib/agent/knowledge/playbook-templates";
 import { SITUATIONS, situationNamed } from "@/lib/agent/situations";
@@ -78,6 +84,7 @@ export const readKnowledgeLibrary = defineTool({
       : whole,
   ui: "tool-ui" as const,
   groupId: "Knowledge",
+  forModel: (result) => libraryForModel(result),
 
   progressLabel: (args) => {
     const humanize = (id: string) =>
@@ -212,7 +219,7 @@ export const readKnowledgeLibrary = defineTool({
           topic: "setup" as const,
           mode: "entry" as const,
           found: true,
-          entry: { ...entry, triggers: templates },
+          id: entry.id,
           content: playbookText(entry, templates),
         },
         sources: [],
@@ -227,7 +234,7 @@ export const readKnowledgeLibrary = defineTool({
       if (!entry) {
         return {
           summary: id ? `Unknown situation: ${id}` : `${index.length} situations: ${index.map((x) => x.name).join(", ")}`,
-          data: { topic: "situation" as const, mode: "index" as const, count: index.length, index: index.map((x) => ({ name: x.name })) },
+          data: { topic: "situation" as const, mode: "index" as const, ...(id ? { found: false } : {}), count: index.length, index: index.map((x) => ({ name: x.name })) },
           sources: [],
         };
       }
@@ -361,6 +368,24 @@ export const readKnowledgeLibrary = defineTool({
     };
   },
 });
+
+/**
+ * What the model reads of a reply: an entry's one text; a list, a line each (a playbook's line from its writer, any
+ * other entry by its name and id); an id it doesn't know, the list of those it does. A failed read is the envelope.
+ */
+export function libraryForModel(result: { ok: boolean; summary?: string; data?: unknown }): unknown {
+  if (!result.ok) return result;
+  const data = (result.data ?? {}) as { topic?: string; found?: boolean; content?: unknown; index?: Array<{ id?: string; name?: string }>; hint?: string };
+  if (typeof data.content === "string") return data.content;
+  if (Array.isArray(data.index)) {
+    const line = (x: { id?: string; name?: string }) => {
+      const setup = data.topic === "setup" && x.id ? getSetup(x.id) : undefined;
+      return setup ? playbookLine(setup) : x.id && x.name ? `${x.name} (${x.id})` : (x.name ?? x.id ?? "");
+    };
+    return [...(data.found === false && result.summary ? [result.summary] : []), ...data.index.map((x) => `- ${line(x)}`)].join("\n");
+  }
+  return [result.summary, data.hint].filter(Boolean).join(". ");
+}
 
 // ── Markdown formatters (content shown in the expanded Tool UI row) ──
 

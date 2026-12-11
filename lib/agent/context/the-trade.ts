@@ -24,7 +24,7 @@
  * The text is one pure function of the rows, so a replay or a test that has
  * them in hand writes it the same way.
  */
-import { getSetup } from "@/lib/agent/knowledge/setups";
+import { NO_PLAYBOOK, getSetup } from "@/lib/agent/knowledge/setups";
 import { parseExpectation } from "@/lib/agent/expectation";
 import { MOVE, moveOf } from "@/lib/proposals/move-card";
 import { MANUAL_RATIONALE } from "@/lib/trading/manual-order-rules";
@@ -101,7 +101,7 @@ export function theTradeText(f: TradeFacts): string {
   const buyer = moves[0]?.analyst?.from ?? f.analyst;
   const atTheBuy = playbookAtTheBuy(f);
   const playbook = named(atTheBuy);
-  const on = atTheBuy === undefined ? "its playbook at the buy not recorded" : playbook ? `on ${playbook}` : "with no playbook named";
+  const on = atTheBuy === undefined ? "its playbook at the buy not recorded" : `on ${playbook ? playbook : `playbook ${NO_PLAYBOOK}`}`;
   const opening = f.fills?.find((x) => !x.add);
   // The Trade button's own words say "you", the owner: to an agent "you" is the agent (expert review F1-24).
   const why = openingWords(f.buyReason?.trim() === MANUAL_RATIONALE ? "Placed by the owner from the Trade button." : f.buyReason);
@@ -118,7 +118,7 @@ export function theTradeText(f: TradeFacts): string {
     `${count(f.shares)} now, at an average ${money(f.avgCost)}.`,
   ];
   const now = named(f.setupId);
-  lines.push(now ? `Its playbook now: ${now}.` : "Its playbook now: none.");
+  lines.push(`Its playbook now: ${now ?? NO_PLAYBOOK}.`);
   return ["## The trade we're in", ...lines].join("\n");
 }
 

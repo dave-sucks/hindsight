@@ -77,7 +77,7 @@ describe("a playbook trigger by its reference", () => {
 
   it("on a stock with no playbook it is refused, with what to do instead", async () => {
     const r = await edit({ add: [{ playbook_trigger: "W1" }] }, { setupId: null });
-    expect(ops(r)[0].reason).toMatch(/has no playbook\. Name one with setup_id, or write the trigger yourself\./);
+    expect(ops(r)[0].reason).toMatch(/'s playbook is none\. Name one with setup_id, or write the trigger yourself\./);
   });
 
   it("the same call may name the playbook it reads from: naming it on a watch writes its watch lines (expert review 1.16-5)", async () => {

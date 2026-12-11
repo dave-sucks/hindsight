@@ -149,7 +149,7 @@ describe("an account's playbooks", () => {
 
   it("the switch says itself in one line, the floor included", () => {
     expect(playbookSwitchLine({ from: "EPISODIC_PIVOT", to: "BASE_BREAKOUT", off: 2, on: 3, floor: "Sell if below $90" })).toMatch(/^Playbook now .+, was .+: 2 lines of the old playbook's came off; 3 lines of .+'s went on\. The floor stays: Sell if below \$90\.$/);
-    expect(playbookSwitchLine({ from: "BASE_BREAKOUT", to: null, off: 1, on: 0, floor: null })).toMatch(/^No playbook now, was .+: 1 line of the old playbook's came off\. The stock has no floor\.$/);
+    expect(playbookSwitchLine({ from: "BASE_BREAKOUT", to: null, off: 1, on: 0, floor: null })).toMatch(/^Playbook now none, was .+: 1 line of the old playbook's came off\. The stock has no floor\.$/);
   });
 });
 
