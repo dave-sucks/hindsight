@@ -187,13 +187,8 @@ export async function closeOpenPosition(
   const idempotencyKey = randomUUID();
   const closeSide: "buy" | "sell" = position.direction === "LONG" ? "sell" : "buy";
 
-  // The thesis the order names (P1-33 Activity tab), best-effort: a close is never blocked by a missing
-  // thesis, and a null names none (a position's thesis is the one its orders name, lib/trading/position-thesis.ts).
-  const auditThesisId = position.analystId
-    ? await findRelatedThesisId(position.analystId, position.symbol).catch(
-        () => null,
-      )
-    : null;
+  // Its position's own thesis (P1-33 Activity tab), best-effort: a close is never blocked by a missing one.
+  const auditThesisId = await findRelatedThesisId(positionId).catch(() => null);
 
   // ── Trade-as-Proposal ──
   // Every AUTONOMOUS close routes through human approval: "agent" AND an

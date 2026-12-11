@@ -35,6 +35,7 @@ import { asFiredLine } from "@/lib/proposals/staged";
 import { shortIds } from "@/lib/agent/triggers/short-id";
 import { shareOfMove } from "@/lib/agent/expectation";
 import { firstSentence } from "@/lib/portfolio/snapshot";
+import { shareOf } from "@/lib/agent/position-line";
 
 /** A text's first sentence, ending "…" when more was cut: a row says it is short of the whole. */
 function sentenceCut(t: string): string | null {
@@ -264,8 +265,8 @@ function floorLine(row: Row): string | null {
   if (qty != null && avg != null) {
     const short = row.direction === "SHORT";
     const result = (short ? avg - line.low : line.low - avg) * qty;
-    const share = equity != null && equity > 0 ? `, ${((Math.abs(result) / equity) * 100).toFixed(1)}% of the account` : "";
-    atIt = `; at it the position ${result < 0 ? "loses" : "keeps"} ${money0(Math.abs(result))} ${result < 0 ? "from cost" : "of gain"}${share}`;
+    const share = shareOf(result, equity);
+    atIt = `; at it the position ${result < 0 ? "loses" : "keeps"} ${money0(Math.abs(result))} ${result < 0 ? "from cost" : "of gain"}${share ? `, ${share}` : ""}`;
   }
   return `${money(line.low)}${who ? `, ${who}` : ""}: ${away}${atIt}.`;
 }
@@ -339,7 +340,7 @@ function waitingElsewhereLine(row: Row): string | null {
       const floor = num(c.floor);
       return [
         str(c.line) ?? rowCardLine(row, c, str(c.analyst), false),
-        worth != null ? `${money0(worth)}${equity != null && equity > 0 ? `, ${((worth / equity) * 100).toFixed(1)}% of the account` : ""}` : null,
+        worth != null ? [money0(worth), shareOf(worth, equity)].filter(Boolean).join(", ") : null,
         floor != null ? `its floor ${money(floor)}` : null,
       ]
         .filter(Boolean)

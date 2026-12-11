@@ -169,12 +169,8 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
     (await resolveAlpacaCredentials(ctx.userId, runEnvironment)) ??
     undefined;
 
-  // The thesis every order this tool creates names (P1-33 Activity tab), best-effort: a position without one still
-  // trades, and a null names none (a position's thesis is the one its orders name, lib/trading/position-thesis.ts).
-  const auditThesisId =
-    analystId != null
-      ? await findRelatedThesisId(analystId, ticker).catch(() => null)
-      : null;
+  // Every order this tool creates names its position's own thesis (P1-33 Activity tab); without one it still trades.
+  const auditThesisId = await findRelatedThesisId(position.id).catch(() => null);
 
   try {
     switch (args.action) {

@@ -15,6 +15,7 @@ async function decline(price: number | null) {
       {
         id: ORDER,
         positionId: "pos_asml",
+        thesisId: "asml",
         symbol: "ASML",
         intent: "CLOSE",
         side: "SELL",

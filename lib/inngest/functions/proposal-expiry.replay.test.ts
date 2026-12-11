@@ -17,6 +17,7 @@ const REASON = "GE Vernova is at $848.12 on Oct. 28, so the stock is still below
 const sale = (id: string, symbol: string, quantity: number, rationale: string) => ({
   id,
   positionId: `pos_${symbol}`,
+  thesisId: symbol.toLowerCase(),
   symbol,
   intent: "CLOSE",
   status: "AWAITING_APPROVAL",
@@ -27,10 +28,10 @@ const sale = (id: string, symbol: string, quantity: number, rationale: string) =
 });
 
 /** The job's pass over these sales; `prices` is the live quote per stock (absent = no quote). */
-async function expire(orders = [sale("ord_gev", "GEV", 9, REASON)], prices: Record<string, number> = {}) {
+async function expire(orders = [sale("ord_gev", "GEV", 9, REASON)], prices: Record<string, number> = {}, more: ReturnType<typeof thesisRow>[] = []) {
   const symbols = orders.map((o) => o.symbol);
   const db = prismaDouble({
-    thesis: symbols.map((t) => thesisRow({ id: t.toLowerCase(), ticker: t, status: "HOLDING" })),
+    thesis: [...symbols.map((t) => thesisRow({ id: t.toLowerCase(), ticker: t, status: "HOLDING" })), ...more],
     position: symbols.map((t) => positionRow({ id: `pos_${t}`, symbol: t, status: "OPEN", analystId: REPLAY_ANALYST_ID })),
     order: orders,
   });
@@ -64,6 +65,12 @@ describe("a sale request that expires", () => {
     expect(lines(db)[0]).toMatchObject({ type: "PROPOSAL_EXPIRED", summary: "CLOSE proposal on GEV expired without user decision" });
     expect(lines(db)[0].rationale ?? null).toBeNull();
     expect(db.store.order[0]).toMatchObject({ status: "EXPIRED", rationale: REASON });
+  });
+
+  it("the line lands on the position's own thesis, never a newer one by the same analyst on the stock", async () => {
+    const { db } = await expire(undefined, {}, [thesisRow({ id: "gev_newer", ticker: "GEV", status: "WATCHING", createdAt: new Date() })]);
+    expect(lines(db)).toHaveLength(1);
+    expect(lines(db)[0]).toMatchObject({ thesisId: "gev", type: "PROPOSAL_EXPIRED" });
   });
 
   it("PLTR 10-30: the line carries the price when the sale lapsed; one quote call prices every lapse in the pass", async () => {

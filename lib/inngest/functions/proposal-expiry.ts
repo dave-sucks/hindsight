@@ -78,14 +78,6 @@ export const proposalExpiry = inngest.createFunction(
           rationale: true,
           proposedAt: true,
           userId: true,
-          position: {
-            select: {
-              id: true,
-              status: true,
-              analystId: true,
-              accountId: true,
-            },
-          },
         },
       });
     });
@@ -141,14 +133,7 @@ export const proposalExpiry = inngest.createFunction(
         // and no paragraph: the agents read the lapse off the order itself
         // (work-inputs.ts), and the reason stays on the order.
         try {
-          // Shared lookup with approve/reject — live statuses first, then
-          // most-recent of any status. The old inline live-only query
-          // silently skipped the write whenever the thesis had already
-          // retired (same family as the ~78% PROPOSAL_* drop).
-          const thesisId = await findRelatedThesisId(
-            order.position.analystId,
-            order.symbol,
-          );
+          const thesisId = await findRelatedThesisId(order.positionId);
           await writeThesisUpdate({
             thesisId,
             type: "PROPOSAL_EXPIRED",
