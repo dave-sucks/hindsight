@@ -118,11 +118,24 @@ const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixe
 const day = (v: string) =>
   (/^\d{4}-\d{2}-\d{2}$/.test(v) ? new Date(`${v}T12:00:00Z`) : new Date(etDateOf(v) + "T12:00:00Z")).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 
+/** A fill in words: "filled at $182.00", and its day when given ("on Dec 5"). The one way a fill is said (ER-150). */
+export const filledWords = (price: number, at?: string | Date | null): string => `filled at ${money(price)}${at ? ` on ${day(typeof at === "string" ? at : at.toISOString())}` : ""}`;
+
+/**
+ * One fill as a line, in the trade line's words (ER-150, final review item 4): the stock when given, the trade and its
+ * shares, and the fill. The account snapshot's trades of the day and the holding's buy and adds (the_trade) say a fill
+ * this way.
+ */
+export function fillLine(f: { symbol?: string; intent: string | null; side: string; direction?: string | null; shares: number; price: number; at?: string | Date | null }): string {
+  const action = tradeActionOf(f.intent, f.side, f.direction);
+  return [...(f.symbol ? [f.symbol] : []), `${action ? TRADE_ACTION_WORD[action] : f.side} ${f.shares} sh`, filledWords(f.price, f.at)].join(" · ");
+}
+
 /** The owner's answer and when, in words, with a fill's price; at `full`, how it ended with its dates and words. */
 function answerOf(p: ProposalFacts, detail: ProposalDetail): string {
   const full = detail === "full";
   const on = p.answeredAt ? ` ${day(p.answeredAt)}` : "";
-  const fill = p.filledPrice != null ? ` at ${money(p.filledPrice)}${full && p.filledAt ? ` on ${day(p.filledAt)}` : ""}` : "";
+  const fill = p.filledPrice != null ? ` ${filledWords(p.filledPrice, full ? p.filledAt : null).slice("filled ".length)}` : "";
   switch (p.status) {
     case "AWAITING_APPROVAL":
       // When it ends, on every line: a card waits to its last day's bell (lib/proposals/card-life.ts).

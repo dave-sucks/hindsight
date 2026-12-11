@@ -26,6 +26,7 @@
  */
 import { NO_PLAYBOOK, playbookName } from "@/lib/agent/knowledge/setups";
 import { parseExpectation } from "@/lib/agent/expectation";
+import { fillLine } from "@/lib/agent/proposal-line";
 import { MOVE, moveOf } from "@/lib/proposals/move-card";
 import { MANUAL_RATIONALE } from "@/lib/trading/manual-order-rules";
 import type { Fact } from "./fact";
@@ -43,6 +44,10 @@ export interface TradeFill {
   price: number;
   shares: number;
   add: boolean;
+  /** The order's intent and side, and the position's direction: the trade's word in the fill's line (`fillLine`). */
+  intent?: string | null;
+  side?: string;
+  direction?: string | null;
 }
 
 export interface TradeFacts {
@@ -94,6 +99,10 @@ export function playbookAtTheBuy(f: Pick<TradeFacts, "openedAt" | "buySetupId" |
   return undefined;
 }
 
+/** A fill in the trade line's words (`fillLine`, lib/agent/proposal-line.ts), without the stock: the fact is the stock's. */
+const fillOf = (x: TradeFill) =>
+  fillLine({ intent: x.intent ?? (x.add ? "ADD" : "OPEN"), side: x.side ?? "BUY", direction: x.direction, shares: x.shares, price: x.price, at: x.at });
+
 /** "## The trade we're in", a line or three. */
 export function theTradeText(f: TradeFacts): string {
   const moves = f.changes.filter((c) => c.analyst && c.at > f.openedAt);
@@ -105,12 +114,12 @@ export function theTradeText(f: TradeFacts): string {
   // The Trade button's own words say "you", the owner: to an agent "you" is the agent (expert review F1-24).
   const why = openingWords(f.buyReason?.trim() === MANUAL_RATIONALE ? "Placed by the owner from the Trade button." : f.buyReason);
   const events: { at: Date; line: string }[] = [
-    ...(f.fills ?? []).filter((x) => x.add).map((x) => ({ at: x.at, line: `Added ${day(x.at)} at ${money(x.price)}, ${count(x.shares)}.` })),
+    ...(f.fills ?? []).filter((x) => x.add).map((x) => ({ at: x.at, line: `An add: ${fillOf(x)}.` })),
     ...moves.map((c) => ({ at: c.at, line: `Moved from ${c.analyst!.from ?? "another analyst"} to ${c.analyst!.to ?? "this analyst"} on ${day(c.at)}, on the owner's approval.` })),
   ].sort((a, b) => a.at.getTime() - b.at.getTime());
   const lines = [
     opening
-      ? `Bought ${day(opening.at)} at ${money(opening.price)}, ${count(opening.shares)}, by ${buyer}, ${on}.`
+      ? `The buy: ${fillOf(opening)}, by ${buyer}, ${on}.`
       : `Bought ${day(f.openedAt)} at ${money(f.avgCost)} by ${buyer}, ${on}.`,
     ...(why ? [`Its reason at the buy: "${why}"`] : []),
     ...events.map((e) => e.line),
@@ -130,7 +139,7 @@ export const theTrade: Fact = {
         prisma.position.findFirst({
           where: { accountId, environment, symbol: ticker, status: "OPEN", ...(analystId ? { analystId } : {}) },
           orderBy: { openedAt: "desc" },
-          select: { id: true, openedAt: true, avgCost: true, quantity: true },
+          select: { id: true, openedAt: true, avgCost: true, quantity: true, direction: true },
         }),
         prisma.thesis.findUnique({ where: { id: thesisId }, select: { setupId: true } }),
         analystId ? prisma.agentConfig.findUnique({ where: { id: analystId }, select: { name: true } }) : null,
@@ -142,7 +151,7 @@ export const theTrade: Fact = {
           where: { positionId: position.id, OR: [{ intent: { in: ["OPEN", "ADD"] } }, { intent: null, side: "BUY" }] },
           orderBy: { createdAt: "asc" },
           take: 50,
-          select: { intent: true, expectation: true, rationale: true, filledPrice: true, filledQty: true, filledAt: true, createdAt: true },
+          select: { intent: true, side: true, expectation: true, rationale: true, filledPrice: true, filledQty: true, filledAt: true, createdAt: true },
         }),
         // A stock's own edits, newest 500: its playbook and analyst changes are among them.
         prisma.thesisUpdate.findMany({ where: { thesisId, type: "UPDATED" }, orderBy: { timestamp: "desc" }, take: 500, select: { timestamp: true, fieldChanges: true } }),
@@ -174,7 +183,7 @@ export const theTrade: Fact = {
         analyst: analyst?.name ?? "this analyst",
         fills: buys
           .filter((o) => o.filledPrice && o.filledQty)
-          .map((o) => ({ at: o.filledAt ?? o.createdAt, price: o.filledPrice!, shares: o.filledQty!, add: o.intent === "ADD" })),
+          .map((o) => ({ at: o.filledAt ?? o.createdAt, price: o.filledPrice!, shares: o.filledQty!, add: o.intent === "ADD", intent: o.intent, side: o.side, direction: position.direction })),
         buyReason: opening?.rationale ?? null,
         buySetupId: parseExpectation(opening?.expectation)?.setupId ?? null,
         setupId: thesis?.setupId ?? null,

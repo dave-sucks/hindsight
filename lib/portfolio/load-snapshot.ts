@@ -75,7 +75,7 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
   const [fills, waiting] = await Promise.all([
     prisma.order.findMany({
       where: { environment, status: "FILLED", filledAt: { gte: from, lt: to }, position: { accountId } },
-      select: { symbol: true, side: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, position: { select: { analystId: true } } },
+      select: { symbol: true, side: true, intent: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, position: { select: { analystId: true, direction: true } } },
       orderBy: { filledAt: "asc" },
     }),
     prisma.order.findMany({
@@ -169,6 +169,8 @@ export async function loadPortfolioSnapshot(args: { accountId: string; environme
         return {
           at: f.filledAt!.toISOString(),
           side: f.side === "SELL" ? ("SELL" as const) : ("BUY" as const),
+          intent: f.intent,
+          direction: f.position.direction,
           ticker: t,
           shares: f.filledQty ?? f.quantity,
           price: f.filledPrice!,

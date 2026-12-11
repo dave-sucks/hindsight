@@ -13,8 +13,8 @@
  *
  * Pure: the loader is load-snapshot.ts.
  */
-import { waitingTradeWords, waitingVerb } from "@/lib/proposals/waiting-words";
 import { gicsPlace } from "@/lib/universe/gics";
+import { fillLine } from "@/lib/agent/proposal-line";
 
 export interface SnapshotHolding {
   ticker: string;
@@ -48,6 +48,9 @@ export interface SnapshotTrade {
   /** ISO time of the fill. Strings, not Dates, so a snapshot passes through a job step unchanged. */
   at: string;
   side: "BUY" | "SELL";
+  /** The order's intent (an add, a trim) and the position's direction: the trade's word, as `fillLine` says it. Absent on a snapshot saved before. */
+  intent?: string | null;
+  direction?: string | null;
   ticker: string;
   shares: number;
   price: number;
@@ -331,7 +334,8 @@ export function snapshotText(s: PortfolioSnapshot): string {
   else {
     out.push(`Bought or sold ${on}:`);
     for (const t of s.trades)
-      out.push(`- ${etTime(new Date(t.at))} ET: ${t.side === "BUY" ? "bought" : "sold"} ${shares(t.shares)} of ${t.ticker} at ${usd(t.price, true)}${t.analyst ? ` · ${t.analyst}` : ""}`);
+      // A fill in the trade line's words (fillLine, lib/agent/proposal-line.ts): the one way a fill is said.
+      out.push(`- ${etTime(new Date(t.at))} ET: ${fillLine({ symbol: t.ticker, intent: t.intent ?? null, side: t.side, direction: t.direction, shares: t.shares, price: t.price })}${t.analyst ? ` · ${t.analyst}` : ""}`);
   }
   if (s.unpriced.length) out.push("", `No price for ${s.unpriced.join(", ")}: valued at the broker's figure, so the value is not exact.`);
   return out.join("\n");

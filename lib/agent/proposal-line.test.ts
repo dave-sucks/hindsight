@@ -2,7 +2,7 @@
  * A proposal's line, as get_trades gives it to the model and a replayed
  * case reads it (docs/plans/TOOLS.md §2). Made-up figures.
  */
-import { proposalLine, proposalPrices, proposalsTable, proposalsText, type ProposalFacts } from "./proposal-line";
+import { fillLine, proposalLine, proposalPrices, proposalsTable, proposalsText, type ProposalFacts } from "./proposal-line";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 
 const bar = (date: string, close: number): DayBar => ({ date, open: close, close });
@@ -33,6 +33,14 @@ const sale: ProposalFacts = {
   filledAt: null,
   expiresAt: "2026-12-09T21:00:00.000Z",
 };
+
+describe("a fill's line (fillLine): the one way a fill is said", () => {
+  it("names the stock when given, the trade's word and shares, and the fill with its day", () => {
+    expect(fillLine({ symbol: "NVDA", intent: "OPEN", side: "BUY", shares: 12, price: 182, at: "2026-12-05T15:00:00Z" })).toBe("NVDA · Buy 12 sh · filled at $182.00 on Dec 5");
+    expect(fillLine({ intent: "ADD", side: "BUY", shares: 6, price: 175.5 })).toBe("Add 6 sh · filled at $175.50");
+    expect(fillLine({ intent: "CLOSE", side: "BUY", direction: "SHORT", shares: 4, price: 50 })).toBe("Cover 4 sh · filled at $50.00");
+  });
+});
 
 describe("a proposal's line", () => {
   it("says the stock, side and shares, analyst, the date and price proposed, the answer and when, the price now, the moves since, what the answer made or lost and its id", () => {

@@ -106,6 +106,16 @@ describe("the snapshot's text", () => {
     expect(aaa.dayDollars).toBe(1250);
   });
 
+  it("says the day's fills the way a trade's line says a fill (fillLine): the trade's word, its shares, its price", () => {
+    const s = buildSnapshot({
+      ...STANDIN_INPUTS,
+      trades: [{ ...fill("BUY", "AAA", 50, 245, 240), intent: "ADD", analyst: "Tech Leaders" }, { ...fill("SELL", "BBB", 20, 310, 300), intent: "PARTIAL_CLOSE" }],
+    });
+    const text = snapshotText(s);
+    expect(text).toMatch(/- \d{1,2}:\d{2} [AP]M ET: AAA · Add 50 sh · filled at \$245\.00 · Tech Leaders/);
+    expect(text).toMatch(/- \d{1,2}:\d{2} [AP]M ET: BBB · Trim 20 sh · filled at \$310\.00$/m);
+  });
+
   it("carries no ids, no run logs and no borrowing money", () => {
     expect(text).not.toMatch(/\b(run|thesis|analyst):|cm[a-z0-9]{20,}|status COMPLETE|buying power|idle cash/i);
   });
