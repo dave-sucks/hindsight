@@ -89,8 +89,8 @@ describe("the row in full", () => {
   it("has the keys in reading order and nothing that is empty", () => {
     expect(Object.keys(row)).toEqual([
       // Expert review 2.1 (Dec 2): the numbers first, then the case, then the Activity.
-      "stock", "id", "situations", "price", "position", "triggers", "proposal_waiting",
-      "repeat", "catalyst", "chart",
+      "stock", "id", "situations", "position", "triggers", "proposal_waiting",
+      "repeat", "catalyst",
       "belief", "research", "kpis", "conviction_rationale", "bull_case", "bear_case", "said",
     ]);
   });
@@ -101,7 +101,7 @@ describe("the row in full", () => {
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
     expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
     expect(row.proposal_waiting).toBe(SALE_LINE);
-    expect(row.price).toBe("$40.51, -0.7% today (10-07 16:00 ET)");
+    expect(row).not.toHaveProperty("price");
     // The levels are the triggers: no plan line, no protection line.
     expect(row).not.toHaveProperty("plan");
     expect(row).not.toHaveProperty("protection");
@@ -117,7 +117,8 @@ describe("the row in full", () => {
     expect(row.conviction_rationale).toBe("All four signals clean.");
     // The playbook is named on the stock line; the row carries no second name (ER-150 review).
     expect(row).not.toHaveProperty("setup");
-    expect(row.chart).toBe("as of the 2026-10-07 close: 20d $39.70 · 50d $39.47 · 200d $33.68 · RSI 56 (14-day, from the closes and the live price) · 20d range $36.40–$44.21 · 52w high $47.47, the price 14.7% under it · ATR $1.99 (4.9% of the price) · vs the S&P 1M -0.6% / 3M +6.1% · 20d avg volume 5.7M · 5d +2.1% · 20d +6.4%");
+    // The price and the chart are the stock's, said beside the row by their own writers (ER-150 item 3).
+    expect(row).not.toHaveProperty("chart");
     expect(row.research).toBe("Written 2026-10-05 at $39.55, 2 days ago.");
     expect(row.catalyst).toBe("2026-10-29");
     expect(row.repeat).toBe("This sale has fired 3 days running.");
@@ -199,7 +200,7 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     // The Activity is said once, as `said` (activityRead); the raw log is no second read of it (ER-150, PR 5).
     expect("history" in row).toBe(false);
     // The cases sit with the view, after the numbers.
-    expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("chart"));
+    expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("catalyst"));
     expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("conviction_rationale"));
   });
 
@@ -306,15 +307,6 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
       "300 sh at $39.06 → $40.51 (+3.7%), worth $12,153, 10.1% of the account; $2,153 over this analyst's $10,000 most in one stock, which limits new buys and adds, not a holding's size; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it",
     );
     expect((rowForModel({ ...priced(), mostInOne: 16_000 }) as Row).position).not.toContain("most in one stock");
-  });
-
-  it("says the 50-day's direction, how far the price is from the 52-week high, and the ATR as a % of the price", () => {
-    const chart = (rowForModel(priced()) as Row).chart as string;
-    expect(chart).toContain("50d $39.47, rising");
-    expect(chart).toContain("52w high $47.47, the price 14.7% under it");
-    expect(chart).toContain("ATR $1.99 (4.9% of the price)");
-    const atHigh = rowForModel({ ...priced(), price: { current: 48, dayChangePct: 1, asOf: "2026-10-07T20:00:00.000Z" } }) as Row;
-    expect(atHigh.chart).toContain("52w high $47.47, the price 1.1% over it, a new high");
   });
 
   it("says when a watch began, at what price, and the move since; a holding says nothing of it", () => {

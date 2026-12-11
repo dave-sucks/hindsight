@@ -32,6 +32,7 @@ import { prisma } from "@/lib/prisma";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
 import { BUY_FACTS, DEPTHS, inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel, SIZE_FACTS, type Depth } from "@/lib/agent/row-for-model";
+import { tickerChartLine } from "@/lib/agent/chart-line";
 import { buyLine, watchExpectation, type Expectation } from "@/lib/agent/expectation";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
@@ -117,6 +118,13 @@ type Args = z.infer<typeof schema>;
 /** The read's playbook filter: one playbook's id, or none (no playbook, or none fits). */
 type PlaybookWhere = { setupId: string } | { OR: [{ setupId: null }, { setupId: string }] };
 
+/** A row's live price: the quote, else the resolver's. */
+const livePriceOf = (r: Record<string, unknown>): number | null => {
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  const o = (v: unknown) => (v && typeof v === "object" ? (v as Record<string, unknown>) : null);
+  return n(o(r.price)?.current) ?? n(o(r.resolved)?.currentPrice);
+};
+
 /** The depth a read asked for, or its default: full for stocks by name, line for a list. */
 export function depthOf(input: Pick<Args, "detail" | "tickers" | "ids"> | undefined): Depth {
   const named = (input?.tickers?.length ?? 0) > 0 || (input?.ids?.length ?? 0) > 0;
@@ -148,6 +156,8 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
         ])
       : {};
   const passed = Array.isArray(passedRaw) ? (passedRaw as PassedFacts[]) : null;
+  // Each row's chart, its one line (lib/agent/chart-line.ts): the stock's, beside its row, as the stock's table line says its price.
+  const charts = rows.flatMap((r) => tickerChartLine(String(r.ticker), r.chart && typeof r.chart === "object" ? (r.chart as Record<string, unknown>) : null, livePriceOf(r)) ?? []);
   return {
     ...rest,
     // A sold stock's situation by its name too, as on a row: the model reads no code.
@@ -158,6 +168,7 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
     theses,
     // The table's lines; a recorded read already in lines keeps them.
     ...(stocks ? { stocks: Array.isArray(stocks) ? stocks : stockTableLines(stocks as StockTable) } : {}),
+    ...(charts.length ? { charts } : {}),
     ...(passed ? { passed: [passedHeader(passed.length, typeof passedMore === "number" ? passedMore : 0), ...passed.map(passedLine)] } : {}),
     // The last line of the read, when its cap left stocks out.
     ...(leftOut ? { left_out: leftOut } : {}),
@@ -441,9 +452,10 @@ export const getTheses = defineTool({
 
     // When each watch began and at what price: the table's Since watch and a watch's row.
     const starts = await watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id));
-    // Every stock as one line of the table, on a list, or stocks by name asked for as lines (lib/agent/stock-table.ts).
+    // Every stock as one line of the table (lib/agent/stock-table.ts): on a list, and for stocks by name, whose rows
+    // say no price, day or chart of their own (the table's line and the chart line say them, ER-150 item 3).
     const stocks: StockTable | null =
-      theses.length > 0 && (!named || depth === "line")
+      theses.length > 0
         ? stockTableFromFacts(theses, facts, {
             nameAnalyst: !ctx.analystId,
             reports: await nextReports(resolverNow, theses.map((t) => t.ticker)),

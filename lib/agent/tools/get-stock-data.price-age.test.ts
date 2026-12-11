@@ -69,11 +69,13 @@ describe("NVDA, 2026-09-14 chat — the live quote was rate-limited", () => {
   });
 
   // The page draws the stock's row (get_stocks, ER-150): the reader has no line of its own on it.
-  it("the text carries the chart numbers the agent was handed, from the same result", async () => {
+  it("the text leaves the averages to the chart line, and keeps the dated levels from the same result", async () => {
     const out = await run();
     const t = out.data.stocks[0].technicals;
     const text: string = out.data.stocks[0].text;
-    expect(text).toContain(t.sma.d50.value.toFixed(2));
-    expect(text).toContain(t.sma.d200.value.toFixed(2));
+    // The averages are the chart line's, written beside the text by get_stocks (lib/agent/chart-line.ts, ER-150 item 3).
+    expect(text).not.toContain(t.sma.d50.value.toFixed(2));
+    expect(text).not.toContain("Moving averages");
+    if (t.swings.lastLow) expect(text).toContain(t.swings.lastLow.price.toFixed(2));
   });
 });

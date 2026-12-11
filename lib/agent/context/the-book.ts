@@ -11,6 +11,7 @@
  *   is the one loader that reads rows; a stock read by name is full.
  * The run page draws the same read at its top (lib/agent/book-card.ts).
  */
+import { chartsText } from "@/lib/agent/chart-line";
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import { stockTableLines, type StockTable } from "@/lib/agent/stock-table";
 import { once, readSoFar, type ContextRun, type Fact } from "./fact";
@@ -26,9 +27,9 @@ const linesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is
 
 /**
  * The analyst's book as the model reads get_theses, under the time it was read, in the words its writers wrote: the
- * summary; the stock table's lines, as the account's book prints them; the rules every stock inherits and what each
- * situation asks, once; the stocks passed on and what the read left out. Then the rows of the stocks in a situation,
- * one JSON object, the shape every row has (a get_theses read, the trigger run's stock). The count is the summary's.
+ * summary; the stock table's lines, as the account's book prints them, and each row's chart line; the rules every stock
+ * inherits and what each situation asks, once; the stocks passed on and what the read left out. Then the rows of the
+ * stocks in a situation, one JSON object, the shape every row has (a get_theses read, the trigger run's stock). The count is the summary's.
  * The heading names no tool: "Your book (get_theses)" read as an instruction to call it (expert review 5.3-7).
  */
 export function bookReadText(read: ModelRead | null, at?: Date): string {
@@ -36,11 +37,13 @@ export function bookReadText(read: ModelRead | null, at?: Date): string {
   if (!read) return "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
   const data = (read.data && typeof read.data === "object" ? read.data : {}) as Record<string, unknown>;
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { count: _count, stocks, inherited, guidance, passed, left_out: leftOut, ...rows } = data;
+  const { count: _count, stocks, charts, inherited, guidance, passed, left_out: leftOut, ...rows } = data;
   const asks = guidance && typeof guidance === "object" ? Object.entries(guidance as Record<string, unknown>).filter(([, t]) => typeof t === "string" && t) : [];
   return [
     `${heading}\n${read.summary ?? ""}`.trimEnd(),
     linesOf(stocks).join("\n"),
+    // Each row's chart, its one line: the stock's, as its table line says its price (ER-150 item 3).
+    chartsText(linesOf(charts)),
     linesOf(inherited).join("\n"),
     asks.length ? ["What each situation asks:", ...asks.map(([name, text]) => `${name}: ${text}`)].join("\n\n") : "",
     linesOf(passed).join("\n"),

@@ -71,6 +71,7 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 
 ## Decisions
 
+- **Dec 11, 2026 (ER-150, final review item 3, context).** The price, the day and the chart are said once (ER-150, final review item 3): the stock's data opens with the stock's row as `get_stocks` writes it (the price, the day, its moves, against the S&P, its market cap and next report) and its chart in one line (the averages and which way the 50- and 200-day head, RSI, the ATR, the 20-day and 52-week ranges), the same for any stock; the pull after it keeps its dated levels (swings, the base, gaps, the report day) and says no price, average, range or ATR of its own; and the thesis's row says neither.
 - **Dec 10, 2026 (ER-150).** `get_stock_data` is `get_stocks`: the same stock read in full, by name, and any other stock a row each.
 - **Dec 10, 2026 (the tools plan, `docs/plans/TOOLS.md` PR 5).** Its list is the four it uses: `get_stock_data`, `web_search`, `edit_triggers` and `write_note`. The filings, the catalyst calendar, `get_theses` and the playbook library left it: its stock's row and its analyst's playbooks are in its request in full.
 - **Dec 9, 2026 (the playbook reviews' smaller fixes).** It names the playbook that manages the holding by how it will be held, starting from its buy, in the Holding refresh's words: before, it named the playbook of the buy it was.

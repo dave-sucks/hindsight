@@ -1,5 +1,5 @@
 /**
- * stock_data: the stock's numbers and chart, as the run's own pull read them
+ * stock_data: the stock's row and chart line (lib/agent/stock-part.ts), then its data as the run's own pull read it
  * (lib/agent/thesis-research/format-data-block.ts), then the business's
  * returns over its last five filed fiscal years (lib/market-data/business-quality.ts),
  * read from the statements filed by the run's date: one research pull about
@@ -19,10 +19,19 @@ export async function qualityText(ticker: string, asOf: Date): Promise<string> {
 /** The stock's data, its returns a section of it. */
 export const stockDataText = (dataBlock: string, quality: string | null = null) => (quality ? `${dataBlock}\n\n${quality}` : dataBlock);
 
+/**
+ * The stock's own part first, for any stock (lib/agent/stock-part.ts: its row as get_stocks writes it and its chart
+ * line), then the run's pull when it made one. The pull says no price, day or chart summary of its own (ER-150 item 3).
+ */
 export const stockData: Fact = {
   thesis: async (run) => {
-    if (run.given?.stockData == null) return null;
+    const { loadStockPart } = await import("@/lib/agent/stock-part");
+    const part = await loadStockPart(run.subject.ticker, { accountId: run.subject.accountId, now: run.now }).catch((err) => {
+      console.warn(`[context] the stock's row couldn't be read for $${run.subject.ticker}:`, err);
+      return null;
+    });
+    if (run.given?.stockData == null) return part;
     const quality = run.given.quality !== undefined ? run.given.quality : await qualityText(run.subject.ticker, run.now);
-    return stockDataText(run.given.stockData, quality);
+    return [part, stockDataText(run.given.stockData, quality)].filter(Boolean).join("\n\n");
   },
 };

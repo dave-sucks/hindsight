@@ -165,9 +165,11 @@ export interface ChartFacts {
   lastClose: number | null;
   sma20: number | null;
   sma50: number | null;
+  sma150: number | null;
   sma200: number | null;
-  /** The 50-day's direction over the last month; null on a snapshot written before it was kept. */
+  /** The 50- and 200-day's direction over the last month; null on a snapshot written before it was kept. */
   sma50Slope: Slope | null;
+  sma200Slope: Slope | null;
   /** RSI(14) with the live price as today's close; null without a price. */
   rsi14: number | null;
   /** % move from the close 5 and 20 sessions back to the live price; null without a price. */
@@ -182,6 +184,7 @@ export interface ChartFacts {
   /** Stock minus SPY return, percentage points. */
   rsVsSpy1M: number | null;
   rsVsSpy3M: number | null;
+  rsVsSpy6M: number | null;
 }
 
 const round = (n: number | null, places: number): number | null => (n == null || !Number.isFinite(n) ? null : Math.round(n * 10 ** places) / 10 ** places);
@@ -193,8 +196,10 @@ export function chartFacts(snap: IndicatorSnapshot, price: number | null): Chart
     lastClose: snap.closes.length ? round(snap.closes[snap.closes.length - 1], 2) : null,
     sma20: round(snap.sma[20], 2),
     sma50: round(snap.sma[50], 2),
+    sma150: round(snap.sma[150], 2),
     sma200: round(snap.sma[200], 2),
     sma50Slope: snap.smaSlope?.[50] ?? null,
+    sma200Slope: snap.smaSlope?.[200] ?? null,
     rsi14: priced ? round(liveRsi(snap, price, 14), 0) : null,
     move5dPct: priced ? round(movePctOverSessions(snap, price, 5), 1) : null,
     move20dPct: priced ? round(movePctOverSessions(snap, price, 20), 1) : null,
@@ -206,6 +211,7 @@ export function chartFacts(snap: IndicatorSnapshot, price: number | null): Chart
     atr14: round(snap.atr14, 2),
     rsVsSpy1M: round(snap.rsVsSpy["1M"], 1),
     rsVsSpy3M: round(snap.rsVsSpy["3M"], 1),
+    rsVsSpy6M: round(snap.rsVsSpy["6M"], 1),
   };
 }
 

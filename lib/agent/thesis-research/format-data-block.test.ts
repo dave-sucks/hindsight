@@ -64,14 +64,18 @@ function inputs(technicals: unknown) {
 describe("formatDataBlock — the chart, in dollars", () => {
   const out = formatDataBlock(inputs({ ...chart, volumeFeed: "sip" }));
 
-  it("prints every moving average in dollars with its slope", () => {
-    expect(out).toContain(`200-day $${chart.sma.d200!.value.toFixed(2)} (rising`);
-    expect(out).toContain(`50-day $${chart.sma.d50!.value.toFixed(2)}`);
-    expect(out).toContain(`20-day $${chart.sma.d20!.value.toFixed(2)}`);
+  it("leaves the averages, RSI, the ATR, the ranges and the price to the stock's row and chart line (ER-150 item 3)", () => {
+    expect(out).not.toContain("Moving averages");
+    expect(out).not.toContain(`$${chart.sma.d200!.value.toFixed(2)}`);
+    expect(out).not.toContain("ATR(14)");
+    expect(out).not.toContain("RSI(14)");
+    expect(out).not.toContain("Range —");
+    expect(out).not.toContain("Current: ");
+    expect(out).not.toContain("Market cap: ");
   });
 
-  it("prints ATR, the swing points and the base pivot in dollars", () => {
-    expect(out).toContain(`ATR(14) $${chart.atr14!.dollars.toFixed(2)}`);
+  it("prints the swing points and the base pivot in dollars, with the average daily range", () => {
+    expect(out).toContain("average daily range (20d)");
     expect(out).toContain(`last swing low $${chart.swings.lastLow!.price.toFixed(2)}`);
     expect(out).toContain(`pivot $${chart.base!.pivot.toFixed(2)}`);
   });
@@ -82,8 +86,8 @@ describe("formatDataBlock — the chart, in dollars", () => {
     expect(out).toMatch(/UP \+5\.0%/);
   });
 
-  it("prints relative strength vs SPY and the sector ETF", () => {
-    expect(out).toMatch(/vs SPY: 1M [+-]\d/);
+  it("prints relative strength against the sector ETF; against the S&P is the stock's row's and chart line's", () => {
+    expect(out).not.toMatch(/vs SPY: 1M/);
     expect(out).toMatch(/vs XLK: 1M/);
   });
 
@@ -98,7 +102,7 @@ describe("formatDataBlock — the chart, in dollars", () => {
   });
 
   it("tells the writer the chart numbers are where its playbook's prices come from", () => {
-    expect(out).toContain("These chart numbers are where the prices in your playbook's triggers come from.)");
+    expect(out).toContain("These levels, and the averages and ranges on the stock's Charts line, are where the prices in your playbook's triggers come from.)");
     expect(out).not.toContain("few cents");
     expect(out).not.toMatch(/Today's price is not an entry/i);
   });
@@ -107,7 +111,8 @@ describe("formatDataBlock — the chart, in dollars", () => {
     const none = formatDataBlock(inputs(null));
     expect(none).toContain("## Price structure");
     expect(none).toContain("(chart unavailable — no daily bars)");
-    expect(none).toContain("Current: $35.16");
+    // The price is the stock's row's, never this block's (ER-150 item 3).
+    expect(none).not.toContain("Current: ");
   });
 });
 

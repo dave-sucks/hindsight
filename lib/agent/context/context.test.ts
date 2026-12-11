@@ -386,14 +386,19 @@ describe("stock_data: the stock's data, its returns read live unless the run han
     equity: null,
   });
 
+  // The stock's own part (lib/agent/stock-part.ts), stood in: its quote is a network read.
+  const PART = "## $NVDA, its row and chart\n(the stock's row and chart line)";
+  const stockPart = { "@/lib/agent/stock-part": { loadStockPart: async () => PART } };
+
   it("reads the business's returns from its filed annual statements when the run hands none over", async () => {
     const getReportedFinancials = jest.fn(async () => ({ periods: [year("2025-12-31", "2026-02-20")] }));
     const run = thesisRun("NVDA", "t1");
-    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials } }, () =>
+    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials }, ...stockPart }, () =>
       withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!({ ...run, given: { stockData: "## NVDA data block" } } as never)),
     );
     expect(getReportedFinancials).toHaveBeenCalledWith("NVDA", "annual", 12);
-    expect(text).toMatch(/^## NVDA data block\n\n## \$NVDA's returns, from its filed annual statements\n/);
+    // The stock's row and chart line first, then the pull, then its returns (ER-150 item 3).
+    expect(text).toMatch(/^## \$NVDA, its row and chart\n[^\n]+\n\n## NVDA data block\n\n## \$NVDA's returns, from its filed annual statements\n/);
     expect(text).toContain("Fiscal year 2025");
     expect(text).toContain("Return on capital");
   });
@@ -401,11 +406,21 @@ describe("stock_data: the stock's data, its returns read live unless the run han
   it("leaves the returns out, and reads nothing, when the run hands over none (quality: null)", async () => {
     const getReportedFinancials = jest.fn();
     const run = thesisRun("NVDA", "t1");
-    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials } }, () =>
+    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials }, ...stockPart }, () =>
       withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!({ ...run, given: { stockData: "## NVDA data block", quality: null } } as never)),
     );
     expect(getReportedFinancials).not.toHaveBeenCalled();
-    expect(text).toBe("## NVDA data block");
+    expect(text).toBe(`${PART}\n\n## NVDA data block`);
+  });
+
+  it("is the stock's row and chart line alone for a run that pulled no data (a trigger run's, a write-up's)", async () => {
+    const getReportedFinancials = jest.fn();
+    const run = thesisRun("NVDA", "t1");
+    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials }, ...stockPart }, () =>
+      withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!(run as never)),
+    );
+    expect(getReportedFinancials).not.toHaveBeenCalled();
+    expect(text).toBe(PART);
   });
 });
 
