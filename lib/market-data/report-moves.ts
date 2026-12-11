@@ -12,7 +12,7 @@
  *     report (`reactionDay`): its gap at the open and its close against the
  *     prior close, and its volume against the 20 sessions before it.
  *
- * get_stock_data's reports (lib/agent/thesis-research/data/reports.ts) pair these with the EPS and revenue of each report.
+ * get_stocks's reports (lib/agent/thesis-research/data/reports.ts) pair these with the EPS and revenue of each report.
  */
 
 import { reactionDay } from "@/lib/agent/triggers/earnings";

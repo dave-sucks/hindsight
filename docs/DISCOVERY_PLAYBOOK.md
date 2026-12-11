@@ -31,7 +31,7 @@ EV Catalyst Event Trader (themes folded into Compounder, 2026-05-27).
 ### Two rules for every analyst (added 2026-11-16)
 
 - **Numbers first, people second.** For PEAD and Catalyst the candidate list is a calendar the app
-  already reads (`get_earnings_calendar`, `screen_stocks`, `get_catalyst_calendar`). Grok, Perplexity
+  already reads (`get_stocks`, `get_catalyst_calendar`). Grok, Perplexity
   and Reddit verify it and fill what the app can't see. Only the Compounder, whose universe has
   no calendar, leads with people.
 - **A named setup and a full plan, or no dispatch.** Every dispatch names its setup and asks the

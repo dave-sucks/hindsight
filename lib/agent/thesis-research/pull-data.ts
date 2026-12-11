@@ -58,7 +58,7 @@ function unwrap<T>(result: unknown): T | null {
   return (env.data ?? null) as T | null;
 }
 
-/** One stock's entry in get_stock_data's reply: its JSON, read here into the data block's input. */
+/** One stock's entry in get_stocks's reply: its JSON, read here into the data block's input. */
 type StockDataShape = Partial<StockDataEntry>;
 
 export interface ThesisPullResult {
@@ -152,7 +152,7 @@ export async function pullThesisData(
   const financials: DataBlockInputs["financials"] = financialsRes.status === "fulfilled" ? financialsRes.value : null;
   const analystCoverage: DataBlockInputs["analystCoverage"] = analystCovRes.status === "fulfilled" ? analystCovRes.value : null;
   const insider: DataBlockInputs["insider"] = insiderRes.status === "fulfilled" ? insiderRes.value : null;
-  // The reports are get_stock_data's (./data/reports.ts): the one reports section, read once.
+  // The reports are get_stocks's (./data/reports.ts): the one reports section, read once.
   const reports: DataBlockInputs["reports"] = stockData?.reports ?? null;
   const peers: DataBlockInputs["peers"] = peersRes.status === "fulfilled" ? peersRes.value : null;
   const filings =
@@ -168,7 +168,7 @@ export async function pullThesisData(
   const catalystLookupFailed =
     catalystRes.status === "rejected" || (catalystRes.status === "fulfilled" && !!catalystRes.value.error);
 
-  // Map get_stock_data's snapshot shape into the formatter's StockDataInput.
+  // Map get_stocks's snapshot shape into the formatter's StockDataInput.
   const sd = stockData;
   const stockBlockInput: DataBlockInputs["stockData"] = {
     ticker: T,

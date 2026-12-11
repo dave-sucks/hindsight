@@ -78,7 +78,7 @@ function allowlistOf(mode: AgentMode): readonly string[] {
 describe("mode tool allowlists", () => {
   it("parsed a real tool catalog", () => {
     expect(MODE_NAMES.length).toBeGreaterThan(0);
-    expect(REGISTERED.has("get_stock_data")).toBe(true);
+    expect(REGISTERED.has("get_stocks")).toBe(true);
   });
 
   it.each(MODE_NAMES)("%s names only tools that exist", (mode) => {
@@ -112,11 +112,8 @@ describe("mode tool allowlists", () => {
     "%s can reach real tickers off the live market",
     (mode) => {
       const list = allowlistOf(mode);
-      expect(
-        list.includes("get_market_movers") ||
-          list.includes("get_earnings_calendar"),
-      ).toBe(true);
-      expect(list).toContain("get_stock_data");
+      // get_stocks: today's movers, who reports soon, and a named stock (ER-150).
+      expect(list).toContain("get_stocks");
     },
   );
 });

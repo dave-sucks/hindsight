@@ -439,16 +439,20 @@ const ARG_RENAMED: Readonly<Record<string, Record<string, string>>> = {
   // Dec 9: a look-again is a Review, in the Writer's field and in watch_stock's; the Writer's object is three flat review_* fields (below, in callToday).
   submit_thesis: { look_again: "review" },
   watch_stock: { look_again_price: "review_price", look_again_after_next_report: "review_after_next_report", look_again_event_date: "review_event_date" },
-  // Dec 10 (docs/plans/TOOLS.md PR 3): several stocks a call, and the filings' one list of companies.
-  get_stock_data: { ticker: "tickers" },
+  // Dec 10 (docs/plans/TOOLS.md PR 3): the filings' one list of companies.
   get_sec_filings: { symbol: "symbols" },
 };
 /** Arguments that became a list: a recorded one value is a list of one. */
-const NOW_A_LIST: ReadonlySet<string> = new Set(["get_stock_data.tickers", "get_sec_filings.symbols"]);
-/** A tool merged into another since a case was recorded: its calls are the other's, with its arguments renamed. */
-const TOOL_MERGED: Readonly<Record<string, { into: string; args: Record<string, string> }>> = {
-  // Dec 10: a stock's reports are part of its data (docs/plans/TOOLS.md §2).
-  get_earnings_data: { into: "get_stock_data", args: { ticker: "tickers" } },
+const NOW_A_LIST: ReadonlySet<string> = new Set(["get_stocks.tickers", "get_sec_filings.symbols"]);
+/** A tool merged into another since a case was recorded: its calls are the other's, with its arguments renamed and any it now needs set. */
+const TOOL_MERGED: Readonly<Record<string, { into: string; args: Record<string, string>; set?: Record<string, unknown> }>> = {
+  // Dec 10: a stock's reports are part of its data (docs/plans/TOOLS.md §2); ER-150: a stock's data is get_stocks in full.
+  get_earnings_data: { into: "get_stocks", args: { ticker: "tickers" }, set: { depth: "full" } },
+  get_stock_data: { into: "get_stocks", args: { ticker: "tickers" }, set: { depth: "full" } },
+  // ER-150: the screen, the movers and the calendar are get_stocks; an argument it doesn't take is left off (keysOf).
+  screen_stocks: { into: "get_stocks", args: {} },
+  get_market_movers: { into: "get_stocks", args: {} },
+  get_earnings_calendar: { into: "get_stocks", args: { days: "reports_within_days" } },
 };
 
 /** A part of a merged tool's call or result, under the tool it was merged into. */
@@ -456,7 +460,11 @@ function mergedToday(p: Part): Part {
   const m = TOOL_MERGED[String(p.toolName)];
   if (!m) return p;
   const input = obj(p.input);
-  return { ...p, toolName: m.into, ...(input ? { input: Object.fromEntries(Object.entries(input).map(([k, v]) => [m.args[k] ?? k, v])) } : {}) };
+  return {
+    ...p,
+    toolName: m.into,
+    ...(input && p.type === "tool-call" ? { input: { ...Object.fromEntries(Object.entries(input).map(([k, v]) => [m.args[k] ?? k, v])), ...(m.set ?? {}) } } : input ? { input } : {}),
+  };
 }
 /** A trigger's fields as edit_triggers took them before F2-1 (predicate, rationale, fireMode, level), by today's names. */
 const TRIGGER_FIELD: Readonly<Record<string, string>> = { predicate: "condition", rationale: "reason", fireMode: "fire_mode", level: "value" };
@@ -530,7 +538,7 @@ function resultToday(p: Part): Part {
   if (p.toolName === "list_proposals") return { ...p, output: { ...(p.output as Row), value: listProposalsToday(value) } };
   // A one-stock reply from before Dec 10 (TOOLS.md PR 3) is kept as its run read it: its history was in its summary,
   // and its hook took the copy in its data off (today's reply is text; the recorded JSON has no text to take).
-  if (p.toolName === "get_stock_data" && obj(value.data) && !Array.isArray(obj(value.data)!.stocks) && "priorCoverage" in obj(value.data)!) {
+  if (p.toolName === "get_stocks" && obj(value.data) && !Array.isArray(obj(value.data)!.stocks) && "priorCoverage" in obj(value.data)!) {
     const { priorCoverage: _said, ...data } = obj(value.data)!;
     void _said;
     return { ...p, output: { ...(p.output as Row), value: { ...value, data } } };

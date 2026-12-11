@@ -31,7 +31,7 @@ const F = thesisFields();
 
 const recordFields = z.object({
   ticker: z.string(),
-  company_name: z.string().optional().describe("Company name from get_stock_data"),
+  company_name: z.string().optional().describe("Company name from get_stocks"),
   direction: F.direction,
   // reasoning_summary is the note (the Activity line and the run event's
   // message); no Thesis column stores it. The research sections come as

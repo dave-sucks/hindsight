@@ -139,7 +139,7 @@ export function thesisFields() {
     live_price: z
       .number()
       .describe(
-        "The live price you read (get_stock_data's quote); the save uses it when its own quote fails. On an edit of a buy's number it decides which side of the price the buy sits on; with neither price that edit is refused.",
+        "The live price you read (get_stocks' price); the save uses it when its own quote fails. On an edit of a buy's number it decides which side of the price the buy sits on; with neither price that edit is refused.",
       ),
     prior_exit: z
       .string()

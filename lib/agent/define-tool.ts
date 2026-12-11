@@ -7,7 +7,7 @@
  *   - Consistent ToolResult envelope (ok, ui, groupId, summary, data, sources)
  *
  * Usage:
- *   export const getEarningsCalendar = defineTool({
+ *   export const getStocks = defineTool({
  *     description: "Who reports this week",
  *     schema: z.object({ days: z.number() }),
  *     ui: "tool-ui",
@@ -19,7 +19,7 @@
  *   });
  *
  *   // In the route:
- *   const tools = { get_earnings_calendar: getEarningsCalendar(ctx) };
+ *   const tools = { get_stocks: getStocks(ctx) };
  */
 
 import { tool, type ModelMessage } from "ai";

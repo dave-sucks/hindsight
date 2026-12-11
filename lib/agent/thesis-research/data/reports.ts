@@ -1,5 +1,5 @@
 /**
- * A stock's reports, as get_stock_data gives them (docs/plans/TOOLS.md §2):
+ * A stock's reports, as get_stocks gives them (docs/plans/TOOLS.md §2):
  * the last eight, each with EPS against the estimate, revenue, and how the
  * stock traded the report day, then the next report (expert review 4.4-2, gap
  * g-report-moves). Until Dec 10 this was its own tool, get_earnings_data.
@@ -21,7 +21,7 @@
  * With no report days (a foreign filer reports on 6-K, or EDGAR can't be read)
  * the EPS rows still come, with no move.
  *
- * One reports section for a stock, everywhere: get_stock_data's reply and the
+ * One reports section for a stock, everywhere: get_stocks's reply and the
  * Writer's data block print these (its Earnings History section until Dec 10
  * was a second read of the same EPS history): the last report and how many
  * days ago, the next, the beats counted over the last four, each report with

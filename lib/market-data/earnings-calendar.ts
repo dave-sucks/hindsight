@@ -5,7 +5,7 @@
  * Three readers, one source (docs/plans/MARKET_DATA.md §2):
  *   • the /earnings page      — a day's reporters with the numbers
  *   • the stock page / sheet  — one company: next report, last quarters
- *   • get_earnings_calendar   — the agent's view of the same rows
+ *   • get_stocks              — the agent's view (who reports in the next days)
  *
  * Nothing here is stored. The vendor is the database; a local copy is a
  * second one that goes stale. Every function reads live through the shared

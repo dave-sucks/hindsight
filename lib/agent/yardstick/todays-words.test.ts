@@ -117,8 +117,8 @@ describe("a saved case's recorded turns, in today's words", () => {
     expect(today.map((c) => c.input)).toEqual([{ detail: "row" }, { tickers: ["MU"] }, { detail: "full" }, { tickers: ["MU"], detail: "full" }]);
   });
 
-  it("PR 3 of TOOLS.md: a recorded stock read takes a list, get_earnings_data is get_stock_data, a filings symbol is symbols", () => {
-    const keysOf = (t: string) => (({ get_stock_data: ["tickers", "since"], get_sec_filings: ["symbols", "forms", "find"] }) as Record<string, string[]>)[t] ?? null;
+  it("PR 3 of TOOLS.md and ER-150: a recorded stock read is get_stocks in full on a list, so is get_earnings_data, the screen is get_stocks, a filings symbol is symbols", () => {
+    const keysOf = (t: string) => (({ get_stocks: ["tickers", "depth", "since", "filters", "reports_within_days"], get_sec_filings: ["symbols", "forms", "find"] }) as Record<string, string[]>)[t] ?? null;
     const call = (toolCallId: string, toolName: string, input: object): ModelMessage => ({ role: "assistant", content: [{ type: "tool-call", toolCallId, toolName, input }] } as ModelMessage);
     const parts = partsOf(
       inTodaysWords(
@@ -126,12 +126,19 @@ describe("a saved case's recorded turns, in today's words", () => {
           call("a", "get_stock_data", { ticker: "MU", include_technicals: true }),
           call("b", "get_earnings_data", { ticker: "NVDA" }),
           call("c", "get_sec_filings", { symbol: "VRTX", symbols: ["MRNA"], forms: ["10-Q"] }),
+          call("d", "screen_stocks", { filters: [{ column: "move_today", min: 5 }] }),
+          call("e", "get_earnings_calendar", { days: 7, scope: "all" }),
         ],
         { keysOf },
       ),
     );
-    expect(calls(parts, "get_stock_data").map((c) => c.input)).toEqual([{ tickers: ["MU"] }, { tickers: ["NVDA"] }]);
-    expect(calls(parts, "get_earnings_data")).toEqual([]);
+    expect(calls(parts, "get_stocks").map((c) => c.input)).toEqual([
+      { tickers: ["MU"], depth: "full" },
+      { tickers: ["NVDA"], depth: "full" },
+      { filters: [{ column: "move_today", min: 5 }] },
+      { reports_within_days: 7 },
+    ]);
+    for (const old of ["get_stock_data", "get_earnings_data", "screen_stocks", "get_earnings_calendar"]) expect(calls(parts, old)).toEqual([]);
     expect(calls(parts, "get_sec_filings")[0].input).toEqual({ symbols: ["VRTX", "MRNA"], forms: ["10-Q"] });
     // A recorded one-stock reply is what its run read: the history in its summary, not again in its data.
     const result: ModelMessage = { role: "tool", content: [{ type: "tool-result", toolCallId: "a", toolName: "get_stock_data", output: { type: "json", value: { ok: true, summary: "[Our history with $MU] …", data: { priorCoverage: "…", quote: { price: 1 } } } } }] } as ModelMessage;

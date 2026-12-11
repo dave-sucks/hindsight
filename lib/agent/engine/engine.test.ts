@@ -167,7 +167,7 @@ describe("the Portfolio Manager", () => {
       // It has web search and filings.
       .replace(
         "Use get_stock_data only on a stock you are about to trade. You have no web search: if a stock's thesis looks out of date, send it to research.",
-        "On a stock you are weighing a trade on, or one whose news the digest doesn't cover, check its news and filings yourself. Use get_stock_data only on a stock you are about to trade.",
+        "On a stock you are weighing a trade on, or one whose news the digest doesn't cover, check its news and filings yourself. Read a stock in full (get_stocks) only when you are about to trade it.",
       )
       // It may start a watch on a stock nobody covers.
       .replace(
@@ -220,8 +220,8 @@ describe("the Portfolio Manager", () => {
     expect(built.message.match(/^## Market and portfolio$/gm)).toHaveLength(1);
   });
 
-  it("has the tools its old run listed, in the same order, with web search, filings and the screen after its reads", () => {
-    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_theses", "get_stock_data", "web_search", "get_sec_filings", "screen_stocks", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
+  it("has the tools its old run listed, in the same order, with web search and filings after its reads (the screen is get_stocks, ER-150)", () => {
+    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_theses", "get_stocks", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
   });
 
   it("a Market and portfolio read that can't be read prints its one line under the heading, as before", async () => {

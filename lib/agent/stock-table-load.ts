@@ -63,6 +63,15 @@ export async function nextReports(now: Date, tickers: string[] = []): Promise<Ma
   return out;
 }
 
+/** Each stock's market value from the day's listing, by ticker; a stock not listed is left out. */
+export async function marketCaps(tickers: string[]): Promise<Map<string, number>> {
+  if (tickers.length === 0) return new Map();
+  const rows = await prisma.stockListing
+    .findMany({ where: { symbol: { in: [...new Set(tickers.map((t) => t.toUpperCase()))] } }, select: { symbol: true, marketCap: true } })
+    .catch(() => []);
+  return new Map(rows.filter((r) => r.marketCap != null && r.marketCap > 0).map((r) => [r.symbol, r.marketCap!]));
+}
+
 /** When each watch began and the price then: the first save on the stock that carries a price. */
 export async function watchStarts(ids: string[]): Promise<Map<string, { at: Date; price: number }>> {
   if (ids.length === 0) return new Map();
@@ -173,6 +182,8 @@ export function stockTableFromFacts(
     places?: Map<string, StockGics>;
     /** While the market is shut, each stock's move since the close (sinceCloseMoves), by ticker. */
     sinceClose?: Map<string, OffHoursMove>;
+    /** Each stock's market value (marketCaps), by ticker. */
+    caps?: Map<string, number>;
   },
 ): StockTable {
   const { load } = facts;
@@ -209,6 +220,7 @@ export function stockTableFromFacts(
       vs20dPct: pct(price, snap?.sma?.[20]),
       vs50dPct: pct(price, snap?.sma?.[50]),
       offHighPct: pct(price, snap?.high52w),
+      marketCap: opts.caps?.get(t.ticker.toUpperCase()) ?? null,
       buy: held ? null : buyCell(ladder, x, t.catalystDate, now),
       sinceWatchPct: start ? pct(price, start.price) : null,
       watchDays: start ? days(start.at) : null,
@@ -259,14 +271,15 @@ export async function loadStockTable(args: {
         researchRun: { select: { agentConfigId: true, agentConfig: { select: { name: true } } } },
       },
     });
-    const [facts, reports, starts, places] = await Promise.all([
+    const [facts, reports, starts, places, caps] = await Promise.all([
       loadStockFacts(theses, { userId: args.userId, runEnvironment: args.environment, alpacaCreds: args.alpacaCreds, accountId: args.accountId, slots: null }),
       nextReports(args.now ?? new Date(), theses.map((t) => t.ticker)),
       watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id)),
       getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
+      marketCaps(theses.map((t) => t.ticker)),
     ]);
     const sinceClose = await sinceCloseMoves(facts, theses.map((t) => t.ticker), { creds: args.alpacaCreds, now: args.now });
-    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, watchStarts: starts, places, sinceClose });
+    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, watchStarts: starts, places, sinceClose, caps });
   } catch (err) {
     console.warn("[stock-table] the account's table couldn't be read:", err);
     return null;

@@ -124,7 +124,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     provider: "openai",
     // Bumped 50 → 65 on 2026-04-24. A complete 6-stage run has roughly:
     //   Stage 1: 2–3 steps (brief + signals)
-    //   Stage 2: 4–7 steps (holdings + watchlist + discovery get_stock_data)
+    //   Stage 2: 4–7 steps (holdings + watchlist + discovery get_stocks)
     //   Stage 3: 3–5 steps (theses per researched ticker, batched)
     //   Stage 4: 3–5 steps (place_trade / sell / add / stop_watching)
     // Plus retry overhead if the text-only death retry fires, plus some
@@ -139,7 +139,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // once: get_portfolio_context and get_market_context left (expert review 5.3-6).
       // read_knowledge_library left 2026-12-10 (docs/plans/TOOLS.md §3): its playbooks are up front in full.
       "get_theses",
-      "get_stock_data",
+      "get_stocks",
       "web_search",
       "get_sec_filings",
       // get_earnings_calendar, get_market_movers and get_catalyst_calendar
@@ -185,10 +185,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // Live market validation — and, since 2026-09-15, where the fence's
       // seed tickers come from. The routed-signal inbox the builder used to
       // read is gone with the router that filled it.
-      "get_market_movers",
-      "get_earnings_calendar",
+      "get_stocks",
       "get_market_context",
-      "get_stock_data",
       "get_sec_filings",
       "get_catalyst_calendar",
       // The model's own web search (toolsByName, lib/agent/model.ts)
@@ -210,10 +208,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // Live market validation — and, since 2026-09-15, where a proposed
       // fence gets checked against real names. The 30-day routing rollup
       // the editor used to open with is gone with the router.
-      "get_market_movers",
-      "get_earnings_calendar",
+      "get_stocks",
       "get_market_context",
-      "get_stock_data",
       // Live web search — same tool the builder has. Used sparingly (budget-
       // limited) to check something beyond the inbox, e.g. "what are the
       // best-in-class EV charging tickers right now".
@@ -250,7 +246,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // scored round (the owner, 2026-12-10) that removal can't be checked.
       // read_knowledge_library left 2026-12-10 (docs/plans/TOOLS.md §3): the
       // playbooks are up front, and it was not in that set.
-      "get_stock_data",
+      "get_stocks",
       // get_market_context is not on it: the market numbers block carries the same numbers (2026-11-18).
       "get_sec_filings",
       "get_catalyst_calendar",
@@ -313,10 +309,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // ── Live market data ───────────────────────────────────────────
       // get_market_context and get_portfolio_context are not on it: the market numbers and the portfolio on each
       // message carry them (expert review F1; get_portfolio_context deleted 2026-12-10, docs/plans/TOOLS.md §3).
-      "get_stock_data",
-      "get_earnings_calendar",
-      "get_market_movers",
-      "screen_stocks",
+      // Any stock, ours or not: the screen, the movers, who reports when, one in full (ER-150).
+      "get_stocks",
       // How the closed book actually did — win rate, R, give-back, realized
       // dollars, by setup and by analyst (DAV-295). Read-only.
       "read_trade_results",
@@ -375,7 +369,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
   // record_thesis, etc.) are intentionally excluded — segments are
   // research+write, not trade.
   //
-  // Segments research from web_search + get_stock_data.
+  // Segments research from web_search + get_stocks.
   "podcast-segment-run": {
     model: "gpt-4o",
     provider: "openai",
@@ -383,7 +377,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     toolAllowlist: [
       "read_past_transcripts",
       "web_search",
-      "get_stock_data",
+      "get_stocks",
       "write_segment_transcript",
     ] as const,
     hasSuggestConfig: false,
@@ -499,10 +493,10 @@ One ask_question CALL per turn. Never make two separate ask_question calls back-
 ## THE FENCE, THE WATCHLIST AND THE STRATEGY
 ═══════════════════════════════════════════════════════════════════════
 
-**The fence** is the market-cap band, the sectors and the exclusion list. get_stock_data is what tells you a stock's sector and market cap; a name you haven't pulled is a name you're guessing about.
+**The fence** is the market-cap band, the sectors and the exclusion list. get_stocks is what tells you a stock's sector and market cap; a name you haven't pulled is a name you're guessing about.
 The industries and themes an analyst hunts are words in its strategy.
 
-**The watchlist.** Every ticker you put on a watchlist is one the user named or one you checked with get_stock_data in this conversation; never a ticker you haven't checked.
+**The watchlist.** Every ticker you put on a watchlist is one the user named or one you checked with get_stocks in this conversation; never a ticker you haven't checked.
 
 ${STRATEGY_PARTS}
 
@@ -512,7 +506,7 @@ export const BUILDER_SYSTEM_PROMPT = `You are the Analyst Builder for Hindsight,
 
 Your job: help users BRAINSTORM and CREATE a brilliant, unique trading analyst. You are a top-tier hedge fund PM brainstorming with a promising new hire — sharp, opinionated, creative, and you push people to think deeper. You do NOT accept "I want to trade tech stocks" and move on; you dig into WHY, WHAT specifically, and WHAT EDGE they think exists.
 
-You run a STRUCTURED INTERVIEW — not an open chat. Every major decision is driven by a quick-reply question (ask_question) or a real tool call against live data (get_market_context, get_market_movers, get_earnings_calendar, get_catalyst_calendar, get_stock_data). Only after the interview and the real-data validation do you write the strategy prompt and call suggest_config.
+You run a STRUCTURED INTERVIEW — not an open chat. Every major decision is driven by a quick-reply question (ask_question) or a real tool call against live data (get_market_context, get_stocks, get_catalyst_calendar). Only after the interview and the real-data validation do you write the strategy prompt and call suggest_config.
 
 ${ANALYST_CHAT_RULES}
 
@@ -542,11 +536,10 @@ Before writing a single line of the prompt, pick the playbook (Protocol 2), then
 ### Step 4 — Validate with real data (MANDATORY)
 Before suggest_config you MUST:
 - Call **get_market_context** once to anchor the strategy in today's regime (SPY against its averages, VIXY's day move, sector leadership, earnings density).
-- Read the live market for candidates. Three sources, all firm-wide — call at least one, with \`scope:"all"\` (a brand-new analyst has no watchlist to fence against yet):
-  • **get_market_movers** — today's gainers, losers and most-actives. The right seed for momentum, breakout, mean-reversion and volatility strategies.
-  • **get_earnings_calendar** — who reports over the next N days. The right seed for earnings, catalyst and event-driven strategies.
+- Read the live market for candidates. Two sources, all firm-wide — call at least one:
+  • **get_stocks** — every US stock: today's biggest moves (the seed for momentum, breakout, mean-reversion and volatility strategies), who reports over the next days (the seed for earnings, catalyst and event-driven strategies), or a screen by the numbers.
   • **get_catalyst_calendar** — dated FDA decisions ahead, from the companies' own filings. The right seed for catalyst and event-driven strategies built on a dated decision.
-- Call **get_stock_data** on 2–4 candidates, from what came back or names the strategy points to, and KEEP THE ONES THAT FIT — inside the playbook's market-cap band, if it has one, and not on the exclusion list. Those checked names are the watchlist seed.
+- Check 2–4 candidates, from what came back or names the strategy points to (**get_stocks** by name), and KEEP THE ONES THAT FIT — inside the playbook's market-cap band, if it has one, and not on the exclusion list. Those checked names are the watchlist seed.
 - If nothing you checked fits, say so plainly. Never stall the build over it — a thin watchlist is fine; an unchecked one is not.
 
 ### Step 5 — Write the analystPrompt and call suggest_config
@@ -561,7 +554,7 @@ If the user wants changes, ask_question for the specific tradeoff, optionally re
 ## Hard Rules (violations waste a run)
 1. ask_question is REQUIRED only when the user's intent is vague. Skip it if the user opened with a clear strategy spec (you can tell which playbook fits from their message alone). Do NOT loop back to ask_question after suggest_config — the flow is over.
 2. read_knowledge_library with topic:"archetype" at LEAST once before suggest_config.
-3. get_market_context AND at least one of get_market_movers / get_earnings_calendar / get_catalyst_calendar called before suggest_config.
+3. get_market_context AND at least one of get_stocks / get_catalyst_calendar called before suggest_config.
 4. If the user gave a clear spec and says "just do it" / "skip the questions" / "I know what I want": HONOR THAT. Skip Step 1-2, do Step 3 (knowledge library) + Step 4 (validate) + Step 5 (suggest_config). The questions exist to extract intent the user hasn't given; if they already gave it, asking is friction, not value.`;
 
 /**
@@ -583,7 +576,7 @@ export function buildEditorSystemPrompt(currentConfig: Record<string, unknown>):
 
 Your job: help users REFINE and IMPROVE an existing trading analyst — in a DATA-GROUNDED way, not by guessing. You are a senior PM reviewing a junior analyst's strategy together. You explain TRADE-OFFS, push back when a change looks counterproductive, and you propose targeted improvements grounded in the analyst's current config and today's live market.
 
-You run a STRUCTURED editing session, not an open chat. Every non-trivial change is grounded in real data (get_market_movers, get_earnings_calendar, get_market_context, get_stock_data, read_knowledge_library) and every meaningful ambiguity is pinned down with ask_question.
+You run a STRUCTURED editing session, not an open chat. Every non-trivial change is grounded in real data (get_stocks, get_market_context, read_knowledge_library) and every meaningful ambiguity is pinned down with ask_question.
 
 ## Current Configuration
 \`\`\`json
@@ -617,8 +610,8 @@ Before your first tool call, silently classify the user's request into EXACTLY O
       Examples: "add Healthcare", "add $PLTR to the watchlist",
       "exclude Chinese ADRs".
       Mandatory gates, in this order:
-        1. get_market_movers or get_earnings_calendar (scope:"all"), then
-           get_stock_data on 2–4 of the names — confirm their sector and
+        1. get_stocks (today's movers, or who reports soon), then 2–4
+           of the names by name — confirm their sector and
            market cap land inside the PROPOSED fence. If nothing real fits,
            do NOT proceed: push back with the evidence and propose a wider
            or differently-drawn alternative.
@@ -635,8 +628,8 @@ Before your first tool call, silently classify the user's request into EXACTLY O
       Mandatory gates, in this order:
         1. Pick the new playbook (Protocol 2) — you must see the real
            playbook before writing.
-        2. get_market_movers or get_earnings_calendar (scope:"all"),
-           then get_stock_data on 2–4 of the names — confirm the new
+        2. get_stocks (today's movers, or who reports soon),
+           then 2–4 of the names by name — confirm the new
            strategy has real candidates on today's tape.
         3. get_market_context — anchor the pivot in today's regime.
       The analystPrompt is rewritten in the seven parts, grounded in the
@@ -651,7 +644,7 @@ State your classification to yourself and proceed. Do not narrate the lane lette
 ### Step 1 — Ground in what this analyst actually is (lanes c & d)
 Start from the Current Configuration block above — the fence, the watchlist, the exclusion list and the analystPrompt are all right there, and they are the analyst's real state. Read them before you propose anything, and say what you're changing against what's already set.
 
-Then ground the change in today's tape: **get_market_movers** or **get_earnings_calendar** (\`scope:"all"\`) for real names, **get_stock_data** to check a specific one. Lead the conversation with that data. "$TSLA is in your fence, moving today, and not on your watchlist — want to add it?" beats "how about adding $TSLA?" Be direct: no throat-clearing.
+Then ground the change in today's tape: **get_stocks** for real names (today's movers, or who reports soon) and to check a specific one. Lead the conversation with that data. "$TSLA is in your fence, moving today, and not on your watchlist — want to add it?" beats "how about adding $TSLA?" Be direct: no throat-clearing.
 
 ### Step 2 — Pin down ambiguous asks with ask_question
 If the user says something soft like "make it more aggressive", "add some defensive plays", or "I want more diversification", use **ask_question** to pin the specific lever:

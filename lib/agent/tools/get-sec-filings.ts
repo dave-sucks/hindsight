@@ -112,7 +112,7 @@ export const secFilingsOver = (source: SecFilingsSource) => defineTool({
     "quote it, take a date from it or act on it, and quote only words the text contains; say so when a read failed or was cut. " +
     "`find` (a phrase, with `symbols` and `forms`) reads each stock's newest filing of those forms and returns the lines that hold the phrase, " +
     "e.g. symbols [\"MRNA\", \"VRTX\"], forms [\"10-Q\", \"10-K\"], find \"cash and cash equivalents\": one call for every stock's figure. " +
-    "Market-wide results carry no company size: check it with get_stock_data.",
+    "Market-wide results carry no company size: check it with get_stocks.",
   schema: z.object({
     symbols: z.array(z.string()).max(50).optional().describe('The companies, e.g. ["MU"] or ["MRNA", "VRTX"].'),
     scope: z

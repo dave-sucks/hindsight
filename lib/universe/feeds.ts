@@ -2,7 +2,7 @@
  * feeds.ts — display labels for the firm-aggregate signal types
  * (`Signal.aggregateType`: earnings calendar, market movers) on the kept
  * signal history. The calendar and movers are read on demand
- * (get_earnings_calendar, get_market_movers).
+ * (get_stocks).
  */
 
 /**

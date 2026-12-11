@@ -1,5 +1,7 @@
 /**
- * get_stock_data — up to MAX_TICKERS stocks' data a call (docs/plans/TOOLS.md
+ * A stock in full: get_stocks' depth full (./get-stocks.ts, ER-150) and the
+ * Writer's pull (pull-data.ts) read it here; on no agent's list as its own
+ * tool. Up to MAX_TICKERS stocks a call (docs/plans/TOOLS.md
  * §2, "A stock's data"): each stock's price, the chart, the company, its
  * reports with how it traded each, Wall Street's view and the valuation, in
  * the words of the stock's data sent up front (`formatStockData`,
@@ -147,7 +149,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     finnhub(`/stock/profile2?symbol=${T}`, 2),
     streetFor(T).catch(() => null as StreetFacts | null),
     getDailyBars(T, REPORT_SESSIONS, ctx.alpacaCreds).catch((err) => {
-      console.warn(`[tool] get_stock_data: bars failed for ${T}:`, err instanceof Error ? err.message : err);
+      console.warn(`[tool] get_stocks (full): bars failed for ${T}:`, err instanceof Error ? err.message : err);
       return null;
     }),
     fund ? getBenchmarkBars(fund.fund, ctx.alpacaCreds).catch(() => undefined) : Promise.resolve(undefined),
@@ -206,7 +208,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
           }
         : null,
     };
-  } else if (own) console.warn(`[tool] get_stock_data: ${own.bars.length} bars for ${T} — too few for a chart.`);
+  } else if (own) console.warn(`[tool] get_stocks (full): ${own.bars.length} bars for ${T} — too few for a chart.`);
 
   // How old the price is, in words when it isn't live (lib/market-data/quote-age): NVDA 2026-09-14 read as
   // above its 50-day while it traded below it, on a failed quote with nothing said.

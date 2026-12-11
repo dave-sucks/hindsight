@@ -1,7 +1,7 @@
 /**
  * benchmark-bars.ts — SPY and sector-ETF daily bars, fetched once and shared.
  *
- * Every get_stock_data call measures relative strength against SPY and the
+ * Every get_stocks call measures relative strength against SPY and the
  * stock's sector ETF. A run researches a dozen names, most in two or three
  * sectors — without sharing, that's a dozen identical year-long SPY pulls.
  * The promise is memoized (so parallel calls in one run share one fetch) for

@@ -1,5 +1,5 @@
 /**
- * fill-chart.ts — the stock's chart now, as get_stock_data reads it
+ * fill-chart.ts — the stock's chart now, as get_stocks reads it
  * (lib/market-data/price-structure.ts on a year of daily bars, with the S&P's
  * and the stock's latest report for its report day), for pricing a playbook
  * trigger or a chart key (edit_triggers). Null when the bars can't be read: a

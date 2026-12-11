@@ -33,6 +33,6 @@ export const QUALITY_BENCH: RunnableRecord = {
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-quality-bench.md"],
   context: ["analyst_room", "the_book", "playbooks", "message"],
-  tools: ["screen_stocks", "get_stock_data", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
+  tools: ["get_stocks", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many stocks in the analyst's universe passed the test, each business it sent and why, and why it passed the rest near the top.",
 };

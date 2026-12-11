@@ -31,6 +31,6 @@ export const SECOND_LOOK: RunnableRecord = {
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-second-look.md"],
   context: ["analyst_room", "the_book", "playbooks", "message"],
-  tools: ["screen_stocks", "get_stock_data", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
+  tools: ["get_stocks", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many recent reports passed both tests and sat on their average, each stock it sent and why, and why it passed the rest near the top.",
 };

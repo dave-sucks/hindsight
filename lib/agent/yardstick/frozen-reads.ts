@@ -112,10 +112,12 @@ export type ModelHook = ((o: { toolCallId: string; input: unknown; output: unkno
 /**
  * The reads a replay answers from the frozen state. Every other tool is a write or acts, and gets the stub.
  * get_earnings_data was merged into get_stock_data on Dec 10 (docs/plans/TOOLS.md §2): a run's recorded read of
- * it is kept, and answers get_stock_data for its stock beside the run's read of the stock's data.
+ * it is kept, and answers get_stock_data for its stock beside the run's read of the stock's data. get_stock_data,
+ * the screen, the movers and the calendar are get_stocks since ER-150: a read of named stocks is answered from the
+ * run's reads of each stock's data, any other from the same call.
  */
 export const FROZEN_READS: ReadonlySet<string> = new Set([
-  "get_theses", "get_stock_data", "web_search", "get_sec_filings", "get_earnings_data", "list_proposals", "read_trade_results",
+  "get_theses", "get_stocks", "get_stock_data", "web_search", "get_sec_filings", "get_earnings_data", "list_proposals", "read_trade_results",
   "list_analysts", "read_analyst_config", "get_market_context", "get_portfolio_context", "read_knowledge_library",
 ]);
 
@@ -209,6 +211,9 @@ export async function answerRead(toolName: string, input: Record<string, unknown
       return theses(input, state, hook, toolCallId);
     case "get_stock_data":
       return stockData(input, state, hook, toolCallId);
+    // A recorded read of a stock's data is kept as its run read it: today's hook writes get_stocks' text, not that.
+    case "get_stocks":
+      return tickersOf(input).length ? stockData(input, state, undefined, toolCallId) : sameCall(toolName, input, state, hook, toolCallId);
     case "web_search":
       return search(input, state, hook, toolCallId);
     case "list_proposals":
@@ -318,7 +323,7 @@ async function repliesOn(t: string, state: FrozenState, hook: ModelHook, toolCal
   const reads = [...state.reads].reverse();
   const out: ModelOutput[] = [];
   for (const r of reads) {
-    if (r.toolName !== "get_stock_data" || !tickersOf(r.input).includes(t)) continue;
+    if ((r.toolName !== "get_stock_data" && r.toolName !== "get_stocks") || !tickersOf(r.input).includes(t)) continue;
     if (typeof r.output === "string") {
       const block = tickersOf(r.input).length === 1 ? r.output : stockBlock(r.output, t);
       if (block) {

@@ -596,7 +596,7 @@ export const tacticalRun = inngest.createFunction(
       const record = recordFor({ autoTrade: auto });
       const environment = agentConfig.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
       // The stock's data and chart (stock_data), pulled the way After the buy pulls it, for a record that reads it:
-      // the base, flag, swing, gap and report-day lines every playbook's buy is priced from. Fail-soft: none, and the run reads get_stock_data.
+      // the base, flag, swing, gap and report-day lines every playbook's buy is priced from. Fail-soft: none, and the run reads get_stocks.
       const pull = record.context.includes("stock_data") ? await pullThesisData(thesis.ticker, (await toolContext()) as never).catch(() => null) : null;
       const contextRun: ContextRun = {
         subject: { kind: "thesis", userId: agentConfig.userId, accountId: agentConfig.accountId, environment, analystId: agentConfig.id, ticker: thesis.ticker, thesisId: thesis.id },

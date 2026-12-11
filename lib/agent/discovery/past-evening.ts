@@ -5,10 +5,10 @@
  * scripts/discovery-past-evening.ts; nothing here runs in production.
  *
  * Its reads are stand-ins cut to that evening, each under its real tool's
- * name: the screen reads the table rebuilt as of that close
- * (screenRowsAsOf, lib/market-data/screen-table.ts); one stock's data is its
- * table row, its last 20 sessions and its reports through that day; the
- * calendar is the stored reports around that day; a web search sees only
+ * name: get_stocks reads the table rebuilt as of that close
+ * (screenRowsAsOf, lib/market-data/screen-table.ts), with no live price or
+ * movers, and a stock read in full is its table row, its last 20 sessions and
+ * its reports through that day; a web search sees only
  * pages published by that evening, over its recency (a day by default),
  * through Perplexity's date filter: the model's own search, every agent's
  * since ER-132, can't be held to a past day, so the test keeps its own
@@ -23,7 +23,7 @@ import { tool, type ToolSet } from "ai";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { searchSignals } from "@/lib/intelligence/sonar";
-import { screenStocksOver } from "@/lib/agent/tools/screen-stocks";
+import { getStocksOver, oursOn, storedCloses } from "@/lib/agent/tools/get-stocks";
 import { secFilingsOver, type SecFilingsSource } from "@/lib/agent/tools/get-sec-filings";
 import { searchFilings } from "@/lib/market-data/sec-filings";
 import { readFilingText } from "@/lib/market-data/filing-text";
@@ -66,22 +66,6 @@ export function stockAsOfText(ticker: string, row: ScreenStock | undefined, bars
 /** How far back a web search reads for each of the real tool's recencies (its default is a day). */
 const RECENCY_DAYS: Record<string, number> = { hour: 1, day: 1, week: 7, month: 30 };
 
-type RealTool = { description?: string; inputSchema?: unknown };
-
-/** A stand-in under a real tool's name: its description and inputs, its envelope, and an answer cut to that evening. */
-function standIn<A>(real: ToolSet, name: string, answer: (args: A) => Promise<string>) {
-  const r = real[name] as RealTool | undefined;
-  if (!r?.inputSchema) throw new Error(`The past-evening test stands in for ${name}, and the run has no such tool.`);
-  return tool({
-    description: r.description,
-    inputSchema: r.inputSchema as never,
-    execute: async (args: A): Promise<ToolResult> => {
-      const text = await answer(args);
-      return { ok: true, ui: "tool-ui", summary: text, data: { items: [{ kind: "generic", text }] }, sources: [] };
-    },
-  });
-}
-
 /**
  * The SEC as of that evening: the search's window ends on it, a filing dated
  * after it is left out, and one is read only if it was filed by then (EDGAR
@@ -115,32 +99,26 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
   const reportsOf = (where: object) =>
     prisma.reportResult.findMany({ where, orderBy: [{ reportDate: "asc" }, { symbol: "asc" }] }) as Promise<ReportLine[]>;
   const standIns: Record<string, () => unknown> = {
-    screen_stocks: () => screenStocksOver({ table: async () => table, today: () => date })(ctx as never),
+    get_stocks: () =>
+      getStocksOver({
+        table: async () => table,
+        today: () => date,
+        ours: oursOn,
+        closes: storedCloses,
+        full: async (tickers) => {
+          const texts = await Promise.all(
+            tickers.map(async (t) => {
+              const [bars, reports] = await Promise.all([
+                prisma.dailyPrice.findMany({ where: { ticker: t, date: { lte: date } }, orderBy: { date: "desc" }, take: 20 }),
+                reportsOf({ symbol: t }),
+              ]);
+              return stockAsOfText(t, byTicker.get(t), bars.reverse(), reports, date);
+            }),
+          );
+          return `${texts.join("\n\n")}\n\nAs of a past evening: no Wall Street ratings or targets, no P/E.`;
+        },
+      })(ctx as never),
     get_sec_filings: () => secFilingsOver(secFilingsAsOf(date))(ctx as never),
-    get_stock_data: () => standIn<{ tickers: string[] }>(real, "get_stock_data", async ({ tickers }) => {
-      const texts = await Promise.all(
-        [...new Set(tickers.map((x) => x.toUpperCase()))].map(async (t) => {
-          const [bars, reports] = await Promise.all([
-            prisma.dailyPrice.findMany({ where: { ticker: t, date: { lte: date } }, orderBy: { date: "desc" }, take: 20 }),
-            reportsOf({ symbol: t }),
-          ]);
-          return stockAsOfText(t, byTicker.get(t), bars.reverse(), reports, date);
-        }),
-      );
-      return `${texts.join("\n\n")}\n\nAs of a past evening: no Wall Street ratings or targets, no P/E.`;
-    }),
-    get_earnings_calendar: () => standIn<{ window?: "reported" | "upcoming"; days?: number; scope?: "universe" | "coverage" | "all" }>(
-      real,
-      "get_earnings_calendar",
-      async ({ window = "upcoming", days = 7, scope = "coverage" }) => {
-        const range = window === "reported" ? { gt: addDays(date, -days), lte: date } : { gt: date, lte: addDays(date, days) };
-        const covered = new Set([...(ctx.watchlist ?? []), ...(ctx.positionTickers ?? [])].map((t) => t.toUpperCase()));
-        const inScope = (t: string) => (scope === "all" ? true : scope === "coverage" ? covered.has(t) : !covered.has(t));
-        const rows = (await reportsOf({ reportDate: range })).filter((r) => byTicker.has(r.symbol) && inScope(r.symbol));
-        const shown = rows.map((r) => `$${r.symbol} ${window === "reported" ? reportText(r) : `${r.reportDate}${r.hour ? ` ${r.hour}` : ""}`}`);
-        return `${rows.length} ${window === "reported" ? `reported in the ${days} days to ${date}` : `report in the ${days} days after ${date}`}:\n${shown.slice(0, 60).join("\n")}${rows.length > 60 ? `\n…and ${rows.length - 60} more` : ""}`;
-      },
-    ),
   };
   const search = tool({
     description: "Searches the web for what is happening now: breaking news, recent developments, or a niche topic.",

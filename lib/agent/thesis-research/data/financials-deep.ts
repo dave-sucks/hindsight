@@ -5,7 +5,7 @@
  *
  * Provides the multi-year financial trajectory the thesis-writer needs:
  * revenue growth curve, margin trend, EBITDA, FCF, EPS. The companion to
- * `get_stock_data` (which is point-in-time); this is the time-series view.
+ * `get_stocks` (which is point-in-time); this is the time-series view.
  *
  * Sources (2026-09-08, DAV-191 finished): statements come from Finnhub's
  * as-filed SEC numbers (`lib/market-data/finnhub-financials.ts`), ratios

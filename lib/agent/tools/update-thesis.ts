@@ -469,7 +469,7 @@ export async function saveThesis(
   } = {},
 ) {
   // Resolve priceAtTime defensively. The agent SHOULD pass price_at_time
-  // (it just called get_stock_data on this ticker). When it forgets, we
+  // (it just called get_stocks on this ticker). When it forgets, we
   // fall back to a fresh live quote so the timeline row never has a
   // null price for an active update. Cheap (one HTTP call, 30s cache);
   // worth it for the timeline integrity.

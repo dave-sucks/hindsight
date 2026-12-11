@@ -120,7 +120,7 @@ export function floorTooFar(input: {
 
   // Where a floor could go: structure between the floor (or nothing) and the
   // price, on the side the floor sits. The swing low is not in the daily
-  // snapshot: get_stock_data has it.
+  // snapshot: get_stocks has it.
   const at = price ?? avgCost;
   const s = input.structure ?? {};
   const candidates: Array<{ label: string; price: number | null | undefined }> = [

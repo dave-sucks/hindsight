@@ -1,7 +1,7 @@
 /**
  * Our history with one stock (getTickerHistory, formatTickerHistory): our
  * trades on it, the last thesis and what it believed, other seats' coverage.
- * get_stock_data attaches it to every research call, and the Writer reads it
+ * get_stocks attaches it to every research call, and the Writer reads it
  * in the stock's data. Fail-open: a read that fails yields nothing, never a
  * thrown error.
  */
@@ -37,7 +37,7 @@ const fmtUSD = (n: number) =>
  * More importantly, "the agent can call get_theses for the rest" is the
  * same shape as the bug this whole change exists to fix: a tool the agent
  * MAY call is not context. So the history attaches to the tool that
- * actually runs on every candidate at research time — get_stock_data —
+ * actually runs on every candidate at research time — get_stocks —
  * and arrives whether or not the agent thought to ask.
  * ──────────────────────────────────────────────────────────────────────── */
 
@@ -134,7 +134,7 @@ const TRADE_SELECT = {
 /**
  * Our history with several stocks at once: one query per kind across all of
  * them (an `in` list), never one per stock. `quotes` are the prices now when
- * the caller holds them (get_stock_data's one batched quote, SPY's among
+ * the caller holds them (get_stocks's one batched quote, SPY's among
  * them), for a passed or dropped thesis's line.
  */
 export async function getTickerHistories(args: {

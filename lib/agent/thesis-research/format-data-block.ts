@@ -4,11 +4,11 @@
  * a thesis.
  *
  * Input: the unwrapped data payloads from the 5 new data tools plus
- * get_stock_data and get_sec_filings. Output: ~3-5KB of markdown.
+ * get_stocks and get_sec_filings. Output: ~3-5KB of markdown.
  *
  * Two writers share its sections: `formatDataBlock`, the stock's data sent up
  * front (the Writer, the holding refresh, the trigger run, After the buy), and
- * `formatStockData`, get_stock_data's reply for each stock it reads: the same
+ * `formatStockData`, get_stocks's reply for each stock it reads: the same
  * words for the same facts, without the annual statements, insiders, peers and
  * filings, and with the reports' days (docs/plans/TOOLS.md §2).
  */
@@ -160,7 +160,7 @@ export interface DataBlockInputs {
   ticker: string;
   pulledAt: Date;
   /**
-   * Our history with the stock, as get_stock_data writes it for every agent
+   * Our history with the stock, as get_stocks writes it for every agent
    * (formatTickerHistory): what we hold, our closed trades on it with their
    * result, the last thesis and what it believed, other seats' coverage and
    * trades. Null when there is none or the lookup failed: nothing is printed,
@@ -172,11 +172,11 @@ export interface DataBlockInputs {
   analystCoverage: AnalystCoverageInput | null;
   insider: InsiderInput | null;
   /**
-   * The stock's reports (./data/reports.ts), get_stock_data's: the last report
+   * The stock's reports (./data/reports.ts), get_stocks's: the last report
    * and how many days ago (a drift window is read off it: HPE 2026-09-15 was
    * written as PEAD 13 days after the print), the next with its estimates, the
    * beats over the last four, each report with how the stock traded it. One
-   * section, the same as every agent's get_stock_data reply. Null when they
+   * section, the same as every agent's get_stocks reply. Null when they
    * couldn't be read.
    */
   reports: Reports | null;
@@ -765,7 +765,7 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
   return sections.join("\n\n");
 }
 
-// ── get_stock_data's reply ──────────────────────────────────────────────────
+// ── get_stocks's reply ──────────────────────────────────────────────────
 
 export interface StockDataReplyInputs {
   ticker: string;
@@ -813,7 +813,7 @@ function buildReports(r: Reports | null): string {
 }
 
 /**
- * One stock's data as get_stock_data gives it: the sections of the data block
+ * One stock's data as get_stocks gives it: the sections of the data block
  * that carry its content (the price, the chart, the company, the reports, Wall
  * Street, the valuation), in the same words.
  */

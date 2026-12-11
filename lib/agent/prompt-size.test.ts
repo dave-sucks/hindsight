@@ -244,7 +244,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +418, the tools plan PR 7 (training): the same.
   // 2026-12-10: +185, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
   // 2026-12-10: +314, ER-150 review: the pinned analyst's brief names the eight playbooks it trades (+377) and its id in its heading, where the chat's own scope heading stood (−63).
-  chat: 18_734,
+  // 2026-12-10: −52, ER-150 PR 1: chat names get_stocks for a price, a stock's reports, today's movers, the screen and the calendar (four tools become one).
+  chat: 18_682,
 };
 
 /**
@@ -359,7 +360,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: edit_triggers' condition takes the day's move against its group (group_move), one line.
   // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
-  "research-run": 28_023,
+  // 2026-12-10: +4,112, ER-150 PR 1: get_stock_data is get_stocks, any stock a row each with the screen's filters (their column list), or up to 10 in full.
+  "research-run": 32_135,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -442,7 +444,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: the same group_move line.
   // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
-  tactical: 27_414,
+  // 2026-12-10: +4,112, ER-150 PR 1: the same get_stocks.
+  tactical: 31_526,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -545,7 +548,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +125, ER-89: the same group_move line.
   // 2026-12-10: +239, ER-150: list_analysts and read_analyst_config say what their one line and full text hold.
   // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
-  principal: 43_789,
+  // 2026-12-10: −1,838, ER-150 PR 1: get_stocks replaces get_stock_data, screen_stocks, get_market_movers and get_earnings_calendar.
+  principal: 41_951,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

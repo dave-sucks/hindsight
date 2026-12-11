@@ -109,7 +109,7 @@ Triage the signals you got back from Stage 1 with the segment's editorial brief 
 
 For each picked story:
 - If you need a second angle, call **web_search** ONCE with a specific follow-up query (not a fishing expedition).
-- If a claim involves a public company and you want a price/recent-news cross-check, call **get_stock_data** ONCE.
+- If a claim involves a public company and you want a price/recent-news cross-check, call **get_stocks** ONCE.
 
 Stop pulling material as soon as you have enough to write a confident, citation-rich segment. This is a short script, not a dissertation. The trap is researching forever and never writing — don't fall in.
 

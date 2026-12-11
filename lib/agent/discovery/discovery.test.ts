@@ -5,8 +5,7 @@
  * and the schedule's kickoff its message), its five tools, and no number
  * that is a setting or a playbook's. Then every discovery agent's send under
  * the owner's settings (Trial saves and sends nothing, On sends, both under
- * the limit, every pick saved), and the earnings calendar block read the way
- * get_earnings_calendar hands it to the model.
+ * the limit, every pick saved), and the earnings calendar block.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
@@ -50,8 +49,8 @@ describe("Earnings winners: its request", () => {
     expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, RULES, KICKOFF].join("\n\n"));
   });
 
-  it("has the screen, the calendar, one stock's data, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_earnings_calendar", "get_sec_filings", "get_stock_data", "get_theses", "screen_stocks", "web_search"]);
+  it("has every stock (the screen, the calendar, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_theses", "web_search"]);
   });
 
   it("names no number of its own: the test's numbers are the playbook's, the limit the owner's, and it names no tool as a rule", () => {
@@ -75,8 +74,8 @@ describe("Second review: its request", () => {
     expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, rules, kickoff].join("\n\n"));
   });
 
-  it("has the screen, one stock's data, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stock_data", "get_theses", "screen_stocks", "web_search"]);
+  it("has every stock (the screen, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_theses", "web_search"]);
   });
 
   it("names no number of its own and names no tool as a rule", () => {
@@ -100,8 +99,8 @@ describe("Leaders: its request", () => {
     expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, rules, kickoff].join("\n\n"));
   });
 
-  it("has the screen, one stock's data, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stock_data", "get_theses", "screen_stocks", "web_search"]);
+  it("has every stock (the screen, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_theses", "web_search"]);
   });
 
   it("names no number of its own and names no tool as a rule", () => {
@@ -128,8 +127,8 @@ describe("FDA dates: its request", () => {
     expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, playbooks, kickoff].join("\n\n"));
   });
 
-  it("has the FDA calendar, one stock's data, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_catalyst_calendar", "get_sec_filings", "get_stock_data", "get_theses", "web_search"]);
+  it("has the FDA calendar, every stock, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_catalyst_calendar", "get_sec_filings", "get_stocks", "get_theses", "web_search"]);
   });
 
   it("names no number of its own and names no tool as a rule", () => {
@@ -156,8 +155,8 @@ describe("Quality bench: its request", () => {
     expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, playbooks, kickoff].join("\n\n"));
   });
 
-  it("has the screen, one stock's data, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stock_data", "get_theses", "screen_stocks", "web_search"]);
+  it("has every stock (the screen, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_theses", "web_search"]);
   });
 
   it("names no number of its own and names no tool as a rule", () => {

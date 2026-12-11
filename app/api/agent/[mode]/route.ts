@@ -611,7 +611,7 @@ export async function POST(
 
     // ── Build tools ─────────────────────────────────────────────────────────
 
-    // Open positions attributed to this analyst — fed to get_stock_data so
+    // Open positions attributed to this analyst — fed to get_stocks so
     // the universe check short-circuits to in-scope for held tickers. Without
     // this, a ticker held by an analyst whose sector fence doesn't exactly
     // match Finnhub's reported sector gets flagged "outside universe" and
