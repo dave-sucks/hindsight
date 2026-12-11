@@ -2,7 +2,8 @@
  * What a tool that acts answers with (ER-150, PR 4): the trade's line and the stock's line, in the words every other
  * reader of a trade and a stock gets them. The trade's line is `get_trades`' (`proposalLine`, through
  * `tradeLinesFor`, lib/agent/proposal-facts-load.ts); the stock's is its row in the stock table, written as one line
- * (`stockLines`, lib/agent/stock-table.ts), after the change.
+ * (`stockLines`, lib/agent/stock-table.ts), after the change. On the page, the stock is its row in the stock table, a
+ * table of one row (`withStockRow`).
  *
  * `withReplyLines` wraps a tool's factory: after the tool runs, it reads the order(s) the reply names (`orderId`,
  * `orderIds`) and the stock (`ticker`), and puts their lines on the reply's data (`trade_lines`, `stock_line`). It
@@ -15,7 +16,8 @@
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { tradeLinesFor } from "@/lib/agent/proposal-facts-load";
 import { loadStockTable } from "@/lib/agent/stock-table-load";
-import { stockLines } from "@/lib/agent/stock-table";
+import { groupsOf, stockLines, tableOf, type StockTable } from "@/lib/agent/stock-table";
+import type { ToolUIItem } from "@/lib/agent/tool-result";
 
 type Envelope = { ok: boolean; summary?: string; data?: unknown };
 type Data = Record<string, unknown>;
@@ -27,24 +29,49 @@ function refused(d: Data): boolean {
   return d.success === false || d.ok === false || d.status === "FAILED";
 }
 
-/** The stock's line, as its row in the stock table reads after the change; null when it is no longer held or watched. */
-export async function stockLineFor(ticker: string, ctx: Pick<ToolContext, "userId" | "accountId" | "alpacaCreds" | "runEnvironment">): Promise<string | null> {
+type StockCtx = Pick<ToolContext, "userId" | "accountId" | "alpacaCreds" | "runEnvironment">;
+
+/** The stock's row in the stock table after the change; null when it is no longer held or watched. */
+async function stockTableFor(ticker: string, ctx: StockCtx): Promise<StockTable | null> {
   if (!ctx.accountId) return null;
   const table = await loadStockTable({ userId: ctx.userId, accountId: ctx.accountId, environment: ctx.runEnvironment ?? "PAPER", alpacaCreds: ctx.alpacaCreds, tickers: [ticker] });
+  return table?.rows.length ? table : null;
+}
+
+/** The stock's line, as its row in the stock table reads after the change; null when it is no longer held or watched. */
+export async function stockLineFor(ticker: string, ctx: StockCtx): Promise<string | null> {
+  const table = await stockTableFor(ticker, ctx);
   return table ? (stockLines(table)[0] ?? null) : null;
 }
 
-/** The lines a reply gives: the trade(s) it names, unless it refused, and the stock. */
+/**
+ * The page's rows of a reply on a stock (ER-150): the stock is its row in the stock table, a table of one row, the same
+ * cells its line says. A sentence the reply wrote beside the stock's ticker stays as a sentence, without the ticker;
+ * a reply with no rows of its own leads with its sentence. With no row for the stock (no longer held or watched),
+ * the reply's rows are left as they are.
+ */
+export function withStockRow(d: Data, summary: string, table: StockTable | null): Data {
+  const group = table ? groupsOf(table).find((g) => g.rows.length) : undefined;
+  if (!group) return d;
+  const ticker = group.rows[0].ticker.toUpperCase();
+  const items = Array.isArray(d.items) ? (d.items as ToolUIItem[]) : [];
+  const said = items.map((i): ToolUIItem => (i.kind === "ticker" && i.ticker.toUpperCase() === ticker ? { kind: "generic", text: i.tag ? `${i.tag[0].toUpperCase()}${i.tag.slice(1)}: ${i.text}` : i.text } : i));
+  const lead = said.length ? said : summary.trim() ? [{ kind: "generic" as const, text: summary }] : [];
+  return { ...d, items: [...lead, { kind: "table" as const, ...tableOf(group) }] };
+}
+
+/** The lines a reply gives: the trade(s) it names, unless it refused, and the stock; on the page, the stock's row. */
 async function addLines(out: Envelope, args: Data, ctx: ToolContext): Promise<Envelope> {
   if (!out?.ok || ctx.dryRun || !out.data || typeof out.data !== "object") return out;
   const d = out.data as Data;
   const ids = [...strings(d.orderIds), ...(typeof d.orderId === "string" ? [d.orderId] : [])];
   const ticker = typeof d.ticker === "string" ? d.ticker : typeof args.ticker === "string" ? args.ticker : null;
-  const [trade, stock] = await Promise.all([
+  const [trade, table] = await Promise.all([
     ids.length && !refused(d) ? tradeLinesFor([...new Set(ids)], ctx).catch(() => []) : Promise.resolve([]),
-    ticker ? stockLineFor(ticker, ctx).catch(() => null) : Promise.resolve(null),
+    ticker ? stockTableFor(ticker, ctx).catch(() => null) : Promise.resolve(null),
   ]);
-  return { ...out, data: { ...d, ...(trade.length ? { trade_lines: trade } : {}), ...(stock ? { stock_line: stock } : {}) } };
+  const stock = table ? (stockLines(table)[0] ?? null) : null;
+  return { ...out, data: { ...withStockRow(d, out.summary ?? "", table), ...(trade.length ? { trade_lines: trade } : {}), ...(stock ? { stock_line: stock } : {}) } };
 }
 
 /** A tool factory whose replies carry the trade's line and the stock's line. */
@@ -96,7 +123,9 @@ function itemLines(i: Item): string[] {
 export function itemsText(result: Envelope): string | Envelope {
   if (!result.ok) return result;
   const d = (result.data ?? {}) as Data;
-  const items = Array.isArray(d.items) ? (d.items as Item[]) : [];
+  // The stock's line says the stock's row (`withStockRow`): its one-row table is not said again.
+  const stock = typeof d.stock_line === "string" && typeof d.ticker === "string" ? d.ticker.toUpperCase() : null;
+  const items = (Array.isArray(d.items) ? (d.items as Item[]) : []).filter((i) => !(stock && i.kind === "table" && i.rows?.length === 1 && i.rows[0].ticker?.toUpperCase() === stock));
   const lines = items.length ? items.flatMap(itemLines) : [result.summary ?? ""];
   if (!lines.some((l) => l.trim())) lines.push(result.summary ?? "");
   for (const extra of [d.note, d.stock_line]) if (typeof extra === "string" && extra.trim() && !lines.includes(extra)) lines.push(extra);

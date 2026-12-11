@@ -22,7 +22,7 @@ export const setConviction = withReplyLines(defineTool({
     outlook: F.outlook.optional(),
     opinion: F.opinion.optional(),
   }),
-  ui: "thesis-card" as const,
+  ui: "tool-ui" as const,
   gateLog: "set_conviction",
   progressLabel: (args) => (args.conviction ? `Setting conviction ${args.conviction}` : `Setting outlook ${args.outlook ?? ""}`),
   forModel: withoutCard,

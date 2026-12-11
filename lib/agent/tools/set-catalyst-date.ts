@@ -65,7 +65,7 @@ export const setCatalystDate = withReplyLines(defineTool({
     thesis_id: z.string().describe("The stock's thesis id."),
     catalyst_date: F.catalyst_date,
   }),
-  ui: "thesis-card" as const,
+  ui: "tool-ui" as const,
   gateLog: "set_catalyst_date",
   progressLabel: () => "Setting the catalyst date",
   forModel: withoutCard,

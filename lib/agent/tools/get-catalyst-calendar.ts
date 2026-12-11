@@ -7,35 +7,43 @@
  * The sponsor's 8-K is the primary source, so that is what this reads — see
  * lib/market-data/catalyst-calendar.
  *
- * Renders through the generic ToolUIRenderer: an opening generic row, a ticker
- * row per event, a closing row for what it couldn't reach. NEVER a per-tool
- * renderer — CLAUDE.md is explicit.
+ * Renders through the generic ToolUIRenderer: an opening generic row, the
+ * events as the run page's one table (a row each, the stock first), a closing
+ * row for what it couldn't reach. The model reads the same rows as lines.
  */
 
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { searchCatalystEvents, type CatalystEvent } from "@/lib/market-data/catalyst-calendar";
 import { itemsText } from "@/lib/agent/reply-lines";
+import type { ToolUIItem } from "@/lib/agent/tool-result";
 
 /** The tool's own default: decisions in the next 100 days, past the longest buying window any playbook reads today. */
 const DEFAULT_WINDOW: [number, number] = [0, 100];
 
-function describe(e: CatalystEvent): string {
-  if (e.datePrecision === "month" && e.eventDate) {
-    const month = new Date(`${e.eventDate}T00:00:00Z`).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-    return `${e.company} · ${month} (month only — the filing gave no day) · announced ${e.announcedDate}`;
-  }
-  const when =
-    e.daysAway == null
-      ? "date unclear"
-      : e.daysAway < 0
-        ? `${-e.daysAway} days ago`
-        : e.daysAway === 0
-          ? "today"
-          : e.daysAway === 1
-            ? "tomorrow"
-            : `in ${e.daysAway} days`;
-  return `${e.company} · ${e.eventDate} (${when}) · announced ${e.announcedDate}`;
+/** How far the event is, in words: the month alone when the filing gave no day. */
+function whenOf(e: CatalystEvent): string {
+  if (e.datePrecision === "month") return "month only, the filing gave no day";
+  if (e.daysAway == null) return "date unclear";
+  if (e.daysAway < 0) return `${-e.daysAway} days ago`;
+  if (e.daysAway === 0) return "today";
+  return e.daysAway === 1 ? "tomorrow" : `in ${e.daysAway} days`;
+}
+
+/** The event's date as the filing gave it: a day, or a month. */
+function dateOf(e: CatalystEvent): string {
+  if (!e.eventDate) return "\u2014";
+  if (e.datePrecision !== "month") return e.eventDate;
+  return new Date(`${e.eventDate}T00:00:00Z`).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** The events as the run page's one table: a row each, the stock first. */
+export function eventsTable(events: readonly CatalystEvent[]) {
+  return {
+    kind: "table" as const,
+    columns: ["Event", "Date", "When", "Company", "Announced"],
+    rows: events.map((e) => ({ ticker: e.ticker, cells: [e.kind, dateOf(e), whenOf(e), e.company, e.announcedDate] })),
+  };
 }
 
 export const getCatalystCalendar = defineTool({
@@ -119,12 +127,7 @@ export const getCatalystCalendar = defineTool({
         ? `No FDA decisions announced for this window (${fence}).`
         : `${events.length} dated FDA decision${events.length === 1 ? "" : "s"} (${fence}), read from each company's own filing.`;
 
-    const items: Array<{ kind: "generic"; text: string } | { kind: "ticker"; ticker: string; tag: string; text: string }> = [
-      { kind: "generic", text: headline },
-    ];
-    for (const e of events) {
-      items.push({ kind: "ticker", ticker: e.ticker, tag: e.kind, text: describe(e) });
-    }
+    const items: ToolUIItem[] = [{ kind: "generic", text: headline }, ...(events.length ? [eventsTable(events)] : [])];
     if (res.truncated) {
       items.push({
         kind: "generic",

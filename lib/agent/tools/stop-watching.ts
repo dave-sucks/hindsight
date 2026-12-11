@@ -30,7 +30,7 @@ export const stopWatching = withReplyLines(defineTool({
   // A one-stock run stops watching its own stock.
   schemaFor: (ctx) => (ctx.runStock ? schema.omit({ thesis_id: true }) : schema),
   fromRun: (ctx) => (ctx.runStock ? { thesis_id: ctx.runStock.thesisId } : null),
-  ui: "thesis-card" as const,
+  ui: "tool-ui" as const,
   gateLog: "stop_watching",
   progressLabel: () => "Stopping the watch",
   forModel: withoutCard,

@@ -61,7 +61,11 @@ interface Props {
 const READ_TOOLS = new Set(["get_theses"]);
 /** A dispatched writer is a thesis being written — its own section. */
 const DISPATCH_TOOLS = new Set(["dispatch_thesis_research"]);
-/** The thesis edits, one tool each since 2026-11-18 (update_thesis on older runs); each returns its card under data.card. */
+/**
+ * The thesis edits, one tool each since 2026-11-18 (update_thesis on older runs); each returned its card under data.card.
+ * Since ER-150 they and pass_on_stock draw through the run page's one table (the stock's row, `withStockRow`,
+ * lib/agent/reply-lines.ts): these are for the runs saved before.
+ */
 const EDIT_TOOLS = new Set(["update_thesis", "write_note", "edit_triggers", "set_conviction", "set_catalyst_date", "stop_watching", "watch_again"]);
 const WRITE_TOOLS = new Set(["record_thesis", "show_thesis", "pass_on_stock", ...EDIT_TOOLS]);
 

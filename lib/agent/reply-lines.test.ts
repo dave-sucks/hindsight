@@ -6,7 +6,8 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn() }));
 jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn() }));
 
-import { actingText, itemsText } from "./reply-lines";
+import { actingText, itemsText, withStockRow } from "./reply-lines";
+import { stockLines, type StockTableRow } from "./stock-table";
 
 const TRADE = "NVDA · Sell 12 sh · Tech Leaders · proposed Dec 11 at $180.00 · waiting for the owner, until Dec 15's close · now $180.00, +0.0% since; S&P +0.0% · would realize +$360.00 · id o1";
 const STOCK = "NVDA (held) · Price $180.00 · Day +1.2% · Waiting for you sell 12";
@@ -50,5 +51,36 @@ describe("any other tool's reply", () => {
   it("with no rows is its sentence, then a refusal's note and the stock's line", () => {
     const r = { ok: true, summary: "Dispatch refused for $NVDA: written 3 minutes ago.", data: { childRunId: null, status: "FAILED", note: "Read it with get_theses.", stock_line: STOCK } };
     expect(itemsText(r)).toBe(`Dispatch refused for $NVDA: written 3 minutes ago.\nRead it with get_theses.\n${STOCK}`);
+  });
+});
+
+describe("a reply on a stock, on the page (ER-150, final review item 5)", () => {
+  const row: StockTableRow = {
+    ticker: "NVDA", status: "held", analyst: null, situations: [], playbook: null, price: 180, dayPct: 1.2, volume: 1, move5dPct: null,
+    vsSpy1M: null, vsSpy3M: null, vs50dPct: null, offHighPct: null, buy: null, sinceWatchPct: null, watchDays: null, weightPct: null,
+    heldDays: null, sinceBuyPct: null, floor: null, offPeakPct: null, outlook: null, conviction: null, nextReport: null, reportDays: null, waiting: null,
+  };
+  const table = { asOf: null, rows: [row] };
+
+  it("draws the stock as its row in the stock table, after the sentence the reply wrote, which keeps no ticker", () => {
+    const d = withStockRow({ items: [{ kind: "ticker", ticker: "nvda", tag: "still working", text: "Writer still working." }, { kind: "generic", text: "Watch progress." }] }, "x", table);
+    const items = d.items as Array<{ kind: string; text?: string; rows?: Array<{ ticker: string }> }>;
+    expect(items.map((i) => i.kind)).toEqual(["generic", "generic", "table"]);
+    expect(items[0].text).toBe("Still working: Writer still working.");
+    expect(items[2].rows?.map((r) => r.ticker)).toEqual(["NVDA"]);
+  });
+
+  it("leads with the reply's sentence when it has no rows of its own (a thesis edit), and leaves a stock no longer in the book as it was", () => {
+    const items = withStockRow({ ok: true }, "Conviction set to high on NVDA.", table).items as Array<{ kind: string; text?: string }>;
+    expect(items.map((i) => i.kind)).toEqual(["generic", "table"]);
+    expect(items[0].text).toBe("Conviction set to high on NVDA.");
+    const gone = { items: [{ kind: "generic", text: "Stopped watching NVDA." }] };
+    expect(withStockRow(gone, "x", null)).toBe(gone);
+  });
+
+  it("is said to the model once: its line, not its one-row table", () => {
+    const line = stockLines(table)[0];
+    const d = { ...withStockRow({ items: [{ kind: "generic", text: "Watching NVDA." }] }, "x", table), ticker: "NVDA", stock_line: line };
+    expect(itemsText({ ok: true, summary: "x", data: d })).toBe(`Watching NVDA.\n${line}`);
   });
 });

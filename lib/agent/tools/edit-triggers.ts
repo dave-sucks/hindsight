@@ -420,7 +420,7 @@ export const editTriggers = withReplyLines(defineTool({
   schemaFor: (ctx) =>
     !pricesFromTheChart(ctx) ? (ctx.runStock ? chatSchema.omit({ thesis_id: true, setup_id: true }) : chatSchema) : ctx.runStock ? (ctx.runMode === "THESIS_WRITER" ? writerSchema : stockRunSchema) : keyedSchema,
   fromRun: (ctx) => (ctx.runStock ? { thesis_id: ctx.runStock.thesisId } : null),
-  ui: "thesis-card" as const,
+  ui: "tool-ui" as const,
   gateLog: "edit_triggers",
   // The card is the chat's screen's; the agent reads the reply and the triggers against the price (expert review 4.3-1).
   forModel: editTriggersForModel,

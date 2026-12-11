@@ -181,7 +181,7 @@ export const writeNoteTool = withReplyLines(defineTool({
         ctx,
         { noteAnswer: true },
       );
-      return { ...(await withTriggersNow(saved, thesisId, ctx)), ui: "thesis-card" as const };
+      return withTriggersNow(saved, thesisId, ctx);
     }
     const tickers = [...new Set((args.tickers ?? []).map((t) => t.trim().toUpperCase()).filter(Boolean))];
 
