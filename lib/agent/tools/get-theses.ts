@@ -49,7 +49,7 @@ import { loadStockFacts, type StockFacts } from "@/lib/agent/stock-facts";
 import { monthAgoStreetRows, newestStreetRows } from "@/lib/market-data/street-consensus-store";
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
-import { getSetup, setupIndex } from "@/lib/agent/knowledge/setups";
+import { getSetup, NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
 import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/agent/sold-review";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
@@ -115,6 +115,9 @@ const schema = z.object({
 });
 
 type Args = z.infer<typeof schema>;
+
+/** The read's playbook filter: one playbook's id, or none (no playbook, or none fits). */
+type PlaybookWhere = { setupId: string } | { OR: [{ setupId: null }, { setupId: string }] };
 
 /** The depth a read asked for, or its default: full for stocks by name, line for a list. */
 export function depthOf(input: Pick<Args, "detail" | "tickers" | "ids"> | undefined): Depth {
@@ -218,15 +221,15 @@ export const getTheses = defineTool({
       }
       analystId = hit.id;
     }
-    // One playbook's stocks, by its name or id; none, the stocks with none.
-    let playbookWhere: { setupId: string | null } | null = null;
+    // One playbook's stocks, by its name or id; none, the stocks with none: never filed under one, or filed under none fits (`playbookName` says both "none").
+    let playbookWhere: PlaybookWhere | null = null;
     if (args.playbook?.trim()) {
       const want = args.playbook.trim().toLowerCase();
       const hit = setupIndex().find((s) => s.id.toLowerCase() === want || s.name.toLowerCase() === want);
       if (!hit && want !== "none") {
         return { summary: `No playbook is named ${args.playbook}. The playbooks: ${setupIndex().map((s) => s.name).join(", ")}; or none.`, data: { count: 0, theses: [] }, sources: [] };
       }
-      playbookWhere = { setupId: hit ? hit.id : null };
+      playbookWhere = hit ? { setupId: hit.id } : { OR: [{ setupId: null }, { setupId: NO_SETUP_FITS }] };
     }
     // The stocks in any of these situations, by the name a row gives or its code.
     const situationCodes = (args.situation ?? []).map((s) => situationNamed(s));
@@ -917,7 +920,7 @@ async function passedRead(
   statuses: string[],
   analystId: string | null,
   limit: number,
-  playbookWhere: { setupId: string | null } | null,
+  playbookWhere: PlaybookWhere | null,
 ): Promise<{ lines: PassedFacts[]; more: number }> {
   const where: object = {
     userId: ctx.userId,

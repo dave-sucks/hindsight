@@ -21,13 +21,15 @@ const ceg = () =>
   });
 /** A watch with no playbook. */
 const nvda = () => thesisRow({ id: "t_nvda", ticker: "NVDA", status: "WATCHING", direction: "LONG", setupId: null, lastReviewedAt: new Date(Date.now() - 86_400_000), triggers: [] });
+/** A watch its run filed under none fits: its row says "none", the same as a stock never filed under one. */
+const amd = () => thesisRow({ id: "t_amd", ticker: "AMD", status: "WATCHING", direction: "LONG", setupId: "NONE", lastReviewedAt: new Date(Date.now() - 86_400_000), triggers: [] });
 
 async function read(args: Record<string, unknown>) {
   const { result } = await replayTool("get-theses", "getTheses", {
-    seed: { thesis: [syk(), ceg(), nvda()], position: [positionRow({ id: "p_ceg", symbol: "CEG", avgCost: 270 })] },
+    seed: { thesis: [syk(), ceg(), nvda(), amd()], position: [positionRow({ id: "p_ceg", symbol: "CEG", avgCost: 270 })] },
     ctx: { runMode: "MORNING_PLAN" },
     args,
-    quotes: { SYK: 273, CEG: 280, NVDA: 180 },
+    quotes: { SYK: 273, CEG: 280, NVDA: 180, AMD: 150 },
   });
   const { getTheses } = await import("@/lib/agent/tools/get-theses");
   type ForModel = { toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: { data?: Record<string, unknown> } } };
@@ -38,10 +40,10 @@ async function read(args: Record<string, unknown>) {
 }
 
 describe("get_theses — a part of the list", () => {
-  it("reads one playbook's stocks, by its name or its id, and none for the stocks with none", async () => {
+  it("reads one playbook's stocks, by its name or its id, and none for the stocks with none: never filed under one, or filed under none fits", async () => {
     expect((await read({ playbook: "Compounder accumulation" })).tickers).toEqual(["CEG"]);
     expect((await read({ playbook: "base_breakout" })).tickers).toEqual(["SYK"]);
-    expect((await read({ playbook: "none" })).tickers).toEqual(["NVDA"]);
+    expect((await read({ playbook: "none" })).tickers.sort()).toEqual(["AMD", "NVDA"]);
   });
 
   it("names the playbooks when it knows none by that name", async () => {
