@@ -103,7 +103,7 @@ function FieldBody({ f }: { f: SheetField }) {
             <span className="size-1.5 shrink-0 rounded-full bg-amber-500" />
             Sell 14 shares
           </Badge>
-          <span className="text-xs text-muted-foreground tabular-nums">placed 10-16 09:31 ET · expires 10-17</span>
+          <span className="text-xs text-muted-foreground tabular-nums">placed 10-16 09:31 ET · waits until 10-21, 4:00 PM ET</span>
         </div>
       );
     case "situations":

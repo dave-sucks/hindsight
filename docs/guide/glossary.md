@@ -20,7 +20,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **Opinion:** the analyst's full view of the stock at today's price, with the outlook. Rewritten when a review changes the call. See [How a review works](concepts/reviews.md).
 - **KPIs:** two to four readings, each a number the company reports or a named event, that would prove the belief right or wrong, written before the buy.
 - **Playbook:** the kind of trade, one of eight (post-earnings drift, a pullback to a rising average, a run-up into a dated event…). Each has what must be true first and how a buy is confirmed, and its triggers: its watch triggers, written when the Writer names it, and its holding triggers, put on after the buy (Settings → Playbook). The code calls it a setup (`setupId`).
-- **Conviction:** how strongly the analyst holds the belief. It scales the size of the buy.
+- **Conviction:** how sure the analyst is of the belief as written (High, Medium or Low), not how bullish it is. It moves with the KPIs, never with the price. It sizes nothing.
 - **Research age:** when a stock's research was written and how many days ago, on its row. A date, never a verdict: nothing marks research stale. The playbook's look trigger says when the stock is looked at again, and the agent decides whether what it knows is out of date for the decision at hand. There is no horizon label: it was retired on Dec 4, 2026, and the playbook says what it used to.
 - **Verdict:** how a review leaves the thesis: stronger, unchanged, weaker or broken, the last word of its note.
 - **Plan:** not a thing. A stock has its triggers and nothing else; "the buy" and "the floor" are names for kinds of trigger.
@@ -57,11 +57,12 @@ When the code, a prompt or a doc uses one of these words, it means this.
 
 ## The agents
 
-- **Morning run:** each analyst's review of its whole book, every run day at 10 AM. See [Morning runs](agents/morning-runs.md).
+- **Morning run:** each analyst's review of its whole book, at 10 AM on its run days. See [Morning runs](agents/morning-runs.md).
 - **Trigger run:** an analyst's short look at one stock, started by a trigger that fired. See [Trigger runs](agents/trigger-runs.md).
 - **Chat:** the agent you talk to, on one analyst or the whole account. See [Chat](agents/chat.md).
 - **Discovery:** finding new stocks for an analyst. It's done in chat, which carries the tools and rules for it; discovery agents also run on a schedule for the analysts you have each feed, Off, Trial or On in each one's sheet on the Agents page. See [Discovery](agents/discovery.md).
 - **The Writer:** the only agent that writes a whole thesis, from in-depth research. See [the Writer](agents/writer.md).
+- **Holding refresh:** the Writer's twin for a stock we own: the same research and shared rules, sent by the chat, a run or the Portfolio Manager. It rewrites the thesis and keeps the holding's sale, trim and add triggers current, and may propose moving the stock to an analyst whose playbook fits it better. See [the Writer](agents/writer.md).
 - **After the buy:** the run on a stock right after a buy or an add fills. See [After the buy](agents/after-the-buy.md).
 - **Post-trade write-up:** the agent that writes the note on a trade an Auto trigger made, with no trade tools. See [Trigger runs](agents/trigger-runs.md).
 - **Portfolio Manager:** the agent that reviews at the whole account once a week, on Thursday, ranks the trades waiting for you and may propose trades. See [Portfolio Manager](agents/portfolio-manager.md).
@@ -84,9 +85,8 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **Proposal:** a buy, sale, add or trim waiting for your approval, with its reason (on paper, only when approval is turned on). It waits the trading days you set (3 by default), to that day's close: until you answer it, its analyst withdraws or replaces it, or its days run out, which is not a decline. See [Approvals](concepts/approvals.md).
 - **Decline:** your no on a proposal. Recorded and read by every run after it.
 - **Lapse:** a proposal left to expire. It means "not now, ask me again", never a decline.
-- **Withdrawn:** a proposal a trigger made that came down on its own, because the stock closed back past the trigger's line or the trigger came off the stock.
+- **Withdrawn:** a proposal its analyst or the Portfolio Manager took back, with why. The close never takes a card down: a trigger turning false doesn't end it.
 - **Fill:** the broker carrying out an order. Its price becomes the position's cost and the thesis's entry.
-- **Sized by risk:** how every buy is sized: the dollars at risk divided by the distance to the floor, scaled by conviction, kept inside the analyst's band. No agent picks a size.
 - **Trade size:** what an analyst's new buy spends; a buy is full or half of it, an add half. Most in one stock caps the holding, adds included.
 - **Slots:** how many stocks an analyst may hold at once, 5 by default. A buy for a full analyst is refused.
-- **Close-out:** the check at the end of a run that every exit, trim or add its summary names on a holding was actually made or proposed.
+- **Close-out:** the check when a morning run stops: every stock its read listed as work got an answer from this run (a save, a note, or a trade it made or kept). A stock left unanswered is sent back to the run with the steps it has left, and named if it still owes one at the end.

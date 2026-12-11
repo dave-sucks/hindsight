@@ -26,7 +26,7 @@ The folders match the sidebar:
 3. **The trigger check** watches its triggers every five minutes. When the buy fires, a **[trigger run](agents/trigger-runs.md)** looks at that one stock and proposes the buy.
 4. **You approve** the **[proposal](concepts/approvals.md)** (on paper, approval is off by default and the buy goes straight through). The buy goes to the broker, the thesis turns to Holding, its floor guards it, and one run puts on its holding triggers ([After the buy](agents/after-the-buy.md)).
 5. **[Morning runs](agents/morning-runs.md)** read the analyst's whole book every run day and give each stock in a **[situation](concepts/situations.md)** a **[review](concepts/reviews.md)**: a review that came due, a floor to raise, earnings, your notes. A review asks what the news did to the case, what the stock is worth now and whether to act, and ends in one note.
-6. **A sale fires**, or a run decides to sell: another proposal. Declined or left to expire, it asks the analyst again each day the price stays past the line: the analyst proposes the sale again or says why it holds. Only you can lower the floor.
+6. **A sale fires**, or a run decides to sell: another proposal. It waits for you 3 trading days by default. Declined or left to expire, it asks the analyst again each day the price stays past the line: the analyst proposes the sale again or says why it holds. Only you can lower the floor.
 7. **The sale goes through** and the thesis is retired as sold. The next morning run gives it one look back: watch it again, or let it go.
 
 [Chat](agents/chat.md) is where you ask about any of it, change a stock's triggers, or start research yourself, at any step.
@@ -41,12 +41,12 @@ The folders match the sidebar:
 The agents that work on a stock have the same five sections, in the same order: **What it does** (the job, and why it works that way), **When it runs**, **What it reads**, **What it decides** and **What happens next** (where the stock goes from there). Read them in that order and you can follow a stock from one agent to the next. The Market Reviewer, the Portfolio Digest, the Portfolio Manager and the look back work on the account, and their docs are shaped to it. [How an agent is built](concepts/agents.md) says what every agent is made of.
 
 - **[Discovery](agents/discovery.md):** screens earnings, movers and the web for stocks that fit an analyst, and sends the best to the Writer.
-- **[The Writer](agents/writer.md):** researches one stock in depth and writes its thesis and its first triggers.
-- **[Morning runs](agents/morning-runs.md):** every weekday morning, each analyst reviews its whole book.
-- **[Trigger runs](agents/trigger-runs.md):** a trigger fires and the analyst looks at that one stock within minutes.
+- **[The Writer](agents/writer.md):** researches one stock in depth and writes its thesis and its first triggers, in one loop. A stock we own goes to its twin, the Holding refresh, which keeps the holding's sale, trim and add triggers current.
+- **[Morning runs](agents/morning-runs.md):** at 10 AM on each analyst's run days, the analyst reviews its whole book.
+- **[Trigger runs](agents/trigger-runs.md):** a trigger fires and the analyst looks at that one stock within minutes. A trade an Auto trigger made is written up by the trade write-up, which has no trade tools.
 - **[After the buy](agents/after-the-buy.md):** minutes after a buy or an add fills, puts the playbook's holding triggers on the stock, fitted to the thesis.
 - **[Chat](agents/chat.md):** talk to one analyst, or to the whole account.
-- **[Market Reviewer](agents/market-reviewer.md):** every weekday at 9:00, researches the market itself and writes the market digest and notes on the stocks it touches.
+- **[Market Reviewer](agents/market-reviewer.md):** every weekday at 9:00, researches the market on the web, opens the stocks the news touches with `get_theses`, and writes the market digest and notes on those stocks.
 - **[The Portfolio Digest](agents/portfolio-digest.md):** at 8 PM, your account's day, written from one snapshot of your portfolio.
 - **[Portfolio Manager](agents/portfolio-manager.md):** once a week, reads the whole account and decides where the money belongs.
 - **[The look back](agents/look-back.md):** Fridays after the close, reads what the desk did and what happened after, and suggests what to change.
@@ -60,7 +60,7 @@ The agents that work on a stock have the same five sections, in the same order: 
 - **[Analysts](concepts/analysts.md):** a trading style with its own universe, sizing and sell rules. Every thesis belongs to one.
 - **[Situations](concepts/situations.md):** why a stock is in front of its analyst today, each with one short skill that says what to find out.
 - **[How a review works](concepts/reviews.md):** one analyst answers one stock: what the news did to the case, what the stock is worth at today's price and whether to act, saved as one note.
-- **[Approvals](concepts/approvals.md):** analysts propose, you approve, and a proposal waits until you answer it or its analyst withdraws or replaces it; one a trigger made also comes down on a close back past its line.
+- **[Approvals](concepts/approvals.md):** analysts propose, you approve, and a proposal waits the trading days you set (3 by default) until you answer it, its analyst takes it back or replaces it, or its days run out. The close takes none down.
 - **[Price targets](concepts/price-targets.md):** the house sets none, and there is no plan. A stock has its triggers (its playbook's triggers and any written by hand); Wall Street's targets are a card, and a price a trigger can watch.
 
 ## Deep dives
@@ -68,7 +68,7 @@ The agents that work on a stock have the same five sections, in the same order: 
 One mechanism or one workflow, end to end, for when the concept doc isn't enough.
 
 - **[Saving a thesis](deep-dives/saving-a-thesis.md):** how every agent edit lands or is refused: a save is a patch, each agent's fields, one trigger at a time, floors only go up.
-- **[Sizing and limits](deep-dives/sizing-and-limits.md):** how big a trade is: risk to the floor, conviction, the market, the analyst's band and slots, the account-wide lines.
+- **[Sizing and limits](deep-dives/sizing-and-limits.md):** how big a trade is: the analyst's trade size, full or half as the agent picks, an add half of it, never past the most in one stock; the stocks it may hold at once, the account's cash, and the account-wide lines, which are facts, not limits.
 - **[From proposal to fill](deep-dives/proposal-to-fill.md):** a trade from the agent's call through the approval gate, the broker and the fill, and what each step does to the thesis.
 - **[From fire to run](deep-dives/trigger-fire-to-run.md):** the five-minute check, what fires, what holds a fire back, and where each one goes.
 
@@ -83,6 +83,6 @@ Exact lists built from the code, with a test that fails when they drift. Regener
 ## Reading these docs
 
 - Every agent and concept doc ends with **Technical details**: the files, functions and tables behind it. The code is the source of truth; when a doc and the code disagree, the code wins and the doc is the bug.
-- Some lists are read from the code rather than written here: each agent's tools (`lib/agent/modes.ts`), the playbooks (`lib/agent/knowledge/setups.ts`) and the trigger examples (`lib/docs/trigger-examples.ts`). The docs say where. The situation texts are copied into the [Situations library](reference/situations-library.md) by a test that fails when they drift.
+- Some lists are read from the code rather than written here: each agent's tools (its record in `lib/agent/engine/agents/`; the morning run, the trigger run and chat take theirs from `lib/agent/modes.ts`), the playbooks (`lib/agent/knowledge/setups.ts`) and the trigger examples (`lib/docs/trigger-examples.ts`). The docs say where. The situation texts are copied into the [Situations library](reference/situations-library.md) by a test that fails when they drift.
 - A line like `<!-- asset: trigger-log -->` is where the page draws a picture. A ` ```chat ` block is an example conversation: `user:` is you, `tools:` is a tool call with its rows, `text:` is the agent's answer.
-- For working on the code, `CLAUDE.md` at the repo root has the rules and the known traps. Open work is on the Hindsight Task Tracker (initiatives on the Hindsight Roadmap); code smells outside the current work go in `docs/TECH_DEBT.md`. The deeper references are `docs/THESIS_ARCHITECTURE.md`, `docs/TRIGGERS.md` and `docs/plans/`.
+- For working on the code, `CLAUDE.md` at the repo root has the rules and the known traps. Open work is on Hindsight Issues, and the Expert Review's work on its own tracker; code smells outside the current work go in `docs/TECH_DEBT.md`. The deeper references are `docs/THESIS_ARCHITECTURE.md`, `docs/TRIGGERS.md` and `docs/plans/`.

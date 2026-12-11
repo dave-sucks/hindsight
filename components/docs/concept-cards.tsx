@@ -428,7 +428,7 @@ const CELLS: ReadonlyArray<{ slug: DocSlug; title: string; line: string; art: Re
   {
     slug: "theses",
     title: "Theses",
-    line: "Every stock carries one: a belief we can be wrong about, the plan that acts on it, and the triggers that watch it.",
+    line: "Every stock carries one: a belief we can be wrong about, and the triggers that act on it.",
     // The sheet drawn at full size and shown smaller; zoom keeps its layout size honest, so nothing is cropped.
     art: (
       <div style={{ zoom: 0.6 }}>
@@ -441,8 +441,8 @@ const CELLS: ReadonlyArray<{ slug: DocSlug; title: string; line: string; art: Re
   },
   { slug: "analysts", title: "Analysts", line: "A trading style with its own universe, sizing and sell rules. Every thesis belongs to one.", art: <AnalystDesk />, big: true, fit: "fill" },
   { slug: "triggers", title: "Triggers", line: "One sentence each, checked every five minutes. The one that comes true goes to the analyst.", art: <TriggerLog />, fit: "inset" },
-  { slug: "approvals", title: "Approvals", line: "Analysts propose. You approve. A proposal expires after a day.", art: <ApprovalCard />, fit: "center" },
-  { slug: "situations", title: "Situations", line: "The eight reasons a stock needs an answer today.", art: <WorkList />, fit: "bleed" },
+  { slug: "approvals", title: "Approvals", line: "Analysts propose. You approve. A proposal waits 3 trading days by default, until you answer it.", art: <ApprovalCard />, fit: "center" },
+  { slug: "situations", title: "Situations", line: "The eleven reasons a stock needs an answer today.", art: <WorkList />, fit: "bleed" },
 ];
 
 export function ConceptCards({ onOpen }: { onOpen: (slug: DocSlug) => void }) {

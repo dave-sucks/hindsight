@@ -2,11 +2,13 @@
 
 /**
  * The workflow, as the code runs it. Row 1: the agents outside the loop
- * (Discovery, the Portfolio Digest, the Market Reviewer). Row 2: the Writer.
- * Row 3: a thesis, the three agents that answer it, and what they leave
- * (run-outputs.tsx), fed through one bus since any of them can leave any of
- * the four: notes, edits and trades land back on the stock, out-of-date
- * research goes back to the Writer. An agent card's bar is what
+ * (Discovery, the Portfolio Digest, the Market Reviewer). Row 2: the Writer,
+ * and the Holding refresh, its twin for a stock we own. Row 3 on: a thesis,
+ * the six agents that answer it (the trigger run, the trade write-up, the
+ * morning run, chat, the Portfolio Manager and After the buy), and what they
+ * leave (run-outputs.tsx), fed through one bus, each leaving what its job
+ * allows: notes, edits and trades land back on the stock, out-of-date
+ * research goes back to the Writer or the Holding refresh. An agent card's bar is what
  * wakes it, its schedule is its doc's "Starts", and its chips are the blocks
  * its record gives it, the ones fewest agents get first (built on the server,
  * lib/docs/framework.ts; its doc lists every part). The two digests have no
@@ -34,40 +36,67 @@ import { docBySlug, type DocSlug } from "./registry";
 import { useFrameworkData, useGuideDoc } from "./tool-catalog";
 import { ExamplePill, type PillSpec } from "./trigger-bits";
 
-/** The agents on the diagram, by their doc. */
-type AgentNode = Extract<DocSlug, "discovery" | "portfolio-digest" | "market-reviewer" | "writer" | "trigger-runs" | "morning-runs" | "chat">;
+/** The agents on the diagram. Most are named by their doc; the Holding refresh and the trade write-up live in the Writer's and the trigger run's. */
+type AgentNode =
+  | Extract<DocSlug, "discovery" | "portfolio-digest" | "market-reviewer" | "writer" | "trigger-runs" | "morning-runs" | "chat" | "portfolio-manager" | "after-the-buy">
+  | "holding-refresh"
+  | "writeup";
 type NodeId = AgentNode | OutputId | "thesis" | "outputs";
 type Wake = "clock" | "trigger" | "asked";
 
 const WAKE: Record<Wake, { bar: string; label: string }> = {
   clock: { bar: "bg-wake-clock", label: "Wakes on a clock" },
-  trigger: { bar: "bg-wake-trigger", label: "Wakes on a trigger" },
+  trigger: { bar: "bg-wake-trigger", label: "Wakes on a trigger or a fill" },
   asked: { bar: "bg-wake-asked", label: "Wakes when asked" },
 };
 
 /**
- * Each agent: its name, the record it runs on (Discovery is a job the chat
- * does), what wakes it, its place on the grid (columns 1, 3 and 5; 2 and 4
- * are the gaps), and the read it writes for the others.
+ * Each agent: its name, the doc it opens, the record it runs on (Discovery
+ * is a job the chat does), what wakes it, its place on the grid (columns 1,
+ * 3 and 5; 2 and 4 are the gaps), and the read it writes for the others.
+ * An agent with no doc of its own says when it starts and what it does here.
  */
-const AGENTS: Record<AgentNode, { name: string; record: AgentId; wake: Wake; place: string; creates?: ContextId }> = {
-  discovery: { name: "Discovery", record: "chat", wake: "asked", place: "lg:col-start-1 lg:row-start-1 lg:mb-6" },
-  "portfolio-digest": { name: "Portfolio Digest", record: "portfolio_digest", wake: "clock", place: "lg:col-start-3 lg:row-start-1 lg:mb-6", creates: "portfolio_digest" },
-  "market-reviewer": { name: "Market Reviewer", record: "market_reviewer", wake: "clock", place: "lg:col-start-5 lg:row-start-1 lg:mb-6", creates: "market_digest" },
-  writer: { name: "The Writer", record: "writer", wake: "asked", place: "lg:col-start-1 lg:row-start-2 lg:mb-10" },
-  "trigger-runs": { name: "Trigger run", record: "trigger_run", wake: "trigger", place: "lg:col-start-3 lg:row-start-3 lg:self-center" },
-  "morning-runs": { name: "Morning run", record: "morning_run", wake: "clock", place: "lg:col-start-3 lg:row-start-4 lg:self-center" },
-  chat: { name: "Chat", record: "chat", wake: "asked", place: "lg:col-start-3 lg:row-start-5 lg:self-center" },
+const AGENTS: Record<AgentNode, { name: string; doc: DocSlug; record: AgentId; wake: Wake; place: string; creates?: ContextId; starts?: string; blurb?: string }> = {
+  discovery: { name: "Discovery", doc: "discovery", record: "chat", wake: "asked", place: "lg:col-start-1 lg:row-start-1 lg:mb-6" },
+  "portfolio-digest": { name: "Portfolio Digest", doc: "portfolio-digest", record: "portfolio_digest", wake: "clock", place: "lg:col-start-3 lg:row-start-1 lg:mb-6", creates: "portfolio_digest" },
+  "market-reviewer": { name: "Market Reviewer", doc: "market-reviewer", record: "market_reviewer", wake: "clock", place: "lg:col-start-5 lg:row-start-1 lg:mb-6", creates: "market_digest" },
+  writer: { name: "The Writer", doc: "writer", record: "writer", wake: "asked", place: "lg:col-start-1 lg:row-start-2 lg:mb-10" },
+  "holding-refresh": {
+    name: "Holding refresh",
+    doc: "writer",
+    record: "holding_refresh",
+    wake: "asked",
+    place: "lg:col-start-3 lg:row-start-2 lg:mb-10",
+    starts: "When sent",
+    blurb: "Re-researches a stock we own and keeps its sale, trim and add triggers current.",
+  },
+  "trigger-runs": { name: "Trigger run", doc: "trigger-runs", record: "trigger_run", wake: "trigger", place: "lg:col-start-3 lg:row-start-3 lg:self-center" },
+  writeup: {
+    name: "Trade write-up",
+    doc: "trigger-runs",
+    record: "post_trade_writeup",
+    wake: "trigger",
+    place: "lg:col-start-3 lg:row-start-4 lg:self-center",
+    starts: "After an Auto trade",
+    blurb: "Writes the reason for a trade an Auto trigger made, and whether the analyst backs it. No trade tools.",
+  },
+  "morning-runs": { name: "Morning run", doc: "morning-runs", record: "morning_run", wake: "clock", place: "lg:col-start-3 lg:row-start-5 lg:self-center" },
+  chat: { name: "Chat", doc: "chat", record: "chat", wake: "asked", place: "lg:col-start-3 lg:row-start-6 lg:self-center" },
+  "portfolio-manager": { name: "Portfolio Manager", doc: "portfolio-manager", record: "portfolio_manager", wake: "clock", place: "lg:col-start-3 lg:row-start-7 lg:self-center" },
+  "after-the-buy": { name: "After the buy", doc: "after-the-buy", record: "after_buy", wake: "trigger", place: "lg:col-start-3 lg:row-start-8 lg:self-center" },
 };
 
 /** How many chips a card draws before its "+N". */
 const CHIPS_SHOWN = 3;
 
-/** The three that answer a thesis, and what brings each to it. */
+/** The six that answer a thesis, and what brings each to it. */
 const ANSWERERS: ReadonlyArray<[AgentNode, string]> = [
   ["trigger-runs", "a trigger fires"],
+  ["writeup", "an Auto trade"],
   ["morning-runs", "in a situation"],
   ["chat", "you ask"],
+  ["portfolio-manager", "the whole book"],
+  ["after-the-buy", "a buy fills"],
 ];
 
 const TRIGGER: PillSpec = { action: "EXIT", when: { watch: "price", is: "below", value: 384 }, why: "Under the gap day's low, the drift has failed.", fireMode: "ASK_NOW" };
@@ -109,8 +138,8 @@ export function LoopCanvas({ onOpen }: { onOpen: (slug: DocSlug) => void }) {
     const right = (x: number, y: number) => `M${x - 6} ${y - 4} L${x} ${y} L${x - 6} ${y + 4}Z`;
     const down = (x: number, y: number) => `M${x - 4} ${y - 6} L${x} ${y} L${x + 4} ${y - 6}Z`;
     const up = (x: number, y: number) => `M${x - 4} ${y + 6} L${x} ${y} L${x + 4} ${y + 6}Z`;
-    const [disc, writer, thesis, reviewer, outputs, note, edit, proposal, research] = (["discovery", "writer", "thesis", "market-reviewer", "outputs", "note", "edit", "proposal", "research"] as const).map(R);
-    if (!disc || !writer || !thesis || !reviewer || !outputs || !note || !edit || !proposal || !research) return;
+    const [disc, writer, refresh, thesis, reviewer, outputs, note, edit, proposal, research] = (["discovery", "writer", "holding-refresh", "thesis", "market-reviewer", "outputs", "note", "edit", "proposal", "research"] as const).map(R);
+    if (!disc || !writer || !refresh || !thesis || !reviewer || !outputs || !note || !edit || !proposal || !research) return;
     const out: Wire[] = [];
 
     out.push({ key: "d>w", d: `M${disc.cx} ${disc.b} V${writer.t - 2}`, head: down(writer.cx, writer.t - 2), tag: { x: disc.cx, y: (disc.b + writer.t) / 2, text: "sends a stock" } });
@@ -119,6 +148,9 @@ export function LoopCanvas({ onOpen }: { onOpen: (slug: DocSlug) => void }) {
     const lane = thesis.t - 18;
     const into = thesis.r - 32;
     out.push({ key: "mr>t", d: `M${reviewer.cx} ${reviewer.b} V${lane} H${into} V${thesis.t - 2}`, head: down(into, thesis.t - 2), tag: { x: (into + reviewer.cx) / 2, y: lane, text: "notes on its stocks" } });
+    // The Holding refresh: down from its card, then along its own lane above the Market Reviewer's, joining the Writer's wire into the thesis.
+    const rLane = refresh.b + 12;
+    out.push({ key: "hr>t", d: `M${refresh.cx} ${refresh.b} V${rLane} H${writer.cx}`, tag: { x: (writer.cx + refresh.cx) / 2, y: rLane, text: "rewrites a holding's thesis" } });
     // The three that answer, into one bus between them and the outputs: any of them can leave any of the four.
     const bus = (note.l + Math.max(...ANSWERERS.map(([id]) => R(id)?.r ?? 0))) / 2;
     const ys: number[] = [];
@@ -134,12 +166,12 @@ export function LoopCanvas({ onOpen }: { onOpen: (slug: DocSlug) => void }) {
     cards.forEach((o, i) => out.push({ key: `bus>${i}`, d: `M${bus} ${o.cy} H${o.l - 2}`, head: right(o.l - 2, o.cy) }));
     // Notes, edits and trades back to the stock, down the right and along the bottom; out-of-date research
     // further out and below that, up the left edge to the Writer (crossing the first once, on the right).
-    const y1 = Math.max(thesis.b, outputs.b, R("chat")?.b ?? 0) + 30;
+    const y1 = Math.max(thesis.b, outputs.b, ...ANSWERERS.map(([id]) => R(id)?.b ?? 0)) + 30;
     const y2 = y1 + 34;
     const [x1, x2, gutter] = [note.r + 12, note.r + 26, writer.l - 18];
     [note, edit, proposal].forEach((o, i) => out.push({ key: `back${i}`, d: `M${o.r} ${o.cy} H${x1}` }));
     out.push({ key: "back", d: `M${x1} ${note.cy} V${y1} H${thesis.cx} V${thesis.b + 2}`, head: up(thesis.cx, thesis.b + 2), tag: { x: (x1 + thesis.cx) / 2, y: y1, text: "notes, edits and trades land back on the stock" } });
-    out.push({ key: "r>w", dashed: true, d: `M${research.r} ${research.cy} H${x2} V${y2} H${gutter} V${writer.cy} H${writer.l - 2}`, head: right(writer.l - 2, writer.cy), tag: { x: (x1 + thesis.cx) / 2, y: y2, text: "out-of-date research goes back to the Writer" } });
+    out.push({ key: "r>w", dashed: true, d: `M${research.r} ${research.cy} H${x2} V${y2} H${gutter} V${writer.cy} H${writer.l - 2}`, head: right(writer.l - 2, writer.cy), tag: { x: (x1 + thesis.cx) / 2, y: y2, text: "out-of-date research goes back to the Writer, or the Holding refresh" } });
     setWires(out);
   }, []);
 
@@ -193,14 +225,14 @@ export function LoopCanvas({ onOpen }: { onOpen: (slug: DocSlug) => void }) {
 
         {/* Three columns with the gaps as tracks: room for the arrows' words after the first, the bus before the outputs. */}
         <div className="relative grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_7rem_minmax(0,1fr)_4rem_minmax(0,1fr)] lg:gap-x-0 lg:gap-y-4">
-          {(["discovery", "portfolio-digest", "market-reviewer", "writer"] as const).map((id) => (
+          {(["discovery", "portfolio-digest", "market-reviewer", "writer", "holding-refresh"] as const).map((id) => (
             <AgentCard key={id} id={id} ref={at(id)} onOpen={onOpen} />
           ))}
           <ThesisCard ref={at("thesis")} onOpen={onOpen} />
           {ANSWERERS.map(([id]) => (
             <AgentCard key={id} id={id} ref={at(id)} onOpen={onOpen} />
           ))}
-          <div ref={at("outputs")} className="lg:col-start-5 lg:row-span-3 lg:row-start-3">
+          <div ref={at("outputs")} className="lg:col-start-5 lg:row-span-6 lg:row-start-3">
             <RunOutputs at={at} />
           </div>
         </div>
@@ -212,25 +244,25 @@ export function LoopCanvas({ onOpen }: { onOpen: (slug: DocSlug) => void }) {
 /** An agent: the bar for what wakes it, its name and schedule, its summary (which opens its doc) and what it is sent. */
 function AgentCard({ id, ref, onOpen }: { id: AgentNode; ref: (el: HTMLElement | null) => void; onOpen: (slug: DocSlug) => void }) {
   const a = AGENTS[id];
-  const source = useGuideDoc(id);
+  const source = useGuideDoc(a.doc);
   const agents = useFrameworkData()?.agents;
   const record = agents?.find((r) => r.id === a.record);
   const chips = record && agents ? partsByRarity(record, agents).map((p) => ({ label: p.title, part: p.swatch })) : [];
   const creates = a.creates ? { ...CONTEXT[a.creates], id: a.creates } : null;
   // The doc says the time zone; the card leaves it off.
-  const starts = useMemo(() => (source ? (factsOf(parseDoc(source)).Starts ?? "").replace(/ ET$/, "") : ""), [source]);
+  const starts = useMemo(() => a.starts ?? (source ? (factsOf(parseDoc(source)).Starts ?? "").replace(/ ET$/, "") : ""), [a.starts, source]);
   return (
     <div ref={ref} className={cn("flex min-w-0 gap-2.5 rounded-xl border bg-background p-2.5 shadow-sm", a.place)}>
       <span className={cn("w-1 shrink-0 rounded-full", WAKE[a.wake].bar)} aria-hidden />
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <button type="button" onClick={() => onOpen(id)} className="group flex flex-col gap-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <button type="button" onClick={() => onOpen(a.doc)} className="group flex flex-col gap-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="flex flex-wrap items-baseline justify-between gap-x-3">
             <span className="text-sm font-medium text-foreground">{a.name}</span>
             <span className="text-xs text-muted-foreground">{starts}</span>
           </span>
-          <span className="line-clamp-2 text-xs leading-snug text-muted-foreground transition-colors group-hover:text-foreground">{docBySlug(id)?.blurb}</span>
+          <span className="line-clamp-2 text-xs leading-snug text-muted-foreground transition-colors group-hover:text-foreground">{a.blurb ?? docBySlug(a.doc)?.blurb}</span>
         </button>
-        <ContextChips parts={chips} shown={CHIPS_SHOWN} onMore={() => onOpen(id)} moreLabel={`Everything ${a.name} is sent`} />
+        <ContextChips parts={chips} shown={CHIPS_SHOWN} onMore={() => onOpen(a.doc)} moreLabel={`Everything ${a.name} is sent`} />
         {creates ? (
           <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
             Creates: <ContextChip part={swatchOf({ kind: "context", id: creates.id })}>{creates.title}</ContextChip>
@@ -244,7 +276,7 @@ function AgentCard({ id, ref, onOpen }: { id: AgentNode; ref: (el: HTMLElement |
 /** One thesis, a smaller copy of the sheet: the stock, its belief, one trigger with its On fire, and its newest Activity. */
 function ThesisCard({ ref, onOpen }: { ref: (el: HTMLElement | null) => void; onOpen: (slug: DocSlug) => void }) {
   return (
-    <div ref={ref} className="flex min-w-0 flex-col gap-2.5 rounded-xl border bg-background p-3.5 shadow-sm lg:col-start-1 lg:row-span-3 lg:row-start-3 lg:self-stretch">
+    <div ref={ref} className="flex min-w-0 flex-col gap-2.5 rounded-xl border bg-background p-3.5 shadow-sm lg:col-start-1 lg:row-span-6 lg:row-start-3 lg:self-stretch">
       <button type="button" onClick={() => onOpen("theses")} className="group flex items-center gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <StockLogo ticker="CRWD" size="md" />
         <span className="min-w-0 flex-1">

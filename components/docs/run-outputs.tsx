@@ -10,7 +10,7 @@
  * (lib/proposals/maybe-await-approval.ts), and the run's note becomes its
  * reason (putNotesOnRunProposals); an approved buy or sale flips the thesis
  * (lib/proposals/thesis-flips.ts); dispatch_thesis_research sends the stock
- * to the Writer. The workflow and the trigger diagram draw this same stack.
+ * to the Writer (the Holding refresh for a stock we own). The workflow and the trigger diagram draw this same stack.
  */
 
 import { ArrowRight, UserRound } from "lucide-react";
@@ -22,9 +22,9 @@ export type OutputId = "note" | "edit" | "proposal" | "research";
 
 const OUTPUTS: ReadonlyArray<{ id: OutputId; what: string; when: string; text: string; to: string }> = [
   { id: "note", what: "Note", when: "always", text: "The analyst's own words with a verdict: stronger, unchanged, weaker or broken. A hold is a note.", to: "The stock's Activity, which the next run reads first" },
-  { id: "edit", what: "Edit", when: "sometimes", text: "A level moved, or a trigger added or removed. Only you lower a floor.", to: "The stock's Triggers, and a line in its Activity" },
+  { id: "edit", what: "Edit", when: "sometimes", text: "A level moved, or a trigger added or removed. With your setting on (the default), only you lower a floor.", to: "The stock's Triggers, and a line in its Activity" },
   { id: "proposal", what: "Proposal", when: "sometimes", text: "A buy, add, trim or sale, with the run's note as its reason.", to: "The position: Watching to Holding, or sold" },
-  { id: "research", what: "Research", when: "sometimes", text: "The research is too old to act on.", to: "The Writer, before anything else" },
+  { id: "research", what: "Research", when: "sometimes", text: "The research is too old to act on.", to: "The Writer, or the Holding refresh for a stock we own, before anything else" },
 ];
 
 /** The stack, under its caption. `at` hands each card's element to a diagram that draws wires to it. */
