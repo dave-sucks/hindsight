@@ -9,6 +9,7 @@
 
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { stockTableLines, type StockTableRow } from "@/lib/agent/stock-table";
+import { openPositionWords } from "@/lib/agent/position-line";
 
 type Row = Record<string, unknown>;
 
@@ -81,8 +82,11 @@ export const CRWD_ROW: Row = {
 const CRWD_LINE: StockTableRow = {
   ticker: "CRWD", status: "held", analyst: null, situations: [], playbook: "PEAD", price: 418.2, dayPct: 6.8, volume: 1.8, move5dPct: 3.1,
   vsSpy1M: 4, vsSpy3M: 9, vs50dPct: 7.8, offHighPct: -0.7,
-  // The position cell is the row's own position, the one writer's words (lib/agent/position-line.ts).
-  position: (rowForModel(CRWD_ROW, { depth: "row" }) as Row).position as string,
+  // The position cell: the one writer's words (lib/agent/position-line.ts), off the row's facts at its read time.
+  position: openPositionWords(
+    { quantity: 14, avgCost: 404.1, openedAt: new Date("2026-10-15T14:31:00.000Z"), peakPrice: 420.5 },
+    { price: 418.2, equity: 112_000, now: new Date("2026-10-16T15:40:00.000Z"), dayPct: 6.8 },
+  ),
   since: { from: "bought", on: "2026-10-15T14:31:00.000Z", price: 404.1, pct: 3.5, days: 1, spPct: 0.4 },
   // The stock's own triggers, each its sentence and where its line is (the Triggers cell, lib/agent/stock-table-load.ts `triggerCell`).
   triggers: [

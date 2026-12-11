@@ -35,7 +35,6 @@ import { asFiredLine } from "@/lib/proposals/staged";
 import { shortIds } from "@/lib/agent/triggers/short-id";
 import { shareOfMove } from "@/lib/agent/expectation";
 import { firstSentence } from "@/lib/portfolio/snapshot";
-import { openPositionWords } from "@/lib/agent/position-line";
 
 /** A text's first sentence, ending "…" when more was cut: a row says it is short of the whole. */
 function sentenceCut(t: string): string | null {
@@ -52,7 +51,7 @@ export const ROW_FACTS = ["position", "proposals", "price", "chart", "inheritedT
  * them has none until scripts/backfill-case-facts.ts fills them, and its row
  * then leaves those words off.
  */
-export const LINE_FACTS = ["lines", "hasBuy", "floorId", "equity", "watchedSince"] as const;
+export const LINE_FACTS = ["lines", "hasBuy", "floorId", "equity"] as const;
 /**
  * What the buy expected and what waits on the stock (expert review 2.4): the
  * expectation and another thesis's trade waiting on the ticker. A waiting
@@ -61,8 +60,6 @@ export const LINE_FACTS = ["lines", "hasBuy", "floorId", "equity", "watchedSince
  * leaves those lines off.
  */
 export const BUY_FACTS = ["expectation", "waitingElsewhere"] as const;
-/** The holding's analyst's most in one stock (expert review F4): the position line says how far over it the holding is. A recorded case read before it has none, and its line leaves it off. */
-export const SIZE_FACTS = ["mostInOne"] as const;
 
 type Row = Record<string, unknown>;
 
@@ -241,27 +238,6 @@ export function inheritedOnce(rows: Row[]): string[] {
 const shortDate = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" });
 /** The read's own time: when the row was resolved, else when its price printed. A recorded row replays the same. */
 const readAt = (row: Row) => date(obj(row.resolved)?.resolvedAt) ?? date(obj(row.price)?.asOf) ?? new Date();
-
-/** A watch: "Watched since Sep 28 at $90.51: +24.6%." */
-function watchedLine(row: Row, price: number | null): string | null {
-  const w = obj(row.watchedSince);
-  const at = date(w?.at);
-  const then = num(w?.price);
-  if (row.status === "HOLDING" || !at || then == null || !(then > 0)) return null;
-  return `Watched since ${shortDate(at)} at ${money(then)}${price != null ? `: ${pct(((price - then) / then) * 100)}` : ""}.`;
-}
-
-function positionLine(row: Row, price: number | null): string | null {
-  const pos = obj(row.position);
-  if (!pos || row.status !== "HOLDING") return null;
-  const quantity = num(pos.quantity);
-  const avgCost = num(pos.avgCost);
-  if (quantity == null || avgCost == null) return null;
-  return openPositionWords(
-    { quantity, avgCost, openedAt: date(pos.openedAt), peakPrice: num(pos.peakPrice), direction: str(row.direction) },
-    { price, equity: num(row.equity), now: readAt(row), mostInOne: num(row.mostInOne), dayPct: num(obj(row.price)?.dayChangePct) },
-  );
-}
 
 /**
  * A holding's floor: the tightest protective sale on its ladder, its line in
@@ -508,8 +484,6 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "id", from: "line", what: "The thesis id a note or a trade names", when: ALWAYS, read: (r) => r.id },
   { key: "analyst", from: "line", what: "The analyst that covers it", when: "the read covers more than one analyst", read: (r) => str(r.analyst) },
   { key: "situations", from: "line", what: "Each situation it is in, as its tag: the decision on the table, then why", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => str(obj(r.situationText)?.[c]) ?? situationSaid(c)) },
-  { key: "watched", from: "row", what: "When we started watching it, the price then, and the move since", when: "it is watched", read: (r) => watchedLine(r, livePrice(r)) },
-  { key: "position", from: "row", what: "The shares, what we paid, the move, what it is worth, the gain and the day's move in dollars, its share of the account, how far it is over its analyst's most in one stock when it is, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
   { key: "floor", from: "row", what: "The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account", when: "it is held", read: (r) => floorLine(r) },
   { key: "expectation", from: "row", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", from: "row", what: "How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },

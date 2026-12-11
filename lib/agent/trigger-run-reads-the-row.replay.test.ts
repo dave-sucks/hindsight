@@ -92,7 +92,7 @@ async function triggerRun(c: Fire) {
       situations: stock?.situations ?? null,
     });
     const saved = ((result.data as { theses?: Array<Record<string, unknown>> }).theses ?? []).find((r) => r.id === t.id)!;
-    return { stock, prompt, saved };
+    return { stock, prompt, saved, read: result };
   } finally {
     jest.useRealTimers();
   }
@@ -121,17 +121,20 @@ describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
 });
 
 describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_theses", () => {
-  it("the row leads with the sale, carries the position and the fired floor with its id, its situation's fields, leaves the PEAD lines to the read in full, and nothing of the review clock's", async () => {
-    const { stock, prompt, saved } = await triggerRun(fx.nvda);
+  it("the row leads with the sale, carries the fired floor with its id beside the table line's position, its situation's fields, leaves the PEAD lines to the read in full, and nothing of the review clock's", async () => {
+    const { stock, prompt, saved, read } = await triggerRun(fx.nvda);
     expect(stock).not.toBeNull();
     const row = stock!.row;
     expect((row.situations as string[])[0]).toBe("Possible sell · below $236");
-    expect(row.position).toBe("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730 (+$528, +$0 on the day), 7.7% of the account; bought Aug 31, 37 days ago; high since we bought $242.51, now 3.4% under it");
+    // The position is the stock's table line's, which the run's stock part prints above the row (lib/agent/context/the-stock.ts):
+    // the row says it no second time (positions design, PR 7b).
+    expect("position" in row).toBe(false);
+    expect(JSON.stringify(read.data)).toContain("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730");
     // A holding: its triggers are on the stock; how to read its playbook is the playbook's block, not the row's (ER-150).
     const full = rowForModel(saved) as Record<string, unknown>;
     for (const k of ["playbook_checks", "setup"]) expect([k, k in full]).toEqual([k, false]);
     // A sale signal reads the position and the KPIs, not the Street or the writer's dated read.
-    rowDepth(row, saved, ["position", "kpis"], []);
+    rowDepth(row, saved, ["kpis"], ["position", "watched"]);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.nvda.fire.triggerId.slice(0, 4)}`))).toMatch(/^Sell if below \$236 · met now, the price 0\.7% under it · fired 10-08 13:31 ET/);
     expect(prompt).toContain(rowText(row));
     expect(prompt).toContain(situationText("SALE_FIRED", true));

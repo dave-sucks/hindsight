@@ -59,7 +59,6 @@ describe("a trigger fire's request — tracked peak on trail fires (DAV-186)", (
     // The HPE numbers: peak 62.70, 12% give-back → fire line 55.176.
     expect(prompt).toContain("The drop is measured from $62.70, the highest price since we bought, checked every five minutes over the whole time we've held it. The sale line is $55.18, 12% under it.");
     expect(prompt).not.toContain("DO NOT RE-DERIVE");
-    expect(prompt).toContain("high since we bought $62.70");
   });
 
   it("inverts the fire line for SHORT positions (peak is the low-water mark)", () => {
@@ -94,8 +93,8 @@ describe("a trigger fire's request — tracked peak on trail fires (DAV-186)", (
       makeArgs({ trigger: floorTrigger }),
     );
     expect(prompt).not.toContain("is measured from");
-    // The row's position line still shows the watermark for context.
-    expect(prompt).toContain("high since we bought $62.70");
+    // The high since we bought is the stock's table line's (its Position), beside the row, never the row's (positions design, PR 7b).
+    expect(prompt).not.toContain("position: ");
   });
 });
 

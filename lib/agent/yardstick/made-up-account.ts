@@ -154,7 +154,7 @@ function madeUpLine(line: string, f: number, prose: boolean): string {
   m(new RegExp(String.raw`\([+−-]\$(${AMOUNT}), [+−-]\$(${AMOUNT}) on the day\)`, "g"));
   // What a sale or a sold position made (position-line.ts): "sold 25 sh Dec 2 at $105.00, made +$125 (+5.0%)", "lost $90".
   m(new RegExp(String.raw`\b(?:made \+|lost )\$(${AMOUNT})${AMOUNT_END}`, "g"));
-  // How far a holding is over its analyst's most in one stock (positionLine, row-for-model.ts): "$2,000 over this analyst's $10,000 most in one stock".
+  // How far a holding is over its analyst's most in one stock (openPositionWords, position-line.ts): "$2,000 over this analyst's $10,000 most in one stock".
   m(new RegExp(String.raw`\$(${AMOUNT}) over this analyst's \$(${AMOUNT}) most in one stock`, "g"));
   // A closed trade's result (context-bundle.ts): "2026-10-14 +$443 (+3.8%)", "(held 12d) → −$2,290 (-14.3%)".
   m(new RegExp(String.raw`(?:\d{4}-\d{2}-\d{2}|→) [+−-]\$(${AMOUNT})`, "g"));

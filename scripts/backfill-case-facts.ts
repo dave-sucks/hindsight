@@ -30,7 +30,6 @@
  *   floorId, equity   check's reader off that snapshot and position; whether
  *                     a buy trigger is on the ladder; the holding's floor
  *                     (ladder-health); the account, where the read had one.
- *   watchedSince      a watch's first saved price and when, before the case.
  *   situations        computeNeedsAction and situationsFor over the inputs as
  *                     of then: the activity's types and timestamps, the
  *                     declined sales, the fires, the price. The research's
@@ -196,9 +195,6 @@ async function backfill(name: string, dryRun: boolean): Promise<void> {
     // The situations as of `at`: the flag math over the inputs then.
     const activity = updates.filter((u) => u.thesisId === id && u.timestamp <= at);
     const recent = activity.slice(0, 40);
-    // When the watch began: its first saved price, as get_theses reads it (watchStarts).
-    const firstPriced = [...activity].reverse().find((u) => u.priceAtTime != null && u.priceAtTime > 0);
-    const watchedSince = firstPriced ? { at: firstPriced.timestamp.toISOString(), price: firstPriced.priceAtTime } : null;
     const notes = activity.filter((u) => u.type === "NOTE");
     const seen = new Set(recent.map((u) => u.id));
     const rowsThen: ActivityRow[] = [...recent, ...notes.filter((n) => !seen.has(n.id))].map((u) => ({ ...u, runMode: (u as { run?: { mode?: string | null } }).run?.mode ?? null })) as ActivityRow[];
@@ -258,7 +254,6 @@ async function backfill(name: string, dryRun: boolean): Promise<void> {
     const facts: Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number], unknown> = {
       position, proposals: awaiting, price: priceFact, chart, inheritedTriggers,
       lines, hasBuy: ladder.some((r) => r.action === "ENTER"), floorId, equity: held ? num(floorRisk?.equity) : null,
-      watchedSince: held ? null : watchedSince,
     };
     Object.assign(row, facts, { situations });
     filled++;

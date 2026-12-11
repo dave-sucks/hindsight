@@ -13,7 +13,7 @@ it("the row prints these keys, in this order", () => {
   const row = rowForModel(saved(), { depth: "row" }) as Row;
   expect(Object.keys(row)).toEqual([
     // Expert review 2.1 (Dec 2): the numbers first, then the case, then the Activity.
-    "stock", "id", "analyst", "situations", "position", "floor_risk", "triggers", "proposal_waiting",
+    "stock", "id", "analyst", "situations", "floor_risk", "triggers", "proposal_waiting",
     "buyBlockedByFull", "heldThroughFloor", "repeat", "catalyst",
     "belief", "research", "kpis", "conviction_rationale", "said",
   ]);

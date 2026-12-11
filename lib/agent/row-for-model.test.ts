@@ -89,7 +89,7 @@ describe("the row in full", () => {
   it("has the keys in reading order and nothing that is empty", () => {
     expect(Object.keys(row)).toEqual([
       // Expert review 2.1 (Dec 2): the numbers first, then the case, then the Activity.
-      "stock", "id", "situations", "position", "triggers", "proposal_waiting",
+      "stock", "id", "situations", "triggers", "proposal_waiting",
       "repeat", "catalyst",
       "belief", "research", "kpis", "conviction_rationale", "bull_case", "bear_case", "said",
     ]);
@@ -99,7 +99,8 @@ describe("the row in full", () => {
     expect(row.stock).toBe("IOT · held · long · Post-earnings drift · outlook not rated yet · conviction HIGH");
     expect(row.situations).toEqual(["Possible sell", "Review"]);
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
-    expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153 (+$434, -$91 on the day); bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
+    // The position is the stock's table line's (Position), beside the row: never said twice (positions design, PR 7b).
+    expect(row).not.toHaveProperty("position");
     expect(row.proposal_waiting).toBe(SALE_LINE);
     expect(row).not.toHaveProperty("price");
     // The levels are the triggers: no plan line, no protection line.
@@ -294,25 +295,16 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
     ]);
   });
 
-  it("gives a holding its weight, its days held, how far under its high it is, and its floor with the loss at it against the account", () => {
+  it("gives a holding its floor with the loss at it against the account", () => {
     const row = rowForModel(priced()) as Row;
-    expect(row.position).toBe("300 sh at $39.06 → $40.51 (+3.7%), worth $12,153 (+$434, -$91 on the day), 10.1% of the account; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it");
     expect(row.floor).toBe("$40.80: the price 0.7% under it; at it the position keeps $521 of gain, 0.4% of the account.");
     expect(rowForModel({ ...priced(), floorId: null }) as Row).toHaveProperty("floor", "None: no sale trigger protects this holding.");
   });
 
-  // MU, Dec 6: over Tech Leaders' most in one stock. The setting limits new buys and adds, not what the book holds (g-over-most-in-one).
-  it("says how far a holding is over its analyst's most in one stock, neutrally; inside it, nothing", () => {
-    expect((rowForModel({ ...priced(), mostInOne: 10_000 }) as Row).position).toBe(
-      "300 sh at $39.06 → $40.51 (+3.7%), worth $12,153 (+$434, -$91 on the day), 10.1% of the account; $2,153 over this analyst's $10,000 most in one stock, which limits new buys and adds, not a holding's size; bought Oct 1, 6 days ago; high since we bought $42.85, now 5.4% under it",
-    );
-    expect((rowForModel({ ...priced(), mostInOne: 16_000 }) as Row).position).not.toContain("most in one stock");
-  });
-
-  it("says when a watch began, at what price, and the move since; a holding says nothing of it", () => {
+  it("says no position and no watch start: the stock's table line says them, in Position and Since (positions design, PR 7b)", () => {
+    expect(rowForModel({ ...priced(), mostInOne: 10_000 }) as Row).not.toHaveProperty("position");
     const watch = { ...priced(), status: "WATCHING", position: null, floorId: null, watchedSince: { at: "2026-09-28T14:00:00.000Z", price: 32.5 } };
-    expect((rowForModel(watch) as Row).watched).toBe("Watched since Sep 28 at $32.50: +24.6%.");
-    expect(rowForModel({ ...priced(), watchedSince: { at: "2026-09-28T14:00:00.000Z", price: 32.5 } }) as Row).not.toHaveProperty("watched");
+    expect(rowForModel(watch) as Row).not.toHaveProperty("watched");
   });
 
   it("says a watch has no buy trigger", () => {
