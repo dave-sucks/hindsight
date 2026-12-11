@@ -52,7 +52,8 @@ export async function stockLineFor(ticker: string, ctx: StockCtx): Promise<strin
  */
 export function withStockRow(d: Data, summary: string, table: StockTable | null): Data {
   const group = table ? groupsOf(table).find((g) => g.rows.length) : undefined;
-  if (!group) return d;
+  // A stock outside the book has no row: the reply's sentence is its row, never the ticker-beside-a-sentence fallback.
+  if (!group) return Array.isArray(d.items) && d.items.length ? d : { ...d, items: [{ kind: "generic", text: summary }] };
   const ticker = group.rows[0].ticker.toUpperCase();
   const items = Array.isArray(d.items) ? (d.items as ToolUIItem[]) : [];
   const said = items.map((i): ToolUIItem => (i.kind === "ticker" && i.ticker.toUpperCase() === ticker ? { kind: "generic", text: i.tag ? `${i.tag[0].toUpperCase()}${i.tag.slice(1)}: ${i.text}` : i.text } : i));

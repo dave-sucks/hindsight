@@ -205,7 +205,8 @@ describe("one card per stock: a second sale leaves the card, a trim replaces it"
     expect(data.message).toContain("A sale of 10 shares of $" + ticker + " already waits for the owner. It stays as it is: no second card is made.");
     expect(db.store.order.map((o: Row) => [o.id, o.status])).toEqual([[c.order.id, "AWAITING_APPROVAL"]]);
     expect(result.summary).toBe(`$${ticker}: a sale already waits for the owner`);
-    expect(data.items).toBeUndefined();
+    // Its sentence is its row on the page (this replay reads no stock table).
+    expect(data.items).toEqual([{ kind: "generic", text: `$${ticker}: a sale already waits for the owner` }]);
     expect(db.store.runEvent.map((e: Row) => [e.type, e.title])).toEqual([["position_close_proposed", `A sale of ${ticker} already waits`]]);
   });
 

@@ -48,10 +48,14 @@ export async function withTriggersNow<T extends { summary: string; data: unknown
   return said.length ? { ...saved, data: { ...data, now: said } } : saved;
 }
 
-/** `forModel`: the answer without the stock card, which only the chat's screen draws. */
+/**
+ * `forModel`: the answer without what only the page draws: the stock card and the page's rows (`items`: the stock's
+ * one-row table and the summary, which the model reads as `stock_line` and the summary already).
+ */
 export function withoutCard(result: ToolResult<unknown>): ToolResult<unknown> {
-  if (!result.ok || !result.data || typeof result.data !== "object" || !("card" in result.data)) return result;
-  const { card: _card, ...rest } = result.data as Record<string, unknown>;
+  if (!result.ok || !result.data || typeof result.data !== "object" || !("card" in result.data || "items" in result.data)) return result;
+  const { card: _card, items: _items, ...rest } = result.data as Record<string, unknown>;
   void _card;
+  void _items;
   return { ...result, data: rest };
 }

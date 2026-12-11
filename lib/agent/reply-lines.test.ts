@@ -8,6 +8,7 @@ jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn() }));
 
 import { actingText, itemsText, withStockRow } from "./reply-lines";
 import { stockLines, type StockTableRow } from "./stock-table";
+import { withoutCard } from "@/lib/agent/tools/thesis-reply";
 
 const TRADE = "NVDA · Sell 12 sh · Tech Leaders · proposed Dec 11 at $180.00 · waiting for the owner, until Dec 15's close · now $180.00, +0.0% since; S&P +0.0% · would realize +$360.00 · id o1";
 const STOCK = "NVDA (held) · Price $180.00 · Day +1.2% · Waiting for you sell 12";
@@ -76,6 +77,16 @@ describe("a reply on a stock, on the page (ER-150, final review item 5)", () => 
     expect(items[0].text).toBe("Conviction set to high on NVDA.");
     const gone = { items: [{ kind: "generic", text: "Stopped watching NVDA." }] };
     expect(withStockRow(gone, "x", null)).toBe(gone);
+    // A stock no longer in the book, with no rows of its own: its sentence is its row, not the old ticker-and-sentence row.
+    expect(withStockRow({ ok: true }, "Stopped watching NVDA.", null).items).toEqual([{ kind: "generic", text: "Stopped watching NVDA." }]);
+  });
+
+  it("an edit tool's model reply drops the page's rows and the card: the model reads the summary and stock_line once", () => {
+    const d = { ...withStockRow({ ok: true, card: { id: "t1" } }, "Conviction set to high on NVDA.", table), stock_line: stockLines(table)[0] };
+    const sent = (withoutCard({ ok: true, summary: "Conviction set to high on NVDA.", data: d } as never) as { data: Record<string, unknown> }).data;
+    expect(sent).not.toHaveProperty("items");
+    expect(sent).not.toHaveProperty("card");
+    expect(sent.stock_line).toBe(stockLines(table)[0]);
   });
 
   it("is said to the model once: its line, not its one-row table", () => {
