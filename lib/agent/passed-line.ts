@@ -85,3 +85,30 @@ export function passedHeader(shown: number, more: number): string {
   if (shown === 0) return "No stock passed on or dropped matches those filters.";
   return `${shown} stock${shown === 1 ? "" : "s"} passed on or dropped, newest first: the day and why, that day's close, the move since and the S&P since.${more > 0 ? ` ${more} more: narrow with since, tickers or analyst.` : ""}`;
 }
+
+/**
+ * The same stocks as the run page's one table (components/ai-elements/tool-progress.tsx): the stock first, then
+ * what happened and when, the prices and moves, the analyst and why last. The words are `passedLine`'s.
+ */
+export function passedTable(lines: readonly PassedFacts[]): { columns: string[]; align: number[]; rows: { ticker: string; cells: Array<string | { text: string; tone?: "pos" | "neg" }> }[] } {
+  const move = (x: number | null) => (x == null ? "—" : x === 0 ? signed(x) : { text: signed(x), tone: x > 0 ? ("pos" as const) : ("neg" as const) });
+  return {
+    columns: ["Ended", "Close then", "Price", "Since", "S&P since", "Analyst", "Why"],
+    align: [1, 2, 3, 4],
+    rows: lines.map((p) => {
+      const then = p.closeThen;
+      return {
+        ticker: p.ticker,
+        cells: [
+          `${ended(p)} ${day(p.on)}`,
+          then ? `${money(then.close)}, ${day(then.date)}` : "—",
+          p.now ? `${money(p.now.price)}${p.now.close ? `, ${day(p.now.close)}'s close` : ""}` : "—",
+          move(p.now && then && then.close > 0 ? p.now.price / then.close - 1 : null),
+          move(p.spSince),
+          p.analyst ?? "—",
+          firstSentence(p.why) ?? "no reason kept",
+        ],
+      };
+    }),
+  };
+}

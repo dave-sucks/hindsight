@@ -257,6 +257,20 @@ export function sortStockRows(rows: StockTableRow[]): StockTableRow[] {
   );
 }
 
+/** The orders get_theses can sort a list by: a move the table already carries. */
+export const STOCK_SORTS = ["day", "since_watch", "since_buy"] as const;
+const SORT_KEY: Record<(typeof STOCK_SORTS)[number], keyof StockTableRow> = { day: "dayPct", since_watch: "sinceWatchPct", since_buy: "sinceBuyPct" };
+
+/** Held first, then Watching, each by the move asked for; a stock without it last, then by ticker. */
+export function sortStockRowsBy(rows: StockTableRow[], by: (typeof STOCK_SORTS)[number], order: "asc" | "desc"): StockTableRow[] {
+  const held = (r: StockTableRow) => (r.status === "held" ? 0 : 1);
+  const of = (r: StockTableRow) => {
+    const v = r[SORT_KEY[by]];
+    return typeof v === "number" ? (order === "asc" ? v : -v) : Infinity;
+  };
+  return [...rows].sort((a, b) => held(a) - held(b) || of(a) - of(b) || a.ticker.localeCompare(b.ticker));
+}
+
 const ET = { timeZone: "America/New_York" } as const;
 
 /** "Thu, Nov 19, 4:00 PM ET". */
