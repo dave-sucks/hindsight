@@ -94,15 +94,17 @@ function readTable(run: ContextRun<SubjectOf<"account"> | SubjectOf<"chat">>) {
   });
 }
 
+/** The account's stock table, as text: the one the Portfolio Manager reads. */
+async function accountTableText(run: ContextRun): Promise<string> {
+  const read = (await readTable(run))?.forModel;
+  return stockTableText(read && typeof read === "object" ? ((read.data as StockTable | undefined) ?? null) : null);
+}
+
 export const theBook: Fact = {
-  account: async (run) => {
-    const read = (await readTable(run))?.forModel;
-    return stockTableText(read && typeof read === "object" ? ((read.data as StockTable | undefined) ?? null) : null);
-  },
+  account: accountTableText,
   analyst: async (run) => bookReadText(await readBook(run), run.now),
   // Pinned, the analyst's stocks as its morning run reads them; at the portfolio level, the account's stock table, as the
   // Portfolio Manager reads it: every stock we own or watch, its trade waiting and its next report (the ER-150 review:
   // the market numbers named the reports until then, and the chat at the portfolio level read no stock of ours).
-  chat: async (run) =>
-    run.subject.analystId ? bookReadText(await readBook(run), run.now) : stockTableText(((await readTable(run))?.forModel.data as StockTable | undefined) ?? null),
+  chat: async (run) => (run.subject.analystId ? bookReadText(await readBook(run), run.now) : accountTableText(run)),
 };
