@@ -87,7 +87,7 @@ export function toTradeLine(t: ClosedTrade, spy?: readonly DayBar[]): TradeLine 
 }
 
 export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10, spy?: readonly DayBar[]): TradeResults {
-  const wins = trades.filter((t) => gainPct(t) > 0).length;
+  const wins = trades.filter((t) => t.outcome === "WIN").length;
   const rs = trades.map(rOf).filter((r): r is number => r != null);
   const withPnl = trades.filter((t) => t.realizedPnl != null);
   const byAnalyst = new Map<string, ClosedTrade[]>();
@@ -116,7 +116,7 @@ export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10, spy?:
       .sort((a, b) => b.trades - a.trades),
     byAnalyst: [...byAnalyst.entries()]
       .map(([analyst, ts]) => {
-        const w = ts.filter((t) => gainPct(t) > 0).length;
+        const w = ts.filter((t) => t.outcome === "WIN").length;
         const r = ts.map(rOf).filter((x): x is number => x != null);
         const gbs = ts.map(giveBackPts).filter((g): g is number => g != null);
         return {

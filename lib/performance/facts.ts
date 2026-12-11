@@ -76,6 +76,7 @@ export interface TradeFact {
   /** The stock's GICS sector and industry, from its saved place (expert review 1.14-7); "Not classified" until it has one. */
   sector: string; industry: string;
   gainPct: number; bestPct: number | null; giveBackPts: number | null; r: number | null; days: number; realizedPnl: number | null;
+  outcome: string | null;
 }
 
 // ── Reading a row ────────────────────────────────────────────────────────
@@ -148,7 +149,7 @@ export function toTradeFact(t: ClosedTrade, gics?: Map<string, StockGics>): Trad
     analystId: t.analystId ?? null, analyst: t.analyst, playbook: setupName(t.setupId),
     closedOn: etDateOf(t.closedAt), endedBy: reasonName(t.closeReason),
     gainPct: gainPct(t), bestPct: peakGainPct(t), giveBackPts: giveBackPts(t), r: tradeR(t), days: daysHeld(t),
-    realizedPnl: t.realizedPnl ?? null,
+    realizedPnl: t.realizedPnl ?? null, outcome: t.outcome ?? null,
   };
 }
 

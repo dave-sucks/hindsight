@@ -18,6 +18,7 @@ import {
   opinionSummary,
 } from "@/lib/agent/thesis-narrative";
 import { getSessionUser } from "@/lib/auth/session";
+import { positionCosts, soldPct } from "@/lib/trading/sale-result";
 
 // ── Shared types ──────────────────────────────────────────────────────────────
 
@@ -97,6 +98,8 @@ export interface PositionWithThesis {
   quantity: number;
   closePrice: number | null;
   realizedPnl: number | null;
+  /** A sold position's percent, of all it bought (soldPct, lib/trading/sale-result.ts). */
+  realizedPnlPct: number | null;
   outcome: string | null;
   openedAt: Date;
   closedAt: Date | null;
@@ -420,6 +423,7 @@ export async function getAnalystDetail(
     updatedAt: config.updatedAt,
   };
 
+  const paid = await positionCosts(prisma, recentPositions.map((p) => p.id)).catch(() => new Map<string, number>());
   const mappedTrades: PositionWithThesis[] = recentPositions.map((p) => {
     const th = p.decisions[0]?.thesis;
     const proposal = pickProposalOrder(p.orders ?? []);
@@ -432,6 +436,7 @@ export async function getAnalystDetail(
       quantity: p.quantity,
       closePrice: p.closePrice,
       realizedPnl: p.realizedPnl,
+      realizedPnlPct: soldPct(p, paid.get(p.id)),
       outcome: p.outcome,
       openedAt: p.openedAt,
       closedAt: p.closedAt,

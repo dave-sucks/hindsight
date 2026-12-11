@@ -179,11 +179,12 @@ type Slice = "all" | "won" | "lost";
 /** The closed trades themselves, newest first. */
 function ClosedTrades({ trades, open }: { trades: TradeFact[]; open: (thesisId: string, ticker: string) => void }) {
   const [slice, setSlice] = useState<Slice>("all");
-  const won = trades.filter((t) => t.gainPct > 0);
+  const won = trades.filter((t) => t.outcome === "WIN").length;
+  const lost = trades.filter((t) => t.outcome === "LOSS").length;
   const slices: Array<{ value: Slice; label: string }> = [
-    { value: "all", label: `All ${trades.length}` }, { value: "won", label: `Won ${won.length}` }, { value: "lost", label: `Lost ${trades.length - won.length}` },
+    { value: "all", label: `All ${trades.length}` }, { value: "won", label: `Won ${won}` }, { value: "lost", label: `Lost ${lost}` },
   ];
-  const shown = [...trades].reverse().filter((t) => slice === "all" || (slice === "won") === t.gainPct > 0);
+  const shown = [...trades].reverse().filter((t) => slice === "all" || t.outcome === (slice === "won" ? "WIN" : "LOSS"));
   const list = useShort(shown, 15);
   return (
     <Section title="Closed trades" hint="Newest first. Best: the most the trade was up while we held it."

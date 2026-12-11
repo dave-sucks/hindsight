@@ -67,6 +67,8 @@ export type FillPosition = {
   avgCost: number;
   quantity: number;
   realizedPnl: number | null;
+  /** A sold position's percent, of all it bought (soldPct, lib/trading/sale-result.ts). */
+  realizedPnlPct: number | null;
   closePrice: number | null;
   closeReason: string | null;
   openedAt: Date;
@@ -86,8 +88,7 @@ export type FillPosition = {
 export function fillFacts(positions: FillPosition[]): FillFacts[] {
   const out: FillFacts[] = [];
   for (const p of positions) {
-    const cost = p.avgCost * p.quantity;
-    const wholeResult = p.status === "CLOSED" && p.realizedPnl != null ? { dollar: p.realizedPnl, pct: cost > 0 ? (p.realizedPnl / cost) * 100 : null } : null;
+    const wholeResult = p.status === "CLOSED" && p.realizedPnl != null ? { dollar: p.realizedPnl, pct: p.realizedPnlPct } : null;
     const base = { positionId: p.id, thesisId: p.thesisId, analyst: p.analyst, direction: p.direction };
     // A move to another analyst trades no shares: Activity says it, and it makes no row here (review of #1246).
     const orders = p.orders

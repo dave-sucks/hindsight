@@ -15,7 +15,7 @@ const t = (
   peak: number, pnl: number, opened: string, closed: string, initialStop: number | null = null,
 ): ClosedTrade => ({
   symbol, analyst, setupId, environment: "PAPER", direction: "LONG",
-  entry, initialStop, close, peak, realizedPnl: pnl, closeReason: "STOP",
+  entry, initialStop, close, peak, realizedPnl: pnl, outcome: pnl > 0 ? "WIN" : "LOSS", closeReason: "STOP",
   openedAt: d(opened), closedAt: d(closed),
 });
 
@@ -84,6 +84,12 @@ describe("the closed book, 2026-09-18", () => {
 
   it("an empty window says so rather than reporting zeros as a result", () => {
     expect(resultsHeadline(buildTradeResults([]), "in the last 7 days")).toBe("No positions sold in the last 7 days.");
+  });
+
+  it("counts a win from the position's outcome, not the closing price: a trimmed one that closed below its cost won", () => {
+    // Bought 20 at $100; trimmed 10 at $120 (+$200); the last 10 sold at $95 (−$50): +$150 on $2,000.
+    const trimmed = t("X", "A", "PEAD", 100, 95, 120, 150, "2026-08-01", "2026-08-10");
+    expect(buildTradeResults([trimmed])).toMatchObject({ wins: 1, winRatePct: 100, byAnalyst: [expect.objectContaining({ winRatePct: 100 })] });
   });
 
   it("a SHORT is measured the other way", () => {

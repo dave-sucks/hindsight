@@ -56,6 +56,7 @@ import { termsOf, termsWords } from "@/lib/trading/order-terms";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { getSessionUser } from "@/lib/auth/session";
+import { positionCosts, soldPct } from "@/lib/trading/sale-result";
 
 /** A playbook's name as the Thesis tab shows it: without the bracketed aliases. */
 const shortName = (name: string) => name.replace(/\s*\([^)]*\)\s*$/, "");
@@ -347,7 +348,7 @@ export async function GET(
             floor: picked.order.intent === "OPEN" ? picked.order.floor : null,
           })
         : null;
-      const cost = Number(pos.avgCost) * Number(pos.quantity);
+      const paid = (await positionCosts(prisma, [pos.id]).catch(() => new Map<string, number>())).get(pos.id);
       position = {
         id: pos.id,
         quantity: Number(pos.quantity),
@@ -361,10 +362,7 @@ export async function GET(
         closedAt: pos.closedAt?.toISOString() ?? null,
         closePrice: pos.closePrice != null ? Number(pos.closePrice) : null,
         realizedPnl: pos.realizedPnl != null ? Number(pos.realizedPnl) : null,
-        realizedPnlPct:
-          pos.realizedPnl != null && cost > 0
-            ? (Number(pos.realizedPnl) / cost) * 100
-            : null,
+        realizedPnlPct: soldPct(pos, paid),
         closeReason: pos.closeReason,
         outcome: pos.outcome,
         pendingProposal: picked
@@ -417,6 +415,7 @@ export async function GET(
           },
         })
       : [];
+  const txPaid = await positionCosts(prisma, txPositions.map((p) => p.id)).catch(() => new Map<string, number>());
   const fills = fillFacts(
     txPositions.map((p) => ({
       id: p.id,
@@ -425,6 +424,7 @@ export async function GET(
       avgCost: Number(p.avgCost),
       quantity: Number(p.quantity),
       realizedPnl: p.realizedPnl != null ? Number(p.realizedPnl) : null,
+      realizedPnlPct: soldPct(p, txPaid.get(p.id)),
       closePrice: p.closePrice != null ? Number(p.closePrice) : null,
       closeReason: p.closeReason,
       openedAt: p.openedAt,

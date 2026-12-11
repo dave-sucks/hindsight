@@ -8,7 +8,7 @@
  * where the closing sale alone was a loss. Only the database, the broker and the event sender are doubled.
  */
 import { prismaDouble, thesisRow, positionRow, type PrismaDouble, type Row } from "@/lib/replay";
-import { closingResult, positionOutcome, saleDollars } from "@/lib/trading/sale-result";
+import { closingResult, positionOutcome, saleDollars, soldPct } from "@/lib/trading/sale-result";
 
 let db: PrismaDouble;
 jest.mock("@/lib/prisma", () => ({
@@ -112,5 +112,16 @@ describe("what a sale made, worked out once", () => {
     expect(await closingResult(none, { id: "p", direction: "LONG", avgCost: 110, realizedPnl: null }, 120, 15)).toEqual({ closing: 150, realizedPnl: 150, cost: 1650, outcome: "WIN" });
     // Bought 10 at $100 and 5 at $130 ($1,650); trimmed 5 for +$50 earlier; the last 10 sell at $108 (−$20).
     expect(await closingResult(paid, { id: "p", direction: "LONG", avgCost: 110, realizedPnl: 50 }, 108, 10)).toEqual({ closing: -20, realizedPnl: 30, cost: 1650, outcome: "WIN" });
+  });
+
+  it("a sold position's percent is of all it bought, not of the shares left at the close", () => {
+    // Bought 20 at $100 ($2,000); trimmed 10 at $120 (+$200); the last 10 sold at $110 (+$100): +$300, 10 shares at the close.
+    const sold = { realizedPnl: 300, avgCost: 100, quantity: 10 };
+    expect(soldPct(sold, 2000)).toBeCloseTo(15);
+    expect(positionOutcome(300, 2000)).toBe("WIN");
+    // No buy on record (an old row): its average cost times its shares, as closingResult does.
+    expect(soldPct(sold, undefined)).toBeCloseTo(30);
+    expect(soldPct({ ...sold, realizedPnl: null }, 2000)).toBeNull();
+    expect(soldPct({ ...sold, quantity: 0 }, undefined)).toBeNull();
   });
 });

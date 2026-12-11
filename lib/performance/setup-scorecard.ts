@@ -28,6 +28,8 @@ export interface ClosedTrade {
   thesisId?: string | null;
   /** Realized dollars: what every sale of the position made, its trims included (lib/trading/sale-result.ts). */
   realizedPnl?: number | null;
+  /** WIN | LOSS | BREAKEVEN, judged at the close on the whole position (positionOutcome, lib/trading/sale-result.ts). */
+  outcome?: string | null;
   /** "TARGET" | "STOP" | "TIME" | "MANUAL" | a thesis reason. */
   closeReason?: string | null;
   setupId: string | null;
@@ -128,7 +130,7 @@ export function buildScorecard(trades: ClosedTrade[], sells: SellProposalCount[]
     const [setupId, analyst, environment] = k.split("|");
     const rs = ts.map(tradeR).filter((r): r is number => r != null);
     const gbs = ts.map(giveBackPts).filter((g): g is number => g != null);
-    const wins = ts.filter((t) => (isShort(t.direction) ? t.close < t.entry : t.close > t.entry)).length;
+    const wins = ts.filter((t) => t.outcome === "WIN").length;
     const sell = sellBy.get(k) ?? { proposals: 0, declined: 0 };
     rows.push({
       setupId: setupId || null,

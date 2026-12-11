@@ -10,6 +10,7 @@ import { getLatestPricesWithMeta } from "@/lib/alpaca";
 import { getStockCandles } from "@/lib/actions/finnhub.actions";
 import { NO_MOVES, todayEt, windowMoves, type WindowMoves } from "@/lib/portfolio/window-moves";
 import { termsOf, termsWords } from "@/lib/trading/order-terms";
+import { positionCosts, soldPct } from "@/lib/trading/sale-result";
 import {
   resolveAlpacaCredentials,
   type AlpacaEnvironment,
@@ -270,6 +271,8 @@ export async function getCoverageData(
   // The thesis each row opens: the one its orders name (the one link), in either environment: a LIVE position
   // whose thesis a PAPER run wrote (CEG, 2026-09-11) opens that thesis.
   const thesisOfPosition = await thesisOfPositions(positions.map((p) => p.id)).catch(() => new Map<string, string>());
+  // What each one's buys paid: a sold row's percent is of all it bought (soldPct).
+  const paid = await positionCosts(prisma, positions.map((p) => p.id)).catch(() => new Map<string, number>());
 
   // ── Prices + 1D/5D/30D candle moves for every ticker on the board ───────────
   const tickers = Array.from(
@@ -381,12 +384,11 @@ export async function getCoverageData(
     const dirSign = p.direction === "SHORT" ? -1 : 1;
     const isOpen = p.status === "OPEN";
     const costBasis = p.avgCost * p.quantity;
-    // Open → unrealized vs avgCost; Closed → realized P&L from the DB.
+    // Open → unrealized vs avgCost; Closed → realized P&L from the DB, its percent of all it bought.
     const sinceDollar = isOpen
       ? current != null ? (current - p.avgCost) * p.quantity * dirSign : null
       : p.realizedPnl ?? null;
-    const sincePct =
-      costBasis !== 0 && sinceDollar != null ? (sinceDollar / costBasis) * 100 : null;
+    const sincePct = !isOpen ? soldPct(p, paid.get(p.id)) : costBasis !== 0 && sinceDollar != null ? (sinceDollar / costBasis) * 100 : null;
     return {
       key: p.id,
       thesisId: thesisOfPosition.get(p.id) ?? null,

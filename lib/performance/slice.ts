@@ -291,8 +291,8 @@ export interface TradeStats {
 
 /** The trader's figures for a list of closed trades: the whole book's, or one group's. */
 export function tradeStats(trades: readonly TradeFact[]): TradeStats {
-  const wins = trades.filter((t) => t.gainPct > 0);
-  const losses = trades.filter((t) => t.gainPct <= 0);
+  const wins = trades.filter((t) => t.outcome === "WIN");
+  const losses = trades.filter((t) => t.outcome === "LOSS");
   const priced = nums(trades.map((t) => t.realizedPnl));
   const won = priced.filter((x) => x > 0).reduce((a, b) => a + b, 0);
   const lost = -priced.filter((x) => x < 0).reduce((a, b) => a + b, 0);
@@ -308,7 +308,7 @@ export function tradeStats(trades: readonly TradeFact[]): TradeStats {
     realizedPnl: Math.round(realized * 100) / 100, pricedTrades: priced.length,
     avgHoldDays: trades.length ? Math.round(mean(trades.map((t) => t.days)) as number) : 0,
     avgGiveBackPts: round1(mean(nums(trades.map((t) => t.giveBackPts)))),
-    roundTrips: trades.filter((t) => (t.bestPct ?? 0) >= ROUND_TRIP_PEAK_PCT && t.gainPct < 0).length,
+    roundTrips: losses.filter((t) => (t.bestPct ?? 0) >= ROUND_TRIP_PEAK_PCT).length,
   };
 }
 
