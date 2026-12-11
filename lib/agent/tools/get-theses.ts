@@ -705,7 +705,8 @@ export const getTheses = defineTool({
     // ticker-filtered drill-down and for callers that asked for an explicit
     // status scope. Fail-soft: the book still returns if this throws.
     const soldToReview: Array<{ thesis_id: string; ticker: string; sold_on: string; days_ago: number; ask: string; situations: SituationCode[] }> = [];
-    if (!tickerFiltered && !(args.status && args.status.length > 0) && ctx.analystId) {
+    // They are the "just sold" situation: a read of other situations leaves them out, and a playbook keeps its own.
+    if (!tickerFiltered && !(args.status && args.status.length > 0) && ctx.analystId && (!inSituation || inSituation.has("SOLD_ONE_REVIEW"))) {
       try {
         const since = new Date(resolverNow.getTime() - RECENTLY_SOLD_WINDOW_DAYS * 86_400_000);
         const soldRows = await prisma.thesis.findMany({
@@ -713,6 +714,7 @@ export const getTheses = defineTool({
             userId: ctx.userId,
             status: "RETIRED",
             retiredReason: "SOLD",
+            ...(playbookWhere ?? {}),
             closedAt: { gte: since },
             researchRun: { agentConfigId: ctx.analystId },
           },
