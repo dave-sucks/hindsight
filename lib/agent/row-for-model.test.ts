@@ -87,7 +87,7 @@ describe("the row in full", () => {
       // Expert review 2.1 (Dec 2): the numbers first, then the case, then the Activity.
       "stock", "id", "situations", "price", "position", "triggers", "proposal_waiting",
       "repeat", "catalyst", "chart",
-      "belief", "research", "kpis", "conviction_rationale", "bull_case", "bear_case", "said", "history",
+      "belief", "research", "kpis", "conviction_rationale", "bull_case", "bear_case", "said",
     ]);
   });
 
@@ -187,7 +187,8 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     expect("snapshot" in row).toBe(false);
     expect(row.research).toBe("Written 2026-10-05 at $39.55, 2 days ago.");
     // Each line its time, what changed and the price then: no ids, no stored fields.
-    expect(row.history).toEqual(["Oct 6 09:01 ET · Reviewed IOT · at $40.20"]);
+    // The Activity is said once, as `said` (activityRead); the raw log is no second read of it (ER-150, PR 5).
+    expect("history" in row).toBe(false);
     // The cases sit with the view, after the numbers.
     expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("chart"));
     expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("conviction_rationale"));

@@ -39,11 +39,11 @@ import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-st
 beforeEach(() => (sent.length = 0));
 
 describe("what the digest's model is given", () => {
-  it("is its instructions, then the date line and the snapshot's text, exactly", async () => {
+  it("is its instructions, then the date line, the snapshot's text, the stock table and the trades waiting, exactly", async () => {
     await writeDigestNarrative(STANDIN_SNAPSHOT);
     expect(sent).toHaveLength(1);
     expect(sent[0].input.map((m) => m.role)).toEqual(["developer", "user"]);
-    expect(said(sent[0], 1)).toBe(`Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n${snapshotText(STANDIN_SNAPSHOT)}`);
+    expect(said(sent[0], 1)).toBe(`Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n${snapshotText(STANDIN_SNAPSHOT)}\n\n## The stock table\nThe stocks couldn't be read this run.\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run.`);
   });
 
   it("the instructions ask for the day, the trades and each proposal's reason with no view of its own, and never for deploying cash", async () => {

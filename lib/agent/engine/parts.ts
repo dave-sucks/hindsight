@@ -89,6 +89,11 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, while the market is shut the move since the close, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: its own stocks as its get_theses read gives them, a quiet stock one line, a stock in a situation its full row.",
     source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
   },
+  waiting_trades: {
+    title: "Waiting for the owner",
+    about: "Every trade waiting for the owner on the account, a line each with its reason, in the words get_trades gives: the trade, who proposed it, when and at what price, until when it waits, the move since against the S&P's, what a sale would realize. For the account agents that work the queue without get_trades.",
+    source: "lib/agent/context/waiting-trades.ts; lib/agent/proposal-line.ts",
+  },
   the_stock: {
     title: "The stock",
     about: "The stock as every run reads it (get_theses): the belief, its triggers with ids, the position, the last notes, the chart and the Street, and what its playbook checks before a buy.",

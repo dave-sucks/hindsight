@@ -10,7 +10,6 @@
 import { portfolioPieceText } from "@/lib/portfolio/snapshot";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { once, type ContextRun } from "./fact";
-import { analystOf } from "./rows";
 
 export function loadPieces(run: ContextRun, want: { portfolioDigest: boolean }): Promise<PortfolioPiece[]> {
   const snapshot = run.given?.snapshot;
@@ -18,7 +17,6 @@ export function loadPieces(run: ContextRun, want: { portfolioDigest: boolean }):
   return once(run, "market-and-portfolio", async () => {
     const { loadPortfolioPieces } = await import("@/lib/agent/portfolio-block");
     const { accountId, environment } = run.subject;
-    const forAnalyst = run.subject.kind === "analyst" ? ((await analystOf(run, run.subject.analystId))?.name ?? null) : null;
-    return loadPortfolioPieces({ accountId, environment, now: run.now, ...want, forAnalyst, ...(run.subject.kind === "chat" ? { waitMs: 5_000 } : {}) });
+    return loadPortfolioPieces({ accountId, environment, now: run.now, ...want, ...(run.subject.kind === "chat" ? { waitMs: 5_000 } : {}) });
   });
 }

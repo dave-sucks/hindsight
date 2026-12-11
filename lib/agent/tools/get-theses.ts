@@ -62,8 +62,6 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 
 const LIVE_STATUSES = ["HOLDING", "WATCHING", "PROMOTED"] as const;
 const STATUS_VALUES = [...LIVE_STATUSES, ...ENDED_STATUSES] as const;
-/** How many raw Activity lines a stock read in full carries, newest first. */
-const HISTORY_LINES = 5;
 /** The most stocks one read returns. */
 const MAX_STOCKS = 50;
 
@@ -465,41 +463,6 @@ export const getTheses = defineTool({
     const fullTheses = theses.filter(work);
     const quietTheses = theses.filter((t) => !work(t));
 
-    // A stock read in full: its raw Activity log, the newest HISTORY_LINES. One batched query, grouped per thesis on return. Avoids the
-    // N+1 we'd get from a per-thesis findMany, even at limit=50.
-    let historyByThesis = new Map<string, unknown[]>();
-    if (depth === "full" && fullTheses.length > 0) {
-      const allHistory = await prisma.thesisUpdate.findMany({
-        where: { thesisId: { in: fullTheses.map((t) => t.id) } },
-        orderBy: { timestamp: "desc" },
-        // Pull HISTORY_LINES * count to be safe; we'll trim per thesis below.
-        // The composite index on (thesisId, timestamp DESC) keeps this cheap.
-        take: HISTORY_LINES * fullTheses.length,
-        select: {
-          id: true,
-          thesisId: true,
-          timestamp: true,
-          type: true,
-          summary: true,
-          rationale: true,
-          fieldChanges: true,
-          priceAtTime: true,
-          positionAtTime: true,
-          triggerId: true,
-          signalIds: true,
-          runId: true,
-          tradeId: true,
-        },
-      });
-      historyByThesis = new Map();
-      for (const t of fullTheses) historyByThesis.set(t.id, []);
-      for (const h of allHistory) {
-        const arr = historyByThesis.get(h.thesisId);
-        if (arr && arr.length < HISTORY_LINES) arr.push(h);
-      }
-    }
-
-
     // The analyst a stock belongs to, named on an account-wide read only.
     const analystOf = (t: (typeof theses)[number]) =>
       ctx.analystId ? {} : { analyst: t.researchRun?.agentConfig?.name ?? null };
@@ -600,7 +563,6 @@ export const getTheses = defineTool({
         // A holding's own triggers besides its floor: none is said on its row (row-for-model.ts).
         ...(t.status === "HOLDING" ? { beyondTheFloor: (Array.isArray(t.triggers) ? (t.triggers as unknown as Trigger[]) : []).filter((x) => !(x.action === "EXIT" && levelSlotOf(x, t.direction) === "FLOOR")).length } : {}),
         triggerCount,
-        history: historyByThesis.get(t.id) ?? [],
         needsAction: needsActionByThesisId.get(t.id) ?? null,
         // Every situation the stock is in, the lead's first.
         situations: situationsOf(t.id),

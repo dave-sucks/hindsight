@@ -36,6 +36,7 @@ export type ContextId =
   | "portfolio"
   | "portfolio_digest"
   | "the_book"
+  | "waiting_trades"
   | "the_stock"
   | "the_stock_row"
   | "stock_data"

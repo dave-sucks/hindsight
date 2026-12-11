@@ -135,7 +135,6 @@ export const SHEET_FIELDS: ReadonlyArray<SheetField> = [
   { id: "conviction_rationale", label: "Conviction, with its reason", value: "MEDIUM: the business is compounding, but estimates have not moved in a month.", keys: ["conviction_rationale"] },
   { id: "research", label: "Research date", value: "Written 2026-10-05 at $39.55, 2 days ago", keys: ["research"] },
   { id: "catalyst", label: "Catalyst date", value: "2026-12-02, the next report", keys: ["catalyst"] },
-  { id: "history", label: "History", value: "Every Activity line ever written on the stock, with its id", keys: ["history"] },
   { id: "paper_record", label: "Paper record", value: "Held 41 days on paper, +12.4%, 3 reviews (a promoted stock only)", keys: ["paper_record"] },
 ];
 

@@ -517,14 +517,6 @@ export interface RowField {
 }
 
 const ALWAYS = "always";
-/** The raw log's newest lines, each its time, what changed (the app's title for it) and the price then: no ids, no stored fields. */
-const historyLines = (v: unknown): string[] =>
-  list<Row>(v).flatMap((h) => {
-    const at = date(h?.timestamp);
-    const what = str(h?.summary)?.replace(/\s+/g, " ").trim();
-    const price = num(h?.priceAtTime);
-    return at && what ? [`${etDayTime(at)} · ${what}${price ? ` · at ${money(price)}` : ""}`] : [];
-  });
 const text = (v: unknown) => (str(v) ? stripSourceTags(v as string) : null);
 /** A text whole in full, its first sentence at row depth, ending "…" when more was cut. */
 const sentenceAtRow = (v: unknown, depth: Depth) => { const t = text(v); return t && depth === "row" ? sentenceCut(t) : t; };
@@ -578,7 +570,6 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "paper_record", from: "full", what: "Its record on paper: days held, the gain, the reviews", when: "it was promoted to live", read: (r) => paperRecord(r) },
   { key: "said", from: "row", atRow: "since the last look: its analyst's newest review and every line since, however many, 3 of the owner's notes from the 45 days, and the owner's last answer on a trade whatever its date", what: "Its Activity from the last 45 days: the last 3 reviews, 3 news notes, 3 of the owner's notes; and the owner's last answer on a trade (an approval or a decline, with words or none) whatever its date", when: ALWAYS, read: (r) => str(r.context) },
   { key: "street", from: "row", what: "Wall Street's ratings, target range and EPS consensus", when: ALWAYS, read: (r) => streetLine(r) },
-  { key: "history", from: "full", what: "The newest lines of the raw Activity log, each its time and what changed, newest first", when: ALWAYS, read: (r) => historyLines(r.history) },
 ];
 
 const empty = (v: unknown) => v == null || v === "" || (Array.isArray(v) && v.length === 0);

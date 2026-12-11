@@ -1,7 +1,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { NEW_STOCKS_A_RUN, isAccountRun, newStockRefusal } from "./limits";
 import { rowForModel } from "@/lib/agent/row-for-model";
-import { buildSnapshot, snapshotText, firstSentence } from "@/lib/portfolio/snapshot";
+import { firstSentence } from "@/lib/portfolio/snapshot";
 
 describe("an account run", () => {
   it("is keyed on the record's subject, the account", () => {
@@ -36,22 +36,7 @@ describe("its trades and notes have no count of their own (expert review 5.7-6, 
   });
 });
 
-describe("the snapshot's holdings and the book", () => {
-  const snap = buildSnapshot({
-    day: "2026-11-17", live: false, at: "2026-11-17T21:00:00Z", cash: 1000, contributed: 2000, trades: [],
-    holdings: [{ ticker: "V", shares: 2, avgCost: 400, price: 420, prevClose: 410, analyst: "Secular Compounder", move5dPct: -0.9, move20dPct: 3.1, conviction: "HIGH" }],
-    waiting: [{ side: "BUY", ticker: "WST", shares: 18, firstProposed: "2026-11-09T15:00:00Z", times: 4, note: null, analyst: "Secular Compounder" }],
-  });
-
-  it("a holding's line carries its 5- and 20-day moves, and its conviction", () => {
-    expect(snapshotText(snap)).toContain("since bought at $400.00: +5.0% (+$40) · 5-day −0.9%, 20-day +3.1% · conviction HIGH · Secular Compounder");
-  });
-
-  it("a holding loaded without them reads as it did", () => {
-    const plain = buildSnapshot({ day: "2026-11-17", live: false, at: "2026-11-17T21:00:00Z", cash: 0, contributed: null, trades: [], waiting: [], holdings: [{ ticker: "V", shares: 2, avgCost: 400, price: 420, prevClose: 410, analyst: null }] });
-    expect(snapshotText(plain)).toMatch(/since bought at \$400\.00: \+5\.0% \(\+\$40\)$/m);
-  });
-
+describe("a first sentence", () => {
   it("the belief's first sentence is whole", () => {
     expect(firstSentence("Constellation is the largest U.S. nuclear generator, and Inc. filings show it. A second sentence.")).toBe("Constellation is the largest U.S. nuclear generator, and Inc. filings show it.");
   });

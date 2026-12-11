@@ -221,50 +221,6 @@ const shares = (n: number) => {
   const size = Math.abs(n);
   return `${Number.isInteger(size) ? size : size.toFixed(4)} share${size === 1 ? "" : "s"}${n < 0 ? " short" : ""}`;
 };
-/** A holding's 5- and 20-day moves, and its outlook and conviction, a word each. */
-function movesAndConviction(x: { move5dPct?: number | null; move20dPct?: number | null; conviction?: string | null; outlook?: string | null }): string {
-  const moves = [x.move5dPct != null ? `5-day ${signedPct(x.move5dPct)}` : null, x.move20dPct != null ? `20-day ${signedPct(x.move20dPct)}` : null].filter(Boolean).join(", ");
-  return `${moves ? ` · ${moves}` : ""}${x.outlook ? ` · outlook ${x.outlook.toLowerCase()}` : ""}${x.conviction ? ` · conviction ${x.conviction}` : ""}`;
-}
-
-/** A waiting trade: the stock, then the stock row's own words (lib/proposals/waiting-words.ts); a buy proposed before also says how often; its reason by its first sentence (a read of the stock in full has it whole). */
-function waitingLine(p: SnapshotProposal, brief = false): string {
-  const verb = waitingVerb(p.side, p.intent);
-  // Another analyst's, on an analyst's own read: what waits and whose. Its reason is its own analyst's to weigh.
-  if (brief) return `- ${p.ticker}: ${verb}${p.shares != null ? ` ${p.shares} sh` : ""}${p.analyst ? ` · ${p.analyst}` : ""}`;
-  const words = waitingTradeWords({
-    verb,
-    to: p.moveTo ?? null,
-    qty: p.shares,
-    placed: p.placedAt ? new Date(p.placedAt) : null,
-    then: p.proposedPrice ?? null,
-    now: p.price ?? null,
-    first: p.firstSale ? { at: new Date(p.firstSale.at), price: p.firstSale.price, count: p.firstSale.count } : null,
-  });
-  // A sale's history is its first sale on the holding, when that was read; otherwise, and on a buy, how many times and since when.
-  const again = !(p.side === "SELL" && p.firstSale) && p.times > 1 ? `; proposed ${p.times} times since ${dayLabel(nyDay(new Date(p.firstProposed)))}` : "";
-  return `- ${p.ticker}: ${words}${again}${p.analyst ? ` · ${p.analyst}` : ""}` + (p.note ? `. Its reason: "${firstSentence(p.note)}"` : "");
-}
-
-function holdingLine(h: HoldingLine, dayName: string, brief = false): string {
-  // Another analyst's, on an analyst's own read: its share of the account, its day and its gain. The rest is its own analyst's.
-  if (brief && h.price != null) {
-    const day = h.noTradeThatDay ? `no trade on ${dayName}` : h.move != null ? signedPct(h.move) : "unknown";
-    return `- ${h.ticker}: ${h.share!.toFixed(1)}% of the account · day ${day} · since bought ${h.sinceBought ? signedPct(h.sinceBought.pct) : "unknown"}${h.analyst ? ` · ${h.analyst}` : ""}`;
-  }
-  const who = `${movesAndConviction(h)}${h.analyst ? ` · ${h.analyst}` : ""}`;
-  if (h.price == null) return `- ${h.ticker}: ${shares(h.shares)}, bought at ${usd(h.avgCost, true)}; no price, valued at the broker's ${usd(h.value)}${who}`;
-  let day: string;
-  if (h.noTradeThatDay) day = `no trade on ${dayName}`;
-  else if (h.traded) day = `the stock ${h.move != null ? signedPct(h.move) : "unknown"}, these shares ${h.dayDollars != null ? signedUsd(h.dayDollars) : "unknown"} with that day's buys and sales`;
-  else day = h.move != null && h.dayDollars != null ? `${signedPct(h.move)} (${signedUsd(h.dayDollars)})` : "unknown";
-  return (
-    `- ${h.ticker}: ${shares(h.shares)} at ${usd(h.price, true)} = ${usd(Math.abs(h.value))} (${h.share!.toFixed(1)}%)` +
-    ` · day ${day}` +
-    ` · since bought at ${usd(h.avgCost, true)}: ${h.sinceBought ? change(h.sinceBought) : "unknown"}${who}`
-  );
-}
-
 /** When the snapshot's prices are from: "Wed, Nov 11 at the close", or the time while the market is open. */
 export function snapshotWhen(s: Pick<PortfolioSnapshot, "day" | "live" | "at">): string {
   return s.live ? `${dayLabel(s.day)}, ${etTime(new Date(s.at))} ET (market open, latest prices)` : `${dayLabel(s.day)} at the close`;
@@ -295,8 +251,8 @@ export function firstSentence(text: string | null | undefined): string | null {
 }
 
 /** The read "portfolio" (lib/agent/engine/parts.ts): the snapshot under its heading, or the line that says it couldn't be read. */
-export const portfolioPieceText = (s: PortfolioSnapshot | null, forAnalyst?: string | null): string =>
-  `### Portfolio snapshot\n${s ? snapshotText(s, forAnalyst) : "The portfolio snapshot couldn't be read for this request."}`;
+export const portfolioPieceText = (s: PortfolioSnapshot | null): string =>
+  `### Portfolio snapshot\n${s ? snapshotText(s) : "The portfolio snapshot couldn't be read for this request."}`;
 
 /**
  * How hard the account swings with the market (expert review 1.14-5): each
@@ -352,14 +308,12 @@ export function industryLines(s: Pick<PortfolioSnapshot, "holdings" | "value">):
 }
 
 /**
- * The snapshot as every reader gets it: plain lines, no ids. `forAnalyst` is the analyst a morning run works for
- * (expert review F1-27): the account's value, cash, weights and the day's trades whole, its own holdings and waiting
- * trades in full, and each other analyst's holding and waiting trade in one short line. A trader on a desk with other
- * managers sees the firm's exposure and their own book, not their neighbor's order tickets.
+ * The snapshot as every reader gets it: plain lines, no ids. The account's value, cash, its day and since the start,
+ * how hard it swings with the market, its sectors and industries, and the day's buys and sales. Each holding and each
+ * trade waiting for the owner is said once elsewhere (ER-150, PR 5): a holding is its row in the stock table
+ * (`the_book`), a waiting trade its line in `waiting_trades` and the table's "Waiting for you" cell.
  */
-export function snapshotText(s: PortfolioSnapshot, forAnalyst?: string | null): string {
-  // A stock two analysts hold names both ("A, B"): it is each one's own.
-  const others = (analyst: string | null | undefined) => !!forAnalyst && !!analyst && !analyst.split(", ").includes(forAnalyst);
+export function snapshotText(s: PortfolioSnapshot): string {
   const out: string[] = [`The account, ${snapshotWhen(s)}`];
   out.push(`Value ${usd(s.value, true)} · cash ${usd(s.cash, true)} (${ratio(s.cash, s.value).toFixed(1)}% of the account)`);
   const dayName = s.live ? "today" : dayLabel(s.day);
@@ -367,11 +321,8 @@ export function snapshotText(s: PortfolioSnapshot, forAnalyst?: string | null): 
     `${s.live ? "Today" : dayName}: ${s.dayChange ? change(s.dayChange) : "couldn't be worked out (a price is missing)"} · ` +
       (s.lifetime ? `since the start: ${change(s.lifetime)} on ${usd(s.lifetime.contributed)} put in` : "since the start: couldn't be read"),
   );
-  out.push("");
-  out.push(s.holdings.length ? `Holdings (${s.holdings.length}), largest first${forAnalyst && s.holdings.some((h) => others(h.analyst)) ? "; another analyst's in brief" : ""}:` : "Holdings: none.");
-  for (const h of s.holdings) out.push(holdingLine(h, dayName, others(h.analyst)));
   const beta = betaLine(s);
-  if (beta) out.push(beta);
+  if (beta) out.push("", beta);
   const industries = industryLines(s);
   if (industries.length) out.push("", ...industries);
   out.push("");
@@ -381,12 +332,6 @@ export function snapshotText(s: PortfolioSnapshot, forAnalyst?: string | null): 
     out.push(`Bought or sold ${on}:`);
     for (const t of s.trades)
       out.push(`- ${etTime(new Date(t.at))} ET: ${t.side === "BUY" ? "bought" : "sold"} ${shares(t.shares)} of ${t.ticker} at ${usd(t.price, true)}${t.analyst ? ` · ${t.analyst}` : ""}`);
-  }
-  out.push("");
-  if (!s.waiting.length) out.push("Waiting for the owner's approval: nothing.");
-  else {
-    out.push("Waiting for the owner's approval (proposals, not trades, until approved):");
-    for (const p of s.waiting) out.push(waitingLine(p, others(p.analyst)));
   }
   if (s.unpriced.length) out.push("", `No price for ${s.unpriced.join(", ")}: valued at the broker's figure, so the value is not exact.`);
   return out.join("\n");

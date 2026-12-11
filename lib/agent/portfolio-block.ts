@@ -59,8 +59,6 @@ export interface BlockArgs {
   now?: Date;
   waitMs?: number;
   portfolioDigest?: boolean;
-  /** The analyst the read is for, by name: the snapshot says its own holdings and waiting trades in full and the others' in brief (snapshotText). */
-  forAnalyst?: string | null;
 }
 
 /** The block's parts, each a read of its own in the agent engine (lib/agent/engine/parts.ts): market_numbers, market_digest, portfolio, portfolio_digest. */
@@ -114,7 +112,7 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
     text: market && marketFresh ? `### Market digest (written ${stamp(market.createdAt)} ET)\n${withoutLinks(market.text).replace(/^#{1,3} /gm, "#### ")}` : `### Market digest\nNo market digest in the last ${DIGEST_SHELF_DAYS} days.`,
   });
   const read = snapshot && snapshot !== "timeout" ? snapshot : null;
-  pieces.push({ id: "portfolio_snapshot", text: portfolioPieceText(read, args.forAnalyst) });
+  pieces.push({ id: "portfolio_snapshot", text: portfolioPieceText(read) });
   if (args.portfolioDigest === false) return pieces;
   const fresh = digest && now.getTime() - digest.createdAt.getTime() <= DIGEST_SHELF_DAYS * 86_400_000;
   pieces.push({

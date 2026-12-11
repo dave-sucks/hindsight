@@ -87,7 +87,6 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 | `bear_case` | The bear case |
 | `supersededBy` | The newer thesis that replaced it |
 | `paper_record` | Its record on paper: days held, the gain, the reviews |
-| `history` | The newest lines of the raw Activity log, each its time and what changed, newest first |
 
 ## Promoted to live
 
