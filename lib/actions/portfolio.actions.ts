@@ -141,12 +141,6 @@ export interface RecentPick {
   agentWatchDays: number | null;
 }
 
-export interface SpyBenchmark {
-  '1W': number | null;
-  '1M': number | null;
-  '1Y': number | null;
-}
-
 export interface DashboardData {
   /** Held positions (Position.status === "OPEN"). Drives the "Open" count + all P&L / value math. */
   openTrades: MockTrade[];
@@ -184,7 +178,6 @@ export interface DashboardData {
   hasBrief: boolean;
   analysts: { id: string; name: string }[];
   analystEquityCurves: Record<string, { date: string; value: number }[]>;
-  spyBenchmark: SpyBenchmark;
   spyCandles: { date: string; close: number }[];
 }
 
@@ -277,7 +270,6 @@ export async function getDashboardData(
       hasBrief: false,
       analysts: [],
       analystEquityCurves: {},
-      spyBenchmark: { '1W': null, '1M': null, '1Y': null },
       spyCandles: [],
     };
   }
@@ -310,7 +302,6 @@ export async function getDashboardData(
       hasBrief: false,
       analysts: [],
       analystEquityCurves: {},
-      spyBenchmark: { '1W': null, '1M': null, '1Y': null },
       spyCandles: [],
     };
   }
@@ -457,16 +448,6 @@ export async function getDashboardData(
     fetchedAt: new Date().toISOString(),
   };
 
-  function computeSpyReturn(candles: { date: string; close: number }[], days: number): number | null {
-    if (candles.length < 2) return null;
-    const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
-    const sliced = candles.filter((c) => new Date(c.date + 'T12:00:00') >= cutoff);
-    if (sliced.length < 2) return null;
-    const start = sliced[0].close;
-    const end = sliced[sliced.length - 1].close;
-    return ((end - start) / start) * 100;
-  }
-
   // The broker's history of the account, read once: the chart's curves here and the snapshot's week, month and year (lib/portfolio/periods.ts).
   const historyRead: Promise<BrokerHistory> = alpacaCreds
     ? loadBrokerHistory(alpacaCreds, environment)
@@ -541,12 +522,6 @@ export async function getDashboardData(
     dbOpenPositions.filter((p) => p.status === "OPEN"),
     priceMap,
   ).catch(() => new Map<string, number | null>());
-
-  const spyBenchmark: SpyBenchmark = {
-    '1W': computeSpyReturn(spyCandles, 7),
-    '1M': computeSpyReturn(spyCandles, 30),
-    '1Y': computeSpyReturn(spyCandles, 365),
-  };
 
   const { openTrades, pendingTrades, closedTrades } = toTradeRows(dbOpenPositions, dbClosedPositions, priceLookup, holdingFloors);
   const heldPositions = dbOpenPositions.filter((p) => p.status === "OPEN");
@@ -818,7 +793,6 @@ export async function getDashboardData(
     hasBrief: recentPicks.length > 0,
     analysts,
     analystEquityCurves,
-    spyBenchmark,
     spyCandles,
   };
 }

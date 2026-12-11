@@ -145,11 +145,6 @@ function pointLabel(v: string): string {
   return `${dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${dt.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true })}`;
 }
 
-/** The points a range covers: the same window the header's P&L and the snapshot's week, month and year read (inPeriod). */
-function filterByRange<T extends { date: string }>(data: T[], range: Range): T[] {
-  return inPeriod(data, range);
-}
-
 /**
  * Build wide-format multi-analyst chart data with index keys (a0, a1, ...).
  * Normalizes each curve as % of $100K starting capital to avoid division-by-zero.
@@ -163,7 +158,7 @@ function buildAnalystCompareData(
 
   const maps = new Map<string, Map<string, number>>();
   for (let i = 0; i < analysts.length; i++) {
-    const raw = filterByRange(curves[analysts[i].id] ?? [], range);
+    const raw = inPeriod(curves[analysts[i].id] ?? [], range);
     if (raw.length === 0) continue;
     const m = new Map<string, number>();
     for (const pt of raw) {
@@ -195,8 +190,8 @@ function buildSpyCompareData(
   spyCandles: { date: string; close: number }[],
   range: Range,
 ): { date: string; portfolio: number; spy: number }[] {
-  const portSlice = filterByRange(equityCurve, range);
-  const spySlice = filterByRange(spyCandles.map((c) => ({ date: c.date, value: c.close })), range);
+  const portSlice = inPeriod(equityCurve, range);
+  const spySlice = inPeriod(spyCandles.map((c) => ({ date: c.date, value: c.close })), range);
   if (portSlice.length < 2 || spySlice.length < 2) return [];
 
   const portBase = portSlice[0].value;
@@ -631,7 +626,6 @@ export default function DashboardClient({ data, userId, digest, marketDigest, co
   const closedTrades = data?.closedTrades ?? [];
   const analysts = data?.analysts ?? [];
   const analystEquityCurves = data?.analystEquityCurves ?? {};
-  const spyBenchmark = data?.spyBenchmark ?? { '1W': null, '1M': null, '1Y': null };
   const spyCandles = data?.spyCandles ?? [];
   const recentPicks = data?.recentPicks ?? [];
 
@@ -699,14 +693,14 @@ export default function DashboardClient({ data, userId, digest, marketDigest, co
 
   // ── Chart data (memoized) ───────────────────────────────────────────────────
   const portfolioData = useMemo(
-    () => filterByRange(activeCurve, range),
+    () => inPeriod(activeCurve, range),
     [activeCurve, range],
   );
 
   // Raw equity over the same range — used only as the % denominator (the
   // capital actually at work). The active curve is deposit-adjusted P&L, whose
   // first point is ~0 at inception; dividing by THAT would explode the %.
-  const equityRange = useMemo(() => filterByRange(rawEquity, range), [rawEquity, range]);
+  const equityRange = useMemo(() => inPeriod(rawEquity, range), [rawEquity, range]);
 
   // ── Portfolio header values ─────────────────────────────────────────────────
   const totalValueStr = formatCurrency(portfolio.totalValue);
@@ -754,12 +748,6 @@ export default function DashboardClient({ data, userId, digest, marketDigest, co
   }, [closedTrades, period, portfolio.realizedPnl]);
   const rangeUnrealized = rangePnl - rangeRealized;
   const pnlPositive = rangePnl >= 0;
-
-  const spyPct: number | null =
-    range === '1W' ? spyBenchmark['1W']
-    : range === '1M' ? spyBenchmark['1M']
-    : range === '1Y' ? spyBenchmark['1Y']
-    : null;
 
   // % return curve over the selected range. value is deposit-adjusted P&L, so
   // express each point as P&L-since-range-start ÷ capital-at-range-start. This

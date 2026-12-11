@@ -62,4 +62,14 @@ describe("what the account made over a period", () => {
   it("a period that reaches the first day, and Max, are the whole account against the money put in", () => {
     for (const p of ["1Y", "Max"] as const) expect(periodChange(p, curves, account, NOW)).toMatchObject({ dollars: 1_500, pct: 2.5, sinceStart: true, wholeAccount: true });
   });
+
+  it("a deposit made before the week began but in the account's value inside it is no gain: the week made $500", () => {
+    // $10,000 sent Thu Dec 3, in the value Fri Dec 4; read Thu Dec 10, 10 AM ET. The 15-minute curve starts Dec 3.
+    const c = accountCurves({
+      daily: [{ date: "2026-11-02", equity: 50_000 }, { date: "2026-12-03", equity: 50_000 }, { date: "2026-12-04", equity: 60_000 }, { date: "2026-12-09", equity: 60_500 }],
+      intraday: [{ date: "2026-12-03T15:30:00.000Z", equity: 50_000 }, { date: "2026-12-04T15:00:00.000Z", equity: 60_000 }, { date: "2026-12-10T15:00:00.000Z", equity: 60_500 }],
+      funding: [{ date: "2026-11-02", amount: 50_000 }, { date: "2026-12-03", amount: 10_000 }],
+    });
+    expect(periodChange("1W", c, { totalPnl: 500, netContributed: 60_000 }, Date.parse("2026-12-10T15:00:00.000Z")).dollars).toBe(500);
+  });
 });

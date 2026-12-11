@@ -14,7 +14,7 @@
  *
  * Pure: the page and the server import it alike.
  */
-import { depositAdjustedPnlCurve, type FundingEvent } from "@/lib/portfolio/contributions";
+import { alignFundingToEquity, depositAdjustedPnlCurve, type FundingEvent } from "@/lib/portfolio/contributions";
 import { windowReachesInception } from "@/lib/portfolio/inception";
 import { oneDayWindow } from "@/lib/portfolio/one-day-window";
 import { etDateOf, etInstant } from "@/lib/market-data/intraday-window";
@@ -78,30 +78,25 @@ export function accountCurves(
 ): AccountCurves {
   const daily = endingAt(history.daily, snapshot.value);
   const intraday = endingAt(history.intraday, snapshot.value);
+  // Each deposit dated by the day it shows in the daily curve, which reaches back far enough to see it land. The
+  // 15-minute curve starts a week ago: a deposit made before its first point would count from the day it was made.
+  const funding = alignFundingToEquity(daily, history.funding);
   const values = (h: { date: string; equity: number }[]) => h.map((p) => ({ date: p.date, value: p.equity }));
   return {
     equity: daily.length >= 2 ? values(daily) : [],
-    pnl: daily.length >= 2 ? depositAdjustedPnlCurve(daily, history.funding) : [],
+    pnl: daily.length >= 2 ? depositAdjustedPnlCurve(daily, funding) : [],
     intradayEquity: prevAtTheClose(intraday.length >= 2 ? values(intraday) : [], snapshot.day, snapshot.dayChange),
-    intradayPnl: prevAtTheClose(intraday.length >= 2 ? depositAdjustedPnlCurve(intraday, history.funding) : [], snapshot.day, snapshot.dayChange),
+    intradayPnl: prevAtTheClose(intraday.length >= 2 ? depositAdjustedPnlCurve(intraday, funding) : [], snapshot.day, snapshot.dayChange),
   };
-}
-
-/**
- * A point's key is either `YYYY-MM-DD` (daily series) or a full ISO timestamp
- * (the 15-minute series). A bare date is read at noon in New York, the same
- * instant in the browser and on the server, so the page and the snapshot cut
- * a window at the same day.
- */
-function keyMs(date: string): number {
-  return date.length <= 10 ? etInstant(date, 12 * 60).getTime() : new Date(date).getTime();
 }
 
 /**
  * The points a period covers. 1D runs from the previous session's close to
  * now (oneDayWindow), not the last 24 hours; every other period is the points
- * in the last N days. Fewer than two leaves the curve's last two, so a sparse
- * curve still has a start and an end.
+ * in the last N days. A bare date (the daily series) counts from noon in New
+ * York, the same in the browser and on the server, worked out once for the
+ * cutoff's day. Fewer than two leaves the curve's last two, so a sparse curve
+ * still has a start and an end.
  */
 export function inPeriod<T extends { date: string }>(data: T[], period: Period, now: number = Date.now()): T[] {
   if (period === "1D" && data.length > 0) {
@@ -109,7 +104,9 @@ export function inPeriod<T extends { date: string }>(data: T[], period: Period, 
     if (session.length > 1) return session;
   }
   const cutoff = now - PERIOD_DAYS[period] * 86_400_000;
-  const kept = data.filter((d) => keyMs(d.date) >= cutoff);
+  const day = etDateOf(new Date(cutoff));
+  const dayIn = etInstant(day, 12 * 60).getTime() >= cutoff;
+  const kept = data.filter((d) => (d.date.length <= 10 ? d.date > day || (d.date === day && dayIn) : new Date(d.date).getTime() >= cutoff));
   return kept.length > 1 ? kept : data.slice(-2);
 }
 
