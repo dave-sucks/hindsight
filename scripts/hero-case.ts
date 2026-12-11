@@ -469,7 +469,7 @@ function dataBlockOf(m: ModelMessage | undefined): string {
   const banner = "GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n═══════════════════════════════════════════════════════════════════\n";
   const at = text.indexOf(banner);
   const body = at >= 0 ? text.slice(at + banner.length) : text.replace(/^## GROUND-TRUTH DATA[^\n]*\n/, "");
-  return body.replace(/\n\nWrite the research note now, then call submit_thesis\.\s*$/, "");
+  return body.replace(/\n\n(Write the research note now|Research the stock), then call submit_thesis\.\s*$/, "");
 }
 
 /** A Writer case's inputs, as the Writer reads them. */

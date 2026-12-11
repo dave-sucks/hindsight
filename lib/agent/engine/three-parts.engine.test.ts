@@ -78,6 +78,7 @@ import { withWatchWords } from "./__fixtures__/watch-words-text";
 import { withReviewWords } from "./__fixtures__/review-words-text";
 import { withFitsNowRefresh, withFitsNowRules, withFitsNowWriter } from "./__fixtures__/fits-now-text";
 import { withEr149Own, withEr149Research } from "./__fixtures__/er-149-text";
+import { withEr149Ask } from "./__fixtures__/er-149-ask-text";
 import { withHoldingNoneHeld, withHoldingLinesHeld, withHoldingThirdPass, withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withDayOnlyBuyLines } from "./__fixtures__/day-only-buy-lines-text";
 import { withF1HoldingRefresh, withF1PlaybookWords, withF1Situations } from "./__fixtures__/review-f1-text";
@@ -315,7 +316,7 @@ describe("the Writer and the Holding refresh", () => {
     expect(now["message:the_stock"] != null).toBe(withPlaybookShape(old["message:existing_thesis"] != null));
     // Its message is the sender's brief as the old message had it, then the ask.
     const brief = ["why_sent", "sender_notes", "idea_source", "chat_found", "go"].map((k) => old[`message:${k}`]).filter(Boolean);
-    expect(now["message:message"]).toBe(withPlaybookShape(brief.join("\n\n")));
+    expect(now["message:message"]).toBe(withEr149Ask(withPlaybookShape(brief.join("\n\n"))));
   });
 });
 

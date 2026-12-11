@@ -18,7 +18,7 @@ it("the Writer's first message has the market numbers after the date line, and n
     NOW,
   );
   expect(built.message).toBe(
-    "Fri, Sep 25, 2026, 9:00 AM ET, the PAPER account.\n\n## Why you were dispatched\na screen\n\nWrite the research note now, then call submit_thesis.\n\n## Market and portfolio\n\n### Market numbers\nN",
+    "Fri, Sep 25, 2026, 9:00 AM ET, the PAPER account.\n\n## Why you were dispatched\na screen\n\nResearch the stock, then call submit_thesis.\n\n## Market and portfolio\n\n### Market numbers\nN",
   );
   expect(built.message).not.toContain("STAND-IN");
   expect(built.instructions).not.toContain("## Market and portfolio");
