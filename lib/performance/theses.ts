@@ -223,7 +223,7 @@ export async function loadTheses(opts: { accountId: string; environment: string;
   ]);
   const thesisOf = await thesisOfPositions(positions.map((p) => p.id)).catch(() => new Map<string, string>());
   // Each buy's thesis by id: one a run in the other environment wrote isn't in the list, and its buy still counts.
-  const linked = new Map((await prisma.thesis.findMany({ where: { id: { in: [...thesisOf.values()] } }, select: { id: true, ticker: true, researchRun: { select: { agentConfigId: true } } } })).map((t) => [t.id, { analystId: t.researchRun.agentConfigId ?? null, ticker: t.ticker }]));
+  const linked = new Map((await prisma.thesis.findMany({ where: { id: { in: [...thesisOf.values()] } }, select: { id: true, ticker: true, researchRun: { select: { agentConfigId: true } } } }).catch(() => [])).map((t) => [t.id, { analystId: t.researchRun.agentConfigId ?? null, ticker: t.ticker }]));
   const rows: ThesisRow[] = theses.map((t) => ({
     id: t.id, ticker: t.ticker, status: String(t.status), retiredReason: t.retiredReason, createdAt: t.createdAt,
     analystId: t.researchRun.agentConfigId ?? null,

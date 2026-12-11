@@ -16,6 +16,7 @@
  * dropped it at the close with no run.
  */
 import { prisma } from "@/lib/prisma";
+import { openPositionOf } from "@/lib/trading/position-thesis";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { loadGroupFunds } from "@/lib/market-data/group-funds";
@@ -59,9 +60,7 @@ export async function readNow(
     : null;
   // The stock's group fund and its price now, as the trigger check reads it (trigger-evaluator.ts): none, and its lines say so.
   const fund = shapes.some((w) => readsSource(w, "fund")) ? await groupFundNow(thesis.ticker, now, who.alpacaCreds ?? undefined) : null;
-  const position = thesis.status === "HOLDING" && who.analystId && shapes.some((w) => readsThePosition(w))
-    ? await prisma.position.findFirst({ where: { analystId: who.analystId, symbol: thesis.ticker, status: "OPEN" }, select: { avgCost: true, peakPrice: true, openedAt: true }, orderBy: { openedAt: "desc" } }).catch(() => null)
-    : null;
+  const position = thesis.status === "HOLDING" && shapes.some((w) => readsThePosition(w)) ? await openPositionOf(thesisId).catch(() => null) : null;
   return {
     read: {
       latestQuote: { price: quote.c, changePct: quote.dp ?? 0, prevClose: quote.pc ?? undefined },

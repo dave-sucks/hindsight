@@ -13,7 +13,7 @@
  *     them is a plan nobody chose. The note lands.
  */
 import fixture from "@/lib/agent/__fixtures__/close-out-restated-2026-10-08.json";
-import { replayTool, thesisRow, positionRow, thesisUpdateRow, REPLAY_RUN_ID, type Row, triggerSentences } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow, thesisUpdateRow, REPLAY_RUN_ID, type Row, triggerSentences } from "@/lib/replay";
 import { BUY_ON_A_HOLDING } from "@/lib/agent/triggers/condition/actions";
 
 type Refused = Array<{ field: string; reason: string }>;
@@ -27,7 +27,7 @@ describe("the record tells the truth", () => {
     const fx = fixture.ASML;
     const thesis = thesisRow({ ...(fx.thesis as Row) });
     const r = await replayTool("update-thesis", "updateThesis", {
-      seed: { thesis: [thesis], position: [positionRow({ symbol: "ASML", ...fx.position })] },
+      seed: { thesis: [thesis], position: [positionRow({ symbol: "ASML", ...fx.position })], order: [openingOrderRow(positionRow({ symbol: "ASML" }), String(thesis.id))] },
       args: fx.call as unknown as Record<string, unknown>,
       ctx: { runMode: "INTRADAY_TACTICAL" },
       quotes: { ASML: fx.price },
@@ -73,6 +73,7 @@ describe("the principal's hand edit wins", () => {
       seed: {
         thesis: [thesis()],
         position: [positionRow({ symbol: "ASML", avgCost: 1716.09, quantity: 5 })],
+        order: [openingOrderRow(positionRow({ symbol: "ASML" }), "t_asml")],
         researchRun: [{ id: REPLAY_RUN_ID, startedAt: minutesAgo(30), createdAt: minutesAgo(30), status: "RUNNING" }],
         thesisUpdate: [handEdit(opts.editedAt ?? minutesAgo(10))],
       },
@@ -112,7 +113,7 @@ describe("the ladder check refuses a call's trigger changes together", () => {
     });
   const replay = (args: Record<string, unknown>) =>
     replayTool("update-thesis", "updateThesis", {
-      seed: { thesis: [holding()], position: [positionRow({ symbol: "AAA", avgCost: 100, quantity: 5 })] },
+      seed: { thesis: [holding()], position: [positionRow({ symbol: "AAA", avgCost: 100, quantity: 5 })], order: [openingOrderRow(positionRow({ symbol: "AAA" }), "t_h")] },
       args: { thesis_id: "t_h", rationale: "Pressing the winner after the base formed.", price_at_time: 104, ...args },
       ctx: { runMode: "MORNING_PLAN" },
       quotes: { AAA: 104 },

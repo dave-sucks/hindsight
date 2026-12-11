@@ -13,7 +13,7 @@ import { generateText, stepCountIs, tool } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 import { statSync } from "fs";
 import fixture from "@/lib/agent/__fixtures__/mu-floor-off-969-2026-09-23.json";
-import { healedTriggers, oldLevelFieldsAsTriggerOps, replayTool, thesisRow, positionRow, type Replay, type Row, triggerSentences } from "@/lib/replay";
+import { healedTriggers, oldLevelFieldsAsTriggerOps, replayTool, thesisRow, positionRow, openingOrderRow, type Replay, type Row, triggerSentences } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import type { z } from "zod";
 
@@ -54,7 +54,7 @@ async function sentVerbatim(): Promise<{ received: Record<string, unknown>; save
         execute: async (input: Record<string, unknown>) => {
           out.received = input;
           out.save = await replayTool("update-thesis", "updateThesis", {
-            seed: { thesis: [thesisRow({ ...entry.thesis, triggers: healedTriggers(entry.thesis.triggers as Trigger[]) })], position: [positionRow({ symbol: "MU", avgCost: entry.position.avgCost })] },
+            seed: { thesis: [thesisRow({ ...entry.thesis, triggers: healedTriggers(entry.thesis.triggers as Trigger[]) })], position: [positionRow({ symbol: "MU", avgCost: entry.position.avgCost })], order: [openingOrderRow(positionRow({ symbol: "MU" }), String(entry.thesis.id))] },
             args: input,
             ctx: { runMode: "MORNING_PLAN" },
             quotes: { MU: entry.price },

@@ -201,7 +201,7 @@ async function loadEditableThesis(
     position: position
       ? { id: position.id, avgCost: position.avgCost != null ? Number(position.avgCost) : null }
       : null,
-    stopCap: position?.avgCost != null ? await loadStopCap({ analystId, ticker: thesis.ticker, direction: thesis.direction, avgCost: Number(position.avgCost) }).catch(() => null) : null,
+    stopCap: position?.avgCost != null ? await loadStopCap({ analystId, direction: thesis.direction, avgCost: Number(position.avgCost) }).catch(() => null) : null,
   };
 }
 

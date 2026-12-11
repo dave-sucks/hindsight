@@ -25,6 +25,7 @@
  */
 
 import { loadStopCap } from "@/lib/trading/auto-stop";
+import { openPositionOf } from "@/lib/trading/position-thesis";
 import type { StopCap } from "@/lib/agent/triggers/stop-cap";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -956,7 +957,7 @@ export async function saveThesis(
   if ((triggerOps.length > 0 || switchesHolding) && !isTerminalTransition) {
     const analystId = existing.researchRun?.agentConfigId ?? null;
     if (existing.status === "HOLDING") {
-      stopCap = await loadStopCap({ analystId, ticker: existing.ticker, direction: existing.direction }).catch(() => null);
+      stopCap = await loadStopCap({ analystId, direction: existing.direction, avgCost: (await openPositionOf(existing.id).catch(() => null))?.avgCost }).catch(() => null);
     }
     try {
       const account = await prisma.account.findUnique({ where: { id: ctx.accountId }, select: { agentsOnlyRaiseStops: true, holdingMustCarrySale: true } });
@@ -1194,10 +1195,7 @@ export async function saveThesis(
     const off = sales || rest ? { triggers: rest?.triggers ?? afterSales, results: [...(sales?.results ?? []), ...(rest?.results ?? [])] } : null;
     const afterOff = off?.triggers ?? base;
     const floor = afterOff.find((t) => t.action === "EXIT" && levelSlotOf(t, direction) === "FLOOR");
-    const analystId = existing.researchRun?.agentConfigId ?? ctx.analystId ?? null;
-    const position = named && analystId
-      ? await prisma.position.findFirst({ where: { analystId, symbol: existing.ticker, status: "OPEN" }, select: { avgCost: true }, orderBy: { openedAt: "desc" } }).catch(() => null)
-      : null;
+    const position = named ? await openPositionOf(existing.id).catch(() => null) : null;
     const at = {
       chart: holdingLinesNeedTheChart(templates) ? await loadFillChart(existing.ticker) : null,
       buy: position?.avgCost != null ? Number(position.avgCost) : null,
@@ -1459,7 +1457,7 @@ export async function saveThesis(
         trigger_ops: opResults,
         ...refusedData,
         ...(reviewedMeans.length ? { what_this_means: reviewedMeans } : {}),
-        card: thesisToCardData({ ...existing, lastReviewedAt: reviewedAt }, await paidFor(existing, ctx.analystId)),
+        card: thesisToCardData({ ...existing, lastReviewedAt: reviewedAt }, await paidFor(existing)),
       },
       sources: [],
     };
@@ -1696,7 +1694,7 @@ export async function saveThesis(
       // Post-update thesis snapshot for the chat renderer. Merges the
       // pre-update record with the patch we just applied — no extra DB
       // read. Drives the "Wrote / edited theses" carousel.
-      card: thesisToCardData({ ...existing, ...patch }, await paidFor({ ...existing, ...patch }, ctx.analystId)),
+      card: thesisToCardData({ ...existing, ...patch }, await paidFor({ ...existing, ...patch })),
     },
     sources: [],
   };
@@ -1725,12 +1723,10 @@ function catalystDateMissing(row: Record<string, unknown>): string[] {
   ];
 }
 
-/** What we paid, on a held stock: the open position's average cost. */
-async function paidFor(t: { ticker: string; status?: unknown }, analystId: string | null | undefined): Promise<number | null> {
-  if (t.status !== "HOLDING" || !analystId) return null;
-  const position = await prisma.position
-    .findFirst({ where: { analystId, symbol: t.ticker, status: "OPEN" }, select: { avgCost: true }, orderBy: { openedAt: "desc" } })
-    .catch(() => null);
+/** What we paid, on a held stock: its open position's average cost. */
+async function paidFor(t: { id: string; status?: unknown }): Promise<number | null> {
+  if (t.status !== "HOLDING") return null;
+  const position = await openPositionOf(t.id).catch(() => null);
   return position?.avgCost != null ? Number(position.avgCost) : null;
 }
 

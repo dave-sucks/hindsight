@@ -3,7 +3,7 @@
  * writer and the trigger run are refused by id; the owner's chat, acting on his word, lands; an agent may still
  * make a sale Auto (it only speeds up protection). PLTR as held 2026-10-22: its "up 10% in a day" add and floor.
  */
-import { replayTool, thesisRow, positionRow } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow } from "@/lib/replay";
 
 const ADD = { id: "1aba586f-cd45-4bbd-82da-d651f1e2802a", action: "ADD", fireMode: "ASK_NOW", source: "AGENT", predicate: { watch: "move", is: "above", value: 10, variable: "prev_close" }, rationale: "Up 10% in a day on a live position: evaluate adding if the move is thesis-confirming."};
 const FLOOR = { id: "21976408-e091-49d6-9411-649feba59fdf", action: "EXIT", fireMode: "ASK_NOW", source: "AGENT", predicate: { watch: "price", is: "below", value: 196 }, rationale: "The floor stays at $196."};
@@ -13,6 +13,7 @@ async function setAuto(runMode: string, triggerId: string) {
     seed: {
       thesis: [thesisRow({ id: "cmqop233h000n04l57odbcpup", ticker: "PLTR", status: "HOLDING", direction: "LONG", horizon: "COMPOUNDER", entryPrice: 192.0105, targetPrice: 249.26, stopLoss: 196, triggers: [ADD, FLOOR] })],
       position: [positionRow({ symbol: "PLTR", quantity: 38, avgCost: 192.0105, peakPrice: 210.25 })],
+      order: [openingOrderRow(positionRow({ symbol: "PLTR" }), "cmqop233h000n04l57odbcpup")],
     },
     args: { thesis_id: "cmqop233h000n04l57odbcpup", rationale: "Palantir is holding above $196; nothing on the business has changed.", edit_triggers: [{ id: triggerId, fire_mode: "DO_IT" }] },
     ctx: { runMode },

@@ -13,7 +13,7 @@
  * nothing rather than a guess.
  */
 import fixture from "@/lib/agent/__fixtures__/nvda-flagged-fire-2026-10-07.json";
-import { replayTool, thesisRow, thesisUpdateRow, agentConfigRow, accountRow, positionRow, type Row } from "@/lib/replay";
+import { replayTool, thesisRow, thesisUpdateRow, agentConfigRow, accountRow, positionRow, openingOrderRow, type Row } from "@/lib/replay";
 
 type Rule = { id: string; action: string; predicate: unknown };
 type Fx = {
@@ -38,6 +38,7 @@ function seed(opts: { fires: Array<{ id: string; triggerId: string; summary: str
     agentConfig: [agentConfigRow({ id: fx.analyst.id, accountId: fx.account.id, triggers: fx.analyst.triggers })],
     account: [accountRow({ id: fx.account.id, triggers: fx.account.triggers, triggersSeededAt: new Date("2026-09-01T00:00:00Z") })],
     position: [positionRow({ symbol: "NVDA", avgCost: fx.thesis.entryPrice, quantity: 33 })],
+    order: [openingOrderRow(positionRow({ symbol: "NVDA" }), String(fx.thesis.id))],
     thesisUpdate: opts.fires.map((f, i) =>
       thesisUpdateRow({ id: f.id, thesisId: fx.thesis.id, type: "TRIGGER_FIRED", summary: f.summary, triggerId: f.triggerId, runId: null, priceAtTime: fx.fire.priceAtTime, timestamp: new Date(new Date(fx.fire.timestamp).getTime() + i * 60_000) }),
     ),
