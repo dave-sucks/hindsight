@@ -201,7 +201,7 @@ describe("formatTickerHistory", () => {
     const out = formatTickerHistory({
       ...noHistory,
       ticker: "MU",
-      trades: [{ analystName: null, openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: null, realizedPnlUSD: -250, returnPct: -5, outcome: "LOSS", closeReason: null }],
+      trades: [{ analystName: null, openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: null, realizedPnlUSD: -250, outcome: "LOSS", closeReason: null }],
     }, NOW)!;
     expect(out).toContain("We traded it before, 1 closed position: bought Nov 2 at $100.00, sold Nov 3 at $95.00, lost $250, held 1 day.");
     expect(out).not.toContain("0 sh");
