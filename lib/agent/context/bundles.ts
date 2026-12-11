@@ -48,10 +48,3 @@ export const BUNDLES: Record<SubjectKind, readonly ContextId[]> = {
   /** The chat: the market and the portfolio; pinned, the analyst and its stocks; at the portfolio level, the analysts a line each and the account's stock table. */
   chat: ["the_analyst", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book"],
 };
-
-export const SUBJECT_NAMES: Record<SubjectKind, string> = {
-  thesis: "a thesis",
-  analyst: "an analyst",
-  account: "the account",
-  chat: "the chat",
-};

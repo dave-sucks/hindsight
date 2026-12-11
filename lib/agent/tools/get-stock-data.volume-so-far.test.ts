@@ -38,9 +38,7 @@ jest.mock("@/lib/alpaca", () => ({
 }));
 jest.mock("@/lib/market-data/benchmark-bars", () => ({ CHART_SESSIONS: 260, getBenchmarkBars: jest.fn(async () => undefined) }));
 jest.mock("@/lib/agent/context-bundle", () => ({
-  getTickerHistory: jest.fn(async () => null),
   formatTickerHistory: jest.fn(() => null),
-  formatTickerHistoryShort: jest.fn(() => null),
 }));
 
 import { readStockData } from "./get-stock-data";

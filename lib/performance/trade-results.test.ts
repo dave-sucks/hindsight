@@ -6,7 +6,8 @@
  * PRAX +6.6% and SRRK −3.8% and CYTK −6.3% on the Catalyst seat, EME −8.8%
  * on the Compounder. Eight closes, four up: 50% win.
  */
-import { buildTradeResults, resultsHeadline, toTradeLine } from "./trade-results";
+import { buildTradeResults, resultsHeadline } from "./trade-results";
+import { gainPct } from "./setup-scorecard";
 import type { ClosedTrade } from "./setup-scorecard";
 
 const d = (s: string) => new Date(`${s}T16:00:00Z`);
@@ -48,31 +49,6 @@ describe("the closed book, 2026-09-18", () => {
     // ZETA: bought $19.71, stop $17.50 → $2.21 of risk; closed $27.885 → +3.7R.
     expect(r.avgR).toBe(3.7);
     expect(r.rTrades).toBe(1);
-    expect(toTradeLine(BOOK[5]).r).toBe(3.7);
-    expect(toTradeLine(BOOK[0]).r).toBeNull();
-  });
-
-  it("groups by setup and by analyst the same way /performance does", () => {
-    const pead = r.bySetup.find((s) => s.setup.includes("drift") || s.setup.includes("Post-earnings"));
-    expect(pead?.trades).toBe(4);
-    expect(pead?.winRatePct).toBe(75);
-    expect(r.byAnalyst.find((a) => a.analyst === "PEAD Specialist")?.trades).toBe(4);
-    expect(r.byAnalyst.find((a) => a.analyst === "Catalyst Event PM")?.winRatePct).toBe(33);
-  });
-
-  it("names the give-back from the peak, which is the number the seats are judged on", () => {
-    const pead = r.bySetup.find((s) => s.trades === 4);
-    // SNOW peaked at $339.20 and closed $320.08 — 7.2 points given back.
-    expect(pead?.avgGiveBackPts).toBeGreaterThan(0);
-  });
-
-  it("lists the newest closes first, with the gain, the days and why it closed", () => {
-    expect(r.recent[0].symbol).toBe("SRRK");
-    expect(r.recent[0].gainPct).toBe(-3.8);
-    expect(r.recent[0].daysHeld).toBe(32);
-    expect(r.recent[0].closeReason).toBe("STOP");
-    expect(r.recent).toHaveLength(8);
-    expect(buildTradeResults(BOOK, 3).recent).toHaveLength(3);
   });
 
   it("the headline says it is trade P&L, never the account's return", () => {
@@ -91,29 +67,19 @@ describe("the closed book, 2026-09-18", () => {
   it("counts a win from the position's outcome, not the closing price: a trimmed one that closed below its cost won", () => {
     // Bought 20 at $100; trimmed 10 at $120 (+$200); the last 10 sold at $95 (−$50): +$150 on $2,000.
     const trimmed = { ...t("X", "A", "PEAD", 100, 95, 120, 150, "2026-08-01", "2026-08-10"), quantity: 10, cost: 2000 };
-    expect(buildTradeResults([trimmed])).toMatchObject({ wins: 1, winRatePct: 100, byAnalyst: [expect.objectContaining({ winRatePct: 100 })] });
+    expect(buildTradeResults([trimmed])).toMatchObject({ wins: 1, winRatePct: 100 });
     // Its percent is of all it bought, not the closing price against the cost (−5%).
-    expect(toTradeLine(trimmed).gainPct).toBe(7.5);
+    expect(gainPct(trimmed)).toBeCloseTo(7.5, 1);
   });
 
   it("a SHORT is measured the other way", () => {
     const short = { ...t("X", "A", "PEAD", 100, 90, 85, 500, "2026-08-01", "2026-08-10", 105), direction: "SHORT" };
-    const line = toTradeLine(short);
-    expect(line.gainPct).toBe(10);
-    expect(line.r).toBe(2); // $5 of risk, $10 of move
+    expect(gainPct(short)).toBeCloseTo(10, 1);
+    expect(buildTradeResults([short]).avgR).toBe(2); // $5 of risk, $10 of move
   });
 });
 
-// QB review 2026-09-19 — three things this answer must not do.
-describe("the numbers cannot disagree with themselves", () => {
-  it("R comes from the one shared function, so the headline matches the per-setup line", () => {
-    const r = buildTradeResults(BOOK);
-    const pead = r.bySetup.find((s) => s.trades === 4);
-    // Both sides read lib/performance/setup-scorecard's tradeR.
-    expect(r.avgR).toBe(3.7);
-    expect(pead?.avgR).toBe(3.7);
-  });
-
+describe("the headline", () => {
   it("names no caveat about trims: a position's dollars count every sale, trims included (positions design, PR 1)", () => {
     expect(resultsHeadline(buildTradeResults(BOOK), "since 2026-05-27", "PAPER")).not.toContain("closing leg only");
   });
@@ -121,19 +87,5 @@ describe("the numbers cannot disagree with themselves", () => {
   it("the book is always said, and an empty window says it too", () => {
     expect(resultsHeadline(buildTradeResults(BOOK), "since 2026-05-27", "PAPER")).toContain("on the paper book");
     expect(resultsHeadline(buildTradeResults([]), "in the last 7 days", "LIVE")).toBe("No positions sold in the last 7 days on the live book.");
-  });
-});
-
-describe("each trade beside the S&P over the same days (T-30)", () => {
-  const bar = (date: string, close: number) => ({ date, open: close, close });
-  // SPY's closes: the buy (Aug 13, noon ET) knew Aug 12's; the sale (Sep 14, noon ET) knew Sep 11's.
-  const spy = [bar("2026-08-12", 600), bar("2026-08-13", 601), bar("2026-09-11", 618), bar("2026-09-14", 620)];
-
-  it("the line carries the S&P from the last close the buy knew to the last close the sale knew", () => {
-    expect(toTradeLine(BOOK[0], spy).spMove).toBeCloseTo(618 / 600 - 1);
-  });
-
-  it("without the S&P's closes, it has none", () => {
-    expect(toTradeLine(BOOK[0]).spMove).toBeNull();
   });
 });

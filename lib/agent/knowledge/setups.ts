@@ -117,8 +117,6 @@ export interface Setup {
   /** The triggers the playbook writes on a stock, the seed of Settings → Playbook (./playbook-templates). */
   triggers: Template[];
 }
-/** The same thing by its plain name. */
-export type Playbook = Setup;
 
 // ── The keys code prices ──────────────────────────────────────────────────
 

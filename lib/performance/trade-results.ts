@@ -1,36 +1,9 @@
 /**
- * trade-results.ts — what the closed book actually did, as plain rows
- * (DAV-295). Pure: the arithmetic lives here so the chat tool and its tests
- * read the same numbers the /performance page does.
- *
- * Realized trade P&L only. It is NOT the account's return: a deposit raises
- * equity without being a gain, and account-level return is measured against
- * net contributed capital in lib/portfolio/contributions.ts. Quoting the sum
- * of closed trades as "how the account did" is the 2026-06-07 bug in a new
- * costume, so this module never claims to.
+ * What the sold positions did, and its headline (get_positions). Pure. Realized trade P&L only, never the
+ * account's return: that is net of deposits (lib/portfolio/contributions.ts).
  */
 
-import { buildScorecard, gainPct, giveBackPts, setupName, tradeR, type ClosedTrade } from "./setup-scorecard";
-import { moveBetween, type DayBar } from "@/lib/discovery/pick-grades";
-
-export interface TradeLine {
-  symbol: string;
-  analyst: string;
-  setup: string;
-  direction: string;
-  entry: number;
-  close: number;
-  gainPct: number | null;
-  /** Gain in units of the risk taken at the buy; null when the entry stop is unknown. */
-  r: number | null;
-  daysHeld: number;
-  realizedPnl: number | null;
-  closeReason: string | null;
-  openedAt: Date;
-  closedAt: Date;
-  /** The S&P (SPY) over the same days, a fraction: from the last close the buy knew to the last close the sale knew; null without the S&P's closes. */
-  spMove: number | null;
-}
+import { tradeR, type ClosedTrade } from "./setup-scorecard";
 
 export interface TradeResults {
   trades: number;
@@ -43,58 +16,23 @@ export interface TradeResults {
   realizedPnl: number | null;
   /** How many trades carried a realized figure — the sum means nothing without it. */
   realizedTrades: number;
-  /** Each group's `spAvg`: the S&P over each trade's own days, averaged (a fraction); null without the S&P's closes. */
-  bySetup: Array<{ setup: string; trades: number; winRatePct: number; avgR: number | null; avgHoldDays: number; avgGiveBackPts: number | null; spAvg?: number | null }>;
-  byAnalyst: Array<{ analyst: string; trades: number; winRatePct: number; avgR: number | null; avgGiveBackPts?: number | null; spAvg?: number | null }>;
-  recent: TradeLine[];
 }
 
-// R is computed in exactly one place — lib/performance/setup-scorecard's
-// tradeR, the same function the /performance page and the scorecard use. A
-// second implementation here meant the headline and the per-setup line could
-// disagree inside one answer (QB review, 2026-09-19).
-const tenth = (x: number | null) => (x == null ? null : Math.round(x * 10) / 10);
-const rOf = (t: ClosedTrade): number | null => tenth(tradeR(t));
+// R comes from setup-scorecard's tradeR, as on the /performance page, so the two never disagree.
+const rOf = (t: ClosedTrade): number | null => {
+  const r = tradeR(t);
+  return r == null ? null : Math.round(r * 10) / 10;
+};
 
 const days = (t: ClosedTrade) =>
   Math.max(0, Math.round((t.closedAt.getTime() - t.openedAt.getTime()) / 86_400_000));
 
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-/** A closed trade's line; with SPY's stored closes (`DailyPrice`), the S&P over its days. */
-export function toTradeLine(t: ClosedTrade, spy?: readonly DayBar[]): TradeLine {
-  return {
-    symbol: t.symbol ?? "?",
-    analyst: t.analyst,
-    setup: setupName(t.setupId),
-    direction: t.direction,
-    entry: t.entry,
-    close: t.close,
-    gainPct: tenth(gainPct(t)),
-    r: rOf(t),
-    daysHeld: days(t),
-    realizedPnl: t.realizedPnl ?? null,
-    closeReason: t.closeReason ?? null,
-    openedAt: t.openedAt,
-    closedAt: t.closedAt,
-    spMove: spy ? moveBetween(spy, t.openedAt, t.closedAt) : null,
-  };
-}
-
-export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10, spy?: readonly DayBar[]): TradeResults {
+export function buildTradeResults(trades: ClosedTrade[]): TradeResults {
   const wins = trades.filter((t) => t.outcome === "WIN").length;
   const rs = trades.map(rOf).filter((r): r is number => r != null);
   const withPnl = trades.filter((t) => t.realizedPnl != null);
-  const byAnalyst = new Map<string, ClosedTrade[]>();
-  for (const t of trades) byAnalyst.set(t.analyst, [...(byAnalyst.get(t.analyst) ?? []), t]);
-  const bySetupName = new Map<string, ClosedTrade[]>();
-  for (const t of trades) bySetupName.set(setupName(t.setupId), [...(bySetupName.get(setupName(t.setupId)) ?? []), t]);
-  /** The S&P over each trade's own days, averaged; null without the S&P's closes. */
-  const spAvgOf = (ts: readonly ClosedTrade[]): number | null => {
-    const xs = spy?.length ? ts.map((t) => moveBetween(spy, t.openedAt, t.closedAt)).filter((x): x is number => x != null) : [];
-    return xs.length ? (mean(xs) as number) : null;
-  };
-
   return {
     trades: trades.length,
     wins,
@@ -104,30 +42,6 @@ export function buildTradeResults(trades: ClosedTrade[], recentLimit = 10, spy?:
     avgHoldDays: trades.length ? Math.round(mean(trades.map(days)) as number) : 0,
     realizedPnl: withPnl.length ? Math.round(withPnl.reduce((a, t) => a + (t.realizedPnl as number), 0) * 100) / 100 : null,
     realizedTrades: withPnl.length,
-    // The same builder the /performance page uses, so the chat and the page
-    // can never disagree about a win rate.
-    bySetup: buildScorecard(trades.map((t) => ({ ...t, analyst: "", environment: "" })))
-      .map((r) => ({ setup: r.setupName, trades: r.trades, winRatePct: r.winRatePct, avgR: r.avgR, avgHoldDays: r.avgHoldDays, avgGiveBackPts: r.avgGiveBackPts, spAvg: spAvgOf(bySetupName.get(r.setupName) ?? []) }))
-      .sort((a, b) => b.trades - a.trades),
-    byAnalyst: [...byAnalyst.entries()]
-      .map(([analyst, ts]) => {
-        const w = ts.filter((t) => t.outcome === "WIN").length;
-        const r = ts.map(rOf).filter((x): x is number => x != null);
-        const gbs = ts.map(giveBackPts).filter((g): g is number => g != null);
-        return {
-          analyst,
-          trades: ts.length,
-          winRatePct: Math.round((w / ts.length) * 100),
-          avgR: r.length ? Math.round((mean(r) as number) * 10) / 10 : null,
-          avgGiveBackPts: gbs.length ? Math.round((mean(gbs) as number) * 10) / 10 : null,
-          spAvg: spAvgOf(ts),
-        };
-      })
-      .sort((a, b) => b.trades - a.trades),
-    recent: [...trades]
-      .sort((a, b) => b.closedAt.getTime() - a.closedAt.getTime())
-      .slice(0, recentLimit)
-      .map((t) => toTradeLine(t, spy)),
   };
 }
 

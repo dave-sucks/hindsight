@@ -23,7 +23,6 @@ export const setupOverrideSchema = z.object({
 export type SetupOverride = z.infer<typeof setupOverrideSchema>;
 export type SetupOverrides = Partial<Record<SetupId, SetupOverride>>;
 
-export const setupOverridesSchema = z.record(z.string(), setupOverrideSchema);
 
 /** Parse a stored map, dropping anything malformed, and any row left with no number, rather than failing a read. */
 export function parseSetupOverrides(raw: unknown): SetupOverrides {

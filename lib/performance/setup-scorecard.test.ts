@@ -1,13 +1,13 @@
 /**
- * setup-scorecard.test.ts — R and give-back on trades whose answer is known.
+ * R, give-back and each playbook's record on trades whose answer is known.
  */
 
 import {
-  buildScorecard,
   giveBackPts,
   parseStopFromDecision,
   recordByPlaybook,
   recordLine,
+  setupName,
   tradeR,
   type ClosedTrade,
 } from "./setup-scorecard";
@@ -64,60 +64,22 @@ describe("parseStopFromDecision", () => {
   });
 });
 
-describe("buildScorecard", () => {
-  const trades = [
-    trade({}), // +2R, 8pts, 10d
-    trade({ close: 92, peak: 104, outcome: "LOSS" }), // −1R, 12pts given back, loss
-    trade({ setupId: null, analyst: "Secular Compounder", close: 130, peak: 140 }),
-  ];
-  const rows = buildScorecard(trades, [
-    { setupId: "BASE_BREAKOUT", analyst: "PEAD Specialist", environment: "LIVE", proposals: 4, declined: 3 },
-    { setupId: "MA_PULLBACK", analyst: "PEAD Specialist", environment: "LIVE", proposals: 2, declined: 2 },
-  ]);
-
-  it("groups by setup × analyst × environment", () => {
-    const b = rows.find((r) => r.setupId === "BASE_BREAKOUT")!;
-    expect(b).toMatchObject({
-      setupName: "Base breakout",
-      trades: 2,
-      wins: 1,
-      winRatePct: 50,
-      avgR: 0.5,
-      rTrades: 2,
-      avgHoldDays: 10,
-      avgGiveBackPts: 10,
-      sellProposals: 4,
-      sellDeclined: 3,
-      declineRatePct: 75,
-    });
-  });
-
-  it("counts a win from the position's outcome: a trimmed one that closed below its cost still won", () => {
-    // Bought 20 at $100; trimmed 10 at $120 (+$200); the last 10 sold at $95 (−$50): +$150 on $2,000.
-    expect(buildScorecard([trade({ close: 95, realizedPnl: 150, outcome: "WIN" })])[0].wins).toBe(1);
-    expect(buildScorecard([trade({ close: 101, outcome: "BREAKEVEN" })])[0].wins).toBe(0);
-  });
-
-  it("files a thesis with no playbook under none, the one word (ER-150)", () => {
-    expect(rows.find((r) => r.setupId == null)?.setupName).toBe("none");
-  });
-
-  it("keeps a setup that has sell proposals but no closed trade yet", () => {
-    const p = rows.find((r) => r.setupId === "MA_PULLBACK")!;
-    expect(p.trades).toBe(0);
-    expect(p.declineRatePct).toBe(100);
-    expect(p.avgR).toBeNull();
-  });
-});
-
 describe("recordByPlaybook", () => {
   it("one line per playbook, in the words the playbook ends with", () => {
     expect(recordByPlaybook([trade({}), trade({ close: 92, peak: 104, outcome: "LOSS" })])).toEqual({
       BASE_BREAKOUT: "Our record: 2 closed, 1 won, on average +0.5 times the risk and 10 days held.",
     });
   });
+  it("counts a win from the position's outcome: a trimmed one that closed below its cost still won", () => {
+    // Bought 20 at $100; trimmed 10 at $120 (+$200); the last 10 sold at $95 (−$50): +$150 on $2,000.
+    expect(recordByPlaybook([trade({ close: 95, realizedPnl: 150, outcome: "WIN" })]).BASE_BREAKOUT).toContain("1 won");
+    expect(recordByPlaybook([trade({ close: 101, outcome: "BREAKEVEN" })]).BASE_BREAKOUT).toContain("none won");
+  });
   it("leaves out trades with no playbook named", () => {
     expect(recordByPlaybook([trade({ setupId: null })])).toEqual({});
+  });
+  it("names a trade with no playbook none, the one word", () => {
+    expect(setupName(null)).toBe("none");
   });
   it("says none won", () => {
     expect(recordLine({ trades: 3, wins: 0, avgR: -0.7, avgHoldDays: 8 })).toBe("Our record: 3 closed, none won, on average -0.7 times the risk and 8 days held.");

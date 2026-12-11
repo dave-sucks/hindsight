@@ -36,6 +36,7 @@ import {
   getOrder,
   type AlpacaCredentials,
 } from "@/lib/alpaca";
+import { classifyAlpacaError } from "@/lib/trading/submit-error";
 import { cleanTerms, orderTermsProblem, termsColumns, termsOf, type OrderTerms } from "@/lib/trading/order-terms";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
@@ -129,13 +130,6 @@ async function fillSoon(alpacaOrderId: string, creds: AlpacaCredentials | undefi
     if (i < 2) await new Promise((r) => setTimeout(r, 1_000));
   }
   return null;
-}
-
-function classifyAlpacaError(err: unknown): "rejected" | "uncertain" {
-  const e = err as { statusCode?: number; status?: number; message?: string };
-  const code = e?.statusCode ?? e?.status;
-  if (typeof code === "number" && code >= 400 && code < 500) return "rejected";
-  return "uncertain";
 }
 
 /**

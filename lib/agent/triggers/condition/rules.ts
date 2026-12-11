@@ -8,7 +8,7 @@
  */
 
 import { measureOf, settingDefs } from "./catalog";
-import type { Line, LineContext, Source } from "./measure";
+import type { Source } from "./measure";
 import type { Condition, When } from "./types";
 import { conditionsOf, isGroup } from "./types";
 import { variableDef } from "./variables";
@@ -50,11 +50,6 @@ export function levelOf(w: When): { value: number; above: boolean; close: boolea
   const c = w as Condition;
   if (c.value == null || (c.is !== "above" && c.is !== "below")) return null;
   return { value: c.value, above: c.is === "above", close: c.settings?.close === true };
-}
-
-/** Where it sits on the chart (a typed level, a % from our position), or null. */
-export function lineOf(w: When, ctx: LineContext): Line | null {
-  return isGroup(w) ? null : (measureOf(w).line?.(w, ctx) ?? null);
 }
 
 /** One condition measured from our position (what we paid, the high since we bought): inert until we own the stock. */
@@ -124,10 +119,6 @@ export function scheduleDays(w: When | null): number | null {
   return w != null && !isGroup(w) && measureOf(w).timed === true && w.value != null ? w.value : null;
 }
 
-/** A protective line: a typed price, or a % from our position (a floor, a trail, a gain or drawdown off what we paid). */
-export function isProtectiveLine(w: When): boolean {
-  return isLevel(w) || fromPosition(w);
-}
 
 /** It carries a number a person adjusts: a price, a %, a count. Not one that may be zero or negative (strength vs. the S&P). */
 export function carriesNumber(w: When): boolean {

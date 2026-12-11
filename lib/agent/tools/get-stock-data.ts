@@ -39,7 +39,7 @@ import { checkUniverse, type UniverseCheck } from "@/lib/agent/universe";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { gicsFundFor } from "@/lib/universe/gics";
 import { trailingPe } from "@/lib/agent/thesis-research/valuation";
-import { getTickerHistories, formatTickerHistory, formatTickerHistoryShort, type TickerHistory } from "@/lib/agent/context-bundle";
+import { getTickerHistories, formatTickerHistory, type TickerHistory } from "@/lib/agent/context-bundle";
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 import { loadReports, REPORT_SESSIONS, type Reports } from "@/lib/agent/thesis-research/data/reports";
 import { coverageFrom, streetHasSplit } from "@/lib/agent/thesis-research/data/analyst-coverage";

@@ -4,10 +4,6 @@ export function money(n: number): string {
   return `$${n % 1 === 0 ? n : n.toFixed(2)}`;
 }
 
-export function pct(n: number): string {
-  return `${Math.round(n * 100) / 100}%`;
-}
-
 export function plural(n: number, one: string, many: string): string {
   return n === 1 ? one : many;
 }

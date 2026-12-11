@@ -1,7 +1,5 @@
 import {
   formatTickerHistory,
-  formatTickerHistoryShort,
-  heldDaysOf,
   type TickerHistory,
 } from "./context-bundle";
 
@@ -17,14 +15,6 @@ const noHistory: TickerHistory = {
 
 /** The reads' own time: a fixed day, so "days ago" and the year stay put. */
 const NOW = new Date("2026-12-11T15:00:00Z");
-
-describe("heldDaysOf", () => {
-  it("counts calendar days, and returns null when either end is missing", () => {
-    expect(heldDaysOf(new Date("2026-06-17"), new Date("2026-07-16"))).toBe(29);
-    expect(heldDaysOf(null, new Date("2026-07-16"))).toBeNull();
-    expect(heldDaysOf(new Date("2026-07-16"), null)).toBeNull();
-  });
-});
 
 describe("formatTickerHistory", () => {
   it("renders nothing for a genuinely new name", () => {
@@ -46,7 +36,6 @@ describe("formatTickerHistory", () => {
           analystName: null,
           openedAt: new Date("2026-07-17T15:00:00Z"),
           closedAt: new Date("2026-08-10T15:00:00Z"),
-          heldDays: 24,
           entryPrice: 68.84,
           exitPrice: 62.98,
           quantity: 100,
@@ -58,7 +47,6 @@ describe("formatTickerHistory", () => {
           analystName: null,
           openedAt: new Date("2026-06-17T15:00:00Z"),
           closedAt: new Date("2026-07-16T15:00:00Z"),
-          heldDays: 29,
           entryPrice: 53.36,
           exitPrice: 66.24,
           quantity: 75,
@@ -148,7 +136,6 @@ describe("formatTickerHistory", () => {
           analystName: "Momentum Breakout",
           openedAt: new Date("2026-04-06T15:00:00Z"),
           closedAt: new Date("2026-04-09T15:00:00Z"),
-          heldDays: 3,
           entryPrice: 117.89,
           exitPrice: 109.86,
           quantity: 84,
@@ -174,7 +161,7 @@ describe("formatTickerHistory", () => {
       ...noHistory,
       ticker: "MU",
       trades: [
-        { analystName: null, openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: 50, realizedPnlUSD: -250, outcome: "LOSS", closeReason: "MANUAL", closeSource: "agent" },
+        { analystName: null, openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-11-03T15:00:00Z"), entryPrice: 100, exitPrice: 95, quantity: 50, realizedPnlUSD: -250, outcome: "LOSS", closeReason: "MANUAL", closeSource: "agent" },
       ],
       thesis: { id: "th_mu", status: "PROMOTED", direction: "LONG", conviction: "HIGH", coreBelief: "…", retiredReason: null, catalystDate: null, researchUpdatedAt: null },
     }, NOW)!;
@@ -201,7 +188,7 @@ describe("formatTickerHistory", () => {
     const out = formatTickerHistory({
       ...noHistory,
       ticker: "MU",
-      trades: [{ analystName: null, openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: null, realizedPnlUSD: -250, outcome: "LOSS", closeReason: null }],
+      trades: [{ analystName: null, openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-11-03T15:00:00Z"), entryPrice: 100, exitPrice: 95, quantity: null, realizedPnlUSD: -250, outcome: "LOSS", closeReason: null }],
     }, NOW)!;
     expect(out).toContain("We traded it before, 1 closed position: bought Nov 2 at $100.00, sold Nov 3 at $95.00, lost $250, held 1 day.");
     expect(out).not.toContain("0 sh");
@@ -212,34 +199,9 @@ describe("formatTickerHistory", () => {
       ...noHistory,
       ticker: "MU",
       trades: [
-        { analystName: null, openedAt: new Date("2025-11-02T15:00:00Z"), closedAt: new Date("2025-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: 50, realizedPnlUSD: -250, outcome: "LOSS", closeReason: null },
+        { analystName: null, openedAt: new Date("2025-11-02T15:00:00Z"), closedAt: new Date("2025-11-03T15:00:00Z"), entryPrice: 100, exitPrice: 95, quantity: 50, realizedPnlUSD: -250, outcome: "LOSS", closeReason: null },
       ],
     }, NOW)!;
     expect(out).toContain("50 sh, bought Nov 2, 2025 at $100.00, sold Nov 3, 2025 at $95.00, lost $250 (-5.0%), held 1 day");
-  });
-});
-
-describe("formatTickerHistoryShort", () => {
-  it("is one line for the chat row, not the full paragraph", () => {
-    const out = formatTickerHistoryShort({
-      ...noHistory,
-      ticker: "XENE",
-      trades: [
-        { analystName: null, openedAt: null, closedAt: null, heldDays: null, entryPrice: 53.36, exitPrice: null, realizedPnlUSD: 966, outcome: "WIN", closeReason: "STOP" },
-        { analystName: null, openedAt: null, closedAt: null, heldDays: null, entryPrice: 68.84, exitPrice: null, realizedPnlUSD: -586, outcome: "LOSS", closeReason: "MANUAL" },
-      ],
-      otherSeatTrades: [
-        { analystName: "PEAD Specialist", openedAt: null, closedAt: null, heldDays: null, entryPrice: 40, exitPrice: null, realizedPnlUSD: 74, outcome: "WIN", closeReason: "TARGET" },
-      ],
-      thesis: { id: "t", status: "RETIRED", direction: "LONG", conviction: "HIGH", coreBelief: "…", retiredReason: "SOLD", catalystDate: null, researchUpdatedAt: null },
-    });
-    expect(out).toBe(
-      "Prior coverage: 2 prior trades +$380 net, 1 by another analyst, last thesis sold.",
-    );
-    expect(out!.length).toBeLessThan(120);
-  });
-
-  it("returns null for a name with no history", () => {
-    expect(formatTickerHistoryShort(noHistory)).toBeNull();
   });
 });

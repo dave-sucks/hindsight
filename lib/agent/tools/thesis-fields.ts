@@ -25,10 +25,6 @@ const citation = z
   })
   .describe("Citation chip (one URL or [STRUCTURED:...] reference).");
 
-const sectionText = z
-  .object({ text: z.string(), citations: z.array(citation).optional() })
-  .describe("Prose paragraph with optional citations.");
-
 const sectionBullets = z
   .object({ bullets: z.array(z.object({ text: z.string(), citation: citation.optional() })) })
   .describe("Bulleted list, one citation per bullet.");
@@ -47,11 +43,9 @@ export type Verdict = (typeof VERDICTS)[number];
 
 /** What we expect of the stock from here. */
 export const OUTLOOKS = ["BULLISH", "NEUTRAL", "BEARISH"] as const;
-export type Outlook = (typeof OUTLOOKS)[number];
 
 /** How confident we are in the outlook and its reasons, lowest first. */
 export const CONVICTIONS = ["LOW", "MEDIUM", "HIGH"] as const;
-export type Conviction = (typeof CONVICTIONS)[number];
 
 /** What an event date is: a day someone set (expert review 5.5-12). */
 const EVENT_DAY = "The day the dated event lands, only when the company or a regulator has set that day: an FDA decision date, a scheduled vote, a data readout on a named day";

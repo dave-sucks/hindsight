@@ -234,7 +234,7 @@ function groupsOf(by: "analyst" | "playbook", open: PositionRowFacts[], sold: Cl
       const o = open.filter((p) => nameOfOpen(p) === name);
       const priced = o.filter((p) => p.price != null && p.quantity != null);
       const s = sold.filter((t) => nameOfSold(t) === name);
-      const r = buildTradeResults(s, 0);
+      const r = buildTradeResults(s);
       const gbs = s.map(giveBackPts).filter((g): g is number => g != null);
       const sps = spy.length ? s.map((t) => moveBetween(spy, t.openedAt, t.closedAt)).filter((x): x is number => x != null) : [];
       const sign = (p: PositionRowFacts) => (p.direction === "SHORT" ? -1 : 1);
@@ -271,7 +271,7 @@ function headerOf(args: Args, ctx: ToolContext, open: PositionRowFacts[], sold: 
   }
   if (status !== "open") {
     const window = [args.since ? `from ${args.since}` : `since ${SCORECARD_SINCE.toISOString().slice(0, 10)}`, args.until ? `to ${args.until}` : null].filter(Boolean).join(" ");
-    parts.push(resultsHeadline(buildTradeResults(sold, 0), window, ctx.runEnvironment ?? "PAPER"));
+    parts.push(resultsHeadline(buildTradeResults(sold), window, ctx.runEnvironment ?? "PAPER"));
     if (!args.group && shown < sold.length) parts.push(`The newest ${shown} are listed.`);
   }
   const text = parts.join(" ");

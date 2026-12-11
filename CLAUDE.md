@@ -192,6 +192,7 @@ Written output (run reviews, audits, discovery prep) goes in the folders above; 
 - DefaultChatTransport({ api, body }) is the transport for useChat
 - Prisma Json fields are typed as unknown — always cast with a type guard
 - async params in Next.js App Router: params: Promise<{ id: string }>
+- A comment says why, in one line, only where the code doesn't make it obvious, and never which review, issue or PR it came from. The history is in git.
 - `gh auth switch --user dave-sucks` before pushing
 
 ## Repo

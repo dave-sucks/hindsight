@@ -1,12 +1,6 @@
 /**
- * setup-scorecard.ts — keep score the way traders do: per setup, in units
- * of risk (TRADING_PLAYBOOK.md Part A "the four numbers", Part B step 9).
- * DAV-248.
- *
- * Pure. One row per setup × analyst × environment:
- *   trades, win rate, average R (gain ÷ the risk taken at entry), average
- *   hold, average give-back from the peak, and how often that setup's sell
- *   proposals were declined or left to expire.
+ * Keeping score the way traders do, in units of risk: a closed trade's R (gain ÷ the risk taken at entry), its gain
+ * and give-back from the peak, and each playbook's record line. Pure.
  *
  * R needs the stop the trade opened with, which is not the stop it closed
  * with (stops rise). Position.initialStop carries it from 2026-09-11 on; older
@@ -47,32 +41,13 @@ export interface ClosedTrade {
   closedAt: Date;
 }
 
-export interface SellProposalCount {
-  setupId: string | null;
-  analyst: string;
-  environment: string;
-  proposals: number;
-  declined: number;
-}
-
-export interface SetupRow {
-  setupId: string | null;
-  setupName: string;
-  analyst: string;
-  environment: string;
+/** One playbook's record over its closed trades. */
+interface PlaybookRecord {
   trades: number;
   wins: number;
-  winRatePct: number;
   /** Average R over the trades with a readable entry stop; null if none. */
   avgR: number | null;
-  rTrades: number;
   avgHoldDays: number;
-  /** Peak gain minus close gain, percentage points; null if no peaks. */
-  avgGiveBackPts: number | null;
-  sellProposals: number;
-  sellDeclined: number;
-  /** Declined or expired ÷ proposed, %; null with no proposals. */
-  declineRatePct: number | null;
 }
 
 /** The entry stop from an INITIATE decision's text: "… (target $95.00, stop $74.00)". */
@@ -104,9 +79,6 @@ export function giveBackPts(t: Pick<ClosedTrade, "direction" | "entry" | "peak" 
   return Math.max(0, pct(t.peak) - pct(t.close));
 }
 
-const keyOf = (x: { setupId: string | null; analyst: string; environment: string }) =>
-  [x.setupId ?? "", x.analyst, x.environment].join("|");
-
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 /** A trade's playbook by its name, "none" for a trade with none (the one writer, `playbookName`). */
@@ -119,45 +91,14 @@ const REASONS: Record<string, string> = { STOP: "Stop", TARGET: "Target", MANUAL
 export const reasonName = (r: string | null | undefined) =>
   !r ? "Unknown" : REASONS[r] ?? r.charAt(0) + r.slice(1).toLowerCase().replace(/_/g, " ");
 
-export function buildScorecard(trades: ClosedTrade[], sells: SellProposalCount[] = []): SetupRow[] {
-  const groups = new Map<string, ClosedTrade[]>();
-  for (const t of trades) groups.set(keyOf(t), [...(groups.get(keyOf(t)) ?? []), t]);
-  const sellBy = new Map<string, { proposals: number; declined: number }>();
-  for (const s of sells) {
-    const k = keyOf(s);
-    const cur = sellBy.get(k) ?? { proposals: 0, declined: 0 };
-    sellBy.set(k, { proposals: cur.proposals + s.proposals, declined: cur.declined + s.declined });
-  }
-  // A setup can have sell proposals (open positions) and no closed trade yet.
-  for (const k of sellBy.keys()) if (!groups.has(k)) groups.set(k, []);
-
-  const rows: SetupRow[] = [];
-  for (const [k, ts] of groups) {
-    const [setupId, analyst, environment] = k.split("|");
-    const rs = ts.map(tradeR).filter((r): r is number => r != null);
-    const gbs = ts.map(giveBackPts).filter((g): g is number => g != null);
-    const wins = ts.filter((t) => t.outcome === "WIN").length;
-    const sell = sellBy.get(k) ?? { proposals: 0, declined: 0 };
-    rows.push({
-      setupId: setupId || null,
-      setupName: setupName(setupId || null),
-      analyst,
-      environment,
-      trades: ts.length,
-      wins,
-      winRatePct: ts.length ? Math.round((wins / ts.length) * 100) : 0,
-      avgR: rs.length ? Math.round(mean(rs)! * 100) / 100 : null,
-      rTrades: rs.length,
-      avgHoldDays: ts.length
-        ? Math.round(mean(ts.map((t) => (t.closedAt.getTime() - t.openedAt.getTime()) / 86_400_000))!)
-        : 0,
-      avgGiveBackPts: gbs.length ? Math.round(mean(gbs)! * 10) / 10 : null,
-      sellProposals: sell.proposals,
-      sellDeclined: sell.declined,
-      declineRatePct: sell.proposals ? Math.round((sell.declined / sell.proposals) * 100) : null,
-    });
-  }
-  return rows.sort((a, b) => b.trades - a.trades || a.setupName.localeCompare(b.setupName));
+function recordOf(ts: ClosedTrade[]): PlaybookRecord {
+  const rs = ts.map(tradeR).filter((r): r is number => r != null);
+  return {
+    trades: ts.length,
+    wins: ts.filter((t) => t.outcome === "WIN").length,
+    avgR: rs.length ? Math.round(mean(rs)! * 100) / 100 : null,
+    avgHoldDays: Math.round(mean(ts.map((t) => (t.closedAt.getTime() - t.openedAt.getTime()) / 86_400_000)) ?? 0),
+  };
 }
 
 /**
@@ -171,15 +112,12 @@ export function recordByPlaybook(trades: ClosedTrade[]): Record<string, string> 
   const bySetup = new Map<string, ClosedTrade[]>();
   for (const t of trades) if (t.setupId && t.setupId !== NO_SETUP_FITS) bySetup.set(t.setupId, [...(bySetup.get(t.setupId) ?? []), t]);
   const out: Record<string, string> = {};
-  for (const [id, ts] of bySetup) {
-    const row = buildScorecard(ts.map((t) => ({ ...t, analyst: "", environment: "" })))[0];
-    out[id] = recordLine(row);
-  }
+  for (const [id, ts] of bySetup) out[id] = recordLine(recordOf(ts));
   return out;
 }
 
 /** One playbook's record in words. */
-export function recordLine(row: Pick<SetupRow, "trades" | "wins" | "avgR" | "avgHoldDays">): string {
+export function recordLine(row: PlaybookRecord): string {
   const won = row.wins === 0 ? "none won" : `${row.wins} won`;
   const r = row.avgR != null ? `${row.avgR >= 0 ? "+" : "-"}${Math.abs(row.avgR).toFixed(1)} times the risk and ` : "";
   return `Our record: ${row.trades} closed, ${won}, on average ${r}${row.avgHoldDays} day${row.avgHoldDays === 1 ? "" : "s"} held.`;
