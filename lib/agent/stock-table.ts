@@ -316,7 +316,6 @@ function stocksNote(table: StockTable): string {
   return `${pricesSentence(table)}${extra}`;
 }
 
-/** The table as the agent reads it: the note, then each group's name and count, its column names and a line a stock. */
 /**
  * Each stock as one line: its group, then each cell after its column's name, the empty ones left out. The table's
  * row in the words of its cells, the way the run page draws a table of one row; what a tool's reply gives the stock
@@ -331,6 +330,7 @@ export function stockLines(table: StockTable): string[] {
   );
 }
 
+/** The table as the agent reads it: the note, then each group's name and count, its column names and a line a stock. */
 export function stockTableLines(table: StockTable): string[] {
   return [
     stockTableNote(table),
