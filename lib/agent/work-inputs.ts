@@ -17,7 +17,7 @@ import { tradeFactsMap } from "@/lib/agent/proposal-facts-load";
 import { proposalLine, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { prisma } from "@/lib/prisma";
 import { analystOf } from "@/lib/agent/analyst-scope";
-import { getAccount, getBars, type AlpacaCredentials } from "@/lib/alpaca";
+import { getBars, type AlpacaCredentials } from "@/lib/alpaca";
 import { getLiveQuotes } from "@/lib/market-data/live-quote";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
@@ -50,6 +50,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { asFiredLine, type FiredLine } from "@/lib/proposals/staged";
 import { termsOf, termsWords } from "@/lib/trading/order-terms";
 import { positionsOfTheses } from "@/lib/trading/position-thesis";
+import { loadAccountValue } from "@/lib/portfolio/load-account-value";
 
 export interface WorkContext {
   userId?: string;
@@ -467,15 +468,15 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       }),
   );
 
-  // The account's equity, when anything is held: a floor's loss is judged against it.
+  // The account's value, when anything is held: every share of the account divides by it (lib/portfolio/account-value.ts),
+  // and a floor's loss is judged against it.
   if (positions.size > 0 || load.otherCards.size > 0) {
     try {
       const env = ctx.runEnvironment ?? positionEnv;
       const creds = ctx.alpacaCreds ?? (env && ctx.userId ? await resolveAlpacaCredentials(ctx.userId, env) : null) ?? undefined;
-      const equity = parseFloat((await getAccount(creds)).equity);
-      if (Number.isFinite(equity) && equity > 0) load.equity = equity;
+      load.equity = await loadAccountValue(creds, now);
     } catch (err) {
-      console.warn("[work-inputs] account equity unavailable; floor-risk check skipped:", err);
+      console.warn("[work-inputs] the account's value couldn't be read; floor-risk check skipped:", err);
     }
   }
 

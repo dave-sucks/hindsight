@@ -28,9 +28,15 @@
  * closes (no new quote). KEYS, Dec 3: "Sold 3 days ago … on a manual" told
  * the analyst neither who sold it nor whether the sale had been right.
  *
+ * The sale itself (its shares, day, price and what the position made, trims
+ * included) is the position's writer's (soldPositionWords,
+ * lib/agent/position-line.ts), the same words get_stocks' history says it in.
+ *
  * Pure: the sale's own numbers and the closes it is handed, no DB, no clock
  * beyond `now`.
  */
+
+import { soldPositionWords, type SoldFacts } from "@/lib/agent/position-line";
 
 /**
  * How recently a sale has to be to still be this run's question. Also the
@@ -46,9 +52,6 @@ export interface SoldReview {
   soldOn: string;
   daysAgo: number;
 }
-
-const fmt = (n: number) =>
-  `$${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** The daily closes a since-the-sale line reads (an IndicatorSnapshot's). */
 export interface SoldCloses {
@@ -99,9 +102,6 @@ export function sinceSaleLine(input: { soldAt: Date; exitPrice: number | null; s
   return `Since: ${parts.join(", ")} (to the ${shortDay(stock.asOf)} close).`;
 }
 
-const money = (n: number) =>
-  `${n >= 0 ? "+" : "−"}$${Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-
 export function soldReview(input: {
   ticker: string;
   status: string;
@@ -114,9 +114,8 @@ export function soldReview(input: {
   /** The stock's and the S&P's daily closes, for what each has done since. */
   stockCloses?: SoldCloses | null;
   spyCloses?: SoldCloses | null;
-  exitPrice: number | null;
-  realizedPnl: number | null;
-  realizedPnlPct: number | null;
+  /** The sold position, the one its orders name; null when none is linked. Said by the position's writer (position-line.ts). */
+  sale: SoldFacts | null;
   /** The event the thesis was bought for, when it had one. */
   catalystDate: Date | null;
   /**
@@ -136,15 +135,11 @@ export function soldReview(input: {
   const daysAgo = Math.floor(ms / 86_400_000);
   if (daysAgo > (input.windowDays ?? RECENTLY_SOLD_WINDOW_DAYS)) return null;
 
-  const when = shortDay(etDay(input.closedAt));
-  const at = input.exitPrice != null ? ` at ${fmt(input.exitPrice)}` : "";
-  const pnl =
-    input.realizedPnl != null
-      ? ` for ${money(input.realizedPnl)}${input.realizedPnlPct != null ? ` (${input.realizedPnlPct >= 0 ? "+" : "−"}${Math.abs(input.realizedPnlPct).toFixed(1)}%)` : ""}`
-      : "";
+  // The sale in the position's words (soldPositionWords): its shares, day, price and what the position made.
+  const sold = input.sale ? soldPositionWords(input.sale) : `sold ${shortDay(etDay(input.closedAt))}`;
   const by = soldByWords(input.closeReason, input.closeSource);
   const why = by ? `; ${by}` : "";
-  const since = sinceSaleLine({ soldAt: input.closedAt, exitPrice: input.exitPrice, stock: input.stockCloses, spy: input.spyCloses });
+  const since = sinceSaleLine({ soldAt: input.closedAt, exitPrice: input.sale?.closePrice ?? null, stock: input.stockCloses, spy: input.spyCloses });
   const catalyst =
     input.catalystDate && input.catalystDate.getTime() > input.now.getTime()
       ? ` Its catalyst is still ahead — ${input.catalystDate.toISOString().slice(0, 10)}.`
@@ -153,6 +148,6 @@ export function soldReview(input: {
   return {
     soldOn: input.closedAt.toISOString().slice(0, 10),
     daysAgo,
-    text: `Sold ${when}${at}${pnl}${why}.${since ? ` ${since}` : ""}${catalyst}`,
+    text: `${sold.charAt(0).toUpperCase()}${sold.slice(1)}${why}.${since ? ` ${since}` : ""}${catalyst}`,
   };
 }

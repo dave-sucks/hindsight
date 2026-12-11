@@ -155,6 +155,15 @@ describe("a holding's dollars in the row's and the agents' sentences", () => {
       .toBe("10 sh at $500.00 → $600.00 (+20.0%), worth $6,000, 20.0% of the account; $1,000 over this analyst's $5,000 most in one stock, which limits new buys and adds, not a holding's size");
   });
 
+  it("scales a holding's gain and its move on the day, and what a sale made, and leaves the prices alone", () => {
+    expect(madeUpAccount("20 sh at $500.00 → $600.00 (+20.0%), worth $12,000 (+$2,000, -$400 on the day), 20.0% of the account", F))
+      .toBe("10 sh at $500.00 → $600.00 (+20.0%), worth $6,000 (+$1,000, -$200 on the day), 20.0% of the account");
+    expect(madeUpAccount("Sold 450 sh Sep 21 at $16.92, made +$1,158 (+17.9%); its floor sold it.", F))
+      .toBe("Sold 225 sh Sep 21 at $16.92, made +$579 (+17.9%); its floor sold it.");
+    expect(madeUpAccount("100 sh, bought Jul 17 at $68.84, sold Aug 10 at $62.98, lost $586 (-8.5%), held 24 days", F))
+      .toBe("50 sh, bought Jul 17 at $68.84, sold Aug 10 at $62.98, lost $293 (-8.5%), held 24 days");
+  });
+
   it("scales a holding's gain or loss in a note, and leaves a stock's own move alone", () => {
     expect(madeUpAccount("Micron comes ten days before earnings. You own 30 shares, down about $600. If Micron retakes the floor, I hold.", F))
       .toBe("Micron comes ten days before earnings. You own 15 shares, down about $300. If Micron retakes the floor, I hold.");

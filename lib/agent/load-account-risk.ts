@@ -10,7 +10,8 @@
  */
 
 import { prisma } from "@/lib/prisma";
-import { getAccount, getLatestPrices, type AlpacaCredentials } from "@/lib/alpaca";
+import { getLatestPrices, type AlpacaCredentials } from "@/lib/alpaca";
+import { loadAccountValue } from "@/lib/portfolio/load-account-value";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { computeRegime, type RegimeReading } from "@/lib/agent/regime";
 import { openRisk, type OpenRisk, type RiskHolding } from "@/lib/agent/portfolio-risk";
@@ -36,14 +37,15 @@ export async function loadAccountRisk(opts: {
   if (!opts.accountId) return empty;
 
   const { snapshot } = opts;
-  const [account, positions] = await Promise.all([
-    snapshot ? null : getAccount(opts.creds).catch(() => null),
+  // The account's value: the snapshot's, or worked out the snapshot's way (lib/portfolio/account-value.ts).
+  const [value, positions] = await Promise.all([
+    snapshot ? snapshot.value : loadAccountValue(opts.creds).catch(() => null),
     prisma.position.findMany({
       where: { accountId: opts.accountId, environment: opts.environment, status: "OPEN" },
       select: { id: true, symbol: true, direction: true, quantity: true, avgCost: true, peakPrice: true },
     }),
   ]);
-  const equity = snapshot ? snapshot.value : account ? parseFloat(account.equity) : null;
+  const equity = value;
 
   const symbols = Array.from(new Set(positions.map((p) => p.symbol)));
   const [prices, snapshots, gics] = await Promise.all([

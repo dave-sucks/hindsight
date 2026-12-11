@@ -259,7 +259,7 @@ function positionLine(row: Row, price: number | null): string | null {
   if (quantity == null || avgCost == null) return null;
   return openPositionWords(
     { quantity, avgCost, openedAt: date(pos.openedAt), peakPrice: num(pos.peakPrice) },
-    { price, equity: num(row.equity), now: readAt(row), mostInOne: num(row.mostInOne) },
+    { price, equity: num(row.equity), now: readAt(row), mostInOne: num(row.mostInOne), dayPct: num(obj(row.price)?.dayChangePct) },
   );
 }
 
@@ -509,7 +509,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "analyst", from: "line", what: "The analyst that covers it", when: "the read covers more than one analyst", read: (r) => str(r.analyst) },
   { key: "situations", from: "line", what: "Each situation it is in, as its tag: the decision on the table, then why", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => str(obj(r.situationText)?.[c]) ?? situationSaid(c)) },
   { key: "watched", from: "row", what: "When we started watching it, the price then, and the move since", when: "it is watched", read: (r) => watchedLine(r, livePrice(r)) },
-  { key: "position", from: "row", what: "The shares, what we paid, the move, what it is worth and the gain in dollars, its share of the account, how far it is over its analyst's most in one stock when it is, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
+  { key: "position", from: "row", what: "The shares, what we paid, the move, what it is worth, the gain and the day's move in dollars, its share of the account, how far it is over its analyst's most in one stock when it is, when it was bought, and the high since with how far under it the price is", when: "it is held", read: (r) => positionLine(r, livePrice(r)) },
   { key: "floor", from: "row", what: "The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account", when: "it is held", read: (r) => floorLine(r) },
   { key: "expectation", from: "row", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", from: "row", what: "How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },

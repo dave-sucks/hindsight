@@ -13,6 +13,8 @@
  *
  * Pure: the loader is load-snapshot.ts.
  */
+import { saleMadeWords } from "@/lib/agent/position-line";
+import { accountValueOf, holdingValue } from "@/lib/portfolio/account-value";
 import { gicsPlace } from "@/lib/universe/gics";
 import { fillLine } from "@/lib/agent/proposal-line";
 
@@ -57,6 +59,8 @@ export interface SnapshotTrade {
   /** The close before that session: what a stock sold out that day is measured from. */
   prevClose: number | null;
   analyst: string | null;
+  /** A sale's: what it made against what the position paid a share (saleDollars, lib/trading/sale-result.ts). Absent on a buy, and on a snapshot saved before. */
+  made?: number | null;
 }
 
 export interface SnapshotProposal {
@@ -164,7 +168,7 @@ export function buildSnapshot(i: SnapshotInputs): PortfolioSnapshot {
   const lines: HoldingLine[] = i.holdings.map((h) => {
     const trades = tradesOf(h.ticker);
     if (h.price == null) unpriced.push(h.ticker);
-    const value = h.price != null ? h.shares * h.price : h.brokerValue ?? h.shares * h.avgCost;
+    const value = holdingValue(h);
     const day = unrecorded.has(h.ticker) ? null : stockDay(h.shares, h.price, h.prevClose, trades);
     if (day == null) dayKnown = false;
     else dayDollars += day;
@@ -190,7 +194,8 @@ export function buildSnapshot(i: SnapshotInputs): PortfolioSnapshot {
     else dayDollars += day;
   }
 
-  const value = i.cash + lines.reduce((s, h) => s + h.value, 0);
+  // The account's value, the one divisor of every share of the account (lib/portfolio/account-value.ts).
+  const value = accountValueOf(i.cash, i.holdings);
   for (const h of lines) h.share = value > 0 ? ratio(h.value, value) : null;
   lines.sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
   return {
@@ -335,7 +340,7 @@ export function snapshotText(s: PortfolioSnapshot): string {
     out.push(`Bought or sold ${on}:`);
     for (const t of s.trades)
       // A fill in the trade line's words (fillLine, lib/agent/proposal-line.ts): the one way a fill is said.
-      out.push(`- ${etTime(new Date(t.at))} ET: ${fillLine({ symbol: t.ticker, intent: t.intent ?? null, side: t.side, direction: t.direction, shares: t.shares, price: t.price })}${t.analyst ? ` · ${t.analyst}` : ""}`);
+      out.push(`- ${etTime(new Date(t.at))} ET: ${fillLine({ symbol: t.ticker, intent: t.intent ?? null, side: t.side, direction: t.direction, shares: t.shares, price: t.price })}${t.made != null ? ` · ${saleMadeWords(t.made)}` : ""}${t.analyst ? ` · ${t.analyst}` : ""}`);
   }
   if (s.unpriced.length) out.push("", `No price for ${s.unpriced.join(", ")}: valued at the broker's figure, so the value is not exact.`);
   return out.join("\n");

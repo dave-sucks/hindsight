@@ -27,10 +27,11 @@ const SHAPES = [
     words: ['label: "Waiting for you"', 'key: "position", label: "Position"', 'label: "Since watch"'],
   },
   {
-    // A holding's position, in the stock table's Position cell and the one-stock read alike (position-line.ts).
+    // A position, open or sold, wherever an agent reads one: the stock table's Position cell, the one-stock read, a recent
+    // sale, get_stocks' history, place_trade's size, the snapshot's sales (position-line.ts).
     shape: "a position",
     home: "lib/agent/position-line.ts",
-    words: ["sh at ${money(p.avgCost)}", "most in one stock, which limits new buys and adds", "high since we bought ${money(high)}"],
+    words: ["sh at ${money(p.avgCost)}", "most in one stock, which limits new buys and adds", "high since we bought ${money(high)}", "${signed0(today)} on the day", "made +${money0("],
   },
   {
     shape: "a thesis",

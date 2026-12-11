@@ -39,6 +39,9 @@ const noHistory: TickerHistory = {
   loaded: true,
 };
 
+/** The reads' own time: a fixed day, so "days ago" and the year stay put. */
+const NOW = new Date("2026-12-11T15:00:00Z");
+
 describe("heldDaysOf", () => {
   it("counts calendar days, and returns null when either end is missing", () => {
     expect(heldDaysOf(new Date("2026-06-17"), new Date("2026-07-16"))).toBe(29);
@@ -65,11 +68,12 @@ describe("formatTickerHistory", () => {
       trades: [
         {
           analystName: null,
-          openedAt: new Date("2026-07-17"),
-          closedAt: new Date("2026-08-10"),
+          openedAt: new Date("2026-07-17T15:00:00Z"),
+          closedAt: new Date("2026-08-10T15:00:00Z"),
           heldDays: 24,
           entryPrice: 68.84,
           exitPrice: 62.98,
+          quantity: 100,
           realizedPnlUSD: -586,
           returnPct: -8.5,
           outcome: "LOSS",
@@ -77,11 +81,12 @@ describe("formatTickerHistory", () => {
         },
         {
           analystName: null,
-          openedAt: new Date("2026-06-17"),
-          closedAt: new Date("2026-07-16"),
+          openedAt: new Date("2026-06-17T15:00:00Z"),
+          closedAt: new Date("2026-07-16T15:00:00Z"),
           heldDays: 29,
           entryPrice: 53.36,
           exitPrice: 66.24,
+          quantity: 75,
           realizedPnlUSD: 966,
           returnPct: 24.1,
           outcome: "WIN",
@@ -102,13 +107,11 @@ describe("formatTickerHistory", () => {
           analyst: "Catalyst Event PM", closeThen: { date: "2026-08-03", close: 61.1 }, now: { price: 55, close: null }, spSince: 0.02,
         },
       },
-    })!;
+    }, NOW)!;
     expect(out).toContain("We traded it before, 2 closed positions");
-    expect(out).toContain("+$966 (+24.1%)");
-    // "when we bought and when we sold" has to be answerable inline.
-    expect(out).toContain("bought Jun 17, 2026 at $53.36");
-    expect(out).toContain("sold Jul 16, 2026 at $66.24, 29 days later");
-    expect(out).toContain("−$586 (-8.5%)");
+    // Each in the position writer's words (lib/agent/position-line.ts), as get_theses says a sale.
+    expect(out).toContain("75 sh, bought Jun 17 at $53.36, sold Jul 16 at $66.24, made +$966 (+24.1%), held 29 days");
+    expect(out).toContain("100 sh, bought Jul 17 at $68.84, sold Aug 10 at $62.98, lost $586 (-8.5%), held 24 days");
     // The ended thesis is its line, from the one function that writes it for get_theses too (TOOLS.md §2: one fact,
     // one writer): the day, the price then, why, the move since and the S&P since, with the id the tools take.
     expect(out).toContain('Our last thesis on it: XENE · sold Aug 4 at $61.10, Aug 3\'s close · Catalyst Event PM · "The trial read out; the trade is done." · now $55.00, −10.0% since; S&P +2.0% · id th_1.');
@@ -116,7 +119,7 @@ describe("formatTickerHistory", () => {
     // Plain sentences (expert review F2-5): no capitals.
     expect(out).not.toMatch(/WE |LAST THESIS/);
     // Who sold it, in the app's words: the floor's sale says so, and a sale the record calls MANUAL says nothing (an agent's own is saved so).
-    expect(out).toContain("+$966 (+24.1%), its floor sold it.");
+    expect(out).toContain("made +$966 (+24.1%), held 29 days, its floor sold it.");
     expect(out).not.toMatch(/by hand|profit line/);
     // The record only (expert review 2.4): the belief is on the stock's row, and no orders.
     expect(out).not.toContain("XENE reaches $80–$100");
@@ -170,11 +173,12 @@ describe("formatTickerHistory", () => {
       otherSeatTrades: [
         {
           analystName: "Momentum Breakout",
-          openedAt: new Date("2026-04-06"),
-          closedAt: new Date("2026-04-09"),
+          openedAt: new Date("2026-04-06T15:00:00Z"),
+          closedAt: new Date("2026-04-09T15:00:00Z"),
           heldDays: 3,
           entryPrice: 117.89,
           exitPrice: 109.86,
+          quantity: 84,
           realizedPnlUSD: -675,
           returnPct: -6.8,
           outcome: "LOSS",
@@ -182,8 +186,8 @@ describe("formatTickerHistory", () => {
         },
       ],
       otherSeatCoverage: ["Secular Compounder (a holding)"],
-    })!;
-    expect(out).toContain("Other analysts have traded it: Momentum Breakout, closed Apr 9, 2026, −$675");
+    }, NOW)!;
+    expect(out).toContain("Other analysts have traded it: Momentum Breakout: 84 sh, bought Apr 6 at $117.89, sold Apr 9 at $109.86, lost $675 (-6.8%), held 3 days");
     expect(out).toContain("Another analyst on this account covers it: Secular Compounder (a holding).");
     // Their results as facts; the reading is the analyst's.
     expect(out).not.toContain("evidence rather than a verdict");
@@ -198,11 +202,11 @@ describe("formatTickerHistory", () => {
       ...noHistory,
       ticker: "MU",
       trades: [
-        { analystName: null, openedAt: new Date("2026-11-02"), closedAt: new Date("2026-11-03"), heldDays: 1, entryPrice: 100, exitPrice: 95, realizedPnlUSD: -250, returnPct: -5, outcome: "LOSS", closeReason: "MANUAL", closeSource: "agent" },
+        { analystName: null, openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: 50, realizedPnlUSD: -250, returnPct: -5, outcome: "LOSS", closeReason: "MANUAL", closeSource: "agent" },
       ],
       thesis: { id: "th_mu", status: "PROMOTED", direction: "LONG", conviction: "HIGH", coreBelief: "…", retiredReason: null, catalystDate: null, researchUpdatedAt: null },
-    })!;
-    expect(out).toContain("1 day later, −$250 (-5%), the analyst sold it.");
+    }, NOW)!;
+    expect(out).toContain("lost $250 (-5.0%), held 1 day, the analyst sold it.");
     expect(out).toContain("Our thesis on it is promoted to live: long, conviction high.");
     expect(out).toContain("The full thesis (th_mu)");
   });
@@ -211,9 +215,20 @@ describe("formatTickerHistory", () => {
     const out = formatTickerHistory({
       ...noHistory,
       ticker: "SRRK",
-      openPosition: { quantity: 93, avgCost: 53.895, openedAt: new Date("2026-08-13") },
-    })!;
-    expect(out).toContain("We hold 93 shares at $53.90, bought Aug 13, 2026.");
+      openPosition: { quantity: 93, avgCost: 53.895, openedAt: new Date("2026-08-13T15:00:00Z") },
+    }, NOW)!;
+    expect(out).toContain("We hold 93 sh at $53.90; bought Aug 13, 120 days ago.");
+  });
+
+  it("names the year of a sale from another year", () => {
+    const out = formatTickerHistory({
+      ...noHistory,
+      ticker: "MU",
+      trades: [
+        { analystName: null, openedAt: new Date("2025-11-02T15:00:00Z"), closedAt: new Date("2025-11-03T15:00:00Z"), heldDays: 1, entryPrice: 100, exitPrice: 95, quantity: 50, realizedPnlUSD: -250, returnPct: -5, outcome: "LOSS", closeReason: null },
+      ],
+    }, NOW)!;
+    expect(out).toContain("50 sh, bought Nov 2, 2025 at $100.00, sold Nov 3, 2025 at $95.00, lost $250 (-5.0%), held 1 day");
   });
 });
 

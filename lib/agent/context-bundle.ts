@@ -7,6 +7,7 @@
  */
 
 import { soldByWords } from "@/lib/agent/sold-review";
+import { openPositionWords, soldPositionRow, type SoldFacts } from "@/lib/agent/position-line";
 import { RETIRED_LABEL } from "@/lib/thesis-status";
 import { passedLine, type PassedFacts } from "@/lib/agent/passed-line";
 import type { LiveQuoteResult } from "@/lib/market-data/live-quote";
@@ -50,6 +51,10 @@ export interface TickerTrade {
   heldDays: number | null;
   entryPrice: number | null;
   exitPrice: number | null;
+  /** The shares the closing sale sold. */
+  quantity?: number | null;
+  /** What its buys and adds paid (positionCosts, lib/trading/sale-result.ts), when on record. */
+  cost?: number | null;
   realizedPnlUSD: number | null;
   returnPct: number | null;
   outcome: string | null;
@@ -118,6 +123,8 @@ export async function getTickerHistory(args: {
 const TRADES_SHOWN = 5;
 const CLOSED_TRADE = { status: "CLOSED", closeReason: { notIn: ["RECONCILE_DUPLICATE", "PROMOTED"] } };
 const TRADE_SELECT = {
+  id: true,
+  quantity: true,
   symbol: true,
   direction: true,
   avgCost: true,
@@ -188,6 +195,9 @@ export async function getTickerHistories(args: {
     ]);
 
     const nameById = new Map(names.map((n) => [n.id, n.name]));
+    // What each shown position's buys paid: a trimmed position's percent is of all it bought (positionCosts).
+    const { positionCosts } = await import("@/lib/trading/sale-result");
+    const costs = await positionCosts(prisma, [...ownClosed, ...otherClosed].map((c) => c.id)).catch(() => new Map<string, number>());
     const toTrade = (c: (typeof ownClosed)[number]): TickerTrade => ({
       analystName: c.analystId === args.analystId ? null : (nameById.get(c.analystId) ?? "another analyst"),
       openedAt: c.openedAt,
@@ -195,6 +205,8 @@ export async function getTickerHistories(args: {
       heldDays: heldDaysOf(c.openedAt, c.closedAt),
       entryPrice: c.avgCost,
       exitPrice: c.closePrice,
+      quantity: c.quantity,
+      cost: costs.get(c.id) ?? null,
       realizedPnlUSD: c.realizedPnl,
       returnPct: returnPctOf(c),
       outcome: c.outcome,
@@ -280,6 +292,17 @@ export function heldDaysOf(
   return Number.isFinite(days) && days >= 0 ? days : null;
 }
 
+/** A closed position's facts, for the position writer. */
+const soldFactsOf = (t: TickerTrade): SoldFacts => ({
+  quantity: t.quantity ?? 0,
+  avgCost: t.entryPrice ?? 0,
+  openedAt: t.openedAt,
+  closedAt: t.closedAt,
+  closePrice: t.exitPrice,
+  realizedPnl: t.realizedPnlUSD,
+  cost: t.cost ?? null,
+});
+
 /**
  * Pure: our history with one name, as prose the agent reads inline.
  *
@@ -288,7 +311,7 @@ export function heldDaysOf(
  * nothing rather than assert "no prior coverage," which would be a false
  * statement in the failure case.
  */
-export function formatTickerHistory(h: TickerHistory): string | null {
+export function formatTickerHistory(h: TickerHistory, now: Date = new Date()): string | null {
   if (!h.loaded) return null;
   if (
     !h.thesis &&
@@ -303,25 +326,18 @@ export function formatTickerHistory(h: TickerHistory): string | null {
   // Plain sentences, as the rest of the stock's facts read (expert review F2-5): no capitals, no codes, no ids.
   const parts: string[] = [];
 
+  // A position in the position writer's words (lib/agent/position-line.ts): the same words as the stock table's and
+  // get_theses'. The price and the account's value are the stock's own read's, so the shares, what we paid and when.
   if (h.openPosition) {
-    parts.push(
-      `We hold ${h.openPosition.quantity} shares at $${h.openPosition.avgCost.toFixed(2)}${
-        h.openPosition.openedAt ? `, bought ${fmtDay(h.openPosition.openedAt)}` : ""
-      }.`,
-    );
+    parts.push(`We hold ${openPositionWords({ ...h.openPosition, peakPrice: null }, { price: null, equity: null, now })}.`);
   }
 
   if (h.trades.length) {
     const traded = h.trades
       .map((t) => {
-        const bought = `bought ${fmtDay(t.openedAt)}${t.entryPrice != null ? ` at $${t.entryPrice.toFixed(2)}` : ""}`;
-        const sold = `sold ${fmtDay(t.closedAt)}${t.exitPrice != null ? ` at $${t.exitPrice.toFixed(2)}` : ""}`;
-        const held = t.heldDays != null ? `, ${t.heldDays} day${t.heldDays === 1 ? "" : "s"} later` : "";
-        const pnl = t.realizedPnlUSD != null ? fmtUSD(t.realizedPnlUSD) : "result unknown";
-        const ret = t.returnPct != null ? ` (${t.returnPct > 0 ? "+" : ""}${t.returnPct}%)` : "";
         // Who or what sold it, in the app's words (sold-review.ts); nothing when the record doesn't say.
         const how = soldByWords(t.closeReason, t.closeSource);
-        return `${bought} and ${sold}${held}, ${pnl}${ret}${how ? `, ${how}` : ""}`;
+        return `${soldPositionRow(soldFactsOf(t), now)}${how ? `, ${how}` : ""}`;
       })
       .join("; ");
     parts.push(`We traded it before, ${h.trades.length} closed position${h.trades.length === 1 ? "" : "s"}: ${traded}.`);
@@ -353,12 +369,7 @@ export function formatTickerHistory(h: TickerHistory): string | null {
   if (h.otherSeatTrades.length) {
     parts.push(
       `Other analysts have traded it: ${h.otherSeatTrades
-        .map(
-          (t) =>
-            `${t.analystName}, closed ${fmtDay(t.closedAt)}, ${t.realizedPnlUSD != null ? fmtUSD(t.realizedPnlUSD) : "result unknown"}${
-              t.returnPct != null ? ` (${t.returnPct > 0 ? "+" : ""}${t.returnPct}%)` : ""
-            }`,
-        )
+        .map((t) => `${t.analystName}: ${soldPositionRow(soldFactsOf(t), now)}`)
         .join("; ")}.`,
     );
   }
