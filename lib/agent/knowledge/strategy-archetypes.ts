@@ -27,7 +27,7 @@ export interface StrategyArchetype {
   edge: string;
   /** Best-fit direction bias for this archetype */
   directionBias: DirectionBias;
-  /** The setups it runs, signature first. Empty = the whole catalog. */
+  /** The setups it runs, signature first. Empty: the eight an analyst with none chosen trades (`setupsForAnalyst`). */
   setupIds: SetupId[];
   /** How many stocks it holds at once. */
   maxOpenPositions: number;
@@ -171,7 +171,7 @@ export const STRATEGY_ARCHETYPES: StrategyArchetype[] = [
     tagline: "Buy quality businesses priced for crisis when the crisis is temporary.",
     edge: "Markets overreact to temporary problems. The edge is distinguishing temporary pain from structural decay using balance sheet quality and cash flow.",
     directionBias: "LONG",
-    // No setup in the catalog is a value entry: an analyst on it runs the whole catalog.
+    // No setup in the catalog is a value entry: an analyst on it trades the eight with none chosen (`setupsForAnalyst`).
     setupIds: [],
     maxOpenPositions: 5,
     primarySignals: ["VALUATION_EXTREME", "INSIDER_BUYING", "ANALYST_DOWNGRADE_EXHAUSTION"],

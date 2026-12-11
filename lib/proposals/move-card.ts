@@ -2,7 +2,7 @@
  * A move card's words and its JSON, pure, so the Activity feed and the card
  * can read it in the browser (lib/proposals/move.ts stages and approves it).
  */
-import { isNamedSetup, SETUPS } from "@/lib/agent/knowledge/setups";
+import { isNamedSetup, playbookName } from "@/lib/agent/knowledge/setups";
 
 /** The intent, and the side, of a move's order. */
 export const MOVE = "MOVE";
@@ -29,17 +29,15 @@ export function moveOf(raw: unknown): MoveCard | null {
   };
 }
 
-const playbookName = (id: string | null) => (id ? (SETUPS.find((s) => s.id === id)?.words.name ?? id) : null);
-
 /** The card in words: "Move MU to Tech Leaders, on the Breakout playbook". Pure. */
 export function moveWords(m: MoveCard, ticker: string): string {
-  const pb = playbookName(m.setupId);
+  const pb = m.setupId ? playbookName(m.setupId) : null;
   return `Move ${ticker} to ${m.toAnalyst}${pb ? `, on the ${pb} playbook` : ""}`;
 }
 
 /** What the new analyst's Writer reads first: who moved it, why, and what it decides. Pure. */
 export function moveBrief(m: MoveCard, ticker: string, reason: string | null): string {
-  const pb = playbookName(m.setupId);
+  const pb = m.setupId ? playbookName(m.setupId) : null;
   return [
     `The owner moved $${ticker} to you${m.fromAnalyst ? ` from ${m.fromAnalyst}` : ""} on a proposal they approved.`,
     reason?.trim() ? `The proposal's reason: "${reason.trim()}"` : null,

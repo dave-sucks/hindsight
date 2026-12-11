@@ -8,7 +8,7 @@
 
 import { slotCount } from "@/lib/agent/slots";
 import { z } from "zod";
-import { eventWindowLine, floorOf, getSetup } from "@/lib/agent/knowledge/setups";
+import { eventWindowLine, floorOf, getSetup, NO_PLAYBOOK } from "@/lib/agent/knowledge/setups";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -107,7 +107,7 @@ export function positionLine(p: {
 
 /** A buy on a stock with no playbook: what the holding won't get (expert review 4.1). */
 export function noPlaybookLine(ticker: string): string {
-  return `${ticker} has no playbook: once bought it gets only this floor and the account's rules, with no trim, add or time check. The Writer can pick one first.`;
+  return `${ticker}'s playbook is none: once bought it gets only this floor and the account's rules, with no trim, add or time check. The Writer can pick one first.`;
 }
 
 /** A refused buy: nothing is written, and the message names the fix. */
@@ -180,7 +180,7 @@ async function priceTheFloor(a: { thesisId: string; ticker: string; entry: numbe
   const setup = thesis?.setupId ? getSetup(thesis.setupId, await loadSetupOverrides(a.accountId)) : undefined;
   if (!setup) {
     const price = autoStopPrice(a.entry, a.widestPct);
-    return { price, note: `The stop is this analyst's widest, ${a.widestPct}% under the buy at $${price.toFixed(2)}: $${a.ticker} has no playbook to name a chart line.` };
+    return { price, note: `The stop is this analyst's widest, ${a.widestPct}% under the buy at $${price.toFixed(2)}: $${a.ticker}'s playbook is none, so no chart line names it.` };
   }
   const [chart, snapshots, templates] = await Promise.all([loadFillChart(a.ticker), loadIndicatorSnapshots([a.ticker]).catch(() => null), loadPlaybook(a.accountId, setup.id)]);
   const atr = snapshots?.get(a.ticker)?.atr14 ?? null;
@@ -414,8 +414,8 @@ export const placeTrade = defineTool({
           return blocked(
             ticker,
             direction,
-            "no playbook",
-            `Trade blocked: ${ticker} has no playbook, and the owner's setting Buys need a playbook is on. Send it to the Writer to pick one, then buy it.`,
+            `playbook ${NO_PLAYBOOK}`,
+            `Trade blocked: ${ticker}'s playbook is none, and the owner's setting Buys need a playbook is on. Send it to the Writer to pick one, then buy it.`,
           );
         }
       }

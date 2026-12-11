@@ -7,18 +7,19 @@
  * the trigger run, the chat pinned to an analyst, the writer and discovery.
  * The brief is the analyst's name, its strategy word for word, its rules'
  * numbers and the stocks it may cover (its fence, where it narrows them), the room it has when the
- * caller knows it, and one line per setup it has chosen. It is the shared
+ * caller knows it, and the playbooks it trades, by name. It is the shared
  * instruction text "the_analyst" (lib/agent/engine/parts.ts). Nothing else:
  * the job, the stock and the house rules are each agent's own.
  *
- * A playbook is written once, by `playbookText` (lib/agent/knowledge/playbooks.ts). The brief
- * takes its first line.
+ * A playbook is written once, by `playbookText` (lib/agent/knowledge/playbooks.ts), and a run that
+ * chooses among them reads each there. The brief names them, so a playbook reaches a run once
+ * (ER-150: its first line was in the brief and again at the head of its text).
  *
  * Pure and safe in the browser: modes.ts, which client components import,
  * renders the brief for the chat.
  */
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
-import { getSetup, isNamedSetup, playbookTitle, type Setup } from "@/lib/agent/knowledge/setups";
+import { getSetup, isNamedSetup, playbookTitle } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
 import { GICS_SECTORS } from "@/lib/universe/gics";
@@ -97,23 +98,10 @@ function directionLabel(bias: string | null | undefined): string {
   return bias;
 }
 
-/** The setups the analyst chose, with the account's numbers. None chosen, none listed. */
-function chosenSetups(analyst: BriefAnalyst): Setup[] {
-  const overrides = analyst.setupOverrides ?? undefined;
-  return (analyst.setupIds ?? [])
-    .filter(isNamedSetup)
-    .map((id) => getSetup(id, overrides))
-    .filter((s): s is Setup => s != null);
-}
-
-/** A playbook's first line, its name and what it is: the brief and the other analysts list each playbook by it. */
-export function playbookLine(setup: Setup): string {
-  return `${playbookTitle(setup)}: ${setup.words.about}`;
-}
-
-/** How to read a playbook, a stock row's check on what a fire reads (lib/agent/knowledge/setup-checklist.ts). */
-export function howToReadLines(setup: Setup): string[] {
-  return setup.words.howToRead.length ? [`How to read it: ${setup.words.howToRead.join("; ")}`] : [];
+/** The playbooks it chose, by name and id, one line; none chosen, no line. */
+export function playbooksLine(analyst: Pick<BriefAnalyst, "setupIds">): string | null {
+  const chosen = (analyst.setupIds ?? []).filter(isNamedSetup);
+  return chosen.length ? `Playbooks: ${chosen.map((id) => playbookTitle(getSetup(id)!)).join(", ")}` : null;
 }
 
 /**
@@ -132,12 +120,11 @@ export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | nul
   ];
   const roomLine = capacityLine(room);
   if (roomLine) rules.push(`- ${roomLine}`);
-  const setups = chosenSetups(analyst);
   return [
     `## Analyst: ${analyst.name || "Research Analyst"}`,
     ...(analyst.analystPrompt ? [analyst.analystPrompt] : []),
     ["Rules:", ...rules].join("\n"),
-    ...(setups.length ? [["Playbooks:", ...setups.map((s) => `- ${playbookLine(s)}`)].join("\n")] : []),
+    ...[playbooksLine(analyst)].filter((l): l is string => l != null),
   ].join("\n\n");
 }
 

@@ -110,7 +110,7 @@ describe("ANET 08-20: the trigger run's buy", () => {
     expect(buy?.refused).toBe(false);
     expect(positionOf(buy!)).toMatchObject({ status: "PENDING_APPROVAL" });
     expect(orderOf(buy!)).toMatchObject({ floor: 171.82 });
-    expect((buy!.result.data?.sizing as string[]).join(" ")).toContain("The stop is this analyst's widest, 8% under the buy at $171.82: $ANET has no playbook to name a chart line.");
+    expect((buy!.result.data?.sizing as string[]).join(" ")).toContain("The stop is this analyst's widest, 8% under the buy at $171.82: $ANET's playbook is none, so no chart line names it.");
   });
 
   it("the same call with its sale: the pending position holds $175.99 and its reason; the sale sizes nothing", async () => {

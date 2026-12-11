@@ -45,7 +45,6 @@ import { runNoteLine } from "@/lib/agent/shared-notes";
 import { loadStockFacts, type StockFacts } from "@/lib/agent/stock-facts";
 import { monthAgoStreetRows, newestStreetRows } from "@/lib/market-data/street-consensus-store";
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
-import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/agent/sold-review";
@@ -154,7 +153,7 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
 export const getTheses = defineTool({
   description:
     "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks in full by ticker or id, several in one call, or for stocks passed on or dropped (status). " +
-    "A row is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the chart, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, the playbook's checks, every trigger's reason, the whole 45 days of Activity and the raw log. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
+    "A row is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the chart, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason, the whole 45 days of Activity and the raw log. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
   schema,
   ui: "thesis-card" as const,
   // The cards are the "Read theses" carousel: the same rows again in the
@@ -566,10 +565,6 @@ export const getTheses = defineTool({
         // rows; `triggerDetail` shows trigger state vs current price;
         // `supersededBy` flags rows killed by a newer sister thesis.
         resolved: resolvedByThesisId.get(t.id) ?? null,
-        // The playbook the stock was written on, compact (DAV-253): its failure
-        // signs and confirmation, and on a watch the playbook's "Sell if
-        // below". Null on rows written before playbooks were named.
-        setup: t.setupId ? setupChecklist(t.setupId, { overrides: setupOverrides, held: t.status === "HOLDING", templates: playbookOf ? playbookOf(t.setupId) : null }) : null,
         // Its buy fired (or is live) and the analyst is full: the portfolio
         // decision, on the row (DAV-286). Null otherwise.
         buyBlockedByFull: blockedByThesisId.get(t.id)?.text ?? null,

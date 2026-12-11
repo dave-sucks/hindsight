@@ -37,7 +37,7 @@ describe("the read says each level once (V and MU, 2026-11-04)", () => {
   it("V: the short row's keys, in order, with the two lines gone and nothing else", () => {
     const short = rowForModel(v as Row) as Row;
     expect(Object.keys(short)).toEqual([
-      "stock", "id", "situations", "price", "position", "floor_risk", "triggers", "playbook_checks", "setup", "catalyst",
+      "stock", "id", "situations", "price", "position", "floor_risk", "triggers", "catalyst",
       "chart", "belief", "research", "assumptions", "would_prove_it_wrong", "conviction_rationale", "outlook_reason", "variant_view",
       "bull_case", "bear_case", "said", "street",
     ].filter((k) => k in short));

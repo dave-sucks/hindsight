@@ -568,6 +568,20 @@ export function setupsForAnalyst(setupIds: readonly string[] | null | undefined,
  */
 export const playbookTitle = (s: Pick<Setup, "id" | "words">): string => `${s.words.name} (${s.id})`;
 
+/** The one word for a stock, a trade or an analyst with no playbook, wherever a playbook is named (ER-150). */
+export const NO_PLAYBOOK = "none";
+
+/**
+ * A playbook by its name, or "none" (`NO_PLAYBOOK`): a stock never filed under one and one its run found none fits read
+ * the same. The stock table, a trade's group and a sentence that names a stock's playbook all say it this way (ER-150:
+ * it was "Unlabelled", "No setup fits", "no playbook" and "no playbook fits"). An id the catalog no longer has is said
+ * as stored.
+ */
+export function playbookName(setupId: string | null | undefined, overrides?: SetupOverrides): string {
+  if (!setupId || setupId === NO_SETUP_FITS) return NO_PLAYBOOK;
+  return getSetup(setupId, overrides)?.words.name ?? setupId;
+}
+
 /** The catalog entry, with an account's playbook numbers laid over it when given (DAV-273). */
 export function getSetup(id: string, overrides?: SetupOverrides): Setup | undefined {
   const s = SETUPS.find((x) => x.id === id.toUpperCase());

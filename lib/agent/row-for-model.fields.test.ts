@@ -26,12 +26,12 @@ describe("the row", () => {
     const sale = keys(["SALE_FIRED"]);
     for (const code of Object.keys(SITUATIONS) as SituationCode[]) expect([code, keys([code])]).toEqual([code, sale]);
     expect(keys([])).toEqual(sale);
-    expect(sale).toEqual(expect.arrayContaining(["company", "kpis", "conviction_rationale", "opinion", "playbook_checks", "position"]));
+    expect(sale).toEqual(expect.arrayContaining(["company", "kpis", "conviction_rationale", "opinion", "position"]));
   });
 
   it("carries the long research and the raw history in full, never at a row's depth", () => {
     const row = rowForModel(mu(), { depth: "row" });
-    for (const k of ["bull_case", "bear_case", "history", "company", "playbook_checks"]) expect([k, k in row]).toEqual([k, false]);
+    for (const k of ["bull_case", "bear_case", "history", "company"]) expect([k, k in row]).toEqual([k, false]);
     const full = rowForModel(mu());
     expect(full).toMatchObject({ bull_case: ["Contracted pricing."], bear_case: ["Cycle rolls over."], history: ["Nov 2 10:00 ET · Edited a trigger on MU"] });
     expect("snapshot" in full).toBe(false);
@@ -40,14 +40,12 @@ describe("the row", () => {
   it("includes a field the stock has and leaves off one it doesn't: the position on a holding, the paper record on a promoted stock", () => {
     const watch = rowForModel(mu({ status: "WATCHING", position: null }));
     expect("position" in watch).toBe(false);
-    expect(watch.playbook_checks).toEqual(["Fails on a guidance cut."]);
     expect("paper_record" in watch).toBe(false);
     expect(rowForModel(mu({ status: "PROMOTED", position: null, paperTenureDays: 41, paperRealizedPnl: 812.5, paperReviewCount: 3 })).paper_record).toBe("held 41 days on paper, realized $812.50, 3 reviews");
-    // A playbook with no checks to list is its one line.
-    const bare = rowForModel(mu({ setup: { id: "COMPOUNDER_ACCUMULATION", name: "Compounder accumulation" } }));
-    expect("playbook_checks" in bare).toBe(false);
-    // The playbook by its name: the row carries no id (expert review F1-22).
-    expect(bare.setup).toBe("Compounder accumulation.");
+    // The row names its playbook on the stock line and carries none of its text: that is the playbook's own, up front
+    // or one read away (ER-150).
+    const named = rowForModel(mu({ setupId: "COMPOUNDER_ACCUMULATION", setup: { id: "COMPOUNDER_ACCUMULATION", name: "Compounder accumulation", lines: ["Fails on a guidance cut."] } }));
+    for (const k of ["playbook_checks", "setup"]) expect([k, k in named]).toEqual([k, false]);
     // A stock filed under none says so in words, never the tools' "NONE"; one never filed says it has none.
     expect(String(rowForModel(mu({ setupId: "NONE" })).stock)).toContain(" · no playbook fits");
     expect(String(rowForModel(mu({ setupId: "NONE" })).stock)).not.toContain("NONE");
@@ -60,7 +58,7 @@ describe("the row", () => {
     for (const f of ROW_FIELDS) expect([f.key, f.what.length > 0 && f.when.length > 0]).toEqual([f.key, true]);
     // Each field's depth (docs/plans/TOOLS.md §2): what a line, a row and only the full read carry.
     expect(ROW_FIELDS.filter((f) => f.from === "line").map((f) => f.key)).toEqual(["stock", "id", "analyst", "situations", "price"]);
-    expect(ROW_FIELDS.filter((f) => f.from === "full").map((f) => f.key)).toEqual(["company", "playbook_checks", "setup", "bull_case", "bear_case", "supersededBy", "paper_record", "history"]);
+    expect(ROW_FIELDS.filter((f) => f.from === "full").map((f) => f.key)).toEqual(["company", "bull_case", "bear_case", "supersededBy", "paper_record", "history"]);
     expect(ROW_FIELDS.filter((f) => f.atRow).map((f) => f.key)).toEqual(["triggers", "proposal_waiting", "belief", "opinion", "conviction_rationale", "said"]);
   });
 });

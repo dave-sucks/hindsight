@@ -727,7 +727,7 @@ describe("place_trade — sized by risk when no size is given (DAV-251)", () => 
       "A full buy: $10,000, this analyst's trade size, about 100 shares.",
       "The position: 100 shares, $10,000, 10.0% of the account. Floor $90.00, 10.0% under the buy, set by the agent.",
       "If every floor hit after this buy, the account would lose 4.0% ($4,000).",
-      "ABC has no playbook: once bought it gets only this floor and the account's rules, with no trim, add or time check. The Writer can pick one first.",
+      "ABC's playbook is none: once bought it gets only this floor and the account's rules, with no trim, add or time check. The Writer can pick one first.",
       "Market risk-on: SPY above both averages.",
     ];
     const told = (result.data.sizing as string[]).join("\n");

@@ -114,6 +114,6 @@ describe("the stock's playbook, as the run after the buy reads it (expert review
   });
 
   it("says a stock with no playbook has none", () => {
-    expect(stockPlaybookText({ ticker: "NVDA", held: false, triggers: [] }, null, null)).toBe("$NVDA has no playbook.");
+    expect(stockPlaybookText({ ticker: "NVDA", held: false, triggers: [] }, null, null)).toBe("## $NVDA's playbook\nnone");
   });
 });

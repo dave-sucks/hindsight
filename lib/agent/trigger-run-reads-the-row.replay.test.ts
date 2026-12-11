@@ -13,14 +13,10 @@
  * get_theses execute at the moment of the fire, then the trigger run's own
  * `stockFromRead` and its prompt builder.
  */
-import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
-import { playbookTriggerText } from "@/lib/agent/knowledge/playbooks";
 import raw from "@/lib/agent/__fixtures__/trigger-run-reads-2026-10.json";
 import { replayTool, thesisRow, positionRow, agentConfigRow, REPLAY_ANALYST_ID } from "@/lib/replay";
 import { stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
-import { howToReadLines } from "@/lib/agent/analyst-brief";
-import { getSetup } from "@/lib/agent/knowledge/setups";
 import { situationText } from "@/lib/agent/situation-skills";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -33,7 +29,7 @@ const NEVER = ["recentCatalysts", "fundamentals", "latestEarnings", "catalystsAn
 /** Keys on every fire's row (ROW_FIELDS at a row's depth). */
 const STANDING_KEYS = ["stock", "id", "situations", "triggers", "research"];
 /** What a row leaves for the read by name (ROW_FIELDS' `full`). */
-const IN_FULL_ONLY = ["company", "playbook_checks", "bull_case", "bear_case", "history"];
+const IN_FULL_ONLY = ["company", "bull_case", "bear_case", "history"];
 const rowDepth = (row: Record<string, unknown>, saved: Record<string, unknown>, withIt: string[], without: string[]) => {
   for (const k of [...STANDING_KEYS, ...withIt]) expect([k, k in row]).toEqual([k, true]);
   for (const k of [...NEVER, ...IN_FULL_ONLY, ...without]) expect([k, k in row]).toEqual([k, false]);
@@ -108,10 +104,9 @@ describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
     const row = stock!.row;
     expect((row.situations as string[])[0]).toBe("Possible buy · below $67");
     expect(stock!.situations.codes[0]).toBe("BUY_FIRED");
-    // A watch: what a fire checks, then the playbook's "Sell if below", the one trigger that comes with the buy the run names.
-    // In full (a read by name), the row says them; the trigger run's row leaves them to its playbook, sent with its instructions.
-    const sale = PLAYBOOK_TEMPLATES.MA_PULLBACK.filter((t) => t.writtenOn === "PROPOSAL" && t.action === "EXIT");
-    expect(rowForModel(saved).playbook_checks).toEqual([...howToReadLines(getSetup("MA_PULLBACK")!), ...playbookTriggerText(sale, "PROPOSAL")]);
+    // The row names its playbook and carries none of its text, in full too: how to read it and its "Sell if below" are the
+    // playbook's block, sent with the run (ER-150).
+    for (const k of ["playbook_checks", "setup"]) expect([k, k in rowForModel(saved)]).toEqual([k, false]);
     // A buy reads the chart numbers and the Street (the replay seeds no snapshot and no Street row, so those two are absent here), not its KPIs alone.
     // Plan checks were deleted (2026-11-13): no plan_checks line, and the writer's own read of the case waits for the review clock.
     rowDepth(row, saved, ["kpis"], ["position", "plan_checks"]);
@@ -131,10 +126,9 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_thes
     const row = stock!.row;
     expect((row.situations as string[])[0]).toBe("Possible sell · below $236");
     expect(row.position).toBe("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730, 7.7% of the account; bought Aug 31, 37 days ago; high since we bought $242.51, now 3.4% under it");
-    // A holding: its triggers are on the stock. How to read the playbook stays: the playbooks' adds lean on it.
+    // A holding: its triggers are on the stock; how to read its playbook is the playbook's block, not the row's (ER-150).
     const full = rowForModel(saved) as Record<string, unknown>;
-    expect(full.playbook_checks).toEqual(howToReadLines(getSetup("PEAD")!));
-    expect((full.playbook_checks as string[])[0]).toMatch(/^How to read it: /);
+    for (const k of ["playbook_checks", "setup"]) expect([k, k in full]).toEqual([k, false]);
     // A sale signal reads the position and the KPIs, not the Street or the writer's dated read.
     rowDepth(row, saved, ["position", "kpis"], []);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.nvda.fire.triggerId.slice(0, 4)}`))).toMatch(/^Sell if below \$236 · met now, the price 0\.7% under it · fired 10-08 13:31 ET/);

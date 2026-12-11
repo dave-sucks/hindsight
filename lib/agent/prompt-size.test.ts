@@ -354,7 +354,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +35, the PR 7 review: get_theses reads several stocks in full a call; get_stock_data names a later price, not a fresh quote.
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: edit_triggers' condition takes the day's move against its group (group_move), one line.
-  "research-run": 28_046,
+  // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
+  "research-run": 28_023,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -436,7 +437,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +35, the same.
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: the same group_move line.
-  tactical: 27_437,
+  // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
+  tactical: 27_414,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -537,7 +539,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +35, the same.
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: the same group_move line.
-  principal: 43_573,
+  // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
+  principal: 43_550,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

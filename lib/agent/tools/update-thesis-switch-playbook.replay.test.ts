@@ -116,7 +116,7 @@ describe("a holding switched to the playbook it fits", () => {
     expect(lines).toContain("Playbook now Base breakout, was Episodic pivot / earnings gap: 3 lines of the old playbook's came off; 4 lines of Base breakout's went on. The floor stays: Sell if below $74.40.");
 
     // The reply gives the new playbook whole, its one text, as every run reads it (expert review 1.16-6): its lines for a
-    // holding each marked on the stock.
+    // holding each marked on the stock. The agent just picked it and needs its rules and triggers (ER-150).
     const playbook = String(result.data.playbook);
     const breakout = getSetup("BASE_BREAKOUT")!;
     expect(playbook.split("\n").slice(0, 3)).toEqual(["## $CSCO's playbook", `Base breakout (BASE_BREAKOUT): ${breakout.words.about}`, `What it expects: a buy expects ${expectsWords(breakout.words.expects)}`]);
@@ -131,7 +131,7 @@ describe("a holding switched to the playbook it fits", () => {
     const result = await tool().execute({ thesis_id: "t_csco", rationale: "No playbook of mine fits it now.", setup_id: "NONE" });
     const next = saved().triggers!;
     expect(next.map((t) => t.id)).toEqual(["floor", "owners"]);
-    expect(activity()).toContain("No playbook now, was Episodic pivot / earnings gap: 3 lines of the old playbook's came off. The floor stays: Sell if below $74.40.");
+    expect(activity()).toContain("Playbook now none, was Episodic pivot / earnings gap: 3 lines of the old playbook's came off. The floor stays: Sell if below $74.40.");
     // No playbook, no block.
     expect(result.data).not.toHaveProperty("playbook");
   });
@@ -201,7 +201,7 @@ describe("a holding switched off a breakout, with 'Agents can only tighten a sto
     const next = saved().triggers!;
     expect(next.map((t) => t.id)).toEqual(["floor", "owners"]);
     expect(next.find((t) => t.id === "floor")).toEqual(CSCO_TRIGGERS[0]);
-    expect(activity()).toContain("No playbook now, was Base breakout: 2 lines of the old playbook's came off. The floor stays: Sell if below $74.40.");
+    expect(activity()).toContain("Playbook now none, was Base breakout: 2 lines of the old playbook's came off. The floor stays: Sell if below $74.40.");
   });
 
   it("an owner's own sale on the close stays through the switch", async () => {

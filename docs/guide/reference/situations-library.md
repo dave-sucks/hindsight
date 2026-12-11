@@ -83,8 +83,6 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 | Field | What it is |
 |---|---|
 | `company` | What the company sells, to whom and how it makes money |
-| `playbook_checks` | What its playbook checks, and on a watch the triggers that come with the buy |
-| `setup` | Its playbook's name |
 | `bull_case` | The bull case |
 | `bear_case` | The bear case |
 | `supersededBy` | The newer thesis that replaced it |

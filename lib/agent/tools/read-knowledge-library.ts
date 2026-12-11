@@ -15,11 +15,19 @@
  * it can propose an analyst grounded in a real archetype rather than
  * free-form. The editor uses it when a user says "make it more
  * aggressive" — the archetype delta guides what actually to change.
+ *
+ * The model reads text (`libraryForModel`): an entry's one text, a list a
+ * line each. A playbook is its one text (`playbookText`), the same a run on
+ * a stock reads, and the list is each playbook's line (`playbookLine`).
+ * Before ER-150 the whole envelope went to the model, a playbook in it twice:
+ * as an object and as its text.
  */
 
 import { z } from "zod";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { defineTool } from "@/lib/agent/define-tool";
+import type { ToolContext } from "@/lib/agent/tool-context";
+import type { ToolSource, ToolUIItem } from "@/lib/agent/tool-result";
 import {
   getArchetype,
   archetypeIndex,
@@ -32,9 +40,11 @@ import {
   getSetup,
   setupIndex,
   playbookTitle,
+  setupsForAnalyst,
 } from "@/lib/agent/knowledge";
+import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
-import { playbookText } from "@/lib/agent/knowledge/playbooks";
+import { playbookLine, playbookText } from "@/lib/agent/knowledge/playbooks";
 import { expectsWords } from "@/lib/agent/knowledge/setups";
 import { WRITTEN_ON, type Template } from "@/lib/agent/knowledge/playbook-templates";
 import { SITUATIONS, situationNamed } from "@/lib/agent/situations";
@@ -78,6 +88,7 @@ export const readKnowledgeLibrary = defineTool({
       : whole,
   ui: "tool-ui" as const,
   groupId: "Knowledge",
+  forModel: (result) => libraryForModel(result),
 
   progressLabel: (args) => {
     const humanize = (id: string) =>
@@ -117,7 +128,11 @@ export const readKnowledgeLibrary = defineTool({
       : "Looking at trusted research sources";
   },
 
-  execute: async (args, ctx) => {
+  execute: async (args, ctx) => withListTable(await readLibrary(args, ctx)),
+});
+
+/** The library's read, by topic and id. */
+async function readLibrary(args: z.infer<typeof schema>, ctx: ToolContext) {
     const { topic, id } = args;
 
     // Preview N names inline in the summary so the reader can see what's
@@ -170,7 +185,7 @@ export const readKnowledgeLibrary = defineTool({
           // `content` is the full human-readable text the agent actually
           // read. ToolUIRenderer renders the text via the generic fallback in the
           // tool row — same pattern Claude/Notion use. No custom card.
-          content: formatArchetypeMarkdown(entry),
+          content: formatArchetypeMarkdown(entry, await loadSetupOverrides(ctx.accountId)),
         },
         // No source emission — the playbook IS the tool row itself,
         // expandable to show the full content. A citation chip would
@@ -212,7 +227,7 @@ export const readKnowledgeLibrary = defineTool({
           topic: "setup" as const,
           mode: "entry" as const,
           found: true,
-          entry: { ...entry, triggers: templates },
+          id: entry.id,
           content: playbookText(entry, templates),
         },
         sources: [],
@@ -227,7 +242,7 @@ export const readKnowledgeLibrary = defineTool({
       if (!entry) {
         return {
           summary: id ? `Unknown situation: ${id}` : `${index.length} situations: ${index.map((x) => x.name).join(", ")}`,
-          data: { topic: "situation" as const, mode: "index" as const, count: index.length, index: index.map((x) => ({ name: x.name })) },
+          data: { topic: "situation" as const, mode: "index" as const, ...(id ? { found: false } : {}), count: index.length, index: index.map((x) => ({ name: x.name })) },
           sources: [],
         };
       }
@@ -359,8 +374,52 @@ export const readKnowledgeLibrary = defineTool({
       },
       sources: [],
     };
-  },
-});
+}
+
+
+/** Each list's first column on the run page. */
+const LIST_COLUMN: Record<string, string> = { setup: "Playbook", archetype: "Archetype", situation: "Situation", source: "Source", "podcast-format": "Format", signal: "Signal" };
+
+/**
+ * A list read as the run page draws it: the one table, a row per entry, by its name and, when the list says
+ * it, what it is (a playbook's own words, an archetype's tagline). The model reads the same list as lines
+ * (`libraryForModel`). Before the ER-150 review the page drew only the count and a few names.
+ */
+function withListTable<R extends { summary: string; data: unknown; sources: ToolSource[] }>(r: R): R {
+  const data = r.data as { topic?: string; index?: Array<{ id?: string; name?: string; tagline?: string }> } | null;
+  if (!data || !Array.isArray(data.index) || !data.index.length) return r;
+  // The owner's page names an entry by its name; its id is the model's (`libraryForModel`).
+  const named = (x: { id?: string; name?: string }) => x.name ?? x.id ?? "";
+  const what = (x: { id?: string; tagline?: string }) => (data.topic === "setup" && x.id ? getSetup(x.id)?.words.about : x.tagline) ?? "";
+  const said = data.index.some((x) => what(x));
+  const item: ToolUIItem = {
+    kind: "table",
+    columns: [LIST_COLUMN[data.topic ?? ""] ?? "Name", ...(said ? ["What it is"] : [])],
+    rows: data.index.map((x) => ({ cells: [named(x), ...(said ? [what(x)] : [])] })),
+  };
+  return { ...r, data: { ...data, items: [item] } };
+}
+
+/**
+ * What the model reads of a reply: an entry's one text; a list, a line each (a playbook's line from its writer, any
+ * other entry by its name and id, and its tagline when it has one: the builder offers archetypes by it); an id it
+ * doesn't know, the list of those it does. A failed read is its sentence.
+ */
+export function libraryForModel(result: { ok: boolean; summary?: string; data?: unknown; error?: string }): unknown {
+  if (!result.ok) return result.error ?? "The library couldn't be read.";
+  const data = (result.data ?? {}) as { topic?: string; found?: boolean; content?: unknown; index?: Array<{ id?: string; name?: string; tagline?: string }>; hint?: string };
+  if (typeof data.content === "string") return data.content;
+  if (Array.isArray(data.index)) {
+    const line = (x: { id?: string; name?: string; tagline?: string }) => {
+      const setup = data.topic === "setup" && x.id ? getSetup(x.id) : undefined;
+      if (setup) return playbookLine(setup);
+      const named = x.id && x.name ? `${x.name} (${x.id})` : (x.name ?? x.id ?? "");
+      return x.tagline ? `${named}: ${x.tagline}` : named;
+    };
+    return [...(data.found === false && result.summary ? [result.summary] : []), ...data.index.map((x) => `- ${line(x)}`)].join("\n");
+  }
+  return [result.summary, data.hint].filter(Boolean).join(". ");
+}
 
 // ── Markdown formatters (content shown in the expanded Tool UI row) ──
 
@@ -384,7 +443,7 @@ function humanizeToken(s: string): string {
 // whitespace-pre-wrap so it visually matches the other tool-call content
 // bodies (Reading Signals, Reading Morning Briefing, etc).
 
-function formatArchetypeMarkdown(entry: NonNullable<ArchetypeEntry>): string {
+function formatArchetypeMarkdown(entry: NonNullable<ArchetypeEntry>, overrides?: SetupOverrides): string {
   const lines: string[] = [];
   lines.push(entry.name);
   if (entry.tagline) lines.push(entry.tagline);
@@ -409,7 +468,8 @@ function formatArchetypeMarkdown(entry: NonNullable<ArchetypeEntry>): string {
   // What suggest_config fills in when the builder names this playbook.
   const cap = (n?: number) => (n != null ? `$${n.toLocaleString()}` : "any");
   lines.push("Comes with (suggest_config fills these in):");
-  lines.push(`  setups: ${entry.setupIds.length ? entry.setupIds.join(", ") : "the whole catalog"} (the first is the signature setup)`);
+  // By name and id, as every analyst's playbooks are named (`setupsForAnalyst`): none chosen, the eight it trades.
+  lines.push(`  playbooks: ${setupsForAnalyst(entry.setupIds, overrides).map(playbookTitle).join(", ")}${entry.setupIds.length ? " (the first is its signature)" : ""}`);
   lines.push(`  stocks held at once: ${entry.maxOpenPositions}`);
   lines.push(`  market cap: ${cap(entry.fence?.marketCapMin)}–${cap(entry.fence?.marketCapMax)} (the sectors are the owner's choice)`);
   lines.push("");

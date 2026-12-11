@@ -12,7 +12,7 @@
  * The text is one pure function of the rows, so a replay or a test that has
  * them in hand writes it the same way (run-thesis-writer.ts `writerTexts`).
  */
-import { playbookLine } from "@/lib/agent/analyst-brief";
+import { playbookLine } from "@/lib/agent/knowledge/playbooks";
 import { getSetup, isNamedSetup, type Setup } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import type { Fact } from "./fact";

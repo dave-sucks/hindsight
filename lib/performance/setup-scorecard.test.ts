@@ -91,8 +91,8 @@ describe("buildScorecard", () => {
     });
   });
 
-  it("files a thesis with no setup under Unlabelled", () => {
-    expect(rows.find((r) => r.setupId == null)?.setupName).toBe("Unlabelled");
+  it("files a thesis with no playbook under none, the one word (ER-150)", () => {
+    expect(rows.find((r) => r.setupId == null)?.setupName).toBe("none");
   });
 
   it("keeps a setup that has sell proposals but no closed trade yet", () => {

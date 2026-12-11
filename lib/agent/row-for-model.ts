@@ -470,12 +470,6 @@ function outlookWord(row: Row): string | null {
 /** A stock whose playbook's triggers read the event date, with no date: nothing to schedule around (step 12, part 3). */
 const catalystDateMissing = (row: Row) => triggersReadEventDate(typeof row.setupId === "string" ? row.setupId : null) && date(row.catalystDate) == null;
 
-function setupLine(row: Row): string | null {
-  const s = obj(row.setup) as { id?: string; name?: string } | null;
-  if (!s) return null;
-  return `${s.name ?? s.id ?? ""}.`;
-}
-
 
 const SLOPE_WORD: Readonly<Record<string, string>> = { RISING: "rising", FLAT: "flat", FALLING: "falling" };
 
@@ -549,7 +543,6 @@ const paragraphAtRow = (v: unknown, depth: Depth) => {
 };
 const livePrice = (row: Row) => num(obj(row.price)?.current) ?? num(obj(row.resolved)?.currentPrice);
 const bullets = (v: unknown) => strings(list<{ text?: unknown }>(obj(v)?.bullets).map((b) => b?.text));
-const playbookLines = (row: Row) => strings(obj(row.setup)?.lines);
 
 /**
  * The row, field by field, in reading order: who it is (the company under
@@ -574,8 +567,6 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "triggers", from: "row", atRow: "each of its own as its sentence with its id, no reason; an inherited rule only when it fired, the rest said once above the rows", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids and the reason each was written, then the ones it inherits", when: ALWAYS, read: (r, d) => triggerLines(r, d) },
   { key: "proposal_waiting", from: "row", atRow: "its reason by its first sentence", what: "A trade on it that waits for the owner: when and at what price it was proposed, the move and the dollars since, on a sale the first sale proposed since the last buy, the trigger that made it, its order, the trading days it has left, the last close against the line it fired on, its limit and a buy's floor, and its reason", when: "one waits", read: (r, d) => proposalLine(r, d) },
   { key: "waiting_elsewhere", from: "row", what: "A trade on the ticker that waits for the owner under another thesis: whose, what, its size against the account, when and at what price it was proposed, the move since, a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },
-  { key: "playbook_checks", from: "full", what: "What its playbook checks, and on a watch the triggers that come with the buy", when: "its playbook is named", read: (r) => playbookLines(r) },
-  { key: "setup", from: "full", what: "Its playbook's name", when: "its playbook has no checks to list", read: (r) => (playbookLines(r).length ? null : setupLine(r)) },
   { key: "buyBlockedByFull", from: "row", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },
   { key: "heldThroughFloor", from: "row", what: "The owner declined its sale or let it lapse: how often, their words, the low since", when: "it is held, that happened in the last 7 days and the price is still past the floor", read: (r) => r.heldThroughFloor },
   { key: "repeat", from: "row", what: "That the same trigger has fired again with nothing changed since", when: "it has", read: (r) => str(obj(r.needsAction)?.repeatLine) },

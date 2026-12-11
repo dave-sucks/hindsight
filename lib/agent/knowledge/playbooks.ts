@@ -16,7 +16,7 @@ import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
-import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, expectsWords, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, triggersReadEventDate, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
+import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, NO_PLAYBOOK, expectsWords, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, triggersReadEventDate, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
@@ -117,6 +117,19 @@ function keysLine(refs: Array<{ template: Template }>): string[] {
 export const isTheFloorTemplate = isFloorTemplate;
 
 /**
+ * A playbook in a line: its name and id, then what it is. It is the first line of its one text (`playbookText`), and
+ * the line a run reads for a playbook it isn't given in full (another analyst's, the library's list). Pure.
+ */
+export function playbookLine(setup: Pick<Setup, "id" | "words">): string {
+  return `${playbookTitle(setup)}: ${setup.words.about}`;
+}
+
+/** How to read a playbook, its line in the one text. */
+export function howToReadLines(setup: Pick<Setup, "words">): string[] {
+  return setup.words.howToRead.length ? [`How to read it: ${setup.words.howToRead.join("; ")}`] : [];
+}
+
+/**
  * A playbook, as every run reads it (expert review 1.16-6): one text, the same wherever it is read, as Settings →
  * Playbook shows it, and the same shape for every playbook (Dave, Dec 9: a playbook is its words and its triggers).
  * What it is and what a buy expects, what qualifies, how to read it, its rules, then its lines for a stock we watch and
@@ -129,10 +142,10 @@ export function playbookText(setup: Setup, templates: Template[] | null, read: P
   const expects = expectsWords(w.expects);
   const shown: Array<{ ref: string; template: Template }> = [];
   const words = [
-    `${playbookTitle(setup)}: ${w.about}`,
+    playbookLine(setup),
     ...(expects ? [`What it expects: a buy expects ${expects}`] : []),
     ...(w.qualifies.length ? [`What qualifies a buy: ${w.qualifies.join("; ")}`] : []),
-    ...(w.howToRead.length ? [`How to read it: ${w.howToRead.join("; ")}`] : []),
+    ...howToReadLines(setup),
     ...(w.rules.length ? [`Its rules: ${w.rules.join("; ")}`] : []),
   ];
   if (templates == null) return [...words, "The playbook couldn't be read: write no trigger from it."].join("\n");
@@ -224,7 +237,7 @@ export function onStockBySlot(triggers: unknown): LineOnStock {
  * is (a holding's or a watch's) each marked on the stock or not (`onStockBySlot`; a replay whose recording kept only
  * sentences hands its own match). The stock's own line is said only where it reads differently from the playbook's (a
  * priced key): the same sentence twice told the run nothing (expert review F1-28). A stock with no playbook says so
- * in one line (2.5-2).
+ * under the same heading, in the one word (`NO_PLAYBOOK`, ER-150).
  */
 export function stockPlaybookText(
   stock: PlaybookStock,
@@ -233,8 +246,7 @@ export function stockPlaybookText(
   onStock: LineOnStock = onStockBySlot(stock.triggers),
 ): string {
   const T = stock.ticker.toUpperCase();
-  if (!setup) return `$${T} has no playbook.`;
-  return [`## $${T}'s playbook`, playbookText(setup, templates, { stock: { held: stock.held, mark: onStock } })].join("\n");
+  return [`## $${T}'s playbook`, setup ? playbookText(setup, templates, { stock: { held: stock.held, mark: onStock } }) : NO_PLAYBOOK].join("\n");
 }
 
 /**
@@ -259,7 +271,7 @@ export function playbookSwitchLine(s: { from: string | null | undefined; to: str
   const from = name(s.from);
   const to = name(s.to);
   const lines = (n: number) => `${n} line${n === 1 ? "" : "s"}`;
-  const head = to ? `Playbook now ${to}${from ? `, was ${from}` : ""}` : `No playbook now${from ? `, was ${from}` : ""}`;
+  const head = `Playbook now ${to ?? NO_PLAYBOOK}${from ? `, was ${from}` : ""}`;
   const moved = [s.off ? `${lines(s.off)} of the old playbook's came off` : null, s.on ? `${lines(s.on)} of ${to}'s went on` : null].filter(Boolean).join("; ");
   const stayed = s.stayed?.length ? ` Still on it from the old playbook, and only the owner can remove it: ${s.stayed.map((x) => `"${x}"`).join(", ")}.` : "";
   const floor = s.watch ? "" : ` ${s.floor ? `The floor stays: ${s.floor}.` : "The stock has no floor."}`;

@@ -128,7 +128,6 @@ export const SHEET_FIELDS: ReadonlyArray<SheetField> = [
   { id: "said", label: "Activity: the last 3 reviews, the news, your notes", value: "Review by its analyst, Oct 16, 9:31 AM at $418.20: stronger. The beat held and the floor was raised to $384…", keys: ["said"] },
   { id: "street", label: "The Street", value: "23 buy / 7 hold / 0 sell · targets $380–$520, avg $451, from $432 a month ago · next-quarter EPS $1.04, 6 up / 1 down · room to the Street average is 1.0× the floor's distance from the price", keys: ["street"] },
   { id: "company", label: "About CrowdStrike", value: "CrowdStrike sells cloud-delivered endpoint and identity security on one agent; revenue is subscription, growing about 30% a year.", keys: ["company"] },
-  { id: "setup", label: "Playbook", value: "Post-earnings drift: fails when the report day's low breaks or revisions stall; on a watch, its \"Sell if below\", the one trigger the buy names.", keys: ["setup", "playbook_checks"] },
   { id: "opinion", label: "Opinion", value: "Neutral at $432. A strong quarter, but at about 90 times this year's earnings the price already assumes years of 30% growth; I'd hold what we own and not add here. Then the reasoning: the report's numbers, what the price assumes, where I differ from the Street, what would change my mind.", keys: ["opinion"] },
   { id: "kpis", label: "KPIs", value: "Net new ARR: on track at $200M+ a quarter, broken under $180M, read at the Q3 report on December 2 · gross margin: on track at 78%+, broken under 75%", keys: ["kpis"] },
   { id: "bull_case", label: "Bull case", value: "Five points: the beat and raise, Falcon Flex adoption, module attach, the margin step-up, the buyback.", keys: ["bull_case"] },
@@ -187,7 +186,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     title: "An agent opens the stock by its ticker",
     body: "get_theses with a ticker: a trigger run's stock, the Writer's, a run that looks again at one stock.",
     points: [
-      "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does, the playbook's checks, the bull case and the bear case.",
+      "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does, the bull case and the bear case.",
       "Its Activity from the last 45 days, and the newest lines of the raw log, each with its id.",
       "It is the longest read, so it comes for a stock the run is about.",
     ],

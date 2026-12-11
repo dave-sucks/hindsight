@@ -59,7 +59,6 @@ import { bookReadText as analystStocksText } from "@/lib/agent/context/the-book"
 import { recordLine } from "@/lib/performance/setup-scorecard";
 import { SETUPS } from "@/lib/agent/knowledge/setups";
 import { recordFor, stockDepth, stockFromRead, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
-import { setupChecklist } from "@/lib/agent/knowledge/setup-checklist";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
@@ -635,7 +634,6 @@ function savedRowFromOldCase(p: Record<string, any>): Record<string, unknown> {
     triggers: ((t.allTriggers ?? []) as Trigger[]).map((x) => ({ id: x.id, says: sentenceOf(x), rationale: x.rationale })),
     bullCase: { bullets: ((t.bullCaseBullets ?? []) as string[]).map((text) => ({ text })) },
     bearCase: { bullets: ((t.bearCaseBullets ?? []) as string[]).map((text) => ({ text })) },
-    setup: setupChecklist(t.setupId),
     researchAge: t.researchAge ?? null,
     researchUpdatedAt: t.researchAge?.lastWrittenAt ?? null,
     heldThroughFloor: p.heldThroughFloor ?? null,

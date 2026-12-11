@@ -15,11 +15,11 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
 
-import { analystBrief, fenceLines, howToReadLines, playbookLine, type BriefAnalyst } from "@/lib/agent/analyst-brief";
+import { analystBrief, fenceLines, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { capacityLine } from "@/lib/agent/capacity";
 import { expectsWords, getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
-import { playbookText } from "@/lib/agent/knowledge/playbooks";
+import { howToReadLines, playbookLine, playbookText } from "@/lib/agent/knowledge/playbooks";
 import { morningRunSent } from "@/lib/agent/__fixtures__/morning-run-sent";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { buildPrincipalSystemPrompt } from "@/lib/agent/system-prompts/chat";
@@ -87,7 +87,7 @@ const count = (text: string, part: string) => text.split(part).length - 1;
 describe("the Catalyst Event PM's brief", () => {
   const brief = analystBrief(CATALYST);
 
-  it("is the heading, the strategy word for word, the rules' numbers and one line per chosen setup", () => {
+  it("is the heading, the strategy word for word, the rules' numbers and its playbooks by name (ER-150)", () => {
     expect(brief).toBe(
       [
         "## Analyst: Catalyst Event PM",
@@ -102,15 +102,9 @@ describe("the Catalyst Event PM's brief", () => {
           "- Sectors: Health Care, Information Technology",
           "- Market cap: $0.5B – $20B",
         ].join("\n"),
-        [
-          "Playbooks:",
-          `- ${playbookLine(getSetup("PRE_CATALYST")!)}`,
-          `- ${playbookLine(getSetup("BASE_BREAKOUT")!)}`,
-          `- ${playbookLine(getSetup("MA_PULLBACK")!)}`,
-        ].join("\n"),
+        "Playbooks: Pre-catalyst run-up (PDUFA and dated binaries) (PRE_CATALYST), Base breakout (BASE_BREAKOUT), Pullback to a rising moving average (MA_PULLBACK)",
       ].join("\n\n"),
     );
-    expect(brief).toContain("- Pre-catalyst run-up (PDUFA and dated binaries) (PRE_CATALYST): ");
   });
 
   it("states the room when the caller counted it: the limit, never what is left of it", () => {
@@ -209,9 +203,10 @@ describe("the writer names a setup by id from the same lines", () => {
     // No sell, Trim, trail or time rule in words: those are the playbook's triggers.
     for (const word of ["Stop: ", "Take profit: ", "Manage", "Time: "]) expect([word, prompt.includes(word)]).toEqual([word, false]);
   });
-  it("the brief's line for a setup is the full block's first line", () => {
+  it("a playbook reaches the run once: the brief names it, its one text says what it is (ER-150)", () => {
     const first = playbookLine(getSetup("MA_PULLBACK")!);
-    expect(analystBrief(CATALYST).split("\n")).toContain(`- ${first}`);
+    expect(analystBrief(CATALYST)).not.toContain(first);
+    expect(count(prompt, getSetup("MA_PULLBACK")!.words.about)).toBe(1);
     expect(prompt.split("\n")).toContain(first);
   });
 });

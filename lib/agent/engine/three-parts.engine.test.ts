@@ -45,6 +45,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { atRowDepth } from "./__fixtures__/trigger-run-row-text";
 import { withPlaybookShape } from "@/lib/agent/engine/__fixtures__/playbook-shape-text";
+import { withPlaybookNames } from "./__fixtures__/playbook-names-text";
 import { linesLeftBehind, rulesBlockThen } from "./__fixtures__/one-playbook-text";
 import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
@@ -173,7 +174,7 @@ describe("the morning run", () => {
     // Gap g-sizing-ways: the brief's band is the trade size and most in one stock (./__fixtures__/sizing-text.ts).
     // The room line moves after every older move (TOOLS.md, the stable prefix).
     const [brief, room] = roomMoved(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.analyst), c.analyst))));
-    expect(now["instructions:the_analyst"]).toBe(withPlaybookShape(brief));
+    expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(brief)));
     expect(now["message:analyst_room"]).toBe(room);
     // Its own text is its file's (expert review F1's second read): the old steps, the list of what it can do and the regime's rules are not its words any more.
     expect(now["instructions:own"]).toBe(withPlaybookShape(MORNING_RUN_OWN));
@@ -229,7 +230,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     const a = args(name);
     // The room line moves after every older move (TOOLS.md, the stable prefix).
     const [brief, room] = roomMoved(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), a.analyst as UniverseAnalyst), a.analyst as UniverseAnalyst))));
-    expect(now["instructions:the_analyst"]).toBe(withPlaybookShape(brief));
+    expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(brief)));
     expect(now["message:analyst_room"]).toBe(room);
     // Each one's text is its file's: the trigger run's (unit 5.4), the write-up's (unit 5.6).
     expect(now["instructions:own"]).toBe(withPlaybookShape(a.autoTrade ? WRITEUP_OWN : TRIGGER_RUN_OWN));
@@ -294,7 +295,7 @@ describe("the Writer and the Holding refresh", () => {
     const now = partsOf(writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW));
     // The room line moves after every older move (TOOLS.md, the stable prefix).
     const [analystText, room] = roomMoved(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.analyst), c.analyst))));
-    expect(now["instructions:the_analyst"]).toBe(withPlaybookShape(analystText));
+    expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(analystText)));
     expect(now["message:analyst_room"]).toBe(room);
     expect(now["instructions:house_rules"]).toBe(withFitsNowRules(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`))));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
@@ -329,7 +330,7 @@ describe("the chat", () => {
     expect(now["instructions:house_rules"]).toBe(withPlaybookShape(house(old)));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
     // Pinned: the analyst's text opens with the analyst it is pinned to and its id, the old scope block's first line and its id.
-    if (c.scopedAnalyst) expect(now["instructions:the_analyst"]).toBe(withPlaybookShape(`## Current scope — pinned to ${c.scopedAnalyst.name} (Analyst ID: \`${c.scopedAnalyst.id}\`)\n\n${withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.scopedAnalyst), c.scopedAnalyst)))}`));
+    if (c.scopedAnalyst) expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(`## Current scope — pinned to ${c.scopedAnalyst.name} (Analyst ID: \`${c.scopedAnalyst.id}\`)\n\n${withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.scopedAnalyst), c.scopedAnalyst)))}`)));
     // Unpinned: each analyst's room is the analyst part, under the heading it had (expert review 2.5-10).
     else expect(now["instructions:the_analyst"]).toBe(withPlaybookShape(c.roomLines?.length ? old["instructions:analyst_rooms"] : undefined));
     const newest = partsOf({ ...chatRequest({ scopedAnalyst: null }), parts: [] }, chatNewest(NOW, null, "PAPER"));
