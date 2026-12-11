@@ -197,8 +197,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           pieces: PIECES,
           context: {
             the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
-            // A holding: an add takes no slot, so no room.
-            analyst_room: null,
             the_stock: stockRowText(held),
             stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
             // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).
@@ -229,7 +227,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
-          the_book: OUR_STOCKS,
+          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PEAD")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -243,7 +241,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
-          the_book: OUR_STOCKS,
+          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -257,7 +255,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
-          the_book: OUR_STOCKS,
+          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MOMENTUM_FLAG")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -271,7 +269,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
-          the_book: OUR_STOCKS,
+          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -285,7 +283,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
-          the_book: OUR_STOCKS,
+          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id), null),
         },
       }),

@@ -232,7 +232,7 @@ describe("a trigger fire's request — a declined sale is asked again", () => {
   });
 });
 
-describe("a trigger fire's request — the stock's row, and of the account only the market numbers", () => {
+describe("a trigger fire's request — the stock's row, and of the account the market numbers and the portfolio snapshot", () => {
   // ASML's real sale proposal (Order cmux0e18w000m04jhodrm7pn3): a CLOSE of 5 shares, placed 2026-10-06 18:25 UTC, expiring a
   // day later. The 10-07 digest that the trigger run printed said "no pending proposals"; the row said this.
   const asml = () =>
@@ -249,7 +249,7 @@ describe("a trigger fire's request — the stock's row, and of the account only 
     expect(prompt).toContain(`proposal_waiting: ${ASML_SALE}`);
   });
 
-  it("prints the market numbers once, before the stock's row, and none of the snapshot or the digests", () => {
+  it("prints the market numbers and the snapshot once each, before the stock's row, and neither digest (the positions design, PR 8)", () => {
     const portfolioPieces = [
       { id: "market_numbers", text: "### Market numbers (as of Wed, Nov 11, 10:00 AM ET)\nS&P 500 stand-in" },
       { id: "market_digest", text: "### Market digest (written Wed, Nov 11, 7:30 AM ET)\nStocks slipped." },
@@ -258,8 +258,10 @@ describe("a trigger fire's request — the stock's row, and of the account only 
     ];
     const prompt = triggerRunSent({ ...makeArgs({ stock: { ticker: "ASML", direction: "LONG", row: row({ id: "cmqooyvy8000004l5a9njg6n5", ticker: "ASML", proposals: asml().proposals }) } }), portfolioPieces });
     expect(prompt.split("## Market and portfolio")).toHaveLength(2);
-    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("$ASML, the stock and its thesis"));
-    for (const other of ["### Market digest", "### Portfolio snapshot", "### Portfolio digest", "No pending proposals."]) expect([other, prompt.includes(other)]).toEqual([other, false]);
+    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("### Portfolio snapshot"));
+    expect(prompt.indexOf("### Portfolio snapshot")).toBeLessThan(prompt.indexOf("$ASML, the stock and its thesis"));
+    expect(prompt.split("### Portfolio snapshot")).toHaveLength(2);
+    for (const other of ["### Market digest", "### Portfolio digest", "No pending proposals."]) expect([other, prompt.includes(other)]).toEqual([other, false]);
     expect(prompt).toContain(`proposal_waiting: ${ASML_SALE}`);
   });
 
