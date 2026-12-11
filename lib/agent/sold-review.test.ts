@@ -104,7 +104,7 @@ describe("the sale's facts, in the shapes they come in", () => {
   });
 
   it("the day it sold, by date, whenever the review comes", () => {
-    expect(soldReview({ ...SMMT, now: new Date("2026-09-26T12:00:00Z") })!.text).toContain("Sold Sep 21");
+    expect(soldReview({ ...SMMT, now: new Date("2026-09-26T12:00:00Z") })!.text).toContain("Sold 450 sh Sep 21");
     expect(soldReview({ ...SMMT, now: new Date("2026-09-26T12:00:00Z") })!.daysAgo).toBe(4);
   });
 });
