@@ -5,7 +5,7 @@
  * writer instead (`rowForModel`, `stockTableLines` / `stockLines`, `proposalLine` / `proposalsText` / `proposalsTable`).
  *
  * Never widen it to let a change through. A new home for a shape's words is a second copy of the shape: fold it into the
- * writer. KNOWN holds the one wording left from before the build; its follow-up deletes it from here.
+ * writer.
  */
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative } from "path";
@@ -18,7 +18,8 @@ const SHAPES = [
   {
     shape: "a trade",
     home: "lib/agent/proposal-line.ts",
-    words: ["`would realize ${", '"Made, lost or would realize"', "`waiting for the owner${"],
+    // A waiting trade's history and a fill are the trade writer's too (ER-150 final review, items 2 and 4).
+    words: ["`would realize ${", '"Made, lost or would realize"', "`waiting for the owner${", "times since ${day(", "filled at ${money("],
   },
   {
     shape: "a stock",
@@ -31,13 +32,6 @@ const SHAPES = [
     words: ['key: "proposal_waiting"', 'key: "conviction_rationale"', 'key: "said"', 'key: "belief"'],
   },
 ] as const;
-
-/**
- * The wording of a waiting trade the stock's row still uses (`waitingTradeWords`, lib/proposals/waiting-words.ts),
- * from before the build: its own file and its one caller. Its follow-up, Hindsight Issues T-57, gives the row the
- * trade line and deletes this entry. A new caller fails.
- */
-const KNOWN = { words: "waitingTradeWords(", homes: ["lib/proposals/waiting-words.ts", "lib/agent/row-for-model.ts"] };
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -72,8 +66,4 @@ describe("one shape each (ER-150)", () => {
       expect(elsewhere).toEqual([]);
     });
   }
-
-  it("words a waiting trade no new way: the row's old wording has its one caller", () => {
-    expect(SOURCES.filter((f) => f.text.includes(KNOWN.words)).map((f) => f.file).sort()).toEqual([...KNOWN.homes].sort());
-  });
 });
