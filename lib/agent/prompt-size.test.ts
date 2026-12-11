@@ -539,8 +539,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +35, the same.
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: the same group_move line.
+  // 2026-12-10: +239, ER-150: list_analysts and read_analyst_config say what their one line and full text hold.
   // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
-  principal: 43_550,
+  principal: 43_789,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

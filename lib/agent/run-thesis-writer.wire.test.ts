@@ -49,7 +49,7 @@ jest.mock("@/lib/prisma", () => ({
         maxPositionTotal: 16000,
       }),
       // The other analysts in the book (other_analysts), which the Holding refresh reads (g-writer-move).
-      findMany: async () => [{ name: "Tech Leaders", enabled: true, analystPrompt: "I buy the leaders of a new technology cycle as they break out.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }],
+      findMany: async () => [{ id: "tech_leaders", name: "Tech Leaders", enabled: true, description: "Buys the leaders of a new technology cycle as they break out.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }],
     },
     thesis: {
       findFirst: async () => null,
