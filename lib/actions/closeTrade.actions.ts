@@ -473,21 +473,22 @@ export async function closeOpenPosition(
   let closing = 0;
 
   await prisma.$transaction(async (tx) => {
-    await lockPositionRow(tx, positionId);
-    const live = await tx.position.findUnique({ where: { id: positionId }, select: { realizedPnl: true } });
-    ({ closing, realizedPnl, outcome, cost: positionCost } = await closingResult(tx, { ...position, realizedPnl: live?.realizedPnl ?? null }, closePrice, saleQty));
-    const sign = realizedPnl >= 0 ? "+" : "";
-    await tx.order.update({
-      where: { id: order.id },
-      data: {
-        status: "FILLED",
-        filledPrice: closePrice,
-        filledQty: saleQty,
-        filledAt: finalFilledAt,
-      },
+    // Claim the fill first, as the order check does (reconcile-orders.ts): it may have applied this fill while
+    // we waited, and then the position already has this sale's dollars and its outcome.
+    const claimed = await tx.order.updateMany({
+      where: { id: order.id, status: "PENDING" },
+      data: { status: "FILLED", filledPrice: closePrice, filledQty: saleQty, filledAt: finalFilledAt },
     });
+    await lockPositionRow(tx, positionId);
+    const live = await tx.position.findUnique({ where: { id: positionId }, select: { realizedPnl: true, outcome: true } });
+    ({ closing, realizedPnl, outcome, cost: positionCost } = await closingResult(tx, { ...position, realizedPnl: live?.realizedPnl ?? null }, closePrice, saleQty));
+    if (claimed.count === 0) {
+      realizedPnl = live?.realizedPnl ?? 0;
+      outcome = (live?.outcome ?? "BREAKEVEN") as PositionOutcome;
+    }
+    const sign = realizedPnl >= 0 ? "+" : "";
 
-    await tx.position.update({
+    if (claimed.count > 0) await tx.position.update({
       where: { id: positionId },
       data: {
         status: "CLOSED",
@@ -500,7 +501,7 @@ export async function closeOpenPosition(
       },
     });
 
-    await tx.positionEvent.create({
+    if (claimed.count > 0) await tx.positionEvent.create({
       data: {
         positionId,
         eventType: "CLOSED",

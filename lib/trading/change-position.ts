@@ -417,6 +417,13 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         const pnlSign = partialPnl >= 0 ? "+" : "";
 
         await prisma.$transaction(async (tx) => {
+          // Claim the fill first, as the order check does (reconcile-orders.ts): if it applied this fill while we
+          // waited, the shares and dollars are already off the position.
+          const claimed = await tx.order.updateMany({
+            where: { id: order.id, status: "PENDING" },
+            data: { status: "FILLED", filledPrice: fillPrice!, filledQty: closeQty, filledAt: new Date() },
+          });
+          if (claimed.count === 0) return;
           // Under the lock, so the trim's dollars add to what the position has made so far and the close counts
           // them (sale-result.ts). Decrement, not set: another sale may have landed since `held` was read.
           await lockPositionRow(tx, position.id);
@@ -424,16 +431,6 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
           await tx.position.update({
             where: { id: position.id },
             data: { quantity: { decrement: closeQty }, realizedPnl: (live?.realizedPnl ?? 0) + partialPnl },
-          });
-
-          await tx.order.update({
-            where: { id: order.id },
-            data: {
-              status: "FILLED",
-              filledPrice: fillPrice!,
-              filledQty: closeQty,
-              filledAt: new Date(),
-            },
           });
 
           await tx.positionEvent.create({
