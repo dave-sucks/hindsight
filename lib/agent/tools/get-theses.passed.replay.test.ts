@@ -84,6 +84,12 @@ describe.each([
     expect(String(data.left_out)).toMatch(/^2 more stocks match this read/);
   });
 
+  it("keeps the live stocks' room apart: the limit cuts the quiet watches and the ended ones each, never one for the other", async () => {
+    const { data } = await read({ status: ["WATCHING", "PASSED", "RETIRED"], limit: 1 }, ctx);
+    expect(lines(data).map((l) => cell(l, 0))).toEqual(["CCC", "AXGN"]);
+    expect(String(data.left_out)).toMatch(/^2 more stocks match this read/);
+  });
+
   it("since filters on the same date", async () => {
     const { data } = await read({ status: ["PASSED"], since: "2026-11-15" }, ctx);
     expect(lines(data).map((l) => cell(l, 0))).toEqual(["AXGN"]);

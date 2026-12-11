@@ -258,8 +258,7 @@ export const getTheses = defineTool({
     // path that lacks analystId. Never return cross-user theses.
     const where: object = {
       userId: ctx.userId,
-      // Under AND, so a playbook's own OR (playbookWhere: "none") never replaces the status filter.
-      AND: [ended?.ids.length ? { OR: [{ status: { in: statuses } }, { id: { in: ended.ids } }] } : { status: { in: statuses } }],
+      status: { in: statuses },
       ...(analystId ? { researchRun: { agentConfigId: analystId } } : {}),
       ...(playbookWhere ?? {}),
       ...(args.tickers && args.tickers.length > 0
@@ -277,10 +276,10 @@ export const getTheses = defineTool({
     // before anyone knows which are work, lost three on a 28-stock book. It takes the book to the hard cap, and
     // `limit` then trims the quiet stocks only.
     const take = named ? limit : MAX_STOCKS;
-    let theses = statuses.length === 0 && !ended?.ids.length ? [] : await prisma.thesis.findMany({
-      where,
+    const read = (w: object, n?: number) => prisma.thesis.findMany({
+      where: w,
       orderBy: { updatedAt: "desc" },
-      take,
+      take: n,
       select: {
         id: true,
         ticker: true,
@@ -326,8 +325,15 @@ export const getTheses = defineTool({
       },
     });
 
+    let theses = statuses.length === 0 ? [] : await read(where, take);
     // A read that reached its cap says how many stocks it left out; one count, only then.
     let matched = statuses.length > 0 && theses.length === take ? await prisma.thesis.count({ where }) : theses.length;
+    // The ended ones load apart, already cut to the limit, so they never take a live stock's place or its room.
+    const endedIds = new Set(ended?.ids ?? []);
+    if (endedIds.size) {
+      theses = [...theses, ...(await read({ userId: ctx.userId, id: { in: [...endedIds] } }))];
+      matched += endedIds.size;
+    }
 
     // When the research was written and the price then: the writer's latest
     // save on each stock, its date and its price from the same row. The
@@ -440,7 +446,7 @@ export const getTheses = defineTool({
     // Over the limit, the quiet stocks go, newest-saved kept first; the work never does.
     if (!named && theses.length > limit) {
       let room = Math.max(0, limit - listedIds.size);
-      theses = theses.filter((t) => listedIds.has(t.id) || room-- > 0);
+      theses = theses.filter((t) => listedIds.has(t.id) || endedIds.has(t.id) || room-- > 0);
     }
     // The ones the cut left out: the live ones past the cap, and the ended ones past the limit.
     const leftOut = Math.max(0, matched - theses.length) + (ended?.more ?? 0);

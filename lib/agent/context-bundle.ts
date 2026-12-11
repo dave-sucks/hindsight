@@ -221,6 +221,7 @@ export async function getTickerHistories(args: {
 
     // A thesis passed on or retired is told by the stock table's own Status and Since.
     const { sinceOf, sinceStarts, statusCell } = await import("@/lib/agent/stock-table-load");
+    const { priceNowOf } = await import("@/lib/agent/proposal-line");
     const now = new Date();
     const starts = await sinceStarts(tickers.flatMap((T) => thesisOf(T) ?? []).filter((t) => !LIVE.has(String(t.status))), new Map(), { now });
 
@@ -251,7 +252,7 @@ export async function getTickerHistories(args: {
               retiredReason: thesis.retiredReason,
               catalystDate: thesis.catalystDate,
               researchUpdatedAt: thesis.researchUpdatedAt,
-              ...(LIVE.has(String(thesis.status)) ? {} : { ended: { status: statusCell(thesis, starts.get(thesis.id)), since: sinceOf(starts.get(thesis.id), args.quotes?.[T]?.quote?.c ?? null, now) } }),
+              ...(LIVE.has(String(thesis.status)) ? {} : { ended: { status: statusCell(thesis, starts.get(thesis.id)), since: sinceOf(starts.get(thesis.id), priceNowOf(args.quotes?.[T]?.quote, [], now)?.price ?? null, now) } }),
             }
           : null,
         trades: shownOf(ownClosed, T).map(toTrade),
