@@ -32,6 +32,7 @@ import { lineStates, lineWords, type LineContext } from "@/lib/agent/triggers/di
 import { shapeOf } from "@/lib/agent/triggers/condition";
 import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { readStocks, type StockRead } from "@/lib/agent/triggers/check-read";
 import { firstBuysOf } from "@/lib/trading/first-buy";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
@@ -260,28 +261,19 @@ export async function lastSales(thesisIds: readonly string[]): Promise<Map<strin
 }
 
 /** A trigger as the Triggers cell says it: its sentence, and where each of its lines is today and how far the price is from it. */
-export function triggerCell(t: Trigger, x: LineContext): string {
+export function triggerCell(t: Trigger, x: LineContext | undefined): string {
   const w = shapeOf(t.predicate);
-  const lines = w ? lineStates(w, x) : [];
+  const lines = w && x ? lineStates(w, x) : [];
   return lines.length ? `${sentenceOf(t)} (${lines.map(lineWords).join("; ")})` : sentenceOf(t);
 }
 
 /** The stock's own triggers, not the rules it inherits from its analyst and the account. */
 const ownTriggers = (ladder: Trigger[]) => ladder.filter((r) => ((r as { level?: string }).level ?? "THESIS") === "THESIS");
 
-/** What pricing a stock's lines reads, off its facts: the trigger check's own context, as far as a line needs it. */
-export function lineContext(t: { id: string; ticker: string; direction: string | null }, load: StockFacts["load"], street?: LineContext["street"]): LineContext {
-  const price = load.livePrice[t.ticker];
-  const day = load.dayChange[t.ticker];
-  const pos = load.positions.get(t.id);
-  return {
-    // A day's change we don't have is unknown (NaN), never 0: a move on the day then has no line.
-    latestQuote: price != null && price > 0 ? { price, changePct: typeof day === "number" ? day : Number.NaN } : undefined,
-    indicators: load.indicators.get(t.ticker.toUpperCase()) ?? null,
-    street: street ?? null,
-    position: pos ? { avgCost: pos.avgCost, peakPrice: pos.peakPrice } : null,
-    thesis: { direction: t.direction },
-  };
+/** Each stock as the trigger check reads it (check-read.ts), off the quotes its facts read: what its lines are priced against. Empty when it can't be read. */
+export function tableReads(theses: FactsRow[], facts: StockFacts, who: { userId: string; creds?: AlpacaCredentials }): Promise<Map<string, StockRead>> {
+  const stocks = theses.map((t) => ({ thesis: { ...t, userId: who.userId }, triggers: facts.load.ladders.get(t.id) ?? [] }));
+  return readStocks(stocks, { now: facts.now, creds: who.creds, quotes: facts.load.quotes }).catch(() => new Map());
 }
 
 /**
@@ -460,6 +452,8 @@ export function stockTableFromFacts(
     sinceClose?: Map<string, OffHoursMove>;
     /** Each stock's market value (marketCaps), by ticker. */
     caps?: Map<string, number>;
+    /** Each stock as the trigger check reads it (tableReads), by thesis id; absent, each trigger is its sentence. */
+    reads?: Map<string, StockRead>;
   },
 ): StockTable {
   const { load } = facts;
@@ -471,7 +465,7 @@ export function stockTableFromFacts(
     const pos = held ? (load.positions.get(t.id) ?? null) : null;
     const sources = facts.sources.get(t.id);
     const ladder = (load.ladders.get(t.id) ?? []) as Trigger[];
-    const x = lineContext(t, load);
+    const x = opts.reads?.get(t.id)?.ctx;
     const start = opts.starts?.get(t.id) ?? null;
     const T = t.ticker.toUpperCase();
     const market = marketCells(
@@ -548,11 +542,12 @@ export async function loadStockTable(args: {
       getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
       marketCaps(theses.map((t) => t.ticker)),
     ]);
-    const [sinceClose, starts] = await Promise.all([
+    const [sinceClose, starts, reads] = await Promise.all([
       sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: args.alpacaCreds, now: args.now }),
       sinceStarts(theses, facts.load.positions, { now: facts.now, creds: args.alpacaCreds }),
+      tableReads(theses, facts, { userId: args.userId, creds: args.alpacaCreds }),
     ]);
-    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, starts, places, sinceClose, caps });
+    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, starts, places, sinceClose, caps, reads });
   } catch (err) {
     console.warn("[stock-table] the account's table couldn't be read:", err);
     return null;

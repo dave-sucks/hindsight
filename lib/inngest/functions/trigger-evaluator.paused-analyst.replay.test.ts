@@ -3,7 +3,7 @@
  * 13 @ $293.98 with a $256.50 floor (now Send to Agent). Before this, the check skipped every stock of a
  * paused analyst, so that floor would never fire. Now a held stock's sales are checked and nothing else is.
  */
-import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_ACCOUNT_ID } from "@/lib/replay";
+import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, REPLAY_ACCOUNT_ID } from "@/lib/replay";
 
 const AT = new Date("2026-10-22T15:00:00Z"); // 11:00 ET, a Thursday
 const MOMENTUM = "cmmofy6t3000004l7858o1xma";
@@ -21,6 +21,7 @@ async function pass(opts: { enabled: boolean; held: Record<string, unknown>[]; w
     agentConfig: [agentConfigRow({ id: MOMENTUM, accountId: REPLAY_ACCOUNT_ID, triggers: [], enabled: opts.enabled })],
     account: [accountRow({ triggers: [] })],
     position: [positionRow({ id: "pos_mrvl", analystId: MOMENTUM, symbol: "MRVL", avgCost: 293.98, quantity: 13, peakPrice: 310, openedAt: new Date("2026-06-15T13:49:53Z") })],
+    order: [openingOrderRow(positionRow({ id: "pos_mrvl", analystId: MOMENTUM, symbol: "MRVL", avgCost: 293.98, quantity: 13, peakPrice: 310, openedAt: new Date("2026-06-15T13:49:53Z") }), "mrvl")],
   });
   const sent: Array<{ name: string; data: Record<string, unknown> }> = [];
   jest.useFakeTimers({
