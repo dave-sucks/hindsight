@@ -126,7 +126,8 @@ export async function withCapsAndSectors(rows: ReadonlyArray<{ ticker: string; a
     marketCap: caps.get(ticker) ?? null,
     sector: gics.get(ticker)?.place.sector.name ?? null,
     gicsSubIndustry: gics.get(ticker)?.place.subIndustry.code ?? null,
-    values: { ...(values as ScreenStock["values"]), offHigh52: below(pctFromHigh52), offHigh20: below(pctFromHigh20) },
+    // The table stores the distance under a high as a positive number; the row and its filter say it − below (`below`).
+    values: { ...(values as ScreenStock["values"]), pctFromHigh52: below(pctFromHigh52), pctFromHigh20: below(pctFromHigh20) },
   }));
 }
 
