@@ -112,8 +112,8 @@ describe("reads through the run's own tools", () => {
     const text = await withDb({}, async ({ FACTS }) =>
       FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset } as never),
     );
-    // The work list as rows (lib/agent/context/the-book.ts, BOOK_READ).
-    expect(asked).toEqual([{ detail: "row" }]);
+    // The work list as rows, the analyst's (lib/agent/context/the-book.ts, BOOK_READ).
+    expect(asked).toEqual([{ detail: "row", analyst: REPLAY_ANALYST_ID }]);
     // The tool's own text under the book's heading: one writer of a read, rows and all (ER-150 item 7).
     expect(text).toBe("## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\nWST · watching\n\n### NVDA\nid: t_nvda");
   });
@@ -433,10 +433,10 @@ describe("stock_data: the stock's data, its returns read live unless the run han
 describe("the_book in the chat: pinned, the analyst's get_theses read; at the portfolio level, the account's stock table", () => {
   const chatRun = (analystId: string | null, toolset: unknown) => ({ subject: { kind: "chat" as const, ...IN_BOOK, analystId }, now: NOW, toolset });
 
-  it("pinned to an analyst, the chat gets its book as its get_theses read hands it to the model", async () => {
+  it("pinned to an analyst, the chat gets the analyst's book, named in the read: its get_theses reads every analyst's", async () => {
     const execute = jest.fn(async () => ({ ok: true, summary: "1 thesis (1 watching)", data: { theses: [{ ticker: "NVDA" }] } }));
     const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(REPLAY_ANALYST_ID, { get_theses: { execute } }) as never));
-    expect(execute).toHaveBeenCalledWith({ detail: "row" }, expect.anything());
+    expect(execute).toHaveBeenCalledWith({ detail: "row", analyst: REPLAY_ANALYST_ID }, expect.anything());
     // No text from this stand-in tool: the read's one writer writes it (lib/agent/theses-text.ts).
     expect(text).toBe("## Your book, as of 9:00 AM ET\n1 thesis (1 watching)\n\n### NVDA\nticker: NVDA");
   });

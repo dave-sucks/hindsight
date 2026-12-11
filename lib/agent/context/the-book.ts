@@ -41,7 +41,7 @@ export function bookReadText(read: ModelRead | null, at?: Date): string {
   return `${heading}\n${body}`.trimEnd();
 }
 
-/** The book's read: the work list as rows, every stock as a line (get_theses' detail). */
+/** The book's read: the work list as rows, every stock as a line (get_theses' detail); `read` adds its analyst. */
 export const BOOK_READ = { detail: "row" } as const;
 /** The same read at a line's depth: every stock a line, no rows. */
 const LINES_READ = { detail: "line" } as const;
@@ -50,10 +50,11 @@ const KEY = { row: "the-book", line: "the-book:lines" } as const;
 
 type Tool = { execute?: (input: unknown, options: unknown) => Promise<unknown>; toModelOutput?: (o: { output: unknown; input: unknown; toolCallId: string }) => { value?: unknown } };
 
-function read(run: ContextRun, depth: keyof typeof KEY = "row"): Promise<BookRead | null> {
-  const input = depth === "row" ? BOOK_READ : LINES_READ;
+function read(run: ContextRun<SubjectOf<"analyst"> | SubjectOf<"chat">>, depth: keyof typeof KEY = "row"): Promise<BookRead | null> {
   return once(run, KEY[depth], async () => {
     const getTheses = run.toolset?.get_theses as Tool | undefined;
+    // The book names its analyst: the chat's get_theses reads every analyst's.
+    const input = { ...(depth === "row" ? BOOK_READ : LINES_READ), analyst: run.subject.analystId ?? undefined };
     try {
       if (!getTheses?.execute) throw new Error("the run has no get_theses to read it with");
       const output = (await getTheses.execute(input, { toolCallId: BOOK_CALL_ID, messages: [] })) as { ok?: boolean };
@@ -68,7 +69,7 @@ function read(run: ContextRun, depth: keyof typeof KEY = "row"): Promise<BookRea
 }
 
 /** The analyst's get_theses read, through the run's own tool, as the model would be handed it. Null when it fails. */
-export async function readBook(run: ContextRun): Promise<ModelRead | null> {
+export async function readBook(run: ContextRun<SubjectOf<"analyst"> | SubjectOf<"chat">>): Promise<ModelRead | null> {
   return (await read(run))?.forModel ?? null;
 }
 
