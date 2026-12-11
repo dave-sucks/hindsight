@@ -187,7 +187,7 @@ export const dailyRunDigest = inngest.createFunction(
                 floor: floors.get(d.position.id) ?? d.position.orders?.[0]?.floor ?? null,
                 closePrice: d.position.closePrice,
                 outcome: d.position.outcome,
-                pct: soldPct({ realizedPnl: d.position.realizedPnl, avgCost: d.position.avgCost, quantity: d.position.quantity }, costs.get(d.position.id)),
+                pct: d.position.status === "CLOSED" ? soldPct({ realizedPnl: d.position.realizedPnl, avgCost: d.position.avgCost, quantity: d.position.quantity }, costs.get(d.position.id)) : null,
               }
             : null,
         }));
