@@ -22,6 +22,8 @@ export interface ClosedTrade {
   analystId?: string | null;
   /** The ticker, for naming a trade in a list. */
   symbol?: string;
+  /** The shares the position held at its close (get_positions' sold row). */
+  quantity?: number;
   /** The thesis the buy came from, for opening its sheet. */
   thesisId?: string | null;
   /** Realized dollars: what every sale of the position made, its trims included (lib/trading/sale-result.ts). */

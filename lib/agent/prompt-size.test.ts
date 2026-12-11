@@ -253,7 +253,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +50, ER-150 review: at the portfolio level the chat's text says the analysts end its instructions and the stock table rides on each message, where it said to start with list_analysts.
   // 2026-12-11: +75, held positions: chat.md finds what we own, and each holding's shares, value and gain, in the Held rows on each message (the snapshot lists no holding since ER-150 PR 5).
   // 2026-12-11: +97, held positions review: pinned, the Held rows are the analyst's; the portfolio snapshot names every holding by its industry.
-  chat: 18_942,
+  // 2026-12-11: +142, positions design PR 4: the record is get_positions (open or sold, totals by analyst or playbook), a position's own trades get_trades by its id.
+  chat: 19_084,
 };
 
 /**
@@ -574,7 +575,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −35, ER-150 PR 5 review: get_theses' detail and description no longer name the raw log, which full no longer has.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
   // 2026-12-11: +34, ER-150 item 7: get_theses says each row comes beside its stock table line and chart line, which it no longer carries.
-  principal: 41_687,
+  // 2026-12-11: +1,983, positions design PR 4: get_positions reads the positions, open or sold, a row each or the totals by analyst or playbook; get_trades is orders only, with a position filter.
+  principal: 43_670,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

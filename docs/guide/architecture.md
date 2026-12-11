@@ -101,7 +101,7 @@ Each agent's own page opens with its model, steps and tools. What sets them apar
 | [After the buy](agents/after-the-buy.md) | Right after a buy or an add fills | The stock, its chart and its playbook, each holding line marked on the stock or not | The holding's triggers (never the floor); the trade's note if none | Never |
 | [Chat](agents/chat.md) | When you type | Stocks by name, when the conversation needs them | The triggers, conviction, catalyst date, whether we watch, notes; the belief goes through the Writer | Proposes, at your word |
 | [Portfolio Manager](agents/portfolio-manager.md) | 10:30 AM ET, Thursday, and when a market trigger fires | The whole account, a line a stock | Notes; takes back a waiting trade or proposes a move | Proposes trades |
-| [The look back](agents/look-back.md) | 5:00 PM ET, Friday | The whole account, the week's proposals and answers, the closed trades | Notes; suggests changes as chats | Never |
+| [The look back](agents/look-back.md) | 5:00 PM ET, Friday | The whole account, the week's proposals and answers, the positions open and sold | Notes; suggests changes as chats | Never |
 | [Market Reviewer](agents/market-reviewer.md) | 9:00 AM ET on market days | The market on the web, the stock table, and the stocks the news touches, opened with `get_theses` | The market digest and notes on stocks | Never |
 | [Analyst builder](agents/analyst-builder.md) | When you build or edit one | Your answers, the playbook, today's market | A whole analyst, on your yes | Never |
 

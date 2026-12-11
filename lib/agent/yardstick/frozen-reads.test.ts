@@ -4,6 +4,7 @@ import { answerRead, frozenState, passedAsOf, readsIn, rowsSentIn, type AsOf, ty
 import { sentFactToday } from "./todays-words";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 import { getTrades } from "@/lib/agent/tools/get-trades";
+import { getPositions } from "@/lib/agent/tools/get-positions";
 import { thesesForModel } from "@/lib/agent/tools/get-theses";
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -225,8 +226,8 @@ describe("get_trades' proposals, recorded as list_proposals, gained from the dat
   });
 });
 
-describe("get_trades' closed trades, recorded as read_trade_results, the S&P over each trade", () => {
-  it("adds the S&P over each trade's days to the run's reply, its trades filtered by the call's, in the tool's lines", async () => {
+describe("get_positions' sold ones, recorded as read_trade_results, the S&P over each", () => {
+  it("answers from the run's read of the closed trades, filtered by the call's, with the S&P over each one's days, in get_positions' lines", async () => {
     const trade = { analyst: "Tech Leaders", setup: "Breakout", direction: "LONG", entry: 100, close: 110, gainPct: 10, r: null, realizedPnl: null, closeReason: "STOP" };
     const read: RecordedRead = {
       toolName: "read_trade_results",
@@ -237,9 +238,12 @@ describe("get_trades' closed trades, recorded as read_trade_results, the S&P ove
       ] }, items: [{ kind: "ticker", ticker: "MU" }, { kind: "ticker", ticker: "IOT" }] } },
     };
     const asOf = fakeAsOf({ bars: { SPY: [bar("2026-12-02", 600), bar("2026-12-03", 600), bar("2026-12-08", 630)] } });
-    const out = await answerRead("get_trades", { stage: "CLOSED", analyst: "tech leaders" }, frozenState({ at: new Date("2026-12-09T21:00:00Z"), reads: [read], asOf }), getTrades(ctx).toModelOutput as ModelHook, "c1");
+    const out = await answerRead("get_positions", { status: "sold", analyst: "tech leaders" }, frozenState({ at: new Date("2026-12-09T21:00:00Z"), reads: [read], asOf }), getPositions(ctx).toModelOutput as ModelHook, "c1");
     // The run's totals were of both trades: they go, and the first line says what is listed. SPY from the Dec 3 close (it was bought after the bell) to the Dec 8 close.
-    expect(out?.value).toBe("1 closed trade by tech leaders, from the run's read of 2.\nMU · Win · +10.0% · entry $100.00 · exit $110.00 · held 5d · S&P +5.0% over the same days · closed Dec 8 (stop) · playbook Breakout");
+    // The old read kept no shares and no dollars, so the row has none.
+    expect(out?.value).toBe(
+      "1 position sold by tech leaders, from the run's read of 2.\nMU · sold · bought Dec 3 at $100.00, sold Dec 8 at $110.00, what it made isn't on record, held 5 days · S&P +5.0% over the same days · why it closed: stop · analyst Tech Leaders · playbook Breakout",
+    );
   });
 });
 

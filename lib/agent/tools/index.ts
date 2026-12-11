@@ -14,6 +14,7 @@ import type { AlpacaCredentials } from "@/lib/alpaca";
 import { getMarketContext } from "./get-market-context";
 import { getStocks } from "./get-stocks";
 import { getTrades } from "./get-trades";
+import { getPositions } from "./get-positions";
 import { getSecFilings } from "./get-sec-filings";
 import { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
@@ -107,6 +108,7 @@ export function createResearchTools(ctx: ToolCtx) {
     get_market_context: getMarketContext(newCtx),
     get_stocks: getStocks(newCtx),
     get_trades: getTrades(newCtx),
+    get_positions: getPositions(newCtx),
     get_sec_filings: getSecFilings(newCtx),
     get_catalyst_calendar: getCatalystCalendar(newCtx),
     // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
@@ -152,6 +154,7 @@ export function createResearchTools(ctx: ToolCtx) {
 export { getMarketContext } from "./get-market-context";
 export { getStocks } from "./get-stocks";
 export { getTrades } from "./get-trades";
+export { getPositions } from "./get-positions";
 export { getSecFilings } from "./get-sec-filings";
 export { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.

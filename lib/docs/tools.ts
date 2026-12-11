@@ -155,7 +155,13 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Trades",
     kind: "book",
     sources: ["hindsight"],
-    summary: "The trades, a line each: the ones waiting for you (and when each ends), your answers (the price it was proposed at, the price now, the move since and the S&P since, what your answer made or lost), and the closed trades: win rate, average R, days held and give-back from the high, by playbook and by analyst, each beside the S&P over the same days. Read only: approving is yours.",
+    summary: "The trades, a line each: the ones waiting for you (and when each ends) and your answers (the price it was proposed at, the price now, the move since and the S&P since, what your answer made or lost), or one position's buy, adds, trims and sale. Read only: approving is yours.",
+  },
+  get_positions: {
+    name: "Positions",
+    kind: "book",
+    sources: ["hindsight", "alpaca"],
+    summary: "The positions, open or sold, a row each in the same columns: the shares and what we paid, an open one's worth, gain and day in dollars and its share of the account, a sold one's buy, sale and what it made (trims included), R, the S&P over the same days and the give-back from the high. Or the totals by analyst or playbook: the open ones' worth and gain, the sold ones' record.",
   },
   list_analysts: {
     name: "Analysts",
