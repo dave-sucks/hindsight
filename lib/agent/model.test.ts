@@ -143,6 +143,7 @@ describe("a trigger run", () => {
     await jest.isolateModulesAsync(async () => {
       let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
       jest.doMock("@/lib/prisma", () => ({ prisma: db }));
+      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in: the stock's quote is a network read this test doesn't make)` }));
       jest.doMock("@/lib/inngest/client", () => inngest((h) => (handler = h)));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
       // The stock's data (stock_data) is pulled before the call: none here, so every request counted is the model's.
@@ -177,6 +178,7 @@ describe("a trigger run", () => {
     expect(names.slice(0, 2)).toEqual(["Its instructions (trigger-run.md)", "The analyst"]);
     // The stock's playbook is with the instructions (expert review 2.5-1); its first message ends with the stock and the fire.
     expect(names).toContain("The stock's playbook");
+    // The stock's own part (its row and chart, ER-150 item 3) comes with the stock's data, pulled or not.
     expect(names.slice(-3)).toEqual(["The stock", "The message", "Tool menu"]);
     expect(categories.find((c) => c.name === "The message")!.sections.map((s) => s.text).join("")).toMatch(/^A trigger fired on \$V: /);
   });
@@ -196,6 +198,7 @@ describe("a trigger run", () => {
     await jest.isolateModulesAsync(async () => {
       let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
       jest.doMock("@/lib/prisma", () => ({ prisma: db }));
+      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in: the stock's quote is a network read this test doesn't make)` }));
       jest.doMock("@/lib/inngest/client", () => inngest((h) => (handler = h)));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
       // The stock's data (stock_data) is pulled before the call: none here, so every request counted is the model's.
@@ -313,6 +316,7 @@ describe("the Writer", () => {
     let view: typeof import("@/lib/agent/run-requests").viewOfRecord | undefined;
     await jest.isolateModulesAsync(async () => {
       jest.doMock("@/lib/prisma", () => ({ prisma }));
+      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in: the stock's quote is a network read this test doesn't make)` }));
       jest.doMock("@/lib/actions/finnhub.actions", () => ({ getStockQuote: async () => null }));
       jest.doMock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));

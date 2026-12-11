@@ -57,7 +57,7 @@ describe("the row", () => {
     expect(new Set(keys).size).toBe(keys.length);
     for (const f of ROW_FIELDS) expect([f.key, f.what.length > 0 && f.when.length > 0]).toEqual([f.key, true]);
     // Each field's depth (docs/plans/TOOLS.md §2): what a line, a row and only the full read carry.
-    expect(ROW_FIELDS.filter((f) => f.from === "line").map((f) => f.key)).toEqual(["stock", "id", "analyst", "situations", "price"]);
+    expect(ROW_FIELDS.filter((f) => f.from === "line").map((f) => f.key)).toEqual(["stock", "id", "analyst", "situations"]);
     expect(ROW_FIELDS.filter((f) => f.from === "full").map((f) => f.key)).toEqual(["company", "bull_case", "bear_case", "supersededBy", "paper_record"]);
     expect(ROW_FIELDS.filter((f) => f.atRow).map((f) => f.key)).toEqual(["triggers", "proposal_waiting", "belief", "opinion", "conviction_rationale", "said"]);
   });

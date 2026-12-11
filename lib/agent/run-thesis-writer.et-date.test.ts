@@ -8,6 +8,8 @@
 const mockGenerateText = jest.fn();
 
 jest.mock("ai", () => ({ ...jest.requireActual("ai"), generateText: (...a: unknown[]) => mockGenerateText(...a) }));
+// The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
+jest.mock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     agentConfig: { findUnique: jest.fn() },

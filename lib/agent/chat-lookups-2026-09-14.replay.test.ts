@@ -147,8 +147,9 @@ describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spe
     // The same 50-day the saved result carried: the bars are the real ones.
     expect(d50.value).toBe(212.58);
     expect(d50.pctFromPrice).toBe(-0.96);
-    // The page draws the stock's row (get_stocks, ER-150); the model's text carries the 50-day.
-    expect(stockOf(result).text).toContain("212.58");
+    // The page draws the stock's row (get_stocks, ER-150). The 50-day is the chart line's, which get_stocks writes beside
+    // this text (lib/agent/chart-line.ts): the text says it no more (ER-150 item 3).
+    expect(stockOf(result).text).not.toContain("212.58");
   });
 
   it("the source named on the result is the one that served the price", async () => {

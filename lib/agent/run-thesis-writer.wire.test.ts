@@ -28,8 +28,11 @@ import { join } from "path";
 import { gzipSync } from "zlib";
 
 const saved: string[] = [];
-jest.mock("@/lib/prisma", () => ({
-  prisma: {
+// The replay's database (lib/replay) while muRead reads MU through the real get_theses, this stand-in otherwise. Jest
+// keeps the mock this file made, so the replay's own database mock never reaches a module loaded here.
+let mockDb: object | null = null;
+jest.mock("@/lib/prisma", () => {
+  const base = {
     agentConfig: {
       findUnique: async () => ({
         id: "analyst_pead",
@@ -72,8 +75,9 @@ jest.mock("@/lib/prisma", () => ({
     researchRun: { update: async () => ({}), updateMany: async () => ({ count: 1 }), findUnique: async () => ({ parameters: {} }) },
     runMessage: { create: async ({ data }: { data: { content: string } }) => void saved.push(data.content), deleteMany: async () => ({}) },
     gateRejection: { create: async () => ({}) },
-  },
-}));
+  };
+  return { prisma: new Proxy(base, { get: (target, key) => Reflect.get(mockDb ?? target, key) }) };
+});
 jest.mock("@/lib/actions/finnhub.actions", () => ({ getStockQuote: async () => null }));
 jest.mock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
 jest.mock("@/lib/agent/portfolio-block", () => ({ loadPortfolioPieces: async () => [] }));
@@ -91,8 +95,31 @@ jest.mock("@/lib/market-data/finnhub-financials", () => ({
   }),
 }));
 jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: jest.fn() }));
+// A first look's stock (AAON, no thesis yet): its row and chart (lib/agent/stock-part.ts) from stand-in market facts, at
+// the price pullOutput gives it below. Its live quote is a network read.
+jest.mock("@/lib/agent/stock-part", () => {
+  const real = jest.requireActual("@/lib/agent/stock-part");
+  const facts: Record<string, object> = {
+    AAON: { price: 78.71, priceAt: "2026-11-18T15:00:00.000Z", dayPct: 1.2, dayVolume: 410_000, snap: null, marketCap: 6.4e9, industry: "Building Products" },
+  };
+  return { ...real, loadStockPart: async (t: string, o: { now: Date }) => real.stockPartText(t, facts[t] ?? null, null, o.now) };
+});
+// A refresh's stock is its get_theses read, the tool's own text (ER-150 item 7). The run's get_theses hands back MU's
+// read as the real tool made it from MU's holding (muRead, below), since this file's database has no thesis rows.
+let mockMuRead: unknown = null;
+jest.mock("@/lib/agent/tools", () => {
+  const real = jest.requireActual("@/lib/agent/tools");
+  return {
+    ...real,
+    createResearchTools: (ctx: unknown) => {
+      const tools = real.createResearchTools(ctx);
+      return mockMuRead ? { ...tools, get_theses: { ...tools.get_theses, execute: async () => mockMuRead } } : tools;
+    },
+  };
+});
 
 import { writerResearchPhase } from "./run-thesis-writer";
+import { prismaDouble, replayTool, thesisRow, positionRow, agentConfigRow } from "@/lib/replay";
 
 const GOLDEN = join(__dirname, "__fixtures__", "writer.wire.json");
 
@@ -112,7 +139,7 @@ const pullOutput = (ticker: string, price: number) =>
   ({
     ok: true,
     pull: {
-      rawDataBlock: `STRUCTURED DATA: $${ticker}\nPrice $${price}.`,
+      rawDataBlock: `STRUCTURED DATA: $${ticker}`,
       pullErrors: [],
       currentPrice: price,
       chart: { atr14: null, pivot: null, brokenOut: null, sma20: null, sma50: null, daysSinceReport: null },
@@ -122,6 +149,42 @@ const pullOutput = (ticker: string, price: number) =>
       catalystOnFile: null,
     },
   }) as never;
+
+/** MU held: 20 shares at $560, its floor below $600, sixty closes climbing to $649, read at $650 by the real get_theses over the replay's database. */
+async function muRead(): Promise<unknown> {
+  const analyst = { agentConfigId: "analyst_pead", agentConfig: { name: "PEAD Specialist", setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"] } };
+  const snapshot = {
+    asOf: "2026-11-17",
+    sma: { 20: 630, 50: 610, 150: 560, 200: 520 },
+    high20: 660, low20: 600, high52w: 700, low52w: 300,
+    volumeAvg20: 9_000_000,
+    // Up a dollar a day, every third day down two: a climb with its pullbacks.
+    closes: Array.from({ length: 60 }, (_, i) => 590 + i - (i % 3 === 2 ? 3 : 0)),
+    rsVsSpy: { "1M": 4.1, "3M": 12.5, "6M": 30.2 },
+    gaps: [],
+    atr14: 18.5,
+  };
+  const seed = {
+    agentConfig: [agentConfigRow({ id: "analyst_pead", name: "PEAD Specialist", setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"] })],
+    thesis: [
+      thesisRow({
+        id: "thesis_mu", ticker: "MU", status: "HOLDING", setupId: "PEAD", analystId: "analyst_pead", researchRun: analyst,
+        coreBelief: "Memory prices keep rising into 2027.",
+        triggers: [{ id: "trg_sell", action: "EXIT", source: "AGENT", predicate: { watch: "price", is: "below", value: 600 }, rationale: "Below the 50-day." }],
+      }),
+    ],
+    position: [positionRow({ id: "pos_mu", symbol: "MU", analystId: "analyst_pead", quantity: 20, initialQty: 20, avgCost: 560 })],
+    tickerIndicators: [{ id: "ind_mu", ticker: "MU", asOf: snapshot.asOf, computedAt: new Date("2026-11-18T11:30:00Z"), volumeFeed: "sip", snapshot }],
+  };
+  mockDb = prismaDouble(seed);
+  try {
+    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed, args: { tickers: ["MU"], detail: "full" }, quotes: { MU: 650 }, ctx: { analystId: "analyst_pead" } });
+    if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+    return result;
+  } finally {
+    mockDb = null;
+  }
+}
 
 let sent: Array<{ url: string; body: unknown }> = [];
 const realFetch = globalThis.fetch;
@@ -184,10 +247,15 @@ it("a new stock: sends the same body and keeps the same record of it", async () 
 });
 
 it("a stock we hold: sends the same body and keeps the same record of it", async () => {
-  await writerResearchPhase(
-    { childRunId: "writer_wire_mu", analystId: "analyst_pead", ticker: "MU", mode: "refresh", existingThesisId: "thesis_mu", reason: "Its report is in: refresh the thesis." },
-    pullOutput("MU", 650),
-  );
+  mockMuRead = await muRead();
+  try {
+    await writerResearchPhase(
+      { childRunId: "writer_wire_mu", analystId: "analyst_pead", ticker: "MU", mode: "refresh", existingThesisId: "thesis_mu", reason: "Its report is in: refresh the thesis." },
+      pullOutput("MU", 650),
+    );
+  } finally {
+    mockMuRead = null;
+  }
   // The run reaches its model call: a database read missing from the mock above throws before it, and UPDATE_WIRE would save an empty wire (review of #1251).
   expect(sent).toHaveLength(1);
   wires.held = { calls: sent, kept: saved.map(keptOf) };

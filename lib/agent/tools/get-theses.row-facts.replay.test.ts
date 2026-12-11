@@ -67,9 +67,13 @@ async function read(args: { limit?: number; tickers?: string[]; detail?: string 
   if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
   const mod: Tool = await import("@/lib/agent/tools/get-theses");
   const tool = mod.getTheses({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID } as never) as unknown as {
-    toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: { data: Record<string, unknown> } };
+    toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { type: string; value: unknown };
   };
-  const model = tool.toModelOutput({ toolCallId: "c1", input: args, output: result }).value.data;
+  // What the model's text is written from (thesesText): the read at its depth.
+  const model = mod.thesesForModel(result.data as Record<string, unknown>, args as never);
+  // What the tool sends: that read as text, rows and all; no JSON (ER-150 item 7).
+  const sent = tool.toModelOutput({ toolCallId: "c1", input: args, output: result });
+  expect(sent).toEqual({ type: "text", value: mod.thesesText((result as { summary?: string }).summary, model) });
   const screen = result.data as Record<string, unknown>;
   // The screen's row has a ticker; the model's row opens with its stock line.
   const row = (d: Record<string, unknown>, ticker: string) => ((d.theses as Array<Record<string, unknown>>) ?? []).find((t) => t.ticker === ticker || String(t.stock ?? "").startsWith(`${ticker} ·`)) as Record<string, unknown>;
@@ -107,17 +111,22 @@ describe("get_theses — the facts on the saved row", () => {
     const { mod, model, modelRow } = await read();
     // The raw facts never reach the model; three of their names are now lines of words.
     for (const k of ["proposals", "inheritedTriggers"]) expect(modelRow).not.toHaveProperty(k);
-    for (const k of ["position", "price"]) expect(typeof modelRow[k]).toBe("string");
-    // The chart numbers are a standing field: AAA's sale signal sends them, as a read by name does.
-    expect(modelRow.chart).toBe((await read({ tickers: ["AAA"] })).modelRow.chart);
-    const named = (await read({ tickers: ["AAA"] })).modelRow;
-    expect(typeof named.chart).toBe("string");
+    expect(typeof modelRow.position).toBe("string");
+    // The price and the chart are the stock's: its table line and its chart line, beside the row (ER-150 item 3). AAA's
+    // sale signal sends the chart line, as a read by name does.
+    for (const k of ["price", "chart"]) expect(modelRow).not.toHaveProperty(k);
+    const charts = (model.charts as string[]).filter((l) => l.startsWith("AAA: "));
+    const byName = await read({ tickers: ["AAA"] });
+    const named = byName.modelRow;
+    expect(charts).toEqual((byName.model.charts as string[]).filter((l) => l.startsWith("AAA: ")));
+    expect(charts).toHaveLength(1);
     expect(mod.ROW_FACTS).toContain("inheritedTriggers");
     expect(modelRow.position).toMatch(/^10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), worth \$910(, [\d.]+% of the account)?; bought \w{3} \d+, \d+ days? ago; high since we bought \$112\.00, now 18\.8% under it$/);
     // The trade that waits: when and at what price, the move since, its expiry, and its reason.
     expect(modelRow.proposal_waiting).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · .*\$91\.00.*, −4\.2% since; S&P not priced · id o_add; its order Market, Day\. Its reason: Adding on the reclaim of the 50-day\.$/);
-    expect(modelRow.price).toMatch(/^\$91\.00, \+0\.0% today \(\d\d-\d\d \d\d:\d\d ET\)$/);
-    expect(named.chart).toMatch(/^as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · 20d range \$80\.00–\$90\.00 · 52w high \$95\.00, the price 4\.2% under it · ATR \$2\.15 \(2\.4% of the price\) · vs the S&P 1M \+3\.2% \/ 3M -1\.1% · 20d avg volume 1\.2M · 5d \+4\.0% · 20d \+13\.8%$/);
+    // The price is the table's line's, for a read by name too.
+    expect((byName.model.stocks as string[]).some((l) => l.startsWith("AAA | ") && l.includes("$91.00"))).toBe(true);
+    expect(charts[0]).toMatch(/^AAA: as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · ATR \$[\d.]+ \([\d.]+% of the price\) · 20d range \$80\.00–\$90\.00 · 52w range /);
     const triggers = modelRow.triggers as string[];
     expect(triggers).toHaveLength(2);
     // The floor with where the price is against it, priced by the trigger check's reader.

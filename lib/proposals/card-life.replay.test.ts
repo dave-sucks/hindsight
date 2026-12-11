@@ -32,6 +32,8 @@ type Stock = (typeof fixture.stocks)["NVDA"];
 
 const mockState: { db: PrismaDouble | null; sell: boolean; ticker: string } = { db: null, sell: false, ticker: "" };
 
+// The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
+jest.mock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
 jest.mock("@/lib/prisma", () => ({ get prisma() { return mockState.db; } }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: unknown) => fn, send: jest.fn(async () => undefined) } }));
 jest.mock("@/lib/notify/proposal-push", () => ({ sendProposalPendingPush: async () => undefined }));

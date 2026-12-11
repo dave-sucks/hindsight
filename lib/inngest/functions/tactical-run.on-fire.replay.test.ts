@@ -58,6 +58,8 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
     }));
     let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
+    // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
+    jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
     jest.doMock("@/lib/inngest/client", () => ({
       inngest: { createFunction: (c: { onFailure?: unknown }, _t: unknown, fn: typeof handler) => ((onFailure = c.onFailure), (handler = fn), {}), send: jest.fn(async (e: { name: string; data: unknown }) => sent.push(e)) },
     }));
@@ -159,7 +161,7 @@ describe("the trigger run's Market and portfolio block", () => {
     expect(r.blockArgs).toEqual([expect.objectContaining({ environment: "LIVE", accountId: expect.any(String) })]);
     const prompt = r.asked[0].prompt;
     expect(`${r.asked[0].system}${prompt}`.split("## Market and portfolio")).toHaveLength(2);
-    expect(prompt.indexOf("## Market and portfolio")).toBeLessThan(prompt.indexOf("$IOT, its row (get_theses)"));
+    expect(prompt.indexOf("## Market and portfolio")).toBeLessThan(prompt.indexOf("$IOT, the stock and its thesis"));
   });
 });
 
@@ -238,14 +240,14 @@ describe("the trigger run, by fire mode", () => {
 // Since 2026-11-18 the first message carries the Market and portfolio block, the
 // stock's row and the fired trigger; the run page showed all of it as the opening. Its opening is the message, from the trigger check.
 describe("what the run page opens with", () => {
-  const BLOCKS = ["## Market and portfolio", "STAND-IN", "its row (get_theses)", "## Analyst:"];
+  const BLOCKS = ["## Market and portfolio", "STAND-IN", "the stock and its thesis", "## Analyst:"];
 
   it("a trigger run (V's floor, Send to Agent): the fire's facts and nothing after them (expert review F1-31), none of the blocks the model read", async () => {
     const r = await fire({ thesisId: "v", triggerId: V_FLOOR.id, analystId: SECULAR, ticker: "V", action: "EXIT", firedPrice: 394.5 });
     expect(r.opening).toBe(`A trigger fired on $V: "Sell if below $395" at $394.50 (trigger ${V_FLOOR.id}).`);
     for (const block of BLOCKS) expect([block, r.opening!.includes(block)]).toEqual([block, false]);
     // The model still read every read: of the Market and portfolio reads, the market numbers alone (2026-11-18).
-    for (const block of ["## Market and portfolio", "### Market numbers", "its row (get_theses)"]) expect(r.asked[0].prompt).toContain(block);
+    for (const block of ["## Market and portfolio", "### Market numbers", "the stock and its thesis"]) expect(r.asked[0].prompt).toContain(block);
     expect(r.asked[0].prompt).not.toContain("### Portfolio snapshot");
   });
 

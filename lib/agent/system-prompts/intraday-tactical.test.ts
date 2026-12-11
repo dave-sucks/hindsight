@@ -126,7 +126,7 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
         fired: { price: 964.2 },
       }),
     );
-    expect(prompt).toContain('"Sell if below $969 · fired 09-14 11:05 ET · \\"Stop.\\" [id stop]"');
+    expect(prompt).toContain('- Sell if below $969 · fired 09-14 11:05 ET · "Stop." [id stop]');
     expect(prompt).toContain("[id trai]"); // each by its short id (short-id.ts)
     expect(prompt).not.toContain("→ ALSO FIRED");
     expect(prompt).not.toContain("CURRENT TRIGGER LADDER");
@@ -146,13 +146,14 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
     expect(prompt.indexOf("Possible sell\n")).toBeLessThan(prompt.indexOf("News or big move\nNews or a big move:"));
     expect(prompt).not.toMatch(/SALE_FIRED|NEWS —/);
     // The end of the instructions, before the stock's facts in the first message.
-    expect(prompt.indexOf("## Its situations")).toBeLessThan(prompt.indexOf("its row (get_theses)"));
+    expect(prompt.indexOf("## Its situations")).toBeLessThan(prompt.indexOf("the stock and its thesis"));
   });
 
   it("ASML 10-07: a declined sale's facts are on the row under the morning row's name, so the run can read the owner's words the sale skill asks for", () => {
     const declined = { floorPrice: 1835, declined: 1, lapsed: 0, rejectMessage: null, recentLow: 1785.74 };
     const prompt = triggerRunSent(makeArgs({ stock: { ticker: "HPE", direction: "LONG", row: row({ heldThroughFloor: declined }) } }));
-    expect(prompt).toContain(`"heldThroughFloor": ${JSON.stringify(declined, null, 2).replace(/\n/g, "\n  ")}`);
+    // As a line of words, as every field (ER-150 item 7).
+    expect(prompt).toContain("heldThroughFloor: The owner declined its sale once; the low since $1,785.74.");
     expect(situationText("SALE_FIRED", true)).toContain("4. Did the owner decline this sale? Read their words.");
   });
 
@@ -197,7 +198,7 @@ describe("a trigger fire's request — the analyst's room on a buy fire", () => 
       situations: { codes: ["BUY_FIRED"], guidance: guidanceFor([{ code: "BUY_FIRED", held: false }]) },
     }));
     expect(prompt).toContain("Positions: 4 of 4 — this analyst is FULL. place_trade will refuse any new buy until one closes. It holds $ABT, $ASML, $CEG, $WST.");
-    expect(prompt.indexOf("this analyst is FULL")).toBeLessThan(prompt.indexOf("$ETN, its row (get_theses)"));
+    expect(prompt.indexOf("this analyst is FULL")).toBeLessThan(prompt.indexOf("$ETN, the stock and its thesis"));
     expect(prompt).toContain(situationText("BUY_FIRED", false));
     expect(prompt).not.toContain("If the analyst is full");
     expect(prompt).not.toContain("THE ANALYST'S ROOM");
@@ -246,7 +247,7 @@ describe("a trigger fire's request — the stock's row, and of the account only 
     expect(prompt).not.toContain("### Portfolio digest");
     // The rule on weighing the Market and portfolio context is a house rule again, given to every agent (2026-11-18).
     expect(prompt).toContain("Where it and a stock's own row differ, the row is right");
-    expect(prompt).toContain(`"proposal_waiting": "${ASML_SALE}"`);
+    expect(prompt).toContain(`proposal_waiting: ${ASML_SALE}`);
   });
 
   it("prints the market numbers once, before the stock's row, and none of the snapshot or the digests", () => {
@@ -258,9 +259,9 @@ describe("a trigger fire's request — the stock's row, and of the account only 
     ];
     const prompt = triggerRunSent({ ...makeArgs({ stock: { ticker: "ASML", direction: "LONG", row: row({ id: "cmqooyvy8000004l5a9njg6n5", ticker: "ASML", proposals: asml().proposals }) } }), portfolioPieces });
     expect(prompt.split("## Market and portfolio")).toHaveLength(2);
-    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("$ASML, its row (get_theses)"));
+    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("$ASML, the stock and its thesis"));
     for (const other of ["### Market digest", "### Portfolio snapshot", "### Portfolio digest", "No pending proposals."]) expect([other, prompt.includes(other)]).toEqual([other, false]);
-    expect(prompt).toContain(`"proposal_waiting": "${ASML_SALE}"`);
+    expect(prompt).toContain(`proposal_waiting: ${ASML_SALE}`);
   });
 
   it("takes no digest argument of its own: the digest comes only inside the Market and portfolio block", () => {

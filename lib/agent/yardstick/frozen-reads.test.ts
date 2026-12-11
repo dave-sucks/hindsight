@@ -62,6 +62,14 @@ describe("get_theses, cut from the frozen rows", () => {
     expect(out?.value).toMatchObject({ summary: expect.stringContaining("ZZZ: no row of it was recorded"), data: { notRecorded: ["ZZZ"] } });
   });
 
+  it("finds each stock's row in get_theses' text, as the first message sends it (ER-150 item 7)", () => {
+    const text = "## $MU, the stock and its thesis\nMU | held | $650.00\n\n### MU · held · long\nid: t-mu\nposition: 30 sh at $600.00\n\n### NOW · watch · long\nid: t-now";
+    expect(rowsSentIn(text)).toEqual([
+      { stock: "MU · held · long", id: "t-mu", text: "### MU · held · long\nid: t-mu\nposition: 30 sh at $600.00" },
+      { stock: "NOW · watch · long", id: "t-now", text: "### NOW · watch · long\nid: t-now" },
+    ]);
+  });
+
   it("finds a stock in one row sent alone (the trigger run's stock)", () => {
     expect(rowsSentIn(`## $MU, its row (get_theses)\n${JSON.stringify({ id: "t-mu", stock: "$MU Micron" })}`)).toEqual([{ id: "t-mu", stock: "$MU Micron" }]);
   });

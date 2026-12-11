@@ -7,7 +7,7 @@
  * claim, with a 45-day review clock of its own. MA's row and the fire's audit
  * row, as stored, through the real get_theses and its real model-output hook.
  */
-import { replayTool, thesisRow, thesisUpdateRow, REPLAY_ANALYST_ID } from "@/lib/replay";
+import { replayTool, thesisRow, thesisUpdateRow } from "@/lib/replay";
 import { situationText } from "@/lib/agent/situation-skills";
 
 const NOW = new Date("2026-10-09T14:00:00Z");
@@ -37,10 +37,8 @@ async function read(runMode: string, row = ma(), args: Record<string, unknown> =
   let model: Model["data"] | undefined;
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    const tool = (await import("./get-theses")).getTheses({ runId: "r", userId: "u", analystId: REPLAY_ANALYST_ID, runMode } as never) as unknown as {
-      toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: Model };
-    };
-    model = tool.toModelOutput({ toolCallId: "c1", input: args, output: result }).value.data;
+    // What the model's text is written from (thesesText): the read at its depth.
+    model = (await import("./get-theses")).thesesForModel((result as unknown as Model).data as never, args as never) as Model["data"];
   });
   return { screen: (result as unknown as Model).data.theses, model: model! };
 }

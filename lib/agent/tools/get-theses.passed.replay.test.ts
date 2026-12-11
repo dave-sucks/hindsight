@@ -44,11 +44,9 @@ async function read(args: Record<string, unknown>, ctx: Record<string, unknown>)
     const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed() as never, args, ctx: { userId: REPLAY_USER_ID, analystId: undefined, ...ctx }, quotes: {} });
     if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
     console.log("DBG", JSON.stringify(result).slice(0, 400));
-    const { getTheses } = await import("@/lib/agent/tools/get-theses");
-    const tool = getTheses({ runId: "r", userId: REPLAY_USER_ID, ...ctx } as never) as unknown as {
-      toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: { summary?: string; data: Record<string, unknown> } };
-    };
-    return tool.toModelOutput({ toolCallId: "c1", input: args, output: result }).value;
+    const { thesesForModel } = await import("@/lib/agent/tools/get-theses");
+    // What the model's text is written from (thesesText): the read at its depth.
+    return { summary: (result as { summary?: string }).summary, data: thesesForModel(result.data as Record<string, unknown>, args as never) };
   } finally {
     jest.useRealTimers();
   }

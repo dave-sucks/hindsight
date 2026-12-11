@@ -37,9 +37,7 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 |---|---|
 | `stock` | The ticker, held or watch, the direction, the playbook by name (or that it has none), the outlook and conviction |
 | `id` | The thesis id a note or a trade names |
-| `price` | The price, the day's move and when it printed |
 | `triggers` | Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids and the reason each was written, then the ones it inherits |
-| `chart` | This morning's averages (the 50-day's direction), range, how far the price is from the 52-week high, RSI, the ATR in dollars and as a % of the price, strength against the S&P and volume |
 | `belief` | The belief |
 | `opinion` | The analyst's full view of the stock at today's price; its first paragraph is the summary |
 | `research` | When the research was written and at what price |

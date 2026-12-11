@@ -85,10 +85,12 @@ async function read(args: Record<string, unknown>) {
     args,
     quotes: { SYK: 273, CEG: 280 },
   });
-  const { getTheses } = await import("@/lib/agent/tools/get-theses");
-  type ForModel = { toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: { data: Record<string, unknown> } } };
-  const as = (runMode: string) => (getTheses({ runId: "r", userId: "u", analystId: "a", runMode } as never) as unknown as ForModel).toModelOutput({ toolCallId: "c1", input: args, output: result }).value.data;
-  const model = as("MORNING_PLAN");
+  const { getTheses, thesesForModel } = await import("@/lib/agent/tools/get-theses");
+  type ForModel = { toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: unknown } };
+  // The text the model is sent, by the tool as each run builds it (its mode in the run's context).
+  const as = (runMode: string) => (getTheses({ runId: "r", userId: "u", analystId: "a", runMode } as never) as unknown as ForModel).toModelOutput({ toolCallId: "c1", input: args, output: result }).value as string;
+  // What that text is written from (thesesText): the read at its depth.
+  const model = thesesForModel(result.data as Record<string, unknown>, args as never);
   const screen = result.data as Record<string, unknown>;
   // The screen's row has a ticker; the model's row opens with its stock line.
   const row = (d: Record<string, unknown>) => ((d.theses as Array<Record<string, unknown>>) ?? []).find((t) => t.ticker === "SYK" || String(t.stock ?? "").startsWith("SYK ·")) as Record<string, unknown>;
@@ -144,12 +146,10 @@ describe("get_theses — the read", () => {
     expect(byTicker.model.guidance).toBeUndefined();
     expect(byTicker.modelRow.situations).toEqual(["Possible buy · below $340", "Review · every 30 days, 10 days overdue"]);
     const list = await read({ detail: "row" });
-    const morning = Object.keys(list.as("MORNING_PLAN").guidance as object);
-    for (const runMode of ["PRINCIPAL_CHAT", "INTRADAY_TACTICAL", "DISCOVERY"]) {
-      const data = list.as(runMode);
-      expect([runMode, Object.keys((data.guidance as object) ?? {})]).toEqual([runMode, morning]);
-      expect(JSON.stringify(data.theses)).toContain("Review · every 30 days, 10 days overdue");
-    }
+    const morning = list.as("MORNING_PLAN");
+    expect(morning).toContain("What each situation asks:");
+    expect(morning).toContain("Review · every 30 days, 10 days overdue");
+    for (const runMode of ["PRINCIPAL_CHAT", "INTRADAY_TACTICAL", "DISCOVERY"]) expect([runMode, list.as(runMode)]).toEqual([runMode, morning]);
     // A list of lines carries no text: no row asks for one.
     expect((await read({})).model.guidance).toBeUndefined();
   });

@@ -8,6 +8,7 @@
  * Through the real get_theses result and model-output hook, the real save,
  * the real replay converter and the SDK's own UI-stream reader.
  */
+import { THESIS_STATUSES } from "@/lib/thesis-status";
 import { readUIMessageStream, type ToolSet, type UIMessage, type UIMessageChunk } from "ai";
 import { replayTool, thesisRow } from "@/lib/replay";
 // The book's read: the work list as rows, every other stock as a line (docs/plans/TOOLS.md, PR 2).
@@ -115,9 +116,9 @@ describe("one read, two versions", () => {
     const run = runWith(tool);
     const { theBook, bookOnScreen } = await import("./context/the-book");
     const text = (await theBook.analyst!(run as never))!;
-    // The table is the text's own lines, as the account's book prints it; the rows of the stocks in a situation are the JSON at its end.
-    const ends = ["\n\nEvery holding also inherits", "\n\nEvery watch also inherits", "\n\nWhat each situation asks:", "\n{"].map((m) => text.indexOf(m)).filter((i) => i >= 0);
-    const sent = { ...(JSON.parse(text.slice(text.indexOf("\n{") + 1)) as { theses: Array<{ stock: string }> }), stocks: text.slice(0, Math.min(...ends)).split("\n") };
+    // The table is the text's own lines, as the account's book prints it; the rows of the stocks in a situation are its "### " blocks, at its end.
+    const ends = ["\n\nEvery holding also inherits", "\n\nEvery watch also inherits", "\n\nWhat each situation asks:", "\n\n### "].map((m) => text.indexOf(m)).filter((i) => i >= 0);
+    const sent = { theses: text.split("\n### ").slice(1).map((b) => ({ stock: b.split("\n")[0] })), stocks: text.slice(0, Math.min(...ends)).split("\n") };
     const table = (bookOnScreen(run) as Promise<{ data: { stocks: { rows: Array<{ ticker: string; status: string; situations: string[] }> } } }>);
     const shown = (await table).data.stocks.rows;
 
@@ -256,7 +257,8 @@ describe("a trigger run's one stock", () => {
     await readStock(run as never, "row");
     await readStock(run as never);
     expect(await stockOnScreen(run)).toBe(result);
-    expect(asked).toEqual([{ tickers: ["CEG"], detail: "row" }]);
+    // By the thesis's id at any status: a stock the fill retired is still the run's (ER-150 item 7 review).
+    expect(asked).toEqual([{ ids: ["t_ceg"], status: [...THESIS_STATUSES], detail: "row" }]);
   });
 
   it("nothing for the page when the read failed", async () => {

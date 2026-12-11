@@ -58,11 +58,9 @@ async function read(asked: Record<string, unknown>, ctx: Record<string, unknown>
     quotes: { NVDA: 240, MU: 105 },
   });
   const screen = result.data as unknown as Data;
-  const { getTheses } = await import("@/lib/agent/tools/get-theses");
-  const tool = getTheses({ runId: "r", userId: REPLAY_USER_ID } as never) as unknown as {
-    toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: { data: Record<string, unknown> } };
-  };
-  const model = tool.toModelOutput({ toolCallId: "c1", input: args, output: result }).value.data;
+  const { thesesForModel } = await import("@/lib/agent/tools/get-theses");
+  // What the model's text is written from (thesesText): the read at its depth.
+  const model = thesesForModel(result.data as Record<string, unknown>, args as never);
   return { screen, model };
 }
 

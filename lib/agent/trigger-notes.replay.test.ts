@@ -15,7 +15,7 @@
  */
 import floorRaw from "@/lib/agent/__fixtures__/ceg-floor-too-far-2026-09-30.json";
 import closeOutRaw from "@/lib/agent/__fixtures__/close-out-restated-2026-10-08.json";
-import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, REPLAY_USER_ID } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 type Row = Record<string, unknown>;
@@ -71,8 +71,8 @@ async function triggerLines(thesis: Row, position: Row, at: string, price: numbe
     // What the model reads: the tool's own toModelOutput over its result, imported in its own module scope so the next replay loads the tool fresh.
     let rows: Row[] = [];
     await jest.isolateModulesAsync(async () => {
-      const mod = (await import("@/lib/agent/tools/get-theses")) as unknown as { getTheses: (ctx: unknown) => { toModelOutput: (o: unknown) => { value: { data: { theses: Row[] } } } } };
-      rows = mod.getTheses({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "MORNING_PLAN" }).toModelOutput({ toolCallId: "c1", input: ARGS, output: result }).value.data.theses;
+      const mod = await import("@/lib/agent/tools/get-theses");
+      rows = mod.thesesForModel((result as { data: Record<string, unknown> }).data, ARGS as never).theses as Row[];
     });
     return (rows.find((r) => String(r.stock ?? "").startsWith("CEG ·"))?.triggers as string[] | undefined) ?? [];
   } finally {

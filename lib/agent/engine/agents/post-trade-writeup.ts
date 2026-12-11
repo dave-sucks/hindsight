@@ -7,7 +7,7 @@
  *
  * Its instructions: post-trade-writeup.md, the same on every run (it imports
  * the rules); the analyst is sent before it. Its context: the market
- * numbers, the stock and its playbook. Its message is the trade, from the
+ * numbers, the stock (its table line, its chart line and its thesis's row) and its playbook. Its message is the trade, from the
  * trigger check.
  */
 import { MODES } from "@/lib/agent/modes";

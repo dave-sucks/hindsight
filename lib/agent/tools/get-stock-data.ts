@@ -124,8 +124,6 @@ interface Shared {
   since: { ymd: string; at: Date; bars: Map<string, DayBar[]>; spyNow: number | null } | null;
   /** Each stock's market cap from the day's listing (`marketCaps`): the one the stock's row says. */
   caps: Map<string, number>;
-  /** False when the stock's row is said beside the text (get_stocks): its price and market cap aren't said again. */
-  withSnapshot: boolean;
 }
 
 async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promise<StockDataEntry> {
@@ -255,7 +253,6 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
   const text = formatStockData({
     ticker: T,
     pulledAt: now,
-    rowSaysPrice: !shared.withSnapshot,
     history: priorCoverage,
     stockData: {
       ticker: T,
@@ -304,11 +301,10 @@ export interface StockDataRead {
 
 /**
  * Up to MAX_TICKERS stocks in full. `since`: each stock's move since that New York date against the S&P's.
- * `withSnapshot` false: the stock's row is said beside the text, so its price and market cap aren't said again.
+ * The stock's row and chart line are said beside each text (get_stocks), never in it (ER-150 item 3).
  */
-export async function readStockData(tickers: string[], opts: { since?: string; ctx: ToolContext; withSnapshot?: boolean }): Promise<StockDataRead> {
+export async function readStockData(tickers: string[], opts: { since?: string; ctx: ToolContext }): Promise<StockDataRead> {
   const { since, ctx } = opts;
-  const withSnapshot = opts.withSnapshot ?? true;
     const asked = [...new Set(tickers.map((t) => t.trim().toUpperCase().replace(/^\$/, "")).filter(Boolean))];
     const shown = asked.slice(0, MAX_TICKERS);
     const left = asked.slice(MAX_TICKERS);
@@ -340,7 +336,6 @@ export async function readStockData(tickers: string[], opts: { since?: string; c
       spy,
       histories,
       caps,
-      withSnapshot,
       since:
         sinceAt && since && sinceBars
           ? { ymd: since, at: sinceAt, bars: sinceBars, spyNow: priceNowOf(quotes[BENCHMARK]?.quote, sinceBars.get(BENCHMARK) ?? [], now)?.price ?? null }

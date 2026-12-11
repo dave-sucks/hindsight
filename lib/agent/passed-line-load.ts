@@ -11,6 +11,7 @@
  * unless the caller already holds them (get_stocks's reply does).
  */
 import { prisma } from "@/lib/prisma";
+import { ENDED_STATUSES } from "@/lib/thesis-status";
 import { endedOn, passedPrices, type PassedFacts } from "@/lib/agent/passed-line";
 import { priceNowOf } from "@/lib/agent/proposal-line";
 import { getLiveQuotes, type LiveQuoteResult } from "@/lib/market-data/live-quote";
@@ -19,8 +20,7 @@ import { etDateOf } from "@/lib/market-data/intraday-window";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
-/** The statuses of a stock passed on or dropped. */
-export const ENDED_STATUSES = ["PASSED", "RETIRED"] as const;
+export { ENDED_STATUSES };
 
 /** The status change that passed on or dropped each stock, read off its Activity: its words, and a retirement's reason. */
 async function endingsOf(ids: string[]): Promise<Map<string, { at: Date; why: string | null; retiredReason: string | null }>> {

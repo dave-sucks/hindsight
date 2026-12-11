@@ -1,5 +1,5 @@
 /**
- * stock_data: the stock's numbers and chart, as the run's own pull read them
+ * stock_data: the stock's data as the run's own pull read it
  * (lib/agent/thesis-research/format-data-block.ts), then the business's
  * returns over its last five filed fiscal years (lib/market-data/business-quality.ts),
  * read from the statements filed by the run's date: one research pull about
@@ -19,6 +19,10 @@ export async function qualityText(ticker: string, asOf: Date): Promise<string> {
 /** The stock's data, its returns a section of it. */
 export const stockDataText = (dataBlock: string, quality: string | null = null) => (quality ? `${dataBlock}\n\n${quality}` : dataBlock);
 
+/**
+ * The run's pull, when it made one. It says no price, day or chart summary of its own: the stock's row and its
+ * chart line are the stock's (the_stock, the_stock_row), said once (ER-150 item 3).
+ */
 export const stockData: Fact = {
   thesis: async (run) => {
     if (run.given?.stockData == null) return null;

@@ -256,29 +256,21 @@ function padLeft(s: string, width: number): string {
 
 // ── Section builders ────────────────────────────────────────────────────────
 
-function buildSnapshot(s: StockDataInput, rowSaysPrice = false): string {
+/**
+ * The day beyond the stock's row: its range, how it opened against the last close and its volume, and a word on a
+ * price that couldn't be read live. The price, the day's move and the market cap are the stock's row's
+ * (lib/agent/stock-part.ts), said once (ER-150 item 3). Null with nothing to say.
+ */
+function buildToday(s: StockDataInput): string | null {
   const q = s.quote;
   const lines: string[] = [];
-  if (rowSaysPrice) {
-    if (q?.dayLow != null && q.dayHigh != null) lines.push(`Day range: $${q.dayLow.toFixed(2)}-$${q.dayHigh.toFixed(2)}`);
-  } else if (q?.current != null) {
-    const chg = q.changePercent != null ? ` (${fmtPct(q.changePercent, 2)})` : "";
-    const range =
-      q.dayLow != null && q.dayHigh != null
-        ? ` · Day range: $${q.dayLow.toFixed(2)}-$${q.dayHigh.toFixed(2)}`
-        : "";
-    lines.push(`Current: $${q.current.toFixed(2)}${chg}${range}`);
-  }
+  if (q?.dayLow != null && q.dayHigh != null) lines.push(`Day range: $${q.dayLow.toFixed(2)}-$${q.dayHigh.toFixed(2)}`);
   if (s.priceWarning) lines.push(s.priceWarning);
-  if (!rowSaysPrice && q?.marketCap != null) lines.push(`Market cap: ${fmtDollar(q.marketCap, { compact: true })} (the day's listing)`);
   const today = s.technicals?.today;
   if (today?.volumeRead || today?.gapPct != null) {
     lines.push(`Today — ${[today.gapPct != null ? `opened ${fmtPct(today.gapPct, 2)} from the last close` : null, today.volumeRead ? `volume ${today.volumeRead}` : null].filter(Boolean).join(" · ")}`);
   }
-
-  if (lines.length === 0 && !rowSaysPrice) lines.push("(snapshot unavailable)");
-
-  return lines.join("\n");
+  return lines.length ? lines.join("\n") : null;
 }
 
 /**
@@ -299,28 +291,9 @@ function buildPriceStructure(s: StockDataInput): string {
   const feed = t.volumeFeed === "iex" ? "IEX-only volume — ratios are rough, dollar volume understated" : "consolidated volume";
   lines.push(`Chart: ${t.bars} daily sessions through ${t.asOf} (${feed})`);
 
-  const ma: string[] = [];
-  for (const [label, m] of [
-    ["20-day", t.sma.d20],
-    ["50-day", t.sma.d50],
-    ["150-day", t.sma.d150],
-    ["200-day", t.sma.d200],
-  ] as const) {
-    if (m) ma.push(`${label} ${$(m.value)} (${slope(m.slope)}; price ${sp(m.pctFromPrice)}%)`);
-  }
-  if (ma.length) lines.push(`Moving averages — ${ma.join(" · ")}`);
-
-  const vol: string[] = [];
-  if (t.atr14) vol.push(`ATR(14) ${$(t.atr14.dollars)} (${t.atr14.pct.toFixed(1)}% of price)`);
-  if (t.adr20Pct != null) vol.push(`average daily range (20d) ${t.adr20Pct.toFixed(1)}%`);
-  if (t.rsi14 != null) vol.push(`RSI(14) ${t.rsi14}`);
-  if (vol.length) lines.push(`Volatility — ${vol.join(" · ")}`);
-
-  const r = t.range;
-  lines.push(
-    `Range — 20-day ${$(r.low20)}–${$(r.high20)} · 52-week ${$(r.low52w)}–${$(r.high52w)} · ` +
-      `${r.pctBelow52wHigh.toFixed(1)}% below the 52-week high · ${r.pctAbove52wLow.toFixed(1)}% above the 52-week low`,
-  );
+  // The averages, RSI, the ATR, the 20-day and 52-week ranges and strength against the S&P are the chart line's
+  // (lib/agent/chart-line.ts), said once beside this block (ER-150 item 3); the dated levels are this block's.
+  if (t.adr20Pct != null) lines.push(`Volatility — average daily range (20d) ${t.adr20Pct.toFixed(1)}%`);
 
   const sw: string[] = [];
   if (t.swings.lastHigh) sw.push(`last swing high ${$(t.swings.lastHigh.price)} (${t.swings.lastHigh.date})`);
@@ -367,11 +340,9 @@ function buildPriceStructure(s: StockDataInput): string {
 
   const rs = (label: string, x: { m1: number | null; m3: number | null; m6: number | null }) =>
     `${label}: 1M ${x.m1 != null ? sp(x.m1) : "—"} · 3M ${x.m3 != null ? sp(x.m3) : "—"} · 6M ${x.m6 != null ? sp(x.m6) : "—"}`;
-  const rsBits: string[] = [];
-  if (t.relativeStrength.vsSpy) rsBits.push(rs("vs SPY", t.relativeStrength.vsSpy));
+  // Against its group's fund; against the S&P is the stock's row's and its chart line's.
   const sector = t.relativeStrength.vsSector;
-  if (sector) rsBits.push(rs(`vs ${sector.etf}${sector.of ? ` (${sector.of})` : ""}`, sector) + (sector.etfVsSpy3M != null ? ` (${sector.etf} itself vs SPY: 3M ${sp(sector.etfVsSpy3M)})` : ""));
-  if (rsBits.length) lines.push(`Relative strength (stock return minus benchmark, percentage points) — ${rsBits.join(" | ")}`);
+  if (sector) lines.push(`Relative strength (stock return minus benchmark, percentage points) — ${rs(`vs ${sector.etf}${sector.of ? ` (${sector.of})` : ""}`, sector)}${sector.etfVsSpy3M != null ? ` (${sector.etf} itself vs SPY: 3M ${sp(sector.etfVsSpy3M)})` : ""}`);
 
   if (t.trendTemplate) {
     const tt = t.trendTemplate;
@@ -379,7 +350,7 @@ function buildPriceStructure(s: StockDataInput): string {
   }
 
   lines.push(
-    `(These chart numbers are where the prices in your playbook's triggers come from.)`,
+    `(These levels, and the averages and ranges on the stock's Charts line, are where the prices in your playbook's triggers come from.)`,
   );
   return lines.join("\n");
 }
@@ -720,7 +691,8 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
   const history = historySection(T, inputs.history);
   if (history) sections.push(history);
 
-  sections.push(`## Snapshot\n\n${buildSnapshot(stockData)}`);
+  const today = buildToday(stockData);
+  if (today) sections.push(`## Today\n\n${today}`);
 
   sections.push(`## Price structure\n\n${buildPriceStructure(stockData)}`);
 
@@ -772,8 +744,6 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
 export interface StockDataReplyInputs {
   ticker: string;
   pulledAt: Date;
-  /** The stock's row is said beside this text (get_stocks): the price, the day and the market cap aren't said again (ER-150). */
-  rowSaysPrice?: boolean;
   /** Our history with the stock (formatTickerHistory); null when there is none. */
   history?: string | null;
   stockData: StockDataInput;
@@ -828,8 +798,8 @@ export function formatStockData(inputs: StockDataReplyInputs): string {
   const history = historySection(T, inputs.history);
   if (history) sections.push(history);
   if (inputs.outsideUniverse) sections.push(`Outside the analyst's universe: ${inputs.outsideUniverse}.`);
-  const snapshot = [buildSnapshot(stockData, inputs.rowSaysPrice), inputs.since ?? ""].filter(Boolean).join("\n");
-  if (snapshot) sections.push(`## Snapshot\n\n${snapshot}`);
+  const today = [buildToday(stockData), inputs.since ?? ""].filter(Boolean).join("\n");
+  if (today) sections.push(`## Today\n\n${today}`);
   sections.push(`## Price structure\n\n${buildPriceStructure(stockData)}`);
   sections.push(`## Company\n\n${buildCompany(stockData)}`);
   sections.push(`## Earnings History\n\n${buildReports(inputs.reports)}`);

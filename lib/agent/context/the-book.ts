@@ -11,44 +11,30 @@
  *   is the one loader that reads rows; a stock read by name is full.
  * The run page draws the same read at its top (lib/agent/book-card.ts).
  */
+import { thesesText } from "@/lib/agent/theses-text";
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import { stockTableLines, type StockTable } from "@/lib/agent/stock-table";
 import { once, readSoFar, type ContextRun, type Fact } from "./fact";
 import type { SubjectOf } from "./bundles";
 
-type ModelRead = { summary?: string; data?: unknown };
+/** A read as the model is handed it: get_theses' text; a read recorded before it sent text, its summary and data. */
+type ModelRead = string | { summary?: string; data?: unknown };
 /** One read: the model's version, and the screen's (with its cards). */
 type BookRead = { forModel: ModelRead; onScreen: unknown };
 
 const AT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" });
 
-const linesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : []);
-
 /**
- * The analyst's book as the model reads get_theses, under the time it was read, in the words its writers wrote: the
- * summary; the stock table's lines, as the account's book prints them; the rules every stock inherits and what each
- * situation asks, once; the stocks passed on and what the read left out. Then the rows of the stocks in a situation,
- * one JSON object, the shape every row has (a get_theses read, the trigger run's stock). The count is the summary's.
+ * The analyst's book as the model reads get_theses, under the time it was read: the tool's own text (thesesText,
+ * lib/agent/tools/get-theses.ts), the one writer of a read, rows and all. A read recorded before the tool sent text
+ * is written by the same writer from its summary and data.
  * The heading names no tool: "Your book (get_theses)" read as an instruction to call it (expert review 5.3-7).
  */
 export function bookReadText(read: ModelRead | null, at?: Date): string {
   const heading = at ? `## Your book, as of ${AT.format(at)} ET` : "## Your book";
   if (!read) return "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
-  const data = (read.data && typeof read.data === "object" ? read.data : {}) as Record<string, unknown>;
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { count: _count, stocks, inherited, guidance, passed, left_out: leftOut, ...rows } = data;
-  const asks = guidance && typeof guidance === "object" ? Object.entries(guidance as Record<string, unknown>).filter(([, t]) => typeof t === "string" && t) : [];
-  return [
-    `${heading}\n${read.summary ?? ""}`.trimEnd(),
-    linesOf(stocks).join("\n"),
-    linesOf(inherited).join("\n"),
-    asks.length ? ["What each situation asks:", ...asks.map(([name, text]) => `${name}: ${text}`)].join("\n\n") : "",
-    linesOf(passed).join("\n"),
-    typeof leftOut === "string" ? leftOut : "",
-    Object.keys(rows).length ? JSON.stringify(rows) : "",
-  ]
-    .filter(Boolean)
-    .join("\n\n");
+  const body = typeof read === "string" ? read : thesesText(read.summary, (read.data && typeof read.data === "object" ? read.data : {}) as Record<string, unknown>);
+  return `${heading}\n${body}`.trimEnd();
 }
 
 /** The book's read: the work list as rows, every stock as a line (get_theses' detail). */
@@ -108,12 +94,17 @@ function readTable(run: ContextRun<SubjectOf<"account"> | SubjectOf<"chat">>) {
   });
 }
 
+/** The account's stock table, as text: the one the Portfolio Manager reads. */
+async function accountTableText(run: ContextRun<SubjectOf<"account"> | SubjectOf<"chat">>): Promise<string> {
+  const read = (await readTable(run))?.forModel;
+  return stockTableText(read && typeof read === "object" ? ((read.data as StockTable | undefined) ?? null) : null);
+}
+
 export const theBook: Fact = {
-  account: async (run) => stockTableText(((await readTable(run))?.forModel.data as StockTable | undefined) ?? null),
+  account: accountTableText,
   analyst: async (run) => bookReadText(await readBook(run), run.now),
   // Pinned, the analyst's stocks as its morning run reads them; at the portfolio level, the account's stock table, as the
   // Portfolio Manager reads it: every stock we own or watch, its trade waiting and its next report (the ER-150 review:
   // the market numbers named the reports until then, and the chat at the portfolio level read no stock of ours).
-  chat: async (run) =>
-    run.subject.analystId ? bookReadText(await readBook(run), run.now) : stockTableText(((await readTable(run))?.forModel.data as StockTable | undefined) ?? null),
+  chat: async (run) => (run.subject.analystId ? bookReadText(await readBook(run), run.now) : accountTableText(run)),
 };

@@ -6,7 +6,7 @@
  * sentences and what we paid, and never entry / target / stop.
  */
 import fx from "@/lib/agent/__fixtures__/levels-gone-htfl-mu-2026-11-16.json";
-import { replayTool, thesisRow, positionRow, agentConfigRow, REPLAY_USER_ID } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, agentConfigRow } from "@/lib/replay";
 
 type Fx = { id: string; ticker: string; status: string; direction: string; horizon: string; setupId: string; analystId: string; oldColumns: Record<string, number | null>; triggers: unknown[] };
 const htfl = fx.htfl as unknown as Fx;
@@ -37,11 +37,9 @@ async function read(t: Fx) {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
     mod = await import("@/lib/agent/tools/get-theses");
   });
-  const tool = mod.getTheses({ runId: "r", userId: REPLAY_USER_ID, analystId: t.analystId } as never) as unknown as {
-    toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: { data: Record<string, unknown> } };
-  };
   const data = result.data as { cards: Array<Record<string, unknown>> };
-  const model = tool.toModelOutput({ toolCallId: "c", input: args, output: result }).value.data;
+  // What the model's text is written from (thesesText): the read at its depth.
+  const model = mod.thesesForModel(result.data as Record<string, unknown>, args as never);
   return { card: data.cards[0], model, screen: result.data };
 }
 

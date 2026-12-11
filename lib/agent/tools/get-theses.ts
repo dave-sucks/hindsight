@@ -31,7 +31,9 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
-import { BUY_FACTS, DEPTHS, inheritedOnce, LINE_FACTS, ROW_FACTS, rowForModel, SIZE_FACTS, type Depth } from "@/lib/agent/row-for-model";
+import { BUY_FACTS, DEPTHS, inheritedOnce, LINE_FACTS, livePrice, ROW_FACTS, rowForModel, SIZE_FACTS, type Depth } from "@/lib/agent/row-for-model";
+import { tickerChartLine } from "@/lib/agent/chart-line";
+import { thesesText } from "@/lib/agent/theses-text";
 import { buyLine, watchExpectation, type Expectation } from "@/lib/agent/expectation";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
@@ -55,13 +57,12 @@ import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { opinionSummary } from "@/lib/agent/thesis-narrative";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { passedHeader, passedLine, type PassedFacts } from "@/lib/agent/passed-line";
-import { ENDED_STATUSES, loadPassedFacts } from "@/lib/agent/passed-line-load";
+import { loadPassedFacts } from "@/lib/agent/passed-line-load";
+import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
 import { dayBound } from "@/lib/agent/proposal-line";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
-const LIVE_STATUSES = ["HOLDING", "WATCHING", "PROMOTED"] as const;
-const STATUS_VALUES = [...LIVE_STATUSES, ...ENDED_STATUSES] as const;
 /** The most stocks one read returns. */
 const MAX_STOCKS = 50;
 
@@ -69,7 +70,7 @@ const schema = z.object({
   tickers: z.array(z.string()).optional().describe("Stocks by ticker (any case)."),
   ids: z.array(z.string()).optional().describe("Stocks by thesis id."),
   status: z
-    .array(z.enum(STATUS_VALUES))
+    .array(z.enum(THESIS_STATUSES))
     .optional()
     .describe(
       "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or dropped stock is a line: the day and why, that day's close, and the move since against the S&P.",
@@ -148,6 +149,8 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
         ])
       : {};
   const passed = Array.isArray(passedRaw) ? (passedRaw as PassedFacts[]) : null;
+  // Each row's chart, its one line (lib/agent/chart-line.ts): the stock's, beside its row, as the stock's table line says its price.
+  const charts = rows.flatMap((r) => tickerChartLine(String(r.ticker), r.chart && typeof r.chart === "object" ? (r.chart as Record<string, unknown>) : null, livePrice(r)) ?? []);
   return {
     ...rest,
     // A sold stock's situation by its name too, as on a row: the model reads no code.
@@ -158,26 +161,29 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
     theses,
     // The table's lines; a recorded read already in lines keeps them.
     ...(stocks ? { stocks: Array.isArray(stocks) ? stocks : stockTableLines(stocks as StockTable) } : {}),
+    ...(charts.length ? { charts } : {}),
     ...(passed ? { passed: [passedHeader(passed.length, typeof passedMore === "number" ? passedMore : 0), ...passed.map(passedLine)] } : {}),
     // The last line of the read, when its cap left stocks out.
     ...(leftOut ? { left_out: leftOut } : {}),
   };
 }
 
+export { thesesText };
+
 export const getTheses = defineTool({
   description:
     "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks in full by ticker or id, several in one call, for a part of the list (one playbook, the stocks in a situation, sorted by a move), or for stocks passed on or dropped (status). " +
-    "A row is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the chart, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
+    "A row, beside its stock table line and chart line, is a stock's situations, the position and floor, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
   schema,
   ui: "thesis-card" as const,
   // The cards are the "Read theses" carousel: the same rows again in the
   // renderer's shape. The screen keeps them and the raw rows; the model reads
-  // the rows at the read's depth (thesesForModel).
+  // the read as text, each row at the read's depth (thesesForModel, thesesText).
   forModel: (result, input) => {
     if (!result.ok) return result;
     const data = result.data as Record<string, unknown> | undefined;
     if (!data) return result;
-    return { ...result, data: thesesForModel(data, input) };
+    return thesesText(result.summary, thesesForModel(data, input));
   },
 
   progressLabel: (args) => {
@@ -441,9 +447,10 @@ export const getTheses = defineTool({
 
     // When each watch began and at what price: the table's Since watch and a watch's row.
     const starts = await watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id));
-    // Every stock as one line of the table, on a list, or stocks by name asked for as lines (lib/agent/stock-table.ts).
+    // Every stock as one line of the table (lib/agent/stock-table.ts): on a list, and for stocks by name, whose rows
+    // say no price, day or chart of their own (the table's line and the chart line say them, ER-150 item 3).
     const stocks: StockTable | null =
-      theses.length > 0 && (!named || depth === "line")
+      theses.length > 0
         ? stockTableFromFacts(theses, facts, {
             nameAnalyst: !ctx.analystId,
             reports: await nextReports(resolverNow, theses.map((t) => t.ticker)),

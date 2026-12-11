@@ -10,7 +10,7 @@ jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(()
 
 import { readFileSync } from "fs";
 import { situationSaid, type SituationCode } from "@/lib/agent/situations";
-import { getTheses, ROW_FACTS } from "@/lib/agent/tools/get-theses";
+import { ROW_FACTS, thesesForModel } from "@/lib/agent/tools/get-theses";
 
 const CASES = ["pbh-two-flags", "mu-earnings-review"];
 /** PBH's reads, kept when its case was retired (expert review F3): its situations are gone, its rows still the builder's input. */
@@ -36,15 +36,13 @@ function recordedReads(name: string): Read[] {
 }
 
 // The morning run made these reads: its own list carries what each situation asks.
-const tool = getTheses({ runId: "r", userId: "u", analystId: "a", runMode: "MORNING_PLAN" } as never) as unknown as {
-  toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: { data: Record<string, unknown> } };
-};
 /** A recorded read of the whole list was the work list's read: today it is the book's, at a row's depth. */
 const today = (input: unknown) => {
   const i = (input ?? {}) as Record<string, unknown[] | undefined>;
   return i.tickers?.length || i.ids?.length ? input : { detail: "row" };
 };
-const forModel = (read: Read) => tool.toModelOutput({ toolCallId: "c", input: today(read.input), output: read.output }).value.data;
+// What the model's text is written from (thesesText): the read at its depth.
+const forModel = (read: Read) => thesesForModel(read.output.data as Record<string, unknown>, today(read.input) as never);
 
 const SHORT_KEYS = ["stock", "id", "situations", "said", "position", "proposal_waiting", "price", "floor_risk", "triggers", "belief", "assumptions", "would_prove_it_wrong", "bull_case", "bear_case", "conviction_rationale", "variant_view", "setup", "buyBlockedByFull", "heldThroughFloor", "supersededBy", "snapshot", "score", "chart", "research", "catalyst", "repeat", "note", "paper_record"];
 const FULL_ONLY = ["score_notes", "history"];
@@ -112,7 +110,7 @@ describe("PBH on 09-23, read through the builder", () => {
     for (const t of recorded.inheritedTriggers as Array<{ says: string }>) expect(once.join(" ")).toContain(t.says);
     for (const t of inherited) expect(JSON.stringify([row, once])).not.toContain(t.id);
     // A read by name keeps them on the row, still with no id.
-    const named = (tool.toModelOutput({ toolCallId: "c", input: { tickers: ["PBH"] }, output: { ...read.output, data: { ...read.output.data, theses: [recorded] } } }).value.data.theses as Row[])[0];
+    const named = (thesesForModel({ ...(read.output.data as Record<string, unknown>), theses: [recorded] }, { tickers: ["PBH"] }).theses as Row[])[0];
     const namedLines = named.triggers as string[];
     expect(namedLines.filter((l) => /· inherited$/.test(l))).toHaveLength(4);
     for (const t of inherited) expect(JSON.stringify(named)).not.toContain(t.id);

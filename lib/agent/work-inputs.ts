@@ -178,14 +178,17 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
   };
 
   // The live price, once, from the one place it comes from (live-quote): the
-  // tape in the session, the last close outside it.
+  // tape in the session, the last close outside it. Every stock read has its
+  // price, whatever its thesis's status: a stock passed on or dropped that a
+  // read names (the full sale's write-up reads its stock after the fill
+  // retired it) is priced as one we hold or watch.
   // The day's change rides with it, for a trigger on the day's move.
   const dayChange = load.dayChange;
-  if (live.length > 0) {
+  if (theses.length > 0) {
     try {
       const quotes = ctx.prices
         ? Object.entries(ctx.prices).map(([ticker, q]) => [ticker, { c: q.price, t: q.t, dp: q.dp }] as const)
-        : Object.entries(await getLiveQuotes(live.map((t) => t.ticker), { caller: "other", creds: ctx.alpacaCreds })).map(([ticker, r]) => [ticker, r.quote] as const);
+        : Object.entries(await getLiveQuotes(Array.from(new Set(theses.map((t) => t.ticker))), { caller: "other", creds: ctx.alpacaCreds })).map(([ticker, r]) => [ticker, r.quote] as const);
       for (const [ticker, quote] of quotes) {
         if (!quote) continue;
         load.livePrice[ticker] = quote.c;

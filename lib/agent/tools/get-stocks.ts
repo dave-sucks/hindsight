@@ -23,6 +23,7 @@
  * rows. No raw data goes to the model.
  */
 
+import { chartsText, snapChartLine } from "@/lib/agent/chart-line";
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
@@ -381,10 +382,19 @@ export const getStocksOver = (source: StocksSource) =>
       ].filter((x): x is string => x != null);
       const facts = count ? [count, ...notes] : notes;
 
-      // In full: the named stocks' rows, then each of those rows in full, in the rows' order; the rows say the price, the moves and the market cap once.
+      // In full: the named stocks' rows, their chart lines, then each in full, in the rows' order; the rows say the
+      // price, the moves and the market cap once, the chart lines the chart (ER-150 item 3).
       const lines = [...facts, ...(rows.length ? stockTableLines(table) : [])].join("\n");
+      const charts = full
+        ? chartsText(
+            shownTickers.flatMap((t) => {
+              const m = market.get(t);
+              return snapChartLine(t, m?.snap, m?.price ?? null) ?? [];
+            }),
+          )
+        : "";
       const text = full
-        ? [lines, (shownTickers.length ? await source.full(shownTickers, args.since, ctx) : null), named.length > FULL_LIMIT ? `Not read in full: ${named.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null]
+        ? [lines, charts, (shownTickers.length ? await source.full(shownTickers, args.since, ctx) : null), named.length > FULL_LIMIT ? `Not read in full: ${named.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null]
             .filter(Boolean)
             .join("\n\n")
         : lines;
@@ -407,7 +417,7 @@ export const getStocksOver = (source: StocksSource) =>
   });
 
 /** Our stake in every stock the account has a thesis on: the live thesis's status and analyst, else the newest's. */
-export async function oursOn(ctx: ToolContext): Promise<Map<string, Ours>> {
+export async function oursOn(ctx: Pick<ToolContext, "accountId">): Promise<Map<string, Ours>> {
   if (!ctx.accountId) return new Map();
   const theses = await prisma.thesis.findMany({
     where: { accountId: ctx.accountId },
@@ -437,7 +447,7 @@ export const getStocks = getStocksOver({
   ours: oursOn,
   market: (tickers, ctx) => loadMarketFacts(tickers, { creds: ctx.alpacaCreds }),
   full: async (tickers, since, ctx) => {
-    const read = await readStockData(tickers, { since, ctx, withSnapshot: false });
+    const read = await readStockData(tickers, { since, ctx });
     return [...read.stocks.map((s) => s.text), read.more ?? ""].filter(Boolean).join("\n\n");
   },
 });

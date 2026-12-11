@@ -194,10 +194,14 @@ export function groupsOf(table: StockTable): StockGroup[] {
   const cols = (c: readonly StockColumn[]) => c.filter((x) => (x.key !== "analyst" || named) && (x.key !== "sinceClosePct" || shut));
   if (table.of === "stocks") return table.rows.length ? [{ label: "Stocks", columns: cols(stockColumns(table)), rows: table.rows }] : [];
   const held = table.rows.filter((r) => r.status === "held");
-  const watching = table.rows.filter((r) => r.status !== "held");
+  const watching = table.rows.filter((r) => r.status === "watch" || r.status === "promoted");
+  // A stock passed on or dropped that a read names (a full sale's write-up reads its retired stock): a line as a
+  // table of stocks writes any stock, our status on it, never under Watching.
+  const ended = table.rows.filter((r) => !held.includes(r) && !watching.includes(r));
   return [
     ...(held.length ? [{ label: "Held" as const, columns: cols(HELD_COLUMNS), rows: held }] : []),
     ...(watching.length ? [{ label: "Watching" as const, columns: cols(WATCH_COLUMNS), rows: watching }] : []),
+    ...(ended.length ? [{ label: "Stocks" as const, columns: cols(stockColumns(table)), rows: ended }] : []),
   ];
 }
 

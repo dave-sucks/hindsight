@@ -145,12 +145,12 @@ describe("PRAX: our history with the stock reaches the Writer's data block", () 
     expect(historyOf((await pullStockData("PRINCIPAL_CHAT")).result)).toBe(history);
   });
 
-  it("the pull prints it first, under its own heading, before the price", async () => {
+  it("the pull prints it first, under its own heading, before the chart's levels", async () => {
     const { result } = await pullStockData("THESIS_WRITER");
     const block = (await pullWith(result)).rawDataBlock;
     const section = `## Our history with $PRAX\n\n${historyOf(result)}`;
     expect(block).toContain(section);
-    expect(block.indexOf(section)).toBeLessThan(block.indexOf("## Snapshot"));
+    expect(block.indexOf(section)).toBeLessThan(block.indexOf("## Price structure"));
   });
 
   it("a stock with no history (the reader sends none) gets no section, never a claim of no history", async () => {
