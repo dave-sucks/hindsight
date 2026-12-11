@@ -196,6 +196,7 @@ export const getTheses = defineTool({
   },
 
   execute: async (args, ctx) => {
+    if (!ctx.userId) return { summary: "No user in scope: no stocks to read.", data: { count: 0, theses: [] }, sources: [] };
     const named = !!((args.tickers && args.tickers.length > 0) || (args.ids && args.ids.length > 0));
     const depth = depthOf(args);
     // Rows are built at a row's depth or in full; a line is the table's.
