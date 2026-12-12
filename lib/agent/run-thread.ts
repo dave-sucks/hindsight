@@ -15,6 +15,7 @@ import type { ModelMessage, UIMessage } from "ai";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
 import { prisma } from "@/lib/prisma";
 import { REQUEST_ROLE } from "@/lib/agent/run-requests";
+import { answersOn, unansweredAsDenied, withAnswers } from "@/lib/agent/owners-yes";
 
 /** One step of a run: its tool results as execute() returned them, and its own messages. */
 export interface RunStep {
@@ -114,18 +115,25 @@ function isHalfStreamed(m: UIMessage): boolean {
  * (the same words, in order), the thread is the record: `new` is what the browser has after them (the person's new
  * message), with any answer it holds only part of left out, and the model reads the thread, then that. Otherwise (an
  * edited message, a reload of the last answer, no thread yet) the browser's messages are the conversation, as sent,
- * and the save replaces the thread with them. Pure.
+ * and the save replaces the thread with them.
+ *
+ * The owner's answer to a call that asked for his yes (lib/agent/owners-yes.ts) adds no message: the browser sends
+ * the same messages from him, its last one carrying his Approve or Deny. The thread is the record then too: the model
+ * reads it with his answer on the call, the SDK runs the call he approved, and `new` is empty. An approval he left
+ * waiting to write a new message reads as a no. Pure.
  */
 export function turnOnThread(saved: unknown[] | null, sent: UIMessage[]): { history: UIMessage[]; new: UIMessage[] | null } {
   const savedWords = (saved ?? []).filter(isUser).map(wordsOf);
   const sentUsers = sent.flatMap((m, i) => (m.role === "user" ? [i] : []));
-  const continues =
-    savedWords.length > 0 &&
-    sentUsers.length > savedWords.length &&
-    savedWords.every((w, k) => wordsOf(sent[sentUsers[k]]) === w);
-  if (!saved || !continues) return { history: sent, new: null };
+  const sameWords = savedWords.length > 0 && savedWords.every((w, k) => sentUsers[k] !== undefined && wordsOf(sent[sentUsers[k]]) === w);
+  if (saved && sameWords && sentUsers.length === savedWords.length) {
+    const answered = withAnswers(convertPersistedToUIMessages(saved), answersOn(sent.at(-1)));
+    if (answered) return { history: answered, new: [] };
+  }
+  const continues = sameWords && sentUsers.length > savedWords.length;
+  if (!saved || !continues) return { history: unansweredAsDenied(sent), new: null };
   const added = sent.slice(sentUsers[savedWords.length]).filter((m) => !isHalfStreamed(m));
-  return { history: [...convertPersistedToUIMessages(saved), ...added], new: added };
+  return { history: unansweredAsDenied([...convertPersistedToUIMessages(saved), ...added]), new: added };
 }
 
 /**

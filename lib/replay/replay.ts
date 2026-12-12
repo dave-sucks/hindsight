@@ -67,6 +67,12 @@ export interface ReplayOptions {
   equity?: number;
   /** Alpaca's `cash` for the account (default $40,000); null is a cash read that fails. */
   cash?: number | null;
+  /**
+   * The owner's answer when the call asks him first (the SDK's `needsApproval`, lib/agent/owners-yes.ts): true runs
+   * it with his Approve in its messages, as the SDK runs an approved call; absent or false leaves it unrun, as a
+   * wait or his Deny does.
+   */
+  approve?: boolean;
 }
 
 /** What a tool hands back — `ToolResult`, narrowed here to what tests read. */
@@ -112,7 +118,18 @@ export interface Replay {
   calls: string[];
   /** What the model reads of the result: the tool's `forModel` copy when it has one, else the result itself. */
   modelSaw: unknown;
+  /** What the call asked the owner before it ran (lib/agent/owners-yes.ts); null when it ran without asking. */
+  asked: { ask: string; why?: string } | null;
+  /** Whether the call ran: one that asked runs only on the owner's Approve (`approve`). */
+  ran: boolean;
 }
+
+/** The call's id in a replay, and the SDK's record of the owner's Approve on it. */
+const REPLAY_CALL_ID = "call_replay";
+const ownersApprove = (toolName: string, input: unknown) => [
+  { role: "assistant", content: [{ type: "tool-call", toolCallId: REPLAY_CALL_ID, toolName, input }, { type: "tool-approval-request", approvalId: "approval_replay", toolCallId: REPLAY_CALL_ID }] },
+  { role: "tool", content: [{ type: "tool-approval-response", approvalId: "approval_replay", approved: true }] },
+];
 
 /**
  * The refusal, read the way the wrapper reads it — all three protocols
@@ -270,6 +287,8 @@ export async function replayTool(
   let result: ReplayResult = { ok: false, error: "replay did not run" };
   let refusal: { error: string; message: string } | null = null;
   let modelSaw: unknown = undefined;
+  let asked: Replay["asked"] = null;
+  let ran = false;
 
   await jest.isolateModulesAsync(async () => {
     registerDoubles(db, opts, sends);
@@ -295,13 +314,20 @@ export async function replayTool(
     };
 
     const tool = (factory as (c: unknown) => {
-      execute: (a: unknown) => Promise<unknown>;
+      execute: (a: unknown, call?: { toolCallId: string; messages: unknown[] }) => Promise<unknown>;
       toModelOutput?: (o: { output: unknown; input: unknown }) => { value: unknown } | Promise<{ value: unknown }>;
+      needsApproval?: (a: unknown, call: { toolCallId: string; messages: unknown[] }) => Promise<boolean>;
+      ownersAsk?: (toolCallId: string) => Replay["asked"] | undefined;
     })(ctx);
     if (typeof tool?.execute !== "function") {
       throw new Error(`[replay] "${exportName}" is not a defineTool factory — no execute()`);
     }
-    result = (await tool.execute(opts.args ?? {})) as ReplayResult;
+    // The SDK asks first when the tool says so, and runs the call only on the owner's Approve.
+    const waits = typeof tool.needsApproval === "function" && (await tool.needsApproval(opts.args ?? {}, { toolCallId: REPLAY_CALL_ID, messages: [] }));
+    asked = waits ? (tool.ownersAsk?.(REPLAY_CALL_ID) ?? null) : null;
+    if (waits && opts.approve !== true) return;
+    ran = true;
+    result = (await tool.execute(opts.args ?? {}, waits ? { toolCallId: REPLAY_CALL_ID, messages: ownersApprove(exportName, opts.args ?? {}) } : undefined)) as ReplayResult;
     modelSaw = tool.toModelOutput ? (await tool.toModelOutput({ output: result, input: opts.args ?? {} })).value : result;
     // The wrapper's own classifier, loaded here so its prisma import sees
     // the double rather than the real client.
@@ -310,11 +336,12 @@ export async function replayTool(
   });
 
   const crashed =
+    ran &&
     result != null &&
     result.ok === false &&
     typeof result.error === "string" &&
     (result as { data?: unknown }).data === undefined;
-  return { result, refused: refusal !== null, refusal, crashed, db, calls: db.calls, sends, modelSaw };
+  return { result, refused: refusal !== null, refusal, crashed, db, calls: db.calls, sends, modelSaw, asked, ran };
 }
 
 /**

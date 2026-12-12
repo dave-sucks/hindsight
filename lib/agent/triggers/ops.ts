@@ -35,7 +35,8 @@
  *   - on a stock we own, an agent may only tighten a protective sell level
  *     (the ratchet, DAV-185), and on a watch only tighten a Stop watching
  *     line, while the owner's "Agents can only tighten a stop or a Stop
- *     watching line" is on (`agentsOnlyRaiseStops`) — the principal is exempt;
+ *     watching line" is on (`agentsOnlyRaiseStops`) — the principal is exempt,
+ *     and so is an agent's call he says yes to in his chat (`ownersYes`);
  *   - a trigger the owner set is his, the same for every trigger he set: an
  *     agent may only tighten his stop on a stock we hold (move its price, while
  *     his "Agents can only tighten a stop" is on), and the stop stays his, its
@@ -162,6 +163,11 @@ export interface TriggerOpResult {
   /** The number a refused op asked for, so the save's record names what did not land. */
   to?: number;
   /**
+   * Landed on the owner's yes in his chat (`ownersYes`): his setting (the ratchet) keeps this move for him, and he
+   * approved it. Its Activity line says so (`acceptedOps`).
+   */
+  ownersYes?: true;
+  /**
    * An add or edit that landed: the trigger as saved, its sentence beside its
    * reason, so whoever sent it reads what it now says. PANW 2026-11-19 was told
    * "Added: Add if below $406.88" and never saw it beside its "back through its old high".
@@ -195,6 +201,12 @@ export interface ApplyTriggerOpsInput {
    * Stop watching line only tighter, never looser or off while the watch keeps a buy (./ratchet). Absent means on.
    */
   agentsOnlyRaiseStops?: boolean;
+  /**
+   * The owner said yes to this call in his chat (the AI SDK's tool approval, lib/agent/owners-yes.ts): the moves his
+   * "Agents can only tighten a stop or a Stop watching line" keeps for him land, each marked `ownersYes`. Nothing else
+   * his yes changes: every other rule runs as it does for an agent.
+   */
+  ownersYes?: boolean;
   mintId: () => string;
 }
 
@@ -354,6 +366,18 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     return v.length ? v.map((x) => describeRatchetViolation(x, { price: currentPrice })).join(" ") : null;
   };
 
+  // The ops the owner's yes let through, by the id each lands on.
+  const byHisYes = new Set<string>();
+  /** The ratchet's refusal of the op landing on `id`, unless the owner said yes to this call: then it lands as his yes. */
+  const ratchetHolds = (next: Trigger[], id: string): string | null => {
+    const reason = ratchetReason(next);
+    if (reason && input.ownersYes) {
+      byHisYes.add(id);
+      return null;
+    }
+    return reason;
+  };
+
   /**
    * A stop at or above the stock's stop it replaces (same id, else the same kind): it protects more, so the
    * widest stop never refuses it. NVDA bought at $218.23, the owner's stop $148: an agent may move it to $150.
@@ -397,8 +421,9 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     return `${said}: an agent may only tighten it, by moving its price ${way} with your reason, and it stays his. Its words, its mode, replacing it or removing it are the owner's. ${note}`;
   };
 
-  const commit = (next: Trigger[], result: TriggerOpResult) => {
+  const commit = (next: Trigger[], landed: TriggerOpResult) => {
     stored = next;
+    const result: TriggerOpResult = byHisYes.has(landed.id) ? { ...landed, ownersYes: true } : landed;
     const t = result.op === "remove" ? undefined : next.find((x) => x.id === result.id);
     results.push(t ? { ...result, saved: `${describeTrigger(t)} · when it fires: ${onFireMeans(t)} — ${t.rationale}` } : result);
   };
@@ -625,7 +650,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     const clash = movesKind ? collision(stored.filter((t) => t.id !== op.id), edited, direction) : undefined;
     if (clash) return refuse("edit", op.id, text, `This stock already has "${describeTrigger(clash)}" (${short(clash.id)}). Edit that one instead, or remove it first.`);
 
-    const blocked = ratchetReason(next) ?? (changed ? capReason(next, op.id) : null);
+    const blocked = ratchetHolds(next, op.id) ?? (changed ? capReason(next, op.id) : null);
     if (blocked) return refuse("edit", op.id, text, blocked, moves ? { to: wanted!.value } : {});
     commit(next, { op: "edit", id: op.id, ok: true, text });
   };
@@ -637,7 +662,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
     const owners = ownersReason(target);
     if (owners) return refuse("remove", id, text, owners);
     const next = stored.filter((t) => t.id !== id);
-    const blocked = ratchetReason(next);
+    const blocked = ratchetHolds(next, id);
     if (blocked) return refuse("remove", id, text, blocked);
     commit(next, { op: "remove", id, ok: true, text });
   };
@@ -685,7 +710,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
       return refuse("add", id, text, `A thesis carries at most ${MAX_TRIGGERS} triggers.`);
     }
     const next = [...stored, { ...trigger, id, source: stamp(trigger) }];
-    const blocked = ratchetReason(next) ?? capReason(next, id);
+    const blocked = ratchetHolds(next, id) ?? capReason(next, id);
     if (blocked) return refuse("add", id, text, blocked);
     commit(next, { op: "add", id, ok: true, text });
   };
@@ -751,7 +776,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
       replaced = { ...fresh, id: mintId(), source: stamp(trigger), ...(target.playbook ? { playbook: target.playbook } : {}) };
     }
     const next = stored.map((t) => (t.id === id ? replaced : t));
-    const blocked = ratchetReason(next) ?? (samePredicate(target.predicate, replaced.predicate) && target.action === replaced.action ? null : capReason(next, replaced.id, id));
+    const blocked = ratchetHolds(next, replaced.id) ?? (samePredicate(target.predicate, replaced.predicate) && target.action === replaced.action ? null : capReason(next, replaced.id, id));
     if (blocked) return refuse("edit", id, text, blocked);
     commit(next, { op: "edit", id: replaced.id, ok: true, text });
   };
@@ -790,7 +815,7 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
       rationale: extra.rationale?.trim() || rationaleFor(slot, price, direction, held, predicate.is === "above"),
     };
     const next = [...stored, { ...fresh, source: stamp(fresh) }];
-    const blocked = ratchetReason(next) ?? capReason(next, id);
+    const blocked = ratchetHolds(next, id) ?? capReason(next, id);
     if (blocked) return refuse("add", id, text, blocked);
     commit(next, { op: "add", id, ok: true, text });
   };
@@ -865,5 +890,6 @@ export function checkLadder(input: {
 
 /** The accepted ops, as stored on the audit row — text and identity only. */
 export function acceptedOps(results: TriggerOpResult[]): Array<{ op: string; id: string; text: string }> {
-  return results.filter((r) => r.ok).map(({ op, id, text }) => ({ op, id, text }));
+  // One the owner approved in his chat says so: it is the agent's edit, landed on his word.
+  return results.filter((r) => r.ok).map(({ op, id, text, ownersYes }) => ({ op, id, text: ownersYes ? `${text}, with your yes in the chat` : text }));
 }

@@ -55,7 +55,7 @@ export default async function TriggerSettingsPage() {
         <AccountSwitchSetting
           id="agents-only-raise-stops"
           label="Agents can only tighten a stop or a Stop watching line"
-          description="On: an agent may move a stop on a stock we hold up, never down, and never take it off. On a stock we watch, it may move the Stop watching line closer, never further away, and take it off only with the stock's buy. Only you loosen or remove either, from the stock's page. Off: an agent may lower a stop too, inside the analyst's Stop when buying %, and loosen or remove a Stop watching line."
+          description="On: an agent may move a stop on a stock we hold up, never down, and never take it off. On a stock we watch, it may move the Stop watching line closer, never further away, and take it off only with the stock's buy. Only you loosen or remove either, from the stock's page or by approving it in your chat. Off: an agent may lower a stop too, inside the analyst's Stop when buying %, and loosen or remove a Stop watching line."
           initial={account?.agentsOnlyRaiseStops ?? true}
           canEdit={canEdit}
           save={saveAgentsOnlyRaiseStops}

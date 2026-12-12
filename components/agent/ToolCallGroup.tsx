@@ -12,7 +12,8 @@
 
 import { useMessage } from "@assistant-ui/react";
 import { useMemo, type ReactNode } from "react";
-import { ToolCallRow } from "./ToolCallRow";
+import { ToolCallRow, type OwnersCall } from "./ToolCallRow";
+import { asksIn, type OwnersAsk } from "@/lib/agent/owners-yes";
 import { actedOn, itemCount, normalizeToolResult, type ToolUIItem } from "@/lib/agent/tool-result";
 import { deriveItems } from "./renderers/ToolUIRenderer";
 import { useToolDedupeCursor } from "./tool-dedupe-context";
@@ -39,6 +40,24 @@ interface ToolCallPart {
   result?: unknown;
   output?: unknown;
   state?: string;
+  /** assistant-ui's mark on a call waiting for a person: the AI SDK's approval (`{ type: "human", payload: { id } }`). */
+  interrupt?: { type?: string; payload?: unknown };
+  isError?: boolean;
+}
+
+/**
+ * A call that asked for the owner's yes (lib/agent/owners-yes.ts), by its question beside it on the message: waiting
+ * on him (the SDK's approval id), or the no he gave. Any other state draws as the call's own row.
+ */
+function ownersOf(part: ToolCallPart, asks: Map<string, OwnersAsk>): OwnersCall | undefined {
+  const ask = part.toolCallId ? asks.get(part.toolCallId) : undefined;
+  if (!ask) return undefined;
+  const waiting = part.interrupt?.type === "human" ? (part.interrupt.payload as { id?: unknown } | undefined)?.id : undefined;
+  if (typeof waiting === "string") return { ...ask, approvalId: waiting };
+  // A denial is the SDK's `{ error }` with no tool envelope (`ok`) around it.
+  const raw = (part.result ?? part.output) as { ok?: unknown; error?: unknown } | null | undefined;
+  if (part.isError && raw && typeof raw === "object" && raw.ok === undefined) return { ...ask, denied: typeof raw.error === "string" ? raw.error : "" };
+  return undefined;
 }
 
 type Block =
@@ -55,6 +74,8 @@ interface ToolGroupProps {
 
 export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
   const content = useMessage((m) => m.content);
+  // The questions this message's calls asked the owner, by call id.
+  const asks = useMemo(() => asksIn(content as readonly unknown[]), [content]);
   // Cross-message dedup cursor. Each ToolCallGroup renders for ONE
   // message only, so within-message dedup can't catch the same tool
   // call repeated across adjacent messages. The cursor here is a
@@ -169,6 +190,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
               args={args as Record<string, unknown>}
               rawResult={rawResult}
               loading={isLoading}
+              owners={ownersOf(part, asks)}
             />
           );
         }
@@ -257,6 +279,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
                     rawResult={rawResult}
                     loading={isLoading}
                     inGroup
+                    owners={ownersOf(part, asks)}
                   />
                 );
               })}

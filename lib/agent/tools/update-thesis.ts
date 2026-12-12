@@ -208,7 +208,7 @@ export function setDownInstruction(stored: Trigger[], direction: string | null):
 function dryRunPassed(ticker: string, triggerOps: TriggerOpResult[], refusedFields: RefusedField[], kpiData: Record<string, unknown> = {}) {
   return {
     summary: `Check only: the update on $${ticker} would save.`,
-    data: { ok: true, dry_run: true, trigger_ops: triggerOps, ...(refusedFields.length ? { refused_fields: forAgent(refusedFields) } : {}), ...kpiData },
+    data: { ok: true, dry_run: true, ticker, trigger_ops: triggerOps, ...(refusedFields.length ? { refused_fields: forAgent(refusedFields) } : {}), ...kpiData },
     sources: [],
   };
 }
@@ -413,6 +413,8 @@ export async function saveThesis(
      * playbook_off_ids), for the one Activity line, and each of the new one's it didn't write, with why.
      */
     watchMove?: { off: string[]; notWritten: string[] };
+    /** The owner said yes to this call in his chat (lib/agent/owners-yes.ts): the moves his setting keeps for him land as his yes (ops.ts). */
+    ownersYes?: boolean;
   } = {},
 ) {
   // Without a price from the agent, fall back to a fresh live quote so the timeline row never has a null price.
@@ -967,6 +969,8 @@ export async function saveThesis(
         actor: "AGENT",
         // Only the owner's chat may make a buy, add or trim Auto.
         ownersWord: ctx.runMode === "PRINCIPAL_CHAT",
+        // His Approve on this call in his chat lets through what his "Agents can only tighten" keeps for him.
+        ownersYes: extra.ownersYes === true,
         // The live price, for the refusals' distances; it never picks a trigger's side.
         currentPrice: resolvedPriceAtTime,
         stopCap,

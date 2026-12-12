@@ -36,6 +36,7 @@ import {
   tickerFromArgs,
 } from "./gate-rejections";
 import type { AgentMode } from "./modes";
+import { ownerIsThere, yesGiven, type OwnersAsk } from "./owners-yes";
 
 interface DefineToolOptions<TSchema extends z.ZodTypeAny, TData = unknown> {
   description: string;
@@ -92,11 +93,22 @@ interface DefineToolOptions<TSchema extends z.ZodTypeAny, TData = unknown> {
   progressLabel?: (args: z.infer<TSchema>) => string;
   /** If set, this tool is only included when the mode matches */
   modes?: AgentMode[];
+  /**
+   * The owner's yes (lib/agent/owners-yes.ts): the question to ask him when his setting keeps what this call does
+   * for him, or null when it needs no yes. In his chat, the one run he is there to answer in, such a call pauses and
+   * asks him (the AI SDK's `needsApproval`); `execute` runs only on his Approve, with `call.ownersYes`. Every other
+   * run never asks: the tool's own refusal stands. Impossible calls (a wrong id, an action the stock can't take)
+   * are never asked: they get the tool's refusal.
+   */
+  ownersYes?: (args: z.infer<TSchema>, ctx: ToolContext) => Promise<OwnersAsk | null>;
   execute: (
     args: z.infer<TSchema>,
     ctx: ToolContext,
-    /** The conversation so far, as the AI SDK hands it to the call (each result as the model read it). */
-    call?: { messages?: ModelMessage[] },
+    /**
+     * The conversation so far, as the AI SDK hands it to the call (each result as the model read it), and whether the
+     * owner approved this call in his chat (`ownersYes` above).
+     */
+    call?: { messages?: ModelMessage[]; ownersYes?: boolean },
   ) => Promise<{
     summary: string;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -122,6 +134,9 @@ export function defineTool<TSchema extends z.ZodTypeAny, TData = unknown>(
   options: DefineToolOptions<TSchema, TData>,
 ): ToolFactory<TSchema, TData> {
   return function makeToolInstance(ctx: ToolContext) {
+    // Each question this tool asked the owner, by call id, for the page and the saved thread (owners-yes.ts).
+    const asks = new Map<string, OwnersAsk>();
+    const asksTheOwner = options.ownersYes != null && ownerIsThere(ctx);
     // AI SDK v6 `tool()` narrows the schema generic through Zod v4's
     // `$ZodType` internals, which TS can't unify with our generic
     // `z.ZodTypeAny` parameter at the factory boundary. Runtime behavior
@@ -140,7 +155,21 @@ export function defineTool<TSchema extends z.ZodTypeAny, TData = unknown>(
             },
           }
         : {}),
-      execute: async (given, callOptions?: { messages?: ModelMessage[] }): Promise<ToolResult<TData>> => {
+      ...(asksTheOwner
+        ? {
+            // The SDK's approval: a call the owner's setting keeps for him waits for his Approve or Deny.
+            needsApproval: async (given: unknown, { toolCallId }: { toolCallId: string }) => {
+              const args = { ...(given as object), ...(options.fromRun?.(ctx) ?? {}) } as z.infer<TSchema>;
+              const ask = await options.ownersYes!(args, ctx).catch((err) => {
+                console.error(`[tool] ownersYes failed runId=${ctx.runId}:`, err instanceof Error ? err.message : err);
+                return null;
+              });
+              if (ask) asks.set(toolCallId, ask);
+              return ask != null;
+            },
+          }
+        : {}),
+      execute: async (given, callOptions?: { messages?: ModelMessage[]; toolCallId?: string }): Promise<ToolResult<TData>> => {
         const t0 = Date.now();
         const args = { ...given, ...(options.fromRun?.(ctx) ?? {}) };
         const resolvedGroupId = options.groupId
@@ -164,7 +193,11 @@ export function defineTool<TSchema extends z.ZodTypeAny, TData = unknown>(
 
         try {
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const result = await options.execute(args as any, ctx, { messages: callOptions?.messages });
+          const result = await options.execute(args as any, ctx, {
+            messages: callOptions?.messages,
+            // Only a call that asked runs on his yes, and only when the SDK's messages carry his Approve.
+            ownersYes: asksTheOwner && yesGiven(callOptions?.messages, callOptions?.toolCallId),
+          });
           const elapsed = Date.now() - t0;
           console.log(`[tool] END "${label}" ${elapsed}ms runId=${ctx.runId}`);
 
@@ -246,6 +279,9 @@ export function defineTool<TSchema extends z.ZodTypeAny, TData = unknown>(
       },
     });
     // What code fills for this caller, so a replay grades a call as the tool receives it (scripts/hero-case.ts).
-    return options.fromRun ? Object.assign(built, { fromRun: () => options.fromRun!(ctx) }) : built;
+    if (options.fromRun) Object.assign(built, { fromRun: () => options.fromRun!(ctx) });
+    // The question each of its calls asked the owner, for the page and the saved thread (owners-yes.ts, `asksOf`).
+    if (asksTheOwner) Object.assign(built, { ownersAsk: (toolCallId: string) => asks.get(toolCallId) });
+    return built;
   };
 }

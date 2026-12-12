@@ -10,7 +10,7 @@
  */
 
 import type { Condition } from "@/lib/agent/triggers/condition";
-import { applyTriggerOps, checkLadder, describeTrigger, nameOf } from "./ops";
+import { acceptedOps, applyTriggerOps, checkLadder, describeTrigger, nameOf } from "./ops";
 import type { Trigger } from "./types";
 
 let seq = 0;
@@ -628,5 +628,44 @@ describe("an edit that changes a trigger's condition (g-edit-condition)", () => 
   it("on a watch, a sale-side condition is refused as on an add", () => {
     const r = watch([{ op: "edit", id: "buy", action: "EXIT", predicate: { watch: "price", is: "below", value: 170 } as never, rationale: "x" }]).results[0];
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("applyTriggerOps — the owner's yes in his chat lets through what his ratchet keeps for him (owners-yes.ts)", () => {
+  const line = { ...stopLine, predicate: { watch: "price", is: "below", value: 150, settings: { close: true } } } as Trigger;
+  const onWatch = (ops: Parameters<typeof applyTriggerOps>[0]["ops"], ownersYes?: boolean) =>
+    applyTriggerOps({ stored: [buy, line, clock], ops, direction: "LONG", status: "WATCHING", actor: "AGENT", ownersYes, mintId });
+  const held = (ops: Parameters<typeof applyTriggerOps>[0]["ops"], ownersYes?: boolean) =>
+    applyTriggerOps({ stored: [target, floor, clock], ops, direction: "LONG", status: "HOLDING", actor: "AGENT", ownersYes, mintId });
+
+  it("a watch's Stop watching line comes off with the buy still there, marked as his yes, and its Activity line says so", () => {
+    const out = onWatch([{ op: "remove", id: "floor" }], true);
+    expect(out.results).toEqual([expect.objectContaining({ op: "remove", id: "floor", ok: true, ownersYes: true })]);
+    expect(out.triggers.map((t) => t.id)).toEqual(["buy", "clock"]);
+    expect(acceptedOps(out.results)).toEqual([{ op: "remove", id: "floor", text: "Removed: Stop watching if below $150 · only on the close, with your yes in the chat" }]);
+  });
+
+  it("a held floor lowers on his yes; without it the same op is refused as before", () => {
+    const op = { op: "edit" as const, id: "floor", value: 140, rationale: "Wider, under the base." };
+    const yes = held([op], true);
+    expect(yes.results[0]).toEqual(expect.objectContaining({ ok: true, ownersYes: true, text: "Stop $150 → $140 (loosened)" }));
+    expect(yes.triggers.find((t) => t.id === "floor")!.predicate).toEqual({ watch: "price", is: "below", value: 140 });
+    // Still the agent's edit: his yes changes no stamp.
+    expect(yes.triggers.find((t) => t.id === "floor")!.source).toBe("AGENT");
+    expect(held([op]).results[0]).toEqual(expect.objectContaining({ ok: false, reason: expect.stringMatching(/only the owner lowers a floor/) }));
+  });
+
+  it("an op the ratchet never held is not marked, and its Activity line is as before", () => {
+    const out = onWatch([{ op: "edit", id: "clock", value: 3, rationale: "Into the report." }], true);
+    expect(out.results[0]).toEqual(expect.objectContaining({ ok: true }));
+    expect(out.results[0].ownersYes).toBeUndefined();
+    expect(acceptedOps(out.results)[0].text).not.toContain("your yes");
+  });
+
+  it("his yes lifts nothing impossible: an id the stock doesn't carry, or a sale on a watch, is refused as before", () => {
+    expect(onWatch([{ op: "remove", id: "nope" }], true).results[0]).toEqual(expect.objectContaining({ ok: false }));
+    const sale = onWatch([{ op: "add", trigger: { id: "", action: "EXIT", predicate: { watch: "price", is: "below", value: 140 }, rationale: "Out." } }], true);
+    expect(sale.results[0]).toEqual(expect.objectContaining({ ok: false }));
+    expect(sale.results[0].ownersYes).toBeUndefined();
   });
 });

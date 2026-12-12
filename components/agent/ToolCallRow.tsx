@@ -14,6 +14,11 @@
  *
  * Do NOT add a new renderer for a list-shaped tool. Return `ui: "tool-ui"`
  * and `data.items: ToolUIItem[]` from the tool and let ToolUIRenderer handle it.
+ *
+ * One state any tool's call can be in draws before the renderer: a call that
+ * waits for the owner's yes (lib/agent/owners-yes.ts). It is a card with his
+ * question, the agent's reason, and Deny and Approve; a call he said no to
+ * keeps the card with his answer. A call he approved draws its result.
  */
 
 import type { ToolUI } from "@/lib/agent/tool-result";
@@ -26,6 +31,19 @@ import { AskQuestionRenderer } from "./renderers/AskQuestionRenderer";
 import { PodcastConfigPreviewRenderer } from "./renderers/PodcastConfigPreviewRenderer";
 import { TranscriptCardRenderer } from "./renderers/TranscriptCardRenderer";
 import { ToolErrorRow } from "./ToolErrorRow";
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { useOwnersAnswer } from "@/components/chat/chat-runtime";
+import { NOT_ANSWERED, SAID_NO, type OwnersAsk } from "@/lib/agent/owners-yes";
+
+/** A call that asked for the owner's yes: its question, and the approval it waits on, or the no he gave. */
+export interface OwnersCall extends OwnersAsk {
+  /** The SDK's approval id while the call waits for him. */
+  approvalId?: string;
+  /** His no: the reason the denial carries, "" for none. */
+  denied?: string;
+}
 
 interface Props {
   toolName: string;
@@ -36,9 +54,12 @@ interface Props {
   loading: boolean;
   /** True when rendered inside a group's ToolProgressContent */
   inGroup?: boolean;
+  /** The call waits for the owner's yes, or he said no to it (ToolCallGroup's `ownersOf`). */
+  owners?: OwnersCall;
 }
 
-export function ToolCallRow({ toolName, toolCallId, args, rawResult, loading, inGroup }: Props) {
+export function ToolCallRow({ toolName, toolCallId, args, rawResult, loading, inGroup, owners }: Props) {
+  if (owners) return <OwnersYesCard owners={owners} />;
   const result: ToolResult = rawResult != null
     ? normalizeToolResult(toolName, rawResult)
     : { ok: true, ui: inferLoadingUI(toolName), summary: "", data: null, sources: [] };
@@ -65,6 +86,50 @@ export function ToolCallRow({ toolName, toolCallId, args, rawResult, loading, in
     default:
       return <ToolUIRenderer toolName={toolName} args={args} result={result} loading={loading} inGroup={inGroup} />;
   }
+}
+
+/** What the card says under a no: his reason, or that he wrote a new message instead of answering. */
+function deniedLine(reason: string): string {
+  if (reason === NOT_ANSWERED || reason === "User cancelled tool call by sending a new message.") return "Not answered: you wrote a new message instead.";
+  return !reason || reason === SAID_NO || reason === "Tool approval denied" ? "You said no. Nothing was changed." : `You said no: ${reason}`;
+}
+
+/** The owner's question: what the call does, the agent's reason, and Deny and Approve while it waits for him. */
+function OwnersYesCard({ owners }: { owners: OwnersCall }) {
+  const answer = useOwnersAnswer();
+  // Answered here, before the page's copy of the call moves on: no second click.
+  const [answered, setAnswered] = useState(false);
+  const reply = (approved: boolean) => {
+    if (!owners.approvalId || !answer || answered) return;
+    setAnswered(true);
+    answer({ id: owners.approvalId, approved, ...(approved ? {} : { reason: SAID_NO }) });
+  };
+  return (
+    <div className="max-w-lg">
+      <Card size="sm">
+        <CardHeader>
+          <CardTitle>{owners.ask}</CardTitle>
+          {owners.why && <CardDescription>{owners.why}</CardDescription>}
+        </CardHeader>
+        {owners.denied !== undefined ? (
+          <CardContent>
+            <p className="text-sm text-muted-foreground">{deniedLine(owners.denied)}</p>
+          </CardContent>
+        ) : (
+          <CardFooter>
+            <div className="flex gap-2">
+              <Button variant="outline" size="sm" disabled={!answer || answered} onClick={() => reply(false)}>
+                Deny
+              </Button>
+              <Button size="sm" disabled={!answer || answered} onClick={() => reply(true)}>
+                Approve
+              </Button>
+            </div>
+          </CardFooter>
+        )}
+      </Card>
+    </div>
+  );
 }
 
 function inferLoadingUI(toolName: string): ToolUI {
