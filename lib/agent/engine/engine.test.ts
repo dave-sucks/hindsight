@@ -247,23 +247,19 @@ describe("the portfolio digest", () => {
     const built = await buildAgentRequest(PORTFOLIO_DIGEST, { now: NOW, environment: "PAPER" }, { ...accountRun(), given: { snapshot: STANDIN_SNAPSHOT } });
     expect(portfolioPieceText(STANDIN_SNAPSHOT)).toBe(`### Portfolio snapshot\n${withOneSnapshot(withWaitingFirstSentence(withSectorNames(withReview25(DIGEST_GOLDEN.message))))}`);
     const ownText = DIGEST_GOLDEN.system
-      // It is given the Portfolio Manager's write-up on a day it ran, and may search the web.
+      // It may search the web.
       .replace(
         "Never invent a number, a reason or a stock.\n\nWrite 3 to 5 short paragraphs",
-        "Never invent a number, a reason or a stock. On a day the Portfolio Manager wrote, you are also given what it wrote.\n\nYou can search the web: when a holding's number moved that day and nothing you were given says why, look up what happened to it and say so in a few words.\n\nWrite 3 to 6 short paragraphs",
+        "Never invent a number, a reason or a stock.\n\nYou can search the web: when a holding's number moved that day and nothing you were given says why, look up what happened to it and say so in a few words.\n\nWrite 3 to 5 short paragraphs",
       )
       // It reports each proposal's reason and gives no view of its own.
       .replace(
         "For each: what it would do, then your own view, in plain words: would you approve it or not, and why, from what the snapshot shows (the stock's move, how long it has been proposed, its reason). Don't just repeat the reason.",
         "For each: what it would do, and the reason it was proposed, as the snapshot gives it. Add no view of your own on whether to approve it.",
-      )
-      .replace(
-        "never suggest what to do with it.\n",
-        "never suggest what to do with it.\n5. When you are given what the Portfolio Manager wrote today: what it did and the top of its ranking, in a sentence or two.\n",
       );
     // ER-150, PR 5: it reads the holdings in the stock table and the waiting trades in their lines (./__fixtures__/er-150-once-text.ts).
     expect(built.instructions).toBe(withOnceDigest(ownText));
-    // The Portfolio Manager's last write-up here is two days old: the digest is sent nothing of it (expert review F1-33; before, its instructions said to leave it out).
+    // It is sent nothing of the Portfolio Manager's write-up: the owner reads that on the home page.
     expect(built.message).toBe(
       `${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\n${withOneSnapshot(withWaitingFirstSentence(withSectorNames(withReview25(DIGEST_GOLDEN.message))))}` +
         "\n\n## The stock table\nThe stocks couldn't be read this run.\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run.",

@@ -1,11 +1,11 @@
 /**
  * The evening of Mon, Nov 23, 2026 on the live book: three sales were waiting
- * (NVDA, PLTR, IOT) and the Portfolio Manager had run at 3:25 PM. The evening
+ * (NVDA, PLTR, IOT) and the Portfolio Manager had run at 3:25 PM; the summary
+ * is sent nothing of its write-up, which the owner reads on the home page. The evening
  * summary used to be given the snapshot alone and told to say whether it
  * would approve each proposal, "from what the snapshot shows". Now it is
- * given each proposal's saved reason (the snapshot's, as before) and that
- * day's Portfolio Manager write-up, is asked for no view of its own, and may
- * search the web (OpenAI's own search, ER-132). The tickers, the reasons and the write-up's words are that
+ * given each proposal's saved reason (the snapshot's, as before), is asked
+ * for no view of its own, and may search the web (OpenAI's own search, ER-132). The tickers, the reasons and the write-up's words are that
  * evening's; the amounts are stand-ins (the repo is public). Through
  * writeDigestNarrative on the agent runner; the database and OpenAI's
  * endpoint are stood in for.
@@ -81,7 +81,7 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe("the evening summary on Mon, Nov 23", () => {
-  it("is sent the snapshot, the stock table and the trades waiting (each once, ER-150 PR 5), then the Portfolio Manager's write-up from that day, for the live book", async () => {
+  it("is sent the snapshot, the stock table and the trades waiting (each once, ER-150 PR 5), for the live book, and nothing of the Portfolio Manager's write-up from that day: the owner reads that on the home page", async () => {
     await writeDigestNarrative(EVENING, null, BOOK);
     const message = said(sent[0], 1);
     expect(message.startsWith("Mon, Nov 23, 2026, 8:00 PM ET, the LIVE account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n")).toBe(true);
@@ -91,38 +91,22 @@ describe("the evening summary on Mon, Nov 23", () => {
     expect(message).not.toContain("This is still company trouble");
     expect(message).toContain("\n\n## The stock table\n");
     expect(message).toContain("\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run.");
-    expect(message.endsWith(`\n\n## What the Portfolio Manager wrote today\n${WRITEUP}`)).toBe(true);
-    // The write-up is the live book's: the paper book had its own that afternoon.
-    expect(asked).toEqual([expect.objectContaining({ where: { type: "writeup", createdAt: { lte: new Date("2026-11-24T01:00:00.000Z") }, run: { accountId: "account_live", environment: "LIVE", mode: { in: ["PORTFOLIO_MANAGER"] } } } })]);
+    expect(message.trimEnd().endsWith("## Waiting for the owner\nThe waiting trades couldn't be read this run.")).toBe(true);
+    expect(message).not.toMatch(/Portfolio Manager/);
+    expect(message).not.toContain(WRITEUP);
   });
 
-  it("is asked for each proposal's reason and no view of its own, and what the Portfolio Manager did", async () => {
+  it("is asked for each proposal's reason and no view of its own", async () => {
     await writeDigestNarrative(EVENING, null, BOOK);
     const system = said(sent[0], 0);
     expect(system).toContain("For each: what it would do, and the reason it was proposed, as its line gives it. Add no view of your own on whether to approve it.");
     expect(system).not.toMatch(/would you approve|your own view, in plain words/);
-    expect(system).toContain("On a day the Portfolio Manager wrote, you are also given what it wrote.");
-    expect(system).toContain("When you are given what the Portfolio Manager wrote today: what it did and the top of its ranking, in a sentence or two.");
     // No rule about a write-up it is not sent (expert review F1-33).
-    expect(system).not.toMatch(/An older one|say nothing of the Portfolio Manager/);
+    expect(system).not.toMatch(/Portfolio Manager/);
     expect(system).toContain("never suggest what to do with it");
     expect(sent[0].tools).toEqual([{ type: "web_search" }]);
   });
 
-  it("on an evening the Portfolio Manager didn't run, it is sent nothing of it: an older write-up the owner has read is left out, not sent with a rule to ignore it (expert review F1-33)", async () => {
-    // Its last was Thursday's, Nov 19.
-    writeup = { message: WRITEUP, createdAt: new Date("2026-11-19T15:34:00.000Z") };
-    await writeDigestNarrative(EVENING, null, BOOK);
-    const message = said(sent[0], 1);
-    expect(message).not.toMatch(/Portfolio Manager/);
-    expect(message).not.toContain(WRITEUP);
-    expect(message.trimEnd().endsWith("## Waiting for the owner\nThe waiting trades couldn't be read this run.")).toBe(true);
-  });
-
-  it("a write-up from later that night is not this run's: the read asks for one written before the run", async () => {
-    await writeDigestNarrative(EVENING, null, BOOK);
-    expect(asked[0]).toMatchObject({ where: { createdAt: { lte: expect.any(Date) } } });
-  });
 
   it("searches with OpenAI's own search, inside its one request, and the summary is its reply", async () => {
     replies = ["NVDA jumped after Jensen Huang returned as CEO."];
