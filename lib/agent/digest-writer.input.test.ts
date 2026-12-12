@@ -46,12 +46,12 @@ describe("what the digest's model is given", () => {
     expect(said(sent[0], 1)).toBe(`Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n${snapshotText(STANDIN_SNAPSHOT)}\n\n## The stock table\nThe stocks couldn't be read this run.\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run.`);
   });
 
-  it("the instructions ask for the day, the trades and each proposal's reason with no view of its own, and never for deploying cash", async () => {
+  it("the instructions ask for the day, the trades and each proposal in a short sentence, its reason left to its card, with no view of its own, and never for deploying cash", async () => {
     await writeDigestNarrative(STANDIN_SNAPSHOT);
     const system = said(sent[0], 0);
     expect(system).toContain("A proposal is not a trade until the owner approves it.");
     expect(system).toContain("Never name a new price level for a stock.");
-    expect(system).toContain("Add no view of your own on whether to approve it.");
+    expect(system).toContain("Its reason is on its card, where the owner answers it: don't repeat it, and add no view of your own on whether to approve it.");
     expect(system).not.toContain("would you approve");
     expect(system).toContain("never suggest what to do with it");
     expect(system).not.toMatch(/buying power|idle cash|deploy|slots|thesis:|analyst:|run:/i);
