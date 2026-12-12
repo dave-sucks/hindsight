@@ -44,7 +44,7 @@ export type Placeholder = `{${string}}`;
  * Where a buy's floor goes on the chart when the buy names none (playbookFloor): the key it names, or, with no key, one
  * ATR under the average the playbook's own buy trigger names. It rides on the playbook's floor trigger ("Sell if below
  * the sell price", `Template.floor`). How wide it may be is the analyst's widest stop, one number in the owner's
- * settings (expert review 1.12-6), never the playbook's.
+ * settings, never the playbook's.
  */
 export type SaleFloor =
   | { key: Placeholder }
@@ -188,9 +188,8 @@ export const SETUP_IDS = [
 export type SetupId = (typeof SETUP_IDS)[number];
 
 /**
- * What a review stores when it looked and no catalog setup fits the stock
- * (DAV-285). The reason is the review's own sentence on the Activity line.
- * Every reader treats it as "no setup": getSetup returns nothing for it.
+ * What a review stores when it looked and no catalog setup fits the stock. The reason is the review's own sentence on
+ * the Activity line. Every reader treats it as "no setup": getSetup returns nothing for it.
  */
 export const NO_SETUP_FITS = "NONE";
 
@@ -209,7 +208,7 @@ type BinaryRow = {
 /**
  * True when a playbook's triggers read the stock's event date (a condition on `variable: "event"`): they can't be
  * priced without it. Read off the playbook's own triggers, the account's where the caller has them, the catalog's
- * otherwise (Dave, Dec 9: no code branches on one playbook by its id).
+ * otherwise: no code branches on one playbook by its id.
  */
 export function triggersReadEventDate(setupId: string | null | undefined, templates?: readonly Template[] | null): boolean {
   const triggers = templates ?? (isNamedSetup(setupId) ? PLAYBOOK_TEMPLATES[setupId] : []);
@@ -231,14 +230,13 @@ export function eventWindowOf(templates: readonly Template[]): [number, number] 
 }
 
 /**
- * Where a stock's event date sits against its own playbook's buying window, in one plain line (DAV-338). The trigger
- * run deciding a buy is told it, and the proposal Dave approves carries it. It is information, never a gate: a buy that
- * fires outside the window still goes to the run, which decides.
+ * Where a stock's event date sits against its own playbook's buying window, in one plain line. The trigger run deciding
+ * a buy is told it, and the proposal carries it. It is information, never a gate: a buy that fires outside the window
+ * still goes to the run, which decides.
  *
  * The window is the stock's playbook's buy trigger's own two numbers (eventWindowOf), the account's triggers where the
- * caller passes them, the catalog's otherwise. CORT, 2026-09-29, the FDA date Dec 17: "79 days to the event date
- * (Dec 17), 9 days before this setup's window opens (Oct 8)." Its trigger run was told nothing of the kind and
- * proposed a buy.
+ * caller passes them, the catalog's otherwise. Example: "79 days to the event date (Dec 17), 9 days before this
+ * setup's window opens (Oct 8)."
  *
  * Null when its playbook's buy reads no window on the date, or the stock has no date.
  */
@@ -266,10 +264,9 @@ export function eventWindowLine(row: BinaryRow, asOf: Date = new Date(), templat
 }
 
 /**
- * The days to a stock's event, on a playbook whose triggers read the date, as a fact and nothing else: the
- * line a trigger run's buy fire carries (unit 5.4, Dec 2). The window is the
- * playbook's rule, and the run is sent its playbook in full, so the message
- * says only where the date is. The proposal keeps `eventWindowLine`.
+ * The days to a stock's event, on a playbook whose triggers read the date, as a fact and nothing else: the line a
+ * trigger run's buy fire carries. The window is the playbook's rule, and the run is sent its playbook in full, so the
+ * message says only where the date is. The proposal keeps `eventWindowLine`.
  * Null when its playbook's triggers don't read the date, or the stock has no date.
  */
 export function eventDateLine(row: BinaryRow, asOf: Date = new Date()): string | null {
@@ -282,7 +279,7 @@ export function eventDateLine(row: BinaryRow, asOf: Date = new Date()): string |
 }
 
 // Plain words, not the book's name for it ("Trend Template", Minervini): a playbook's text is what an agent writes
-// its notes from, and the owner reads those (expert review F1-23).
+// its notes from, and the owner reads those.
 // The eight checks of chart.trendTemplate (lib/market-data/price-structure.ts), each said: price over the 50-day over the
 // 150-day over the 200-day is four of them (the price above the 150- and 200-day, the 150-day above the 200-day, the
 // 50-day above both, the price above the 50-day); then the 200-day's rise, the two 52-week checks and the S&P.
@@ -321,7 +318,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
       name: "Momentum-leader flag",
       about:
         "Buy the day a leader that just ran 30% or more clears the high of a short, shallow flag on heavy volume, at most 5% past it. Sell on a close back inside the flag, or the moment it trades under the flag's low; no trim, held for the whole run, weeks to months. Most flags fail small and a few run for months, so the ones that work are held untrimmed to pay for the rest.",
-      // Expert review 1.9a: five facts the chart can check (Kullamägi's flag, Minervini's leader).
+      // Five facts the chart can check (Kullamägi's flag, Minervini's leader).
       qualifies: [
         "Its last leg rose 30% or more in about 3 months",
         "Above its 50- and 200-day averages",
@@ -339,7 +336,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "A broken floor sells at the floor, a market flush included",
         "After a sale, it is watched again for a new flag",
       ],
-      // Expert review 1.9a: 27% of 1,077 flag buys (2023–2026) reached +20% before the floor within 30 sessions, a median 13 sessions in.
+      // 27% of 1,077 flag buys (2023–2026) reached +20% before the floor within 30 sessions, a median 13 sessions in.
       expects: { to: { pct: 20 }, by: { tradingDays: 30 } },
     },
   },
@@ -400,7 +397,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "A broken floor sells at the floor, a market flush included",
         "After a sale, it is let go until its next report",
       ],
-      // Expert review 1.6: the drift scales with the report day's move, and so does the floor's distance, so twice the risk is reached about as often (35–40%) whatever the size.
+      // The drift scales with the report day's move, and so does the floor's distance, so twice the risk is reached about as often (35–40%) whatever the size.
       expects: { to: "{twiceRisk}", by: { tradingDays: 60 } },
     },
   },
@@ -436,7 +433,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
       about:
         "Buy at half size 70 to 21 calendar days before the date of a yes-or-no decision, on a new 20-day high or on a dip 10% or more under it the day it turns up, and sell 7 days before the date, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer, and a dip inside the window is the same run-up bought cheaper.",
       qualifies: [
-        // Expert review 1.8: a run-up exists because a binary lands on a known day.
+        // A run-up exists because a binary lands on a known day.
         "A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window (\"first half of 2027\"), an earnings report, a merger closing or an index change is not one",
         "A positive advisory-committee vote if one happened",
         "Cash runway past the decision",
@@ -487,8 +484,8 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     },
   },
   {
-    // Expert review 1.15: O'Neil and IBD buy the leaders that hold up best as their group turns, Minervini waits for a
-    // higher low, Weinstein never buys under a falling 30-week line; a fall with no news of its own comes back (Chan, 2003).
+    // O'Neil and IBD buy the leaders that hold up best as their group turns, Minervini waits for a higher low,
+    // Weinstein never buys under a falling 30-week line; a fall with no news of its own comes back (Chan, 2003).
     id: "SECTOR_SELLOFF_LEADER",
     words: {
       name: "Leader after a sector sell-off",
@@ -507,7 +504,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "A buy more than 5% past the close back over the 20-day is a chase",
       ],
       rules: [
-        // The owner's call (expert review 1.15-3): half.
+        // The owner's call: half.
         "Buys half the analyst's trade size: the playbook is still proving itself here",
         "Adds once, half the trade size, on its first close back over the 50-day on heavy volume, above the buy; the floor stays where the buy put it",
         "A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it",
@@ -535,17 +532,15 @@ export function floorOf(s: Pick<Setup, "triggers">): FloorLine | null {
 /** The closest a buy's floor sits under the buy on this playbook, in normal days' moves (ATR). */
 export const closestAtrOf = (s: Pick<Setup, "triggers">): number => floorOf(s)?.closestAtr ?? DEFAULT_CLOSEST_ATR;
 
-// ── The analyst's setups (DAV-280) ────────────────────────────────────────
+// ── The analyst's setups ──
 
-/** The playbooks of an analyst with none chosen: the owner's default, a list like any analyst's (Dave, Dec 9). */
+/** The playbooks of an analyst with none chosen: the owner's default, a list like any analyst's. */
 export const NONE_CHOSEN: readonly SetupId[] = ["BASE_BREAKOUT", "MOMENTUM_FLAG", "EPISODIC_PIVOT", "PEAD", "MA_PULLBACK", "PRE_CATALYST", "COMPOUNDER_ACCUMULATION", "SECTOR_SELLOFF_LEADER"];
 
 /**
- * The setups an analyst may write on: `AgentConfig.setupIds`, a setting on
- * the analyst (the builder proposes it, the analyst page edits it). An
- * analyst with none chosen gets the eight in NONE_CHOSEN rather than nothing — a
- * blank setting must never silently empty the writer's choices. Unknown ids
- * (a setup since removed) are ignored.
+ * The setups an analyst may write on: `AgentConfig.setupIds`, a setting on the analyst (the builder proposes it, the
+ * analyst page edits it). An analyst with none chosen gets the eight in NONE_CHOSEN rather than nothing, since a blank
+ * setting must never silently empty the writer's choices. Unknown ids (a setup since removed) are ignored.
  */
 export function setupsForAnalyst(setupIds: readonly string[] | null | undefined, overrides?: SetupOverrides): Setup[] {
   const chosen = (setupIds ?? []).filter(isNamedSetup);
@@ -557,26 +552,25 @@ export function setupsForAnalyst(setupIds: readonly string[] | null | undefined,
 
 /**
  * A playbook as an agent reads it named: its name, then its id, the word a tool's setup_id takes
- * ("Base breakout (BASE_BREAKOUT)"). Name first: led by the id, agents wrote the id into the notes the
- * owner reads ("BASE_BREAKOUT manages the trade", expert review F1-22).
+ * ("Base breakout (BASE_BREAKOUT)"). Name first: led by the id, agents wrote the id into the notes the owner reads
+ * ("BASE_BREAKOUT manages the trade").
  */
 export const playbookTitle = (s: Pick<Setup, "id" | "words">): string => `${s.words.name} (${s.id})`;
 
-/** The one word for a stock, a trade or an analyst with no playbook, wherever a playbook is named (ER-150). */
+/** The one word for a stock, a trade or an analyst with no playbook, wherever a playbook is named. */
 export const NO_PLAYBOOK = "none";
 
 /**
  * A playbook by its name, or "none" (`NO_PLAYBOOK`): a stock never filed under one and one its run found none fits read
- * the same. The stock table, a trade's group and a sentence that names a stock's playbook all say it this way (ER-150:
- * it was "Unlabelled", "No setup fits", "no playbook" and "no playbook fits"). An id the catalog no longer has is said
- * as stored.
+ * the same. The stock table, a trade's group and a sentence that names a stock's playbook all say it this way. An id
+ * the catalog no longer has is said as stored.
  */
 export function playbookName(setupId: string | null | undefined, overrides?: SetupOverrides): string {
   if (!setupId || setupId === NO_SETUP_FITS) return NO_PLAYBOOK;
   return getSetup(setupId, overrides)?.words.name ?? setupId;
 }
 
-/** The catalog entry, with an account's playbook numbers laid over it when given (DAV-273). */
+/** The catalog entry, with an account's playbook numbers laid over it when given. */
 export function getSetup(id: string, overrides?: SetupOverrides): Setup | undefined {
   const s = SETUPS.find((x) => x.id === id.toUpperCase());
   return s && overrides ? applySetupOverride(s, overrides[s.id]) : s;

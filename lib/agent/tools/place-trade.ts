@@ -1,8 +1,6 @@
 /**
- * place_trade — migrated to defineTool().
- *
- * Places a paper trade on Alpaca and creates Position + Order + PositionEvent
- * + TradeDecision + RunEvent in a single DB transaction.
+ * place_trade: places a trade on Alpaca and creates Position + Order + PositionEvent + TradeDecision + RunEvent in a
+ * single DB transaction.
  */
 
 
@@ -61,10 +59,9 @@ type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" 
 const isPrincipalChat = (ctx: ToolContext) => ctx.runMode === "PRINCIPAL_CHAT";
 
 /**
- * The position and its floor in the account's terms (expert review 4.1): "The position: 24 shares, $6,934, 6.8% of
- * the account. Floor $257.93, 10.7% under the buy, set by the agent, not the playbook. It loses $742 at the floor
- * ($257.93)." The dollars are worked out here, so a trade's reason never does the sum (the lead, LUXE Dec 4).
- * Facts; nothing is refused on them.
+ * The position and its floor in the account's terms: "The position: 24 shares, $6,934, 6.8% of the account. Floor
+ * $257.93, 10.7% under the buy, set by the agent, not the playbook. It loses $742 at the floor ($257.93)." The dollars
+ * are worked out here, so a trade's reason never does the sum. Facts; nothing is refused on them.
  */
 export function positionLine(p: {
   shares: number;
@@ -90,7 +87,7 @@ export function positionLine(p: {
   return `${head} Floor $${p.stop.toFixed(2)}, ${pct.toFixed(1)}% ${side} the buy, ${by}. It loses ${$(loss)} at the floor ($${p.stop.toFixed(2)}).`;
 }
 
-/** A buy on a stock with no playbook: what the holding won't get (expert review 4.1). */
+/** A buy on a stock with no playbook: what the holding won't get. */
 export function noPlaybookLine(ticker: string): string {
   return `${ticker}'s playbook is none: once bought it gets only this floor and the account's rules, with no trim, add or time check. The Writer can pick one first.`;
 }
@@ -113,19 +110,18 @@ const sizeField = z
 
 const placeTradeSchema = z.object({
     ticker: z.string(),
-    // Long or short is the stock's research (Thesis.direction), read by the tool; no model types it (expert review 4.1).
+    // Long or short is the stock's research (Thesis.direction), read by the tool; no model types it.
     direction: z.enum(["LONG", "SHORT"]).optional(),
     // The price it is placed at: the live quote, read by the tool (no model writes it); an Auto buy passes the fire's.
     entry_price: z.number(),
     // Every model call names the sale (schemaFor); an Auto-buy, which no model writes, comes without one.
     sell_if_below: z.number().optional(),
     sell_reason: z.string().optional(),
-    // Full or half of the analyst's trade size: the one size a run's model picks (the owner's decision, Dec 3, 2026).
+    // Full or half of the analyst's trade size: the one size a run's model picks.
     // Code callers with no model (an Auto buy) leave it out: a full buy. Required in a run's schema (schemaFor).
     size: sizeField.optional(),
-    // Principal chat only. Inside a run these two fields are not in the
-    // schema at all — the analyst's trade size sizes every buy, and a size the
-    // model typed ($11,222 on PLTR, 2026-09-25) is what killed a fired buy.
+    // Principal chat only. Inside a run these two fields are not in the schema at all: the analyst's trade size sizes
+    // every buy, and a size the model typed can kill a fired buy.
     notional: z.number().optional().describe("The dollar amount you want. Omit it and the buy is the analyst's trade size, full or half (size)."),
     shares: z.number().optional().describe("A share count, if you want a specific one; prefer notional."),
     thesis_id: z.string().describe("The thesis this trade is for. Every trade links to one."),
@@ -152,12 +148,12 @@ const withSale = <T extends z.ZodObject>(schema: T) =>
     sell_reason: z.string().min(1).optional().describe("Why the sell price sits there, in one sentence: the structure it is under. Required with sell_if_below; it becomes the note on the holding's \"Sell if below\" trigger."),
   });
 
-/** A run's model always names the size: full or half (the owner's decision, Dec 3, 2026). */
+/** A run's model always names the size: full or half. */
 const withSize = <T extends z.ZodObject>(schema: T) => schema.extend({ size: sizeField });
 
 /**
- * A buy's default stop (expert review 1.12-1): its playbook's chart line on today's chart, never wider than the
- * analyst's widest stop (playbookFloor); with no playbook, the widest. A short's cover has no line.
+ * A buy's default stop: its playbook's chart line on today's chart, never wider than the analyst's widest stop
+ * (playbookFloor); with no playbook, the widest. A short's cover has no line.
  */
 async function priceTheFloor(a: { thesisId: string; ticker: string; entry: number; direction: string; accountId: string; widestPct: number }): Promise<{ price: number; note: string } | { refused: string }> {
   if (a.direction !== "LONG") return { refused: "A short's cover price has no playbook key." };
@@ -179,8 +175,7 @@ export const placeTrade = withReplyLines(defineTool({
     "Buys a stock we don't own yet, at the live price; long or short comes from its research. " +
     "Spends this analyst's trade size, full or half (size), capped by the most it may hold in one stock; it sells at its sell price (sell_if_below, or the playbook's floor priced from today's chart). To buy more of a stock we own, use add.",
   schema: placeTradeSchema,
-  // A run's model never sees a dollar field: it picks full or half of the
-  // analyst's trade size; there is one way to size a buy (DAV-317, g-sizing-ways).
+  // A run's model never sees a dollar field: it picks full or half of the analyst's trade size, the one way to size a buy.
   // A run's note on the stock (update_thesis, after the buy) is the proposal's reason; only your chat gives the buy its own words.
   // No model names the price (the tool reads the live quote) or long or short (the research's); a trigger run's stock and thesis are code's (fromRun).
   schemaFor: (ctx) =>
@@ -210,10 +205,9 @@ export const placeTrade = withReplyLines(defineTool({
   },
 
   execute: async (given, ctx) => {
-    // Normalize ticker to uppercase — model sometimes passes lowercase/mixed case,
-    // which bypasses the duplicate check and hits Alpaca with a 422.
+    // Normalize ticker to uppercase: a lowercase or mixed-case ticker bypasses the duplicate check and hits Alpaca with a 422.
     const ticker = given.ticker.toUpperCase().trim();
-    // Long or short, and the playbook, are the stock's research (expert review 4.1): one read, before anything is refused.
+    // Long or short, and the playbook, are the stock's research: one read, before anything is refused.
     const research = await prisma.thesis.findUnique({ where: { id: given.thesis_id }, select: { direction: true, setupId: true } });
     const direction: "LONG" | "SHORT" = research?.direction === "SHORT" ? "SHORT" : research?.direction === "LONG" ? "LONG" : given.direction ?? "LONG";
     // A market order: the price it sizes and expects to pay is the live quote now.
@@ -233,10 +227,8 @@ export const placeTrade = withReplyLines(defineTool({
     }
     const effectiveAnalystId: string | undefined = ctx.analystId;
     try {
-      // 0a. Universe exclusion check — hard reject
-      // exclusionList is the hard block dimension of Universe. The analyst's
-      // system prompt already narrates Universe but we don't trust the model
-      // to always respect it — this is the backstop.
+      // 0a. Universe exclusion check, a hard reject: exclusionList is the hard block dimension of Universe, the backstop for
+      // a model that doesn't respect the prompt.
       if (isExcluded(ticker, { exclusionList: ctx.exclusionList })) {
         const blockedMsg = `${ticker} is on this analyst's exclusion list, so this analyst doesn't buy it. Taking it off the list is the owner's change, in the analyst's settings.`;
         return {
@@ -253,30 +245,18 @@ export const placeTrade = withReplyLines(defineTool({
         };
       }
 
-      // 0a.5. Trading-paused gate — `AgentConfig.enabled === false` means
-      // NO NEW TRADES from any code path. The morning cron already filters on
-      // `enabled: true`, but tactical runs (fired by the trigger evaluator)
-      // and principal-chat sessions don't. Without this gate, disabling an
-      // analyst stops the morning routine but still allows trigger-fired
-      // tactical runs to call place_trade. This guard makes "disabled"
-      // mean what it says.
-      //
-      // Close_position remains UNGATED — existing positions stay manageable
-      // (stops auto-fire, manual exits work, trims/adds via manage_position
-      // ALSO ungated because they assume an existing position). Only NEW
-      // entries via place_trade are blocked.
-      //
-      // Filed under: real-life compliance need 2026-05-28 — a paused analyst
-      // must NOT enter new positions while the user works out disclosure
-      // requirements. See the upcoming "trade-as-proposal" workstream for
-      // the durable answer.
+      // 0a.5. Trading-paused gate: `AgentConfig.enabled === false` means no new trades from any code path. The morning cron
+      // already filters on `enabled: true`, but tactical runs and principal-chat sessions don't, so without this gate a
+      // disabled analyst could still trade.
+      // close_position stays ungated (existing positions stay manageable, and trims/adds via manage_position assume an
+      // existing position). Only new entries via place_trade are blocked.
       if (effectiveAnalystId) {
         const analystEnabledCheck = await prisma.agentConfig.findUnique({
           where: { id: effectiveAnalystId },
           select: { enabled: true, name: true, tradingEnvironment: true, accountId: true },
         });
-        // A buy is for an analyst on the run's own account, and lands in that analyst's own book.
-        // A run opened before a promote or demote would buy in the old one (2026-11-19).
+        // A buy is for an analyst on the run's own account, and lands in that analyst's own book: a run opened before a
+        // promote or demote would otherwise buy in the old one.
         if (analystEnabledCheck?.accountId && analystEnabledCheck.accountId !== ctx.accountId) {
           return blocked(ticker, direction, "not this account's analyst", `Trade blocked: that analyst is not on this account.`);
         }
@@ -307,10 +287,8 @@ export const placeTrade = withReplyLines(defineTool({
         }
       }
 
-      // 0. Check for existing open position (scoped to this analyst only).
-      // Trade-as-Proposal: include PENDING_APPROVAL so the agent can't
-      // propose a duplicate while one is awaiting the user's decision. A
-      // pending proposal counts as committed exposure for dedup purposes.
+      // 0. Check for existing open position (scoped to this analyst only). PENDING_APPROVAL counts as committed exposure,
+      // so the agent can't propose a duplicate while one awaits the user's decision.
       const existingPosition = await prisma.position.findFirst({
         where: {
           userId: ctx.userId,
@@ -350,28 +328,15 @@ export const placeTrade = withReplyLines(defineTool({
         };
       }
 
-      // 0b. Analyst config guardrails — maxOpenPositions,
-      // tradeSize. Previously these were advisory (passed to the
-      // prompt) and the model could ignore them. Now they're hard gates:
-      // a violation returns a FAILED trade result. This protects the
-      // paper book from the model overriding its own stated rules.
+      // 0b. Analyst config guardrails (maxOpenPositions, tradeSize) are hard gates: a violation returns a FAILED trade
+      // result, so the model can't override its own stated rules.
 
       // ── Guardrail 0: thesis direction is committed (LONG or SHORT) ──
-      // An UNRESEARCHED seed is a user/builder/editor watchlist entry
-      // awaiting first research. It has no triggers and no belief.
-      // place_trade on such a row would create an open position with no
-      // exit plan AND violate the legal (direction, status) pairs. The
-      // agent must promote the seed → LONG/SHORT via update_thesis first.
-      //
-      // An unresearched seed is direction=null. This gate is an ALLOWLIST —
-      // it rejects ANYTHING that is not exactly 'LONG' or 'SHORT'. A
-      // null-direction seed must NEVER become trade-eligible. Regression:
-      // place-trade.test.ts "rejects a null-direction (unresearched) seed".
-      // Note: there is NO staleness gate here. Research-age decisions
-      // belong to the REVIEW flow, not the TRADE flow — the agent's
-      // research's date is on its row, it judges whether it is out of date
-      // for the decision, and the playbook's look trigger drives that work.
-      // See docs/plans/REVIEW_REFRESH_CADENCE.md (P1-1).
+      // An unresearched seed (direction=null) has no triggers and no belief; a position on it would have no exit plan and
+      // violate the legal (direction, status) pairs. The agent must promote the seed to LONG/SHORT via update_thesis
+      // first. This gate is an allowlist: anything not exactly 'LONG' or 'SHORT' is rejected.
+      // There is no staleness gate here: research-age decisions belong to the review flow, not the trade flow. The
+      // research's date is on its row and the agent judges whether it is out of date for the decision.
       if (research && research.direction !== "LONG" && research.direction !== "SHORT") {
         const msg = `${ticker} has no research yet: send it to the Writer to write it first, then buy it on the same thesis.`;
         return {
@@ -388,10 +353,9 @@ export const placeTrade = withReplyLines(defineTool({
         };
       }
 
-      // ── Buys need a playbook: the owner's switch (expert review 4.1) ──
-      // On (the default), a stock whose research names no playbook isn't
-      // bought, whoever places it: an agent, an Auto trigger, the owner's chat.
-      // Off, the buy goes ahead and the reply says what the holding won't get.
+      // ── Buys need a playbook: the owner's switch ──
+      // On (the default), a stock whose research names no playbook isn't bought, whoever places it: an agent, an Auto
+      // trigger, the owner's chat. Off, the buy goes ahead and the reply says what the holding won't get.
       const playbook = research?.setupId ? getSetup(research.setupId) : undefined;
       if (research && !playbook) {
         const account = await Promise.resolve()
@@ -407,17 +371,15 @@ export const placeTrade = withReplyLines(defineTool({
         }
       }
 
-      // ── Guardrail 2: open position count < maxOpenPositions ────────
-      // Trade-as-Proposal: count PENDING_APPROVAL too. A pending proposal
-      // commits a slot — the user shouldn't see the agent propose a 6th
-      // trade while 5 unapproved buys are already queued against the cap.
+      // ── Guardrail 2: open position count < maxOpenPositions ──
+      // PENDING_APPROVAL counts too: a pending proposal commits a slot, so the user never sees a 6th trade proposed while
+      // 5 unapproved buys are queued against the cap.
       if (ctx.maxOpenPositions != null && effectiveAnalystId) {
         // In the run's book only (lib/agent/slots.ts): a live analyst's paper positions take no live slot.
         const openCount = await slotCount(effectiveAnalystId, ctx.runEnvironment ?? "PAPER");
         if (openCount >= ctx.maxOpenPositions) {
           const blockedMsg = `Trade blocked: this analyst already has ${openCount} open position${openCount !== 1 ? "s" : ""}, which is its limit of ${ctx.maxOpenPositions}. Replacing a holding is the owner's decision: in your note on $${ticker}, name the holding it would replace and why this is the better use of the money, or say it waits for room.`;
-          // The same block as always — plus one line where a person looks
-          // (DAV-286: ISRG was blocked here twice with nothing on screen).
+          // The block, plus one line where a person looks.
           if (!ctx.dryRun) {
             await recordBuyBlockedByFull({ ticker, analystId: effectiveAnalystId, environment: ctx.runEnvironment ?? "PAPER", open: openCount, max: ctx.maxOpenPositions, runId: ctx.runId });
           }
@@ -448,7 +410,7 @@ export const placeTrade = withReplyLines(defineTool({
       let floorBy: "named" | "playbook" = "named";
       // Where the stop sits against the playbook's line and the analyst's widest stop, said in the reply.
       let floorNote: string | null = null;
-      // The analyst's widest stop: no stop with the buy sits further under it (expert review 1.12-1).
+      // The analyst's widest stop: no stop with the buy sits further under it.
       const widestPct = (await loadAutoStopFor({ analystId: effectiveAnalystId, accountId: ctx.accountId })).pct;
       if (stop != null && !args.sell_reason?.trim()) {
         return blocked(ticker, direction, "the sell price has no reason", `Trade blocked: sell_if_below $${stop.toFixed(2)} needs its sell_reason, the structure it sits under, in one sentence. Send both, or leave sell_if_below out for the playbook's line or the widest stop.`);
@@ -477,13 +439,10 @@ export const placeTrade = withReplyLines(defineTool({
         }
       }
 
-      // The size: the analyst's trade size, full or half (the model's pick; an
-      // Auto buy, which no model writes, is full), never over most in one stock
-      // (sizeBuy, lib/agent/position-sizing.ts). Only the owner's chat names
-      // dollars, honored as given with a line. The stop decides when we sell;
-      // it sizes nothing (the owner's decision, Dec 3, 2026). Whatever sized
-      // it, the reply and the run's event carry the open-risk, industry and
-      // market lines: lines the agent reads, never refusals, never on the proposal.
+      // The size: the analyst's trade size, full or half (the model's pick; an Auto buy, which no model writes, is full),
+      // never over most in one stock (sizeBuy, lib/agent/position-sizing.ts). Only the owner's chat names dollars, honored
+      // as given with a line. The stop decides when we sell; it sizes nothing. Whatever sized it, the reply and the run's
+      // event carry the open-risk, industry and market lines: lines the agent reads, never refusals, never on the proposal.
       const [sizingThesis, accountRisk, stockGics] = await Promise.all([
         prisma.thesis.findUnique({
           where: { id: args.thesis_id },
@@ -498,7 +457,7 @@ export const placeTrade = withReplyLines(defineTool({
       ]);
       // The setup's sale rules, on the sale: the 06:30 snapshot's ATR, the account's overrides. The widest stop (the
       // owner's setting) refuses; a named stop inside a normal day's move is a line in numbers, never a refusal: the
-      // agent decides (g-audit-too-volatile). The playbook's own stop says it in its note (playbookFloor).
+      // agent decides. The playbook's own stop says it in its note (playbookFloor).
       const setup = stop != null && sizingThesis?.setupId ? getSetup(sizingThesis.setupId, await loadSetupOverrides(ctx.accountId)) : undefined;
       let normalDay: string | null = null;
       if (setup && stop != null) {
@@ -513,16 +472,15 @@ export const placeTrade = withReplyLines(defineTool({
         const lowest = autoStopPrice(args.entry_price, widestPct);
         return blocked(ticker, direction, "the sale is wider than the analyst's widest stop", `Trade blocked: the sale $${stop.toFixed(2)} is ${(((args.entry_price - stop) / args.entry_price) * 100).toFixed(1)}% under the buy, and this analyst's widest stop is ${widestPct}% (the owner's setting): no lower than $${lowest.toFixed(2)}. Name one at or above it, or leave sell_if_below out for the widest, then call place_trade again.`);
       }
-      // What the buy expects (expert review 2.4): its playbook's price, in its trading days, wrong under the floor, priced from today's chart and kept on the order.
+      // What the buy expects: its playbook's price, in its trading days, wrong under the floor, priced from today's chart and kept on the order.
       const expectation = setup?.words.expects && direction === "LONG" ? priceExpectation({ setup, from: args.entry_price, floor: stop, chart: await loadFillChart(ticker), event: sizingThesis?.catalystDate ?? null }) : null;
 
       let resolvedShares: number | undefined;
       let resolvedNotional: number | undefined;
       const sizingNotes: string[] = [];
       const sizeSettings = { tradeSize: ctx.tradeSize, maxPositionTotal: ctx.maxPositionTotal };
-      // Only the principal's chat may name dollars. One a run's model passed
-      // anyway (an older prompt, a direct call) is ignored, not refused: the
-      // trade size sizes the buy and the reply says so.
+      // Only the principal's chat may name dollars. One a run's model passed anyway is ignored, not refused: the trade
+      // size sizes the buy and the reply says so.
       const principalNotional =
         isPrincipalChat(ctx) && args.notional != null && args.notional > 0
           ? args.notional
@@ -543,7 +501,7 @@ export const placeTrade = withReplyLines(defineTool({
         resolvedNotional = sized.notional;
         sizingNotes.push(sized.line);
       }
-      // The position and its floor in the account's terms, as an order ticket shows them (expert review 4.1).
+      // The position and its floor in the account's terms, as an order ticket shows them.
       sizingNotes.unshift(
         positionLine({
           shares: resolvedShares ?? 1,
@@ -556,7 +514,7 @@ export const placeTrade = withReplyLines(defineTool({
           hasPlaybook: playbook != null,
         }),
       );
-      // A buy on a stock with no playbook says what the holding won't get (expert review 4.1); the agent, or the owner, decides.
+      // A buy on a stock with no playbook says what the holding won't get; the agent, or the owner, decides.
       if (floorNote) sizingNotes.push(floorNote);
       if (normalDay) sizingNotes.push(normalDay);
       if (research && !playbook) sizingNotes.push(noPlaybookLine(ticker));
@@ -565,7 +523,7 @@ export const placeTrade = withReplyLines(defineTool({
         const perShare = stop == null ? 0 : direction === "SHORT" ? stop - args.entry_price : args.entry_price - stop;
         const addedRisk = Math.max(0, perShare) * (resolvedShares ?? 0);
         sizingNotes.push(heatLine(accountRisk.open, accountRisk.equity, addedRisk));
-        // The stock's industry and sector, and their share of the account after this buy (expert review 1.14-4).
+        // The stock's industry and sector, and their share of the account after this buy.
         const shares = industryShareLine(accountRisk.open, stockGics?.place.subIndustry.code, ticker, {
           equity: accountRisk.equity,
           tradeNotional: resolvedNotional ?? (resolvedShares ?? 1) * args.entry_price,
@@ -593,21 +551,17 @@ export const placeTrade = withReplyLines(defineTool({
       }
       if (direction === "SHORT") sizingNotes.push(SHORT_CASH_LINE);
       if (accountRisk?.regime) sizingNotes.push(accountRisk.regime.line);
-      // Where the event date sits against its playbook's buying window
-      // (DAV-338): a line the agent reads, never a refusal.
+      // Where the event date sits against its playbook's buying window: a line the agent reads, never a refusal.
       const windowLine = sizingThesis ? eventWindowLine(sizingThesis) : null;
       if (windowLine) sizingNotes.push(windowLine);
       // How far the stock is from its own buy triggers: a line the agent reads, never a refusal.
       const buyLine = await buyTriggersLine(args.thesis_id, { userId: ctx.userId, analystId: effectiveAnalystId, alpacaCreds: ctx.alpacaCreds });
       if (buyLine) sizingNotes.push(buyLine);
 
-      // ── Workstream B: DB-first write path ────────────────────────────────
-      // Old flow: Alpaca first, then DB. A crash between the two left an
-      // invisible Alpaca position with no DB attribution. New flow: DB first
-      // with a server-generated idempotencyKey, then Alpaca with that key as
-      // client_order_id. If the Alpaca call doesn't return cleanly, the
-      // PENDING Order row is recoverable by reconcile-orders looking it up
-      // by client_order_id.
+      // ── DB-first write path ──
+      // DB first with a server-generated idempotencyKey, then Alpaca with that key as client_order_id. A crash between the
+      // two leaves a recoverable PENDING Order row (reconcile-orders looks it up by client_order_id), not an invisible
+      // Alpaca position with no DB attribution.
 
       const analystId = effectiveAnalystId;
       if (!analystId) {
@@ -618,11 +572,10 @@ export const placeTrade = withReplyLines(defineTool({
       const idempotencyKey = randomUUID();
       const placedAt = new Date();
 
-      // 2. DB tx: create the row of record. avgCost starts at the entry guess
-      // and is corrected to the real fill price in step 4.
+      // 2. DB tx: create the row of record. avgCost starts at the entry guess and is corrected to the real fill price in step 4.
       const positionEnvironment = ctx.runEnvironment ?? "PAPER";
-      // The order's terms, the owner's fill-in (expert review 1.13-5): a buy is a Day limit at the price it fired at,
-      // or the live price read above, plus his chase; a short goes at the market. Sent as is, or kept on the card.
+      // The order's terms, the owner's fill-in: a buy is a Day limit at the price it fired at, or the live price read
+      // above, plus his chase; a short goes at the market. Sent as is, or kept on the card.
       const terms = await fillInFor(ctx.accountId, {
         side: direction === "LONG" ? "BUY" : "SELL",
         intent: "OPEN",
@@ -644,14 +597,11 @@ export const placeTrade = withReplyLines(defineTool({
             status: "OPEN",
             quantity: finalShares,
             avgCost: args.entry_price,
-            // The risk taken — never moves; the scorecard's R (DAV-248).
+            // The risk taken; never moves. The scorecard's R.
             initialStop: stop,
-            // Per-thesis triggers (lib/agent/triggers/*) own ALL exit logic now.
-            // The floor (the EXIT trigger written at the fill) and
-            // any added Target-Price / Movement-Amount EXIT fire via the trigger
-            // evaluator's 5-min cron — there's no parallel auto-close path. The
-            // legacy exitStrategy="TRAILING" side-channel was removed; this
-            // column stays "MANUAL" for legacy-row tolerance only.
+            // Per-thesis triggers (lib/agent/triggers/*) own all exit logic: the floor (the EXIT trigger written at the fill) and
+            // any added Target-Price / Movement-Amount EXIT fire via the trigger evaluator's 5-min cron. This column stays
+            // "MANUAL" for legacy-row tolerance only.
             exitStrategy: "MANUAL",
             initialQty: finalShares,
           },
@@ -670,8 +620,7 @@ export const placeTrade = withReplyLines(defineTool({
             alpacaOrderId: null,
             idempotencyKey,
             intent: "OPEN",
-            // First-class thesis link (P1-33 Activity tab) — the proposal
-            // audit trail reads from Order, keyed by this.
+            // First-class thesis link; the proposal audit trail reads from Order, keyed by this.
             thesisId: args.thesis_id,
             ...(expectation ? { expectation: expectation as unknown as object } : {}),
             // The buy's floor and the analyst's reason: the fill writes them as the holding's floor trigger.
@@ -732,24 +681,15 @@ export const placeTrade = withReplyLines(defineTool({
       if (!written) return blocked(ticker, direction, "the watch ended", `${ticker} is no longer watched: its watch ended before the buy was written, so nothing was bought.`);
       const { position, order } = written;
 
-      // ── Trade-as-Proposal seam ────────────────────────────────────────────
-      // The DB rows exist. If the Account requires approval for buys,
-      // maybeAwaitApproval flips Position→PENDING_APPROVAL + Order→
-      // AWAITING_APPROVAL, sends the proposal email, and returns the
-      // awaiting envelope. Tool returns early; nothing below this point
-      // executes (no Alpaca submit, no polling, no thesis flip). When the
-      // user clicks Approve, /api/proposals/[orderId]/approve picks up
-      // from here — calls the same placeMarketOrder, relies on the
-      // reconcile-orders cron for fill. When approval is OFF, this returns
-      // null and the rest of the tool runs exactly as today.
-      // See docs/plans/TRADE_AS_PROPOSAL.md.
+      // ── Trade-as-Proposal seam ──
+      // The DB rows exist. If the Account requires approval for buys, maybeAwaitApproval flips Position to PENDING_APPROVAL
+      // and Order to AWAITING_APPROVAL, sends the proposal email, and returns the awaiting envelope; nothing below this
+      // point executes. When the user clicks Approve, /api/proposals/[orderId]/approve calls the same placeMarketOrder and
+      // relies on the reconcile-orders cron for the fill. With approval off this returns null and the rest of the tool runs.
       {
-        // The proposal's reason: your chat's words when it gave them; a run's
-        // note on the stock lands here at the end of the run
-        // (lib/proposals/auto-writeup.ts). Never the thesis snapshot: that is
-        // the writer's overview, not why we are buying now (NVTS, 2026-06-04).
-        // The sizing lines go to the agent's reply and the run's event, never
-        // on the proposal.
+        // The proposal's reason: your chat's words when it gave them; a run's note on the stock lands here at the end of the
+        // run (lib/proposals/auto-writeup.ts). Never the thesis snapshot, which is the writer's overview, not why we are
+        // buying now. The sizing lines go to the agent's reply and the run's event, never on the proposal.
         const proposalRationale: string | null = args.entry_rationale?.trim() || null;
         const awaiting = await maybeAwaitApproval({
           accountId: ctx.accountId,
@@ -895,20 +835,16 @@ export const placeTrade = withReplyLines(defineTool({
         const probed = await getOrder(alpacaOrderId, ctx.alpacaCreds);
         if (probed.status === "filled" && probed.filled_avg_price) {
           fillPrice = parseFloat(probed.filled_avg_price);
-          // Alpaca's filled_qty is ground truth — notional orders fill
-          // fractionally, and Math.floor(notional/fillPrice) under-reports
-          // the actual qty, leaking the fraction as an Alpaca-only orphan
-          // when we later close at the DB's truncated qty (AGL-2026-05-12).
+          // Alpaca's filled_qty is ground truth: notional orders fill fractionally, and Math.floor(notional/fillPrice)
+          // under-reports the actual qty, leaking the fraction as an Alpaca-only orphan when we later close at the DB's truncated qty.
           fillQty = probed.filled_qty ? parseFloat(probed.filled_qty) : null;
           didFill = true;
           filledAt = probed.filled_at ? new Date(probed.filled_at) : new Date();
           break;
         }
         if (["cancelled", "expired", "rejected"].includes(probed.status)) {
-          // Cancelled-with-partial-fill: Alpaca took some shares before killing
-          // the rest. Adopt the partial fill via the didFill path below.
-          // Without this the DB marks CANCELLED while Alpaca keeps the shares
-          // (the NVDA-2026-05-11 orphan).
+          // Cancelled-with-partial-fill: Alpaca took some shares before killing the rest. Adopt the partial fill via the
+          // didFill path below, or the DB marks CANCELLED while Alpaca keeps the shares.
           const partialQty = parseFloat(probed.filled_qty ?? "0");
           const partialPrice = probed.filled_avg_price ? parseFloat(probed.filled_avg_price) : 0;
           if (partialQty > 0 && partialPrice > 0) {
@@ -993,25 +929,13 @@ export const placeTrade = withReplyLines(defineTool({
       // suppress unused warning if a path doesn't read submitOutcome
       void submitOutcome;
 
-      // Watchlist-collapse: WATCHING → ACTIVE promotion is the new "graduation."
-      // The thesis row's status flip is what takes it off the watchlist view
-      // (which is just `Thesis WHERE status='WATCHING'`). Write a PROMOTED
-      // audit row so the run summary's "Promoted (now active)" bucket can
-      // derive from ThesisUpdate.
-      //
-      // Also regenerate triggers for the HELD-side template. Pre-A2 the
-      // WATCHING-side triggers (which include an ENTER predicate on the
-      // breakout level) stayed in place after promotion — so every day
-      // price ticked above the (now-stale) ENTER level the trigger
-      // evaluator fired another ENTER tactical run on a position the
-      // analyst already held. 2026-05-19 audit: 35 of 36 ENTER tactical
-      // runs over 14 days fired on already-held tickers (AVGO 8×, GOOGL
-      // 7×, etc.). HELD templates have stops, target-hit REVIEW, and
-      // review clocks — no ENTER, because you can't enter what
-      // you already hold.
-      // ONE implementation, shared with the approval path
-      // (promoteThesisOnApproval). Fail-soft inside. Only at the fill (expert review 1.13-5): a limit that
-      // works on is no holding yet, and reconcile-orders moves the stock onto Holding when it fills
+      // The status flip to HOLDING is what takes the stock off the watchlist view (Thesis WHERE status='WATCHING'). Write a
+      // PROMOTED audit row so the run summary's "Promoted (now active)" bucket can derive from ThesisUpdate.
+      // Also regenerate triggers for the held-side template: the watching-side triggers include an ENTER predicate on the
+      // breakout level, which would keep firing ENTER runs on a position already held. Held templates have stops,
+      // target-hit REVIEW and review clocks, and no ENTER.
+      // One implementation, shared with the approval path (promoteThesisOnApproval). Fail-soft inside. Only at the fill: a
+      // limit that works on is no holding yet, and reconcile-orders moves the stock onto Holding when it fills
       // (moveStockOntoHolding); one that never fills leaves the watch as it was.
       if (didFill) await armHeldLadderOnFill({
         analystId,
@@ -1029,8 +953,7 @@ export const placeTrade = withReplyLines(defineTool({
       // Fetch post-trade portfolio context (non-fatal)
       let portfolioUpdate: { remainingSlots: number; remainingBuyingPower: number; openPositionCount: number } | null = null;
       try {
-        // Trade-as-Proposal: count PENDING_APPROVAL positions toward the
-        // slot total so the agent's view of remainingSlots is accurate.
+        // PENDING_APPROVAL positions count toward the slot total so the agent's view of remainingSlots is accurate.
         const currentOpenCount = await slotCount(analystId, ctx.runEnvironment ?? "PAPER");
         const postAccount = await getAccount(ctx.alpacaCreds);
         portfolioUpdate = {
@@ -1042,14 +965,11 @@ export const placeTrade = withReplyLines(defineTool({
         console.warn("[tool] place_trade portfolio update fetch failed:", portfolioErr);
       }
 
-      // Trade-opened alert — fire-and-forget. Only emails when the order
-      // actually filled (avgCost is meaningful then). Two gates:
-      //   1. AgentConfig.emailAlerts — owner opt-out per analyst.
-      //   2. isInsideMorningBatch — suppress for trades inside the 10 AM
-      //      morning cron's MORNING_PLAN runs; the 11 AM daily digest
-      //      will consolidate them. Off-cycle trades (tactical, discovery,
-      //      manual user clicks outside the morning window) still fire
-      //      immediate emails per call.
+      // Trade-opened alert, fire-and-forget. Only emails when the order actually filled (avgCost is meaningful then). Two gates:
+      //   1. AgentConfig.emailAlerts: the owner's per-analyst opt-out.
+      //   2. isInsideMorningBatch: suppressed inside the 10 AM morning cron's MORNING_PLAN runs, which the 11 AM daily
+      //      digest consolidates. Off-cycle trades (tactical, discovery, manual clicks outside the morning window) still
+      //      email immediately.
       // Never blocks or fails the trade path.
       if (didFill) {
         const emailedShares = resolvedShares ?? finalShares;

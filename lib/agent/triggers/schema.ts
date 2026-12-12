@@ -33,17 +33,13 @@ export const triggerPredicateSchema = z.unknown().transform((p, ctx): When => {
 });
 
 /**
- * The condition as the model writes it: one form for every measure (expert
- * review F2-1), `{ watch, is?, value?, variable?, settings? }`, with one line
- * per measure from the catalog (`takes`) saying what that measure takes and in
- * what unit. Behind the form each measure's own branch checks it, holding only
- * the fields that measure reads: a price's one input takes a dollar number or a
- * line, a filing's is which filing. A direction or a value the measure doesn't
- * take is refused, naming it; a setting or a line it doesn't take is dropped. A number's range
- * is not written here: the save holds each value and setting to the catalog's
- * range (./condition/range) and a refusal names the number. The form is
- * defined once per tool (`Condition`); `toStored` maps it onto the stored
- * shape. An old kind is refused with the list of measures.
+ * The condition as the model writes it: one form for every measure, `{ watch, is?, value?, variable?, settings? }`, with
+ * one line per measure from the catalog (`takes`) saying what that measure takes and in what unit. Behind the form
+ * each measure's own branch checks it, holding only the fields that measure reads: a price's one input takes a dollar
+ * number or a line, a filing's is which filing. A direction or a value the measure doesn't take is refused, naming it;
+ * a setting or a line it doesn't take is dropped. A number's range is not written here: the save holds each value and
+ * setting to the catalog's range (./condition/range) and a refusal names the number. The form is defined once per
+ * tool (`Condition`); `toStored` maps it onto the stored shape. An old kind is refused with the list of measures.
  */
 export function predicateInputSchema(opts: { keys?: boolean; noTypedPrices?: boolean } = {}) {
   if (opts.noTypedPrices) return (keyedPricePredicate ??= buildPredicateInputSchema(true, true));
@@ -90,13 +86,13 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
       if (said) return said;
     }
     const m = MEASURES[w as Watch];
-    // A shape no number saves, by the field it was sent in, before what is missing (F3: a trail sent with settings.at and no variable).
+    // A shape no number saves, by the field it was sent in, before what is missing (e.g. a trail sent with settings.at and no variable).
     const why = m.misfit?.(input as Condition);
     if (why) return `${why} ${m.takes ?? m.shape}`;
     const field = issue.path.join(".") || "condition";
     const sent = (input as Record<string, unknown>)[String(issue.path[0])];
     const missing = issue.path.length === 1 && sent == null;
-    // A line or a number the measure can't read: what it takes instead, by name (the second read of #1319).
+    // A line or a number the measure can't read: what it takes instead, by name.
     const own = lineIds(m);
     const linesSaid = own.length ? ` Its lines: ${own.join(", ")}.` : "";
     if (!missing && field === "value" && m.variables?.mode === "replace" && m.id !== "filing") {
@@ -107,9 +103,8 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
     return `For ${w}, \`${field}\` is ${missing ? "missing" : "wrong"}: ${issue.message}. ${m.takes ?? m.shape}`;
   };
   const branches = Object.values(byWatch) as unknown as [z.ZodObject, z.ZodObject, ...z.ZodObject[]];
-  // `anyOf`, not `oneOf`, wherever the branches are a union: with them as a discriminated union (`oneOf`), DOCU's
-  // trigger run stopped writing triggers at all (0 of 8 re-priced, 3 bought into the dip); as `anyOf`, 8 of 8. The
-  // model now sees one form (F2-1), and the branches check it.
+  // `anyOf`, not `oneOf`, wherever the branches are a union: as a discriminated union (`oneOf`) a trigger run stopped
+  // writing triggers at all. The model sees one form, and the branches check it.
   const check = z.union(branches);
   // The form's name and line go on the outermost schema, the one the group and the union name, so each is a plain
   // `$ref` to it: a wrapper around a named schema renders as `allOf`, which OpenAI's strict mode refuses.
@@ -156,7 +151,7 @@ function buildPredicateInputSchema(keys: boolean, noTypedPrices = false) {
     .transform((w) => declaredOnly(w as When));
 }
 
-/** The one form a model fills for any measure (F2-1): every field any measure takes, and one line per measure. */
+/** The one form a model fills for any measure: every field any measure takes, and one line per measure. */
 function conditionForm(keys: boolean, noTypedPrices: boolean) {
   const ids = STOCK_MEASURES.map((m) => m.id) as [Watch, ...Watch[]];
   const dirs = [...new Set(STOCK_MEASURES.flatMap((m) => (m.buttons ?? []).map((b) => b.is)))] as [Direction, ...Direction[]];
@@ -201,11 +196,10 @@ function conditionForm(keys: boolean, noTypedPrices: boolean) {
 }
 
 /**
- * What a measure can't read, dropped before the form checks it: a setting it doesn't take, and a `variable`
- * beside a measure with none, and "above" on a measure with no direction (it reads its number or more). DOCU's
- * trigger runs (2026-09-28) filled every field of every condition, a line beside a typed price and another
- * measure's settings, and refusing them saved nothing in 6 of 8 runs. Any other stray `is`, and a stray `value`,
- * is refused after (it would change what the trigger means). Pure.
+ * What a measure can't read, dropped before the form checks it: a setting it doesn't take, a `variable` beside a measure
+ * with none, and "above" on a measure with no direction (it reads its number or more). Models fill every field of every
+ * condition, and refusing those stray fields saves nothing. Any other stray `is`, and a stray `value`, is refused after
+ * (it would change what the trigger means). Pure.
  */
 function withoutStrays(x: unknown): unknown {
   if (!x || typeof x !== "object" || Array.isArray(x)) return x;
@@ -214,7 +208,7 @@ function withoutStrays(x: unknown): unknown {
   if (!m) return x;
   const out: Record<string, unknown> = { ...(x as Record<string, unknown>) };
   // A measure with no direction reads its number or more: "above" says what it already means (volume 2 = twice or
-  // more), so it is dropped; any other direction would change it, and is refused after (the second read of #1319).
+  // more), so it is dropped; any other direction would change it, and is refused after.
   if (!m.buttons && out.is === "above") delete out.is;
   // A line or a filing a price, a trend, a fund or a filing reads in `value`, sent in `variable` alone: it is the value.
   if (m.variables?.mode === "replace" && out.value == null && typeof out.variable === "string") out.value = out.variable;
@@ -252,16 +246,16 @@ function fittingVariables(m: MeasureDef) {
  * sentence naming the number (./condition/range).
  */
 function measureBranch(m: MeasureDef, keys = false, noTypedPrices = false) {
-  // The branch checks what the one form sent (F2-1): the model reads the measure's line (`m.takes`), never the branch.
+  // The branch checks what the one form sent: the model reads the measure's line (`m.takes`), never the branch.
   const shape: Record<string, z.ZodTypeAny> = { watch: z.literal(m.id) };
-  // What each direction fires on, in the catalog's words (PANW 11-19: "below" written for a break above its old high).
+  // What each direction fires on, in the catalog's words, so "below" isn't written for a break above an old high.
   if (m.buttons) shape.is = z.enum(m.buttons.map((b) => b.is) as [Direction, ...Direction[]]).describe(directionWords(m)!);
   const fitting = fittingVariables(m);
   const ids = fitting.map((o) => o.id) as [VariableId, ...VariableId[]];
   // A key, where this caller takes one: code writes today's number (edit_triggers).
   const key = keys && KEYED.has(m.id) ? [z.string().regex(CHART_KEY)] : [];
   if (m.value.none) {
-    // Its choice (a filing's kind) is its value; one with no choice takes nothing more (the Market Reviewer's high note, expert review F1-1).
+    // Its choice (a filing's kind) is its value; one with no choice takes nothing more (the Market Reviewer's high note).
     if (ids.length) shape.value = z.enum(ids);
   } else if (m.variables?.mode === "replace") {
     // A price on an agent run is a line or a key (the chat types the owner's); any other number stays a number.
@@ -341,9 +335,8 @@ const FIRE_MODE_WORDS =
 export const triggerActionSchema = z.enum(["REVIEW", "EXIT", "ENTER", "ADD", "TRIM", "STOP_WATCHING"]);
 
 /**
- * What each action does when its trigger fires, for whoever writes one (expert review 4.1): the action is the
- * order, and the note only explains it. MU's add line carried "do not add before the report… I want a review" and
- * fired as an add on Dec 1.
+ * What each action does when its trigger fires, for whoever writes one: the action is the order, and the note only
+ * explains it.
  */
 export const TRIGGER_ACTION_WORDS =
   "On a watch: ENTER (Buy if) proposes a buy; STOP_WATCHING ends the watch, never selling. On a holding: ADD (Add if) buys more, TRIM (Trim if) sells part, EXIT (Sell if) sells it all. REVIEW asks for a look, no trade: a line meant to bring a look before any trade is a REVIEW.";
@@ -351,15 +344,9 @@ export const TRIGGER_ACTION_WORDS =
 const storedActionSchema = z.enum([...triggerActionSchema.options, "RUN_PORTFOLIO_MANAGER"]);
 
 export const triggerSchema = z.object({
-  // Stable id, REQUIRED at evaluation time — the trigger-evaluator drops
-  // any trigger without one (parseTriggers), and the lastFiredAt
-  // stamping keys off it. The LLM never supplies an id (it's an internal
-  // field), so we GENERATE one here via .default() when omitted. Before
-  // 2026-06-02 this was a bare .optional() whose "auto-generated if
-  // omitted" description was never implemented — agent-supplied trigger
-  // arrays persisted id-less, and the evaluator silently skipped them, so
-  // ENTER/EXIT triggers on 25 of 30 theses (incl. live MRVL/TSM stops)
-  // never fired. See docs + the trigger-id backfill.
+  // Stable id, required at evaluation time: the trigger-evaluator drops any trigger without one (parseTriggers), and the
+  // lastFiredAt stamping keys off it. The LLM never supplies an id (it's an internal field), so we generate one here via
+  // .default() when omitted; an id-less trigger would be silently skipped and never fire.
   id: z
     .string()
     .default(() => randomUUID())
@@ -415,17 +402,12 @@ export const triggersArraySchema = z
   );
 
 /**
- * The trigger shape the two thesis tools show the MODEL: `triggerSchema`
- * without the fields only the server writes. `id` is minted on the way in
- * (ops.ts: `trigger.id || mintId()`; record_thesis mints for the triggers
- * it stores directly), and the evaluator and the write paths stamp
- * `lastFiredAt`, `falseAtCloseAt`, `firedFilings`, `firedReports` and `source`. Each of those used to sit in the tool definition saying
- * "do not set" — and `id` carried its `.default(() => randomUUID())`, which
- * the SDK re-ran on every request, so every request's tool definition held
- * a different id. OpenAI caches an exact prefix, so the cache stopped at
- * that id on every step of every run (measured 2026-10-02: the same request
- * cached 71% with the random id and 97% without). The server schema above
- * is unchanged; this is only what the model is shown.
+ * The trigger shape the two thesis tools show the model: `triggerSchema` without the fields only the server writes.
+ * `id` is minted on the way in (ops.ts: `trigger.id || mintId()`; record_thesis mints for the triggers it stores
+ * directly), and the evaluator and the write paths stamp `lastFiredAt`, `falseAtCloseAt`, `firedFilings`,
+ * `firedReports` and `source`. `id` carries no `.default(() => randomUUID())` here: the SDK would re-run it on every
+ * request, so every request's tool definition would hold a different id and OpenAI's exact-prefix cache would stop at
+ * it. The server schema above is unchanged; this is only what the model is shown.
  */
 export const triggerInputSchema = triggerSchema
   .omit({
@@ -451,7 +433,7 @@ export const triggersInputArraySchema = z
     "Structured triggers attached to this thesis. Each is a (predicate, action, rationale) tuple the router evaluates deterministically. Capped at 20 per thesis to keep the matching loop bounded.",
   );
 
-/** An edit's new condition (g-edit-condition): the add's shape, replacing the old one whole. */
+/** An edit's new condition: the add's shape, replacing the old one whole. */
 export const EDIT_CONDITION = "A new condition, replacing the old one whole: to add volume to a buy, send the buy's condition and the volume together.";
 
 /** Each action, said once: the tool's `Action` definition, which an add and an edit both name. */
@@ -460,8 +442,8 @@ export const actionField = triggerActionSchema.meta({ id: "Action", description:
 export const fireModeField = z.enum(FIRE_MODES).optional().meta({ id: "FireMode", description: FIRE_MODE_WORDS });
 
 /**
- * The names a trigger's fields had before adding and changing shared theirs (expert review F2-2), read as the
- * new ones: a model that still sends them is understood. Pure.
+ * The names a trigger's fields had before adding and changing shared theirs, read as the new ones: a model that still
+ * sends them is understood. Pure.
  */
 const OLD_NAMES: Readonly<Record<string, string>> = { predicate: "condition", rationale: "reason", fireMode: "fire_mode" };
 export function withToolNames(x: unknown): unknown {
@@ -475,10 +457,9 @@ export function withToolNames(x: unknown): unknown {
 }
 
 /**
- * An edit in the tool's words: the old names, and the old `price`: a chart key read as `value`, a number as
- * `level`, the unit it promised (a price), so on a trigger that isn't on a price it is refused as `level` is. A
- * number sent as text ("320") is the number. Before, `price: 320` on an edit changed nothing and said "wording
- * updated" (the second read of #1319); read as a bare `value` it set a volume multiple to 320 (the third). Pure.
+ * An edit in the tool's words: the old names, and the old `price`: a chart key read as `value`, a number as `level`, the
+ * unit it promised (a price), so on a trigger that isn't on a price it is refused as `level` is. A number sent as text
+ * ("320") is the number. Pure.
  */
 function editWithToolNames(x: unknown): unknown {
   const o = withToolNames(x);
@@ -499,8 +480,8 @@ function editWithToolNames(x: unknown): unknown {
 type ConditionSchema = ReturnType<typeof predicateInputSchema>;
 
 /**
- * A trigger an agent adds, in the tool's words (expert review F2-2): its condition, what it does, who acts and
- * why. Read onto the stored names (`predicate`, `rationale`, `fireMode`) for the save.
+ * A trigger an agent adds, in the tool's words: its condition, what it does, who acts and why. Read onto the stored
+ * names (`predicate`, `rationale`, `fireMode`) for the save.
  */
 export function triggerAddSchema<E extends z.ZodRawShape>(condition: ConditionSchema, extra?: E) {
   return z
@@ -541,13 +522,11 @@ export type TriggerEdit = {
 };
 
 /**
- * One change to a trigger, by id: the ONE shape for every caller that edits a trigger (expert review F2-2). It
- * sends the id and only what changes: a new number, whether it waits for the close, what it does, who acts, a
- * reason, or a whole new condition, under the names an add uses. With `keys`, a price's new number is a chart
- * key that code prices; `typedPrices` false says a price never takes a typed number (the save refuses one with
- * the fix). An old name (`rationale`, `fireMode`, `level`, `pct`, `days`, `price`) still reads. Two hand-written
- * copies drifted on 2026-09-11 (the writer's `action` was a free string, update_thesis's the enum) and a PRAX
- * refresh passed the writer's check, then failed at save with no retry (DAV-257).
+ * One change to a trigger, by id: the one shape for every caller that edits a trigger. It sends the id and only what
+ * changes: a new number, whether it waits for the close, what it does, who acts, a reason, or a whole new condition,
+ * under the names an add uses. With `keys`, a price's new number is a chart key that code prices; `typedPrices` false
+ * says a price never takes a typed number (the save refuses one with the fix). An old name (`rationale`, `fireMode`,
+ * `level`, `pct`, `days`, `price`) still reads. One shared shape, because hand-written copies drift.
  */
 export function triggerEditSchema(condition: ConditionSchema, opts: { keys?: boolean; typedPrices?: boolean } = {}) {
   const typed = opts.typedPrices !== false;
@@ -586,9 +565,8 @@ export function triggerEditSchema(condition: ConditionSchema, opts: { keys?: boo
 export const editTriggerOpSchema = triggerEditSchema(predicateInputSchema());
 
 /**
- * An edit's number. A model that still sends the old `level` / `pct` / `days`
- * has it read as the value, and the old name kept as the unit it promised: an
- * edit naming `level` on a % trigger is refused, as it always was.
+ * An edit's number. A model that still sends the old `level` / `pct` / `days` has it read as the value, and the old
+ * name kept as the unit it promised: an edit naming `level` on a % trigger is refused.
  */
 export function editNumber(e: { value?: number } & Record<string, unknown>): { value?: number; unit?: "level" | "pct" | "days" } {
   if (e.value !== undefined) return { value: e.value };
@@ -600,21 +578,11 @@ export function editNumber(e: { value?: number } & Record<string, unknown>): { v
 
 export type TriggerInput = z.infer<typeof triggerSchema>;
 
-// ── Resilient read-path parse ──────────────────────────────────────────
-//
-// `triggersArraySchema` is used at BOTH write time and disk-read time,
-// and array validation is all-or-nothing: one out-of-range field fails
-// the whole array, so every rung on that thesis silently disappears.
-//
-// This is not theoretical. On 2026-08-16, GD / ASML / ETN each carried a
-// review rung with an out-of-range number, and all 8 / 8 / 6 of their rungs,
-// entry triggers included, were being discarded on every read. No error, no
-// alert. Same silent-failure shape as the id-less bug of 2026-06.
-//
-// So the read path parses rung-by-rung: anything invalid drops that ONE
-// rung, loudly, and the rest of the ladder survives. A field this schema no
-// longer has (the wait, `cooldownDays`, deleted 2026-11-17) is dropped by the
-// parse, not the rung. The write paths keep using `triggersArraySchema`
+// ── Resilient read-path parse ──
+// `triggersArraySchema` is used at both write time and disk-read time, and array validation is all-or-nothing: one
+// out-of-range field fails the whole array, so every rung on that thesis would silently disappear. So the read path
+// parses rung by rung: anything invalid drops that one rung, loudly, and the rest of the ladder survives. A field this
+// schema no longer has is dropped by the parse, not the rung. The write paths keep using `triggersArraySchema`
 // directly and stay strict.
 
 export interface ResilientParseResult {
