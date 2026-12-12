@@ -131,7 +131,7 @@ export interface ThesisHeaderProps {
   onSent?: () => void;
   /** More buttons at the right edge, after the menu (the stock page's watchlist menu). */
   extraActions?: ReactNode;
-  /** The sheet gets the expand button and the X; a page gets neither. */
+  /** The sheet gets the expand button; a page does not. */
   surface?: "sheet" | "page";
   /** Where the sheet's expand button goes: the trade page when there is a trade, else the stock's page. */
   expandHref?: string | null;
@@ -228,13 +228,17 @@ export function ThesisHeader({
           <PinButton ticker={ticker} />
           <ThesisActionsMenu ticker={ticker} status={status} analystId={analystId} thesisId={thesisId} onSent={onSent} closeTrade={closeTrade} />
           {extraActions}
-          {sheet ? (
-            <SheetClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" />}>
-              <XIcon className="size-4" />
-            </SheetClose>
-          ) : null}
         </div>
       </div>
+  );
+}
+
+/** The sheet's X: on the stock row stuck to the top, so it is in view at every scroll (it used to sit on the header row and scroll away). */
+export function SheetCloseButton() {
+  return (
+    <SheetClose render={<Button variant="ghost" size="icon-sm" aria-label="Close" />}>
+      <XIcon className="size-4" />
+    </SheetClose>
   );
 }
 
@@ -248,6 +252,7 @@ export function StockRow({
   href,
   condensed = false,
   price,
+  trailing,
   className,
 }: {
   ticker: string;
@@ -257,6 +262,8 @@ export function StockRow({
   condensed?: boolean;
   /** What stands in for the name when condensed. */
   price?: ReactNode;
+  /** At the right edge, whatever the row is stuck to the top of: the sheet's X, so it is in view at every scroll. */
+  trailing?: ReactNode;
   className?: string;
 }) {
   const link = href === undefined ? `/stocks/${ticker}` : href;
@@ -270,7 +277,8 @@ export function StockRow({
       ) : (
         logo
       )}
-      <span className="text-lg font-light text-muted-foreground shrink-0">{ticker}</span>
+      {/* Condensed on a phone the ticker gives way too: the logo, the price and the X are what fit in the width. */}
+      <span className={cn("text-lg font-light text-muted-foreground shrink-0", condensed && price && "max-sm:hidden")}>{ticker}</span>
       {condensed && price ? (
         <div className="min-w-0">{price}</div>
       ) : (
@@ -284,6 +292,7 @@ export function StockRow({
           )}
         </p>
       )}
+      {trailing ? <div className="ml-auto flex shrink-0 items-center">{trailing}</div> : null}
     </div>
   );
 }
