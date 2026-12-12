@@ -545,7 +545,7 @@ export const editTriggers = withReplyLines(defineTool({
     "Adds, changes or removes a stock's triggers. The reply says which changes were made and which were refused and why (a refused one leaves the rest in place), " +
     "then lists every trigger on the stock against today's price: how far away each is, which are already true, and whether a watch has no buy left or a holding has no working floor. " +
     "A trigger the owner set is theirs: any change to it is refused, except raising their stop while the owner's setting keeps floors from going down, and it stays theirs. " +
-    "When a change is refused, keep the trigger and say what you'd change in your note In the owner's chat, a change his setting keeps for him (taking off or loosening a stop or a Stop watching line) asks him to approve it instead of being refused: make the call, never tell him to do it on the stock's sheet.",
+    "When a change is refused, keep the trigger and say what you'd change in your note. In the owner's chat, a change his setting keeps for him (taking off or loosening a stop or a Stop watching line) asks him to approve it instead of being refused: make the call, never tell him to do it on the stock's sheet.",
   schema,
   // A trigger run, the Writer and After the buy edit their own stock (tactical-run.ts, run-thesis-writer.ts, after-buy-run.ts). The playbook is named by the morning run, the chat
   // and After the buy, which files the holding under the playbook its buy was, and a trigger run, whose review may move a watch onto the way it sees
