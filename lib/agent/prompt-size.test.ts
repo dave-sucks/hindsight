@@ -389,7 +389,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −15, positions design PR 7: get_theses sorts by the day's move or the one since the status began (since), one Since in the table.
   // 2026-12-11: +67, positions design PR 7b: get_theses says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
   // 2026-12-12: +103, positions design PR 7c: get_theses says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
-  "research-run": 32_608,
+  // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
+  "research-run": 32_831,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -481,7 +482,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −15, positions design PR 7: get_theses sorts by the day's move or the one since the status began (since), one Since in the table.
   // 2026-12-11: +67, positions design PR 7b: get_theses says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
   // 2026-12-12: +103, positions design PR 7c: get_theses says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
-  tactical: 31_999,
+  // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
+  tactical: 32_222,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -596,7 +598,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: −15, positions design PR 7: get_theses sorts by the day's move or the one since the status began (since), one Since in the table.
   // 2026-12-11: +67, positions design PR 7b: get_theses says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
   // 2026-12-12: +103, positions design PR 7c: get_theses says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
-  principal: 43_825,
+  // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
+  principal: 44_048,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
