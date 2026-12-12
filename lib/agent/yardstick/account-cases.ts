@@ -21,7 +21,7 @@ const RENAMED: Readonly<Record<string, ContextId>> = { account_writeups: "manage
 /** What a renamed fact held that today's fact of its name doesn't: said beside the case. */
 const FOLDED: Readonly<Record<string, string>> = {
   account_writeups: "account_writeups: the day's held the Portfolio Manager's and the look back's write-ups in one fact; sent whole as manager_writeup",
-  reviewer_last: "reviewer_last: the day's held its notes and its last digest in one fact; sent whole as reviewer_notes (its last digest is the market digest today)",
+  reviewer_last: "reviewer_last: the day's held its notes and its last digest in one fact; sent whole as reviewer_notes, its last digest inside it (today that is reviewer_writeup)",
 };
 
 /**
@@ -37,7 +37,7 @@ const FOLDED: Readonly<Record<string, string>> = {
  * from Dec 10 with the look back's in `account_writeups`) is today's
  * `manager_writeup` again, a fact per writer (Hindsight Issues T-77); the
  * Market Reviewer's `reviewer_last` held its notes and its last digest, and is
- * today's `reviewer_notes`, its last digest the market digest.
+ * sent whole as today's `reviewer_notes` (its last digest is `reviewer_writeup`).
  */
 export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>): { facts: DayFacts; notes: string[] } {
   const facts: DayFacts = {};

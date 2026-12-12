@@ -157,7 +157,12 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   reviewer_notes: {
     title: "The Market Reviewer's notes",
-    about: "The Market Reviewer's notes of the last 5 days, a line each: the day, the stocks, the impact and effect, and the note's first sentence. Its last digest is the market digest.",
+    about: "The Market Reviewer's notes of the last 5 days, a line each: the day, the stocks, the impact and effect, and the note's first sentence.",
     source: "lib/agent/market-reviewer/run.ts (reviewerNotes)",
+  },
+  reviewer_writeup: {
+    title: "The Market Reviewer's last write-up",
+    about: "The Market Reviewer's newest digest, whole, links included, with the day it was written: what it carries over and what it says changed since. Older ones are get_writeups'.",
+    source: "lib/agent/context/writeups.ts (newestWriteup, writeupForAgent; lib/agent/writeups.ts)",
   },
 };

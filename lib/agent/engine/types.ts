@@ -46,6 +46,7 @@ export type ContextId =
   | "industries"
   | "manager_writeup"
   | "look_back_writeup"
+  | "reviewer_writeup"
   | "discovery_picks"
   | "reviewer_notes"
   | "other_analysts"

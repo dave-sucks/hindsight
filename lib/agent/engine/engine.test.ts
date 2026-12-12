@@ -199,7 +199,7 @@ describe("the Portfolio Manager", () => {
     const marketWithBoard = `${marketWithoutWatching.slice(0, at)}\n\n${fundsBoardText(STANDIN_FUNDS_BOARD)}${marketWithoutWatching.slice(at)}`;
     // ER-150, PR 5: the trades waiting for the owner, after the stock table; this fixture's database has no orders to read.
     const waiting = "## Waiting for the owner\nThe waiting trades couldn't be read this run.";
-    expect(built.message).toBe(`${dateLine(NOW, "LIVE")}\n\n${marketWithBoard}\n\n${theBook}\n\n${waiting}\n\n${GOLDEN.message.replace("Thu, Nov 12, the LIVE account.\n\n", "").replace("## Your last write-up", "## The Portfolio Manager's last write-up")}`);
+    expect(built.message).toBe(`${dateLine(NOW, "LIVE")}\n\n${marketWithBoard}\n\n${theBook}\n\n${waiting}\n\n${GOLDEN.message.replace("Thu, Nov 12, the LIVE account.\n\n", "").replace("## Your last write-up", "## Portfolio Manager's write-up")}\n\n## Look back's write-up\nNone written yet.`);
   });
 
   it("asks for the Market and portfolio reads without the 8 PM digest, because its record doesn't list it", async () => {
@@ -219,7 +219,8 @@ describe("the Portfolio Manager", () => {
       "message:The portfolio",
       "message:Our stocks",
       "message:Waiting for the owner",
-      "message:The account agents' last write-ups",
+      "message:The Portfolio Manager's last write-up",
+      "message:The look back's last write-up",
     ]);
     const cut = (where: "instructions" | "message", text: string) => byParts(built.parts.filter((p) => p.where === where), text)!;
     const rows = [...cut("instructions", built.instructions).parts, ...cut("message", built.message).parts];
@@ -269,23 +270,30 @@ describe("the portfolio digest", () => {
 });
 
 describe("the Market Reviewer", () => {
-  it("is sent its old instructions; its context is the market numbers, the portfolio, the stock table and its last digest and notes; it opens a stock with get_theses (ER-138)", async () => {
+  it("is sent its old instructions; its context is the market numbers, the portfolio, the stock table, its notes and its last digest whole; it opens a stock with get_theses (ER-138)", async () => {
     const built = composeAgentRequest(MARKET_REVIEWER, { now: NOW, environment: "LIVE" }, {
       pieces: [
         { id: "market_numbers", text: "### Market numbers (as of 9:30 AM ET)\nn" },
-        { id: "market_digest", text: "### Market digest (written Wed, Nov 11, 9:02 AM ET)\nd" },
         { id: "portfolio_snapshot", text: "### Portfolio snapshot\ns" },
       ],
-      context: { the_book: "## The stock table\nc", this_week: null, headlines: "## Headlines on our stocks since the last close\nh", industries: "### Industries against the S&P\ni", reviewer_notes: "## Your notes in the last 5 days\n- none" },
+      context: {
+        the_book: "## The stock table\nc",
+        this_week: null,
+        headlines: "## Headlines on our stocks since the last close\nh",
+        industries: "### Industries against the S&P\ni",
+        reviewer_notes: "## Your notes in the last 5 days\n- none",
+        reviewer_writeup: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\nd",
+      },
     });
     // Expert review F1-37: it opens with its job, loses the frame, and reads how a note is written (./__fixtures__/review-f1-rules-text.ts).
     // Expert review F3: a move out of the ordinary is a note, and so is a broker's rating change (./__fixtures__/review-f3-reviewer-text.ts); a move before the open too (g-reviewer-premarket); its headlines read first, a broker's view on a case's line noted (ER-108).
     expect(built.instructions).toBe(`${withOnceReviewer(withEr150MarketReviewer(withReviewerStockTable(withReviewerHeadlines(withReviewerPremarket(withF3ReviewerRatings(withF3ReviewerMoves(withF1ReviewerOwn(withMarketNote(withThesisFields(REVIEWER_GOLDEN.system))))))))))}\n\n${instructionText("reading-stocks.md")}\n\n${instructionText("how-you-write.md")}`);
-    expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "Industries against the S&P", "Market digest", "The portfolio", "Our stocks", "Headlines on our stocks", "The Market Reviewer's notes"]);
+    expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "Industries against the S&P", "The portfolio", "Our stocks", "Headlines on our stocks", "The Market Reviewer's notes", "The Market Reviewer's last write-up"]);
     expect(built.message.startsWith(`${dateLine(NOW, "LIVE")}\n\n## Market and portfolio\n\n### Market numbers (as of`)).toBe(true);
     // ER-150: the industry funds sit right after the market numbers, under the one heading.
-    expect(built.message).toContain("\n\n### Industries against the S&P\ni\n\n### Market digest (written Wed, Nov 11, 9:02 AM ET)\nd\n\n### Portfolio snapshot\ns\n\n## The stock table\n");
-    expect(built.message.endsWith("\n\n## The stock table\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Your notes in the last 5 days\n- none")).toBe(true);
+    expect(built.message).toContain("\n\n### Industries against the S&P\ni\n\n### Portfolio snapshot\ns\n\n## The stock table\n");
+    // Its last digest whole, links and all: it carries the dates ahead over.
+    expect(built.message.endsWith("\n\n## The stock table\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Your notes in the last 5 days\n- none\n\n## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\nd")).toBe(true);
     expect(MARKET_REVIEWER.tools).toEqual(["get_theses", "web_search"]);
     expect(built.tools).toEqual(["get_theses", "web_search"]);
     expect(providerToolNames(MARKET_REVIEWER)).toEqual(["OpenAI's web search"]);

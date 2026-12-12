@@ -489,7 +489,7 @@ describe("the_analyst in the chat at the portfolio level: each analyst's room", 
   });
 });
 
-describe("manager_writeup and look_back_writeup: each account agent's newest write-up as of the run, a fact each", () => {
+describe("manager_writeup, look_back_writeup and reviewer_writeup: each account agent's newest write-up as of the run, a fact each", () => {
   const writeup = (id: string, message: string, createdAt: Date, mode = "PORTFOLIO_MANAGER") => ({
     id,
     runId: `run_${id}`,
@@ -513,10 +513,10 @@ describe("manager_writeup and look_back_writeup: each account agent's newest wri
     expect(text).toBe("## Portfolio Manager's write-up\nWritten Tue, Nov 17:\n\nThe memo as of the run.");
   });
 
-  it("each fact reads its own agent's, however old: the Portfolio Manager's and the look back's (T-20); the digests are not theirs (T-21)", async () => {
+  it("each fact reads its own agent's, however old, whole: the Portfolio Manager's, the look back's and the Market Reviewer's, links and all (T-20, T-77)", async () => {
     const seed = {
       runEvent: [
-        writeup("md_last", "The market this morning.", new Date("2026-11-17T14:00:00Z"), "MARKET_REVIEWER"),
+        writeup("md_last", "The market this morning. [CPI](https://www.bls.gov/cpi/) is Thursday.", new Date("2026-11-17T14:00:00Z"), "MARKET_REVIEWER"),
         writeup("pd_last", "The account's evening.", new Date("2026-11-17T01:00:00Z"), "PORTFOLIO_DIGEST"),
         writeup("pm_old", "The older memo.", new Date("2026-11-10T15:00:00Z")),
         writeup("lb_old", "The week before's review.", new Date("2026-11-07T22:00:00Z"), "LOOK_BACK"),
@@ -524,11 +524,13 @@ describe("manager_writeup and look_back_writeup: each account agent's newest wri
         writeup("pm_last", "Tuesday's memo.", new Date("2026-11-17T15:00:00Z")),
       ],
     };
-    const [manager, lookBack] = await withDb(seed, async ({ FACTS }) =>
-      Promise.all([FACTS.manager_writeup.account!(accountRun as never), FACTS.look_back_writeup.account!(accountRun as never)]),
+    const [manager, lookBack, reviewer] = await withDb(seed, async ({ FACTS }) =>
+      Promise.all([FACTS.manager_writeup.account!(accountRun as never), FACTS.look_back_writeup.account!(accountRun as never), FACTS.reviewer_writeup.account!(accountRun as never)]),
     );
     expect(manager).toBe("## Portfolio Manager's write-up\nWritten Tue, Nov 17:\n\nTuesday's memo.");
     expect(lookBack).toBe("## Look back's write-up\nWritten Fri, Nov 13:\n\nLast Friday's review.");
+    // The Market Reviewer carries the dates ahead over with their links: its own digest comes whole.
+    expect(reviewer).toBe("## Market Reviewer's write-up\nWritten Tue, Nov 17:\n\nThe market this morning. [CPI](https://www.bls.gov/cpi/) is Thursday.");
   });
 
   it("another book's write-ups are not this book's", async () => {

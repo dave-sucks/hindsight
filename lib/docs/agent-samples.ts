@@ -152,6 +152,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           headlines: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           reviewer_notes: "## Your notes in the last 5 days\n- none",
+          reviewer_writeup: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\nStocks slipped on rates.",
         },
       }),
     }),

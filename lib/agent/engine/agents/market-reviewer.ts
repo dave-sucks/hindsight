@@ -62,7 +62,7 @@ export const MARKET_REVIEWER: RunnableRecord = {
   maxOutputTokens: 20_000,
   reply: { name: "market_review", schema: (input) => replySchema(input.stocks ?? []) },
   instructions: ["market-reviewer.md"],
-  context: ["market_numbers", "industries", "market_digest", "portfolio", "the_book", "this_week", "headlines", "reviewer_notes", "message"],
+  context: ["market_numbers", "industries", "portfolio", "the_book", "this_week", "headlines", "reviewer_notes", "reviewer_writeup", "message"],
   tools: ["get_theses", "web_search"],
   output: "One reply (JSON): the digest, saved for the day, and its notes (tickers: one of the stocks in this run's book), each saved on the stocks it names. A high note starts a review on a stock only through a trigger the owner saved for it (Review on a high note).",
   writeup: { field: "digest" },

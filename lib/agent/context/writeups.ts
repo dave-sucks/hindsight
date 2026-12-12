@@ -3,9 +3,10 @@
  * written by the run's now, with the day it was written (lib/agent/writeups.ts,
  * the one read; get_writeups reads older ones the same way). A record ticks the
  * write-ups its agent reads on every run: the Portfolio Manager its own and the
- * look back's, the look back its own and the Portfolio Manager's. The Market
- * Reviewer's and the evening summary's are the Market and portfolio reads'
- * (`market_digest`, `portfolio_digest`).
+ * look back's, the look back its own and the Portfolio Manager's, the Market
+ * Reviewer its own, whole, links included, since it carries the dates ahead
+ * over. The other agents read the market digest and the evening summary in the
+ * Market and portfolio reads (`market_digest`, `portfolio_digest`).
  */
 import type { AgentId } from "@/lib/agent/engine/types";
 import { runModeOf } from "@/lib/runs/agent-runs";
@@ -26,3 +27,4 @@ function newestOf(agent: AgentId): Fact {
 
 export const managerWriteup = newestOf("portfolio_manager");
 export const lookBackWriteup = newestOf("look_back");
+export const reviewerWriteup = newestOf("market_reviewer");

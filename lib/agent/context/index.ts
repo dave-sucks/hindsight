@@ -15,7 +15,7 @@ import { otherAnalysts } from "./other-analysts";
 import { theTrade } from "./the-trade";
 import { playbooks, thePlaybook } from "./playbooks";
 import { reviewerNotes } from "./reviewer-notes";
-import { lookBackWriteup, managerWriteup } from "./writeups";
+import { lookBackWriteup, managerWriteup, reviewerWriteup } from "./writeups";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
 import { analystRoom, theAnalyst } from "./the-analyst";
@@ -52,6 +52,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   look_back_writeup: lookBackWriteup,
   discovery_picks: discoveryPicks,
   reviewer_notes: reviewerNotes,
+  reviewer_writeup: reviewerWriteup,
   other_analysts: otherAnalysts,
   the_trade: theTrade,
 };

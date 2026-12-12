@@ -44,7 +44,7 @@ export const BUNDLES: Record<SubjectKind, readonly ContextId[]> = {
   /** An analyst: the analyst, its playbooks, its stocks (at a row's depth, or a line's), the market and the portfolio, what came out on its stocks this week, and the other analysts in the book, which its morning run names when a stock belongs with one. */
   analyst: ["the_analyst", "analyst_room", "playbooks", "the_book", "the_book_lines", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "this_week", "other_analysts"],
   /** The account: each analyst's room, the market, the portfolio, our stocks, what each case rests on, what came out on them this week and their headlines since the last close, the industries leading the market, the newest write-up of each account agent (the Portfolio Manager, the look back), the Market Reviewer's notes of the last 5 days, and the discovery agents' picks with their grades. */
-  account: ["the_analyst", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book", "waiting_trades", "this_week", "headlines", "industries", "manager_writeup", "look_back_writeup", "reviewer_notes", "discovery_picks"],
+  account: ["the_analyst", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book", "waiting_trades", "this_week", "headlines", "industries", "manager_writeup", "look_back_writeup", "reviewer_notes", "reviewer_writeup", "discovery_picks"],
   /** The chat: the market and the portfolio; pinned, the analyst and its stocks; at the portfolio level, the analysts a line each and the account's stock table. */
   chat: ["the_analyst", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book"],
 };
