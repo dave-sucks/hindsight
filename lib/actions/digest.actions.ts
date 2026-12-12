@@ -1,21 +1,20 @@
 "use server";
 
 /**
- * digest.actions.ts — read-only access to the two digests the homepage card
- * shows (Feature A; see docs/plans/PORTFOLIO_DIGEST.md).
- *
- * Both are write-ups (lib/agent/writeups.ts), the one place every reader reads
- * them: the evening summary's, written after the close by the
- * `portfolio-digest` Inngest cron, and the Market Reviewer's digest, written
- * at 9:00 AM ET. Each action surfaces the newest for the current user's
- * account and the requested book (PAPER vs LIVE). Strictly read-only.
+ * digest.actions.ts — the home page's read of the write-ups: the newest of
+ * every agent whose record keeps one (lib/agent/writeups.ts, the one place
+ * they are kept and read). The card shows the evening summary's and the
+ * Market Reviewer's; its dialog opens any of them. Strictly read-only.
  */
 
 import { prisma } from "@/lib/prisma";
 import { getAccountId } from "@/lib/auth/account";
 import type { AlpacaEnvironment } from "@/lib/actions/api-keys.actions";
 import { getSessionUser } from "@/lib/auth/session";
-import { newestWriteup, type Writeup } from "@/lib/agent/writeups";
+import { newestWriteups, type Writeup } from "@/lib/agent/writeups";
+import { AGENTS } from "@/lib/agent/engine/agents";
+import type { AgentId } from "@/lib/agent/engine/types";
+import { runModeOf } from "@/lib/runs/agent-runs";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 
 export interface LatestDigest {
@@ -27,11 +26,11 @@ export interface LatestDigest {
   narrative: string;
   /** When it was written, ISO string. */
   createdAt: string;
-  /** The market digest's notes: the ones its run wrote on our stocks, high first. Absent on the portfolio digest. */
-  notes?: DigestNote[];
+  /** The notes its run wrote on our stocks, high first. */
+  notes: DigestNote[];
 }
 
-/** One note the Market Reviewer's run wrote beside its digest (lib/agent/shared-notes.ts). */
+/** One note a write-up's run wrote beside it (lib/agent/shared-notes.ts). */
 export interface DigestNote {
   id: string;
   tickers: string[];
@@ -48,49 +47,43 @@ async function currentAccountId(): Promise<string | null> {
   return getAccountId(user.id);
 }
 
-/** A write-up as the card shows it. */
-function digestOf(w: Writeup): LatestDigest {
-  return { id: w.runId, date: `${etDateOf(w.createdAt)}T00:00:00.000Z`, narrative: w.text, createdAt: w.createdAt.toISOString() };
+/** One agent's newest write-up: who wrote it, and the write-up, or null before its first. */
+export interface LatestWriteup {
+  agent: AgentId;
+  /** The agent's name, as its record gives it. */
+  name: string;
+  writeup: LatestDigest | null;
+}
+
+/** A write-up as the card shows it, with the notes its run wrote. */
+function digestOf(w: Writeup, notes: DigestNote[]): LatestDigest {
+  return { id: w.runId, date: `${etDateOf(w.createdAt)}T00:00:00.000Z`, narrative: w.text, createdAt: w.createdAt.toISOString(), notes };
 }
 
 /**
- * The newest evening summary for the current user's account and the requested
- * book. Null when there is no signed-in user, no account, or none written yet
- * for that book.
+ * The newest write-up of every agent whose record keeps one, for the current
+ * user's account and the requested book, in the records' order, each with the
+ * notes its run wrote. Empty with no signed-in user or no account.
  *
  * PAPER and LIVE share one accountId; environment is the discriminator (same as
- * Position/ResearchRun). Filtering by it is what keeps a PAPER digest from
- * rendering under the LIVE book.
+ * Position/ResearchRun), so a PAPER write-up never shows under the LIVE book.
  */
-export async function getLatestDigest(
-  environment: AlpacaEnvironment = "PAPER",
-): Promise<LatestDigest | null> {
+export async function getLatestWriteups(environment: AlpacaEnvironment = "PAPER"): Promise<LatestWriteup[]> {
   const accountId = await currentAccountId();
-  if (!accountId) return null;
-  const { DIGEST_RUN_MODE } = await import("@/lib/agent/digest-writer");
-  const w = await newestWriteup({ accountId, environment }, DIGEST_RUN_MODE);
-  return w ? digestOf(w) : null;
-}
-
-/**
- * The newest market digest for the current user's account and the requested
- * book, in the same shape as the portfolio digest, with the notes its run
- * wrote. Null when there is no signed-in user, no account, or none written
- * yet for that book.
- */
-export async function getLatestMarketDigest(
-  environment: AlpacaEnvironment = "PAPER",
-): Promise<LatestDigest | null> {
-  const accountId = await currentAccountId();
-  if (!accountId) return null;
-  const { REVIEWER_RUN_MODE } = await import("@/lib/agent/market-reviewer/run");
-  const w = await newestWriteup({ accountId, environment }, REVIEWER_RUN_MODE);
-  if (!w) return null;
-
-  // The notes the same run wrote: one call writes the digest and its notes, and each note keeps the run's id.
-  const notes = await prisma.sharedNote
-    .findMany({ where: { runId: w.runId, author: "MARKET_REVIEWER" }, orderBy: { createdAt: "asc" }, select: { id: true, tickers: true, impact: true, effect: true } })
-    .catch(() => []);
-
-  return { ...digestOf(w), notes: notes.sort((a, b) => (IMPACT_ORDER[a.impact ?? ""] ?? 3) - (IMPACT_ORDER[b.impact ?? ""] ?? 3)) };
+  if (!accountId) return [];
+  const writers = AGENTS.filter((r) => r.writeup).map((r) => ({ agent: r.id, name: r.name, mode: runModeOf(r.id) }));
+  const kept = await newestWriteups({ accountId, environment }, writers.map((w) => w.mode));
+  const notes = kept.length
+    ? await prisma.sharedNote
+        .findMany({ where: { runId: { in: kept.map((k) => k.runId) } }, orderBy: { createdAt: "asc" }, select: { id: true, runId: true, tickers: true, impact: true, effect: true } })
+        .catch(() => [])
+    : [];
+  return writers.map((w) => {
+    const k = kept.find((x) => x.mode === w.mode);
+    const its = notes
+      .filter((n) => n.runId === k?.runId)
+      .map(({ id, tickers, impact, effect }) => ({ id, tickers, impact, effect }))
+      .sort((a, b) => (IMPACT_ORDER[a.impact ?? ""] ?? 3) - (IMPACT_ORDER[b.impact ?? ""] ?? 3));
+    return { agent: w.agent, name: w.name, writeup: k ? digestOf(k, its) : null };
+  });
 }

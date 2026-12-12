@@ -123,7 +123,7 @@ describe("every agent is instructions, context and tools", () => {
   });
 
   it("prints the message last, and the run page's opening is the message alone", () => {
-    const built = composeAgentRequest(PORTFOLIO_DIGEST, { now: NOW, environment: "PAPER", message: "Write today's." }, { pieces: [{ id: "portfolio_snapshot", text: "### Portfolio snapshot\nS" }], context: { the_book: "## The stock table\nb", waiting_trades: "## Waiting for the owner\nw", manager_writeup_today: null } });
+    const built = composeAgentRequest(PORTFOLIO_DIGEST, { now: NOW, environment: "PAPER", message: "Write today's." }, { pieces: [{ id: "portfolio_snapshot", text: "### Portfolio snapshot\nS" }], context: { the_book: "## The stock table\nb", waiting_trades: "## Waiting for the owner\nw" } });
     expect(built.message).toBe(`${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\nS\n\n## The stock table\nb\n\n## Waiting for the owner\nw\n\nWrite today's.`);
     expect(built.parts.map((p) => `${p.kind}:${p.id}`)).toEqual(["own:portfolio-digest.md", "line:line", "context:portfolio", "context:the_book", "context:waiting_trades", "message:message"]);
     expect(openingOf(built)).toBe("Write today's.");

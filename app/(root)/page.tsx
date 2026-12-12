@@ -4,7 +4,7 @@ import { getDashboardData } from "@/lib/actions/portfolio.actions";
 import type { DashboardData } from "@/lib/actions/portfolio.actions";
 import { getCoverageData } from "@/lib/actions/coverage.actions";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
-import { getLatestDigest, getLatestMarketDigest } from "@/lib/actions/digest.actions";
+import { getLatestWriteups } from "@/lib/actions/digest.actions";
 import { getPinnedTickers } from "@/lib/actions/pins.actions";
 import { getSessionUser } from "@/lib/auth/session";
 
@@ -40,10 +40,9 @@ const EMPTY_DASHBOARD: DashboardData = {
 export default async function Home() {
   const environment = await getCurrentEnvironment();
 
-  const [data, digest, marketDigest, coverage, pinned, user] = await Promise.all([
+  const [data, writeups, coverage, pinned, user] = await Promise.all([
     getDashboardData(environment).catch(() => EMPTY_DASHBOARD),
-    getLatestDigest(environment).catch(() => null),
-    getLatestMarketDigest(environment).catch(() => null),
+    getLatestWriteups(environment).catch(() => []),
     // Coverage Table (Feature B). Read-only, additive — failure degrades to
     // empty groups so the rest of the dashboard is unaffected.
     getCoverageData(environment).catch(() => ({ trades: [], sold: [], watching: [], passed: [], stopped: [] })),
@@ -58,8 +57,7 @@ export default async function Home() {
       <DashboardClient
         data={data}
         userId={user?.id}
-        digest={digest}
-        marketDigest={marketDigest}
+        writeups={writeups}
         coverage={coverage}
         pinned={pinned}
       />

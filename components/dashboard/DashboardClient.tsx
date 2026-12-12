@@ -24,6 +24,7 @@ import {
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,7 +42,8 @@ import type { CoverageData } from '@/lib/actions/coverage.actions';
 import { StockLogo } from '@/components/StockLogo';
 import { getThesisStatusDisplay, type ThesisStatus } from '@/lib/thesis-status';
 import { OnboardingChecklist } from '@/components/domain/onboarding-checklist';
-import type { DigestNote, LatestDigest } from '@/lib/actions/digest.actions';
+import type { DigestNote, LatestDigest, LatestWriteup } from '@/lib/actions/digest.actions';
+import type { AgentId } from '@/lib/agent/engine/types';
 import { DigestMarkdown } from '@/components/ui/ticker-markdown';
 import { FlameIcon } from '@/components/ui/flame-icon';
 import { SectionLabel } from '@/components/domain/section-label';
@@ -386,7 +388,8 @@ function PositionGroupLabel({ children }: { children: ReactNode }) {
 // ── DigestPreviewCard ─────────────────────────────────────────────────────────
 // The right rail's digest card: Portfolio and Market tabs, the active digest's
 // stamp + opening prose (stripped of markdown) with a bottom fade, click opens
-// the dialog. Which tab it opens on: whichever digest was written last.
+// the dialog, where a dropdown opens any agent's newest write-up. Which tab it
+// opens on: whichever digest was written last.
 
 /** "Today, 4:32 PM" / "Yesterday, 4:32 PM" / "Mon Oct 26, 4:32 PM" — the
  *  trading day the digest covers (a UTC-midnight date) against today in ET,
@@ -412,28 +415,27 @@ function formatDigestStamp(digest: LatestDigest): string {
   return `${dayLabel}, ${time}`;
 }
 
-/** The Portfolio / Market chips, on the card and in its dialog. */
-function DigestTabs({
-  tab,
-  onTab,
-  suffix = '',
-}: {
-  tab: DigestTab;
-  onTab: (tab: DigestTab) => void;
-  suffix?: string;
-}) {
+/** The Portfolio / Market chips on the card. */
+function DigestTabs({ tab, onTab }: { tab: DigestTab; onTab: (tab: DigestTab) => void }) {
   return (
     <Tabs value={tab} onValueChange={(value) => onTab(value as DigestTab)}>
       <TabsList size="sm">
-        <TabsTrigger value="portfolio">Portfolio{suffix}</TabsTrigger>
-        <TabsTrigger value="market">Market{suffix}</TabsTrigger>
+        <TabsTrigger value="portfolio">Portfolio</TabsTrigger>
+        <TabsTrigger value="market">Market</TabsTrigger>
       </TabsList>
     </Tabs>
   );
 }
 
+/** The line in place of a write-up not written yet. */
+function emptyWriteupLine(w: LatestWriteup | undefined): string {
+  if (w?.agent === 'market_reviewer') return 'No market digest yet — written at 9:00 AM on weekdays.';
+  if (w?.agent === 'portfolio_digest') return 'No digest yet — generates after close.';
+  return `No ${w?.name ?? 'write-up'} write-up yet.`;
+}
+
 /**
- * The stocks the market digest's run wrote a note on, in the digest's dialog
+ * The stocks a write-up's run wrote a note on, in the dialog
  * only (the owner, 2026-11-16): each a ghost button, its logo and ticker,
  * that opens the stock. The flame marks a stock with a high-impact note;
  * nothing else about the note is spelled out here.
@@ -454,28 +456,28 @@ function DigestNoteStocks({ notes }: { notes: DigestNote[] }) {
   );
 }
 
-function DigestPreviewCard({
-  digest,
-  marketDigest,
-}: {
-  digest: LatestDigest | null | undefined;
-  marketDigest: LatestDigest | null | undefined;
-}) {
+function DigestPreviewCard({ writeups }: { writeups: LatestWriteup[] | undefined }) {
+  const of = (agent: AgentId) => writeups?.find((w) => w.agent === agent);
+  const digest = of('portfolio_digest')?.writeup ?? null;
+  const marketDigest = of('market_reviewer')?.writeup ?? null;
   const [tab, setTab] = useState<DigestTab>(() => openingDigestTab(digest, marketDigest));
   const [open, setOpen] = useState(false);
-  if (digest === undefined && marketDigest === undefined) return null;
+  // The write-up the dialog shows: the card's tab when it opens, then any agent's from its dropdown.
+  const [choice, setChoice] = useState<AgentId>('portfolio_digest');
+  if (writeups === undefined) return null;
 
   const isMarket = tab === 'market';
+  const tabAgent: AgentId = isMarket ? 'market_reviewer' : 'portfolio_digest';
   const active = isMarket ? marketDigest : digest;
   const stamp = active ? formatDigestStamp(active) : null;
-  const emptyLine = isMarket
-    ? 'No market digest yet — written at 9:00 AM on weekdays.'
-    : 'No digest yet — generates after close.';
   // Slice generously so the narrative fills the taller desktop card; the
   // line-clamp + bottom fade handle the visual cutoff at either size.
   const preview = active ? stripMarkdown(active.narrative).slice(0, 700) : null;
-  // The market digest's notes on our stocks, under the digest in its dialog.
-  const notes = isMarket ? (active?.notes ?? []) : [];
+  const chosen = of(choice);
+  const shown = chosen?.writeup ?? null;
+  const shownStamp = shown ? formatDigestStamp(shown) : null;
+  // The notes its run wrote on our stocks, under the write-up in the dialog.
+  const notes = shown?.notes ?? [];
 
   return (
     <>
@@ -490,7 +492,10 @@ function DigestPreviewCard({
         <button
           type="button"
           disabled={!active}
-          onClick={() => setOpen(true)}
+          onClick={() => {
+            setChoice(tabAgent);
+            setOpen(true);
+          }}
           className="w-full flex-1 min-h-0 text-left flex flex-col overflow-hidden transition-opacity enabled:cursor-pointer enabled:hover:opacity-80"
         >
           {active && preview ? (
@@ -502,7 +507,7 @@ function DigestPreviewCard({
               <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-card to-transparent pointer-events-none" />
             </div>
           ) : (
-            <p className="text-xs text-muted-foreground">{emptyLine}</p>
+            <p className="text-xs text-muted-foreground">{emptyWriteupLine(of(tabAgent))}</p>
           )}
         </button>
       </div>
@@ -510,18 +515,33 @@ function DigestPreviewCard({
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="sm:max-w-2xl p-0">
           <DialogHeader className="px-5 pt-5 pb-3 border-b">
-            {stamp && (
-              <p className="text-[10px] font-mono uppercase tracking-wide text-muted-foreground">{stamp}</p>
+            {shownStamp && (
+              <p className="text-[10px] font-mono uppercase tracking-wide text-muted-foreground">{shownStamp}</p>
             )}
             <DialogTitle render={<div />}>
-              <DigestTabs tab={tab} onTab={setTab} suffix=" Digest" />
+              <Select
+                value={choice}
+                onValueChange={(v) => v && setChoice(v as AgentId)}
+                items={writeups.map((w) => ({ value: w.agent, label: w.name }))}
+              >
+                <SelectTrigger size="sm">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {writeups.map((w) => (
+                    <SelectItem key={w.agent} value={w.agent}>
+                      {w.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </DialogTitle>
           </DialogHeader>
           <div className="max-h-[65vh] overflow-y-auto px-5 py-4">
-            {active ? (
-              <DigestMarkdown>{active.narrative}</DigestMarkdown>
+            {shown ? (
+              <DigestMarkdown>{shown.narrative}</DigestMarkdown>
             ) : (
-              <p className="text-sm text-muted-foreground">{emptyLine}</p>
+              <p className="text-sm text-muted-foreground">{emptyWriteupLine(chosen)}</p>
             )}
             {notes.length > 0 ? (
               <div className="mt-4 pt-4 border-t flex flex-col gap-2">
@@ -546,14 +566,11 @@ interface DashboardClientProps {
   data?: DashboardData;
   userId?: string;
   /**
-   * Optional Daily Portfolio Digest (Feature A). When provided (even if null,
-   * which renders the empty state), the PortfolioDigestCard renders inside the
-   * Overview tab of the bottom tabbed section. Omitting the prop entirely hides
-   * the digest card.
+   * The newest write-up of every agent that keeps one: the card shows the
+   * evening summary's and the Market Reviewer's, its dialog any of them.
+   * Omitting the prop hides the card.
    */
-  digest?: LatestDigest | null;
-  /** The Market Reviewer's 9:00 AM digest, on the card's Market tab. */
-  marketDigest?: LatestDigest | null;
+  writeups?: LatestWriteup[];
   /**
    * Coverage Table data (Feature B — docs/plans/PORTFOLIO_DIGEST.md). When
    * present, the Active/Watching/Passed coverage tables render inside the
@@ -570,7 +587,7 @@ interface DashboardClientProps {
   pinned?: string[];
 }
 
-export default function DashboardClient({ data, userId, digest, marketDigest, coverage, pinned }: DashboardClientProps) {
+export default function DashboardClient({ data, userId, writeups, coverage, pinned }: DashboardClientProps) {
   const router = useRouter();
   const [range, setRange] = useState<Range>('1D');
   const [chartView, setChartView] = useState<ChartView>('portfolio');
@@ -1143,7 +1160,7 @@ export default function DashboardClient({ data, userId, digest, marketDigest, co
             activity={data?.activityFeed ?? []}
             loading={loading}
             coverage={coverage}
-            mobileDigest={<DigestPreviewCard digest={digest} marketDigest={marketDigest} />}
+            mobileDigest={<DigestPreviewCard writeups={writeups} />}
           />
           </div>
 
@@ -1158,7 +1175,7 @@ export default function DashboardClient({ data, userId, digest, marketDigest, co
             {/* Pinned shortlist — the hand-picked names you want in view.
                 Below proposals (time-sensitive), above the digest. */}
             <PinnedPanel pinned={pinned ?? []} coverage={coverage} />
-            <DigestPreviewCard digest={digest} marketDigest={marketDigest} />
+            <DigestPreviewCard writeups={writeups} />
           </div>
 
         </div>
