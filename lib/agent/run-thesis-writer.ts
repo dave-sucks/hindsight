@@ -1,41 +1,20 @@
 /**
- * run-thesis-writer.ts — the V2 thesis-writer pipeline: ONE research agent,
- * zero relay. (THESIS_WRITER_V2 — see docs/plans/THESIS_WRITER_V2.md and
- * the diagnosis in docs/plans/AGENT_PERF_COST_FIX.md.)
+ * run-thesis-writer.ts: the thesis-writer pipeline, one research agent and no relay.
  *
- * V1 was a two-model relay: a synthesis model inside the
- * write_thesis_research meta-tool wrote a ~25k-char research note, then an
- * OUTER agent re-typed that entire note verbatim into record_thesis /
- * update_thesis args (~160-190s of pure regeneration per persist, ~60%
- * first-attempt Zod bounce, 523s average wall time). V2 deletes the relay:
+ *   Phase P (pull): deterministic parallel data pulls (lib/agent/thesis-research/pull-data.ts).
+ *   Phase R (research): one model call through the agent runner. The model researches and calls `submit_thesis`,
+ *     which saves: it builds the record_thesis / update_thesis args from the decision and calls those tools'
+ *     execute(), so every gate runs. Errors come back as the tool result, so a repair costs one step; the reply
+ *     lists the triggers as saved, and edit_triggers tailors them in the same call. Nothing is parsed out of prose.
+ *   Phase Z (finalize): terminal status comes from whether a thesis row actually landed (a run that wrote nothing
+ *     can never report COMPLETE). The RunMessage thread and phase RunEvents persist on every outcome, timeouts included.
  *
- *   Phase P — pull    deterministic parallel data pulls (~10s)
- *                     lib/agent/thesis-research/pull-data.ts
- *   Phase R — research ONE model call (the agent runner): the model
- *                     researches and calls `submit_thesis`, which saves:
- *                     it builds the record_thesis / update_thesis args
- *                     from the decision and calls the EXISTING tools'
- *                     execute(), so every Layer-1 gate runs unchanged.
- *                     Errors come back as the tool result, so repairs
- *                     cost one step; the reply lists the triggers as
- *                     saved, and edit_triggers tailors them in the same
- *                     call (ER-149). Nothing is parsed out of its prose.
- *   Phase Z — finalize: terminal status is derived from whether a
- *                     thesis row actually landed (a run that wrote
- *                     nothing can never report COMPLETE). The RunMessage thread and phase RunEvents
- *                     persist on EVERY outcome, including timeouts.
+ * Phases are exported individually so the Inngest function (lib/inngest/functions/thesis-writer.ts) can run each in
+ * its own step.run (see the idempotency guard below). Phases never throw: every failure is contained in the phase
+ * output so the persist phase always runs and the run leaves a debuggable trace.
  *
- * Phases are exported individually so the Inngest function
- * (lib/inngest/functions/thesis-writer.ts) can run each inside its own
- * step.run — the V1 single 333-760s step made Inngest abandon the HTTP
- * request and silently re-run the whole agent (see the idempotency guard
- * note below). Phases NEVER throw — every failure is contained into the
- * phase output so the persist phase always runs and the run always leaves
- * a debuggable trace.
- *
- * The child ResearchRun row is created upstream by dispatch_thesis_research
- * (or promote-analyst / backfill) before this runs — we receive its id and
- * own its lifecycle.
+ * The child ResearchRun row is created upstream by dispatch_thesis_research (or promote-analyst / backfill); this
+ * receives its id and owns its lifecycle.
  */
 
 import { endRun, endingOf } from "@/lib/agent/run-end";
@@ -100,16 +79,11 @@ export { missingPlaybookTriggers, type MissingPlaybookTrigger };
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { shortIds } from "@/lib/agent/triggers/short-id";
 
-// ── Phase budgets ───────────────────────────────────────────────────────
-// V1's inner synthesis abort was 180s against an observed 187-192s EVERY
-// run — the safety net was the routine operating point, and losing the
-// race produced empty-section runs (CEG 2026-08-11). The research call is
-// the long pole; give it real headroom. Worst-case pipeline:
-// pulls ~15s + research and tailoring ≤450s + finalize ~5s ≈ 470s,
-// well inside the Inngest route's window with margin — and typically
-// ~200-220s total.
+// ── Phase budgets ──
+// The research call is the long pole, so it gets real headroom. Worst case: pulls ~15s + research and tailoring
+// up to 450s + finalize ~5s, well inside the Inngest route's window; typically ~200-220s total.
 const RESEARCH_TIMEOUT_MS = 450_000;
-/** Native web-search budget for the research call (V1 synthesis used 3). */
+/** Native web-search budget for the research call. */
 
 /** Where a stock's idea came from: a link (dispatch_thesis_research's source_link), or an author on older runs. */
 export interface IdeaSource {
@@ -168,11 +142,10 @@ export interface RunThesisWriterArgs {
   /** The brief of the run that sent a stock nobody covered (the Portfolio Manager's): the new thesis's first Activity line, under that run. */
   sentBrief?: string | null;
   /**
-   * PAPER→LIVE promotion context. Pre-populated by dispatch_thesis_research
-   * for refreshes on PROMOTED theses. When set, the research prompt frames
-   * the decision around RE-ENTER / DOWNGRADE / INVALIDATE — but the writer
-   * itself still never touches status; the next orchestrator run resolves.
-   */
+     * PAPER→LIVE promotion context, pre-populated by dispatch_thesis_research for refreshes on PROMOTED theses. When
+     * set, the research prompt frames the decision around RE-ENTER / DOWNGRADE / INVALIDATE, but the writer itself
+     * never touches status; the next orchestrator run resolves.
+     */
   promotionContext?: {
     paperTenureDays: number | null;
     paperRealizedPnl: number | null;
@@ -180,11 +153,10 @@ export interface RunThesisWriterArgs {
     promotedAt: string | null;
   } | null;
   /**
-   * Review clock the dispatcher asked for, in days (DAV-225). Null/absent =
-   * no clock. Applied as an ordinary review-clock rung — researching a
-   * name and agreeing to look at it weekly are separate decisions, and the
-   * second belongs to whoever asked for the research.
-   */
+     * Review clock the dispatcher asked for, in days. Null or absent means no clock. Applied as an ordinary
+     * review-clock rung: researching a name and agreeing to look at it weekly are separate decisions, and the second
+     * belongs to whoever asked for the research.
+     */
   reviewCadenceDays?: number | null;
 }
 
@@ -255,7 +227,7 @@ interface WriterExistingThesis {
   catalystDate?: Date | null;
   /** The stored triggers, with ids — a refresh edits them one at a time. */
   triggers: Trigger[];
-  /** The decision's fields it already has, by name: a refresh that leaves one out keeps it (ER-149). */
+  /** The decision's fields it already has, by name: a refresh that leaves one out keeps it. */
   stored?: string[];
 }
 
@@ -302,19 +274,14 @@ export async function loadExistingThesis(
   };
 }
 
-/**
- * ToolContext for the pull + persist phases. Mirrors what V1's
- * createResearchTools call threaded through, minus the trading fields the
- * writer never uses (no alpaca creds — the writer cannot trade).
- */
+/** ToolContext for the pull and persist phases: no trading fields and no alpaca creds, since the writer cannot trade. */
 async function buildWriterToolCtx(
   args: RunThesisWriterArgs,
   analyst: WriterAnalyst,
 ): Promise<ToolContext> {
   const T = args.ticker.toUpperCase();
-  // Watchlist parity with V1: get_stocks's universe fence short-circuits
-  // for watchlist names (the Thesis store IS the watchlist), so a refresh on
-  // a name outside the sector fence must still be able to pull data.
+  // get_stocks's universe fence short-circuits for watchlist names (the Thesis store is the watchlist), so a refresh
+  // on a name outside the sector fence must still be able to pull data.
   let watchlist: string[] = [];
   try {
     watchlist = await getWatchlistSymbols(analyst.id);
@@ -322,9 +289,8 @@ async function buildWriterToolCtx(
     /* fence just falls back to universe-only matching */
   }
   const runEnvironment = (analyst.tradingEnvironment as "PAPER" | "LIVE") ?? "PAPER";
-  // Alpaca creds so record_thesis's recently-sold gate can read the
-  // account; the sizing fields feed place_trade's band (not used by the
-  // writer itself).
+  // Alpaca creds so record_thesis's recently-sold gate can read the account; the sizing fields feed place_trade's
+  // band (unused by the writer itself).
   let alpacaCreds;
   try {
     alpacaCreds = (await resolveAlpacaCredentials(analyst.userId, runEnvironment)) ?? undefined;
@@ -368,11 +334,9 @@ export interface WriterResearchPromptOpts {
   /** Whose thesis the stock came from, when it came from one. */
   ideaSource?: IdeaSource | null;
   /**
-   * This analyst's own record on each playbook, a line each by playbook id
-   * ("Our record: 3 closed, none won, …"); each of its playbooks ends with
-   * its own (expert review 2.5-3). Absent or null: it couldn't be read, and
-   * no record line is shown.
-   */
+     * This analyst's own record on each playbook, a line each by playbook id ("Our record: 3 closed, none won, ...");
+     * each of its playbooks ends with its own. Absent or null: it couldn't be read, and no record line is shown.
+     */
   setupRecord?: Record<string, string> | null;
   /** The trade we're in on a holding (lib/agent/context/the-trade.ts), which the Holding refresh reads. */
   theTrade?: string | null;
@@ -439,10 +403,9 @@ function writerInput(opts: WriterResearchPromptOpts, first: { chatFound?: string
 }
 
 /**
- * The Writer's facts from what a replay or a test has in hand, each written
- * by the same function its loader writes it with (lib/agent/context/): the
- * analyst and its playbooks, the stock's playbook, and its first message's
- * reads (expert review 2.5-12). Nothing here chooses what a fact says.
+ * The Writer's facts from what a replay or a test has in hand, each written by the same function its loader writes
+ * it with (lib/agent/context/): the analyst and its playbooks, the stock's playbook, and its first message's reads.
+ * Nothing here chooses what a fact says.
  */
 function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }) {
   const T = opts.ticker.toUpperCase();
@@ -487,14 +450,10 @@ export function buildWriterResearchPrompt(opts: WriterResearchPromptOpts): strin
 // ── Idempotency guard ───────────────────────────────────────────────────
 
 /**
- * Fast no-op when a prior attempt already drove the child run to COMPLETE
- * (GAPS P1-17, PR #383). V1 needed this because the whole agent ran in one
- * 333-760s Inngest step that the platform would abandon and re-invoke. V2
- * runs each phase in its own step (completed phases memoize), but the
- * guard stays: it makes a full-function retry after a completed run a
- * cheap no-op, and it protects the direct-call path (backfill script).
- * Only COMPLETE short-circuits — a FAILED first attempt must still retry.
- * Fail-open on read errors.
+ * Fast no-op when a prior attempt already drove the child run to COMPLETE. Each phase runs in its own step
+ * (completed phases memoize), but this makes a full-function retry after a completed run a cheap no-op and
+ * protects the direct-call path (backfill script). Only COMPLETE short-circuits: a FAILED first attempt must still
+ * retry. Fail-open on read errors.
  */
 export async function writerIdempotencyCheck(
   args: Pick<RunThesisWriterArgs, "childRunId" | "mode" | "existingThesisId" | "ticker">,
@@ -608,7 +567,7 @@ export interface WriterResearchPhaseOutput {
   requestParts?: SentPartManifest[];
   /** The agent whose record built it, kept with the tailoring's request too. */
   requestAgent?: AgentId;
-  /** The thesis submit_thesis saved in the loop (ER-149); null when nothing saved. */
+  /** The thesis submit_thesis saved in the loop; null when nothing saved. */
   thesisId?: string | null;
   /** Why the last save failed, in the save's words. */
   saveError?: string | null;
@@ -702,7 +661,7 @@ export async function writerResearchPhase(
         mode: saveArgs.mode,
         existingStatus: status,
         currentPrice,
-        // The owner's classification is kept: a different pick is refused with theirs (expert review 1.14-3).
+        // The owner's classification is kept: a different pick is refused with theirs.
         ownerSubIndustry: pullOutput.pull?.gics?.setBy === "OWNER" ? pullOutput.pull.gics.place.subIndustry.name : null,
         stored: [...stored],
       }),
@@ -738,7 +697,7 @@ export async function writerResearchPhase(
         accepted = d;
       },
     });
-    // The rest of its tools act on its own stock: edit_triggers once the thesis is saved, propose_move on a holding (ER-149: one loop).
+    // The rest of its tools act on its own stock: edit_triggers once the thesis is saved, propose_move on a holding.
     const tools = createResearchTools({ ...saveCtx, runStock }) as ToolSet;
     const levelsKept = () => !!stock?.keep;
     const toolset = {
@@ -849,14 +808,9 @@ type SectionArgs = Partial<
 >;
 
 /**
- * Map a raw parsed citation marker ("WEB:https://…" / "STRUCTURED:field")
- * to record/update_thesis's sectionCitationSchema OBJECT shape
- * ({ kind, url?, title?, domain? }). Review finding #1: the parser emits
- * raw STRINGS, the persist schema wants objects — splatting the strings
- * through fails Zod on every section that has citations, i.e. every run
- * that followed the prompt. (V1 survived this only because the relay
- * model reshaped citations by hand — part of its 60% first-attempt
- * bounce rate.)
+ * Map a raw parsed citation marker ("WEB:https://…" / "STRUCTURED:field") to the object shape record/update_thesis's
+ * sectionCitationSchema wants ({ kind, url?, title?, domain? }). The parser emits raw strings, which would fail Zod on
+ * every section that has citations.
  */
 export function toCitationObject(raw: string): {
   kind: "STRUCTURED" | "WEB";
@@ -979,13 +933,11 @@ export interface WriterSaveCall {
 export type WriterPlaybooks = ((setupId: string) => Template[]) | null;
 
 /**
- * The playbook's watch triggers a save writes, priced from the chart the
- * Writer was shown: all of them on a new watch, and on a watch whose
- * playbook changes the old playbook's come off for the new one's. A refresh
- * on the same playbook writes none, and a stock we hold gets none. A trigger
- * written by hand stays; a playbook trigger whose kind it already holds is
- * not written beside it. On a refresh the chat asked for, the buy, floor and
- * upside line stay as they were set (ruling 2026-10-15).
+ * The playbook's watch triggers a save writes, priced from the chart the Writer was shown: all of them on a new watch,
+ * and on a watch whose playbook changes the old playbook's come off for the new one's. A refresh on the same
+ * playbook writes none, and a stock we hold gets none. A trigger written by hand stays; a playbook trigger whose kind
+ * it already holds is not written beside it. On a refresh the chat asked for, the buy, floor and upside line stay as
+ * they were set.
  */
 export function writerPlaybookWrites(
   d: Pick<ValidatedThesisDecision, "direction" | "setup_id" | "catalyst_date">,
@@ -1020,12 +972,8 @@ export function buildWriterSaveCall(
   playbooks: WriterPlaybooks = null,
 ): WriterSaveCall {
   const T = args.ticker.toUpperCase();
-  // The event date: the writer's stands; the company's filing on file
-  // fills a missing one and a disagreement is written on the stock, never
-  // overwritten. EXEL 2026-09-25: the writer's 2027-03-03 came from the
-  // September 10 8-K (the review extended); the calendar had found only
-  // the August filing's 2026-12-03. The first version of this code let the
-  // older filing win. See catalyst-on-file.ts.
+  // The event date: the writer's stands; the company's filing on file fills a missing one, and a disagreement is
+  // written on the stock, never overwritten (a later filing can extend what an earlier one found). See catalyst-on-file.ts.
   const eventDate = resolveEventDate(d, pull);
   const notes = [...(d.notes ?? []), ...(eventDate.note ? [eventDate.note] : [])];
   const rationale = notes.length ? `${d.rationale}\n\n${notes.map((n) => `[${n}]`).join("\n")}` : d.rationale;
@@ -1063,8 +1011,7 @@ export function buildWriterSaveCall(
         kpis: d.kpis,
         // A PASS carries no triggers (record_thesis's gate).
         triggers: d.direction === "PASS" ? undefined : sent.triggers,
-        // P1-35: pass the model's engagement with a recent sale through
-        // to record_thesis's recently-sold gate.
+        // Pass the model's engagement with a recent sale through to record_thesis's recently-sold gate.
         acknowledge_prior_exit: d.prior_exit_acknowledgment,
         parent_thesis_id: args.parentThesisId ?? undefined,
         source_kind: args.ideaSource ? "OUTSIDE_IDEA" : "WEB_SEARCH",
@@ -1073,14 +1020,10 @@ export function buildWriterSaveCall(
       },
     };
   }
-  // Role split (docs/THESIS_ARCHITECTURE.md §0): on a stock with a view the
-  // writer refreshes research and NEVER changes direction or status; a
-  // changed view goes on the note as an app line, in brackets like the other notes above.
-  // A stock with no view yet (a seed) gets its view from this refresh, the
-  // way a mint would (step 12, part 1: the claim is the writer's): direction
-  // commits it through update_thesis's seed path, and PASS lands PASSED.
-  // COGT 2026-09-28: a refresh with no direction put a LONG-shaped belief,
-  // levels and a score on a row that stayed "no view".
+  // On a stock with a view the writer refreshes research and never changes direction or status; a changed view goes
+  // on the note as an app line, in brackets like the other notes above.
+  // A stock with no view yet (a seed) gets its view from this refresh, the way a mint would: direction commits it
+  // through update_thesis's seed path, and PASS lands PASSED.
   const seed = existing != null && existing.direction == null;
   const viewWord = (v: string) => (v === "PASS" ? "a pass" : v.toLowerCase());
   const directionFlag =
@@ -1096,7 +1039,7 @@ export function buildWriterSaveCall(
       thesis_id: args.existingThesisId,
       rationale: `${rationale}${directionFlag}`,
       direction: seed ? d.direction : undefined,
-      // A pass on a stock we hold keeps its playbook: its sell lines manage the trade until it is sold (review of #1259).
+      // A pass on a stock we hold keeps its playbook: its sell lines manage the trade until it is sold.
       setup_id: pass && existing?.status !== "HOLDING" ? undefined : d.setup_id,
       catalyst_date: eventDate.iso,
       outlook: d.outlook,
@@ -1115,11 +1058,9 @@ export function buildWriterSaveCall(
 }
 
 /**
- * One trigger of each kind, as the save keeps them (record_thesis's
- * mergeTriggers keeps the first of a kind): an earlier group's wins, and one
- * left out goes on the stock as a "Not applied" line naming what stays. A
- * Review on the save used to vanish unseen behind the clock the stock was sent with.
- * Pure.
+ * One trigger of each kind, as the save keeps them (record_thesis's mergeTriggers keeps the first of a kind): an
+ * earlier group's wins, and one left out goes on the stock as a "Not applied" line naming what stays, so a Review is
+ * never lost unseen behind the clock the stock was sent with. Pure.
  */
 export function oneOfEachKind(groups: ReadonlyArray<{ whose: string; triggers: Array<Record<string, unknown>> }>): {
   triggers: Array<Record<string, unknown>>;
@@ -1180,7 +1121,7 @@ export interface WriterSaveOutcome {
   issues?: SchemaIssue[];
   /** A check that would save the rest: update_thesis lands the call and writes what it refused on the stock. */
   partial?: boolean;
-  /** Old KPIs the new list leaves out with no reason, in the save's words (g-kpi-dropped). Never a refusal. */
+  /** Old KPIs the new list leaves out with no reason, in the save's words. Never a refusal. */
   kpisNote?: string;
 }
 
@@ -1202,11 +1143,9 @@ export function readWriterSaveResult(
   }
   const data = res?.data ?? {};
   if (data.dry_run === true) {
-    // A save lands the rest of the call when one trigger edit is refused, and
-    // reports that edit by id. The run ends at the save, so the writer never
-    // hears it: the thesis text says one thing and the trigger says another
-    // until some later run reads the stock. The check hands it back while the
-    // writer still has its research (Dave's ruling, 2026-09-15).
+    // A save lands the rest of the call when one trigger edit is refused, and reports that edit by id. The run ends at
+    // the save, so the writer would never hear it and the thesis text would disagree with the trigger; the check hands
+    // it back while the writer still has its research.
     const refused: Array<{ id?: string; text?: string; reason?: string }> = [
       ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : []).filter(
         (op): op is { id?: string; text?: string; reason?: string } =>
@@ -1345,19 +1284,11 @@ export function makeSubmitThesisTool(opts: {
     description:
       "Saves the thesis. If the reply names problems, fix those fields and call it again. " +
       "Once it saves, the reply lists the stock's triggers as saved: tailor them with edit_triggers (add your own, such as a review after the next report, and change or remove any, each with a reason), or say in one line that they fit.",
-    // NOT strict, on purpose. Anthropic's strict mode compiles the schema
-    // into a grammar and refuses one with more than 24 optional parameters
-    // or 16 union-typed parameters; this schema has 119 and 121 (measured
-    // live 2026-09-25, req_011CfQt3ZckbsuNNd91wSWbL and
-    // req_011CfQtMV9NnoTrn4srRu4T9). Making every key required-and-nullable
-    // trades the first limit for the second. So the model reads the typed
-    // schema (every trigger kind by name), the validator coerces or drops
-    // what it still gets wrong with a note, and a refused decision comes
-    // back as the tool's result to fix. A grammar is not available.
-    // (The chat's tools hit a different limit first: strict refuses a range on
-    // an integer, "For 'integer' type, properties maximum, minimum are not
-    // supported" (req_011CfmMgGCGJBUrYGBYDZxHS, 2026-10-06). Strict there
-    // would mean moving every range into a description.)
+    // Not strict, on purpose: Anthropic's strict mode compiles the schema into a grammar and refuses one with more than
+    // 24 optional or 16 union-typed parameters, and this schema has far more of each; making every key
+    // required-and-nullable trades the first limit for the second. So the model reads the typed schema (every trigger
+    // kind by name), the validator coerces or drops what it still gets wrong with a note, and a refused decision comes
+    // back as the tool's result to fix.
     // The model's call reaches execute as it wrote it: a trigger is converted to its stored shape once, by the save.
     inputSchema: submitThesisInput(opts.held, opts.setupIds),
     execute: async (raw: ThesisDecisionInput) => {
@@ -1386,8 +1317,7 @@ export function makeSubmitThesisTool(opts: {
           instruction: "Fix what the save refused and save again; your research note stands as written.",
         };
       }
-      // Past the hand-backs, the thesis saves without what was refused: accepted
-      // only when the check says it will save (PRAX 11-13 was told "accepted" and lost).
+      // Past the hand-backs, the thesis saves without what was refused: accepted only when the check says it will save.
       const kept = await saveWhatCan(v.decision!, saved, opts.check);
       if ("error" in kept) {
         return {
@@ -1409,7 +1339,7 @@ export function makeSubmitThesisTool(opts: {
       return {
         accepted: true,
         ...(without.length ? { saved_without: without.map((x) => `${x.why} — ${x.reason}`) } : {}),
-        // Old KPIs the new list left out with no reason: saved as dropped, each an Activity line (g-kpi-dropped).
+        // Old KPIs the new list left out with no reason: saved as dropped, each an Activity line.
         ...(done?.kpisNote ? { kpis_dropped: `${done.kpisNote} They are saved as dropped, each on the stock's Activity; to keep one, send kpis again with it.` } : {}),
         instruction: without.length ? "Saved, except the items listed with this reply; each is noted on the stock." : "Saved.",
         ...(done ? { stock_now: done.reply } : {}),
@@ -1442,9 +1372,7 @@ async function writeDropped(thesisId: string, runId: string, dropped: DroppedIte
 /**
  * A watch with a view and nothing on it that can fire: what that means, said once in the reply to the save. It is
  * saved, as a watch with no triggers is everywhere else (watch_stock's, one watched again after a sale), and the
- * analyst's morning run reads it with the rest of its watches on each of its run days; nothing brings it back
- * sooner (DAV-291, LUXE 2026-09-18). The save refused it until Dec 9, a refusal of something possible (the Dec 9
- * playbook review, F7).
+ * analyst's morning run reads it with the rest of its watches on each of its run days; nothing brings it back sooner.
  */
 export function nothingCanFire(ticker: string, direction: string): string {
   return `$${ticker} is saved as a ${direction} watch with no buy, no trigger and no Review, so nothing on it can fire: it comes back only when your morning run reads it with the rest of your watches, on your run days. If you are waiting for a price, a report or a date, add that Review with edit_triggers, with your reason (at a price: {watch:"price", is:"below", value}; on a schedule: {watch:"repeat", value: days}).`;
@@ -1465,8 +1393,8 @@ export function savedReply(o: {
   levelsKept?: boolean;
 }): string {
   const directional = o.direction === "LONG" || o.direction === "SHORT";
-  // A line that holds today is named, so the Writer keeps it or takes it off with its reason (ETN 11-19, true-now.ts);
-  // a dated one says when it can first fire (SRRK 11-19: its buys opened Apr 21, 2027).
+  // A line that holds today is named, so the Writer keeps it or takes it off with its reason (true-now.ts); a dated one
+  // says when it can first fire.
   // Each id cut to its short form among the stock's triggers (triggers/short-id.ts): the save takes either.
   const short = shortIds(o.triggers.map((t) => t.id));
   const line = (t: Trigger) => {
@@ -1517,11 +1445,9 @@ export interface WriterSaved {
 }
 
 /**
- * Save the thesis: record_thesis for a new one, update_thesis for a rewrite,
- * through the same checks as every other save. submit_thesis calls it once the
- * decision passes its check (ER-149: the save is the tool's, in the Writer's
- * own loop). `firstSave` guards an Inngest retry of a step that already
- * saved: the row it wrote is reused, never written twice.
+ * Save the thesis: record_thesis for a new one, update_thesis for a rewrite, through the same checks as every other
+ * save. submit_thesis calls it once the decision passes its check. `firstSave` guards an Inngest retry of a step that
+ * already saved: the row it wrote is reused, never written twice.
  */
 export async function saveWriterThesis(o: {
   args: RunThesisWriterArgs;
@@ -1561,9 +1487,8 @@ export async function saveWriterThesis(o: {
     if (!("__schemaError" in result)) lastSave = { toolName: call.toolName, input: call.toolArgs, output: result };
     const outcome = readWriterSaveResult(call.toolName, result);
     if (call.toolName === "update_thesis" && !outcome.error && args.existingThesisId) {
-      // The audit row is the proof — a missing row means nothing was
-      // saved, whatever the envelope said. Never default to the existing
-      // id here (ABT 2026-09-08, DAV-231).
+      // The audit row is the proof: a missing row means nothing was saved, whatever the envelope said. Never default to
+      // the existing id here.
       const touch = await prisma.thesisUpdate.findFirst({
         where: { runId: args.childRunId, thesisId: args.existingThesisId, ...(lastRow ? { timestamp: { gt: lastRow.timestamp } } : {}) },
         select: { thesisId: true },
@@ -1600,7 +1525,7 @@ export async function saveWriterThesis(o: {
     }
     const without = [...(d.dropped ?? []), ...notWritten];
     if (thesisId && without.length) await writeDropped(thesisId, args.childRunId, without);
-    // Where the company sits in GICS, from the save (expert review 1.14-8): saved when it differs, never over the owner's.
+    // Where the company sits in GICS, from the save: saved when it differs, never over the owner's.
     if (thesisId) {
       const changed = await saveAgentGics(T, gicsCodeOfName(d.sub_industry)).catch((err) => {
         console.error(`[thesis-writer] could not save $${T}'s sub-industry:`, err instanceof Error ? err.message : err);
@@ -1653,10 +1578,8 @@ async function savedTriggersText(ctx: ToolContext, thesisId: string, saved: Writ
 }
 
 /**
- * The Writer's edit_triggers, on its own stock: before a new stock's thesis
- * is saved there is nothing to edit, and on a refresh the owner's chat
- * started, the levels are the chat's (ruling 2026-10-15). Each refused says
- * what to do instead.
+ * The Writer's edit_triggers, on its own stock: before a new stock's thesis is saved there is nothing to edit, and on
+ * a refresh the owner's chat started, the levels are the chat's. Each refused says what to do instead.
  */
 function writerEditTriggers(edit: ToolSet[string], o: { ticker: string; runStock: { thesisId: string }; levelsKept: () => boolean }): ToolSet[string] {
   return {
@@ -1671,11 +1594,9 @@ function writerEditTriggers(edit: ToolSet[string], o: { ticker: string; runStock
 }
 
 /**
- * The run's end, once the Writer's loop is done (the save is submit_thesis's,
- * inside the loop): a move it proposed takes the save's note as its reason,
- * the thread is saved, and the run ends complete only with a saved thesis.
- * A research step from before ER-149 (an Inngest retry across a deploy) hands
- * back a decision it never saved: that one is saved here.
+ * The run's end, once the Writer's loop is done (the save is submit_thesis's, inside the loop): a move it proposed
+ * takes the save's note as its reason, the thread is saved, and the run ends complete only with a saved thesis.
+ * A research step that hands back a decision it never saved (an Inngest retry across a deploy) is saved here.
  */
 export async function writerPersistPhase(
   args: RunThesisWriterArgs,
@@ -1711,17 +1632,14 @@ export async function writerPersistPhase(
     console.error(`[thesis-writer] persist phase failed ticker=${T} child=${args.childRunId}: ${persistError}`);
   }
 
-  // ── Finalize — runs on EVERY outcome ─────────────────────────────────
+  // ── Finalize: runs on every outcome ──
   const elapsed = Date.now() - t0;
   const finalStatus: "COMPLETE" | "FAILED" = thesisId !== null ? "COMPLETE" : "FAILED";
 
-  // 1. Replay thread — persisted success or fail. A timed-out V1 run left
-  //    no RunMessage at all; that observability hole is the reason CEG/CRWD
-  //    took a diagnosis agent to reconstruct.
-  //    The writer's tools hand the model what the screen gets, so it has
-  //    no tool results to put back (run-thread.ts). The record_thesis or
-  //    update_thesis call submit_thesis made, and what it returned, end the
-  //    thread, so the run page draws the thesis's card.
+  // 1. Replay thread, persisted on success or failure so a timed-out run still leaves a RunMessage.
+  //    The writer's tools hand the model what the screen gets, so it has no tool results to put back (run-thread.ts).
+  //    The record_thesis or update_thesis call submit_thesis made, and what it returned, end the thread, so the run
+  //    page draws the thesis's card.
   if (research.userPrompt || research.threadMessages.length > 0) {
     await saveRunThread(
       args.childRunId,
@@ -1773,11 +1691,9 @@ export async function writerPersistPhase(
     );
   }
 
-  // 4. Failure event (RunCard-compatible shape) — and the ledger row. The
-  //    writer's own refusals (DYN, IBRX, BBIO on 09-25) never reached the
-  //    refusal ledger, so the Activity feed and the next run never heard
-  //    of them. A writer that ends with no thesis is a refused thesis save:
-  //    open until a save lands on the ticker for this analyst.
+  // 4. Failure event (RunCard-compatible shape) and the ledger row: a writer that ends with no thesis is a refused
+  //    thesis save, open in the refusal ledger until a save lands on the ticker for this analyst. Otherwise the
+  //    Activity feed and the next run never hear of it.
   if (finalStatus === "FAILED") {
     try {
       await prisma.gateRejection.create({
