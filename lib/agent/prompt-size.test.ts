@@ -85,7 +85,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: −10, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
   // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
   // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
-  daily: 39_708,
+  // 2026-12-11: +594, ER-158: buying.md says a buy taken back or passed on for a reason that lasts has its trigger changed in the same run, to the sign it waits for (AAON re-proposed an hour after its withdrawal).
+  // 2026-12-12: +372, ER-160: buying.md says a buy the owner declined comes back when something new makes it worth another look, its note opening with what changed, and a buy isn't bought until it fills (runs wrote "Bought" for buys still waiting, Dec 10).
+  daily: 40_674,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -152,7 +154,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-11: −55, positions design PR 7b: the sample row no longer says when the watch began; the stock's table line says it (Since).
   // 2026-12-11: +48, the positions design PR 8: the trigger run's first line says its first message has the account as the portfolio snapshot gives it (the sample sends no snapshot).
   // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
-  tactical: 13_876,
+  // 2026-12-11: +594, ER-158: the same buying.md.
+  // 2026-12-12: +372, ER-160: the same buying.md.
+  tactical: 14_842,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
