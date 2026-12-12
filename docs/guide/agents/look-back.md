@@ -47,7 +47,7 @@ A change the chat can't make (a playbook's own rules, an agent's instructions) i
 
 ## Its write-up
 
-Its last reply, kept in the run's thread, under four headings: what we did, what it made or cost (against the S&P, in dollars and percent), what we missed, and what to change (each suggested chat, each change for the builders, and whether each is a pattern yet). Every finding carries its numbers.
+Its last reply, kept on the run: you read it on the home page, and the Portfolio Manager's Thursday run and the next Friday's look back read it. About 2,000 characters, under three headings: what to change (each suggested chat, each change for the builders, and whether each is a pattern yet), what the week showed (the findings that matter most, a line each: what the trades and your answers made or cost against the S&P, and what we missed), and act on now (each stock to act on now, for the Portfolio Manager's Thursday run). Not every trade: the run's page and `get_trades` keep them. Every finding carries its numbers. (Hindsight Issues T-80, Dec 2026: before, four headings led by what we did, and about 9,500 characters.)
 
 ## Why
 

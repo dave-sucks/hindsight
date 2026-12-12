@@ -99,7 +99,7 @@ describe("the evening summary on Mon, Nov 23", () => {
   it("is asked for each proposal's reason and no view of its own", async () => {
     await writeDigestNarrative(EVENING, null, BOOK);
     const system = said(sent[0], 0);
-    expect(system).toContain("For each: what it would do, and the reason it was proposed, as its line gives it. Add no view of your own on whether to approve it.");
+    expect(system).toContain("a short sentence each: what it would do. Its reason is on its card, where the owner answers it: don't repeat it, and add no view of your own on whether to approve it.");
     expect(system).not.toMatch(/would you approve|your own view, in plain words/);
     // No rule about a write-up it is not sent (expert review F1-33).
     expect(system).not.toMatch(/Portfolio Manager/);

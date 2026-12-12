@@ -189,8 +189,14 @@ describe("the Portfolio Manager", () => {
         .replace("Use get_stock_data only on a stock you are about to trade.", "Read a stock in full (get_stocks) only when you are about to trade it.")
         // The screen is get_stocks now (ER-150 final review, item 10).
         .replace("The screen, by industry, finds the strongest stocks in a group we don't cover.", "`get_stocks`, filtered by industry, finds the strongest stocks in a group we don't cover.");
+    // The write-up about 3,000 characters, a line per item, and one ranking (the leaders in it).
+    const withWriteupLength = (t: string) =>
+      t.replace(
+        "When you are done, reply with the write-up and call no tool. It is saved as you write it, and your next run and the Friday look back read it. Under these \"### \" headings, in this order:\n- **The queue**: every trade waiting for the owner, in the order you would approve them, each approve or not with a clause of why. \"Nothing waiting\" when nothing is.\n- **Where the money is**: the sectors and industries the money is in and their shares, from the portfolio snapshot; then, in your own words, which stocks in different sectors you think will rise and fall together, and why (CEG and GEV ride the same power demand as the chips); then how much of the account you would have in stocks in this market, and the most you would keep in one sector, each with why. Stocks that grew past what they were meant to be are trimmed.\n- **The stocks acting best**: each leader we watch and why we don't own it; then the holdings acting worst, and what holds each one.\n- **The ranking**: what you'd most want to own today down to what you'd least, holdings and the best of the watches together, a clause of why for each.\n- **What I did**: each proposal, withdrawal, note and research request from this run, and why. \"Nothing\" when nothing.",
+        "When you are done, reply with the write-up and call no tool. It is saved as you write it: the owner reads it on the home page, and your next run and the Friday look back read it. About 3,000 characters in all: a line per item, never a paragraph where a line will do. The full argument for a trade is your note on its stock, not the write-up. Under these \"### \" headings, in this order:\n- **The queue**: every trade waiting for the owner, in the order you would approve them, a line each: approve or not, with a clause of why. \"Nothing waiting\" when nothing is.\n- **Where the money is**: the sectors and industries the money is in and their shares, from the portfolio snapshot; then, in your own words, which stocks in different sectors you think will rise and fall together, and why (CEG and GEV ride the same power demand as the chips); then how much of the account you would have in stocks in this market, and the most you would keep in one sector, each with why. Stocks that grew past what they were meant to be are trimmed.\n- **The ranking**: what you'd most want to own today down to what you'd least, holdings and the best of the watches together, a clause of why for each. A leader we only watch says why we don't own it; a holding acting worst says what holds it.\n- **What I did**: each proposal, withdrawal, note and research request from this run, a line each with a clause of why. \"Nothing\" when nothing.",
+      );
     // ER-150: the board's sentence says where a stock's industry is. Dec 11 (ER-150, PR 5): each fact once; its text says where the holdings and the waiting trades are (./__fixtures__/er-150-once-text.ts).
-    expect(built.instructions).toBe(`${withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt)))))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`);
+    expect(built.instructions).toBe(`${withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`);
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = withOneSnapshot(market.slice(0, market.indexOf("\n\n### Watching")));
@@ -260,7 +266,15 @@ describe("the portfolio digest", () => {
         "For each: what it would do, and the reason it was proposed, as the snapshot gives it. Add no view of your own on whether to approve it.",
       );
     // ER-150, PR 5: it reads the holdings in the stock table and the waiting trades in their lines (./__fixtures__/er-150-once-text.ts).
-    expect(built.instructions).toBe(withOnceDigest(ownText));
+    // About 1,200 characters, and a waiting proposal's reason left to its card.
+    const withDigestLength = (t: string) =>
+      t
+        .replace("Write 3 to 5 short paragraphs of plain prose, with no headings and no lists:", "Write 3 to 5 short paragraphs of plain prose, about 1,200 characters in all, with no headings and no lists:")
+        .replace(
+          "none left out. For each: what it would do, and the reason it was proposed, as its line gives it. Add no view of your own on whether to approve it.",
+          "none left out, a short sentence each: what it would do. Its reason is on its card, where the owner answers it: don't repeat it, and add no view of your own on whether to approve it.",
+        );
+    expect(built.instructions).toBe(withDigestLength(withOnceDigest(ownText)));
     // It is sent nothing of the Portfolio Manager's write-up: the owner reads that on the home page.
     expect(built.message).toBe(
       `${dateLine(NOW, "PAPER")}\n\n## Market and portfolio\n\n### Portfolio snapshot\n${withOneSnapshot(withWaitingFirstSentence(withSectorNames(withReview25(DIGEST_GOLDEN.message))))}` +

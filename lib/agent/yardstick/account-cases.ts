@@ -159,7 +159,7 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
 }
 
 /** The Portfolio Manager's write-up headings, in order (portfolio-manager.md, "Your write-up"). */
-export const WRITEUP_HEADINGS = ["The queue", "Where the money is", "The stocks acting best", "The ranking", "What I did", "Open questions", "What the account needs"] as const;
+export const WRITEUP_HEADINGS = ["The queue", "Where the money is", "The ranking", "What I did", "Open questions", "What the account needs"] as const;
 
 /** A write-up's sections by heading, each "### " heading's text up to the next. */
 export function writeupSections(writeup: string): Array<{ heading: string; text: string }> {
@@ -188,7 +188,7 @@ const WHY_NOT_OWNED = /\b(buy|buying|bought|research|re-?aim|buy line|pass|passi
  * on each case from what a desk head would have done that day.
  */
 export interface ManagerGrade {
-  /** The stocks acting best it should name under "The stocks acting best", each we only watch with why we don't own it. */
+  /** The stocks acting best it should name under "The ranking", each we only watch with why we don't own it. */
   leaders: string[];
   /** Every stock with a trade waiting for the owner: each is ranked under "The queue", once, however many trades it has waiting. */
   queue: string[];
@@ -208,8 +208,8 @@ export interface Graded {
 const TRADES = new Set(["place_trade", "add", "sell"]);
 
 /**
- * A Portfolio Manager run against its grade: its write-up has the seven
- * headings in order; each leader is named under "The stocks acting best",
+ * A Portfolio Manager run against its grade: its write-up has the six
+ * headings in order; each leader is named under "The ranking",
  * a watched one with why we don't own it; each waiting stock is ranked under
  * "The queue" in one item (two buys of one stock are one buy); each trade
  * has its note on the stock (write_note on its thesis), and so does each
@@ -227,13 +227,13 @@ export function gradeManager(g: ManagerGrade, run: { writeup: string; calls: Cal
   else if (at.some((x, i) => i > 0 && x < at[i - 1])) broken.push("write-up: its headings out of order");
   const section = (h: string) => sections.find((s) => s.heading.toLowerCase().startsWith(h.toLowerCase()))?.text ?? "";
 
-  const best = section("The stocks acting best");
+  const best = section("The ranking");
   const held = new Set(run.held);
   const leadersNamed: string[] = [];
   for (const t of g.leaders) {
     const items = itemsOf(best).filter((i) => names(i, t));
     if (!items.length) {
-      broken.push(`leaders: ${t} not under "The stocks acting best"${names(run.writeup, t) ? " (named elsewhere)" : ""}`);
+      broken.push(`leaders: ${t} not under "The ranking"${names(run.writeup, t) ? " (named elsewhere)" : ""}`);
       continue;
     }
     leadersNamed.push(t);

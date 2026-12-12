@@ -125,12 +125,11 @@ describe("today's request from the day's facts", () => {
   });
 });
 
-const WRITEUP = (queue: string, best: string) =>
+const WRITEUP = (queue: string, ranking: string) =>
   [
     `### The queue\n${queue}`,
     "### Where the money is\nMostly cash.",
-    `### The stocks acting best\n${best}`,
-    "### The ranking\n1. PANW",
+    `### The ranking\n${ranking}`,
     "### What I did\nNothing.",
     "### Open questions\nNone.",
     "### What the account needs\nSemiconductors.",
@@ -165,7 +164,7 @@ describe("the Portfolio Manager's grade", () => {
     });
     expect(r.broken).toEqual([
       "leaders: PANW named without why we don't own it (a buy, research to re-aim its buy line, or a pass)",
-      'leaders: PLTR not under "The stocks acting best"',
+      'leaders: PLTR not under "The ranking"',
       "queue: CRWD ranked 2 times; its trades waiting are one",
     ]);
   });
