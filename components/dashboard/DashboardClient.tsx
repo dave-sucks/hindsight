@@ -524,10 +524,10 @@ function DigestPreviewCard({ writeups }: { writeups: LatestWriteup[] | undefined
                 onValueChange={(v) => v && setChoice(v as AgentId)}
                 items={writeups.map((w) => ({ value: w.agent, label: w.name }))}
               >
-                <SelectTrigger size="sm">
+                <SelectTrigger variant="title">
                   <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent alignItemWithTrigger={false} align="start" width="content">
                   {writeups.map((w) => (
                     <SelectItem key={w.agent} value={w.agent}>
                       {w.name}
