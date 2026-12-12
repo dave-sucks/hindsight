@@ -222,7 +222,10 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
             )}
             {r.cells.map((cell, ci) => (
               <TableCell key={ci}>
-                <span className={cn("block tabular-nums", right.has(ci) && "text-right", onRowClick && "cursor-pointer", cellTone(cell))}>
+                <span
+                  title={cellText(cell)}
+                  className={cn("block max-w-xs truncate tabular-nums", right.has(ci) && "text-right", onRowClick && "cursor-pointer", cellTone(cell))}
+                >
                   {cellText(cell)}
                 </span>
               </TableCell>
