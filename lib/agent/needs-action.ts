@@ -8,7 +8,7 @@
  *   PROMOTED_AWAITING_RESOLUTION: thesis.status === "PROMOTED". The user graduated this analyst to live money and the
  *                         paper position was force-closed at promotion. The daily run must decide today: re-enter
  *                         (place_trade), defer (update_thesis change_status: WATCHING) or kill (when tool gates allow).
- *                         Highest precedence; fires regardless of other trigger state.
+ *                         Fires regardless of other trigger state.
  *   TRIGGER_FIRED       : a trigger fired after the newest line an AGENT wrote on this thesis (stock-context.ts
  *                         `openFires`). The principal's edits, proposal decisions and the app's bookkeeping do not
  *                         answer a fire; only a run's own line does. When several fired, the lead is the one that
@@ -26,14 +26,8 @@
  *                         and then fire a trigger run 90 min later doing the same work. Weekend gaps are caught as
  *                         overdue on Monday's run.
  *
- * Precedence when multiple match:
- *   PROMOTED_AWAITING_RESOLUTION > TRIGGER_FIRED > TRIGGER_MATCHING_NOW > UNPROTECTED_GAIN > REVIEW_DUE
- * (An explicit fired/matching trigger, such as a stop firing, outranks the P&L flag: it is more specific, and if the
- * protection itself is firing the fire is the work item. Both outrank a routine review because they tell the agent
- * why to look.)
- *
- * A thesis with no PROMOTED status, no fires, no matches, and a review not yet due returns `null`: yesterday's thesis
- * stands and the agent doesn't need to touch it.
+ * When several are true, they rank as computeNeedsAction says. With none true it returns an empty list: yesterday's
+ * thesis stands and the agent doesn't need to touch it.
  *
  * Pure function. Caller supplies all data; no DB, no clock, no fetches.
  */
