@@ -1,82 +1,33 @@
 /**
- * `needsAction` — the per-thesis annotation get_theses puts on every row
- * so the daily-run agent doesn't have to cross-reference five different
- * prompt blocks to figure out what needs attention today.
+ * `needsAction`: the per-thesis annotation get_theses puts on every row so the daily-run agent doesn't have to
+ * cross-reference several prompt blocks to find what needs attention today.
  *
- * Six kinds. Three are trigger-driven (FIRED / MATCHING_NOW / REVIEW_DUE);
- * PROMOTED is status-driven (any PROMOTED thesis ALWAYS requires resolution
- * this run); UNPROTECTED_GAIN and RUNNING_WINNER are position-P&L-driven
- * (a held winner whose floor doesn't reflect its gain, and a held winner
- * that reached its target's decision point with no trigger set to catch it).
+ * Kinds: three trigger-driven (TRIGGER_FIRED, TRIGGER_MATCHING_NOW, REVIEW_DUE), PROMOTED_AWAITING_RESOLUTION
+ * (status-driven), SALE_DECLINED, FLOOR_TOO_FAR and UNPROTECTED_GAIN (position-driven).
  *
- *   PROMOTED_AWAITING_RESOLUTION — thesis.status === "PROMOTED".
- *                         The user explicitly graduated this analyst to
- *                         live money and the paper position was force-
- *                         closed at promotion. The daily run must decide
- *                         today: re-enter (place_trade) / defer (update_
- *                         thesis change_status: WATCHING) / kill (when
- *                         tool gates allow). Highest precedence — fires
- *                         regardless of other trigger state.
- *   TRIGGER_FIRED       — a trigger fired after the newest line an AGENT
- *                         wrote on this thesis (stock-context.ts
- *                         `openFires`). The principal's edits, proposal
- *                         decisions and the app's bookkeeping do not
- *                         answer a fire; only a run's own line does. When
- *                         several fired, the lead is the one that moves
- *                         money (not a REVIEW) and the rest ride along in
- *                         `alsoFired`.
- *   TRIGGER_MATCHING_NOW — server-side `shouldFire` evaluation against
- *                         the fresh quote says one of the thesis's
- *                         price/time-side predicates is currently true.
- *                         Catches matches the cron may not have
+ *   PROMOTED_AWAITING_RESOLUTION: thesis.status === "PROMOTED". The user graduated this analyst to live money and the
+ *                         paper position was force-closed at promotion. The daily run must decide today: re-enter
+ *                         (place_trade), defer (update_thesis change_status: WATCHING) or kill (when tool gates allow).
+ *                         Fires regardless of other trigger state.
+ *   TRIGGER_FIRED       : a trigger fired after the newest line an AGENT wrote on this thesis (stock-context.ts
+ *                         `openFires`). The principal's edits, proposal decisions and the app's bookkeeping do not
+ *                         answer a fire; only a run's own line does. When several fired, the lead is the one that
+ *                         moves money (not a REVIEW) and the rest ride along in `alsoFired`.
+ *   TRIGGER_MATCHING_NOW: server-side `shouldFire` evaluation against the fresh quote says one of the thesis's
+ *                         price/time-side predicates is currently true. Catches matches the cron may not have
  *                         delivered yet.
- *   UNPROTECTED_GAIN    — a HOLDING up by its playbook's floor width (8% for
- *                         a trade or a playbook with none, 15% for the
- *                         compounder) whose working floor would give back
- *                         more than that width, a missing floor counting as
- *                         −infinity (expert review 3.5-6). The IONS
- *                         detector (Game Plan PR-B): a +17% position with a
- *                         day-one floor at −12% is flagged every single
- *                         morning until the floor is raised. See
- *                         docs/plans/THESIS_GAME_PLAN.md + ladder-health.ts.
- *   (RUNNING_WINNER was removed 2026-08-25 — the account trigger fires first.
- *                         entry (avgCost) to its target (or blown past it),
- *                         up ≥8%, with no fired/matching trigger already
- *                         catching it. The backstop for the "agent ignores
- *                         winners" gap: an un-laddered winner near its target
- *                         would otherwise resolve to needsAction=null and be
- *                         skipped. Surfaces it as a press/hold/take decision.
- *                         See docs/plans/SCALE_INTO_WINNERS.md + winner-signal.ts.
- *   REVIEW_DUE          — the review cadence (counted from lastReviewedAt)
- *                         elapses within the next 24h (i.e. due today or
- *                         already overdue). Look-ahead window covers
- *                         reviews scheduled for later in the same trading
- *                         day — without it, a thesis coming due at
- *                         today 09:30 ET would be
- *                         skipped by the 08:00 ET morning daily-run
- *                         ("not yet due"), then fire the old review-date
- *                         trigger 90 min later, spawning a tactical run
- *                         that did the same work. 24h is wide enough to
- *                         catch same-day reviews regardless of when the
- *                         agent scheduled them; weekend gaps get caught
- *                         as overdue on the following Monday's daily
- *                         run.
+ *   UNPROTECTED_GAIN    : a HOLDING up by its playbook's floor width (8% for a trade or a playbook with none, 15% for
+ *                         the compounder) whose working floor would give back more than that width, a missing floor
+ *                         counting as -infinity. A +17% position with a day-one floor at -12% is flagged every
+ *                         morning until the floor is raised. See ladder-health.ts.
+ *   REVIEW_DUE          : the review cadence (counted from lastReviewedAt) elapses within the next 24h (due today
+ *                         or already overdue). The look-ahead covers reviews due later in the same trading day:
+ *                         without it a review due at 09:30 ET would be skipped by the morning run as "not yet due"
+ *                         and then fire a trigger run 90 min later doing the same work. Weekend gaps are caught as
+ *                         overdue on Monday's run.
  *
- * Precedence when multiple match:
- *   PROMOTED_AWAITING_RESOLUTION > TRIGGER_FIRED > TRIGGER_MATCHING_NOW >
- *   UNPROTECTED_GAIN > RUNNING_WINNER > REVIEW_DUE
- * (An explicit fired/matching trigger — a stop, a target-EXIT — outranks both
- * P&L flags: it's more specific, and if the protection itself is firing the
- * fire IS the work item. UNPROTECTED_GAIN outranks RUNNING_WINNER because
- * locking the downside precedes pressing the upside — the two often coincide
- * on the same big winner, and floor-first ordering means the agent fixes the
- * ladder now; once the floor reflects the gain the flag self-clears and the
- * press/hold/take decision surfaces on the next read. Both outrank a routine
- * review because they tell the agent WHY to look.)
- *
- * A thesis with no PROMOTED status, no fires, no matches, and a review
- * not yet due returns `null` — yesterday's thesis stands and the agent
- * doesn't need to touch it.
+ * When several are true, they rank as computeNeedsAction says. With none true it returns an empty list: yesterday's
+ * thesis stands and the agent doesn't need to touch it.
  *
  * Pure function. Caller supplies all data; no DB, no clock, no fetches.
  */
@@ -106,13 +57,10 @@ export type NeedsAction =
   | {
       kind: "PROMOTED_AWAITING_RESOLUTION";
       /**
-       * Conviction-context fields frozen on the thesis row at promotion
-       * time, surfaced here so the agent has the doubled-conviction
-       * signal at the same point it decides re-enter vs defer vs kill.
-       * Nullable because pre-PR-#330 PROMOTED rows may lack these
-       * fields; in that case the agent should still resolve the status
-       * but won't have paper-tenure / P&L context.
-       */
+             * Conviction-context fields frozen on the thesis row at promotion time, so the agent has the doubled-conviction
+             * signal where it decides re-enter vs defer vs kill. Nullable because older PROMOTED rows may lack them; the
+             * agent still resolves the status but has no paper-tenure / P&L context.
+             */
       paperTenureDays?: number | null;
       paperRealizedPnl?: number | null;
       paperReviewCount?: number | null;
@@ -120,22 +68,17 @@ export type NeedsAction =
     }
   | {
       /**
-       * The principal declined a protective sale or let it lapse, the price
-       * is still past the line, and no run has answered it (DAV-315). The
-       * two are counted apart: a lapse is "ask me again", never a decline
-       * (2026-10-13).
-       *
-       * Ranks ABOVE the trigger kinds deliberately. The floor is a standing
-       * order, so while the breach persists TRIGGER_FIRED or
-       * TRIGGER_MATCHING_NOW is true every single day and would win the
-       * precedence race — which is exactly what happened to IOT for nine
-       * days. "This fired and you said no" is the more specific, and more
-       * useful, statement of the same situation.
-       */
+             * The principal declined a protective sale or let it lapse, the price is still past the line, and no run has
+             * answered it. The two are counted apart: a lapse is "ask me again", never a decline.
+             *
+             * Ranks above the trigger kinds on purpose. The floor is a standing order, so while the breach persists
+             * TRIGGER_FIRED or TRIGGER_MATCHING_NOW is true every day and would win the precedence race. "This fired and you
+             * said no" is the more specific, and more useful, statement of the same situation.
+             */
       kind: "SALE_DECLINED";
       /** Declined (REJECTED). Zero when the sale only lapsed. */
       declineCount: number;
-      /** Left to lapse (EXPIRED). Absent on reads saved before 2026-10-13, which counted lapses as declines. */
+      /** Left to lapse (EXPIRED). */
       lapseCount?: number;
       /** When the newest of either was answered. */
       lastDeclinedAt: string;
@@ -151,20 +94,15 @@ export type NeedsAction =
       summary: string;
       firedAt: string;
       /**
-       * How many times this rung has fired since the plan last changed,
-       * and when that was (DAV-323). Absent on a first ask, and absent
-       * when the caller passed no history. ABT's "below the 200-day →
-       * review" reached its ninth fire indistinguishable from its first;
-       * `repeatLine` is that sentence, ready to print. An input, not a bar.
-       */
+             * How many times this rung has fired since the plan last changed, and when that was. Absent on a first ask, and
+             * absent when the caller passed no history. `repeatLine` is that sentence, ready to print. An input, not a bar.
+             */
       repeatCount?: number;
       unchangedSince?: string | null;
       repeatLine?: string;
       /**
-       * Every other trigger that fired since the last agent answer. CEG on
-       * 2026-09-18 had three open (the 200-day, 15% off the high, 8% under
-       * what we paid) and the run was shown one; the other two are these.
-       */
+             * Every other trigger that fired since the last agent answer, so a run with several open fires is shown all of them.
+             */
       alsoFired?: Array<{
         triggerId: string;
         action: NeedsActionVerb;
@@ -182,11 +120,10 @@ export type NeedsAction =
     }
   | {
       /**
-       * A holding whose floor, set by an agent or the buy, sits further under
-       * what we paid than the analyst's widest stop (DAV-344, expert review
-       * F4), or that has no working floor at all (3.5-1). Every field is on
-       * the line; the numbers ride along for the UI. See ./floor-risk.
-       */
+             * A holding whose floor, set by an agent or the buy, sits further under what we paid than the analyst's widest
+             * stop, or that has no working floor at all. Every field is on the line; the numbers ride along for the UI.
+             * See ./floor-risk.
+             */
       kind: "FLOOR_TOO_FAR";
       /** The working floor; null when there is none. */
       floorPrice: number | null;
@@ -225,16 +162,13 @@ export type NeedsAction =
     };
 
 // ─── Predicate-side filters ──────────────────────────────────────────────────
-// Mirror of trigger-evaluator's isPriceSidePredicate. A price-side
-// predicate evaluates against a quote alone; a signal-side predicate
-// needs a signal payload and we don't have one in this context, so we
-// can't evaluate them inline at run-start. (Signal-side fires already
-// arrive via the TRIGGER_FIRED audit row path.)
+// Mirror of trigger-evaluator's isPriceSidePredicate. A price-side predicate evaluates against a quote alone; a
+// signal-side predicate needs a signal payload we don't have in this context, so it can't be evaluated inline at
+// run-start. (Signal-side fires already arrive via the TRIGGER_FIRED audit row path.)
 
-// The review clock is deliberately not here (it is a schedule): it has its
-// own needsAction kind (REVIEW_DUE) with a 24h look-ahead the generic loop
-// can't express, and routing it through TRIGGER_MATCHING_NOW would relabel
-// every routine review as an urgent trigger fire.
+// The review clock is deliberately not here (it is a schedule): it has its own needsAction kind (REVIEW_DUE) with a
+// 24h look-ahead the generic loop can't express, and routing it through TRIGGER_MATCHING_NOW would relabel every
+// routine review as an urgent trigger fire.
 function isPriceOrTimePredicate(p: When): boolean {
   const w = shapeOf(p);
   return w != null && readsTheTape(w);
@@ -248,28 +182,23 @@ export interface NeedsActionInput {
     /** Null on a watch with no view yet: it carries no flag (the Writer gets it). */
     direction?: string | null;
     /**
-     * Status drives PROMOTED_AWAITING_RESOLUTION at top precedence —
-     * any PROMOTED-status thesis ALWAYS needs resolution this run
-     * regardless of trigger state. The promotion was the explicit
-     * "deploy real money on this name" decision; the next daily run
-     * after promotion has to either execute it (place_trade) or
-     * defer it explicitly (update_thesis change_status: WATCHING).
-     */
+         * Status drives PROMOTED_AWAITING_RESOLUTION at top precedence: any PROMOTED-status thesis needs resolution this
+         * run regardless of trigger state. The promotion was the explicit "deploy real money on this name" decision, so
+         * the next daily run has to either execute it (place_trade) or defer it (update_thesis change_status: WATCHING).
+         */
     status?: string;
     triggers: Trigger[];
     createdAt: Date;
     /** When an analyst last actually looked. Drives the review cadence. */
     lastReviewedAt?: Date | null;
     /**
-     * Paired open Position's openedAt, for held rows only. Null when not
-     * held or the caller didn't resolve a position.
-     */
+         * Paired open Position's openedAt, for held rows only. Null when not held or the caller didn't resolve a position.
+         */
     positionOpenedAt?: Date | null;
     /**
-     * Paired open Position's blended avgCost, for HOLDING rows only. Feeds
-     * the UNPROTECTED_GAIN computation. Null when not held or the caller
-     * didn't resolve a position.
-     */
+         * Paired open Position's blended avgCost, for HOLDING rows only. Feeds the UNPROTECTED_GAIN computation. Null when
+         * not held or the caller didn't resolve a position.
+         */
     avgCost?: number | null;
     /**
      * Paired open Position's water mark (high LONG / low SHORT), raised
@@ -278,18 +207,16 @@ export interface NeedsActionInput {
      * — ladder-health falls back to the current price.
      */
     peakPrice?: number | null;
-    /** Paired open Position's share count — with avgCost, what the floor would lose (DAV-344). */
+    /** Paired open Position's share count: with avgCost, what the floor would lose. */
     quantity?: number | null;
     /** The chart numbers FLOOR_TOO_FAR names as places the floor could go. */
     structure?: FloorStructure | null;
     /** The analyst's widest stop, %: how far under what we paid an agent's floor may sit, and under a winner's gain (work-inputs.ts). */
     floorWidthPct?: number | null;
     /**
-     * Conviction context, frozen at promotion time. Surfaced into the
-     * PROMOTED_AWAITING_RESOLUTION needsAction so the agent has the
-     * doubled-conviction signal next to the decision. Null on
-     * non-PROMOTED rows + pre-PR-#330 PROMOTED rows.
-     */
+         * Conviction context, frozen at promotion time, surfaced into the PROMOTED_AWAITING_RESOLUTION needsAction so the
+         * agent has the doubled-conviction signal next to the decision. Null on non-PROMOTED rows and older PROMOTED rows.
+         */
     paperTenureDays?: number | null;
     paperRealizedPnl?: number | null;
     paperReviewCount?: number | null;
@@ -306,26 +233,21 @@ export interface NeedsActionInput {
   /** Caller-supplied `now` keeps the function pure and testable. */
   now: Date;
   /**
-   * A sale or trim of this holding waits for the principal's approval: that
-   * card is the sale asked again, so an earlier declined sale is not raised
-   * beside it. A fire or a match is raised the same, card or not (one card
-   * per stock, 2026-12-01): the run sees the card on the row and leaves it,
-   * withdraws it or replaces it.
-   */
+     * A sale or trim of this holding waits for the principal's approval: that card is the sale asked again, so an
+     * earlier declined sale is not raised beside it. A fire or a match is raised the same, card or not: the run sees
+     * the card on the row and leaves it, withdraws it or replaces it.
+     */
   hasPendingSaleProposal?: boolean;
   /**
-   * An unanswered protective sale the principal declined (DAV-315).
-   * Computed by the caller with `declinedSaleWork` — the caller is the only
-   * one that can read the orders and the floor — and passed in so the
-   * precedence decision stays here with every other kind.
-   */
+     * An unanswered protective sale the principal declined. Computed by the caller with `declinedSaleWork` (the caller
+     * is the only one that can read the orders and the floor) and passed in so the precedence decision stays here with
+     * every other kind.
+     */
   declinedSale?: DeclinedSaleWork | null;
   /**
-   * A slice of this thesis's audit log — any order (DAV-323). Only a fired
-   * trigger reads it, to count how many times the same rung has asked since
-   * the plan last changed. Omit and the count is simply absent; no other
-   * kind changes.
-   */
+     * A slice of this thesis's audit log, any order. Only a fired trigger reads it, to count how many times the same
+     * rung has asked since the plan last changed. Omit and the count is simply absent; no other kind changes.
+     */
   recentUpdates?: FireStreakUpdate[];
   /** The account's equity: FLOOR_TOO_FAR's no-working-floor line says its share. */
   equity?: number | null;
@@ -334,19 +256,17 @@ export interface NeedsActionInput {
 // ─── Public API ──────────────────────────────────────────────────────────────
 
 /**
- * The 24h look-ahead is load-bearing: the morning run fires once at 08:00,
- * so a review coming due later today has to be caught now or it waits a day.
+ * The 24h look-ahead is load-bearing: the morning run fires once a day, so a review coming due later today has to be
+ * caught now or it waits a day.
  */
 const REVIEW_DUE_LOOKAHEAD_MS = 24 * 60 * 60 * 1000;
 
 /**
- * The review clock, due: which trigger is the clock and how many days
- * overdue (0 = due within the day), or null with no clock or none due yet.
- * The cadence trigger on the resolved ladder is the authority, "review every
- * N days" counted from the last actual review; the first clock on the list
- * decides. The clock is `isReviewClock` (levels.ts): "Sell every 30 days" is a
- * sale, not a review coming due. Read by the work list (REVIEW_DUE) and by the morning run's save,
- * which links a note to the clock when nothing fired.
+ * The review clock, due: which trigger is the clock and how many days overdue (0 = due within the day), or null with
+ * no clock or none due yet. The cadence trigger on the resolved ladder is the authority, "review every N days"
+ * counted from the last actual review; the first clock on the list decides. The clock is `isReviewClock` (levels.ts):
+ * "Sell every 30 days" is a sale, not a review coming due. Read by the work list (REVIEW_DUE) and by the morning run's
+ * save, which links a note to the clock when nothing fired.
  */
 export function reviewDue(
   thesis: { triggers: Trigger[]; lastReviewedAt?: Date | null; createdAt: Date },
@@ -365,13 +285,11 @@ export function reviewDue(
 }
 
 /**
- * Every kind true on the stock, as a list. [0] is the lead: the one flag a
- * screen and the work-list check show, by the precedence below, unchanged. The rest
- * follow in a fixed rank (SALE_DECLINED, PROMOTED_AWAITING_RESOLUTION,
- * TRIGGER_FIRED, TRIGGER_MATCHING_NOW, FLOOR_TOO_FAR, UNPROTECTED_GAIN,
- * REVIEW_DUE), one entry per kind, except one
- * TRIGGER_MATCHING_NOW per trigger true now, in ladder order. Fires beyond
- * the lead fire ride inside it (`alsoFired`). Empty when nothing is true.
+ * Every kind true on the stock, as a list. [0] is the lead: the one flag a screen and the work-list check show, by the
+ * precedence below. The rest follow in a fixed rank (SALE_DECLINED, PROMOTED_AWAITING_RESOLUTION, TRIGGER_FIRED,
+ * TRIGGER_MATCHING_NOW, FLOOR_TOO_FAR, UNPROTECTED_GAIN, REVIEW_DUE), one entry per kind, except one
+ * TRIGGER_MATCHING_NOW per trigger true now, in ladder order. Fires beyond the lead fire ride inside it (`alsoFired`).
+ * Empty when nothing is true.
  */
 export function computeNeedsAction(
   input: NeedsActionInput,
@@ -385,14 +303,10 @@ export function computeNeedsAction(
   // (live-evaluate.ts), so a trigger left on it never fires, and it is never true "now" either.
   if (thesis.status === "PASSED" || thesis.status === "RETIRED") return [];
 
-  // 0) PROMOTED_AWAITING_RESOLUTION — highest precedence. Any PROMOTED
-  //    thesis ALWAYS needs resolution this run regardless of trigger
-  //    state. The user explicitly graduated this analyst to live money
-  //    and the paper position was force-closed at promotion; the next
-  //    daily run after promotion has to either re-enter (place_trade),
-  //    defer (update_thesis change_status: WATCHING), or kill (where
-  //    tool gates allow). Surfaces conviction context for the agent to
-  //    weigh in the decision.
+  // 0) PROMOTED_AWAITING_RESOLUTION: highest precedence. Any PROMOTED thesis needs resolution this run regardless of
+  //    trigger state. The user graduated this analyst to live money and the paper position was force-closed at
+  //    promotion; the next daily run has to either re-enter (place_trade), defer (update_thesis change_status:
+  //    WATCHING), or kill (where tool gates allow). Surfaces conviction context for the agent to weigh.
   const promoted: NeedsAction | null =
     thesis.status === "PROMOTED"
       ? {
@@ -404,13 +318,11 @@ export function computeNeedsAction(
         }
       : null;
 
-  // 0.5) SALE_DECLINED — the principal said no to a protective sale and the
-  //    price is still past the line (DAV-315). Ranks above the trigger kinds
-  //    on purpose: the floor is a standing order, so while the breach lasts
-  //    TRIGGER_FIRED / TRIGGER_MATCHING_NOW is true every day and would win
-  //    the race. It did, on IOT, for nine days — the run kept seeing "the
-  //    floor is breached" and never "and you already told me not to sell
-  //    there." The second sentence is the one that needs answering.
+  // 0.5) SALE_DECLINED: the principal said no to a protective sale and the price is still past the line. Ranks above
+  //    the trigger kinds on purpose: the floor is a standing order, so while the breach lasts TRIGGER_FIRED /
+  //    TRIGGER_MATCHING_NOW is true every day and would win the race, and the run would keep seeing "the floor is
+  //    breached" and never "and you already told me not to sell there." The second sentence is the one that needs
+  //    answering.
   // A new card waiting for the principal is that sale asked again: the earlier decline is not raised beside it.
   const d = hasPendingSaleProposal ? null : input.declinedSale;
   const declined: NeedsAction | null = d
@@ -440,15 +352,10 @@ export function computeNeedsAction(
         })
       : null;
 
-  // FLOOR_TOO_FAR (DAV-344, expert review F4) — a holding whose floor, not
-  // the owner's, sits further under what we paid than the analyst's widest
-  // stop, or that has no working floor (every floor fired with the price
-  // still past it, or none at all: NVDA, MU and IOT on Dec 1, none flagged). It outranks a fired or matching REVIEW: CEG's
-  // reviews ("below the 200-day", "15% off the high") fired on most days
-  // from 09-15 to 09-30, so ranked under them this flag would never have
-  // been CEG's work — each run answered the review "hold, business intact"
-  // and the $220 floor stayed. A fired sale, trim, add or buy still comes
-  // first: that is money moving now.
+  // FLOOR_TOO_FAR: a holding whose floor, not the owner's, sits further under what we paid than the analyst's widest
+  // stop, or that has no working floor (every floor fired with the price still past it, or none at all). It outranks a
+  // fired or matching REVIEW: a review that fires most days would otherwise always win, each run answering "hold,
+  // business intact" while the floor stayed. A fired sale, trim, add or buy still comes first: that is money moving now.
   const floorRisk = ladder
     ? floorTooFar({
         direction: thesis.direction ?? null,
@@ -479,12 +386,9 @@ export function computeNeedsAction(
       }
     : null;
 
-  // 1) TRIGGER_FIRED — a trigger fired after the newest line an agent wrote.
-  //    Tactical-run writes its UPDATED/REVIEWED/CLOSED/INVALIDATED row at
-  //    completion, so an open fire is still open work. Before 2026-09-30 a
-  //    fire counted as answered by ANY newer line; CEG's "15% off the high"
-  //    review was closed by the principal's unrelated cleanup edit and no run
-  //    was ever handed it.
+  // 1) TRIGGER_FIRED: a trigger fired after the newest line an agent wrote. The tactical run writes its
+  //    UPDATED/REVIEWED/CLOSED/INVALIDATED row at completion, so an open fire is still open work. Only an agent's own
+  //    line answers a fire: a principal's unrelated cleanup edit must not close a review that no run has been handed.
   let firedEntry: NeedsAction | null = null;
   let leadFireIsReview = false;
   {
@@ -502,8 +406,7 @@ export function computeNeedsAction(
     const lead = fired.find((x) => x.action !== "REVIEW") ?? fired[0];
     if (lead) {
       leadFireIsReview = lead.action === "REVIEW";
-      // DAV-323: how long this same rung has been asking. Absent when the
-      // caller passed no history, or on a first ask.
+      // How long this same rung has been asking. Absent when the caller passed no history, or on a first ask.
       const streak = input.recentUpdates
         ? fireStreak(input.recentUpdates, lead.f.triggerId, now)
         : null;
@@ -538,16 +441,12 @@ export function computeNeedsAction(
     }
   }
 
-  // 2) TRIGGER_MATCHING_NOW — server-side eval against the fresh quote
-  //    + time-based predicates. Same `shouldFire` the trigger evaluator
-  //    runs every 5 minutes, so a trigger that fired and hasn't been found
-  //    false at a close since isn't listed again. A sale or a trim is: one
-  //    that fired stays on the list every morning until a close finds it
-  //    false (the close pass read it with every input in hand; this read has
-  //    no position or chart numbers, so it never re-reads a trail or an
-  //    average), or its price is changed, so a declined sale doesn't go
-  //    silent; one that hasn't fired is listed when it reads true now.
-  //    Every trigger listed, in ladder order; the first can lead.
+  // 2) TRIGGER_MATCHING_NOW: server-side eval against the fresh quote + time-based predicates. Same `shouldFire` the
+  //    trigger evaluator runs every 5 minutes, so a trigger that fired and hasn't been found false at a close since
+  //    isn't listed again. A sale or a trim is: one that fired stays on the list every morning until a close finds it
+  //    false (the close pass read it with every input in hand; this read has no position or chart numbers, so it never
+  //    re-reads a trail or an average), or its price is changed, so a declined sale doesn't go silent; one that hasn't
+  //    fired is listed when it reads true now. Every trigger listed, in ladder order; the first can lead.
   const matches: NeedsAction[] = [];
   for (const trigger of thesis.triggers) {
     const sale = trigger.action === "EXIT" || trigger.action === "TRIM";
@@ -578,17 +477,10 @@ export function computeNeedsAction(
     }
   }
 
-  // 3) UNPROTECTED_GAIN — the IONS detector (Game Plan PR-B). A held winner
-  //    whose cumulative gain is meaningfully above what the tightest
-  //    protective EXIT rung locks in: the floor a thesis was born with
-  //    reflects entry-day information forever unless something forces an
-  //    update. Slotted below the explicit trigger paths (a fired/matching
-  //    trigger — often the floor itself firing — is the more specific work
-  //    item) and ABOVE RUNNING_WINNER: both flags frequently coincide on the
-  //    same big winner, and locking the downside precedes pressing the
-  //    upside — once the agent raises the floor this flag self-clears and
-  //    the press/hold/take decision surfaces on the next read. HOLDING only;
-  //    needs avgCost + a live quote (graceful null degradation otherwise).
+  // 3) UNPROTECTED_GAIN: a held winner whose cumulative gain is meaningfully above what the tightest protective EXIT
+  //    rung locks in, since a floor set at entry reflects entry-day information forever unless something forces an
+  //    update. Slotted below the explicit trigger paths (a fired/matching trigger, often the floor itself firing, is
+  //    the more specific work item). HOLDING only; needs avgCost + a live quote (graceful null degradation otherwise).
   const unprotected: NeedsAction | null =
     thesis.status === "HOLDING" && ladder?.isUnprotectedGain
       ? {
@@ -601,42 +493,13 @@ export function computeNeedsAction(
         }
       : null;
 
-  // RUNNING_WINNER was here, and is deleted (DAV-195 L8).
-  //
-  // It flagged a held position at >=75% of the way to target, or up >=12%.
-  // The account already carries "review if up 10% from entry", which fires
-  // FIRST in every realistic case: at a +30% target, 75% progress is +22.5%,
-  // long past the 10% checkpoint. The only window where the flag fired and
-  // the trigger did not was a target under ~13% total — which is exactly what
-  // its own MIN_GAIN floor was added to suppress. It was a trigger
-  // re-implemented as a morning calculation, permanently second.
-  //
-  // What replaced it is not another flag: resolved.unrealizedGainPct sits on
-  // every held row the agent reads, so a stock up 212% is visible without
-  // anything pre-deciding that it matters.
 
-  // 5) REVIEW_DUE — the review cadence elapsed OR coming due within the
-  //    next 24h. The 24h look-ahead is load-bearing: the morning daily-run
-  //    fires once at 08:00 ET, but a review can come due at 09:30 ET
-  //    (market open) the same day. Without look-ahead the morning agent
-  //    skips today's-09:30 review as "future," then the trigger
-  //    evaluator's cron fires 90 min later and spawns a redundant
-  //    tactical run to do the same work. With look-ahead, the morning
-  //    agent catches it upfront. See lib/agent/triggers/defaults.ts
-  //    header comment for the matching half (old review-date removed
-  //    from watching defaults).
-  // The cadence trigger on the resolved ladder is the authority — "review
-  // every N days", counted from the last actual review. It used to be a date
-  // column the agent set by hand, which was a second store of the same idea
-  // and the one nothing fired on.
-  //
-  // The 24h look-ahead is load-bearing and is why this doesn't just go
-  // through the generic trigger loop: the morning run fires once at 08:00,
-  // so a review coming due later today has to be caught now or it waits a
-  // whole day.
-  // Only the review clock decides REVIEW_DUE (reviewDue). A day count from
-  // the buy or the event date is an ordinary trigger: it fires through the
-  // evaluator and arrives as TRIGGER_FIRED.
+  // 5) REVIEW_DUE: the review cadence elapsed or coming due within the next 24h. The look-ahead is load-bearing: the
+  //    morning run fires once a day, but a review can come due at 09:30 ET the same day. Without it the morning agent
+  //    skips that review as "future", then the trigger evaluator's cron fires later and spawns a redundant tactical run.
+  // The cadence trigger on the resolved ladder is the authority: "review every N days", counted from the last actual
+  // review. Only the review clock decides REVIEW_DUE (reviewDue). A day count from the buy or the event date is an
+  // ordinary trigger: it fires through the evaluator and arrives as TRIGGER_FIRED.
   let due: NeedsAction | null = null;
   const clock = reviewDue(thesis, now);
   if (clock) {

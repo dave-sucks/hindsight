@@ -38,6 +38,7 @@ import type { ThesisDossier, ThesisPendingProposal } from "@/lib/types/thesis-sh
 import { foldLooks, notedItems, serializeFeedItem } from "@/lib/thesis/activity-feed";
 import { fillFacts } from "@/lib/stocks/stock-history";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
+import { positionsOfTheses } from "@/lib/trading/position-thesis";
 
 /** Where a waiting move goes, for the card ("Move to Tech Leaders"); null on a trade. */
 function moveTo(raw: unknown): ThesisPendingProposal["move"] {
@@ -247,7 +248,8 @@ export async function GET(
   // both take the trades in the environment the switcher is on (CRWD,
   // 2026-12-04: on Live, the card showed a July paper trade).
   const environment = await getCurrentEnvironment();
-  if (pinnedPositionId || lookupAnalystId) {
+  const linkedIds = pinnedPositionId ? [] : [...(await positionsOfTheses([thesis.id])).keys()];
+  if (pinnedPositionId || linkedIds.length) {
     const select = {
         id: true,
         status: true,
@@ -297,8 +299,8 @@ export async function GET(
     const wheres: Prisma.PositionWhereInput[] = pinnedPositionId
       ? [{ id: pinnedPositionId, accountId, symbol: thesis.ticker }]
       : [
-          { accountId, analystId: lookupAnalystId!, symbol: thesis.ticker, environment, status: { in: ["OPEN", "PENDING_APPROVAL"] } },
-          { accountId, analystId: lookupAnalystId!, symbol: thesis.ticker, environment, status: "CLOSED" },
+          { id: { in: linkedIds }, accountId, environment, status: { in: ["OPEN", "PENDING_APPROVAL"] } },
+          { id: { in: linkedIds }, accountId, environment, status: "CLOSED" },
         ];
     let pos: Prisma.PositionGetPayload<{ select: typeof select }> | null = null;
     for (const where of wheres) {
@@ -388,33 +390,28 @@ export async function GET(
   }
 
   // The thesis's trades: the pinned one on the trade page, else every
-  // position this analyst has had in the stock. Their fills are the
+  // position its orders name (lib/trading/position-thesis.ts). Their fills are the
   // Transactions tab; their closed results, summed, are the all-trades number.
   // Paper and live inventories never mix: the thesis's trades are the ones in the environment the switcher is on.
-  const txPositions =
-    pinnedPositionId || lookupAnalystId
-      ? await prisma.position.findMany({
-          where: pinnedPositionId
-            ? { id: pinnedPositionId, accountId }
-            : { accountId, analystId: lookupAnalystId!, symbol: thesis.ticker, environment },
-          select: {
-            id: true,
-            direction: true,
-            status: true,
-            avgCost: true,
-            quantity: true,
-            realizedPnl: true,
-            closePrice: true,
-            closeReason: true,
-            openedAt: true,
-            closedAt: true,
-            analyst: { select: { id: true, name: true } },
-            orders: {
-              select: { id: true, side: true, intent: true, status: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, createdAt: true, rationale: true, closeReason: true, proposedPrice: true },
-            },
-          },
-        })
-      : [];
+  const txPositions = await prisma.position.findMany({
+    where: pinnedPositionId ? { id: pinnedPositionId, accountId } : { id: { in: linkedIds }, accountId, environment },
+    select: {
+      id: true,
+      direction: true,
+      status: true,
+      avgCost: true,
+      quantity: true,
+      realizedPnl: true,
+      closePrice: true,
+      closeReason: true,
+      openedAt: true,
+      closedAt: true,
+      analyst: { select: { id: true, name: true } },
+      orders: {
+        select: { id: true, side: true, intent: true, status: true, quantity: true, filledQty: true, filledPrice: true, filledAt: true, createdAt: true, rationale: true, closeReason: true, proposedPrice: true },
+      },
+    },
+  });
   const txPaid = await positionCosts(prisma, txPositions.map((p) => p.id)).catch(() => new Map<string, number>());
   const fills = fillFacts(
     txPositions.map((p) => ({

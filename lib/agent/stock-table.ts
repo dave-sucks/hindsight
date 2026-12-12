@@ -11,6 +11,7 @@
  */
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 import { playbookName } from "@/lib/agent/knowledge/setups";
+import { etDateOf } from "@/lib/market-data/intraday-window";
 
 export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
@@ -156,11 +157,12 @@ const money2 = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDig
 /** "+15.9% since first bought Oct 24 at $640.00, 48d (S&P +2.1%)", "+6.2% since the watch began Nov 12 at $190.00, 29d (S&P +1.4%)". */
 export function sinceCell(s: SinceFacts | null | undefined): string | null {
   if (!s) return null;
-  const from = `${s.from === "bought" ? "since first bought" : s.from === "watch" ? "since the watch began" : `since ${s.from}`} ${shortDay(s.on.slice(0, 10))} at ${money2(s.price)}, ${s.days}d`;
+  const from = `${s.from === "bought" ? "since first bought" : s.from === "watch" ? "since the watch began" : `since ${s.from}`} ${shortDay(etDateOf(s.on))} at ${money2(s.price)}, ${s.days}d`;
   return `${s.pct != null ? `${signedPct(s.pct)} ` : ""}${from} (S&P ${s.spPct != null ? signedPct(s.spPct) : "not priced"})`;
 }
 const SINCE: StockColumn = { key: "since", label: "Since", kind: "text", cell: (r) => sinceCell(r.since) };
-const TRIGGERS: StockColumn = { key: "triggers", label: "Triggers", kind: "text", cell: (r) => (r.triggers?.length ? r.triggers.join("; ") : null) };
+// Each trigger a sentence: "; " is taken inside a trigger's parentheses, " | " and " · " by the columns.
+const TRIGGERS: StockColumn = { key: "triggers", label: "Triggers", kind: "text", cell: (r) => (r.triggers?.length ? r.triggers.join(". ") : null) };
 
 /**
  * The market columns, one writer for every stock, ours or not, in this order:
@@ -221,7 +223,7 @@ export function stockCell(row: StockTableRow, col: StockColumn): string {
   if (typeof v !== "number") return String(v);
   switch (col.kind) {
     case "money":
-      return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      return money2(v);
     case "pct":
       return signedPct(v);
     case "times":
@@ -263,13 +265,6 @@ export const endedRow = (r: Pick<StockTableRow, "status">): boolean => /^(passed
 /** Held first, then the live watches, then the theses that ended. */
 const rank = (r: StockTableRow) => (r.status === "held" ? 0 : endedRow(r) ? 2 : 1);
 
-/** Held stocks first, then the watches, then the theses that ended; each by the day's move, biggest rise first, a stock with no move last. */
-export function sortStockRows(rows: StockTableRow[]): StockTableRow[] {
-  return [...rows].sort(
-    (a, b) => rank(a) - rank(b) || (b.dayPct ?? -Infinity) - (a.dayPct ?? -Infinity) || a.ticker.localeCompare(b.ticker),
-  );
-}
-
 /** The orders get_theses can sort a list by: a move the table already carries, the day's or the one since the status began (Since). */
 export const STOCK_SORTS = ["day", "since"] as const;
 const SORT_OF: Record<(typeof STOCK_SORTS)[number], (r: StockTableRow) => number | null | undefined> = { day: (r) => r.dayPct, since: (r) => r.since?.pct };
@@ -296,7 +291,7 @@ export function sessionStamp(asOf: string | null): string | null {
 /**
  * What the columns are, said once above the rows. While the session the prices are of is still open,
  * Volume is a count so far against the normal by that time of day (`volumeRatio`), and the note says
- * how far in, in the words get_stocks uses (`todayVolumeRead`).
+ * how far in.
  */
 /** When a table's prices are of, the same on every table of stocks: the market columns are all at that price (`marketCells`). */
 function pricesSentence(table: StockTable): string {
@@ -306,7 +301,7 @@ function pricesSentence(table: StockTable): string {
   return `${
     soFar
       ? `Prices as of ${at}, ${minutesIntoSession(soFar)}; Day and Volume are so far today, Volume against the normal volume by this time of day.`
-      : `Prices${at ? ` as of ${at}` : table.closeOf ? ` as of the ${closeDay(table.closeOf)} close` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`
+      : `Prices${at ? ` as of ${at}` : table.closeOf ? ` as of the ${shortDay(table.closeOf)} close` : ""}; Day and Volume are that session's, Volume against its 20-day normal.`
   }${afterTheClose(table) ? " Since close: how the stock has traded since that close (after hours, overnight, before the open), on how many shares; nothing trades on it." : ""}`;
 }
 
@@ -315,16 +310,13 @@ export function stockTableNote(table: StockTable): string {
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
     `Each thesis a line, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since; on a stock we don't hold, its last sale and what it made. Since: the move since we first bought it, the watch began or it ended, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the price is already there.`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since; on a stock we don't hold, its last sale and what it made. Since: the move since we first bought it, the watch began or it ended, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
   ].join(" ");
 }
 
-/** "Dec 9": a close's day as the notes say it. */
-const closeDay = (ymd: string) => shortDay(ymd);
-
 /** A table of stocks' note: when its prices are of, as every table of stocks says it; the columns it was screened on beyond the market columns are the evening table's, as of its close. */
 function stocksNote(table: StockTable): string {
-  const extra = table.extraColumns?.length && table.closeOf && table.asOf ? ` ${table.extraColumns.map((c) => c.label).join(", ")}: as of the ${closeDay(table.closeOf)} close.` : "";
+  const extra = table.extraColumns?.length && table.closeOf && table.asOf ? ` ${table.extraColumns.map((c) => c.label).join(", ")}: as of the ${shortDay(table.closeOf)} close.` : "";
   return `${pricesSentence(table)}${extra}`;
 }
 

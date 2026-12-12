@@ -1,5 +1,5 @@
 /**
- * Our history with one stock (getTickerHistory, formatTickerHistory): our
+ * Our history with one stock (getTickerHistories, formatTickerHistory): our
  * trades on it, the last thesis and what it believed, other seats' coverage.
  * get_stocks attaches it to every research call, and the Writer reads it
  * in the stock's data. Fail-open: a read that fails yields nothing, never a
@@ -11,9 +11,6 @@ import { openPositionWords, soldPositionRow, type SoldFacts } from "@/lib/agent/
 import { RETIRED_LABEL } from "@/lib/thesis-status";
 import { sinceCell, type SinceFacts } from "@/lib/agent/stock-table";
 import type { LiveQuoteResult } from "@/lib/market-data/live-quote";
-
-const fmtUSD = (n: number) =>
-  `${n < 0 ? "−" : "+"}$${Math.abs(Math.round(n)).toLocaleString()}`;
 
 /* ────────────────────────────────────────────────────────────────────────
  * PER-TICKER HISTORY — what happened last time we looked at this specific
@@ -36,9 +33,7 @@ export interface TickerTrade {
   analystName: string | null;
   openedAt: Date | null;
   closedAt: Date | null;
-  /** Calendar days held, when both ends are known. */
-  heldDays: number | null;
-  entryPrice: number | null;
+  entryPrice: number;
   exitPrice: number | null;
   /** The shares the closing sale sold. */
   quantity?: number | null;
@@ -78,7 +73,7 @@ export interface TickerHistory {
    */
   otherSeatTrades: TickerTrade[];
   /** Open position on this ticker right now, this seat. */
-  openPosition: { quantity: number; avgCost: number; openedAt: Date | null } | null;
+  openPosition: { quantity: number; avgCost: number; openedAt: Date | null; direction: string | null } | null;
   /** Other seats holding or covering it right now: "Name (HOLDING)". */
   otherSeatCoverage: string[];
   /** False when the lookup failed — unread is not "no history". */
@@ -96,16 +91,6 @@ const THESIS_SELECT = {
   catalystDate: true,
   researchUpdatedAt: true,
 } as const;
-
-export async function getTickerHistory(args: {
-  analystId: string;
-  /** Account scope. Omit to fall back to this seat only. */
-  accountId?: string | null;
-  ticker: string;
-}): Promise<TickerHistory> {
-  const T = args.ticker.toUpperCase();
-  return (await getTickerHistories({ ...args, tickers: [T] })).get(T)!;
-}
 
 /** Closed trades shown per stock, ours and other seats' each. */
 const TRADES_SHOWN = 5;
@@ -190,7 +175,6 @@ export async function getTickerHistories(args: {
       analystName: c.analystId === args.analystId ? null : (nameById.get(c.analystId) ?? "another analyst"),
       openedAt: c.openedAt,
       closedAt: c.closedAt,
-      heldDays: heldDaysOf(c.openedAt, c.closedAt),
       entryPrice: c.avgCost,
       exitPrice: c.closePrice,
       quantity: c.quantity,
@@ -219,7 +203,7 @@ export async function getTickerHistories(args: {
     const open = linked.size
       ? await prisma.position.findMany({
           where: { id: { in: [...linked.keys()] }, status: "OPEN" },
-          select: { id: true, quantity: true, avgCost: true, openedAt: true },
+          select: { id: true, quantity: true, avgCost: true, openedAt: true, direction: true },
         })
       : [];
 
@@ -255,7 +239,7 @@ export async function getTickerHistories(args: {
               }),
           ),
         ],
-        openPosition: position ? { quantity: position.quantity, avgCost: position.avgCost, openedAt: position.openedAt } : null,
+        openPosition: position ? { quantity: position.quantity, avgCost: position.avgCost, openedAt: position.openedAt, direction: position.direction } : null,
       });
     }
     return out;
@@ -265,22 +249,10 @@ export async function getTickerHistories(args: {
   }
 }
 
-/** Pure: calendar days between entry and exit, when both are known. */
-export function heldDaysOf(
-  openedAt: Date | null,
-  closedAt: Date | null,
-): number | null {
-  if (!openedAt || !closedAt) return null;
-  const days = Math.round(
-    (closedAt.getTime() - openedAt.getTime()) / 86_400_000,
-  );
-  return Number.isFinite(days) && days >= 0 ? days : null;
-}
-
 /** A closed position's facts, for the position writer. */
 const soldFactsOf = (t: TickerTrade): SoldFacts => ({
-  quantity: t.quantity ?? 0,
-  avgCost: t.entryPrice ?? 0,
+  quantity: t.quantity ?? null,
+  avgCost: t.entryPrice,
   openedAt: t.openedAt,
   closedAt: t.closedAt,
   closePrice: t.exitPrice,
@@ -376,36 +348,4 @@ export function statusWords(status: string, retiredReason?: string | null): stri
   // How a retired thesis ended is the screens' word for it (expert review 5.10-1), one table: lib/thesis-status.ts.
   const ended = status === "RETIRED" && retiredReason ? RETIRED_LABEL[retiredReason]?.toLowerCase() : undefined;
   return ended ?? said[status] ?? status.toLowerCase();
-}
-
-/**
- * Pure: prior coverage as ONE short line, for the tool row the user sees.
- *
- * The full paragraph belongs in the model-facing summary; rendering it in
- * the chat's ticker chip would produce a wall of prose where a one-line
- * status belongs.
- */
-export function formatTickerHistoryShort(h: TickerHistory): string | null {
-  if (!h.loaded) return null;
-  const bits: string[] = [];
-
-  if (h.openPosition) bits.push("held now");
-
-  if (h.trades.length) {
-    const net = h.trades.reduce((sum, t) => sum + (t.realizedPnlUSD ?? 0), 0);
-    bits.push(
-      `${h.trades.length} prior trade${h.trades.length === 1 ? "" : "s"} ${fmtUSD(net)} net`,
-    );
-  }
-
-  if (h.otherSeatTrades.length) {
-    bits.push(`${h.otherSeatTrades.length} by another analyst`);
-  }
-
-  if (h.thesis && !h.openPosition) {
-    const status = String(h.thesis.status);
-    bits.push(`${LIVE.has(status) ? "thesis" : "last thesis"} ${statusWords(status, h.thesis.retiredReason)}`);
-  }
-
-  return bits.length ? `Prior coverage: ${bits.join(", ")}.` : null;
 }

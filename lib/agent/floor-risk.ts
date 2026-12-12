@@ -25,6 +25,8 @@
  * (ladder-health), inherited sell rules included.
  */
 
+import { money, money0 } from "@/lib/agent/position-line";
+
 /** Whether the floor is the owner's: one he set on the stock, or a rule it inherits from his settings. Agents' and the buy's floors are not. */
 export function isOwnersFloor(t: { source?: string | null; level?: string | null } | null | undefined): boolean {
   if (!t) return false;
@@ -61,8 +63,6 @@ export interface FloorRisk {
   line: string;
 }
 
-const usd = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const usd0 = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
 /** "Dec 3", Eastern. */
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
@@ -135,7 +135,7 @@ export function floorTooFar(input: {
     .map((c) => ({ label: c.label, price: cents(c.price) }))
     .sort((a, b) => (short ? a.price - b.price : b.price - a.price));
   const structureLine = structureBelow.length
-    ? ` Structure ${short ? "above" : "below"} the ${usd(at)} price: ${structureBelow.map((x) => `${x.label} ${usd(x.price)}`).join(", ")}.`
+    ? ` Structure ${short ? "above" : "below"} the ${money(at)} price: ${structureBelow.map((x) => `${x.label} ${money(x.price)}`).join(", ")}.`
     : "";
   const who = input.ticker ? `$${input.ticker}: ` : "";
 
@@ -143,20 +143,20 @@ export function floorTooFar(input: {
     // NVDA, Dec 1: its $148 floor had fired, the price sat under it, and the stock read as protected.
     const spent = input.spentFloors ?? [];
     const why = spent.length
-      ? `${spent.length > 1 ? "its floors at " : "its floor at "}${spent.map((f) => `${usd(f.price)} (fired ${day(f.firedAt)})`).join(" and ")} ${spent.length > 1 ? "are" : "is"} passed, and a fired floor sells nothing more until a close back ${short ? "under" : "over"} it`
+      ? `${spent.length > 1 ? "its floors at " : "its floor at "}${spent.map((f) => `${money(f.price)} (fired ${day(f.firedAt)})`).join(" and ")} ${spent.length > 1 ? "are" : "is"} passed, and a fired floor sells nothing more until a close back ${short ? "under" : "over"} it`
       : "nothing on its triggers sells it";
     const line =
-      `${who}No working floor: ${why}. All ${usd0(lossAtFloor)} of the ${quantity} shares is at risk, ` +
-      `${pctOfAccount.toFixed(1)}% of the ${usd0(equity!)} account.` +
+      `${who}No working floor: ${why}. All ${money0(lossAtFloor)} of the ${quantity} shares is at risk, ` +
+      `${pctOfAccount.toFixed(1)}% of the ${money0(equity!)} account.` +
       structureLine;
     return { floorPrice: null, noWorkingFloor: true, avgCost: cents(avgCost), quantity, lossAtFloor: cents(lossAtFloor), equity: equity!, pctOfAccount, underCostPct: null, widestStopPct: null, structureBelow, line };
   }
 
   // No stop under today's price fits inside the limit: the stop-cap refusal says the same.
-  const noneFits = price != null && lowest! >= price ? ` No floor under today's ${usd(price)} fits inside it.` : "";
+  const noneFits = price != null && lowest! >= price ? ` No floor under today's ${money(price)} fits inside it.` : "";
   const line =
-    `${input.ticker ? `$${input.ticker}: the` : "The"} ${usd(working)} floor is ${underCostPct!.toFixed(1)}% under the ${usd(avgCost)} we paid, ` +
-    `further than this analyst's widest stop of ${pctWords(widest!)} (${usd(lowest!)}).` +
+    `${input.ticker ? `$${input.ticker}: the` : "The"} ${money(working)} floor is ${underCostPct!.toFixed(1)}% under the ${money(avgCost)} we paid, ` +
+    `further than this analyst's widest stop of ${pctWords(widest!)} (${money(lowest!)}).` +
     noneFits +
     structureLine;
   return { floorPrice: cents(working), noWorkingFloor: false, avgCost: cents(avgCost), quantity, lossAtFloor: cents(lossAtFloor), equity: equity ?? 0, pctOfAccount, underCostPct, widestStopPct: widest, structureBelow, line };

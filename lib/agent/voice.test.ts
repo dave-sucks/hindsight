@@ -178,7 +178,11 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     expect(VOICE_RULES).toContain("Take a view the owner could disagree with. Say what changed since your last note, not what is the same.");
     // One test for any word, the neighbor's. The two lists of about sixty banned words are gone: a list teaches the words,
     // and most of them reached the agent from our own facts. The scans below hold what is written to the same standard as before.
-    expect(VOICE_RULES).toContain("If a neighbor who doesn't follow stocks wouldn't know a word, use the one they would.");
+    expect(VOICE_RULES).toContain("If a neighbor who doesn't follow stocks wouldn't know a word, use the one they would; traders' slang fails it too.");
+    // ABBV, Dec 10: the waiting buy's note read "the waiting half buy", "in this tape", "the analyst's floor" and an
+    // unexplained "Latent Labs partnership". The agents had the dollars, the price and the news; they wrote our names for them.
+    expect(VOICE_RULES).toContain('Say what the app\'s names mean: not "a half buy" but its dollars, what they are half of, and why; not "the floor" but its price and what it is.');
+    expect(VOICE_RULES).toContain("Say what a company, deal or drug you name is.");
     for (const term of ["PEAD", "Trend Template", "R/R", "ATR", "ladder", "fire mode", "catalyst", "re-rate", "risk/reward", "read-through"]) expect([term, VOICE_RULES.includes(term)]).toEqual([term, false]);
     expect(VOICE_RULES).not.toMatch(/three to six sentences|web_search|One per stock per run|Open with the call|I sent the order to sell/);
     // A trade's reason is the case for the trade, for someone new to the stock (the lead, LUXE Dec 4).

@@ -45,8 +45,6 @@ import {
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { playbookLine, playbookText } from "@/lib/agent/knowledge/playbooks";
-import { expectsWords } from "@/lib/agent/knowledge/setups";
-import { WRITTEN_ON, type Template } from "@/lib/agent/knowledge/playbook-templates";
 import { SITUATIONS, situationNamed } from "@/lib/agent/situations";
 import { situationText, skillIndex } from "@/lib/agent/situation-skills";
 
@@ -427,7 +425,6 @@ type ArchetypeEntry = ReturnType<typeof getArchetype>;
 type SourceEntryType = ReturnType<typeof getSource>;
 type SignalEntry = ReturnType<typeof getSignalType>;
 type PodcastFormatEntry = ReturnType<typeof getPodcastFormat>;
-type SetupEntry = ReturnType<typeof getSetup>;
 
 function humanizeToken(s: string): string {
   return s

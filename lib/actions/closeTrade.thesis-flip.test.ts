@@ -61,7 +61,8 @@ jest.mock("@/lib/prisma", () => ({
       findFirst: mockThesisFindFirst,
       update: mockThesisUpdate,
     },
-    order: { create: mockOrderCreate, update: mockOrderUpdate },
+    // The position's opening order names its thesis (lib/trading/position-thesis.ts).
+    order: { create: mockOrderCreate, update: mockOrderUpdate, findMany: jest.fn().mockResolvedValue([{ positionId: "pos-1", thesisId: "thesis-1" }]) },
     researchRun: { findUnique: mockResearchRunFindUnique },
     agentConfig: { findUnique: mockAgentConfigFindUnique },
     $transaction: mockTransaction,
@@ -184,6 +185,9 @@ describe("closeOpenPosition — P1-18 paired-thesis flip", () => {
         data: expect.objectContaining({ status: "RETIRED", retiredReason: "SOLD" }),
       }),
     );
+
+    // The sale order names the position's own thesis.
+    expect(mockOrderCreate).toHaveBeenCalledWith(expect.objectContaining({ data: expect.objectContaining({ thesisId: "thesis-1" }) }));
 
     // Exactly one audit row, type CLOSED (event kind unchanged), carrying the
     // HOLDING→RETIRED status delta + the retiredReason.

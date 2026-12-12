@@ -20,13 +20,13 @@ import { notExpired } from "@/lib/proposals/position-lock";
 import { tradeWords, WITHDRAWN_BY_ANALYST, WITHDRAWN_BY_MANAGER } from "@/lib/proposals/one-card";
 import { TRADE_WITHDRAWN_EVENT } from "@/lib/proposals/run-orders";
 import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
+import { shortDate } from "@/lib/agent/position-line";
 
 const schema = z.object({
   ticker: z.string().describe("The stock whose waiting trade to withdraw."),
   analyst: z.string().optional().describe("Whose trade, by the analyst's name, when trades of more than one analyst wait on the stock."),
 });
 
-const day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 const failed = (ticker: string, msg: string, tag: string) => ({
   summary: msg,
   data: { success: false, ticker, status: "FAILED" as const, message: msg, items: [{ kind: "ticker" as const, ticker, tag, text: msg }] },
@@ -90,7 +90,7 @@ export const withdrawTrade = withReplyLines(defineTool({
         console.warn("[tool] withdraw_trade event write failed:", err);
       }
     }
-    const what = waiting.map((o) => `${ctx.analystId ? tradeWords(o.intent, o.quantity) : card(o)}, waiting since ${day(o.createdAt)}`).join("; ");
+    const what = waiting.map((o) => `${ctx.analystId ? tradeWords(o.intent, o.quantity) : card(o)}, waiting since ${shortDate(o.createdAt)}`).join("; ");
     // A run across the account writes its note on the card's own thesis: the one it names.
     const thesis = ctx.analystId ? "" : [...new Set(waiting.map((o) => o.thesisId).filter(Boolean))].map((id) => ` (thesis ${id})`).join("");
     const msg = `Withdrew ${what}. Your note on $${ticker}${thesis} says why.`;

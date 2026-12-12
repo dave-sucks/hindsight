@@ -34,6 +34,7 @@ import { asFiredLine } from "@/lib/proposals/staged";
 import { shortIds } from "@/lib/agent/triggers/short-id";
 import { shareOfMove } from "@/lib/agent/expectation";
 import { firstSentence } from "@/lib/portfolio/snapshot";
+import { money, money0, shareOf, shortDate } from "@/lib/agent/position-line";
 
 /** A text's first sentence, ending "…" when more was cut: a row says it is short of the whole. */
 function sentenceCut(t: string): string | null {
@@ -89,8 +90,6 @@ const obj = (v: unknown): Row | null => (v && typeof v === "object" && !Array.is
 const list = <T = unknown>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : []);
 const strings = (v: unknown): string[] => list(v).map((x) => (typeof x === "string" ? stripSourceTags(x) : "")).filter(Boolean);
 
-const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const money0 = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const pct = (n: number, places = 1) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(places)}%`;
 const ET = { timeZone: "America/New_York" } as const;
 /** `MM-DD HH:MM ET`. */
@@ -183,7 +182,7 @@ function triggerLines(row: Row, depth: Depth): string[] {
   const lines = obj(row.lines) ?? {};
   const where = (t: TriggerLine) => {
     const ls = list<LineState>(t.id ? lines[t.id] : null);
-    return ls.length ? ls.map(lineWords).join("; ") : null;
+    return ls.length ? lineWords(ls) : null;
   };
   // Each id cut to its short form among the row's triggers (triggers/short-id.ts): the tools take either.
   const idOf = (t: TriggerLine) => (t.id ? rowTriggerId(row, t.id) : t.id);
@@ -234,7 +233,6 @@ export function inheritedOnce(rows: Row[]): string[] {
   ];
 }
 
-const shortDate = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" });
 /** The read's own time: when the row was resolved, else when its price printed. A recorded row replays the same. */
 const readAt = (row: Row) => date(obj(row.resolved)?.resolvedAt) ?? date(obj(row.price)?.asOf) ?? new Date();
 
@@ -263,8 +261,8 @@ function floorLine(row: Row): string | null {
   if (qty != null && avg != null) {
     const short = row.direction === "SHORT";
     const result = (short ? avg - line.low : line.low - avg) * qty;
-    const share = equity != null && equity > 0 ? `, ${((Math.abs(result) / equity) * 100).toFixed(1)}% of the account` : "";
-    atIt = `; at it the position ${result < 0 ? "loses" : "keeps"} ${money0(Math.abs(result))} ${result < 0 ? "from cost" : "of gain"}${share}`;
+    const share = shareOf(result, equity);
+    atIt = `; at it the position ${result < 0 ? "loses" : "keeps"} ${money0(Math.abs(result))} ${result < 0 ? "from cost" : "of gain"}${share ? `, ${share}` : ""}`;
   }
   return `${money(line.low)}${who ? `, ${who}` : ""}: ${away}${atIt}.`;
 }
@@ -338,7 +336,7 @@ function waitingElsewhereLine(row: Row): string | null {
       const floor = num(c.floor);
       return [
         str(c.line) ?? rowCardLine(row, c, str(c.analyst), false),
-        worth != null ? `${money0(worth)}${equity != null && equity > 0 ? `, ${((worth / equity) * 100).toFixed(1)}% of the account` : ""}` : null,
+        worth != null ? [money0(worth), shareOf(worth, equity)].filter(Boolean).join(", ") : null,
         floor != null ? `its floor ${money(floor)}` : null,
       ]
         .filter(Boolean)
@@ -469,8 +467,8 @@ const bullets = (v: unknown) => strings(list<{ text?: unknown }>(obj(v)?.bullets
 
 /**
  * The row, field by field, in reading order: who it is (the company under
- * the stock line in full); the numbers (the position and its floor, the
- * triggers with where each line is today, a trade waiting); then the case
+ * the stock line in full); the numbers (the floor, the triggers with
+ * where each line is today, a trade waiting); then the case
  * (the belief, the opinion beside when and at what price it was written, the
  * KPIs, the conviction); then its Activity and Wall Street's view. The price,
  * the day and the chart are the stock's, said beside the row by their own

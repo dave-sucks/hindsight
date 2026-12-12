@@ -50,7 +50,7 @@ A trail measures the give-back from the highest price since the buy (the lowest,
 <summary>Technical details</summary>
 
 #### The pass
-`lib/inngest/functions/trigger-evaluator.ts`: cron `*/5 9-16` weekdays ET, then `isMarketOpen()` for the intraday session or `isClosePassTick` (16:20–16:34) for the close. Prices from `getLiveQuotes` in `lib/market-data/live-quote.ts` with `caller: "trigger-check"`, capped at 200 tickers. Chart numbers from `TickerIndicators` through `ensureIndicatorSnapshots`; filings from `fetchBookFilings`; earnings from `fetchEarningsWindow`. `evaluateThesisTriggers` wraps each `shouldFire` in its own try/catch.
+`lib/inngest/functions/trigger-evaluator.ts`: cron `*/5 9-16` weekdays ET, then `isMarketOpen()` for the intraday session or `isClosePassTick` (16:20–16:34) for the close. Each stock is read by `readStocks` in `lib/agent/triggers/check-read.ts`: prices from `getLiveQuotes` in `lib/market-data/live-quote.ts` with `caller: "trigger-check"`, capped at 200 tickers. Chart numbers from `TickerIndicators` through `ensureIndicatorSnapshots`; filings from `fetchBookFilings`; earnings from `fetchEarningsWindow`. `evaluateThesisTriggers` wraps each `shouldFire` in its own try/catch.
 
 #### Fire rules
 `shouldFire` in `lib/agent/triggers/evaluate.ts`. Reasons: `no-match`, `stale-quote` (ENTER and ADD only), `fired` (it fired after the last close that found it false: `firedSinceFalseClose`, `lastFiredAt` against `falseAtCloseAt`; a filing and a heads-up read once per event, `oncePerEvent`). The close pass marks a fired trigger ready (`stampFalseAtClose` in `trigger-evaluator.ts`) only with every input it reads loaded.

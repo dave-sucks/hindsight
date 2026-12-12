@@ -12,7 +12,7 @@
  *
  * Real rows and tape, through the read, the evaluator's pass and update_thesis.
  */
-import { prismaDouble, replayTool, thesisRow, agentConfigRow, accountRow, positionRow, type PrismaDouble } from "@/lib/replay";
+import { prismaDouble, replayTool, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, type PrismaDouble } from "@/lib/replay";
 import { parseTriggersResilient } from "./schema";
 import { sentenceOf } from "./condition";
 
@@ -109,7 +109,7 @@ describe("a stored trigger still carrying a deleted key", () => {
   });
 
   it("V 10-26 09:30 ET at $405.73: fired 10-16 and closed above +4.6% since, the review doesn't fire again", async () => {
-    const db = prismaDouble({ account: [accountRow({ triggers: [] })], agentConfig: [agentConfigRow({ id: SECULAR, triggers: [] })], thesis: [vThesis()], position: [vPosition()] });
+    const db = prismaDouble({ account: [accountRow({ triggers: [] })], agentConfig: [agentConfigRow({ id: SECULAR, triggers: [] })], thesis: [vThesis()], position: [vPosition()], order: [openingOrderRow(vPosition(), "cmum3c2la000704l2nq4rgf8k")] });
     expect(await pass(db, "2026-10-26T14:30:05Z", V_TAPE)).toEqual([]);
     expect((db.store.thesisUpdate ?? []) as unknown[]).toEqual([]);
   });
@@ -117,7 +117,7 @@ describe("a stored trigger still carrying a deleted key", () => {
   it("…and after a close back under +4.6%, it fires at its level for the morning run, the deleted key read without", async () => {
     const thesis = vThesis();
     thesis.triggers = (thesis.triggers as Array<Record<string, unknown>>).map((t) => (t.id === V_REVIEW.id ? { ...t, falseAtCloseAt: "2026-10-20T20:20:00.000Z" } : t));
-    const db = prismaDouble({ account: [accountRow({ triggers: [] })], agentConfig: [agentConfigRow({ id: SECULAR, triggers: [] })], thesis: [thesis], position: [vPosition()] });
+    const db = prismaDouble({ account: [accountRow({ triggers: [] })], agentConfig: [agentConfigRow({ id: SECULAR, triggers: [] })], thesis: [thesis], position: [vPosition()], order: [openingOrderRow(vPosition(), "cmum3c2la000704l2nq4rgf8k")] });
     const sent = await pass(db, "2026-10-26T14:30:05Z", V_TAPE);
     expect(sent).toEqual([]);
     const fired = (db.store.thesisUpdate as Array<Record<string, unknown>>).filter((u) => u.type === "TRIGGER_FIRED");

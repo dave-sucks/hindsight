@@ -84,8 +84,10 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +635, the tools plan PR 7 (training): the rules say how a stock comes (a line, a row, in full) and to read every stock you need in one call (+315); How you write's one line when nothing changed since your last note (ER-90, +103); the morning run reads what its work list needs before its first decision and its watches together in one call, replacing "read down" (+217).
   // 2026-12-10: −10, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
   // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
+  // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
   // 2026-12-11: +594, ER-158: buying.md says a buy taken back or passed on for a reason that lasts has its trigger changed in the same run, to the sign it waits for (AAON re-proposed an hour after its withdrawal).
-  daily: 40_191,
+  // 2026-12-12: +372, ER-160: buying.md says a buy the owner declined comes back when something new makes it worth another look, its note opening with what changed, and a buy isn't bought until it fills (runs wrote "Bought" for buys still waiting, Dec 10).
+  daily: 40_674,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -151,8 +153,10 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-11: -69, ER-150 item 7: the stock's row is text (rowText), its fields as lines, where it was pretty-printed JSON.
   // 2026-12-11: −55, positions design PR 7b: the sample row no longer says when the watch began; the stock's table line says it (Since).
   // 2026-12-11: +48, the positions design PR 8: the trigger run's first line says its first message has the account as the portfolio snapshot gives it (the sample sends no snapshot).
+  // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
   // 2026-12-11: +594, ER-158: the same buying.md.
-  tactical: 14_359,
+  // 2026-12-12: +372, ER-160: the same buying.md.
+  tactical: 14_842,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -206,7 +210,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +140, ER-149 (one loop): a refresh sends what changed; the save's reply lists the triggers, tailored in the same run.
   // 2026-12-10: −9, ER-149 change 5 (training): the ask is "Research the stock, then call submit_thesis." (no research note).
   // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
-  writer: 14_982,
+  // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
+  writer: 15_093,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -259,7 +264,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-11: +97, held positions review: pinned, the Held rows are the analyst's; the portfolio snapshot names every holding by its industry.
   // 2026-12-11: +142, positions design PR 4: the record is get_positions (open or sold, totals by analyst or playbook), a position's own trades get_trades by its id.
   // 2026-12-11: +123, positions design PR 6: pinned, the chat reads across every analyst, and trades and edits only the pinned one's stocks.
-  chat: 19_207,
+  // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
+  chat: 19_318,
 };
 
 /**

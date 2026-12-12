@@ -4,6 +4,5 @@ export {
   useToolUICallbacks,
   extractToolSources,
   SourceChips,
-  type SourceData,
   type ToolUICallbacks,
 } from "./tool-ui-shared";

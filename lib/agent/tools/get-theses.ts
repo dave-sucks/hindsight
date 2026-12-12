@@ -1,6 +1,6 @@
 /**
  * get_theses — read the stocks held and watched, and those passed on or
- * dropped, at a depth (docs/plans/TOOLS.md §2, lib/agent/row-for-model.ts).
+ * dropped, at a depth (lib/agent/row-for-model.ts).
  *
  * One schema for every agent. Filters compose AND-style: `status` (any),
  * `tickers`, `ids`, `analyst`, `playbook` (its name or id, or none),
@@ -41,9 +41,8 @@ import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { lastReportLines } from "@/lib/agent/last-report";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import { sortStockRowsBy, STOCK_SORTS, stockTableLines, type StockTable } from "@/lib/agent/stock-table";
-import { endedTheses, lastSales, lineContext, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, watchStarts } from "@/lib/agent/stock-table-load";
-import { lineStates } from "@/lib/agent/triggers/distance";
-import { shapeOf } from "@/lib/agent/triggers/condition";
+import { endedTheses, lastSales, linesNow, marketCaps, nextReports, sinceCloseMoves, sinceStarts, stockTableFromFacts, tableReads, watchStarts } from "@/lib/agent/stock-table-load";
+import type { StockRead } from "@/lib/agent/triggers/check-read";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { guidanceCodes, listsTheStock, situationLabels, situationNamed, situationSaid, situationsFor, situationsTap, SITUATIONS, type SituationCode } from "@/lib/agent/situations";
@@ -155,7 +154,7 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
     ...rest,
     // A sold stock's situation by its name too, as on a row: the model reads no code.
     ...(sold.length > 0 ? { sold_to_review: sold.map((x) => ({ ...x, situations: (x.situations ?? []).map(situationSaid) })) } : {}),
-    // By the situation's name, the words a row's tag opens with: the model reads no code (expert review F1-22).
+    // By the situation's name, the words a row's tag opens with: the model reads no code.
     ...(Object.keys(guidance).length > 0 ? { guidance: Object.fromEntries(Object.entries(guidance).map(([code, text]) => [situationSaid(code as SituationCode), text])) } : {}),
     ...(inherited.length > 0 ? { inherited } : {}),
     theses,
@@ -175,9 +174,8 @@ export const getTheses = defineTool({
     "A row, beside its stock table line (its position, the move since its status began, its triggers) and chart line, is a stock's situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
   schema,
   ui: "thesis-card" as const,
-  // The cards are the "Read theses" carousel: the same rows again in the
-  // renderer's shape. The screen keeps them and the raw rows; the model reads
-  // the read as text, each row at the read's depth (thesesForModel, thesesText).
+  // The cards are the "Read theses" carousel: the same rows again in the renderer's shape. The screen keeps them and
+  // the raw rows; the model reads the read as text, each row at the read's depth (thesesForModel, thesesText).
   forModel: (result, input) => {
     if (!result.ok) return result;
     const data = result.data as Record<string, unknown> | undefined;
@@ -244,8 +242,8 @@ export const getTheses = defineTool({
 
     // When each live price printed — so the result can say how old it is.
     const priceAsOf: Record<string, string> = {};
-    // Set when the live-quote fetch throws: every stock in a list comes as a row at the read's depth, so a data
-    // outage can't hide one in a situation behind the quiet split.
+    // Set when the live-quote fetch throws: every stock in a list comes as a row at the read's depth, so a data outage
+    // can't hide one in a situation behind the quiet split.
     let priceFetchFailed = false;
 
     // The user's stocks, never another user's; one analyst's when the read is.
@@ -265,9 +263,8 @@ export const getTheses = defineTool({
       ...(args.ids && args.ids.length > 0 ? { id: { in: args.ids } } : {}),
     };
 
-    // A list can't cut a stock in a situation: the close-out owes every one it lists, and a cut by last save, made
-    // before anyone knows which are work, lost three on a 28-stock book. It takes the book to the hard cap, and
-    // `limit` then trims the quiet stocks only.
+    // A list can't cut a stock in a situation: the close-out owes every one it lists. It takes the book to the hard cap,
+    // and `limit` then trims the quiet stocks only.
     const take = named ? limit : MAX_STOCKS;
     const read = (w: object, n?: number) => prisma.thesis.findMany({
       where: w,
@@ -285,14 +282,12 @@ export const getTheses = defineTool({
         bearCase: true,
         kpis: true,
         triggers: true,
-        // Fire bookkeeping for inherited rungs — resolveThesisLadder
-        // overlays it so the fire state reads the same at every level.
+        // Fire bookkeeping for inherited rungs: resolveThesisLadder overlays it so the fire state reads the same at every level.
         triggerState: true,
         catalystDate: true,
         lastReviewedAt: true,
         sourceKind: true,
-        // Conviction Expression v4 — writer-side fields (read into the
-        // agent's context + the resolver's actionability decision tree).
+        // Writer-side fields, read into the agent's context and the resolver's actionability decision tree.
         outlook: true,
         outlookReason: true,
         conviction: true,
@@ -308,9 +303,8 @@ export const getTheses = defineTool({
         paperTenureDays: true,
         paperRealizedPnl: true,
         paperReviewCount: true,
-        // `researchUpdatedAt` is ALWAYS selected (cheap timestamp column)
-        // so every row carries its research's date (`researchAge`). The
-        // heavy section blobs below stay gated.
+        // `researchUpdatedAt` is always selected (a cheap timestamp column) so every row carries its research's date
+        // (`researchAge`). The heavy section blobs below stay gated.
         researchUpdatedAt: true,
         setupId: true,
         // On an account-wide read, each stock's analyst: its rules, its minimum score, its name on the row.
@@ -328,13 +322,9 @@ export const getTheses = defineTool({
       matched += endedIds.size;
     }
 
-    // When the research was written and the price then: the writer's latest
-    // save on each stock, its date and its price from the same row. The
-    // research text and the score are as old as that visit (SYK on
-    // 2026-10-02: written at $348, the stock at $273, 51 days on). A later
-    // save that touched a research field is an edit, not a rewrite (SYK
-    // 2026-10-08 read "Written 2026-10-07 at $348.15", the August price
-    // under an October date).
+    // When the research was written and the price then: the writer's latest save on each stock, its date and its price
+    // from the same row. The research text and the score are as old as that visit. A later save that touched a research
+    // field is an edit, not a rewrite, so it must not pair its date with the old price.
     const researchWrittenByThesis = new Map<string, { at: Date; price: number }>();
     if (theses.length > 0) {
       const writerSaves = await prisma.thesisUpdate.findMany({
@@ -346,12 +336,9 @@ export const getTheses = defineTool({
       for (const u of writerSaves) if (u.priceAtTime != null) researchWrittenByThesis.set(u.thesisId, { at: u.timestamp, price: u.priceAtTime });
     }
 
-    // The newest writer run on each stock (step 12, part 1): a failed
-    // write-up is said on the row with its date, and a seed with no claim
-    // reads "No write-up yet", so the morning run dispatches again instead
-    // of writing the claim itself. A writer run names its stock in
-    // parameters.existingThesisId (a refresh, from dispatch) or
-    // parameters.thesisId (the persist step).
+    // The newest writer run on each stock: a failed write-up is said on the row with its date, and a seed with no claim
+    // reads "No write-up yet", so the morning run dispatches again instead of writing the claim itself. A writer run
+    // names its stock in parameters.existingThesisId (a refresh, from dispatch) or parameters.thesisId (the persist step).
     const writerRunByThesis = new Map<string, { status: string; startedAt: Date }>();
     if (theses.length > 0) {
       const writerRuns = await prisma.researchRun.findMany({
@@ -373,13 +360,11 @@ export const getTheses = defineTool({
       }
     }
 
-    // ── A stock's facts, loaded once (lib/agent/stock-facts.ts) ─────────
-    // The live price and the work-flag list (work-inputs.ts), what's been
-    // said on each stock, the resolved envelope, a buy into a full analyst
-    // and the situation sources. The thesis sheet reads the same function,
-    // so it shows what this read shows. A read filtered to some tickers has
-    // a partial held list, so it counts the analyst's slots from its
-    // positions, as the sheet does.
+    // ── A stock's facts, loaded once (lib/agent/stock-facts.ts) ──
+    // The live price and the work-flag list (work-inputs.ts), what's been said on each stock, the resolved envelope, a buy
+    // into a full analyst and the situation sources. The thesis sheet reads the same function, so it shows what this read
+    // shows. A read filtered to some tickers has a partial held list, so it counts the analyst's slots from its positions,
+    // as the sheet does.
     const tickerFiltered = !!(args.tickers && args.tickers.length > 0);
     const facts = await loadStockFacts(theses, {
       userId: ctx.userId,
@@ -395,6 +380,7 @@ export const getTheses = defineTool({
       sinceLastLook: rowDepth === "row",
     });
     const load = facts.load;
+    const reads = await tableReads(theses, facts, { userId: ctx.userId, creds: ctx.alpacaCreds });
     // The analysts' names, for a note to one of them.
     const analystNames = new Map(theses.map((t) => [t.researchRun?.agentConfigId ?? "", t.researchRun?.agentConfig?.name ?? ""] as const));
     const streetByTicker = await newestStreetRows(theses.map((t) => t.ticker)).catch(() => new Map<string, StreetFacts>());
@@ -426,11 +412,9 @@ export const getTheses = defineTool({
       return src ? Object.fromEntries(situationLabels(src).map((x) => [x.code, x.text])) : {};
     };
 
-    // The split: on a list, a row for each stock in a situation (at a row's
-    // depth or in full) and a line for the quiet rest; stocks by name, a row
-    // each unless the read asked for lines. Prices that failed to load make
-    // every stock of a list a row. Which stocks are work is
-    // lib/agent/situations.ts `listsTheStock`, read off the facts.
+    // The split: on a list, a row for each stock in a situation (at a row's depth or in full) and a line for the quiet
+    // rest; stocks by name, a row each unless the read asked for lines. Prices that failed to load make every stock of a
+    // list a row. Which stocks are work is lib/agent/situations.ts `listsTheStock`, read off the facts.
     const listedIds = new Set<string>();
     for (const t of theses) {
       const sources = facts.sources.get(t.id)!;
@@ -448,8 +432,8 @@ export const getTheses = defineTool({
 
     // When each watch began and at what price: with a holding's first buy, the table's Since.
     const starts = await watchStarts(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id));
-    // Every stock as one line of the table (lib/agent/stock-table.ts): on a list, and for stocks by name, whose rows
-    // say no price, day or chart of their own (the table's line and the chart line say them, ER-150 item 3).
+    // Every stock as one line of the table (lib/agent/stock-table.ts): on a list, and for stocks by name, whose rows say no
+    // price, day or chart of their own (the table's line and the chart line say them).
     const stocks: StockTable | null =
       theses.length > 0
         ? stockTableFromFacts(theses, facts, {
@@ -460,6 +444,7 @@ export const getTheses = defineTool({
             places: await getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
             sinceClose: await sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: ctx.alpacaCreds, now: resolverNow }),
             caps: await marketCaps(theses.map((t) => t.ticker)),
+            reads,
           })
         : null;
 
@@ -475,9 +460,8 @@ export const getTheses = defineTool({
     // The analyst a stock belongs to, named on a read of every analyst's.
     const analystOf = (t: (typeof theses)[number]) => (analystId ? {} : { analyst: t.researchRun?.agentConfig?.name ?? null });
 
-    // Compact index row — the roster line for a thesis nothing fired on.
-    // Enough to reason about exposure and to decide whether to drill down
-    // (get_theses(tickers: ["X"]) returns the full row), nothing more.
+    // Compact index row: the roster line for a thesis nothing fired on. Enough to reason about exposure and to decide
+    // whether to drill down (get_theses(tickers: ["X"]) returns the full row), nothing more.
     const quietRows = quietTheses.map((t) => ({
       id: t.id,
       ticker: t.ticker,
@@ -495,15 +479,13 @@ export const getTheses = defineTool({
         const r = writerRunByThesis.get(t.id);
         return r ? { status: r.status, startedAt: r.startedAt.toISOString() } : null;
       })(),
-      // What we paid, on a holding. A quiet row names no trigger: the full
-      // row (get_theses(tickers: [...])) has them, each as its sentence.
+      // What we paid, on a holding. A quiet row names no trigger: the full row (get_theses(tickers: [...])) has them, each
+      // as its sentence.
       paid: t.status === "HOLDING" ? (load.positions.get(t.id)?.avgCost ?? null) : null,
-      // The live price, even on a quiet row: one number per row; the
-      // resolver already fetched it, so this costs a fetch of nothing.
+      // The live price, even on a quiet row: one number per row, already fetched by the resolver.
       currentPrice: resolvedByThesisId.get(t.id)?.currentPrice ?? null,
       proposals: load.proposals.get(t.id) ?? [],
-      // Derived, not stored (DAV-221): last actual review + the cadence on
-      // the resolved ladder. Null = no scheduled review (soft watch).
+      // Derived, not stored: last actual review + the cadence on the resolved ladder. Null = no scheduled review (soft watch).
       reviewDueAt: derivedNextReviewAt({
         status: t.status,
         lastReviewedAt: t.lastReviewedAt,
@@ -511,8 +493,7 @@ export const getTheses = defineTool({
         triggers: ladderByThesisId.get(t.id) ?? [],
       }),
       catalystDate: t.catalystDate,
-      // Resolved ladder, not the stored column — a thesis protected
-      // entirely by inherited rungs is not a zero-trigger thesis.
+      // Resolved ladder, not the stored column: a thesis protected entirely by inherited rungs is not a zero-trigger thesis.
       triggerCount: (ladderByThesisId.get(t.id) ?? []).length,
       researchAge: researchAgeOf(t.researchUpdatedAt),
       resolvedActionability: resolvedByThesisId.get(t.id)?.actionability ?? null,
@@ -528,11 +509,9 @@ export const getTheses = defineTool({
       return charts.get(key)!;
     };
 
-    // A watch's expectation if bought at its buy line, from today's chart
-    // (expert review 2.4): only on a playbook that names one.
+    // A watch's expectation if bought at its buy line, from today's chart: only on a playbook that names one.
     const watchExpect = new Map<string, Expectation | "no buy">();
-    // Each analyst's widest stop, which caps the stop the buy would get (expert review 1.12-1).
-    // A watch no analyst owns uses the account's (g-audit-no-analyst-stop).
+    // Each analyst's widest stop, which caps the stop the buy would get. A watch no analyst owns uses the account's.
     const widest = new Map<string, Promise<number>>();
     const widestOf = (analystId: string | null | undefined): Promise<number> => {
       const key = analystId ?? "";
@@ -544,22 +523,23 @@ export const getTheses = defineTool({
         .filter((t) => t.status === "WATCHING" && t.setupId && getSetup(t.setupId, setupOverrides)?.words.expects)
         .map(async (t) => {
           const setup = getSetup(t.setupId!, setupOverrides)!;
-          const buy = buyLine(load.ladders.get(t.id) ?? [], lineContext(t, load, streetByTicker.get(t.ticker.toUpperCase()) ?? null), resolverPriceMap[t.ticker] ?? null);
+          const x = reads.get(t.id)?.ctx;
+          if (!x) return;
+          const buy = buyLine(load.ladders.get(t.id) ?? [], x, resolverPriceMap[t.ticker] ?? null);
           if (buy == null || !(buy > 0)) return void watchExpect.set(t.id, "no buy");
           const e = watchExpectation({ setup, buy, chart: await chartOf(t.ticker), templates: playbookOf ? playbookOf(setup.id) : null, widestPct: await widestOf(t.researchRun?.agentConfigId), event: t.catalystDate ? new Date(t.catalystDate) : null });
           if (e) watchExpect.set(t.id, e);
         }),
     );
 
-    // A stock that reported in the last 10 trading days: its numbers and how the report day traded (expert review 1.6).
+    // A stock that reported in the last 10 trading days: its numbers and how the report day traded.
     const lastReports = await lastReportLines(fullTheses.map((t) => t.ticker), resolverNow, chartOf);
 
     const enriched = fullTheses.map((t) => {
       // Resolved ladder, not the stored column — see quietRows above.
       const triggerCount = (ladderByThesisId.get(t.id) ?? []).length;
       return {
-        // The stock's Activity, first: one list, the same for every agent
-        // (lib/agent/stock-context.ts). Null when nothing on it is read.
+        // The stock's Activity, first: one list, the same for every agent (lib/agent/stock-context.ts). Null when nothing on it is read.
         context: contextByThesisId.get(t.id)?.text ?? null,
         ...t,
         ...analystOf(t),
@@ -576,22 +556,16 @@ export const getTheses = defineTool({
         situations: situationsOf(t.id),
         situationText: situationTextOf(t.id),
         lastReport: lastReports.get(t.ticker.toUpperCase()) ?? null,
-        // Conviction Expression v4 — read-time resolved envelope. The
-        // agent reads `resolved.actionability` first to filter actionable
-        // rows; `triggerDetail` shows trigger state vs current price;
-        // `supersededBy` flags rows killed by a newer sister thesis.
+        // The read-time resolved envelope. The agent reads `resolved.actionability` first to filter actionable rows;
+        // `triggerDetail` shows trigger state vs current price; `supersededBy` flags rows killed by a newer sister thesis.
         resolved: resolvedByThesisId.get(t.id) ?? null,
-        // Its buy fired (or is live) and the analyst is full: the portfolio
-        // decision, on the row (DAV-286). Null otherwise.
+        // Its buy fired (or is live) and the analyst is full: the portfolio decision, on the row. Null otherwise.
         buyBlockedByFull: blockedByThesisId.get(t.id)?.text ?? null,
         researchRun: undefined,
-        // When the research was written and how many days ago: a fact the
-        // agent weighs, never a verdict.
+        // When the research was written and how many days ago: a fact the agent weighs, never a verdict.
         researchAge: researchAgeOf(t.researchUpdatedAt),
-        // P1-28 (L2): unapproved close proposals on this held position (Order
-        // ledger) — rejected by the user OR left to lapse. Not on the model's
-        // row (rowForModel leaves it out); a lapse is "ask me again", never a
-        // decline (2026-10-13). 0 for non-HOLDING rows.
+        // Unapproved close proposals on this held position (Order ledger), rejected by the user or left to lapse. Not on the
+        // model's row (rowForModel leaves it out); a lapse is "ask me again", never a decline. 0 for non-HOLDING rows.
         unapprovedExitCount: load.unapprovedExitCount.get(t.id) ?? 0,
         researchWritten: (() => {
           const w = researchWrittenByThesis.get(t.id);
@@ -602,38 +576,30 @@ export const getTheses = defineTool({
           const r = writerRunByThesis.get(t.id);
           return r ? { status: r.status, startedAt: r.startedAt.toISOString() } : null;
         })(),
-        // P1-39 (principal ruling 2026-08-16): held-through-floor CONTEXT —
-        // recent protective (STOP) sales declined or left to lapse in the
-        // last 7d, counted apart (2026-10-13) + the principal's
-        // verbatim reject message + the recent low (lowest low since the last
-        // ladder edit; recent HIGH for SHORT). Informational only: use it to
-        // enrich the daily exit-proposal rationale ("3rd day under your $860
-        // floor; recent low $842; suggest $840 if you want the line moved").
-        // NEVER a license to edit the floor — protective levels ratchet one
-        // way (agents may raise, never lower); moving a line down is the
-        // principal's manual act. null when no recent protective declines.
+        // Held-through-floor context: recent protective (STOP) sales declined or left to lapse in the last 7d, counted
+        // apart, plus the principal's verbatim reject message and the recent low (lowest low since the last ladder edit;
+        // recent HIGH for SHORT). Informational only: use it to enrich the daily exit-proposal rationale ("3rd day under
+        // your $860 floor; recent low $842; suggest $840 if you want the line moved"). Never a license to edit the floor:
+        // protective levels ratchet one way (agents may raise, never lower); moving a line down is the principal's manual
+        // act. Null when no recent protective declines.
         heldThroughFloor: facts.heldThroughFloor.get(t.id) ?? null,
-        // The facts the row lacked (step 8): the open position, the orders
-        // awaiting approval, the price with the day's change, the chart
-        // numbers the trigger check reads, and the rules the stock inherits
-        // from the analyst and the account. Saved for the screen and the
-        // run; rowForModel decides what the model reads of them.
-        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, streetByTicker.get(t.ticker.toUpperCase()) ?? null, resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, watchExpect.get(t.id) ?? null),
+        // The facts the row lacked: the open position, the orders awaiting approval, the price with the day's change, the
+        // chart numbers the trigger check reads, and the rules the stock inherits from the analyst and the account. Saved
+        // for the screen and the run; rowForModel decides what the model reads of them.
+        ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, reads.get(t.id), resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, watchExpect.get(t.id) ?? null),
         // Wall Street's ratings, target range and EPS consensus (StreetConsensus).
         street: streetByTicker.get(t.ticker.toUpperCase()) ?? null,
         streetMonthAgo: streetMonthAgoByTicker.get(t.ticker.toUpperCase()) ?? null,
       };
     });
 
-    // Build ThesisCardData[] for the renderer — one card per thesis the
-    // agent read. Same shape as record_thesis / update_thesis returns so
-    // ThesisCardRenderer can fold them into the "Read theses" carousel.
+    // Build ThesisCardData[] for the renderer: one card per thesis the agent read, the same shape record_thesis /
+    // update_thesis return, so ThesisCardRenderer can fold them into the "Read theses" carousel.
     const cards = enriched.map((t) => {
       return {
         thesis_id: t.id,
         ticker: t.ticker,
-        // P1-24: LONG | SHORT | null (null = unresearched seed; a pass stores
-        // direction=null and is identified by status=PASSED).
+        // LONG | SHORT | null (null = unresearched seed; a pass stores direction=null and is identified by status=PASSED).
         direction: t.direction as "LONG" | "SHORT" | null,
         reasoning_summary: opinionSummary(t),
         // The stock's own triggers, each as its sentence, and what we paid on a holding.
@@ -656,27 +622,22 @@ export const getTheses = defineTool({
         paper_tenure_days: t.paperTenureDays ?? null,
         paper_realized_pnl: t.paperRealizedPnl ?? null,
         paper_review_count: t.paperReviewCount ?? null,
-        // Surface the per-thesis needsAction annotation so the
-        // ThesisCardRenderer / read-theses-table can show an alert chip
+        // Surface the per-thesis needsAction annotation so the ThesisCardRenderer / read-theses-table can show an alert chip
         // on rows that need work today.
         needs_action: t.needsAction ?? null,
         // Each situation the stock is in, as its one wording.
         situations: Object.values(t.situationText),
-        // When the research was written. Snake-case on the card surface to
-        // match other agent-facing fields.
+        // When the research was written. Snake-case on the card surface to match other agent-facing fields.
         research_age: t.researchAge,
       };
     });
 
-    // ── The one review a sold stock gets (DAV-240) ────────────────────────
-    // A sale joins this run's work list once, with its own facts, and the run
-    // answers with the verbs it already has: keep watching with a re-entry
-    // level, keep watching on a cadence, keep watching with nothing, or let it
-    // go. Its own small query — a sold row is not part of the live book, and
-    // pulling RETIRED rows into the main read would drag every one of them
-    // through the resolver, the quote fetch and needsAction. Skipped on a
-    // ticker-filtered drill-down and for callers that asked for an explicit
-    // status scope. Fail-soft: the book still returns if this throws.
+    // ── The one review a sold stock gets ──
+    // A sale joins this run's work list once, with its own facts, and the run answers with the verbs it already has:
+    // keep watching with a re-entry level, keep watching on a cadence, keep watching with nothing, or let it go. Its own
+    // small query: a sold row is not part of the live book, and pulling RETIRED rows into the main read would drag every
+    // one of them through the resolver, the quote fetch and needsAction. Skipped on a ticker-filtered drill-down and for
+    // callers that asked for an explicit status scope. Fail-soft: the book still returns if this throws.
     const soldToReview: Array<{ thesis_id: string; ticker: string; sold_on: string; days_ago: number; ask: string; situations: SituationCode[] }> = [];
     // They are the "just sold" situation: a read of other situations leaves them out, and a playbook keeps its own.
     if (!tickerFiltered && !(args.status && args.status.length > 0) && analystId && (!inSituation || inSituation.has("SOLD_ONE_REVIEW"))) {
@@ -708,8 +669,7 @@ export const getTheses = defineTool({
             },
           },
         });
-        // Each sold thesis's sale: the position its orders name (the one link), never the stock's newest sale by
-        // analyst, which found it for 56 of 104 sold theses.
+        // Each sold thesis's sale: the position its orders name (the one link), never the stock's newest sale by analyst.
         const thesisOfSold = soldRows.length ? await positionsOfTheses(soldRows.map((r) => r.id)) : new Map<string, string>();
         const soldPositions = thesisOfSold.size
           ? await prisma.position.findMany({
@@ -770,10 +730,8 @@ export const getTheses = defineTool({
                 }
               : null,
             catalystDate: r.catalystDate,
-            // The close's own bookkeeping lands in the same second as the
-            // close; only a row written AFTER it is an answer. An Auto trade's
-            // write-up (tactical-run.ts) can land after the sale fills; it
-            // describes the sale, so it is not the look back.
+            // The close's own bookkeeping lands in the same second as the close; only a row written after it is an answer. An
+            // Auto trade's write-up (tactical-run.ts) can land after the sale fills; it describes the sale, so it is not the look back.
             answered: (() => {
               // An Auto trade's write-up, and a change saved with no note, are no answer to the sale.
               const last = r.updates.find((u) => (u.run?.parameters as { autoTrade?: unknown } | null)?.autoTrade !== true && !isNotelessEdit(u.fieldChanges));
@@ -816,8 +774,7 @@ export const getTheses = defineTool({
               ? `; ${enriched.length} in a situation, ${quietRows.length} quiet`
               : ""
           }.`;
-    // A price that is missing or old is said in words (lib/market-data/
-    // quote-age) — it used to come back as a blank or as if it were live.
+    // A price that is missing or old is said in words (lib/market-data/quote-age).
     // The live stocks it shows (held, watched, promoted): the ones whose missing or old price it says in words.
     const liveTheses = theses.filter((t) => t.status === "HOLDING" || t.status === "WATCHING" || t.status === "PROMOTED");
     const priceWarnings = Array.from(new Set(liveTheses.map((t) => t.ticker)))
@@ -844,22 +801,19 @@ export const getTheses = defineTool({
         count: theses.length,
         active: activeCount,
         watching: watchingCount,
-        // The notes every run reads once, at the top: the account's and the
-        // analyst's, while they last (lib/agent/shared-notes.ts).
+        // The notes every run reads once, at the top: the account's and the analyst's, while they last (lib/agent/shared-notes.ts).
         ...(facts.runNotes.length > 0 ? { notes: facts.runNotes.map((n) => runNoteLine(n, analystNames.get(n.analystId ?? "") ?? null)) } : {}),
         // The rows: on a list the work list (the stocks in a situation), else the stocks named.
         theses: enriched,
         // The quiet stocks of a list, for the screen; the model reads them as the table's lines.
         quiet_theses: quietRows,
         ...(stocks ? { stocks } : {}),
-        // Stocks sold in the last two weeks that no run has answered for
-        // yet (DAV-240). One review each, then they clear.
+        // Stocks sold in the last two weeks that no run has answered for yet. One review each, then they clear.
         ...(soldToReview.length > 0 ? { sold_to_review: soldToReview } : {}),
         ...(leftOut > 0
           ? { left_out: `${leftOut} more stock${leftOut === 1 ? "" : "s"} match${leftOut === 1 ? "es" : ""} this read and ${leftOut === 1 ? "is" : "are"} not shown; ask for ${leftOut === 1 ? "it" : "them"} by ticker or status.` }
           : {}),
-        // ThesisCardData[] for ThesisCardRenderer — drives the
-        // "Read theses" carousel in the chat: the rows.
+        // ThesisCardData[] for ThesisCardRenderer: drives the "Read theses" carousel in the chat.
         cards,
       },
       sources: [],
@@ -888,14 +842,13 @@ async function endedRead(
 }
 
 /**
- * The facts for one row, off the one load (work-inputs.ts). Numbers and
- * dates, no sentences: the builder writes the words.
+ * The facts for one row, off the one load (work-inputs.ts). Numbers and dates, no sentences: the builder writes the words.
  */
 function rowFacts(
   t: { id: string; ticker: string; status: string; direction: string | null },
   load: StockFacts["load"],
   currentPrice: number | null,
-  street: StreetFacts | null,
+  read: StockRead | undefined,
   floorTriggerId: string | null,
   watchExpect: Expectation | "no buy" | null = null,
 ): Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number] | (typeof BUY_FACTS)[number], unknown> {
@@ -903,15 +856,6 @@ function rowFacts(
   const snap = load.indicators.get(t.ticker.toUpperCase());
   const dayChange = load.dayChange[t.ticker];
   const ladder = load.ladders.get(t.id) ?? [];
-  // Each trigger's line today, priced where the trigger check and edit_triggers price it (lib/agent/triggers/distance.ts).
-  const x = lineContext(t, load, street);
-  const lines = Object.fromEntries(
-    ladder.flatMap((r) => {
-      const w = shapeOf(r.predicate);
-      const priced = w ? lineStates(w, x) : [];
-      return priced.length ? [[r.id, priced] as const] : [];
-    }),
-  );
   return {
     position: pos ? { quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt, peakPrice: pos.peakPrice } : null,
     proposals: load.proposals.get(t.id) ?? [],
@@ -920,18 +864,18 @@ function rowFacts(
         ? { current: currentPrice, dayChangePct: typeof dayChange === "number" ? dayChange : null, asOf: load.priceAsOf[t.ticker] ?? null }
         : null,
     chart: snap ? chartFacts(snap, currentPrice) : null,
-    // The ladder's inherited rungs, each as its sentence with the level it
-    // comes from; the stock's own are `triggers`.
+    // The ladder's inherited rungs, each as its sentence with the level it comes from; the stock's own are `triggers`.
     inheritedTriggers: ladder
       .filter((x) => ((x as { level?: string }).level ?? "THESIS") !== "THESIS")
       .map((x) => ({ ...triggerForAgent(x), level: (x as { level?: string }).level })),
-    lines,
+    // Each trigger's lines today off the trigger check's own read, and what keeps a reached one from being true.
+    lines: linesNow(ladder, read),
     // A watch with no buy trigger, own or inherited: said on its row.
     hasBuy: ladder.some((r) => r.action === "ENTER"),
     // The holding's floor (the tightest protective sale, ladder-health) and the account it is weighed against.
     floorId: t.status === "HOLDING" ? floorTriggerId : null,
     equity: t.status === "HOLDING" ? load.equity : null,
-    // What the buy expected (a holding: kept on the order that opened it), or a watch's if bought at its buy line (expert review 2.4).
+    // What the buy expected (a holding: kept on the order that opened it), or a watch's if bought at its buy line.
     expectation: t.status === "HOLDING" ? (load.expectations.get(t.id) ?? null) : watchExpect,
     // Another thesis's trade waiting on the ticker, with the account it is weighed against.
     waitingElsewhere: (load.otherCards.get(t.id) ?? []).map((c) => ({ ...c, createdAt: c.createdAt.toISOString(), equity: load.equity })),

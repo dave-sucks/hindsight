@@ -4,7 +4,7 @@
  * held 300 @ $42.695 (production 2026-10-22): its $52 target review (stored REVIEW, now NEXT_MORNING)
  * and its $41.42 floor. Only the edges are doubled.
  */
-import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_ACCOUNT_ID } from "@/lib/replay";
+import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, REPLAY_ACCOUNT_ID } from "@/lib/replay";
 
 const AT = new Date("2026-10-22T15:00:00Z"); // 11:00 ET, a Thursday
 const PEAD = "cmnhxpjio000004jvox6kl6c7";
@@ -17,6 +17,7 @@ async function pass(trigger: Record<string, unknown>, price: number) {
     agentConfig: [agentConfigRow({ id: PEAD, accountId: REPLAY_ACCOUNT_ID, triggers: [], enabled: true })],
     account: [accountRow({ triggers: [] })],
     position: [positionRow({ id: "pos_iot", analystId: PEAD, symbol: "IOT", avgCost: 42.695, peakPrice: 43.62, openedAt: new Date("2026-10-15T15:16:02Z") })],
+    order: [openingOrderRow(positionRow({ id: "pos_iot", analystId: PEAD, symbol: "IOT", avgCost: 42.695, peakPrice: 43.62, openedAt: new Date("2026-10-15T15:16:02Z") }), "iot")],
   });
   const sent: Array<{ name: string; data: Record<string, unknown> }> = [];
   jest.useFakeTimers({

@@ -25,6 +25,7 @@ import {
   positionGroupLine,
   positionLine,
   POSITION_GROUP_COLUMNS,
+  signed0,
   type PositionGroupFacts,
   type PositionRowFacts,
 } from "@/lib/agent/position-line";
@@ -76,7 +77,6 @@ interface PositionsData {
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const round1 = (x: number | null) => (x == null ? null : Math.round(x * 10) / 10);
 const money0 = (n: number) => `${n < 0 ? "-" : ""}$${Math.round(Math.abs(n)).toLocaleString("en-US")}`;
-const signed0 = (n: number) => `${Math.round(n) >= 0 ? "+" : "-"}$${Math.round(Math.abs(n)).toLocaleString("en-US")}`;
 
 interface Filters {
   analystId: string | null;
@@ -88,7 +88,7 @@ interface Filters {
 const inWindow = (d: Date | null, f: Filters) => (!f.since || (d != null && d >= f.since)) && (!f.until || (d != null && d <= f.until));
 
 /** The account's open positions, each priced now; the playbook its thesis names. */
-async function openRows(ctx: ToolContext, f: Filters, full: boolean, now: Date): Promise<{ rows: PositionRowFacts[]; setupOf: Map<string, string | null> }> {
+async function openRows(ctx: ToolContext, f: Filters, full: boolean, now: Date): Promise<PositionRowFacts[]> {
   const positions = await prisma.position.findMany({
     where: {
       accountId: ctx.accountId!,
@@ -106,7 +106,7 @@ async function openRows(ctx: ToolContext, f: Filters, full: boolean, now: Date):
   const kept = positions.filter((p) => inWindow(p.openedAt, f));
   const setupOf = await setupsOf(kept.map((p) => p.id));
   const mine = kept.filter((p) => !f.setupId || isPlaybook(setupOf.get(p.id), f.setupId));
-  if (!mine.length) return { rows: [], setupOf };
+  if (!mine.length) return [];
 
   const creds = ctx.alpacaCreds ?? (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER").catch(() => null)) ?? undefined;
   const ids = mine.map((p) => p.id);
@@ -144,7 +144,7 @@ async function openRows(ctx: ToolContext, f: Filters, full: boolean, now: Date):
       ...(full ? { initialStop: p.initialStop, firstBuy: firstBuys.get(p.id) ?? null } : {}),
     };
   });
-  return { rows, setupOf };
+  return rows;
 }
 
 /** The sold positions since May 27, 2026, newest first, the filters applied. */
@@ -234,7 +234,7 @@ function groupsOf(by: "analyst" | "playbook", open: PositionRowFacts[], sold: Cl
       const o = open.filter((p) => nameOfOpen(p) === name);
       const priced = o.filter((p) => p.price != null && p.quantity != null);
       const s = sold.filter((t) => nameOfSold(t) === name);
-      const r = buildTradeResults(s, 0);
+      const r = buildTradeResults(s);
       const gbs = s.map(giveBackPts).filter((g): g is number => g != null);
       const sps = spy.length ? s.map((t) => moveBetween(spy, t.openedAt, t.closedAt)).filter((x): x is number => x != null) : [];
       const sign = (p: PositionRowFacts) => (p.direction === "SHORT" ? -1 : 1);
@@ -271,7 +271,7 @@ function headerOf(args: Args, ctx: ToolContext, open: PositionRowFacts[], sold: 
   }
   if (status !== "open") {
     const window = [args.since ? `from ${args.since}` : `since ${SCORECARD_SINCE.toISOString().slice(0, 10)}`, args.until ? `to ${args.until}` : null].filter(Boolean).join(" ");
-    parts.push(resultsHeadline(buildTradeResults(sold, 0), window, ctx.runEnvironment ?? "PAPER"));
+    parts.push(resultsHeadline(buildTradeResults(sold), window, ctx.runEnvironment ?? "PAPER"));
     if (!args.group && shown < sold.length) parts.push(`The newest ${shown} are listed.`);
   }
   const text = parts.join(" ");
@@ -318,7 +318,7 @@ async function read(args: Args, ctx: ToolContext) {
   const f: Filters = { analystId: analyst.id, setupId: playbook.id, ticker: args.ticker ? args.ticker.toUpperCase() : null, since: dayBound(args.since, false), until: dayBound(args.until, true) };
 
   const [open, sold] = await Promise.all([
-    status !== "sold" ? openRows(ctx, f, detail === "full", now).then((o) => o.rows) : Promise.resolve([]),
+    status !== "sold" ? openRows(ctx, f, detail === "full", now) : Promise.resolve([]),
     status !== "open" ? soldTrades(ctx, f) : Promise.resolve([]),
   ]);
   const limit = args.limit ?? 10;

@@ -13,7 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID } from "@/lib/replay";
+import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID } from "@/lib/replay";
 import { addProblem, actionProblem, sentenceOf, TRIGGER_TYPES } from "@/lib/agent/triggers/condition";
 import { triggerInputSchema, triggersArraySchema } from "@/lib/agent/triggers/schema";
 
@@ -39,6 +39,7 @@ function book() {
     account: [accountRow({ triggers: [BIG_DAY], triggersSeededAt: new Date("2026-09-01T00:00:00Z"), marketTriggers: SAVED })],
     accountMembership: [{ id: "m1", accountId: REPLAY_ACCOUNT_ID, userId: REPLAY_USER_ID, role: "OWNER" }],
     position: [positionRow({ id: "pos_nvda", analystId: ANALYST, symbol: "NVDA", avgCost: 218.23, quantity: 10, openedAt: new Date("2026-08-31T13:53:39Z") })],
+    order: [openingOrderRow(positionRow({ id: "pos_nvda", analystId: ANALYST, symbol: "NVDA", avgCost: 218.23, quantity: 10, openedAt: new Date("2026-08-31T13:53:39Z") }), "nvda")],
   });
 }
 

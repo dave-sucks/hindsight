@@ -6,7 +6,7 @@
  * check runs when the note is saved, before the session; the note's text here
  * is a stand-in (the repo keeps no note text).
  */
-import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID } from "@/lib/replay";
+import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID } from "@/lib/replay";
 import { sentenceOf, whenValid } from "@/lib/agent/triggers/condition";
 import { conditionProblem } from "@/lib/agent/triggers/condition/check";
 import { TRIGGER_TYPES } from "@/lib/agent/triggers/condition/catalog";
@@ -42,6 +42,7 @@ function book(rule: Record<string, unknown> | null, notes: Array<Record<string, 
     agentConfig: [agentConfigRow({ id: ANALYST, accountId: REPLAY_ACCOUNT_ID, triggers: [], enabled: true })],
     account: [accountRow({ triggers: rule ? [rule] : [], triggersSeededAt: new Date("2026-09-01T00:00:00Z") })],
     position: [positionRow({ id: "pos_nvda", analystId: ANALYST, symbol: "NVDA", avgCost: 218.23, quantity: 10, openedAt: new Date("2026-08-31T13:53:39Z") })],
+    order: [openingOrderRow(positionRow({ id: "pos_nvda", analystId: ANALYST, symbol: "NVDA", avgCost: 218.23, quantity: 10, openedAt: new Date("2026-08-31T13:53:39Z") }), "nvda")],
     sharedNote: notes,
   });
 }

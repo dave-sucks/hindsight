@@ -8,7 +8,7 @@
  * principal taking a sale off a holding, and that the next audit would
  * file as a finding.
  */
-import { prismaDouble, thesisRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID } from "@/lib/replay";
+import { prismaDouble, thesisRow, positionRow, openingOrderRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID } from "@/lib/replay";
 
 const trail = {
   id: "trail-25",
@@ -29,6 +29,7 @@ async function remove(why?: string) {
   const db = prismaDouble({
     thesis: [thesisRow({ id: "abt", ticker: "ABT", status: "HOLDING", horizon: "COMPOUNDER", entryPrice: 103.66, stopLoss: 96, targetPrice: 135, triggers: [floor, trail] })],
     position: [positionRow({ symbol: "ABT", avgCost: 103.66, quantity: 88 })],
+    order: [openingOrderRow(positionRow({ symbol: "ABT" }), "abt")],
   });
   let mod!: typeof import("./thesis-edit");
   await jest.isolateModulesAsync(async () => {

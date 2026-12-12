@@ -10,7 +10,7 @@
  * trigger run (the morning run's, no triggerIds) uses up the stock's own trim that fired and hasn't been found
  * false at a close since. One that names its trigger takes off that one only, never another trim that fired too (Dec 9).
  */
-import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_ACCOUNT_ID, type PrismaDouble } from "@/lib/replay";
+import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, REPLAY_ACCOUNT_ID, type PrismaDouble } from "@/lib/replay";
 import { endedFailed } from "@/lib/replay/ended-failed";
 
 const SECULAR = "cmmqxola3000004lbj7c11bfn";
@@ -74,6 +74,7 @@ const muBook = () =>
   prismaDouble({
     thesis: [thesisRow({ id: MU, ticker: "MU", status: "HOLDING", direction: "LONG", horizon: "COMPOUNDER", entryPrice: 911.415, targetPrice: 1500, stopLoss: 850, triggers: [FLOOR, TRIM], researchRun: { agentConfigId: SECULAR, agentConfig: { name: "Secular Compounder", setupIds: [], enabled: true } } })],
     position: [positionRow({ id: "cmv9o0nhe000006lbmypszfe7", symbol: "MU", analystId: SECULAR, environment: "LIVE", quantity: 11, avgCost: 911.415, peakPrice: 1102 })],
+    order: [openingOrderRow(positionRow({ id: "cmv9o0nhe000006lbmypszfe7", symbol: "MU", analystId: SECULAR, environment: "LIVE", quantity: 11, avgCost: 911.415, peakPrice: 1102 }), MU)],
     agentConfig: [agentConfigRow({ id: SECULAR, name: "Secular Compounder", accountId: REPLAY_ACCOUNT_ID, tradingEnvironment: "LIVE", triggers: [], enabled: true })],
     account: [accountRow({ triggers: [], requireApprovalSellsLive: true })],
   });
@@ -128,6 +129,7 @@ describe("a fill takes off only triggers of its own action", () => {
     prismaDouble({
       thesis: [thesisRow({ id: CEG, ticker: "CEG", status: "HOLDING", direction: "LONG", horizon: "COMPOUNDER", triggers: [CEG_FLOOR], researchRun: { agentConfigId: SECULAR, agentConfig: { name: "Secular Compounder", setupIds: [], enabled: true } } })],
       position: [positionRow({ id: "cmsrk43d7000604jxyc6s7u4r", symbol: "CEG", analystId: SECULAR, environment: "LIVE", quantity: 51, avgCost: 282.006094117647, peakPrice: 308.075 })],
+      order: [openingOrderRow(positionRow({ id: "cmsrk43d7000604jxyc6s7u4r", symbol: "CEG", analystId: SECULAR, environment: "LIVE", quantity: 51, avgCost: 282.006094117647, peakPrice: 308.075 }), CEG)],
       agentConfig: [agentConfigRow({ id: SECULAR, name: "Secular Compounder", accountId: REPLAY_ACCOUNT_ID, tradingEnvironment: "LIVE", triggers: [], enabled: true })],
       account: [accountRow({ triggers: [], requireApprovalSellsLive: true })],
     });

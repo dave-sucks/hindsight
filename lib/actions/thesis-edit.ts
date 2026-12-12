@@ -17,6 +17,7 @@
  */
 
 import { loadStopCap } from "@/lib/trading/auto-stop";
+import { openPositionOf } from "@/lib/trading/position-thesis";
 import type { StopCap } from "@/lib/agent/triggers/stop-cap";
 import { randomUUID } from "node:crypto";
 import { prisma } from "@/lib/prisma";
@@ -174,22 +175,7 @@ async function loadEditableThesis(
     `thesis=${thesisId}`,
   );
 
-  // Scoped to the thesis's own account + analyst so we never sync a level
-  // onto another account's or another analyst's open position on the same
-  // ticker (paper vs live, or two analysts both holding it).
-  const position =
-    thesis.status === "HOLDING"
-      ? await prisma.position.findFirst({
-          where: {
-            accountId: thesis.accountId,
-            symbol: thesis.ticker,
-            status: "OPEN",
-            ...(analystId ? { analystId } : {}),
-          },
-          orderBy: { openedAt: "desc" },
-          select: { id: true, avgCost: true },
-        })
-      : null;
+  const position = thesis.status === "HOLDING" ? await openPositionOf(thesis.id) : null;
 
   return {
     id: thesis.id,
@@ -201,7 +187,7 @@ async function loadEditableThesis(
     position: position
       ? { id: position.id, avgCost: position.avgCost != null ? Number(position.avgCost) : null }
       : null,
-    stopCap: position?.avgCost != null ? await loadStopCap({ analystId, ticker: thesis.ticker, direction: thesis.direction, avgCost: Number(position.avgCost) }).catch(() => null) : null,
+    stopCap: position?.avgCost != null ? await loadStopCap({ analystId, direction: thesis.direction, avgCost: Number(position.avgCost) }).catch(() => null) : null,
   };
 }
 

@@ -39,12 +39,6 @@ async function stockTableFor(ticker: string, ctx: StockCtx): Promise<StockTable 
   return table?.rows.length ? table : null;
 }
 
-/** The stock's line, as its row in the stock table reads after the change; null when it is no longer held or watched. */
-export async function stockLineFor(ticker: string, ctx: StockCtx): Promise<string | null> {
-  const table = await stockTableFor(ticker, ctx);
-  return table ? (stockLines(table)[0] ?? null) : null;
-}
-
 /**
  * The page's rows of a reply on a stock (ER-150): the stock is its row in the stock table, a table of one row, the same
  * cells its line says. A sentence the reply wrote beside the stock's ticker stays as a sentence, without the ticker;

@@ -26,6 +26,7 @@
  */
 
 import { prisma } from "@/lib/prisma";
+import { thesisOfPositions } from "@/lib/trading/position-thesis";
 import { endCard } from "@/lib/proposals/card-end";
 import { cashProblem } from "@/lib/trading/margin";
 import {
@@ -35,6 +36,7 @@ import {
   getOrder,
   type AlpacaCredentials,
 } from "@/lib/alpaca";
+import { classifyAlpacaError } from "@/lib/trading/submit-error";
 import { cleanTerms, orderTermsProblem, termsColumns, termsOf, type OrderTerms } from "@/lib/trading/order-terms";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
@@ -128,13 +130,6 @@ async function fillSoon(alpacaOrderId: string, creds: AlpacaCredentials | undefi
     if (i < 2) await new Promise((r) => setTimeout(r, 1_000));
   }
   return null;
-}
-
-function classifyAlpacaError(err: unknown): "rejected" | "uncertain" {
-  const e = err as { statusCode?: number; status?: number; message?: string };
-  const code = e?.statusCode ?? e?.status;
-  if (typeof code === "number" && code >= 400 && code < 500) return "rejected";
-  return "uncertain";
 }
 
 /**
@@ -552,7 +547,7 @@ export async function approveProposal(
   //    executed; a failed audit write logs loudly and the response stays ok.
   try {
     await writeThesisUpdate({
-      thesisId: await findRelatedThesisId(order.position.analystId, order.position.symbol),
+      thesisId: await findRelatedThesisId(order.position.id),
       type: "PROPOSAL_APPROVED",
       summary: `Approved ${intent} on ${order.symbol}${qtyEdited ? ` (edited ${order.quantity}→${effectiveQty} sh)` : ""}${resized ? ` (${effectiveQty}→${submitQty} sh — ${resizeNote})` : ""} — submitted to Alpaca (idem=${order.idempotencyKey!.slice(0, 8)})`,
       fieldChanges: {
@@ -658,10 +653,7 @@ export async function rejectProposal(
   // review flag below. Non-fatal: the reject itself already landed in the tx
   // above; an audit failure logs loudly and the response stays ok.
   try {
-    const thesisId = await findRelatedThesisId(
-      order.position.analystId,
-      order.position.symbol,
-    );
+    const thesisId = await findRelatedThesisId(order.position.id);
     // The price when you declined, as the trigger check reads one; none without a quote.
     const { quote } = await getLiveQuote(order.symbol, { caller: "other", now: rejectedAt });
     // P1-29: a reject WITH a written comment reaches the agent through the
@@ -708,50 +700,9 @@ export async function rejectProposal(
   };
 }
 
-/**
- * Resolve the most recent thesis row associated with this (analyst, ticker)
- * pair. Used to attach PROPOSAL_APPROVED / PROPOSAL_REJECTED / EXPIRED audit
- * rows to the right thesis so the agent's get_theses read in full and the
- * thesis sheet's Activity tab see them.
- *
- * Two-step lookup: live statuses first, then the most recent thesis of ANY
- * status. The fallback is load-bearing for CLOSE approvals — the approval
- * flips the thesis to RETIRED *before* this audit write, so a live-only
- * lookup throws on exactly the sells (that throw, combined with the old
- * fire-and-forget swallow, was half the ~78% PROPOSAL_* drop rate).
- *
- * Still throws when NO thesis exists at all — a proposal can't be created
- * without one (place_trade requires thesis_id; the other proposal paths come
- * from manage_position on an existing position whose Position.analystId we
- * trust).
- */
-export async function findRelatedThesisId(
-  analystId: string,
-  ticker: string,
-): Promise<string> {
-  const live = await prisma.thesis.findFirst({
-    where: {
-      ticker,
-      researchRun: { agentConfigId: analystId },
-      status: { in: ["HOLDING", "WATCHING", "PROMOTED"] },
-    },
-    orderBy: { createdAt: "desc" },
-    select: { id: true },
-  });
-  if (live) return live.id;
-
-  const any = await prisma.thesis.findFirst({
-    where: {
-      ticker,
-      researchRun: { agentConfigId: analystId },
-    },
-    orderBy: { createdAt: "desc" },
-    select: { id: true },
-  });
-  if (!any) {
-    throw new Error(
-      `No thesis found for analyst=${analystId} ticker=${ticker} — cannot attach proposal audit row`,
-    );
-  }
-  return any.id;
+/** The thesis an order on an existing position names: the position's own (the one link), never the analyst's newest on the ticker. */
+export async function findRelatedThesisId(positionId: string): Promise<string> {
+  const thesisId = (await thesisOfPositions([positionId])).get(positionId);
+  if (!thesisId) throw new Error(`Position ${positionId}'s orders name no thesis — cannot attach proposal audit row`);
+  return thesisId;
 }

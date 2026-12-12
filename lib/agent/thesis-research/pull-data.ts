@@ -179,7 +179,6 @@ export async function pullThesisData(
       finnhub: classification.finnhub,
       sic: classification.sic,
     },
-    description: null,
     priceWarning: sd?.priceWarning ?? null,
     quote: sd?.quote
       ? {
@@ -194,7 +193,6 @@ export async function pullThesisData(
         }
       : undefined,
     technicals: sd?.technicals ?? null,
-    analystTargets: sd?.priceTargets ?? null,
   };
 
   // Open-market insider buying (DAV-252) — one Finnhub call, fail-open.

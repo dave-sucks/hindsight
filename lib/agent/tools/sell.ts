@@ -9,6 +9,8 @@
 
 import { slotCount } from "@/lib/agent/slots";
 import { soldPct } from "@/lib/trading/sale-result";
+import { soldPositionWords } from "@/lib/agent/position-line";
+import { tradeWords } from "@/lib/agent/proposal-line";
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { forHeldStock } from "@/lib/agent/analyst-scope";
@@ -228,10 +230,12 @@ export const sell = withReplyLines(defineTool({
       const result = outcome;
 
       const analystId = ctx.analystId || position.analystId;
-      const fillNote = result.fillStatus === "PENDING" ? " (close order pending fill)" : "";
-      const reasoningNote = args.note
-        ? `Closed ${position.direction} position: ${reason}. ${args.note}. P&L: $${result.realizedPnl.toFixed(2)} (${result.outcome})${fillNote}`
-        : `Closed ${position.direction} position: ${reason}. P&L: $${result.realizedPnl.toFixed(2)} (${result.outcome})${fillNote}`;
+      const isPending = result.fillStatus === "PENDING";
+      // The sale in the position's and the trade's words; one still at the broker has no fill to say yet.
+      const sold = isPending
+        ? `${tradeWords({ intent: "CLOSE", side: position.direction === "SHORT" ? "BUY" : "SELL", direction: position.direction, quantity: position.quantity })}, at the broker`
+        : soldPositionWords({ quantity: position.quantity, avgCost: position.avgCost, openedAt: position.openedAt, closedAt: result.filledAt ?? result.placedAt, closePrice: result.closePrice, realizedPnl: result.realizedPnl, cost: result.cost });
+      const reasoningNote = `${reason}${args.note ? `: ${args.note}` : ""}. ${ticker}: ${sold}`;
 
       try {
         await prisma.tradeDecision.create({
@@ -258,7 +262,7 @@ export const sell = withReplyLines(defineTool({
               runId: ctx.runId,
               type: "position_closed",
               title: `Closed ${position.direction} ${ticker}`,
-              message: `Closed ${position.quantity} shares at $${result.closePrice.toFixed(2)} — ${result.outcome} ($${result.realizedPnl.toFixed(2)})`,
+              message: sold,
               payload: {
                 ticker,
                 direction: position.direction,
@@ -302,22 +306,10 @@ export const sell = withReplyLines(defineTool({
         console.warn("[tool] sell portfolio update fetch failed:", portfolioErr);
       }
 
-      const isPending = result.fillStatus === "PENDING";
-      const pnlSign = result.realizedPnl >= 0 ? "+" : "";
-      const closeMessage = isPending
-        ? `Close order submitted for ${position.direction} ${position.quantity} shares of ${ticker} — awaiting Alpaca fill (estimated price $${result.closePrice.toFixed(2)})`
-        : `Closed ${position.direction} ${position.quantity} shares of ${ticker} at $${result.closePrice.toFixed(2)}. ${result.outcome}: $${pnlSign}${result.realizedPnl.toFixed(2)}`;
-
-      const isWin = result.realizedPnl >= 0;
-      const closeActionIcon = isPending ? "sell" : (isWin ? "closed-win" : "closed-loss");
-      const tickerSummary = isPending
-        ? `Close order submitted — ${position.direction} ${position.quantity} shares, awaiting fill`
-        : `Closed ${position.direction} @ $${result.closePrice.toFixed(2)} — ${result.outcome} ${pnlSign}$${result.realizedPnl.toFixed(2)} (${Math.round(pnlPct * 100) / 100}%)`;
+      const closeActionIcon = isPending ? "sell" : result.realizedPnl >= 0 ? "closed-win" : "closed-loss";
 
       return {
-        summary: isPending
-          ? `Close submitted (pending): $${ticker}`
-          : `Closed $${ticker}: ${result.outcome} ${pnlSign}$${result.realizedPnl.toFixed(2)}`,
+        summary: `${ticker}: ${sold}`,
         data: {
           success: true,
           ticker,
@@ -335,9 +327,9 @@ export const sell = withReplyLines(defineTool({
           alpacaOrderId: result.alpacaOrderId,
           placedAt: result.placedAt.toISOString(),
           filledAt: result.filledAt?.toISOString() ?? null,
-          message: closeMessage,
+          message: `${ticker}: ${sold}`,
           ...(portfolioUpdate ? { portfolioUpdate } : {}),
-          tickers: [{ ticker, tag: "Closed", summary: tickerSummary, actionIcon: closeActionIcon }],
+          tickers: [{ ticker, tag: "Closed", summary: sold, actionIcon: closeActionIcon }],
         },
         sources: [{ provider: "Alpaca", title: `Close ${ticker}` }],
       };

@@ -13,7 +13,7 @@
  * Only the edges are doubled: the database, Alpaca's snapshot reply, the clock.
  */
 
-import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_ANALYST_ID, type PrismaDouble } from "@/lib/replay";
+import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, REPLAY_ANALYST_ID, type PrismaDouble } from "@/lib/replay";
 
 const TRAIL = {
   id: "f552414c-ff2a-455d-b779-d5401ac9ea98",
@@ -45,6 +45,7 @@ const SNAP_1016 = {
 type Sent = { name: string; data: { ticker: string; triggerId: string; action: string; firedPrice: number | null } };
 
 function book(marks: typeof BEFORE_1006): PrismaDouble {
+  const held = positionRow({ id: "position_NVDA", symbol: "NVDA", avgCost: 218.2259, environment: "LIVE", openedAt: new Date("2026-08-31T13:53:39.975Z"), ...marks });
   return prismaDouble({
     account: [accountRow({ triggersSeededAt: new Date("2026-08-13T00:00:00Z") })],
     agentConfig: [agentConfigRow({ triggers: [TRAIL] })],
@@ -59,9 +60,8 @@ function book(marks: typeof BEFORE_1006): PrismaDouble {
         researchRun: { agentConfigId: REPLAY_ANALYST_ID, agentConfig: { enabled: true, name: "PEAD Specialist", setupIds: [] } },
       }),
     ],
-    position: [
-      positionRow({ id: "position_NVDA", symbol: "NVDA", avgCost: 218.2259, environment: "LIVE", openedAt: new Date("2026-08-31T13:53:39.975Z"), ...marks }),
-    ],
+    position: [held],
+    order: [openingOrderRow(held, "thesis_NVDA")],
   });
 }
 

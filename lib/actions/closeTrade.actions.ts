@@ -9,6 +9,7 @@ import {
   type AlpacaCredentials,
   type AlpacaOrder,
 } from "@/lib/alpaca";
+import { classifyAlpacaError } from "@/lib/trading/submit-error";
 import { sendEmail } from "@/lib/email";
 import { getEmailRecipients } from "@/lib/emails/recipients";
 import { tradeClosedHtml } from "@/lib/emails/trade-closed";
@@ -115,26 +116,11 @@ function buildCloseReason(
   return `${symbol} closed at $${closePrice.toFixed(2)} by the agent (${reason}).`;
 }
 
-/**
- * Classify an Alpaca submit error — same shape as place_trade.
- *
- *   "rejected"  — 4xx with a definitive "no" (validation, market closed, etc).
- *                 Safe to mark Order REJECTED; Position stays OPEN since we
- *                 never touched it. Caller decides what to do next.
- *   "uncertain" — Network failure, timeout, 5xx. The order may or may not
- *                 have landed. Leave Order PENDING; reconcile-orders will
- *                 look it up by client_order_id.
- *   "missing"   — 404 "position does not exist". Alpaca says there's nothing
- *                 to close; our DB is out of sync. Heartbeat will surface it
- *                 as a stale row — no inline mutation here.
- */
-function classifyAlpacaError(err: unknown): "rejected" | "uncertain" | "missing" {
+/** A close's submit error: "missing" when the broker has no such position (our row is out of sync, and the heartbeat shows it), else as any submit. */
+function closeOutcome(err: unknown): "rejected" | "uncertain" | "missing" {
   const e = err as { statusCode?: number; status?: number; message?: string };
-  const code = e?.statusCode ?? e?.status;
-  const msg = e?.message ?? "";
-  if (code === 404 || msg.includes("position does not exist")) return "missing";
-  if (typeof code === "number" && code >= 400 && code < 500) return "rejected";
-  return "uncertain";
+  if ((e?.statusCode ?? e?.status) === 404 || (e?.message ?? "").includes("position does not exist")) return "missing";
+  return classifyAlpacaError(err);
 }
 
 // ─── Action ───────────────────────────────────────────────────────────────────
@@ -187,14 +173,8 @@ export async function closeOpenPosition(
   const idempotencyKey = randomUUID();
   const closeSide: "buy" | "sell" = position.direction === "LONG" ? "sell" : "buy";
 
-  // First-class Order→Thesis link (P1-33 Activity tab). Best-effort — a
-  // close must never be blocked by a missing thesis; readers fall back to
-  // (analyst, ticker) on null.
-  const auditThesisId = position.analystId
-    ? await findRelatedThesisId(position.analystId, position.symbol).catch(
-        () => null,
-      )
-    : null;
+  // Its position's own thesis (P1-33 Activity tab), best-effort: a close is never blocked by a missing one.
+  const auditThesisId = await findRelatedThesisId(positionId).catch(() => null);
 
   // ── Trade-as-Proposal ──
   // Every AUTONOMOUS close routes through human approval: "agent" AND an
@@ -348,7 +328,7 @@ export async function closeOpenPosition(
       },
     });
   } catch (submitErr) {
-    const outcome = classifyAlpacaError(submitErr);
+    const outcome = closeOutcome(submitErr);
     const msg = submitErr instanceof Error ? submitErr.message : String(submitErr);
 
     if (outcome === "rejected") {

@@ -26,7 +26,7 @@
  */
 
 import { prismaDouble, type PrismaDouble } from "@/lib/replay/prisma-double";
-import { accountRow, agentConfigRow, positionRow, thesisRow, REPLAY_ANALYST_ID } from "@/lib/replay/rows";
+import { accountRow, agentConfigRow, openingOrderRow, positionRow, thesisRow, REPLAY_ANALYST_ID } from "@/lib/replay/rows";
 
 const PASS_AT = new Date("2026-09-15T14:55:11Z"); // Tue 10:55:11 ET
 
@@ -113,6 +113,9 @@ function book(): PrismaDouble {
     rationale: "Look at this every 30 days, counting from the last real review.",
     source: "AGENT",
   });
+  const positions = Object.entries(HELD).map(([symbol, h]) =>
+    positionRow({ id: `position_${symbol}`, symbol, avgCost: h.avgCost, peakPrice: null, peakAt: null, environment: "LIVE", openedAt: new Date("2026-09-04T14:23:33Z") }),
+  );
   return prismaDouble({
     account: [accountRow({ triggersSeededAt: new Date("2026-09-01T00:00:00Z") })],
     agentConfig: [agentConfigRow()],
@@ -155,9 +158,8 @@ function book(): PrismaDouble {
         }),
       ),
     ],
-    position: Object.entries(HELD).map(([symbol, h]) =>
-      positionRow({ id: `position_${symbol}`, symbol, avgCost: h.avgCost, peakPrice: null, peakAt: null, environment: "LIVE", openedAt: new Date("2026-09-04T14:23:33Z") }),
-    ),
+    position: positions,
+    order: positions.map((p) => openingOrderRow(p, `thesis_${p.symbol}`)),
   });
 }
 

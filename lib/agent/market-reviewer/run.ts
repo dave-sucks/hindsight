@@ -45,7 +45,6 @@ export interface ReviewNote {
  */
 const NOTES_SAVED = "app/market-notes.saved";
 
-export const REVIEWER_MODEL = MARKET_REVIEWER.model;
 export const REVIEWER_RUN_MODE = "MARKET_REVIEWER";
 
 /** A text's first sentence (lib/portfolio/snapshot.ts), cut at BELIEF_CHARS. */

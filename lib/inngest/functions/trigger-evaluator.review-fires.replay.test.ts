@@ -12,7 +12,7 @@
  * price, and at 16:20 ET each session with its close. Rows in lib/agent/__fixtures__/review-fires-2026-11.json.
  */
 import raw from "@/lib/agent/__fixtures__/review-fires-2026-11.json";
-import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, REPLAY_ACCOUNT_ID, type PrismaDouble } from "@/lib/replay";
+import { prismaDouble, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, REPLAY_ACCOUNT_ID, type PrismaDouble } from "@/lib/replay";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 
 type Row = Record<string, unknown>;
@@ -29,6 +29,7 @@ const before = (days: string[], day: string) => days.filter((d) => d < day).sort
 const closeAt = (day: string) => new Date(`${day}T${day < "2026-11-02" ? "20" : "21"}:20:05Z`);
 
 function book(thesis: Row, opts: { triggers?: Row[]; analystTriggers?: Row[]; position?: Row } = {}): PrismaDouble {
+  const held = opts.position ? positionRow({ analystId: ANALYST.id, ...opts.position }) : null;
   return prismaDouble({
     thesis: [
       thesisRow({
@@ -42,7 +43,8 @@ function book(thesis: Row, opts: { triggers?: Row[]; analystTriggers?: Row[]; po
     agentConfig: [agentConfigRow({ id: ANALYST.id, accountId: REPLAY_ACCOUNT_ID, triggers: opts.analystTriggers ?? [], enabled: true })],
     // Seeded with no rules, so only the trigger under test is checked.
     account: [accountRow({ triggers: [], triggersSeededAt: new Date("2026-09-01T00:00:00Z") })],
-    position: opts.position ? [positionRow({ analystId: ANALYST.id, ...opts.position })] : [],
+    position: held ? [held] : [],
+    order: held ? [openingOrderRow(held, thesis.id as string)] : [],
   });
 }
 
@@ -139,6 +141,7 @@ describe("ASML, 2026-10-22 to 11-13 — the Compounder's review if below the 200
         const held = at < new Date(fx.asml.position.closedAt as unknown as string);
         (db.store.thesis as Row[])[0].status = held ? "HOLDING" : "WATCHING";
         db.store.position = held ? [positionRow({ analystId: ANALYST.id, symbol: "ASML", avgCost: fx.asml.position.avgCost, peakPrice: fx.asml.position.avgCost, openedAt: new Date(fx.asml.position.openedAt) })] : [];
+        db.store.order = held ? [openingOrderRow((db.store.position as Row[])[0], (db.store.thesis as Row[])[0].id as string)] : [];
       },
     });
     expect(fired).toEqual(["2026-10-22", "2026-10-30"]);

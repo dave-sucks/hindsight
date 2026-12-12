@@ -9,7 +9,7 @@
  * (Nov 19): an add above its old high, $406.88, on the last swing high.
  */
 import type { z } from "zod";
-import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, triggerSentences, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
+import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, accountRow, triggerSentences, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 const PANW_CHART = {
@@ -20,6 +20,7 @@ const PANW_CHART = {
   swings: { lastHigh: { price: 406.88, date: "2026-10-28" }, lastLow: { price: 312.12, date: "2026-11-05" } },
 };
 const THESIS = "panw_holding";
+const PANW_POSITION = positionRow({ symbol: "PANW", avgCost: 357.4625, quantity: 15, initialQty: 15, environment: "LIVE" });
 const TRIGGER_RUN = { runMode: "INTRADAY_TACTICAL", analystId: REPLAY_ANALYST_ID, runStock: { ticker: "PANW", thesisId: THESIS, triggerId: "" } };
 const HELD: Trigger[] = [
   { id: "floor", action: "EXIT", source: "PRINCIPAL", fireMode: "ASK_NOW", predicate: { watch: "price", is: "below", value: 336.01 }, rationale: "Sell if below $336.01. You set this." },
@@ -36,7 +37,9 @@ async function edit(args: Record<string, unknown>) {
   return replayTool("edit-triggers", "editTriggers", {
     seed: {
       thesis: [thesisRow({ id: THESIS, ticker: "PANW", status: "HOLDING", direction: "LONG", setupId: null, analystId: REPLAY_ANALYST_ID, triggers: HELD } as Partial<Row>)],
-      position: [positionRow({ symbol: "PANW", avgCost: 357.4625, quantity: 15, initialQty: 15, environment: "LIVE" })],
+      position: [PANW_POSITION],
+      // Its opening order names the thesis: the one link from a position to its thesis.
+      order: [openingOrderRow(PANW_POSITION, THESIS)],
       agentConfig: [agentConfigRow({ autoStopPct: 10 })],
       account: [accountRow()],
     },

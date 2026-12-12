@@ -1,13 +1,13 @@
 /**
  * A position in words, written once: every place an agent reads a position's numbers reads them here.
  *
- * - Open (`openPositionWords`): the stock table's Position cell (stock-table.ts), the one-stock read
- *   (row-for-model.ts) and get_stocks' history say the same words: the shares and what we paid, the price now and
+ * - Open (`openPositionWords`): the stock table's Position cell (stock-table-load.ts) and get_stocks' history
+ *   (context-bundle.ts) say the same words: the shares and what we paid (or sold short at), the price now and
  *   the move, what it is worth, the gain and the day's move in dollars, its share of the account, how far it is over
  *   its analyst's most in one stock when it is, when we bought, and the high since.
  * - Sold (`soldPositionWords`, `soldPositionRow`): what the sale made, every sale's dollars with the trims'
- *   (lib/trading/sale-result.ts), for get_theses' recent sale and get_stocks' history.
- * - A buy's size (`buySizeWords`): place_trade's reply.
+ *   (lib/trading/sale-result.ts), for get_theses' recent sale, get_stocks' history and the snapshot's sales (`saleMadeWords`).
+ * - A buy's size (`buySizeWords`): place_trade's reply; a share of the account (`shareOf`) in an add's reply too.
  * - get_positions' rows (`positionColumns`, `positionLine`): open or sold, the same columns either way, in full with
  *   more cells (never its trades: they are get_trades'), or totals by analyst or playbook (`POSITION_GROUP_COLUMNS`).
  *
@@ -42,14 +42,15 @@ export interface PositionAt {
 }
 
 const ET = { timeZone: "America/New_York" } as const;
-const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const money0 = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-const pct = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(1)}%`;
-const shortDate = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" });
+/** A price the way the row, the stock table and the snapshot say it: "$1,200.00" (one price, one way). */
+export const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+export const money0 = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+export const pct = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(1)}%`;
+export const shortDate = (d: Date) => d.toLocaleDateString("en-US", { ...ET, month: "short", day: "numeric" });
 const daysSince = (d: Date, now: Date) => Math.max(0, Math.floor((now.getTime() - d.getTime()) / 86_400_000));
-const signed0 = (n: number) => `${Math.round(n) >= 0 ? "+" : "-"}${money0(Math.abs(n))}`;
+export const signed0 = (n: number) => `${Math.round(n) >= 0 ? "+" : "-"}${money0(Math.abs(n))}`;
 const etDay = (d: Date) => d.toLocaleDateString("en-CA", ET);
-const shareOf = (worth: number, equity: number | null | undefined) => (equity != null && equity > 0 ? `${((Math.abs(worth) / equity) * 100).toFixed(1)}% of the account` : null);
+export const shareOf = (worth: number, equity: number | null | undefined) => (equity != null && equity > 0 ? `${((Math.abs(worth) / equity) * 100).toFixed(1)}% of the account` : null);
 
 /** "31 sh at $688.61 → $742.00 (+7.8%), worth $23,002 (+$1,655, -$212 on the day), 21.4% of the account; bought Oct 24, 48 days ago; high since we bought $760.00, now 2.4% under it". */
 export function openPositionWords(p: PositionFacts, at: PositionAt): string {
@@ -194,8 +195,7 @@ export interface PositionRowFacts {
 }
 
 const DASH = "\u2014";
-const toned = (n: number | null | undefined, text: string): Cell => (n == null || n === 0 ? text : { text, tone: n > 0 ? "pos" : "neg" });
-const pctOf = (x: number) => `${x >= 0 ? "+" : "-"}${Math.abs(x).toFixed(1)}%`;
+export const toned = (n: number | null | undefined, text: string): Cell => (n == null || n === 0 ? text : { text, tone: n > 0 ? "pos" : "neg" });
 const rWords = (r: number) => `${r >= 0 ? "+" : ""}${r}R`;
 const said = (f: (x: string) => string) => (x: string) => (x === DASH ? null : f(x));
 
@@ -222,7 +222,7 @@ export function positionColumns(now: Date, detail: "line" | "full" = "line"): Co
     { label: "Position", cell: (p) => toned(resultOf(p), positionCell(p, now)) },
     { label: "Trims banked", cell: (p) => (p.status === "open" && p.realizedPnl != null && Math.round(p.realizedPnl) !== 0 ? toned(p.realizedPnl, signed0(p.realizedPnl)) : DASH), said: said((x) => `trims banked ${x}`) },
     { label: "R", cell: (p) => (p.status === "sold" && p.r != null ? toned(p.r, rWords(p.r)) : DASH), said: said((x) => x) },
-    { label: "S&P same days", cell: (p) => (p.spMove != null ? toned(p.spMove, pctOf(p.spMove * 100)) : DASH), said: said((x) => `S&P ${x} over the same days`) },
+    { label: "S&P same days", cell: (p) => (p.spMove != null ? toned(p.spMove, pct(p.spMove * 100)) : DASH), said: said((x) => `S&P ${x} over the same days`) },
     { label: "Given back from the high", cell: (p) => (p.status === "sold" && p.giveBackPts != null ? `${p.giveBackPts.toFixed(1)} pts` : DASH), said: said((x) => `${x} given back from the high`) },
     { label: "Why it closed", cell: (p) => (p.status === "sold" && p.closeReason ? p.closeReason.toLowerCase() : DASH), said: said((x) => `why it closed: ${x}`) },
     ...(detail === "full"
@@ -272,7 +272,7 @@ export const POSITION_GROUP_COLUMNS: readonly Column<PositionGroupFacts>[] = [
   { label: "Average R", cell: (g) => (g.sold && g.avgR != null ? toned(g.avgR, rWords(g.avgR)) : DASH), said: said((x) => `${x} average`) },
   { label: "Days held", cell: (g) => (g.sold && g.avgHoldDays != null ? `${g.avgHoldDays}d` : DASH), said: said((x) => `${x} held on average`) },
   { label: "Given back from the high", cell: (g) => (g.sold && g.avgGiveBackPts != null ? `${g.avgGiveBackPts.toFixed(1)} pts` : DASH), said: said((x) => `${x} given back from the high`) },
-  { label: "S&P same days", cell: (g) => (g.sold && g.spAvg != null ? toned(g.spAvg, pctOf(g.spAvg * 100)) : DASH), said: said((x) => `S&P ${x} over the same days`) },
+  { label: "S&P same days", cell: (g) => (g.sold && g.spAvg != null ? toned(g.spAvg, pct(g.spAvg * 100)) : DASH), said: said((x) => `S&P ${x} over the same days`) },
 ];
 
 /** One analyst's or playbook's totals as the model reads them. */

@@ -27,6 +27,7 @@
 import { NO_PLAYBOOK, playbookName } from "@/lib/agent/knowledge/setups";
 import { parseExpectation } from "@/lib/agent/expectation";
 import { fillLine } from "@/lib/agent/proposal-line";
+import { money } from "@/lib/agent/position-line";
 import { MOVE, moveOf } from "@/lib/proposals/move-card";
 import { MANUAL_RATIONALE } from "@/lib/trading/manual-order-rules";
 import type { Fact } from "./fact";
@@ -69,7 +70,6 @@ export interface TradeFacts {
 }
 
 const day = (d: Date) => d.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric", year: "numeric" });
-const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const count = (n: number) => `${Number(n.toFixed(4))} share${n === 1 ? "" : "s"}`;
 
 /** The buy's reason, its opening sentences to about 300 characters: why it was bought, in the buyer's words. */
@@ -131,13 +131,13 @@ export function theTradeText(f: TradeFacts): string {
 
 export const theTrade: Fact = {
   thesis: async (run) => {
-    const { prisma } = await import("@/lib/prisma");
+    const [{ prisma }, { positionsOfTheses }] = await Promise.all([import("@/lib/prisma"), import("@/lib/trading/position-thesis")]);
     const { accountId, environment, analystId, ticker, thesisId } = run.subject;
     if (!ticker || !thesisId) return null;
     try {
       const [position, thesis, analyst] = await Promise.all([
         prisma.position.findFirst({
-          where: { accountId, environment, symbol: ticker, status: "OPEN", ...(analystId ? { analystId } : {}) },
+          where: { id: { in: [...(await positionsOfTheses([thesisId])).keys()] }, accountId, environment, status: "OPEN" },
           orderBy: { openedAt: "desc" },
           select: { id: true, openedAt: true, avgCost: true, quantity: true, direction: true },
         }),

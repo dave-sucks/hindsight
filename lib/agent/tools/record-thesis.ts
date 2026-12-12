@@ -1,8 +1,6 @@
 /**
- * record_thesis — migrated to defineTool().
- *
- * Persists a thesis (LONG/SHORT/PASS) to the DB and returns all args
- * so the UI can render the full thesis card.
+ * record_thesis: persists a thesis (LONG/SHORT/PASS) to the DB and returns all args so the UI can render the full
+ * thesis card.
  */
 
 import { getStockQuote } from "@/lib/actions/finnhub.actions";
@@ -46,10 +44,7 @@ const recordFields = z.object({
   current_price: F.live_price.optional(),
   parent_thesis_id: z.string().optional()
     .describe("The thesis this one replaces, on a direction flip."),
-  // Where the idea came from. The routed-signal kind and its ids went with
-  // the signal router (deleted 2026-09-15), and the review kinds with the
-  // agents that minted on a review; the stored column keeps the old values
-  // on old rows.
+  // Where the idea came from. The stored column still holds older kinds on old rows.
   source_kind: z
     .enum(["WEB_SEARCH", "OUTSIDE_IDEA"])
     .optional()
@@ -72,18 +67,14 @@ const recordFields = z.object({
       `${TRIGGER_EDITS.ladder} A review schedule ({ watch: 'repeat', value: days }) is a trigger like any other: without one, nothing reviews the stock until another of its triggers fires.`,
     ),
   catalyst_date: F.catalyst_date.optional(),
-  // next_review_at is gone (DAV-221). Review timing is a review-clock
-  // trigger counted from the last actual review; the mint templates stamp it.
-  // The status comes from the direction: a LONG or SHORT lands WATCHING, a
-  // PASS lands PASSED.
+  // Review timing is a review-clock trigger counted from the last actual review; the mint templates stamp it.
+  // The status comes from the direction: a LONG or SHORT lands WATCHING, a PASS lands PASSED.
 
-  // ── Recently-sold acknowledgment (P1-35 Half B — the XENE re-buy guard) ──
-  // A mint on a name THIS analyst sold in the last 14 days, priced at or
-  // above the exit price, is the blind re-mint shape: XENE trailed out at
-  // ~$66.53 on 2026-07-16, was re-minted from a blank prompt that night at
-  // entry $67, and re-bought LIVE the next day — the minting writer never
-  // knew the sale happened. The guard surfaces the prior exit and requires
-  // this explicit engagement with it before minting at/above the exit.
+  // ── Recently-sold acknowledgment ──
+  // A mint on a name THIS analyst sold in the last 14 days, priced at or above the exit price, is the blind re-mint
+  // shape: a name trailed out of can be re-minted from a blank prompt and re-bought without the writer knowing the sale
+  // happened. The guard surfaces the prior exit and requires this explicit engagement with it before minting at/above
+  // the exit.
   acknowledge_prior_exit: F.prior_exit.optional(),
   company: F.company.optional(),
   bull_case: F.bull_case.optional(),
@@ -125,16 +116,10 @@ export const recordThesis = defineTool({
 
   execute: async (args, ctx) => {
     try {
-      // P1-24 contract: the unresearched-seed sentinel is direction=null,
-      // which agents structurally CANNOT mint — the Zod enum above is
-      // ["LONG","SHORT","PASS"] (no null, no legacy "PENDING"), so a seed
-      // sentinel fails validation before execute() ever runs. PENDING was
-      // dropped from the input enum here; the seed sentinel stays
-      // agent-unmintable, reserved for non-agent server actions
-      // (addWatchlistItem, createAnalystFromConfig, editor analyst-update).
-      // Agents always commit to LONG / SHORT / PASS. To promote an existing
-      // seed thesis to a real view, the path is
-      // update_thesis(thesis_id, direction: "LONG"|"SHORT"|"PASS", ...).
+      // The unresearched-seed sentinel is direction=null, which agents structurally cannot mint: the Zod enum above is
+      // ["LONG","SHORT","PASS"], so a seed sentinel fails validation before execute() runs. It is reserved for non-agent
+      // server actions (addWatchlistItem, createAnalystFromConfig, editor analyst-update). To promote an existing seed
+      // thesis to a real view, the path is update_thesis(thesis_id, direction: "LONG"|"SHORT"|"PASS", ...).
 
       // Both callers (the Writer's save, pass_on_stock) say where the idea came from.
       const sourceRationale = args.source_rationale?.trim() ?? "";
@@ -149,15 +134,9 @@ export const recordThesis = defineTool({
         };
       }
 
-      // No-PASS-on-held gate. PASS = "researched, decided not to trade."
-      // It is INCOMPATIBLE with an open position — minting PASS on a held
-      // ticker is exactly the bug that left CAPR/ON/etc with zombie
-      // PASS-ACTIVE rows blocking the trigger evaluator from doing its
-      // job (cleanup applied 2026-04-29). If the agent's conviction has
-      // dropped below trade-worthy on a name it currently holds, the
-      // right tool is update_thesis (lower confidence + tighten stop) or
-      // close_position + update_thesis(change_status: "INVALIDATED"),
-      // not record_thesis(direction: "PASS").
+      // No-PASS-on-held gate. PASS = "researched, decided not to trade", which is incompatible with an open position: a PASS
+      // on a held ticker leaves a zombie row that blocks the trigger evaluator. If conviction has dropped on a name it
+      // holds, the right tool is update_thesis (lower confidence + tighten stop) or close_position, not record_thesis(direction: "PASS").
       if (args.direction === "PASS" && ctx.analystId) {
         try {
           const heldPosition = await prisma.position.findFirst({
@@ -195,25 +174,15 @@ export const recordThesis = defineTool({
         }
       }
 
-      // No "researched first" check. It refused a save whose ticker had no
-      // get_stock_data call earlier in the run, but the save needs nothing from
-      // that call: it reads its own quote below. In practice it refused one
-      // save, a pass in chat (expert review 4.3-8: GPS, INTU, ESTC, ROST on
-      // Nov 19); the tracker it read went with it. A tool refuses only what
-      // is impossible or what an owner's setting forbids.
+      // No "researched first" check: the save needs nothing from an earlier get_stock_data call, since it reads its own
+      // quote below. A tool refuses only what is impossible or what an owner's setting forbids.
 
       const inferredSourceKind = args.source_kind ?? "WEB_SEARCH";
       const provenanceNudge: string | null = null;
 
-      // Structural-belief gate (P0-1). Directional theses MUST carry the
-      // durable claim + the falsifiable premises + the things that would
-      // prove them wrong. Audit 2026-05-07: 32% / 32% / 38% population
-      // across 53 open theses; one analyst at 0% on all three. Without
-      // these fields the thesis is a paragraph of vibes — the trade
-      // evaluator can't grade against a falsifiable claim, the tactical
-      // agent can't decide whether a trigger fire is thesis-breaking,
-      // and the daily run can't tell when an assumption has flipped.
-      // PASS theses bypass — they're "researched, decided not to trade"
+      // Structural-belief gate. Directional theses must carry the durable claim, the falsifiable premises and the things
+      // that would prove them wrong; without them a thesis is a paragraph of vibes the evaluator can't grade and the
+      // tactical agent can't judge a trigger fire against. PASS theses bypass: they're "researched, decided not to trade"
       // and live in reasoning_summary.
       const beliefCheck = validateThesisBelief({
         direction: args.direction,
@@ -237,10 +206,8 @@ export const recordThesis = defineTool({
 
       const isDirectional = args.direction === "LONG" || args.direction === "SHORT";
 
-      // ── Conviction Expression v4 — field-presence gates (§3) ──────────
-      // Directional theses (LONG/SHORT) require conviction + rationale +
-      // an outlook with its reason. PASS/PENDING
-      // bypass. See docs/plans/CONVICTION_EXPRESSION.md §3.
+      // ── Field-presence gates ──
+      // Directional theses (LONG/SHORT) require conviction + rationale + an outlook with its reason. PASS/PENDING bypass.
       if (isDirectional) {
         if (!args.conviction) {
           console.warn(
@@ -277,32 +244,21 @@ export const recordThesis = defineTool({
         }
       }
 
-      // The review clock has one home (DAV-221): a review-clock trigger,
-      // counted from the last actual review (createdAt until the first one).
-      // There is no date column to seed. Held templates stamp one; watching
-      // templates do not, so a watched name is scheduled only if the caller
-      // sent a clock rung (DAV-209).
+      // The review clock has one home: a review-clock trigger, counted from the last actual review (createdAt until the
+      // first one). There is no date column to seed. Held templates stamp one; watching templates do not, so a watched name
+      // is scheduled only if the caller sent a clock rung.
 
-      // ── Effective status — derived from direction ──
-      // P1-24 contract legal pairs a record_thesis mint can produce:
-      //   PASS       → PASSED (terminal at write)
-      //   LONG/SHORT → WATCHING (place_trade later flips it to HOLDING)
-      // args.direction is LONG | SHORT | PASS (the seed sentinel direction=null
-      // is unmintable by agents — not in the input enum).
+      // ── Effective status, derived from direction ──
+      // Legal pairs a mint can produce: PASS → PASSED (terminal at write); LONG/SHORT → WATCHING (place_trade later flips it
+      // to HOLDING). args.direction is LONG | SHORT | PASS; the seed sentinel direction=null is unmintable by agents (not in
+      // the input enum).
 
-      // P1-24 contract: a record_thesis mint NEVER has an open position, so
-      // the only two persistable mint statuses are WATCHING (directional
-      // coverage, entry-gated) and PASSED (researched-and-declined). The
-      // pre-contract code could fall back to legacy "ACTIVE" here for a
-      // non-discovery directional mint (e.g. a daily-run direction-flip via
-      // parent_thesis_id) — that wrote a legacy enum value the contraction
-      // removes, and it was wrong anyway (HOLDING is execution-owned, set
-      // only by place_trade on a real fill).
+      // A mint never has an open position, so the only persistable statuses are WATCHING (directional coverage,
+      // entry-gated) and PASSED (researched-and-declined). HOLDING is execution-owned, set only by place_trade on a real fill.
       const effectiveStatusForTriggers: "WATCHING" | "PASSED" =
         args.direction === "PASS" ? "PASSED" : "WATCHING";
 
-      // A PASS rejects triggers[] at write — no wake-up needed. Future
-      // re-encounter mints a fresh thesis chained via parent_thesis_id.
+      // A PASS rejects triggers[] at write: no wake-up needed. A future re-encounter mints a fresh thesis chained via parent_thesis_id.
       if (
         args.direction === "PASS" &&
         Array.isArray(args.triggers) &&
@@ -321,16 +277,10 @@ export const recordThesis = defineTool({
         };
       }
 
-      // The two rejections that used to stand here are gone (DAV-209).
-      // They refused this row with zero triggers ("what brings this back to
-      // me?") and refused any non-REVIEW trigger on it. Both encoded a tier
-      // that does not exist: a thesis is a thesis, it may carry any triggers
-      // or none, and a name pinned with nothing on it is a legal row that
-      // the watchlist screen keeps visible. Nothing replaces them — what was
-      // missing was a screen, not another rule.
+      // A thesis with zero triggers, or with any non-REVIEW trigger, is legal: a thesis may carry any triggers or none, and
+      // a name pinned with nothing on it stays visible on the watchlist screen.
 
-      // The price the stock is at: the CREATED row carries it. Fresh quote
-      // first, the caller's `current_price` second.
+      // The price the stock is at: the CREATED row carries it. Fresh quote first, the caller's `current_price` second.
       let quoteForEntrySide: number | null = null;
       let freshPrice: number | null = null;
       // A PASS has no buy, so it skips the quote.
@@ -354,8 +304,7 @@ export const recordThesis = defineTool({
       // Built before the row hits the DB so the ladder check below can
       // refuse a list that can't stand (a holding with no sale, or a buy).
       const mergedTriggers: Trigger[] = (() => {
-        // Terminal PASS theses carry no triggers. Future re-encounter
-        // mints a fresh directional thesis via parent_thesis_id.
+        // Terminal PASS theses carry no triggers.
         if (args.direction === "PASS") {
           return [];
         }
@@ -412,27 +361,21 @@ export const recordThesis = defineTool({
       const bullCasePayload: object | undefined = args.bull_case;
       const bearCasePayload: object | undefined = args.bear_case;
 
-      // Narrative text for downstream consumers (ThesisUpdate.rationale,
-      // RunEvent.message, TradeDecision.reasoning): the note in
-      // reasoning_summary, the empty string when none is supplied (a PASS
-      // may carry only its KPIs). It is stored on no Thesis column: the old
-      // summary (`snapshot`) left the schema 2026-12-02.
+      // Narrative text for downstream consumers (ThesisUpdate.rationale, RunEvent.message, TradeDecision.reasoning): the
+      // note in reasoning_summary, the empty string when none is supplied (a PASS may carry only its KPIs). It is stored on
+      // no Thesis column.
       const narrativeText: string =
         args.reasoning_summary ?? "";
 
-      // researchUpdatedAt stamps whenever ANY section landed — the daily-
-      // run staleness gate (Phase 3) keys off it.
+      // researchUpdatedAt stamps whenever any section landed: the daily-run staleness gate keys off it.
       const v2SectionSupplied =
         args.company ||
         args.bull_case ||
         args.bear_case;
 
-      // P1-24 PASS-off-direction: a pass stores `direction=null`; the pass
-      // fact lives entirely on status=PASSED (effectiveStatusForTriggers
-      // already resolves PASS → "PASSED" above). The agent still SENDS
-      // direction:"PASS" (kept call signal) — we just don't persist it.
-      // LONG/SHORT store as-is; PENDING is unreachable here (rejected at the
-      // top of execute()). Readers identify a pass via status (isPassedThesis).
+      // A pass stores `direction=null`; the pass fact lives entirely on status=PASSED (effectiveStatusForTriggers resolves
+      // PASS to "PASSED" above). The agent still sends direction:"PASS" as the call signal. LONG/SHORT store as-is; PENDING
+      // is unreachable here. Readers identify a pass via status (isPassedThesis).
       const directionToStore: "LONG" | "SHORT" | null =
         args.direction === "PASS"
           ? null
@@ -446,79 +389,52 @@ export const recordThesis = defineTool({
         direction: directionToStore,
         sourceKind: inferredSourceKind,
         sourceRationale: sourceRationale.length > 0 ? sourceRationale : null,
-        // `fullResearch` is no longer written. `source` + `modelUsed` are kept
-        // here only because the columns are NOT NULL in the legacy
-        // schema; both have zero readers and drop together in PR-5.
+        // `fullResearch` is not written. `source` + `modelUsed` are kept only because the columns are NOT NULL; both have no readers.
         source: "AGENT",
         modelUsed: "gpt-4o",
-        // ── Durable-state fields (PR 1) ─────────────────────────────────
+        // ── Durable-state fields ──
         setupId: args.setup_id ?? null,
         coreBelief: args.core_belief ?? null,
         kpis: args.kpis ?? [],
-        // ── Conviction Expression v4 ─────────────────────────────────
-        // See docs/plans/CONVICTION_EXPRESSION.md §3-§4. Layer-1 gates
-        // above enforced required-when-directional + variantView-on-
-        // the two consistency gates; by the time we reach
-        // persistence the values are either valid for the directional
-        // path or null for PASS/PENDING.
+        // ── Conviction Expression ──
+        // The layer-1 gates above enforce required-when-directional and variantView on the two consistency gates, so by here
+        // the values are either valid for the directional path or null for PASS/PENDING.
         // What we expect of the stock from here, as the Writer judged it; never filled from the direction.
         outlook: isDirectional ? (args.outlook ?? null) : null,
-        // The opinion: the full view at today's price (the column keeps its old name, outlookReason).
+        // The opinion: the full view at today's price (the column is named outlookReason).
         outlookReason: isDirectional ? (args.opinion ?? null) : null,
         conviction: args.conviction ?? null,
         convictionRationale: args.conviction_rationale ?? null,
-        // mergedTriggers built and validated above the coreData literal.
-        // Centralized so the ENTER-trigger guard can inspect the final
-        // array (defaults + agent) BEFORE the row hits the
-        // DB. See the build block above for the templating rules.
+        // mergedTriggers is built and validated above the coreData literal, so the ENTER-trigger guard can inspect the final
+        // array before the row hits the DB.
         triggers: mergedTriggers as object[],
         catalystDate: args.catalyst_date ? new Date(args.catalyst_date) : null,
-        // ── The research sections (V2 flat schema, PR-9) ──────────────────
-        // Use `undefined` for missing sections (Prisma omits the field;
-        // Json? defaults to NULL).
+        // ── The research sections ──
+        // Use `undefined` for missing sections (Prisma omits the field; Json? defaults to NULL).
         company: args.company ?? undefined,
         bullCase: bullCasePayload,
         bearCase: bearCasePayload,
         researchUpdatedAt: v2SectionSupplied ? new Date() : undefined,
       };
 
-      // ── Same-direction guard ────────────────────────────────────────
-      // The durable model is ONE Thesis row per (analyst, ticker) evolving
-      // over time via update_thesis. record_thesis is reserved for:
-      //   1. New coverage (no existing thesis on this ticker), OR
-      //   2. Direction flips (LONG → SHORT, PASS → LONG, etc.), OR
-      //   3. Replacing a previously INVALIDATED/CLOSED thesis with a
-      //      fundamentally new belief.
-      //
-      // If an ACTIVE/WATCHING same-direction thesis already exists, reject
-      // and tell the agent to use update_thesis instead. Without this guard,
-      // every morning run on a held or watched name would auto-supersede
-      // yesterday's row and mint a fresh chain — exactly the chained-
-      // replacement pattern we're moving away from.
-      //
-      // PASS is included in the search (was excluded prior to 2026-04-30):
-      // a fresh PASS on a ticker that already has a PASS thesis should
-      // redirect to update_thesis (writes a REVIEWED entry — the analyst
-      // looked again and the conclusion is unchanged). Without this, every
-      // morning's watchlist-review run minted a new ACTIVE+PASS row,
-      // chaining forever. PASS on a live LONG / SHORT takes the branch
-      // below: the pass acts on that thesis (a watch ends as Stopped
-      // watching; a holding gets a line), and no new row lands.
-      //
-      // Normalize empty-string parent_thesis_id to null. The agent
-      // sometimes passes "" instead of omitting the field; without this,
-      // the eventual prisma.thesis.create() FK-violates because no row
-      // has id "". Pre-existing bug surfaced when MSFT theses started
-      // failing to save with `Foreign key constraint violated on
-      // Thesis_parentThesisId_fkey`.
+      // ── Same-direction guard ──
+      // The durable model is one Thesis row per (analyst, ticker) evolving via update_thesis. record_thesis is for new
+      // coverage, direction flips (LONG → SHORT, PASS → LONG), or replacing a previously terminal thesis with a
+      // fundamentally new belief.
+      // If a WATCHING same-direction thesis already exists, reject and tell the agent to use update_thesis, or every morning
+      // run on a held or watched name would supersede yesterday's row and mint a chain.
+      // PASS is included in the search: a fresh PASS on a ticker that already has a PASS thesis redirects to update_thesis
+      // (a REVIEWED entry: the analyst looked again and the conclusion is unchanged). PASS on a live LONG / SHORT takes the
+      // branch below: the pass acts on that thesis (a watch ends as Stopped watching; a holding gets a line), and no new
+      // row lands.
+      // Normalize empty-string parent_thesis_id to null: the agent sometimes passes "" instead of omitting the field, which
+      // would otherwise FK-violate in prisma.thesis.create().
       const rawParentId = args.parent_thesis_id?.trim() ?? "";
       let resolvedParentId: string | null = rawParentId.length > 0 ? rawParentId : null;
       if (!resolvedParentId && ctx.analystId) {
         try {
-          // PROMOTED counts as already-covered — minting a fresh thesis on
-          // a ticker we just promoted is the wrong shape. The agent should
-          // resolve the PROMOTED row via update_thesis (re-enter or defer
-          // to WATCHING) rather than create a parallel one.
+          // PROMOTED counts as already-covered: a fresh thesis on a promoted ticker is the wrong shape. The agent should resolve
+          // the PROMOTED row via update_thesis (re-enter or defer to WATCHING).
           const existingThesis = await prisma.thesis.findFirst({
             where: {
               ticker: args.ticker,
@@ -530,18 +446,11 @@ export const recordThesis = defineTool({
           });
           if (existingThesis) {
             if (existingThesis.direction === args.direction) {
-              // Same-direction reject. The agent should be calling
-              // update_thesis here.
-              // Status is USE_UPDATE_THESIS — not FAILED. The morning-run
-              // process gate counts ThesisUpdate touches via runId, so an
-              // update_thesis follow-up will satisfy the gate. Renderer
-              // pivots to existing_thesis_id when thesis_id is null so
-              // the rejected card still opens the real thesis timeline.
-              //
-              // The note is prescriptive and includes the exact next-tool
-              // call shape — past prompts have shown GPT-4o reads the
-              // rejection and gives up rather than retrying. Keep this
-              // imperative.
+              // Same-direction reject: the agent should be calling update_thesis here. Status is USE_UPDATE_THESIS, not FAILED: the
+              // morning-run process gate counts ThesisUpdate touches via runId, so an update_thesis follow-up satisfies it. The
+              // renderer pivots to existing_thesis_id when thesis_id is null so the rejected card still opens the real thesis timeline.
+              // The note is prescriptive and includes the exact next-tool call shape, because models read the rejection and give up
+              // rather than retry. Keep it imperative.
               return {
                 summary: `${args.ticker} already has an active ${existingThesis.direction} thesis: edit that one.`,
                 data: {
@@ -565,31 +474,20 @@ export const recordThesis = defineTool({
         } catch { /* non-fatal */ }
       }
 
-      // ── Recently-sold guard (P1-35 Half B — SOLD_NAME_CONTINUITY.md §2) ──
-      // The live-thesis guard above is blind to terminal rows, so a name this
-      // analyst JUST sold can be re-minted from a blank prompt with zero
-      // connection to its own history (XENE: trailed out ~$66.53 on 07-16,
-      // re-minted at entry $67 that night, re-bought LIVE the next day —
-      // parentThesisId null, the writer never called get_theses). Four fixes
-      // in one block, all non-fatal on lookup failure:
-      //   1. AUTO-CHAIN — the fresh mint gets parentThesisId = the sold row
-      //      (when the agent didn't chain one), so history stays walkable.
-      //   2. SURFACE — the prior exit (when, why, at what price) rides into
-      //      the tool result so the minting agent underwrites with the sale
-      //      in view, not from amnesia.
-      //   3. GATE — an entry at/above the exit price within 14 days of the
-      //      sale is the buy-back-the-dip-you-just-sold shape; it requires an
-      //      explicit `acknowledge_prior_exit` rationale that engages with
-      //      the exit. Below the exit price, or past the window: no gate,
-      //      just chain + context.
-      //   4. Half A interplay: a belief-intact protective exit now recycles
-      //      to WATCHING and is caught by the live-thesis guard above — so a
-      //      RETIRED(SOLD) row landing here means the belief was judged
-      //      broken (or the close carried no attestation). The context note
-      //      says so: re-underwriting a belief an agent just declared broken
-      //      deserves the extra sentence.
-      // PASS mints skip the gate (no trade intent — institutional memory is
-      // exactly what we want recorded) but still auto-chain.
+      // ── Recently-sold guard ──
+      // The live-thesis guard above is blind to terminal rows, so a name this analyst just sold can be re-minted from a
+      // blank prompt with no connection to its own history. Four steps, all non-fatal on lookup failure:
+      //   1. Auto-chain: the fresh mint gets parentThesisId = the sold row (when the agent didn't chain one), so history
+      //      stays walkable.
+      //   2. Surface: the prior exit (when, why, at what price) rides into the tool result so the agent underwrites with
+      //      the sale in view.
+      //   3. Gate: an entry at/above the exit price within 14 days of the sale is the buy-back-the-dip shape; it requires
+      //      an explicit `acknowledge_prior_exit` rationale that engages with the exit. Below the exit price, or past the
+      //      window: no gate, just chain + context.
+      //   4. A belief-intact protective exit recycles to WATCHING and is caught by the live-thesis guard above, so a
+      //      RETIRED(SOLD) row landing here means the belief was judged broken (or the close carried no attestation). The
+      //      context note says so.
+      // PASS mints skip the gate (no trade intent) but still auto-chain.
       let priorExit: {
         thesis_id: string;
         closed_at: string;
@@ -670,13 +568,10 @@ export const recordThesis = defineTool({
         } catch { /* non-fatal — the mint proceeds without the context */ }
       }
 
-      // ── No double-PASS on the same name in the same run ──────────────
-      // A PASS record is institutional memory: every later run reads it as
-      // "we looked at this properly and declined." Two rows for one review is
-      // a lie about how much thinking happened, and nothing upstream
-      // prevented it — the cross-analyst check below is explicitly scoped
-      // `direction !== "PASS"`, so PASS writes had no duplicate guard at
-      // all. On 2026-08-25 a retried batch wrote 7 tickers twice.
+      // ── No double-PASS on the same name in the same run ──
+      // A PASS record is institutional memory: every later run reads it as "we looked at this properly and declined." Two
+      // rows for one review is a lie about how much thinking happened, and the cross-analyst check below is scoped
+      // `direction !== "PASS"`, so PASS writes need their own duplicate guard.
       if (effectiveStatusForTriggers === "PASSED" && ctx.analystId && ctx.runId) {
         try {
           const alreadyPassed = await prisma.thesis.findFirst({
@@ -711,8 +606,7 @@ export const recordThesis = defineTool({
         }
       }
 
-      // The status from the direction, hoisted above for the trigger
-      // factory so status, triggers, and the DB row never disagree.
+      // The status from the direction, hoisted above for the trigger factory so status, triggers and the DB row never disagree.
       const effectiveStatus = effectiveStatusForTriggers;
 
       // Check-only call (ctx.dryRun): every refusal above has had its chance.
@@ -724,10 +618,10 @@ export const recordThesis = defineTool({
         };
       }
 
-      // A pass on a stock with a thesis is a decision about that thesis, not a new one (Dave, Dec 8: one thesis
-      // per premise). On a watch it ends the watch: Stopped watching, the same write a fired Stop watching line
-      // makes (endWatch, lib/proposals/watch-ends.ts). On a pass it is the pass looked at again: a line on it.
-      // On a holding or a promoted stock it is a line; the analyst decides any sale. Nothing new is written.
+      // A pass on a stock with a thesis is a decision about that thesis, not a new one (one thesis per premise). On a watch
+      // it ends the watch: Stopped watching, the same write a fired Stop watching line makes (endWatch,
+      // lib/proposals/watch-ends.ts). On a pass it is the pass looked at again: a line on it. On a holding or a promoted
+      // stock it is a line; the analyst decides any sale. Nothing new is written.
       if (args.direction === "PASS" && resolvedParentId) {
         const parentId = resolvedParentId;
         const parent = await prisma.thesis.findUnique({ where: { id: parentId }, select: { status: true } });
@@ -779,14 +673,9 @@ export const recordThesis = defineTool({
         });
       } catch (v2Err: unknown) {
         const errMsg = v2Err instanceof Error ? v2Err.message : String(v2Err);
-        // Narrow fallback: only trigger when the error is specifically about an
-        // unknown column/argument from the V2/V3 schema additions. The previous
-        // catch matched errMsg.includes("status") which matched almost ANY
-        // Prisma error (most error messages contain the word "status"), silently
-        // stripping sourceKind / sourceRationale from every
-        // thesis regardless of the real error cause. That's why 100% of theses
-        // Apr 23-24 showed sourceKind=null — the fallback was eating real
-        // errors.
+        // Narrow fallback: only trigger when the error is specifically about an unknown column/argument from the V2/V3 schema
+        // additions. Matching on errMsg.includes("status") would catch almost any Prisma error and silently strip sourceKind /
+        // sourceRationale from every thesis regardless of the real cause.
         const isUnknownArgError =
           errMsg.includes("Unknown arg") ||
           errMsg.includes("Unknown argument") ||
@@ -796,7 +685,6 @@ export const recordThesis = defineTool({
           (errMsg.includes("sourceKind") && errMsg.includes("does not exist")) ||
           (errMsg.includes("sourceRationale") && errMsg.includes("does not exist")) ||
           (errMsg.includes("researchUpdatedAt") && errMsg.includes("does not exist")) ||
-          // PR-9 flat schema cutover
           (errMsg.includes("bullCase") && errMsg.includes("does not exist")) ||
           (errMsg.includes("bearCase") && errMsg.includes("does not exist"));
 
@@ -810,14 +698,12 @@ export const recordThesis = defineTool({
           const {
             sourceKind: _kind,
             sourceRationale: _rationale,
-            // PR 1 durable-state columns — also strip if Prisma client is
-            // out of sync with the schema.
+            // Durable-state columns: also strip if the Prisma client is out of sync with the schema.
             coreBelief: _belief,
             kpis: _kpis,
             triggers: _triggers,
             catalystDate: _cdate,
-            // THESIS_RESEARCH_V2 Phase 1 + PR-9 flat schema — strip every
-            // V2-era research column if Prisma client predates them.
+            // V2-era research columns: strip them all if the Prisma client predates them.
             researchUpdatedAt: _rupdated,
             bullCase: _bcase,
             bearCase: _xcase,
@@ -845,10 +731,9 @@ export const recordThesis = defineTool({
         }
       }
 
-      // ── ThesisUpdate(CREATED) — durable activity log ─────────────────
-      // Single source of truth for thesis history. Non-fatal: if this
-      // fails the thesis still landed; we just lose the timeline row.
-      // Logs LOUD so we notice if writes start dropping.
+      // ── ThesisUpdate(CREATED): durable activity log ──
+      // Single source of truth for thesis history. Non-fatal: if this fails the thesis still landed and we only lose the
+      // timeline row. Logs loud so we notice if writes start dropping.
       const createdSummary =
         args.direction === "PASS" ? `Passed on ${args.ticker}` : `${args.direction} thesis on ${args.ticker}`;
       await writeThesisUpdate({
@@ -863,9 +748,7 @@ export const recordThesis = defineTool({
         priceAtTime: priceNow,
       });
 
-      // Transition parent thesis lifecycle. A parent already passed or retired
-      // keeps its status: the link is the history (a refresh sent as new
-      // research on a passed stock, dispatch_thesis_research 11-13).
+      // Transition parent thesis lifecycle. A parent already passed or retired keeps its status: the link is the history.
       const parentStatus = resolvedParentId
         ? (await prisma.thesis.findUnique({ where: { id: resolvedParentId }, select: { status: true } }))?.status ?? null
         : null;
@@ -877,7 +760,7 @@ export const recordThesis = defineTool({
           {
             await prisma.thesis.update({
               where: { id: resolvedParentId },
-              // P1-24 B3: superseded parent retires with reason REPLACED.
+              // The superseded parent retires with reason REPLACED.
               data: { status: "RETIRED", retiredReason: "REPLACED" },
             });
             await writeThesisUpdate({
@@ -898,8 +781,7 @@ export const recordThesis = defineTool({
         }
       }
 
-      // Watchlist-collapse: this thesis IS the watchlist row (when
-      // status='WATCHING'). No mirror table to sync.
+      // This thesis is the watchlist row (when status='WATCHING'); no mirror table to sync.
 
       // Persist RunEvent
       if (ctx.runId) {
@@ -915,10 +797,7 @@ export const recordThesis = defineTool({
               thesis: {
                 ticker: args.ticker,
                 direction: args.direction,
-                // PR-9: confidence_score / signal_types / sources_used /
-                // reasoning_summary / thesis_bullets / risk_flags fields
-                // removed. The event payload mirrors the flat schema: the
-                // section blocks (the note is the event's message).
+                // The event payload mirrors the flat schema: the section blocks (the note is the event's message).
                 bull_case: bullCasePayload,
                 bear_case: bearCasePayload,
               },
@@ -958,10 +837,8 @@ export const recordThesis = defineTool({
           thesis_id: thesis.id,
           status: effectiveStatus,
           ...(provenanceNudge ? { provenance_nudge: provenanceNudge } : {}),
-          // P1-35 Half B: when this ticker was sold by this analyst in the
-          // last 14 days, the exit context rides along (and the new row was
-          // auto-chained to the sold thesis) so the agent's narration and any
-          // follow-up sizing happen with the sale in view — never blind.
+          // When this ticker was sold by this analyst in the last 14 days, the exit context rides along (and the new row was
+          // auto-chained to the sold thesis) so the agent's narration and any follow-up sizing happen with the sale in view.
           ...(priorExit ? { prior_exit: priorExit } : {}),
         },
         sources: [],

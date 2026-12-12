@@ -1,16 +1,12 @@
 /**
- * format-data-block.ts — turn raw tool outputs into the markdown
- * data block the deep-research model reads as its data when writing
- * a thesis.
+ * format-data-block.ts: turn raw tool outputs into the markdown data block the deep-research model reads as its data
+ * when writing a thesis.
  *
- * Input: the unwrapped data payloads from the 5 new data tools plus
- * get_stocks and get_sec_filings. Output: ~3-5KB of markdown.
+ * Input: the unwrapped data payloads from the data tools plus get_stocks and get_sec_filings. Output: ~3-5KB of markdown.
  *
- * Two writers share its sections: `formatDataBlock`, the stock's data sent up
- * front (the Writer, the holding refresh, the trigger run, After the buy), and
- * `formatStockData`, get_stocks's reply for each stock it reads: the same
- * words for the same facts, without the annual statements, insiders, peers and
- * filings, and with the reports' days (docs/plans/TOOLS.md §2).
+ * Two writers share its sections: `formatDataBlock`, the stock's data sent up front (the Writer, the holding refresh,
+ * the trigger run, After the buy), and `formatStockData`, get_stocks's reply for each stock it reads: the same words
+ * for the same facts, without the annual statements, insiders, peers and filings, and with the reports' days.
  */
 
 import { FLUSH_LOOKBACK, type PriceStructure, type ReportDay } from "@/lib/market-data/price-structure";
@@ -28,7 +24,6 @@ interface StockDataInput {
   gics?: StockGics | null;
   /** Other vendors' words for the company, to pick or check the classification by. */
   classificationHints?: { finnhub: string | null; sic: string | null } | null;
-  description?: string | null;
   quote?: {
     current: number | null;
     changePercent: number | null;
@@ -41,14 +36,7 @@ interface StockDataInput {
   /** How old the price is, in words, when it isn't live (lib/market-data/quote-age.ts); absent when it is. */
   priceWarning?: string | null;
   /** The chart (lib/market-data/price-structure.ts) + which feed its volume came from, and today's session so far. */
-  technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed?: "sip" | "iex"; today?: { volumeRead: string | null; gapPct: number | null } | null }) | null;
-  analystTargets?: {
-    consensus?: number;
-    high?: number;
-    low?: number;
-    median?: number;
-    numAnalysts?: number;
-  } | null;
+  technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed?: "sip" | "iex"; today?: { gapPct: number | null } | null }) | null;
 }
 
 interface FinancialsInput {
@@ -160,33 +148,27 @@ export interface DataBlockInputs {
   ticker: string;
   pulledAt: Date;
   /**
-   * Our history with the stock, as get_stocks writes it for every agent
-   * (formatTickerHistory): what we hold, our closed trades on it with their
-   * result, the last thesis and what it believed, other seats' coverage and
-   * trades. Null when there is none or the lookup failed: nothing is printed,
-   * never "no history". Until 2026-11-13 the pull fetched it and dropped it.
-   */
+     * Our history with the stock, as get_stocks writes it for every agent (formatTickerHistory): what we hold, our closed
+     * trades on it with their result, the last thesis and what it believed, other seats' coverage and trades. Null when
+     * there is none or the lookup failed: nothing is printed, never "no history".
+     */
   history?: string | null;
   stockData: StockDataInput;
   financials: FinancialsInput | null;
   analystCoverage: AnalystCoverageInput | null;
   insider: InsiderInput | null;
   /**
-   * The stock's reports (./data/reports.ts), get_stocks's: the last report
-   * and how many days ago (a drift window is read off it: HPE 2026-09-15 was
-   * written as PEAD 13 days after the print), the next with its estimates, the
-   * beats over the last four, each report with how the stock traded it. One
-   * section, the same as every agent's get_stocks reply. Null when they
-   * couldn't be read.
-   */
+     * The stock's reports (./data/reports.ts), get_stocks's: the last report and how many days ago (a drift window is
+     * read off it), the next with its estimates, the beats over the last four, each report with how the stock traded it.
+     * One section, the same as every agent's get_stocks reply. Null when they couldn't be read.
+     */
   reports: Reports | null;
   peers: PeersInput | null;
   filings: FilingsInput | null;
   /**
-   * Open-market insider buying, one sentence (lib/market-data/insider-cluster
-   * describeCluster, 30 days). Undefined → the line reads "unavailable".
-   * DAV-252.
-   */
+     * Open-market insider buying, one sentence (lib/market-data/insider-cluster describeCluster, 30 days). Undefined: the
+     * line reads "unavailable".
+     */
   insiderCluster?: string | null;
   /**
    * The dated event the company announced in its own filing (a PDUFA date
@@ -206,7 +188,7 @@ const CATALYST_KIND_LABEL: Record<string, string> = {
 };
 
 function buildEventOnFile(c: DataBlockInputs["catalystOnFile"]): string | null {
-  // Said only where the company's filings speak of the FDA (pull-data.ts): a chip stock read "no dated FDA decision" (expert review F2-5).
+  // Said only where the company's filings speak of the FDA (pull-data.ts), so a stock with no FDA process isn't told "no dated FDA decision".
   if (c === undefined) return null;
   if (c === null) return "None dated: the company's filings of the last ~13 months speak of the FDA, and none gives a dated decision.";
   if ("failed" in c) return "Unavailable: EDGAR could not be read for this pull — no event date on file to cite.";
@@ -257,9 +239,9 @@ function padLeft(s: string, width: number): string {
 // ── Section builders ────────────────────────────────────────────────────────
 
 /**
- * The day beyond the stock's row: its range, how it opened against the last close and its volume, and a word on a
- * price that couldn't be read live. The price, the day's move and the market cap are the stock's row's
- * (lib/agent/stock-part.ts), said once (ER-150 item 3). Null with nothing to say.
+ * The day beyond the stock's row: its range, how it opened against the last close, and a word on a price that
+ * couldn't be read live. The price, the day's move, its volume and the market cap are the stock's row's
+ * (lib/agent/stock-part.ts), said once. Null with nothing to say.
  */
 function buildToday(s: StockDataInput): string | null {
   const q = s.quote;
@@ -267,18 +249,13 @@ function buildToday(s: StockDataInput): string | null {
   if (q?.dayLow != null && q.dayHigh != null) lines.push(`Day range: $${q.dayLow.toFixed(2)}-$${q.dayHigh.toFixed(2)}`);
   if (s.priceWarning) lines.push(s.priceWarning);
   const today = s.technicals?.today;
-  if (today?.volumeRead || today?.gapPct != null) {
-    lines.push(`Today — ${[today.gapPct != null ? `opened ${fmtPct(today.gapPct, 2)} from the last close` : null, today.volumeRead ? `volume ${today.volumeRead}` : null].filter(Boolean).join(" · ")}`);
-  }
+  if (today?.gapPct != null) lines.push(`Today — opened ${fmtPct(today.gapPct, 2)} from the last close`);
   return lines.length ? lines.join("\n") : null;
 }
 
 /**
- * The chart, in dollars (DAV-243). Before this section the writer priced a
- * plan off six numbers over 90 days of bars — asked to "cite the level," it
- * had one dollar figure, today's price, and used it (TOST entry $35.15 on a
- * $35.16 tape, 2026-09-02). Every level a setup in TRADING_PLAYBOOK.md
- * Part D anchors to is printed here with its date.
+ * The chart, in dollars: every level a playbook anchors to is printed here with its date, so the writer can cite a
+ * level rather than only today's price.
  */
 function buildPriceStructure(s: StockDataInput): string {
   const t = s.technicals;
@@ -292,7 +269,7 @@ function buildPriceStructure(s: StockDataInput): string {
   lines.push(`Chart: ${t.bars} daily sessions through ${t.asOf} (${feed})`);
 
   // The averages, RSI, the ATR, the 20-day and 52-week ranges and strength against the S&P are the chart line's
-  // (lib/agent/chart-line.ts), said once beside this block (ER-150 item 3); the dated levels are this block's.
+  // (lib/agent/chart-line.ts), said once beside this block; the dated levels are this block's.
   if (t.adr20Pct != null) lines.push(`Volatility — average daily range (20d) ${t.adr20Pct.toFixed(1)}%`);
 
   const sw: string[] = [];
@@ -335,7 +312,7 @@ function buildPriceStructure(s: StockDataInput): string {
         : "none"),
   );
 
-  // The report day (expert review 1.6): the drift's buy line, floor and watch end are its numbers.
+  // The report day: the drift's buy line, floor and watch end are its numbers.
   if (t.reportDay !== undefined) lines.push(`Report day — ${t.reportDay ? reportDayText(t.reportDay) : "none in the last 10 sessions"}`);
 
   const rs = (label: string, x: { m1: number | null; m3: number | null; m6: number | null }) =>
@@ -356,13 +333,7 @@ function buildPriceStructure(s: StockDataInput): string {
 }
 
 function buildCompany(s: StockDataInput): string {
-  const lines: string[] = [];
-  const id: string[] = [];
-  if (s.exchange) id.push(s.exchange);
-  if (id.length) lines.push(id.join(" · "));
-  lines.push(classificationLine(s));
-  if (s.description) lines.push(s.description.slice(0, 600));
-  return lines.length > 0 ? lines.join("\n") : "(no company description available)";
+  return [...(s.exchange ? [s.exchange] : []), classificationLine(s)].join("\n");
 }
 
 /**
@@ -472,13 +443,9 @@ function buildFinancials(f: FinancialsInput | null): string {
   }
   lines.push("");
   if (f.ratios) {
-    // ROA / ROE / ROIC dropped from the inline ratios line on 2026-05-18
-    // to trim ~60 tokens per data block. The three returns-on-X metrics
-    // are highly correlated and rarely cited individually in the synthesis
-    // output; P/E + PEG + D/E + Current give the same first-look read of
-    // valuation + leverage + liquidity without the redundancy. The
-    // underlying `f.ratios` object still carries them; only the rendered
-    // line is trimmed.
+    // ROA / ROE / ROIC are left out of the inline ratios line to trim tokens: the three are highly correlated and rarely
+    // cited, and P/E + PEG + D/E + Current give the same first-look read. `f.ratios` still carries them; only the
+    // rendered line is trimmed.
     const parts: string[] = [];
     if (f.ratios.pegRatio != null) parts.push(`PEG ${f.ratios.pegRatio.toFixed(2)}`);
     if (f.ratios.debtToEquity != null) parts.push(`D/E ${f.ratios.debtToEquity.toFixed(2)}`);
@@ -595,7 +562,7 @@ function buildInsider(i: InsiderInput | null): string {
   return lines.join("\n");
 }
 
-/** The stock's own numbers, the ones the rest of the block gives: its row in the peer table reads them, so each fact has one number (expert review 2.4). */
+/** The stock's own numbers, the ones the rest of the block gives: its row in the peer table reads them, so each fact has one number. */
 interface OwnNumbers {
   marketCap: number | null;
   pe: number | null;
@@ -642,8 +609,8 @@ function buildPeers(p: PeersInput | null, targetTicker: string, own: OwnNumbers)
 export const FILINGS_DAYS = 120;
 
 /**
- * The company's own latest words, named with their links, so one `read` gets each (Expert Review ER-149: 9 of 15
- * Writer runs never opened the release). The newest earnings release (an 8-K with item 2.02) and the newest 10-Q or 10-K.
+ * The company's own latest words, named with their links, so one `read` gets each. The newest earnings release (an 8-K
+ * with item 2.02) and the newest 10-Q or 10-K.
  */
 function latestOwnWords(f: FilingsInput): string[] {
   const release = f.filings.find((r) => r.type.startsWith("8-K") && r.items?.includes("2.02") && r.url);
@@ -668,7 +635,7 @@ function buildFilings(f: FilingsInput | null): string {
 
 // ── Main exporter ───────────────────────────────────────────────────────────
 
-/** The stock's heading: its ticker and name, and that its data is live as of the pull (docs/plans/TOOLS.md §4). */
+/** The stock's heading: its ticker and name, and that its data is live as of the pull. */
 function heading(T: string, company: string, pulledAt: Date): string {
   const at = `${pulledAt.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })} at ${pulledAt.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })} ET`;
   return `# $${T} (${company})\n\nThe stock's data, live as of ${at}.`;

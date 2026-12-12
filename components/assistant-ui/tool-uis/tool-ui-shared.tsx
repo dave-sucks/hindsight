@@ -40,10 +40,7 @@ export const useToolUICallbacks = () => useContext(ToolUICallbacksContext);
 
 // ─── Source attribution helpers ─────────────────────────────────────────────
 
-import type { ToolSource } from "@/lib/agent/tool-types";
-
-/** @deprecated Use ToolSource from lib/agent/tool-types.ts */
-export type SourceData = ToolSource;
+import type { ToolSource } from "@/lib/agent/tool-result";
 
 /** Extract _sources from a tool result */
 export function extractToolSources(result: Record<string, unknown>): ToolSource[] {
