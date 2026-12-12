@@ -72,9 +72,10 @@ async function saveTurnOver(saved: unknown[] | null, sent: UIMessage[], answer: 
   expect(locked[0]).toMatch(/FOR UPDATE\|run1$/);
   expect(created).toHaveLength(1);
   expect(created[0]).toMatchObject({ runId: "run1", role: "thread" });
-  // Every saved message carries the time it was said (`stamped`); the messages themselves are compared without it.
+  // What this turn adds carries the time it was said (`stamped`); a message saved before keeps what it had. The
+  // messages are compared without the time.
   const written = JSON.parse(created[0].content) as Array<Record<string, unknown>>;
-  for (const m of written) expect((m.metadata as { createdAt?: unknown } | undefined)?.createdAt).toEqual(expect.any(String));
+  expect((written[written.length - 1].metadata as { createdAt?: unknown } | undefined)?.createdAt).toEqual(expect.any(String));
   return written.map(({ metadata, ...m }) => (metadata && Object.keys(metadata as object).length > 1 ? { ...m, metadata: Object.fromEntries(Object.entries(metadata as object).filter(([k]) => k !== "createdAt")) } : m)) as unknown[];
 }
 
