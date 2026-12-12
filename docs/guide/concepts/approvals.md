@@ -51,6 +51,8 @@ And **Use margin**, off by default. While it's off, every buy and add is paid fr
 
 Until it's approved, a proposal isn't a holding, and it isn't counted in your positions or your P&L.
 
+One more thing waits on your yes, in your chat only: an edit your setting **Agents can only tighten a stop or a Stop watching line** keeps for you (lowering a floor, or loosening or taking off a watch's Stop watching line). Instead of being refused, the chat shows a card with the stock, the trigger's sentence, what changes and the agent's reason, and **Deny** / **Approve**. Approve makes the edit, and Activity says it was made with your yes in the chat; Deny changes nothing. It is not a trade and never reaches the broker. See [Floors only go up](triggers.md).
+
 A trade's whole path, from the agent's call through the gate, the broker and the fill: [From proposal to fill](../deep-dives/proposal-to-fill.md).
 
 <details>

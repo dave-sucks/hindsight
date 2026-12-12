@@ -48,6 +48,7 @@ import { refusedOpLine, refusedTriggerOps } from "@/lib/agent/gate-rejections";
 import { resolveTriggerId, shortIds } from "@/lib/agent/triggers/short-id";
 import { analystPlaybookIds, notTheAnalystsPlaybook } from "@/lib/agent/thesis-research/decision";
 import { withReplyLines } from "@/lib/agent/reply-lines";
+import type { OwnersAsk } from "@/lib/agent/owners-yes";
 
 /** The chart keys a price may be, said once on the adds (the condition says which prices take one). */
 const CHART_KEYS = `A chart key is a price code fills with today's number: ${Object.keys(PLACEHOLDERS).join(", ")}.`;
@@ -407,6 +408,138 @@ function editTriggersForModel(result: ToolResult<unknown>): unknown {
   return `${JSON.stringify({ ...r, data: rest })}\n\n${playbook}`;
 }
 
+type EditArgs = z.infer<typeof schema>;
+
+/**
+ * The call: every rule runs in the save (`saveThesis`). `ownersYes`: the owner approved this call in his chat, so what
+ * his setting keeps for him lands as his yes (lib/agent/owners-yes.ts). A check-only call (`ctx.dryRun`) returns the
+ * save's per-op results before anything is written.
+ */
+async function editTheTriggers(args: EditArgs, ctx: ToolContext, ownersYes: boolean) {
+  if (!args.add?.length && !args.edit?.length && !args.remove?.length && args.setup_id === undefined) {
+    const message = "Nothing to change: send at least one trigger in add, edit (by id) or remove (by id), or the playbook in setup_id.";
+    return { summary: message, data: { ok: false, error: "no_trigger_ops", message }, sources: [] };
+  }
+  // The playbook is one of the analyst's, as the Writer's is (submitThesisInput): the owner's Setups setting.
+  if (isNamedSetup(args.setup_id)) {
+    const off = await playbookOffTheList(args.thesis_id, args.setup_id, ctx);
+    if (off) return { summary: off, data: { ok: false, error: "not_the_analysts_playbook", message: off }, sources: [] };
+  }
+  const writer = pricesFromTheChart(ctx);
+  const edits = (args.edit ?? []) as Edit[];
+  const keyedEdit = edits.some((e) => typeof e.price === "string" || keysIn(e.condition).length > 0);
+  const moving = isNamedSetup(args.setup_id);
+  const needChart = needsPricing(args.add ?? []) || keyedEdit || moving;
+  const loaded = needChart || (writer && edits.some((e) => editNumber(e as never).value != null)) ? await loadPricing(args, ctx, needChart) : null;
+  // The move on a watch (expert review 1.16-5): the playbook choice does what it does on a stock we hold. The old
+  // playbook's lines come off and the new one's go on, priced from today's chart, by the Writer's own rule
+  // (watchMoveWrites). A line code can't price today is left off and named, as the Writer's save does.
+  const move = loaded && moving && loaded.p.status === "WATCHING" && loaded.p.onSetupId !== args.setup_id ? watchMove(loaded.p, args.setup_id!) : null;
+  if (move && "refused" in move) return { summary: move.refused, data: { ok: false, error: "move_not_read", message: move.refused }, sources: [] };
+  const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], edits: [] as Edit[], refused: [] };
+  const editsPriced = loaded ? priceEditsWith([...edits, ...addsPriced.edits], loaded.p, loaded.stored, writer) : { edits, refused: [] };
+  // The floor is After the buy's to leave by its instructions, not by a block (expert review 5.6, 4.2-10); only the owner lowers one (the ratchet, ops.ts).
+  const priced = [...(move?.add ?? []), ...addsPriced.adds];
+  // A line the move takes off: the agent's own removal of it is the move's, and an edit of it can't land.
+  const moveOff = new Set(move?.remove.map((r) => r.id) ?? []);
+  const offByMove = (ref: string) => moveOff.has(resolveTriggerId(ref, moveOff));
+  const removes = (args.remove ?? []).filter((r) => !offByMove(r.id));
+  const editsKept = editsPriced.edits.filter((e) => !offByMove((e as { id: string }).id));
+  const offRefused = editsPriced.edits
+    .filter((e) => offByMove((e as { id: string }).id))
+    .map((e) => ({ op: "edit" as const, id: (e as { id: string }).id, ok: false, text: `Edit trigger ${(e as { id: string }).id}`, reason: "It is the old playbook's line, and it comes off with the move." }));
+  const refused = [...addsPriced.refused, ...editsPriced.refused, ...offRefused];
+  const nothingElse = !priced.length && !editsKept.length && !removes.length && args.setup_id === undefined;
+  if (refused.length && nothingElse) {
+    return { summary: `No trigger change: ${refused.map((r) => r.reason).join(" ")}`, data: { ok: false, error: "not_written", message: refused.map((r) => `${r.text} — ${r.reason}`).join(" "), trigger_ops: refused } };
+  }
+  // On a trigger run the fire's price stands in when the quote fails.
+  const saved = await saveThesis(
+    {
+      thesis_id: args.thesis_id,
+      trigger_id: ctx.runStock?.triggerId || undefined,
+      add_triggers: priced as never,
+      edit_triggers: editsKept as never,
+      remove_trigger_ids: removes.map((r) => r.id),
+      // The old playbook's lines come off as the playbook's, the way the Writer's save takes them off.
+      ...(move?.remove.length ? { playbook_off_ids: move.remove.map((r) => r.id) } : {}),
+      setup_id: args.setup_id,
+    },
+    ctx,
+    {
+      removeReasons: Object.fromEntries([...(move?.remove ?? []), ...removes].flatMap((r) => (r.reason?.trim() ? [[r.id, r.reason.trim()]] : []))),
+      ...(move ? { watchMove: { off: move.remove.map((r) => r.id), notWritten: move.notWritten } } : {}),
+      ownersYes,
+    },
+  );
+  const data = saved.data as Record<string, unknown>;
+  const ops = refused.length ? { trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] } : {};
+  // A check-only call: the save's per-op results, nothing written and nothing read for the reply.
+  if (ctx.dryRun) return { ...saved, data: { ...data, ...ops } };
+  // The stock's triggers against the price, as the save left them: every run reads the same facts.
+  const now = data.ok === false ? null : await readNow(args.thesis_id, ctx, [], "all").catch(() => null);
+  // With no price, the bare sentences: the agent's copy has no card to fall back on (thesis-reply.ts).
+  const said = now
+    ? triggersNow({ ticker: now.ticker, status: now.status, direction: now.direction, triggers: now.stored, read: now.read })
+    : data.ok === false
+      ? []
+      : await triggersNowFor(args.thesis_id, ctx);
+  // The line the owner reads names each refused edit beside what landed (expert review 4.1: MU, Dec 1, the floor cut
+  // to $650 was refused and the line named only the review that landed).
+  const refusedLines = data.ok === false ? [] : refusedTriggerOps({ trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] }).map(refusedOpLine);
+  // A buy or add that landed already true says what it does next (expert review 4.2-9).
+  const landed = new Set((Array.isArray(data.trigger_ops) ? (data.trigger_ops as TriggerOpResult[]) : []).filter((r) => r.ok && r.op !== "remove").map((r) => r.id));
+  const warned = now && landed.size ? [...tradeNowWarnings(now.stored, landed, now.read), ...pastDayWarnings(now.stored, landed, new Date())] : [];
+  const summary = [saved.summary, ...refusedLines.map((l) => (/[.!?]$/.test(l) ? l : `${l}.`)), ...warned].join(" ");
+  // Each trigger the reply names by the short id the agent is shown (short-id.ts), among the stock's triggers as saved.
+  const reply: Record<string, unknown> = { ...data, ...ops };
+  // The playbook a watch moved onto, as a run on the stock reads it: the reply gives it whole, as on a holding. The
+  // agent just picked it and writes the stock's triggers from it (ER-150: the reply is the point).
+  if (move && data.ok !== false && now) {
+    const overrides = await loadSetupOverrides(ctx.accountId);
+    const setup = getSetup(args.setup_id!, overrides);
+    if (setup) reply.playbook = stockPlaybookText({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates);
+  }
+  if (now && Array.isArray(reply.trigger_ops)) {
+    const list = reply.trigger_ops as TriggerOpResult[];
+    const short = shortIds([...now.stored.map((t) => t.id), ...list.map((r) => r.id)]);
+    reply.trigger_ops = list.map((r) => (r.id ? { ...r, id: short.get(r.id) ?? r.id } : r));
+  }
+  if (!refused.length && !said.length && !refusedLines.length && !warned.length) return { ...saved, data: reply };
+  return { ...saved, summary, data: { ...reply, ...(said.length ? { now: said } : {}), ...(warned.length ? { trades_now: warned } : {}) } };
+}
+
+/**
+ * "Take off EME's "Stop watching if below $575"?": each move the owner's yes lets through, as his question, an edit
+ * with the sentence its trigger would read (`saved`, describe.ts's sentence before its fire and reason).
+ */
+export function askLine(ticker: string, his: ReadonlyArray<Pick<TriggerOpResult, "op" | "text" | "saved">>): string {
+  const off = his.filter((r) => r.op === "remove").map((r) => `"${r.text.replace(/^Removed: /, "")}"`);
+  const reads = (r: Pick<TriggerOpResult, "saved">) => r.saved?.split(" · when it fires: ")[0];
+  const other = his.filter((r) => r.op !== "remove").map((r) => `${ticker}: ${r.text}${reads(r) ? `, to read "${reads(r)}"` : ""}`);
+  const line = [...(off.length ? [`take off ${ticker}'s ${off.join(" and ")}`] : []), ...other].join("; ");
+  return `${line.charAt(0).toUpperCase()}${line.slice(1)}?`;
+}
+
+/**
+ * The question for the owner when his setting keeps a move of this call for him: the call checked as it would land
+ * on his yes (a dry run, nothing written), and the moves only his yes lets through, each in words, with the agent's
+ * reasons for them. Null when none needs it: a call refused for anything else gets the tool's own refusal.
+ */
+async function askTheOwner(args: EditArgs, ctx: ToolContext): Promise<OwnersAsk | null> {
+  const checked = await editTheTriggers(args, { ...ctx, dryRun: true }, true);
+  const data = (checked.data ?? {}) as { ticker?: unknown; trigger_ops?: unknown };
+  const his = (Array.isArray(data.trigger_ops) ? (data.trigger_ops as TriggerOpResult[]) : []).filter((r) => r.ok && r.ownersYes);
+  if (his.length === 0 || typeof data.ticker !== "string") return null;
+  const ids = his.map((r) => r.id);
+  const reasons = [
+    ...(args.remove ?? []).filter((r) => ids.includes(resolveTriggerId(r.id, ids))).map((r) => r.reason),
+    ...((args.edit ?? []) as Edit[]).filter((e) => ids.includes(resolveTriggerId(e.id, ids))).map((e) => e.rationale),
+  ].flatMap((r) => (typeof r === "string" && r.trim() ? [r.trim()] : []));
+  const why = [...new Set(reasons)].map((r) => (/[.!?]$/.test(r) ? r : `${r}.`)).join(" ");
+  return { ask: askLine(data.ticker, his), ...(why ? { why } : {}) };
+}
+
 export const editTriggers = withReplyLines(defineTool({
   description:
     "Adds, changes or removes a stock's triggers. The reply says which changes were made and which were refused and why (a refused one leaves the rest in place), " +
@@ -426,94 +559,7 @@ export const editTriggers = withReplyLines(defineTool({
   // The card is the chat's screen's; the agent reads the reply and the triggers against the price (expert review 4.3-1).
   forModel: editTriggersForModel,
   progressLabel: () => "Editing triggers",
-  execute: async (args, ctx) => {
-    if (!args.add?.length && !args.edit?.length && !args.remove?.length && args.setup_id === undefined) {
-      const message = "Nothing to change: send at least one trigger in add, edit (by id) or remove (by id), or the playbook in setup_id.";
-      return { summary: message, data: { ok: false, error: "no_trigger_ops", message }, sources: [] };
-    }
-    // The playbook is one of the analyst's, as the Writer's is (submitThesisInput): the owner's Setups setting.
-    if (isNamedSetup(args.setup_id)) {
-      const off = await playbookOffTheList(args.thesis_id, args.setup_id, ctx);
-      if (off) return { summary: off, data: { ok: false, error: "not_the_analysts_playbook", message: off }, sources: [] };
-    }
-    const writer = pricesFromTheChart(ctx);
-    const edits = (args.edit ?? []) as Edit[];
-    const keyedEdit = edits.some((e) => typeof e.price === "string" || keysIn(e.condition).length > 0);
-    const moving = isNamedSetup(args.setup_id);
-    const needChart = needsPricing(args.add ?? []) || keyedEdit || moving;
-    const loaded = needChart || (writer && edits.some((e) => editNumber(e as never).value != null)) ? await loadPricing(args, ctx, needChart) : null;
-    // The move on a watch (expert review 1.16-5): the playbook choice does what it does on a stock we hold. The old
-    // playbook's lines come off and the new one's go on, priced from today's chart, by the Writer's own rule
-    // (watchMoveWrites). A line code can't price today is left off and named, as the Writer's save does.
-    const move = loaded && moving && loaded.p.status === "WATCHING" && loaded.p.onSetupId !== args.setup_id ? watchMove(loaded.p, args.setup_id!) : null;
-    if (move && "refused" in move) return { summary: move.refused, data: { ok: false, error: "move_not_read", message: move.refused }, sources: [] };
-    const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], edits: [] as Edit[], refused: [] };
-    const editsPriced = loaded ? priceEditsWith([...edits, ...addsPriced.edits], loaded.p, loaded.stored, writer) : { edits, refused: [] };
-    // The floor is After the buy's to leave by its instructions, not by a block (expert review 5.6, 4.2-10); only the owner lowers one (the ratchet, ops.ts).
-    const priced = [...(move?.add ?? []), ...addsPriced.adds];
-    // A line the move takes off: the agent's own removal of it is the move's, and an edit of it can't land.
-    const moveOff = new Set(move?.remove.map((r) => r.id) ?? []);
-    const offByMove = (ref: string) => moveOff.has(resolveTriggerId(ref, moveOff));
-    const removes = (args.remove ?? []).filter((r) => !offByMove(r.id));
-    const editsKept = editsPriced.edits.filter((e) => !offByMove((e as { id: string }).id));
-    const offRefused = editsPriced.edits
-      .filter((e) => offByMove((e as { id: string }).id))
-      .map((e) => ({ op: "edit" as const, id: (e as { id: string }).id, ok: false, text: `Edit trigger ${(e as { id: string }).id}`, reason: "It is the old playbook's line, and it comes off with the move." }));
-    const refused = [...addsPriced.refused, ...editsPriced.refused, ...offRefused];
-    const nothingElse = !priced.length && !editsKept.length && !removes.length && args.setup_id === undefined;
-    if (refused.length && nothingElse) {
-      return { summary: `No trigger change: ${refused.map((r) => r.reason).join(" ")}`, data: { ok: false, error: "not_written", message: refused.map((r) => `${r.text} — ${r.reason}`).join(" "), trigger_ops: refused } };
-    }
-    // On a trigger run the fire's price stands in when the quote fails.
-    const saved = await saveThesis(
-      {
-        thesis_id: args.thesis_id,
-        trigger_id: ctx.runStock?.triggerId || undefined,
-        add_triggers: priced as never,
-        edit_triggers: editsKept as never,
-        remove_trigger_ids: removes.map((r) => r.id),
-        // The old playbook's lines come off as the playbook's, the way the Writer's save takes them off.
-        ...(move?.remove.length ? { playbook_off_ids: move.remove.map((r) => r.id) } : {}),
-        setup_id: args.setup_id,
-      },
-      ctx,
-      {
-        removeReasons: Object.fromEntries([...(move?.remove ?? []), ...removes].flatMap((r) => (r.reason?.trim() ? [[r.id, r.reason.trim()]] : []))),
-        ...(move ? { watchMove: { off: move.remove.map((r) => r.id), notWritten: move.notWritten } } : {}),
-      },
-    );
-    const data = saved.data as Record<string, unknown>;
-    const ops = refused.length ? { trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] } : {};
-    // The stock's triggers against the price, as the save left them: every run reads the same facts.
-    const now = data.ok === false ? null : await readNow(args.thesis_id, ctx, [], "all").catch(() => null);
-    // With no price, the bare sentences: the agent's copy has no card to fall back on (thesis-reply.ts).
-    const said = now
-      ? triggersNow({ ticker: now.ticker, status: now.status, direction: now.direction, triggers: now.stored, read: now.read })
-      : data.ok === false
-        ? []
-        : await triggersNowFor(args.thesis_id, ctx);
-    // The line the owner reads names each refused edit beside what landed (expert review 4.1: MU, Dec 1, the floor cut
-    // to $650 was refused and the line named only the review that landed).
-    const refusedLines = data.ok === false ? [] : refusedTriggerOps({ trigger_ops: [...refused, ...(Array.isArray(data.trigger_ops) ? data.trigger_ops : [])] }).map(refusedOpLine);
-    // A buy or add that landed already true says what it does next (expert review 4.2-9).
-    const landed = new Set((Array.isArray(data.trigger_ops) ? (data.trigger_ops as TriggerOpResult[]) : []).filter((r) => r.ok && r.op !== "remove").map((r) => r.id));
-    const warned = now && landed.size ? [...tradeNowWarnings(now.stored, landed, now.read), ...pastDayWarnings(now.stored, landed, new Date())] : [];
-    const summary = [saved.summary, ...refusedLines.map((l) => (/[.!?]$/.test(l) ? l : `${l}.`)), ...warned].join(" ");
-    // Each trigger the reply names by the short id the agent is shown (short-id.ts), among the stock's triggers as saved.
-    const reply: Record<string, unknown> = { ...data, ...ops };
-    // The playbook a watch moved onto, as a run on the stock reads it: the reply gives it whole, as on a holding. The
-    // agent just picked it and writes the stock's triggers from it (ER-150: the reply is the point).
-    if (move && data.ok !== false && now) {
-      const overrides = await loadSetupOverrides(ctx.accountId);
-      const setup = getSetup(args.setup_id!, overrides);
-      if (setup) reply.playbook = stockPlaybookText({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates);
-    }
-    if (now && Array.isArray(reply.trigger_ops)) {
-      const list = reply.trigger_ops as TriggerOpResult[];
-      const short = shortIds([...now.stored.map((t) => t.id), ...list.map((r) => r.id)]);
-      reply.trigger_ops = list.map((r) => (r.id ? { ...r, id: short.get(r.id) ?? r.id } : r));
-    }
-    if (!refused.length && !said.length && !refusedLines.length && !warned.length) return { ...saved, data: reply };
-    return { ...saved, summary, data: { ...reply, ...(said.length ? { now: said } : {}), ...(warned.length ? { trades_now: warned } : {}) } };
-  },
+  // His setting keeps some moves for him; in his chat the call asks him first (define-tool.ts, owners-yes.ts).
+  ownersYes: askTheOwner,
+  execute: async (args, ctx, call) => editTheTriggers(args, ctx, call?.ownersYes === true),
 }));

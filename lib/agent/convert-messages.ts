@@ -12,9 +12,16 @@
  * The tool name is encoded in the `type` field (e.g. "tool-get_market_overview"),
  * NOT as a separate `toolName` prop. assistant-ui's runtime extracts the name via
  * getStaticToolName() which does: type.split("-").slice(1).join("-").
+ *
+ * A call that waited for the owner's yes (lib/agent/owners-yes.ts) replays as it
+ * stands: still asking (`approval-requested`, its question beside it as a
+ * `data-owners-ask` part), approved (its result, `approval.approved: true`), or
+ * denied (`output-denied`). One he left waiting to write a new message reads as
+ * a no.
  */
 
 import type { UIMessage } from "ai";
+import { ASK_PART, askPart, unansweredAsDenied, type OwnersAsk } from "@/lib/agent/owners-yes";
 
 /**
  * Ids for the messages the writer never gave one to.
@@ -148,7 +155,13 @@ export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
             input: p.input ?? p.args ?? {},
             ...(p.output !== undefined ? { output: p.output } : {}),
             ...(p.result !== undefined && p.output === undefined ? { output: p.result } : {}),
+            ...(typeof p.errorText === "string" ? { errorText: p.errorText } : {}),
+            // The owner's yes: the approval it waits on or the answer he gave.
+            ...(p.approval && typeof p.approval === "object" ? { approval: p.approval } : {}),
           } as unknown as UIMessage["parts"][number]);
+        } else if (p.type === `data-${ASK_PART}`) {
+          // The question a call asked the owner, beside it.
+          parts.push(p as unknown as UIMessage["parts"][number]);
         }
       }
       result.push({
@@ -206,6 +219,17 @@ export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
                 state: "input-available",
               }),
             );
+          } else if (p.type === "tool-approval-request") {
+            // The call waits for the owner's yes: asking, until a result answers it. Its question goes beside it.
+            const toolPart = toolPartOf([uiMsg], p.toolCallId);
+            if (toolPart) {
+              toolPart.state = "approval-requested";
+              toolPart.approval = { id: p.approvalId as string };
+            }
+            const ask = p.ask as OwnersAsk | undefined;
+            if (typeof ask?.ask === "string" && typeof p.toolCallId === "string") {
+              uiMsg.parts.push(askPart(p.toolCallId, ask) as unknown as UIMessage["parts"][number]);
+            }
           }
         }
       }
@@ -217,28 +241,30 @@ export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
 
     // ── Tool ModelMessage (results) ──────────────────────────────────
     if (role === "tool") {
-      if (!currentAssistant || !Array.isArray(content)) continue;
+      if (!Array.isArray(content)) continue;
 
       for (const c of content) {
         const p = c as Record<string, unknown>;
         if (p.type === "tool-result") {
           // ModelMessage tool-result: { type: "tool-result", toolCallId, toolName, output }
           // output is ToolResultOutput: { type: "json"|"text", value: ... }
-          // Need to unwrap to raw value for UIMessage format.
-          const toolPart = currentAssistant.parts.find(
-            (part) => {
-              const raw = part as Record<string, unknown>;
-              return (
-                typeof raw.type === "string" &&
-                (raw.type as string).startsWith("tool-") &&
-                raw.toolCallId === p.toolCallId
-              );
-            },
-          ) as Record<string, unknown> | undefined;
+          // Need to unwrap to raw value for UIMessage format. A call the owner
+          // answered has its result in the next turn, after the page's own
+          // copy of the message that asked: it is found wherever it is.
+          const toolPart = toolPartOf(currentAssistant ? [currentAssistant] : [], p.toolCallId) ?? toolPartOf(result, p.toolCallId);
 
           if (toolPart) {
-            toolPart.state = "output-available";
-            toolPart.output = unwrapToolOutput(p.output ?? p.result);
+            const output = (p.output ?? p.result) as { type?: unknown; reason?: unknown } | undefined;
+            const approval = toolPart.approval as { id: string } | undefined;
+            if (output?.type === "execution-denied") {
+              // The owner said no.
+              toolPart.state = "output-denied";
+              toolPart.approval = { id: approval?.id ?? genId(), approved: false, ...(typeof output.reason === "string" ? { reason: output.reason } : {}) };
+            } else {
+              toolPart.state = "output-available";
+              toolPart.output = unwrapToolOutput(output);
+              if (approval) toolPart.approval = { id: approval.id, approved: true };
+            }
           }
         }
       }
@@ -246,5 +272,17 @@ export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
     }
   }
 
-  return result;
+  return unansweredAsDenied(result);
+}
+
+/** The tool part of this call, the latest message first. */
+function toolPartOf(messages: UIMessage[], toolCallId: unknown): Record<string, unknown> | undefined {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const found = messages[i].parts.find((part) => {
+      const raw = part as Record<string, unknown>;
+      return typeof raw.type === "string" && raw.type.startsWith("tool-") && raw.toolCallId === toolCallId;
+    });
+    if (found) return found as Record<string, unknown>;
+  }
+  return undefined;
 }

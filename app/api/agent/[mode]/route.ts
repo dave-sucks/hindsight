@@ -51,6 +51,7 @@ import {
   type EditorCurrentSegment,
 } from "@/lib/podcast/editor-prompt";
 import { getSessionUser } from "@/lib/auth/session";
+import { asksOf, asksSaved, withAsks } from "@/lib/agent/owners-yes";
 
 // Vercel function timeout is set per-mode via route segment config.
 // For the dynamic catch-all, we use the research-run limit (longest).
@@ -758,6 +759,11 @@ export async function POST(
     // added to the turns before it (token-usage.ts). Builder and editor
     // chats have no run row and are not recorded.
     const tokenUsage = emptyTokenUsage();
+    // The owner's yes in his chat (owners-yes.ts): what each call that waits for him asked, for the page and the
+    // saved thread; and every result as its tool returned it, the call he approved included, which the SDK runs
+    // before the turn's first step and so in no step's results.
+    const askOf = asksOf(tools);
+    const ran: Array<{ toolCallId: string; output: unknown }> = [];
     // One turn of the loop: the first from the messages, a second from the work-list message.
     const turn = (msgs: ModelMessage[], model: typeof resolvedModel, maxSteps: number) => streamText({
       model,
@@ -809,6 +815,10 @@ export async function POST(
           ? [hasToolCall("suggest_podcast_config")]
           : []),
       ],
+
+      experimental_onToolCallFinish(event) {
+        if (event.success) ran.push({ toolCallId: event.toolCall.toolCallId, output: event.output });
+      },
 
       onStepFinish({ stepNumber, toolCalls, toolResults, text, finishReason, usage }) {
         addTokenUsage(tokenUsage, usage);
@@ -955,7 +965,8 @@ export async function POST(
 
         // Persist messages (run-thread.ts): the saved thread, the person's new
         // message, then this turn from the server's own finished stream.
-        await saveTurn(runId!, sent, { messages: response?.messages, steps }, `agent/${agentMode}`);
+        // Each approval request keeps its question, and the call the owner approved its result as the screen got it.
+        await saveTurn(runId!, sent, { messages: response?.messages ? asksSaved(response.messages, askOf) : response?.messages, steps: [...steps, { toolResults: ran }] }, `agent/${agentMode}`);
 
         // Per-analyst briefing deprecated (docs/plans/PORTFOLIO_DIGEST.md):
         // continuity now comes from the account-level PortfolioDigest read
@@ -968,7 +979,7 @@ export async function POST(
     const first = turn(modelMessages, resolvedModel, modeConfig.maxSteps);
     const stream = createUIMessageStream({
       execute: async ({ writer }) => {
-        writer.merge(first.toUIMessageStream({ sendFinish: false }));
+        writer.merge(withAsks(first.toUIMessageStream({ sendFinish: false }), askOf));
         let steps: Steps;
         let said: ModelMessage[];
         let finishReason: string;
@@ -990,7 +1001,7 @@ export async function POST(
           const asked: ModelMessage = { role: "user", content: [{ type: "text", text: reminder }] };
           const model = modelFor(effectiveModel, { runId, call: "Work list", source: `agent/${agentMode}`, replace: true, parts: systemParts, agent: systemAgent });
           const second = turn([...modelMessages, ...said, asked], model, modeConfig.maxSteps - steps.length);
-          writer.merge(second.toUIMessageStream({ sendStart: false }));
+          writer.merge(withAsks(second.toUIMessageStream({ sendStart: false }), askOf));
           try {
             steps = [...steps, ...(await second.steps)];
             said = [...said, asked, ...(await second.response).messages];

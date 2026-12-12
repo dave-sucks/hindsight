@@ -153,7 +153,7 @@ describe("the route", () => {
     expect(src).toMatch(/turnOnThread\(await loadSavedThread\(runId!\), sent\)/);
     expect(src).toMatch(/historyForModel\(hideOldLookups\(history, askedAt\)/);
     expect(src).toMatch(/historyForModel\(history, tools/);
-    expect(src).toMatch(/saveTurn\(runId!, sent, \{ messages: response\?\.messages, steps \}/);
+    expect(src).toMatch(/saveTurn\(runId!, sent, \{ messages: response\?\.messages \? asksSaved\(response\.messages, askOf\) : response\?\.messages, steps: \[\.\.\.steps, \{ toolResults: ran \}\] \}/);
     expect(src).not.toMatch(/saveRunThread/);
   });
 });

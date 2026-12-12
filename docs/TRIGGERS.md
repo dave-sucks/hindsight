@@ -635,7 +635,11 @@ the reason and the rest of the call lands (`data.trigger_ops` on the tool):
   the owner's "Agents can only tighten a stop or a Stop watching line" is on
   (`Account.agentsOnlyRaiseStops`, Settings → Triggers, on by default, the
   same for every stock and analyst; passed to `applyTriggerOps` by the save);
-  the principal is exempt. After the owner says No to a stop's sale, the stop
+  the principal is exempt. In the owner's chat an agent's op the ratchet
+  would refuse asks him instead (the AI SDK's tool approval,
+  `lib/agent/owners-yes.ts`); on his Approve it lands as his yes
+  (`ownersYes`, marked on the op and its Activity line) and every other rule
+  still runs; on Deny nothing is written. Every other run keeps the refusal. After the owner says No to a stop's sale, the stop
   stays as it is and fires again like any trigger (the owner, Dec 4; the
   1.11-7 exception that let an agent move it under today's price is gone).
 - A trigger the owner set (`source: "PRINCIPAL"`, "set by the owner" on the row an agent reads) is his, the
