@@ -28,7 +28,6 @@ interface StockDataInput {
   gics?: StockGics | null;
   /** Other vendors' words for the company, to pick or check the classification by. */
   classificationHints?: { finnhub: string | null; sic: string | null } | null;
-  description?: string | null;
   quote?: {
     current: number | null;
     changePercent: number | null;
@@ -42,13 +41,6 @@ interface StockDataInput {
   priceWarning?: string | null;
   /** The chart (lib/market-data/price-structure.ts) + which feed its volume came from, and today's session so far. */
   technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed?: "sip" | "iex"; today?: { volumeRead: string | null; gapPct: number | null } | null }) | null;
-  analystTargets?: {
-    consensus?: number;
-    high?: number;
-    low?: number;
-    median?: number;
-    numAnalysts?: number;
-  } | null;
 }
 
 interface FinancialsInput {
@@ -356,13 +348,7 @@ function buildPriceStructure(s: StockDataInput): string {
 }
 
 function buildCompany(s: StockDataInput): string {
-  const lines: string[] = [];
-  const id: string[] = [];
-  if (s.exchange) id.push(s.exchange);
-  if (id.length) lines.push(id.join(" · "));
-  lines.push(classificationLine(s));
-  if (s.description) lines.push(s.description.slice(0, 600));
-  return lines.length > 0 ? lines.join("\n") : "(no company description available)";
+  return [...(s.exchange ? [s.exchange] : []), classificationLine(s)].join("\n");
 }
 
 /**

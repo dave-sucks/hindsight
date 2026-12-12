@@ -13,10 +13,9 @@
  */
 
 import { chartFacts, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
+import { money, pct } from "@/lib/agent/position-line";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-const pct = (n: number) => `${n >= 0 ? "+" : "-"}${Math.abs(n).toFixed(1)}%`;
 const SLOPE: Readonly<Record<string, string>> = { RISING: "rising", FLAT: "flat", FALLING: "falling" };
 
 /** "as of the 2026-12-03 close: 20d $705.14 · 50d $862.36, falling · …"; null with no chart. */

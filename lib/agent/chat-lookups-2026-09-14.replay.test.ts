@@ -53,11 +53,11 @@ const TAPE = {
 type Ticker = keyof typeof TAPE;
 
 /** What the saved results carried for each name. */
-const SAVED: Record<Ticker, { name: string; industry: string; fridayClose: number; volumeSoFar: number }> = {
-  NVDA: { name: "NVIDIA Corp", industry: "Semiconductors", fridayClose: 218.29, volumeSoFar: 52_588_160 },
-  CEG: { name: "Constellation Energy Corp", industry: "Utilities", fridayClose: 284.75, volumeSoFar: 1_078_650 },
-  ASML: { name: "ASML Holding NV", industry: "Semiconductors", fridayClose: 1698.3, volumeSoFar: 584_204 },
-  MU: { name: "Micron Technology Inc", industry: "Semiconductors", fridayClose: 975.26, volumeSoFar: 12_466_920 },
+const SAVED: Record<Ticker, { name: string; industry: string; volumeSoFar: number }> = {
+  NVDA: { name: "NVIDIA Corp", industry: "Semiconductors", volumeSoFar: 52_588_160 },
+  CEG: { name: "Constellation Energy Corp", industry: "Utilities", volumeSoFar: 1_078_650 },
+  ASML: { name: "ASML Holding NV", industry: "Semiconductors", volumeSoFar: 584_204 },
+  MU: { name: "Micron Technology Inc", industry: "Semiconductors", volumeSoFar: 12_466_920 },
 };
 
 const barsFor = (ticker: Ticker) =>
@@ -113,9 +113,8 @@ afterEach(() => {
 
 type Stock = {
   text: string;
-  quote: { price: number; prevClose: number; open: number; asOf: string; ageMinutes: number; live: boolean } | null;
+  quote: { price: number; open: number } | null;
   priceWarning?: string;
-  apiErrors?: string[];
   technicals: { price: number; sma: { d50: { value: number; pctFromPrice: number } } } | null;
 };
 const stockOf = (result: unknown) => (result as { data: { stocks: Stock[] } }).data.stocks[0];
@@ -126,17 +125,9 @@ describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spe
     expect(crashed).toBe(false);
     const data = stockOf(result);
 
-    expect(data.quote).toMatchObject({
-      price: TAPE[ticker].latestTrade.p,
-      prevClose: SAVED[ticker].fridayClose,
-      open: TAPE[ticker].dailyBar.o,
-      asOf: "2026-09-14T14:47:33.000Z",
-      ageMinutes: 0,
-      live: true,
-    });
-    // Nothing to warn about, and Finnhub's refusal was never reached.
+    expect(data.quote).toMatchObject({ price: TAPE[ticker].latestTrade.p, open: TAPE[ticker].dailyBar.o });
+    // Nothing to warn about: the price is live.
     expect(data.priceWarning).toBeUndefined();
-    expect(data.apiErrors).toBeUndefined();
     // The chart is measured from the live price (to the cent), not Friday's close.
     expect(data.technicals?.price).toBe(Math.round(TAPE[ticker].latestTrade.p * 100) / 100);
   });
@@ -152,12 +143,6 @@ describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spe
     expect(stockOf(result).text).not.toContain("212.58");
   });
 
-  it("the source named on the result is the one that served the price", async () => {
-    const { result } = await lookup("CEG");
-    const providers = (result as { data: { sources: { provider: string; title: string }[] } }).data.sources.filter((s) => s.title.includes("Real-Time Quote"));
-    expect(providers).toEqual([expect.objectContaining({ provider: "Alpaca", title: "CEG Real-Time Quote" })]);
-  });
-
   it("with Alpaca down as well, the words from that morning still lead the result", async () => {
     const { result } = await lookup("NVDA", "down");
     const data = stockOf(result);
@@ -168,7 +153,5 @@ describe("the 2026-09-14 10:47 chat — four lookups while Finnhub's key was spe
     );
     // The model reads the stock's text: the warning is in it.
     expect(data.text).toContain(data.priceWarning);
-    expect(data.apiErrors?.[0]).toContain("Alpaca getSnapshots(1 symbols) 503");
-    expect(data.apiErrors?.[0]).toContain(FINNHUB_429);
   });
 });

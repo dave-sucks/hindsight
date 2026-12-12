@@ -24,7 +24,7 @@ import { computePriceStructure } from "@/lib/market-data/price-structure";
 import { storedBars } from "@/lib/market-data/screen-table";
 import { EARNINGS_LOOKAHEAD_DAYS, fetchEarningsWindow } from "@/lib/agent/triggers/earnings";
 import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
-import { sortStockRows, type SinceFacts, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
+import { sortStockRowsBy, type SinceFacts, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
 import { openPositionWords, soldPositionWords } from "@/lib/agent/position-line";
 import { positionsOfTheses } from "@/lib/trading/position-thesis";
 import { positionCosts } from "@/lib/trading/sale-result";
@@ -508,7 +508,7 @@ export function stockTableFromFacts(
     };
   });
   const asOf = Object.values(load.priceAsOf).sort().at(-1) ?? null;
-  return { asOf, rows: sortStockRows(rows) };
+  return { asOf, rows: sortStockRowsBy(rows, "day", "desc") };
 }
 
 /** The account's table: every stock held or watched in one book (paper or live), each naming its analyst. Null when it can't be read. */

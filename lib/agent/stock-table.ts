@@ -223,7 +223,7 @@ export function stockCell(row: StockTableRow, col: StockColumn): string {
   if (typeof v !== "number") return String(v);
   switch (col.kind) {
     case "money":
-      return `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      return money2(v);
     case "pct":
       return signedPct(v);
     case "times":
@@ -264,13 +264,6 @@ export function tableOf(group: StockGroup): { columns: string[]; align: number[]
 export const endedRow = (r: Pick<StockTableRow, "status">): boolean => /^(passed|retired)\b/.test(r.status);
 /** Held first, then the live watches, then the theses that ended. */
 const rank = (r: StockTableRow) => (r.status === "held" ? 0 : endedRow(r) ? 2 : 1);
-
-/** Held stocks first, then the watches, then the theses that ended; each by the day's move, biggest rise first, a stock with no move last. */
-export function sortStockRows(rows: StockTableRow[]): StockTableRow[] {
-  return [...rows].sort(
-    (a, b) => rank(a) - rank(b) || (b.dayPct ?? -Infinity) - (a.dayPct ?? -Infinity) || a.ticker.localeCompare(b.ticker),
-  );
-}
 
 /** The orders get_theses can sort a list by: a move the table already carries, the day's or the one since the status began (Since). */
 export const STOCK_SORTS = ["day", "since"] as const;
