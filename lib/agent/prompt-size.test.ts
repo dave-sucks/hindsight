@@ -156,7 +156,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
   // 2026-12-11: +594, ER-158: the same buying.md.
   // 2026-12-12: +372, ER-160: the same buying.md.
-  tactical: 14_842,
+  // 2026-12-12: +392, the Possible sell skill says what a lapsed sale is: no proposal waits for the owner, propose it again or set a working floor.
+  tactical: 15_234,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
