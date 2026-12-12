@@ -245,5 +245,5 @@ function humanizeToolName(toolName: string): string {
 }
 
 const TOOL_LABELS: Record<string, string> = {
-  web_search: "Web search",
+  web_search: "Searching the web",
 };

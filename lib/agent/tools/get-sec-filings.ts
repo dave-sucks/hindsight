@@ -178,10 +178,10 @@ export const secFilingsOver = (source: SecFilingsSource) => defineTool({
     if (args.find) return `Finding "${args.find}" in ${(args.symbols ?? []).map((n) => `$${n.toUpperCase()}`).join(", ")}'s newest ${(args.forms ?? []).join(" or ")}`;
     const scope = resolveScope(args);
     if (scope === "company") {
-      return `Pulling SEC filings for ${(args.symbols ?? []).map((n) => `$${n.toUpperCase()}`).join(", ")}`;
+      return `Reading ${(args.symbols ?? []).map((n) => `$${n.toUpperCase()}`).join(", ")}'s SEC filings`;
     }
     return scope === "coverage"
-      ? "Pulling SEC filings on your book"
+      ? "Reading your book's SEC filings"
       : scope === "universe"
         ? "Searching SEC filings across the market, outside your coverage"
         : "Searching SEC filings across the market";

@@ -15,7 +15,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
-  ActionBarMorePrimitive,
   ActionBarPrimitive,
   AuiIf,
   BranchPickerPrimitive,
@@ -26,6 +25,7 @@ import {
   ThreadPrimitive,
   useMessage,
   useMessagePartReasoning,
+  useThread,
 } from "@assistant-ui/react";
 import { Reasoning } from "@/components/agent/Reasoning";
 import {
@@ -35,10 +35,9 @@ import {
   ChevronRightIcon,
   CopyIcon,
   DownloadIcon,
-  MoreHorizontalIcon,
   RefreshCwIcon,
 } from "lucide-react";
-import { type FC, useMemo } from "react";
+import { createContext, type FC, useContext, useMemo, useRef } from "react";
 
 import {
   HindsightComposer,
@@ -88,6 +87,7 @@ export const Thread: FC<ThreadProps> = ({
 
   return (
     <ToolDedupeProvider>
+    <LoadedAtProvider>
     <ThreadPrimitive.Root
       // No bg here on purpose — inherit the app shell (bg-sidebar in light,
       // bg-background in dark, set on <main> in app/(root)/layout.tsx). Hard-
@@ -129,6 +129,7 @@ export const Thread: FC<ThreadProps> = ({
         </ThreadPrimitive.ViewportFooter>
       </ThreadPrimitive.Viewport>
     </ThreadPrimitive.Root>
+    </LoadedAtProvider>
     </ToolDedupeProvider>
   );
 };
@@ -269,13 +270,54 @@ const AssistantMessage: FC = () => {
             <MessageError />
           </div>
 
-          <div className="aui-assistant-message-footer mt-1 flex min-h-6 items-center opacity-0 group-hover:opacity-100 transition-opacity">
-            <BranchPicker />
-            <AssistantActionBar />
+          <div className="aui-assistant-message-footer mt-1 flex min-h-7 items-center gap-2">
+            <MessageTime />
+            <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100">
+              <BranchPicker />
+              <AssistantActionBar />
+            </div>
           </div>
         </div>
       </div>
     </MessagePrimitive.Root>
+  );
+};
+
+/** When the thread's messages first appeared on this page (its load, or a fresh chat's first message); null before. */
+const LoadedAtContext = createContext<{ current: number | null }>({ current: null });
+
+/** Keeps when the thread's messages first appeared, so a message made then is known as loaded, not said then. */
+const LoadedAtProvider: FC<{ children: React.ReactNode }> = ({ children }) => {
+  const loadedAt = useRef<number | null>(null);
+  const any = useThread((t) => t.messages.length > 0);
+  if (any && loadedAt.current == null) loadedAt.current = Date.now();
+  return <LoadedAtContext.Provider value={loadedAt}>{children}</LoadedAtContext.Provider>;
+};
+
+/**
+ * When a message was said: its saved time (`metadata.createdAt`: stamped when the person's message arrives and
+ * when an answer begins, run-thread.ts), or for one that arrived while the page was open, when it arrived. A
+ * message the page loaded without a saved time shows none. Today's shows its time of day; another day's shows
+ * its day too.
+ */
+const MessageTime: FC<{ className?: string }> = ({ className }) => {
+  const loadedAt = useContext(LoadedAtContext);
+  const at = useMessage((m) => {
+    const saved = (m.metadata as { createdAt?: unknown } | undefined)?.createdAt;
+    if (typeof saved === "string") return new Date(saved).getTime();
+    const made = m.createdAt instanceof Date ? m.createdAt.getTime() : null;
+    return made != null && loadedAt.current != null && made > loadedAt.current + 3_000 ? made : null;
+  });
+  if (at == null || Number.isNaN(at)) return null;
+  const date = new Date(at);
+  const today = new Date().toDateString() === date.toDateString();
+  const text = today
+    ? date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : date.toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  return (
+    <time dateTime={date.toISOString()} className={cn("text-xs text-muted-foreground tabular-nums", className)}>
+      {text}
+    </time>
   );
 };
 
@@ -300,25 +342,11 @@ const AssistantActionBar: FC = () => {
           <RefreshCwIcon />
         </TooltipIconButton>
       </ActionBarPrimitive.Reload>
-      <ActionBarMorePrimitive.Root>
-        <ActionBarMorePrimitive.Trigger asChild>
-          <TooltipIconButton tooltip="More" className="data-[state=open]:bg-accent">
-            <MoreHorizontalIcon />
-          </TooltipIconButton>
-        </ActionBarMorePrimitive.Trigger>
-        <ActionBarMorePrimitive.Content
-          side="bottom"
-          align="start"
-          className="aui-action-bar-more-content z-50 min-w-32 overflow-hidden rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
-        >
-          <ActionBarPrimitive.ExportMarkdown asChild>
-            <ActionBarMorePrimitive.Item className="aui-action-bar-more-item flex cursor-pointer select-none items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground">
-              <DownloadIcon className="size-4" />
-              Export as Markdown
-            </ActionBarMorePrimitive.Item>
-          </ActionBarPrimitive.ExportMarkdown>
-        </ActionBarMorePrimitive.Content>
-      </ActionBarMorePrimitive.Root>
+      <ActionBarPrimitive.ExportMarkdown asChild>
+        <TooltipIconButton tooltip="Export as Markdown">
+          <DownloadIcon />
+        </TooltipIconButton>
+      </ActionBarPrimitive.ExportMarkdown>
     </ActionBarPrimitive.Root>
   );
 };
@@ -337,7 +365,10 @@ const UserMessage: FC = () => {
         </div>
       </div>
 
-      <BranchPicker className="aui-user-branch-picker col-span-full col-start-1 row-start-3 -mr-1 justify-end" />
+      <div className="col-span-full col-start-1 row-start-3 flex items-center justify-end gap-2">
+        <BranchPicker className="aui-user-branch-picker -mr-1" />
+        <MessageTime />
+      </div>
     </MessagePrimitive.Root>
   );
 };

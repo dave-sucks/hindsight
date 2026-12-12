@@ -6,8 +6,7 @@ import {
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
 import { StockLogo } from "@/components/StockLogo";
-import { TradeRowShell, GainPair } from "@/components/ui/trade-row";
-import { cn } from "@/lib/utils";
+import { Badge } from "@/components/ui/badge";
 import { useEffect, useState, memo } from "react";
 import {
   fetchQuote,
@@ -27,7 +26,15 @@ function formatPrice(price: number): string {
   return price.toFixed(2);
 }
 
-// ─── Inline TickerChip — Perplexity-style inline text with hover card ────────
+// ─── Inline TickerChip — a stock named in the chat's prose ────────────────────
+// The stock's logo (the one table's, at its inline size), its ticker in the
+// prose's own face, weight and colour with a dotted underline that says there
+// is more on hover, and its move on the day as the badge the thesis sheet draws
+// its outlook in (a square `Badge`), green or red by its sign and with no arrow:
+// the sign says it (the owner, Dec 12, 2026). The hover card is a plain card:
+// the logo, the ticker, the price, the move; it opens the stock.
+
+const moveText = (pct: number) => `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`;
 
 export const TickerChip = memo(function TickerChip({
   symbol,
@@ -50,57 +57,37 @@ export const TickerChip = memo(function TickerChip({
   }, [symbol]);
 
   const sym = symbol.toUpperCase();
+  const name = (
+    <span className="inline-flex items-center gap-1 align-baseline">
+      <StockLogo ticker={sym} size="xs" />
+      <span className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4">${sym}</span>
+    </span>
+  );
 
-  // Loading or no data — render plain text
-  if (loading || !quote) {
-    return (
-      <span className="font-mono font-medium text-foreground mx-0.5">
-        ${sym}
-      </span>
-    );
-  }
+  // Loading or no data: the name alone.
+  if (loading || !quote) return <span className="mx-0.5">{name}</span>;
 
-  const isPositive = quote.changePct >= 0;
+  const tone = quote.changePct >= 0 ? "positive" : "negative";
 
   return (
     <HoverCard>
-      <HoverCardTrigger
-        render={
-          <span className="cursor-pointer inline-flex items-center gap-1 mx-0.5 align-baseline" />
-        }
-      >
-        <span className="font-mono font-medium text-foreground">${sym}</span>
-        <span
-          className={cn(
-            "inline-flex items-center rounded-md px-1.5 py-0 text-xs font-medium tabular-nums",
-            isPositive
-              ? "bg-positive/10 text-positive"
-              : "bg-negative/10 text-negative",
-          )}
-        >
-          {isPositive ? "↗" : "↘"} {isPositive ? "+" : ""}{quote.changePct.toFixed(2)}%
-        </span>
+      <HoverCardTrigger render={<span className="mx-0.5 inline-flex cursor-pointer items-center gap-1.5 align-baseline" />}>
+        {name}
+        <Badge variant={tone} shape="square" className="tabular-nums">
+          {moveText(quote.changePct)}
+        </Badge>
       </HoverCardTrigger>
-      {/* The card IS the app's stock row — the same TradeRowShell + GainPair
-          the dashboard's pinned list and the coverage table use, so a stock
-          looks the same wherever it appears. It used to be a bespoke layout
-          with its own type scale, a "day range" gauge that was not a day range
-          (it mapped the percent move onto ten blocks at roughly 1% each), and
-          a "via Finnhub" footer that stopped being true when live prices moved
-          to Alpaca. The row links to the stock, so the footer's link is gone
-          with it. */}
-      <HoverCardContent side="top" className="w-72 p-1">
-        <TradeRowShell
-          href={`/stocks/${sym}`}
-          leading={<StockLogo ticker={sym} size="md" className="rounded-md" />}
-          primary={<span className="text-sm font-medium">{sym}</span>}
-          trailingTop={
-            <span className="inline-flex items-center gap-1 text-sm tabular-nums font-light">
-              ${formatPrice(quote.price)}
-            </span>
-          }
-          trailingBottom={<GainPair dollar={quote.change} pct={quote.changePct} />}
-        />
+      <HoverCardContent side="top">
+        <a href={`/stocks/${sym}`} className="flex items-center gap-3">
+          <StockLogo ticker={sym} size="sm" />
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">${sym}</span>
+            <span className="block text-muted-foreground tabular-nums">${formatPrice(quote.price)}</span>
+          </span>
+          <Badge variant={tone} shape="square" className="tabular-nums">
+            {moveText(quote.changePct)}
+          </Badge>
+        </a>
       </HoverCardContent>
     </HoverCard>
   );
