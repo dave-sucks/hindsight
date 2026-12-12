@@ -8,7 +8,7 @@
  * Both use the live price, falling back to the average cost when the quote
  * fails — the old behaviour, and no worse.
  */
-import { shareOf } from "@/lib/agent/position-line";
+import { money, money0, shareOf } from "@/lib/agent/position-line";
 
 /** The shares a dollar add buys at the price it will actually pay. */
 export function addShareCount(notional: number, livePrice: number | null | undefined, avgCost = 0): number {
@@ -40,19 +40,18 @@ export function addWholeLine(p: {
   /** The add's own shares, bought at `price`. */
   added?: number;
 }): string {
-  const usd = (n: number) => `$${Math.round(n).toLocaleString()}`;
   const short = p.direction === "SHORT";
-  const head = `After the add: ${p.qty} ${p.ticker} at an average $${p.avgCost.toFixed(2)}.`;
+  const head = `After the add: ${p.qty} ${p.ticker} at an average ${money(p.avgCost)}.`;
   if (p.floor == null) return `${head} It has no floor: nothing sells the holding.`;
   const passed = short ? p.floor <= p.price : p.floor >= p.price;
   if (passed) {
-    return `${head} Its floor $${p.floor.toFixed(2)} is ${short ? "below" : "above"} today's $${p.price.toFixed(2)}: passed, so nothing sells the holding now.`;
+    return `${head} Its floor ${money(p.floor)} is ${short ? "below" : "above"} today's ${money(p.price)}: passed, so nothing sells the holding now.`;
   }
   const perShare = short ? p.floor - p.avgCost : p.avgCost - p.floor;
   const dollars = Math.abs(perShare * p.qty);
   const share = shareOf(dollars, p.equity) ?? "";
-  const own = p.added != null && p.added > 0 ? ` This add loses ${usd(Math.abs(p.price - p.floor) * p.added)} at the floor ($${p.floor.toFixed(2)}).` : "";
+  const own = p.added != null && p.added > 0 ? ` This add loses ${money0(Math.abs(p.price - p.floor) * p.added)} at the floor (${money(p.floor)}).` : "";
   return perShare > 0
-    ? `${head} At its $${p.floor.toFixed(2)} floor the whole holding sells ${usd(dollars)} under its cost${share && `, ${share}`}.${own}`
-    : `${head} At its $${p.floor.toFixed(2)} floor the whole holding still sells ${usd(dollars)} over its cost${share && `, ${share}`}.${own}`;
+    ? `${head} At its ${money(p.floor)} floor the whole holding sells ${money0(dollars)} under its cost${share && `, ${share}`}.${own}`
+    : `${head} At its ${money(p.floor)} floor the whole holding still sells ${money0(dollars)} over its cost${share && `, ${share}`}.${own}`;
 }
