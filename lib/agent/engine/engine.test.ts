@@ -224,7 +224,7 @@ describe("the Portfolio Manager", () => {
     ]);
     const cut = (where: "instructions" | "message", text: string) => byParts(built.parts.filter((p) => p.where === where), text)!;
     const rows = [...cut("instructions", built.instructions).parts, ...cut("message", built.message).parts];
-    // A row per write-up it reads, its own and the look back's (T-77).
+    // A row per write-up it reads, its own and the look back's.
     expect(rows.map((r) => r.group)).toEqual(["Instructions", "Context", "Context", "Context", "Context", "Context", "Context", "Context", "Context", "Context"]);
     // Its one document, the rules it imports marked where they start.
     expect(rows[0].sections.map((s) => s.label)).toEqual(["portfolio-manager.md", "@rules.md", "portfolio-manager.md", "@reading-stocks.md"]);

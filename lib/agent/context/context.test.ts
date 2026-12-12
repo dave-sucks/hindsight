@@ -513,7 +513,7 @@ describe("manager_writeup, look_back_writeup and reviewer_writeup: each account 
     expect(text).toBe("## Portfolio Manager's write-up\nWritten Tue, Nov 17:\n\nThe memo as of the run.");
   });
 
-  it("each fact reads its own agent's, however old, whole: the Portfolio Manager's, the look back's and the Market Reviewer's, links and all (T-20, T-77)", async () => {
+  it("each fact reads its own agent's, however old, whole: the Portfolio Manager's, the look back's and the Market Reviewer's, links and all", async () => {
     const seed = {
       runEvent: [
         writeup("md_last", "The market this morning. [CPI](https://www.bls.gov/cpi/) is Thursday.", new Date("2026-11-17T14:00:00Z"), "MARKET_REVIEWER"),
