@@ -189,7 +189,7 @@ describe("the Portfolio Manager", () => {
         .replace("Use get_stock_data only on a stock you are about to trade.", "Read a stock in full (get_stocks) only when you are about to trade it.")
         // The screen is get_stocks now (ER-150 final review, item 10).
         .replace("The screen, by industry, finds the strongest stocks in a group we don't cover.", "`get_stocks`, filtered by industry, finds the strongest stocks in a group we don't cover.");
-    // Hindsight Issues T-80: the write-up about 3,000 characters, a line per item, and one ranking (the leaders in it).
+    // The write-up about 3,000 characters, a line per item, and one ranking (the leaders in it).
     const withWriteupLength = (t: string) =>
       t.replace(
         "When you are done, reply with the write-up and call no tool. It is saved as you write it, and your next run and the Friday look back read it. Under these \"### \" headings, in this order:\n- **The queue**: every trade waiting for the owner, in the order you would approve them, each approve or not with a clause of why. \"Nothing waiting\" when nothing is.\n- **Where the money is**: the sectors and industries the money is in and their shares, from the portfolio snapshot; then, in your own words, which stocks in different sectors you think will rise and fall together, and why (CEG and GEV ride the same power demand as the chips); then how much of the account you would have in stocks in this market, and the most you would keep in one sector, each with why. Stocks that grew past what they were meant to be are trimmed.\n- **The stocks acting best**: each leader we watch and why we don't own it; then the holdings acting worst, and what holds each one.\n- **The ranking**: what you'd most want to own today down to what you'd least, holdings and the best of the watches together, a clause of why for each.\n- **What I did**: each proposal, withdrawal, note and research request from this run, and why. \"Nothing\" when nothing.",
@@ -266,7 +266,7 @@ describe("the portfolio digest", () => {
         "For each: what it would do, and the reason it was proposed, as the snapshot gives it. Add no view of your own on whether to approve it.",
       );
     // ER-150, PR 5: it reads the holdings in the stock table and the waiting trades in their lines (./__fixtures__/er-150-once-text.ts).
-    // Hindsight Issues T-80: about 1,200 characters, and a waiting proposal's reason left to its card.
+    // About 1,200 characters, and a waiting proposal's reason left to its card.
     const withDigestLength = (t: string) =>
       t
         .replace("Write 3 to 5 short paragraphs of plain prose, with no headings and no lists:", "Write 3 to 5 short paragraphs of plain prose, about 1,200 characters in all, with no headings and no lists:")
