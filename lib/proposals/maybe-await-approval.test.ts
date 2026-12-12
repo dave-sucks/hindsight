@@ -380,8 +380,8 @@ describe("one trade per stock waits for the owner", () => {
 describe("alreadyWaits names the card's analyst", () => {
   it("says whose trade waits, in the kind the waiting card is", () => {
     expect(alreadyWaits("OPEN", 16, "CRWD", "Secular Compounder").message).toBe(
-      "A buy of 16 shares of $CRWD, Secular Compounder's card, already waits for the owner. It stays as it is: no second card is made.",
+      "A buy of 16 shares of $CRWD, Secular Compounder's proposal, already waits for the owner. It stays as it is: no second proposal is made.",
     );
-    expect(alreadyWaits("CLOSE", 31, "NVDA").message).toBe("A sale of 31 shares of $NVDA already waits for the owner. It stays as it is: no second card is made.");
+    expect(alreadyWaits("CLOSE", 31, "NVDA").message).toBe("A sale of 31 shares of $NVDA already waits for the owner. It stays as it is: no second proposal is made.");
   });
 });

@@ -13,7 +13,7 @@ export async function sendCardEndedEmail(args: { accountId: string; userId: stri
   const trade = tradeWords(args.intent, args.quantity);
   const subject = `${args.ticker}: ${trade} waited for you and ran out of time`;
   const url = `${appBaseUrl()}/stocks/${encodeURIComponent(args.ticker)}`;
-  const html = `<p>${escapeHtml(`The card for ${trade} of ${args.ticker} reached the end of its wait with no answer, so nothing was traded. Its analyst sees it on its next look.`)}</p><p><a href="${url}">Open ${escapeHtml(args.ticker)}</a></p>`;
+  const html = `<p>${escapeHtml(`The proposal for ${trade} of ${args.ticker} reached the end of its wait with no answer, so nothing was traded. Its analyst sees it on its next look.`)}</p><p><a href="${url}">Open ${escapeHtml(args.ticker)}</a></p>`;
   const sent = await Promise.all(to.map((address) => sendEmail({ to: address, subject, html })));
   return sent.some(Boolean);
 }
