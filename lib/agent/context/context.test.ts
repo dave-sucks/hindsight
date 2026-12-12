@@ -489,7 +489,7 @@ describe("the_analyst in the chat at the portfolio level: each analyst's room", 
   });
 });
 
-describe("account_writeups: the account agents' last write-ups as of the run, one each", () => {
+describe("manager_writeup and look_back_writeup: each account agent's newest write-up as of the run, a fact each", () => {
   const writeup = (id: string, message: string, createdAt: Date, mode = "PORTFOLIO_MANAGER") => ({
     id,
     runId: `run_${id}`,
@@ -509,11 +509,11 @@ describe("account_writeups: the account agents' last write-ups as of the run, on
         writeup("w_after", "A memo from after the run.", new Date("2026-11-19T15:00:00Z")),
       ],
     };
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.account_writeups.account!(accountRun as never));
-    expect(text).toBe("## The Portfolio Manager's last write-up\nWritten Tue, Nov 17:\n\nThe memo as of the run.");
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.manager_writeup.account!(accountRun as never));
+    expect(text).toBe("## Portfolio Manager's write-up\nWritten Tue, Nov 17:\n\nThe memo as of the run.");
   });
 
-  it("reads each account agent's newest, newest first: the Portfolio Manager reads the look back's, the look back the Portfolio Manager's (T-20); the digests are not theirs (T-21)", async () => {
+  it("each fact reads its own agent's, however old: the Portfolio Manager's and the look back's (T-20); the digests are not theirs (T-21)", async () => {
     const seed = {
       runEvent: [
         writeup("md_last", "The market this morning.", new Date("2026-11-17T14:00:00Z"), "MARKET_REVIEWER"),
@@ -524,24 +524,24 @@ describe("account_writeups: the account agents' last write-ups as of the run, on
         writeup("pm_last", "Tuesday's memo.", new Date("2026-11-17T15:00:00Z")),
       ],
     };
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.account_writeups.account!(accountRun as never));
-    expect(text).toBe(
-      "## The Portfolio Manager's last write-up\nWritten Tue, Nov 17:\n\nTuesday's memo.\n\n## The look back's last write-up\nWritten Fri, Nov 13:\n\nLast Friday's review.",
+    const [manager, lookBack] = await withDb(seed, async ({ FACTS }) =>
+      Promise.all([FACTS.manager_writeup.account!(accountRun as never), FACTS.look_back_writeup.account!(accountRun as never)]),
     );
+    expect(manager).toBe("## Portfolio Manager's write-up\nWritten Tue, Nov 17:\n\nTuesday's memo.");
+    expect(lookBack).toBe("## Look back's write-up\nWritten Fri, Nov 13:\n\nLast Friday's review.");
   });
 
   it("another book's write-ups are not this book's", async () => {
     const other = { ...writeup("w_live", "The live book's memo.", new Date("2026-11-17T15:00:00Z")), run: { accountId: REPLAY_ACCOUNT_ID, environment: "LIVE", mode: "PORTFOLIO_MANAGER" } };
-    const text = await withDb({ runEvent: [other] }, async ({ FACTS }) => FACTS.account_writeups.account!(accountRun as never));
-    expect(text).toBe("## The account agents' last write-ups\nNone written yet.");
+    const text = await withDb({ runEvent: [other] }, async ({ FACTS }) => FACTS.manager_writeup.account!(accountRun as never));
+    expect(text).toBe("## Portfolio Manager's write-up\nNone written yet.");
   });
 
   it("with only a write-up from after the run's now, says none is written yet", async () => {
-    const seed = { runEvent: [writeup("w_after", "A memo from after the run.", new Date("2026-11-19T15:00:00Z"))] };
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.account_writeups.account!(accountRun as never));
-    expect(text).toBe("## The account agents' last write-ups\nNone written yet.");
+    const seed = { runEvent: [writeup("w_after", "A review from after the run.", new Date("2026-11-19T15:00:00Z"), "LOOK_BACK")] };
+    const text = await withDb(seed, async ({ FACTS }) => FACTS.look_back_writeup.account!(accountRun as never));
+    expect(text).toBe("## Look back's write-up\nNone written yet.");
   });
-
 });
 
 describe("discovery_picks: the hunters' picks as of the run, each hunter's line and its picks of the last 7 days", () => {

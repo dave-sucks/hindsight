@@ -11,8 +11,7 @@
  */
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
-import { etDateOf, etInstant } from "@/lib/market-data/intraday-window";
-import { newestWriteup } from "@/lib/agent/writeups";
+import { etDateOf } from "@/lib/market-data/intraday-window";
 import { writeSharedNote } from "@/lib/agent/shared-notes.server";
 import { runAgent, type AgentRun, type AgentToRun, type RunAgentArgs, type RunFor } from "@/lib/agent/engine/run";
 import { MARKET_REVIEWER, reviewDay as day } from "@/lib/agent/engine/agents/market-reviewer";
@@ -64,31 +63,22 @@ export async function reviewTickers(book: Pick<ReviewBook, "accountId" | "enviro
   return [...new Set(theses.map((t) => t.ticker.toUpperCase()))];
 }
 
-/** Its last output (the context's reviewer_last): its own notes of the last 5 days and its last digest. */
-export async function reviewerLastOutput(book: ReviewBook, now: Date): Promise<string> {
-  const today = etDateOf(now);
-  const [last, notes] = await Promise.all([
-    // Its newest digest from before today (lib/agent/writeups.ts). One that can't be read is no reason to skip the morning: it reads as none.
-    newestWriteup(book, REVIEWER_RUN_MODE, { now: new Date(etInstant(today, 0).getTime() - 1) }).catch(() => null),
-    // Its own notes, so it writes on a story again only when something new happened. A note has no
-    // book (SharedNote has no environment), so the user's PAPER and LIVE books are shown the same notes.
-    prisma.sharedNote
-      .findMany({
-        where: { userId: book.userId, author: "MARKET_REVIEWER", createdAt: { gte: new Date(now.getTime() - NOTES_SHOWN_MS) } },
-        orderBy: { createdAt: "desc" },
-        select: { createdAt: true, tickers: true, impact: true, effect: true, body: true },
-      })
-      .catch(() => null),
-  ]);
+/** Its notes of the last 5 days (the context's reviewer_notes), so it writes on a story again only when something new happened. */
+export async function reviewerNotes(book: ReviewBook, now: Date): Promise<string> {
+  // A note has no book (SharedNote has no environment), so the user's PAPER and LIVE books are shown the same notes.
+  const notes = await prisma.sharedNote
+    .findMany({
+      where: { userId: book.userId, author: "MARKET_REVIEWER", createdAt: { gte: new Date(now.getTime() - NOTES_SHOWN_MS) } },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true, tickers: true, impact: true, effect: true, body: true },
+    })
+    .catch(() => null);
   const noteLines = !notes
     ? ["Your notes couldn't be read this run."]
     : notes.length
       ? notes.map((n) => `- ${[day(etDateOf(n.createdAt)), n.tickers.join(", "), n.impact, n.effect, firstOf(n.body)].filter(Boolean).join(" · ")}`)
       : ["- none"];
-  return [
-    `## Your notes in the last 5 days\n${noteLines.join("\n")}`,
-    `## Your last digest\n${last ? `Written for ${day(etDateOf(last.createdAt))}:\n\n${last.text}` : "None yet: this is your first."}`,
-  ].join("\n\n");
+  return `## Your notes in the last 5 days\n${noteLines.join("\n")}`;
 }
 
 /**
