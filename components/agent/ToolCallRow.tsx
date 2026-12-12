@@ -33,7 +33,6 @@ import { TranscriptCardRenderer } from "./renderers/TranscriptCardRenderer";
 import { ToolErrorRow } from "./ToolErrorRow";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { useOwnersAnswer } from "@/components/chat/chat-runtime";
 import { NOT_ANSWERED, SAID_NO, type OwnersAsk } from "@/lib/agent/owners-yes";
 
@@ -104,30 +103,26 @@ function OwnersYesCard({ owners }: { owners: OwnersCall }) {
     setAnswered(true);
     answer({ id: owners.approvalId, approved, ...(approved ? {} : { reason: SAID_NO }) });
   };
+  // Drawn as the agent's question is (AskQuestionRenderer): the ask, its reason and the buttons under them, in
+  // the message like its prose, no box.
   return (
-    <div className="max-w-lg">
-      <Card size="sm">
-        <CardHeader>
-          <CardTitle>{owners.ask}</CardTitle>
-          {owners.why && <CardDescription>{owners.why}</CardDescription>}
-        </CardHeader>
-        {owners.denied !== undefined ? (
-          <CardContent>
-            <p className="text-sm text-muted-foreground">{deniedLine(owners.denied)}</p>
-          </CardContent>
-        ) : (
-          <CardFooter>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm" disabled={!answer || answered} onClick={() => reply(false)}>
-                Deny
-              </Button>
-              <Button size="sm" disabled={!answer || answered} onClick={() => reply(true)}>
-                Approve
-              </Button>
-            </div>
-          </CardFooter>
-        )}
-      </Card>
+    <div className="my-4 max-w-lg space-y-3">
+      <div className="space-y-1">
+        <p className="text-base font-medium leading-snug">{owners.ask}</p>
+        {owners.why && <p className="text-sm text-muted-foreground">{owners.why}</p>}
+      </div>
+      {owners.denied !== undefined ? (
+        <p className="text-sm text-muted-foreground">{deniedLine(owners.denied)}</p>
+      ) : (
+        <div className="flex gap-2">
+          <Button variant="outline" disabled={!answer || answered} onClick={() => reply(false)}>
+            Deny
+          </Button>
+          <Button disabled={!answer || answered} onClick={() => reply(true)}>
+            Approve
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
