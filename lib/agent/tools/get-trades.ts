@@ -154,10 +154,10 @@ export const getTrades = defineTool({
   groupId: "Reading",
   progressLabel: (args) =>
     args.ticker
-        ? `Checking trades on $${args.ticker.toUpperCase()}`
+        ? `Reading the trades on $${args.ticker.toUpperCase()}`
         : (args.stage ?? "AWAITING_APPROVAL") === "AWAITING_APPROVAL"
-          ? "Checking the approval queue"
-          : "Listing trades",
+          ? "Reading the trades waiting for you"
+          : "Reading the trades",
 
   // The model reads the lines; the screen keeps its rows.
   forModel: (result, input) => {

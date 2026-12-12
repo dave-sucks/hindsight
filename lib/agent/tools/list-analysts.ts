@@ -25,7 +25,7 @@ export const listAnalysts = defineTool({
   ui: "tool-ui" as const,
   groupId: "Reading",
 
-  progressLabel: () => "Listing your analysts",
+  progressLabel: () => "Reading your analysts",
 
   forModel: (result) => (result.ok ? (result.data as { text: string }).text : result.error),
 

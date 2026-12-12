@@ -99,31 +99,31 @@ export const readKnowledgeLibrary = defineTool({
     if (args.topic === "archetype") {
       return args.id
         ? `Reading the ${humanize(args.id)} playbook`
-        : "Looking at the strategy playbook library";
+        : "Reading the playbooks";
     }
     if (args.topic === "setup") {
       return args.id
         ? `Reading the ${humanize(args.id)} playbook`
-        : "Looking at the playbooks";
+        : "Reading the playbooks";
     }
     if (args.topic === "signal") {
       return args.id
         ? `Reading the ${humanize(args.id)} signal type`
-        : "Looking at the signal types we track";
+        : "Reading the signal types";
     }
     if (args.topic === "situation") {
       const code = situationNamed(args.id);
-      return code ? `Reading what "${SITUATIONS[code].name}" asks` : "Looking at the situations";
+      return code ? `Reading what "${SITUATIONS[code].name}" asks` : "Reading the situations";
     }
     if (args.topic === "podcast-format") {
       return args.id
         ? `Reading the ${humanize(args.id)} podcast format`
-        : "Looking at podcast format archetypes";
+        : "Reading the podcast formats";
     }
     // topic === "source"
     return args.id
       ? `Reading ${humanize(args.id)}'s source profile`
-      : "Looking at trusted research sources";
+      : "Reading the research sources";
   },
 
   execute: async (args, ctx) => withListTable(await readLibrary(args, ctx)),

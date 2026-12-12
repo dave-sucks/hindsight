@@ -6,14 +6,17 @@
  * Draws the theses a message's tool calls touched, one list per kind, each
  * under its label in a ToolProgress fold like every other row on the run page:
  *
- *   the stocks read     ← get_theses: the stock table ("Given at the start ·
- *                          21 stocks", or "Reading · …"), the stocks in a
- *                          situation, and the stocks opened by name
- *   the theses written  ← dispatch_thesis_research ("Writing 3 theses")
- *   the theses saved    ← record_thesis, show_thesis and the edits ("Wrote 2
- *                          theses"), the carousel
+ *   the stocks read     ← get_theses: the stock table ("Reading the theses ·
+ *                          21", or "Given at the start · 21"), the stocks in
+ *                          a situation ("In a situation · 4") and the stocks
+ *                          read by name ("Read by name · 2")
+ *   the theses written  ← dispatch_thesis_research ("Writing theses · 3")
+ *   the theses saved    ← record_thesis, show_thesis and the edits ("Wrote
+ *                          theses · 2"), the carousel
  *
- * None is a row you act on, so each starts folded with its count in its label.
+ * None is a row you act on, so each starts folded. Every label is one kind of
+ * sentence, as every tool row's is: what the call read or did, then its count
+ * after a dot (the owner, Dec 11, 2026).
  * Each tool call's renderer instance dispatches based on its tool name.
  * Only the FIRST renderer instance for each kind actually renders;
  * subsequent calls return null because the list collected from all
@@ -77,7 +80,8 @@ function InMessage(props: Props) {
   return <ThesisCards {...props} content={content} />;
 }
 
-const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+/** A fold's label: what was read or done, then the list's count after a dot, as every tool row's label counts. */
+const counted = (label: string, n: number) => `${label} · ${n}`;
 
 /**
  * One list under its label, folded by the run page's one rule (`actedOn`,
@@ -145,12 +149,12 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
     return (
       <>
         {stocks ? (
-          <Fold label={`${given ? "Given at the start" : "Reading"} · ${count(stocks.rows.length, "stock", "stocks")}`} inGroup={inGroup}>
+          <Fold label={counted(given ? "Given at the start" : "Reading the theses", stocks.rows.length)} inGroup={inGroup}>
             <StockTable table={stocks} />
           </Fold>
         ) : null}
-        {list(`${count(listed.length, "stock", "stocks")} in a situation`, listed)}
-        {list(stocks || listed.length ? `Opened ${count(opened.length, "stock", "stocks")}` : given ? `Given at the start · ${count(opened.length, "stock", "stocks")}` : `Reading ${count(opened.length, "thesis", "theses")}`, opened)}
+        {list(counted("In a situation", listed.length), listed)}
+        {list(counted(stocks || listed.length ? "Read by name" : given ? "Given at the start" : "Reading the theses", opened.length), opened)}
         {openThesis ? (
           <ThesisSheet
             open={openThesis !== null}
@@ -170,19 +174,19 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
     const writers = collectDispatched(dispatchParts);
     if (writers.length === 0) return null;
     return (
-      <Fold label={`Writing ${count(writers.length, "thesis", "theses")}`} inGroup={inGroup}>
+      <Fold label={counted("Writing theses", writers.length)} inGroup={inGroup}>
         <WritingThesesTable writers={writers} />
       </Fold>
     );
   }
 
   if (allLoading) {
-    return <Fold label={myParts.length > 1 ? `Writing ${myParts.length} theses` : "Writing the thesis"} inGroup={inGroup} />;
+    return <Fold label={counted("Writing theses", myParts.length)} inGroup={inGroup} />;
   }
 
   const theses = collectWriteTheses(writeParts);
   if (theses.length === 0) return null;
-  const heading = isWrite ? buildWriteHeading(writeParts, theses.length) : `${count(theses.length, "thesis", "theses")}`;
+  const heading = isWrite ? buildWriteHeading(writeParts, theses.length) : counted("Theses", theses.length);
 
   return (
     <Fold label={heading} inGroup={inGroup}>
@@ -336,8 +340,7 @@ function buildWriteHeading(
     (p) => p.toolName === "record_thesis" || p.toolName === "show_thesis",
   ).length;
   const updateCount = parts.filter((p) => EDIT_TOOLS.has(p.toolName as string)).length;
-  const noun = count === 1 ? "thesis" : "theses";
-  if (recordCount > 0 && updateCount === 0) return `Wrote ${count} ${noun}`;
-  if (updateCount > 0 && recordCount === 0) return `Edited ${count} ${noun}`;
-  return `Wrote / edited ${count} ${noun}`;
+  if (recordCount > 0 && updateCount === 0) return counted("Wrote theses", count);
+  if (updateCount > 0 && recordCount === 0) return counted("Edited theses", count);
+  return counted("Wrote and edited theses", count);
 }
