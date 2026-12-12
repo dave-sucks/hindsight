@@ -967,10 +967,6 @@ export async function POST(
         // message, then this turn from the server's own finished stream.
         // Each approval request keeps its question, and the call the owner approved its result as the screen got it.
         await saveTurn(runId!, sent, { messages: response?.messages ? asksSaved(response.messages, askOf) : response?.messages, steps: [...steps, { toolResults: ran }] }, `agent/${agentMode}`);
-
-        // Per-analyst briefing deprecated (docs/plans/PORTFOLIO_DIGEST.md):
-        // continuity now comes from the account-level PortfolioDigest read
-        // by buildRunInput. updateAnalystBriefing no longer called here.
       } finally {
         resolveOnFinish!();
       }

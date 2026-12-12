@@ -561,10 +561,6 @@ export const morningResearch = inngest.createFunction(
             console.error(`[morning-research] could not put the notes on ${config.name}'s proposals:`, err instanceof Error ? err.message : err);
           }
 
-          // Per-analyst briefing deprecated (docs/plans/PORTFOLIO_DIGEST.md):
-          // continuity now comes from the account-level PortfolioDigest, read
-          // by buildRunInput. updateAnalystBriefing no longer called.
-
           return { tradesPlaced, steps: steps.length, toolCalls, elapsedMs: elapsed };
         } catch (err) {
           const timedOut = isTimeout(err);
@@ -607,10 +603,6 @@ export const morningResearch = inngest.createFunction(
               },
             });
           } catch { /* parameter enrichment is non-critical */ }
-
-          // Per-analyst briefing deprecated (docs/plans/PORTFOLIO_DIGEST.md):
-          // the account-level PortfolioDigest replaces it. No briefing write
-          // on the error path either.
 
           return { error: message, partialTheses, partialTrades };
         }
