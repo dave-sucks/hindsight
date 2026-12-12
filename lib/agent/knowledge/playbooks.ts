@@ -18,10 +18,11 @@ import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
 import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, NO_PLAYBOOK, expectsWords, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, triggersReadEventDate, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
-import type { PriceStructure } from "@/lib/market-data/price-structure";
+import type { PriceStructure, PriceStructureInput } from "@/lib/market-data/price-structure";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
 import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
-import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
+import { levelSlotOf, typedPricesOf } from "@/lib/agent/triggers/price-levels";
+import { etDay } from "@/lib/agent/triggers/condition/read";
 import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
 
 /** A template: a stored trigger's own fields, a condition that may name a chart level, and when it is written. */
@@ -314,6 +315,15 @@ export function holdingLineOps(templates: Template[] | null, stored: Trigger[], 
   return { ops, notWritten };
 }
 
+/**
+ * The stock's own lines as the chart is read with them (`PriceStructureInput.lines`, the chart's `linesGap`): every
+ * typed price they name, and the Eastern day the stock's thesis was written. Null for no stock.
+ */
+export function linesOf(stock: { triggers: readonly Pick<Trigger, "predicate">[]; createdAt: Date | null } | null | undefined): PriceStructureInput["lines"] {
+  if (!stock) return null;
+  return { prices: typedPricesOf(stock.triggers), writtenOn: stock.createdAt ? etDay(stock.createdAt) : null };
+}
+
 /** What a key reads its number from: the chart, the buy (null on a stock we only watch) and its sale price. */
 export interface FillPrices {
   chart: PriceStructure | null;
@@ -330,7 +340,8 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
   const buy = at.buy;
   const above = c?.swings.lastHigh && buy != null && c.swings.lastHigh.price > buy ? c.swings.lastHigh.price : null;
   // A gap up: the playbooks that read a gap buy one that held. KEYS's PEAD buy was priced off a gap down (Nov 16, 2026).
-  const gapUp = c?.gaps.find((g) => g.direction === "UP");
+  // On a stock with lines, the gap they were priced from (`linesGap`): a holding's lines come from the gap its buy was made on.
+  const gapUp = c?.linesGap ?? c?.gaps.find((g) => g.direction === "UP");
   const values: Record<string, number | null | undefined> = {
     "{pivot}": c?.base?.pivot,
     "{pivotChase}": c?.base ? c.base.pivot * (1 + CHASE_LIMIT_PCT / 100) : null,

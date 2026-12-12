@@ -11,9 +11,11 @@ import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { priceExpectation } from "@/lib/agent/expectation";
-import { PLAYBOOK_UNREAD, buyAverageOf, normalDayLine, playbookFloor, widestStopProblem } from "@/lib/agent/knowledge/playbooks";
+import { PLAYBOOK_UNREAD, buyAverageOf, linesOf, normalDayLine, playbookFloor, widestStopProblem } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { buyTriggersLine } from "@/lib/agent/triggers/true-now";
+import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
+import type { Trigger } from "@/lib/agent/triggers/types";
 import { recordBuyBlockedByFull } from "@/lib/agent/record-buy-blocked";
 import { randomUUID } from "node:crypto";
 import { defineTool } from "@/lib/agent/define-tool";
@@ -158,13 +160,15 @@ const withSize = <T extends z.ZodObject>(schema: T) => schema.extend({ size: siz
  */
 async function priceTheFloor(a: { thesisId: string; ticker: string; entry: number; direction: string; accountId: string; widestPct: number }): Promise<{ price: number; note: string } | { refused: string }> {
   if (a.direction !== "LONG") return { refused: "A short's cover price has no playbook key." };
-  const thesis = await prisma.thesis.findUnique({ where: { id: a.thesisId }, select: { setupId: true } });
+  const thesis = await prisma.thesis.findUnique({ where: { id: a.thesisId }, select: { setupId: true, triggers: true, createdAt: true } });
   const setup = thesis?.setupId ? getSetup(thesis.setupId, await loadSetupOverrides(a.accountId)) : undefined;
   if (!setup) {
     const price = autoStopPrice(a.entry, a.widestPct);
     return { price, note: `The stop is this analyst's widest, ${a.widestPct}% under the buy at $${price.toFixed(2)}: $${a.ticker}'s playbook is none, so no chart line names it.` };
   }
-  const [chart, snapshots, templates] = await Promise.all([loadFillChart(a.ticker), loadIndicatorSnapshots([a.ticker]).catch(() => null), loadPlaybook(a.accountId, setup.id)]);
+  // The chart is read with the stock's own lines: the floor's gap key prices from the gap the buy line was priced from.
+  const lines = thesis ? linesOf({ triggers: parseTriggersResilient(thesis.triggers).triggers as Trigger[], createdAt: thesis.createdAt }) : null;
+  const [chart, snapshots, templates] = await Promise.all([loadFillChart(a.ticker, lines), loadIndicatorSnapshots([a.ticker]).catch(() => null), loadPlaybook(a.accountId, setup.id)]);
   const atr = snapshots?.get(a.ticker)?.atr14 ?? null;
   const floorLine = floorOf(setup)?.line;
   if (floorLine && "atrUnderBuyAverage" in floorLine && templates == null) return { refused: `${PLAYBOOK_UNREAD}, so its buy trigger's average can't be read.` };

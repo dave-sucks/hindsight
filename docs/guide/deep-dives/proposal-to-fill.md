@@ -53,7 +53,7 @@ A sale's label is what fired it: stop or target when a protective trigger woke t
 
 ## The run after the fill
 
-Every buy or add that fills gets one run on that stock, [After the buy](../agents/after-the-buy.md): it files the holding under the playbook that manages the trade, by how it will be held, starting from the buy it was (when that is another of its analyst's playbooks, the old playbook's holding lines come off, the new one's go on, and the floor stays), puts the playbook's holding triggers on by reference, each fitted to the thesis with its reason, and writes the trade's note when nobody has. It can't trade. If it fails, the floor still stands.
+Every buy or add that fills gets one run on that stock, [After the buy](../agents/after-the-buy.md): it files the holding under the playbook that manages the trade, by how it will be held, starting from the buy it was (when that is another of its analyst's playbooks, the old playbook's holding lines come off, the new one's go on, and the floor stays), puts the playbook's holding triggers on by reference, each fitted to the thesis with its reason and priced from the setup the buy was made on (a gap key reads the gap the stock's own lines were priced from, not a newer gap on the chart), and writes the trade's note when nobody has. It can't trade. If it fails, the floor still stands.
 
 ## Meanwhile
 

@@ -88,7 +88,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-11: +594, ER-158: buying.md says a buy taken back or passed on for a reason that lasts has its trigger changed in the same run, to the sign it waits for (AAON re-proposed an hour after its withdrawal).
   // 2026-12-12: +372, ER-160: buying.md says a buy the owner declined comes back when something new makes it worth another look, its note opening with what changed, and a buy isn't bought until it fills (runs wrote "Bought" for buys still waiting, Dec 10).
   // 2026-12-12: +8, one vocabulary: a trade that waits for the owner is a proposal, never a card (How you write, buying.md).
-  daily: 40_682,
+  // 2026-12-12: +56, ER-163: the playbooks' key line says {gapDayHigh} is the high of the gap up the stock's own lines were priced from, else the newest (a holding's gap lines come from the gap its buy was made on).
+  daily: 40_738,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
