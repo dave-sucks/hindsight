@@ -135,11 +135,6 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "The newest write-up of each account agent that keeps one (the Portfolio Manager, the look back), with the day each was written: the Portfolio Manager's ranking and what it did, the look back's findings on the week.",
     source: "lib/agent/portfolio-manager/run.ts (lastWriteups; lib/agent/writeups.ts)",
   },
-  manager_writeup_today: {
-    title: "What the Portfolio Manager wrote today",
-    about: "The Portfolio Manager's write-up, only on the day it wrote one: on any other day nothing is sent.",
-    source: "lib/agent/portfolio-manager/run.ts (todaysWriteup; lib/agent/writeups.ts)",
-  },
   discovery_picks: {
     title: "The hunters' picks",
     about: "Each discovery agent's line over all its picks against the S&P (5, 20 and 60 trading days held), then each pick it made in the last 7 days and each whose grade came due in them: the stock, the analyst it was for, the day, whether it went to research, and each horizon's result or due day.",

@@ -17,7 +17,7 @@ import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { TokenUsage } from "@/lib/agent/token-usage";
 import type { RunStep } from "@/lib/agent/run-thread";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
-import { newestWriteup, newestWriteups } from "@/lib/agent/writeups";
+import { newestWriteups } from "@/lib/agent/writeups";
 import { runAgent, type AgentToRun, type RunAgentArgs } from "@/lib/agent/engine/run";
 
 export const MANAGER_RUN_MODE = "PORTFOLIO_MANAGER";
@@ -50,17 +50,6 @@ export async function lastWriteups(book: Pick<ManagerBook, "accountId" | "enviro
       return `## ${who.charAt(0).toUpperCase()}${who.slice(1)}'s last write-up\nWritten ${day(e.createdAt)}:\n\n${e.text}`;
     })
     .join("\n\n");
-}
-
-/**
- * The write-up the Portfolio Manager wrote on the run's own day (Eastern), or null: the evening digest reads it
- * only on the day it was written. An older one the owner has read, so it is not sent (expert review F1-33).
- */
-export async function todaysWriteup(book: Pick<ManagerBook, "accountId" | "environment">, now: Date = new Date()): Promise<string | null> {
-  const last = await newestWriteup(book, MANAGER_RUN_MODE, { now }).catch(() => null);
-  // The same calendar day in New York, year included.
-  const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  return last && ymd(last.createdAt) === ymd(now) ? last.text : null;
 }
 
 /** The stocks the account holds and watches in this book (`accountStocks`, the one read of the whole book): the run's coverage, as an analyst's run has its own. */

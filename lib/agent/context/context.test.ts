@@ -542,13 +542,6 @@ describe("account_writeups: the account agents' last write-ups as of the run, on
     expect(text).toBe("## The account agents' last write-ups\nNone written yet.");
   });
 
-  it("manager_writeup_today: the write-up only on the day it was written; an older one sends nothing (expert review F1-33)", async () => {
-    const today = { runEvent: [writeup("w_old", "The older memo.", new Date("2026-11-10T15:00:00Z")), writeup("w_today", "Today's memo.", new Date(NOW.getTime() - 3_600_000))] };
-    expect(await withDb(today, async ({ FACTS }) => FACTS.manager_writeup_today.account!(accountRun as never))).toBe("## What the Portfolio Manager wrote today\nToday's memo.");
-    const older = { runEvent: [writeup("w_old", "The older memo.", new Date(NOW.getTime() - 2 * 86_400_000))] };
-    expect(await withDb(older, async ({ FACTS }) => FACTS.manager_writeup_today.account!(accountRun as never))).toBeNull();
-    expect(await withDb({ runEvent: [] }, async ({ FACTS }) => FACTS.manager_writeup_today.account!(accountRun as never))).toBeNull();
-  });
 });
 
 describe("discovery_picks: the hunters' picks as of the run, each hunter's line and its picks of the last 7 days", () => {

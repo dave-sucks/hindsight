@@ -124,10 +124,10 @@ describe("the 8 PM Portfolio Digest's run", () => {
   });
 
   it("shows in its Context panel part by part, in the order sent, adding up to what was sent", async () => {
-    // The Portfolio Manager wrote on the digest's day (the snapshot's), that afternoon.
+    // The Portfolio Manager wrote on the digest's day (the snapshot's), that afternoon: the owner reads it on the home page, so it is no part of the digest's request.
     const { sent, view } = await runTheJob(says(DIGEST), { message: WRITEUP, createdAt: new Date(new Date(STANDIN_SNAPSHOT.at).getTime() - 4 * HOUR) });
     const body = sent[0] as { input: Array<{ content: string | Array<{ text: string }> }> };
-    // One row per part the agent engine built: its own text, then its context: the date line, the portfolio and what the Portfolio Manager wrote today (expert review F1-33). Then its tools.
+    // One row per part the agent engine built: its own text, then its context: the date line, the portfolio, our stocks and the trades waiting. Then its tools.
     expect(view.categories.map((c) => [c.group, c.name, c.part])).toEqual([
       ["Instructions", "Its instructions (portfolio-digest.md)", "job"],
       ["Context", "The date and account", "read"],
@@ -135,16 +135,15 @@ describe("the 8 PM Portfolio Digest's run", () => {
       // Each holding and each waiting trade once: the stock table's rows, the trades' lines (ER-150, PR 5).
       ["Context", "Our stocks", "read"],
       ["Context", "Waiting for the owner", "read"],
-      ["Context", "What the Portfolio Manager wrote today", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
-    expect(view.categories[5].sections[0].text).toBe(`## What the Portfolio Manager wrote today\n${WRITEUP}`);
+    expect(said(body, 1)).not.toContain(WRITEUP);
     expect(view.categories[0].sections[0].text).toBe(said(body, 0));
-    expect([1, 2, 3, 4, 5].map((i) => view.categories[i].sections[0].text).join("\n\n")).toBe(said(body, 1));
+    expect([1, 2, 3, 4].map((i) => view.categories[i].sections[0].text).join("\n\n")).toBe(said(body, 1));
     // The blank lines between the reads are sent and aren't a part. The tool menu is its own row, beside the text.
     const text = view.categories.filter((c) => c.part !== "tools");
-    expect(text.reduce((n, c) => n + c.chars, 0) + 8).toBe(said(body, 0).length + said(body, 1).length);
-    expect(view.chars - view.categories[6].chars + 8).toBe(said(body, 0).length + said(body, 1).length);
+    expect(text.reduce((n, c) => n + c.chars, 0) + 6).toBe(said(body, 0).length + said(body, 1).length);
+    expect(view.chars - view.categories[5].chars + 6).toBe(said(body, 0).length + said(body, 1).length);
     expect(view.raw).toEqual(body);
     expect(view.rawChars).toBe(JSON.stringify(body).length);
   });

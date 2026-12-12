@@ -38,7 +38,8 @@ function SelectTrigger({
   ...props
 }: SelectPrimitive.Trigger.Props & {
   size?: "sm" | "default"
-  variant?: "default" | "ghost"
+  /** "title": a heading with its chevron, no box (a dialog's title that switches what it shows). */
+  variant?: "default" | "ghost" | "title"
   width?: "fit" | "full"
   chevron?: boolean
 }) {
@@ -49,7 +50,7 @@ function SelectTrigger({
       data-variant={variant}
       data-width={width}
       className={cn(
-        "flex w-fit data-[width=full]:w-full items-center justify-between gap-1.5 rounded-lg py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 data-[variant=default]:border data-[variant=default]:border-input data-[variant=default]:bg-transparent data-[variant=default]:focus-visible:border-ring data-[variant=default]:dark:bg-input/30 data-[variant=default]:dark:hover:bg-input/50 data-[variant=ghost]:border-0 data-[variant=ghost]:bg-transparent data-[variant=ghost]:hover:bg-accent data-[variant=ghost]:hover:text-accent-foreground data-[variant=ghost]:font-medium dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "flex w-fit data-[width=full]:w-full items-center justify-between gap-1.5 rounded-lg py-2 pr-2 pl-2.5 text-sm whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 data-placeholder:text-muted-foreground data-[size=default]:h-8 data-[size=sm]:h-7 data-[size=sm]:rounded-[min(var(--radius-md),10px)] *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-1.5 data-[variant=default]:border data-[variant=default]:border-input data-[variant=default]:bg-transparent data-[variant=default]:focus-visible:border-ring data-[variant=default]:dark:bg-input/30 data-[variant=default]:dark:hover:bg-input/50 data-[variant=ghost]:border-0 data-[variant=ghost]:bg-transparent data-[variant=ghost]:hover:bg-accent data-[variant=ghost]:hover:text-accent-foreground data-[variant=ghost]:font-medium data-[variant=title]:border-0 data-[variant=title]:bg-transparent data-[variant=title]:p-0 data-[variant=title]:text-base data-[variant=title]:leading-none data-[variant=title]:font-medium data-[variant=title]:hover:text-muted-foreground dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className
       )}
       {...props}

@@ -89,7 +89,7 @@ In each stock's Activity the note is one line, "News by the Market Reviewer", wi
 
 At 9:00 AM ET every weekday the market trades, once for each book being traded: an account and environment (paper or live) with an enabled analyst trading in it or a stock held in it. Each is listed in Runs as **Market Reviewer**.
 
-The digest is on the home page, on the digest card's **Market** tab (the card opens on whichever digest was written last), and its run is in Runs. The notes its run wrote are listed under it, on the card and under **Agent notes** in its dialog: one row per note, its stocks' chips (each opens the stock) and its signal, high first.
+The digest is on the home page, on the digest card's **Market** tab (the card opens on whichever digest was written last), and its run is in Runs. A click opens it whole in a dialog, whose dropdown opens any agent's newest write-up. Under each write-up there, **Agent notes** lists the stocks its run wrote a note on, each opening the stock, a flame on a stock with a high-impact note.
 
 Its run page is read only: your first message, then one line with the searches it made and the tokens the call used (in and out), then the digest, then each note under a title ("Note on NVDA, AMD · high · weaker · flagged for review"). **Context** shows the request exactly as it was sent: the instructions, the first message (the market numbers its own section), and its two tools, `get_theses` and the model's web search; the reply's shape is in the raw request.
 
