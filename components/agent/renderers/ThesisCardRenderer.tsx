@@ -7,9 +7,10 @@
  * under its label in a ToolProgress fold like every other row on the run page:
  *
  *   the stocks read     ← get_theses: the stock table ("Reading the theses ·
- *                          21", or "Given at the start · 21"), the stocks in
- *                          a situation ("In a situation · 4") and the stocks
- *                          read by name ("Read by name · 2")
+ *                          21", or "Given at the start · 21"); a read that
+ *                          carries no table, its cards ("Read by name · 2").
+ *                          The cards beside a table are the same rows again
+ *                          and are not drawn.
  *   the theses written  ← dispatch_thesis_research ("Writing theses · 3")
  *   the theses saved    ← record_thesis, show_thesis and the edits ("Wrote
  *                          theses · 2"), the carousel
@@ -134,12 +135,12 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
 
   if (isRead) {
     if (allLoading) return <Fold label="Reading theses" inGroup={inGroup} />;
-    // Each read shows as what it was. A read of the whole list carries the stock table (the rows the agent was
-    // given, column for column) and the stocks in a situation; a read by ticker is the stocks the run opened.
+    // Each read shows as what it was: the stock table (the rows the agent was given, column for column). The cards a
+    // read returns beside its table are the same rows again, so they are not drawn; only a read with no table shows
+    // its cards.
     const stocks = collectStockTable(readParts);
-    const listed = collectReadTheses(readParts.filter(carriesTable));
     const opened = collectReadTheses(readParts.filter((p) => !carriesTable(p)));
-    if (listed.length === 0 && opened.length === 0 && !stocks) return null;
+    if (opened.length === 0 && !stocks) return null;
     const list = (label: string, theses: ThesisCardData[]) =>
       theses.length > 0 ? (
         <Fold label={label} inGroup={inGroup}>
@@ -153,8 +154,7 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
             <StockTable table={stocks} />
           </Fold>
         ) : null}
-        {list(counted("In a situation", listed.length), listed)}
-        {list(counted(stocks || listed.length ? "Read by name" : given ? "Given at the start" : "Reading the theses", opened.length), opened)}
+        {list(counted(stocks ? "Read by name" : given ? "Given at the start" : "Reading the theses", opened.length), opened)}
         {openThesis ? (
           <ThesisSheet
             open={openThesis !== null}
