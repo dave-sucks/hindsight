@@ -11,7 +11,7 @@ import type { RunnableRecord } from "../types";
 export const PORTFOLIO_DIGEST: RunnableRecord = {
   id: "portfolio_digest",
   name: "Portfolio digest",
-  does: "Writes your evening summary of the account: the day, and each proposal waiting for you with its proposer's reason.",
+  does: "Writes your evening summary of the account: the day, and each proposal waiting for you.",
   runsWhen: "8:00 PM ET on market days, one run per traded book.",
   messageFrom: "The schedule (lib/inngest/functions/portfolio-digest.ts), which writes it no message.",
   subject: "account",
@@ -25,6 +25,6 @@ export const PORTFOLIO_DIGEST: RunnableRecord = {
   instructions: ["portfolio-digest.md"],
   context: ["portfolio", "the_book", "waiting_trades", "message"],
   tools: ["web_search"],
-  output: "One reply: 3 to 6 paragraphs of plain prose, saved as the digest on the home page.",
+  output: "One reply: 3 to 5 short paragraphs of plain prose, about 1,200 characters, saved as the digest on the home page.",
   writeup: {},
 };

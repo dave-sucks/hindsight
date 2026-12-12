@@ -119,7 +119,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_book: STOCKS,
           waiting_trades: WAITING,
           manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry.",
-          look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What we missed\nCCC ran 12% from its buy line with no buy.",
+          look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
         },
       }),
     }),
@@ -134,7 +134,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_book: STOCKS,
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### The ranking\nBBB first, AAA last.",
-          look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What we missed\nCCC ran 12% from its buy line with no buy.",
+          look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
           discovery_picks:
             "## The hunters' picks\n\nEach pick is bought at the first open after it and held 5, 20 and 60 trading days, against the S&P held the same days. Each hunter's line is over all its picks; below it, its picks of the last 7 days and those whose grade came due in them.\n\n### Earnings winners: 4 picks against the S&P · 5 days: 2 of 3 beat it, +1.8% on average · 20 days: 1 of 1 beat it, +4.0% on average · 60 days: none graded yet\n- CCC for Case Analyst, picked Nov 9, sent to research: 5 days +2.4% vs the S&P (stock +3.1%, S&P +0.7%, to Nov 13) · 20 days due Dec 7 · 60 days due Feb 4",
         },

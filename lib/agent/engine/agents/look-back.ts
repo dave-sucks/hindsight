@@ -42,6 +42,6 @@ export const LOOK_BACK: RunnableRecord = {
     "write_note",
     "suggest_chat",
   ],
-  output: "Its write-up: what the desk did this week, what it made or cost against the S&P, what it missed, and what to change, each finding with its numbers; and at most two suggested chats, each a message you can send the chat with one click.",
+  output: "Its write-up, about 2,000 characters: what to change, the week's findings that matter most (what it made or cost against the S&P, what it missed) and the stocks to act on now, each finding with its numbers; and at most two suggested chats, each a message you can send the chat with one click.",
   writeup: {},
 };
