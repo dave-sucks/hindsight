@@ -189,7 +189,7 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     expect(VOICE_RULES).toContain("A trade's reason is the case for the trade, for someone seeing the stock for the first time: the trade and why now; what the business is doing, with its number; why this price is the buy or the sale; where it is wrong and what that costs in dollars.");
     expect(VOICE_RULES).toContain("Write about the company, never about the app or your own checking.");
     // LUXE, Dec 4: the reason is the case, never the run's log or the process the card shows.
-    expect(VOICE_RULES).toContain('It is the case, never a log of your run or the process the card already shows ("it now waits for you").');
+    expect(VOICE_RULES).toContain('It is the case, never a log of your run or the process the proposal already shows ("it now waits for you").');
     // GEV and ABBV replays, 10-28: nothing that didn't happen is a reason, and nothing broken is said in a few words.
     expect(VOICE_RULES).toContain('Never give something that didn\'t happen as a reason ("no fresh bad news"); when nothing broke, say so in a few words.');
     expect(VOICE_RULES).toContain("Only a trade the broker filled is one you made; when the trade tool refused a trade, your note says what it reported and what you did instead.");

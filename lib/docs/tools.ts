@@ -294,9 +294,9 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Withdraw a waiting trade",
     kind: "thesis",
     sources: ["hindsight"],
-    summary: "Takes back the trade on a stock that waits for you, when the run no longer wants it made. The card comes down and the stock's Activity says who withdrew it, its analyst or the Portfolio Manager; the run's note on the stock says why.",
+    summary: "Takes back the trade on a stock that waits for you, when the run no longer wants it made. The proposal comes down and the stock's Activity says who withdrew it, its analyst or the Portfolio Manager; the run's note on the stock says why.",
     resources: [
-      { source: "hindsight", title: "Withdraw the card", description: "The waiting order comes down; a proposed buy's staged position goes with it.", endpoint: "order.updateMany({ WITHDRAWN })", example: "Withdrew a buy of 14 shares, waiting since Nov 25" },
+      { source: "hindsight", title: "Withdraw the proposal", description: "The waiting order comes down; a proposed buy's staged position goes with it.", endpoint: "order.updateMany({ WITHDRAWN })", example: "Withdrew a buy of 14 shares, waiting since Nov 25" },
     ],
   },
 
@@ -305,9 +305,9 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     kind: "thesis",
     sources: ["hindsight"],
     approval: true,
-    summary: "Proposes moving a stock we hold to another analyst, as a card you approve or reject like a trade. Once approved the new analyst's rules and sizing apply, the stock's triggers stay as they were (the floor included), and that analyst's Writer files it under one of its playbooks. The run's note on the stock is the card's reason.",
+    summary: "Proposes moving a stock we hold to another analyst, which you approve or reject like a trade. Once approved the new analyst's rules and sizing apply, the stock's triggers stay as they were (the floor included), and that analyst's Writer files it under one of its playbooks. The run's note on the stock is the proposal's reason.",
     resources: [
-      { source: "hindsight", title: "Stage the card", description: "A move order waits for you, under the one-card rule.", endpoint: "order.create({ intent: MOVE })", example: "Move MU to Tech Leaders, on the compounder playbook" },
+      { source: "hindsight", title: "Propose the move", description: "A move order waits for you; one trade or move waits per stock.", endpoint: "order.create({ intent: MOVE })", example: "Move MU to Tech Leaders, on the compounder playbook" },
     ],
   },
 
@@ -316,7 +316,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Ask you",
     kind: "run",
     sources: ["hindsight"],
-    summary: "A question card with two to five answers to tap.",
+    summary: "A question with two to five answers to tap.",
   },
   suggest_config: {
     name: "Propose settings",

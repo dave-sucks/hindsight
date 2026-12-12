@@ -24,9 +24,9 @@ const schema = z.object({
 
 export const proposeMove = withReplyLines(defineTool({
   description:
-    "Proposes moving a stock we hold to another analyst, as a card the owner approves or rejects like a trade. " +
+    "Proposes moving a stock we hold to another analyst, which the owner approves or rejects like a trade. " +
     "Once approved, the new analyst's rules and sizing apply, its triggers stay as they are (the floor included), and that analyst's research agent files it under one of its playbooks. " +
-    "Your note on the stock says why; it becomes the card's reason. One card waits per stock, and a move never replaces a trade: while a trade waits on the stock, no move is made and the reply says what waits. " +
+    "Your note on the stock says why; it becomes the proposal's reason. One proposal waits per stock, and a move never replaces a trade: while a trade waits on the stock, no move is made and the reply says what waits. " +
     "Switching the playbook within the same analyst is not a move: the analyst's run that sees the stock does it when it edits the stock's triggers.",
   schema,
   // A one-stock run proposes for its own stock.
@@ -52,7 +52,7 @@ export const proposeMove = withReplyLines(defineTool({
       };
     }
     if (out.kind === "same") {
-      const message = `A move of $${ticker}${out.analyst ? `, ${out.analyst}'s card,` : ""} already waits for the owner. It stays as it is: no second card is made.${out.note ? ` ${out.note}` : ""}`;
+      const message = `A move of $${ticker}${out.analyst ? `, ${out.analyst}'s proposal,` : ""} already waits for the owner. It stays as it is: no second proposal is made.${out.note ? ` ${out.note}` : ""}`;
       await recordProposalRunEvent({ runId: ctx.runId, type: "move_proposed", ticker, orderId: out.orderId, title: `A move of ${ticker} already waits`, payload: { kept: true } });
       return {
         summary: `$${ticker}: a move already waits for the owner`,

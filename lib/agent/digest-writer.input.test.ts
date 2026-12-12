@@ -51,7 +51,7 @@ describe("what the digest's model is given", () => {
     const system = said(sent[0], 0);
     expect(system).toContain("A proposal is not a trade until the owner approves it.");
     expect(system).toContain("Never name a new price level for a stock.");
-    expect(system).toContain("Its reason is on its card, where the owner answers it: don't repeat it, and add no view of your own on whether to approve it.");
+    expect(system).toContain("Its reason is on the proposal, where the owner answers it: don't repeat it, and add no view of your own on whether to approve it.");
     expect(system).not.toContain("would you approve");
     expect(system).toContain("never suggest what to do with it");
     expect(system).not.toMatch(/buying power|idle cash|deploy|slots|thesis:|analyst:|run:/i);

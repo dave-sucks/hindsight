@@ -88,7 +88,7 @@ describe("staging a move", () => {
   it("MU's floor fired and its sale waits: no move is made, the sale stays, and the reply says what waits", async () => {
     db.order.findMany.mockResolvedValue([{ id: "ord_sale", intent: "CLOSE", quantity: 12, position: { analyst: { name: "Tech Leaders" } } }]);
     const out = await stageMove(PROPOSER, { ticker: "MU", toAnalyst: "Quality Compounders" });
-    expect(out).toEqual({ kind: "refused", message: "A sale of 12 shares of $MU, Tech Leaders's card, waits for the owner, and a move doesn't take a trade's place. No move proposed: once that card is answered or withdrawn, propose the move again." });
+    expect(out).toEqual({ kind: "refused", message: "A sale of 12 shares of $MU, Tech Leaders's proposal, waits for the owner, and a move doesn't take a trade's place. No move proposed: once that trade is answered or withdrawn, propose the move again." });
     expect(db.order.create).not.toHaveBeenCalled();
     expect(db.order.updateMany).not.toHaveBeenCalled();
   });

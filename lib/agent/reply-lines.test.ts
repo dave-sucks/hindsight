@@ -23,7 +23,7 @@ describe("a trade tool's reply", () => {
   });
 
   it("that made no card keeps its own sentence first: a card that already waits says no second one was made", () => {
-    const waits = "A sale of 12 sh of $NVDA, Tech Leaders's card, already waits for the owner. It stays as it is: no second card is made.";
+    const waits = "A sale of 12 sh of $NVDA, Tech Leaders's proposal, already waits for the owner. It stays as it is: no second proposal is made.";
     const r = { ok: true, summary: "$NVDA: a sale already waits for the owner", data: { success: true, status: "PROPOSED", orderId: "o1", message: waits, trade_lines: [TRADE], stock_line: STOCK } };
     expect(actingText(r)).toBe(`${waits}\n${TRADE}\n${STOCK}`);
   });

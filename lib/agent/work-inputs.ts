@@ -374,7 +374,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
         if (cards.length) load.otherCards.set(t.id, cards);
       }
     } catch (err) {
-      console.warn("[work-inputs] other analysts' cards lookup failed:", err);
+      console.warn("[work-inputs] other analysts' waiting trades lookup failed:", err);
     }
 
     // A card older than the saved price (2026-11-14) takes the price then.
