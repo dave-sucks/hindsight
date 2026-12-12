@@ -167,7 +167,7 @@ async function priceTheFloor(a: { thesisId: string; ticker: string; entry: numbe
     return { price, note: `The stop is this analyst's widest, ${a.widestPct}% under the buy at $${price.toFixed(2)}: $${a.ticker}'s playbook is none, so no chart line names it.` };
   }
   // The chart is read with the stock's own lines: the floor's gap key prices from the gap the buy line was priced from.
-  const lines = linesOf({ triggers: parseTriggersResilient(thesis.triggers).triggers as Trigger[], createdAt: thesis.createdAt });
+  const lines = thesis ? linesOf({ triggers: parseTriggersResilient(thesis.triggers).triggers as Trigger[], createdAt: thesis.createdAt }) : null;
   const [chart, snapshots, templates] = await Promise.all([loadFillChart(a.ticker, lines), loadIndicatorSnapshots([a.ticker]).catch(() => null), loadPlaybook(a.accountId, setup.id)]);
   const atr = snapshots?.get(a.ticker)?.atr14 ?? null;
   const floorLine = floorOf(setup)?.line;
