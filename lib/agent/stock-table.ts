@@ -291,7 +291,7 @@ export function sessionStamp(asOf: string | null): string | null {
 /**
  * What the columns are, said once above the rows. While the session the prices are of is still open,
  * Volume is a count so far against the normal by that time of day (`volumeRatio`), and the note says
- * how far in, in the words get_stocks uses (`todayVolumeRead`).
+ * how far in.
  */
 /** When a table's prices are of, the same on every table of stocks: the market columns are all at that price (`marketCells`). */
 function pricesSentence(table: StockTable): string {

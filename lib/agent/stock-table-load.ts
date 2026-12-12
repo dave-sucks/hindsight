@@ -551,12 +551,13 @@ export async function loadStockTable(args: {
       getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
       marketCaps(theses.map((t) => t.ticker)),
     ]);
-    const [sinceClose, starts, reads] = await Promise.all([
+    const [sinceClose, starts, reads, sales] = await Promise.all([
       sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: args.alpacaCreds, now: args.now }),
       sinceStarts(theses, facts.load.positions, { now: facts.now, creds: args.alpacaCreds }),
       tableReads(theses, facts, { userId: args.userId, creds: args.alpacaCreds }),
+      lastSales(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id)).catch(() => new Map<string, string>()),
     ]);
-    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, starts, places, sinceClose, caps, reads });
+    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, starts, places, sinceClose, caps, reads, sales });
   } catch (err) {
     console.warn("[stock-table] the account's table couldn't be read:", err);
     return null;

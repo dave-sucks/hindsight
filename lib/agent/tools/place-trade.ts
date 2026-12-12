@@ -51,7 +51,8 @@ import { sendBuyFilled } from "@/lib/proposals/after-buy";
 import { alreadyWaits } from "@/lib/proposals/one-card";
 import { watchEndedForBuy } from "@/lib/proposals/watch-ends";
 import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
-import { buySizeWords } from "@/lib/agent/position-line";
+import { buySizeWords, money } from "@/lib/agent/position-line";
+import { fillLine } from "@/lib/agent/proposal-line";
 
 type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 
@@ -1033,19 +1034,19 @@ export const placeTrade = withReplyLines(defineTool({
         })();
       }
 
+      // A fill in the trade line's words; an order not filled yet says what happens until it does.
+      const filled = fillLine({ symbol: ticker, intent: "OPEN", side: direction === "LONG" ? "BUY" : "SELL", direction, shares: finalShares, price: fillPrice, at: filledAt });
       const message = didFill
-        ? `${direction} ${finalShares} shares of ${ticker} filled at $${fillPrice.toFixed(2)}`
-        : `${direction} ${finalShares} shares of ${ticker} sent (${termsWords(terms)}) and not filled yet (current price $${fillPrice.toFixed(2)}). It stays on Watching until it fills; the floor goes on at the fill. An order for the day that hasn't filled by the close is cancelled and nothing is bought.`;
+        ? filled
+        : `${direction} ${finalShares} shares of ${ticker} sent (${termsWords(terms)}) and not filled yet (current price ${money(fillPrice)}). It stays on Watching until it fills; the floor goes on at the fill. An order for the day that hasn't filled by the close is cancelled and nothing is bought.`;
 
       const tickerTag = direction === "LONG" ? "Long" : "Short";
       const tickerSummary = didFill
-        ? `Placed ${direction} ${finalShares} shares @ $${fillPrice.toFixed(2)} — ${stop != null ? `the sale at $${stop.toFixed(2)}` : "no sell price"}`
-        : `Order submitted (pending): ${direction} ${finalShares} shares @ $${fillPrice.toFixed(2)}`;
+        ? `${filled} — ${stop != null ? `the sale at ${money(stop)}` : "no sell price"}`
+        : `Order submitted (pending): ${direction} ${finalShares} shares @ ${money(fillPrice)}`;
 
       return {
-        summary: didFill
-          ? `Placed order: ${direction} ${finalShares} $${ticker} @ $${fillPrice.toFixed(2)}`
-          : `Order submitted (pending): ${direction} ${finalShares} $${ticker}`,
+        summary: didFill ? filled : `Order submitted (pending): ${direction} ${finalShares} $${ticker}`,
         data: {
           success: true,
           ticker,

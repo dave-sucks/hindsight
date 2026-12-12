@@ -39,7 +39,6 @@ import { checkUniverse, type UniverseCheck } from "@/lib/agent/universe";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { gicsFundFor } from "@/lib/universe/gics";
 import { getTickerHistories, formatTickerHistory, type TickerHistory } from "@/lib/agent/context-bundle";
-import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 import { loadReports, REPORT_SESSIONS, type Reports } from "@/lib/agent/thesis-research/data/reports";
 import { coverageFrom, streetHasSplit } from "@/lib/agent/thesis-research/data/analyst-coverage";
 import { formatStockData } from "@/lib/agent/thesis-research/format-data-block";
@@ -51,29 +50,6 @@ import { marketCaps } from "@/lib/agent/stock-table-load";
 
 /** The most stocks one call reads; the rest are named, to ask for again. */
 export const MAX_TICKERS = 10;
-
-
-/**
- * Today's volume, saying what it is: a count so far is that many minutes of trading against a FULL
- * day's 20-day average, so it reads low early in the session (P at 10:09 on 2026-11-19: 0.48× after
- * 39 minutes, passed as "a hard no"). With the last session's, labelled as that day's.
- */
-export function todayVolumeRead(
-  ratio: number | null,
-  progress: { minutes: number; total: number } | null,
-  last?: { ratio: number | null; date: string | null },
-): string | null {
-  if (ratio == null) return null;
-  const now =
-    progress && progress.minutes >= progress.total
-      ? `today's full session ${ratio}× its 20-day average`
-      : progress && progress.minutes > 0
-        ? `so far today, ${minutesIntoSession(progress)}: ${ratio}× a full day's 20-day average`
-        : progress
-          ? `so far today, before the open: ${ratio}× a full day's 20-day average`
-          : `today ${ratio}× its 20-day average`;
-  return last?.ratio != null && last.date ? `${now}; the last full session (${last.date}) was ${last.ratio}×` : now;
-}
 
 
 /**
@@ -98,7 +74,7 @@ export interface StockDataEntry {
   priceWarning?: string;
   quote: { price: number; changePct: number; high: number | null; low: number | null; open: number | null } | null;
   company: { name: string; marketCap: number | null; exchange: string } | null;
-  technicals: (Omit<PriceStructure, "verdict"> & { volumeFeed: "sip" | "iex"; today: { volumeSoFar: number; volumeVsAvg20: number | null; minutesIntoSession: number | null; sessionMinutes: number | null; volumeRead: string | null; open: number | null; gapPct: number | null } | null }) | null;
+  technicals: (Omit<PriceStructure, "verdict"> & { volumeFeed: "sip" | "iex"; today: { open: number | null; gapPct: number | null } | null }) | null;
   reports: Reports | null;
 }
 
@@ -168,10 +144,6 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     const { verdict: _verdict, ...chart } = snap ? chartOnSnapshot(structure, snap) : structure;
     void _verdict;
     const todayBar = shared.today[T];
-    const recentVols = bars.slice(-20).map((b) => b.volume);
-    const avg20 = recentVols.length === 20 ? recentVols.reduce((a, b) => a + b, 0) / 20 : null;
-    const ratio = todayBar && avg20 ? Math.round((todayBar.volume / avg20) * 100) / 100 : null;
-    const progress = sessionProgress(now);
     const open = quote?.o ?? null;
     const prevClose = quote?.pc ?? null;
     technicals = {
@@ -179,11 +151,6 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
       volumeFeed: own.feed,
       today: todayBar
         ? {
-            volumeSoFar: todayBar.volume,
-            volumeVsAvg20: ratio,
-            minutesIntoSession: progress?.minutes ?? null,
-            sessionMinutes: progress?.total ?? null,
-            volumeRead: todayVolumeRead(ratio, progress, { ratio: structure.volume.lastVsAvg20, date: tail?.date ?? null }),
             open,
             gapPct: open != null && prevClose ? Math.round(((open - prevClose) / prevClose) * 10000) / 100 : null,
           }

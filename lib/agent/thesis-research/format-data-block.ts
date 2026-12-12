@@ -36,7 +36,7 @@ interface StockDataInput {
   /** How old the price is, in words, when it isn't live (lib/market-data/quote-age.ts); absent when it is. */
   priceWarning?: string | null;
   /** The chart (lib/market-data/price-structure.ts) + which feed its volume came from, and today's session so far. */
-  technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed?: "sip" | "iex"; today?: { volumeRead: string | null; gapPct: number | null } | null }) | null;
+  technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed?: "sip" | "iex"; today?: { gapPct: number | null } | null }) | null;
 }
 
 interface FinancialsInput {
@@ -239,8 +239,8 @@ function padLeft(s: string, width: number): string {
 // ── Section builders ────────────────────────────────────────────────────────
 
 /**
- * The day beyond the stock's row: its range, how it opened against the last close and its volume, and a word on a
- * price that couldn't be read live. The price, the day's move and the market cap are the stock's row's
+ * The day beyond the stock's row: its range, how it opened against the last close, and a word on a price that
+ * couldn't be read live. The price, the day's move, its volume and the market cap are the stock's row's
  * (lib/agent/stock-part.ts), said once. Null with nothing to say.
  */
 function buildToday(s: StockDataInput): string | null {
@@ -249,9 +249,7 @@ function buildToday(s: StockDataInput): string | null {
   if (q?.dayLow != null && q.dayHigh != null) lines.push(`Day range: $${q.dayLow.toFixed(2)}-$${q.dayHigh.toFixed(2)}`);
   if (s.priceWarning) lines.push(s.priceWarning);
   const today = s.technicals?.today;
-  if (today?.volumeRead || today?.gapPct != null) {
-    lines.push(`Today — ${[today.gapPct != null ? `opened ${fmtPct(today.gapPct, 2)} from the last close` : null, today.volumeRead ? `volume ${today.volumeRead}` : null].filter(Boolean).join(" · ")}`);
-  }
+  if (today?.gapPct != null) lines.push(`Today — opened ${fmtPct(today.gapPct, 2)} from the last close`);
   return lines.length ? lines.join("\n") : null;
 }
 
