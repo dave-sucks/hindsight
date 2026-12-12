@@ -148,7 +148,7 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
   propose_move: [
     f("ticker", "IDENTITY"),
     f("analyst", "IDENTITY", { note: "By name or id, among the analysts trading the holding's book; one that doesn't is refused with the list." }),
-    f("playbook", "CHOSEN", { note: "A suggestion for the new analyst's Writer; one not on that analyst's list is left off the card, and the reply says so." }),
+    f("playbook", "CHOSEN", { note: "A suggestion for the new analyst's Writer; one not on that analyst's list is left out of the suggested settings, and the reply says so." }),
   ],
   set_conviction: [f("thesis_id", "IDENTITY"), f("conviction", "CHOSEN"), f("conviction_rationale", "TEXT"), f("outlook", "CHOSEN"), f("opinion", "TEXT")],
   set_catalyst_date: [f("thesis_id", "IDENTITY"), f("catalyst_date", "JUDGED", { rule: "EVENT_DATE" })],

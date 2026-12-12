@@ -61,7 +61,7 @@ describe("a proposal's line", () => {
     // A filled sale saved what the price fell after it.
     expect(proposalLine({ ...buy, intent: "CLOSE", side: "SELL", now: { price: 172, close: null } })).toContain("approving it made $120.00");
     // A fill with no card: no answer, only the trade's own result.
-    expect(proposalLine({ ...buy, proposed: false, answeredAt: null })).toContain("· filled with no card at $182.00 · now $191.10, +5.0% since the fill; S&P +1.2% · the trade made $109.20 ·");
+    expect(proposalLine({ ...buy, proposed: false, answeredAt: null })).toContain("· filled without a proposal at $182.00 · now $191.10, +5.0% since the fill; S&P +1.2% · the trade made $109.20 ·");
   });
 
   it("a buy not made: what declining or letting it run out made or lost", () => {

@@ -31,7 +31,7 @@ Every buy's reply starts with the position: "The position: 120 shares, $6,000, 5
 
 Every add's reply says its dollars ("Add: $5,000, half this analyst's $10,000 trade size", or "Add: $3,000, the room left under the most this analyst may hold in one stock ($20,000); half the $10,000 trade size would be $5,000") and what the whole holding becomes: its new share count and average cost at today's price, and what it would lose at its floor ("At its $92 floor the whole holding sells $1,840 under its cost, 1.6% of the account"), or that it has no working floor.
 
-Every proposal is priced at today's price, as its card is: "Proposed selling 31 MU at about $700.00, $21,700, up 1.6% from our $689.05." Our cost is only what the gain is measured from.
+Every proposal is priced at today's price, as it shows on screen: "Proposed selling 31 MU at about $700.00, $21,700, up 1.6% from our $689.05." Our cost is only what the gain is measured from.
 
 ## Buys need a playbook
 

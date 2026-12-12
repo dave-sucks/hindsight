@@ -148,7 +148,7 @@ export const getTrades = defineTool({
   description:
     "The trades, a buy, add, trim or sale each, one line each. Left out, the ones waiting for the owner now: the stock, side and shares, analyst, the date and price proposed, when it ends, the price now, the move since and the S&P over the same days, and its id. " +
     "A stage reads his answers: the fill's price, and what his answer made or lost in dollars on its shares. A position's trades, by its id; the positions themselves, open or sold, and how each did are get_positions'. " +
-    "The filters combine. It reads the run's own account (PAPER unless the run is LIVE), and only reads: approving or declining is the owner's, on the card.",
+    "The filters combine. It reads the run's own account (PAPER unless the run is LIVE), and only reads: approving or declining a proposal is the owner's alone.",
   schema,
   ui: "tool-ui" as const,
   groupId: "Reading",

@@ -272,7 +272,7 @@ describe("the portfolio digest", () => {
         .replace("Write 3 to 5 short paragraphs of plain prose, with no headings and no lists:", "Write 3 to 5 short paragraphs of plain prose, about 1,200 characters in all, with no headings and no lists:")
         .replace(
           "none left out. For each: what it would do, and the reason it was proposed, as its line gives it. Add no view of your own on whether to approve it.",
-          "none left out, a short sentence each: what it would do. Its reason is on its card, where the owner answers it: don't repeat it, and add no view of your own on whether to approve it.",
+          "none left out, a short sentence each: what it would do. Its reason is on the proposal, where the owner answers it: don't repeat it, and add no view of your own on whether to approve it.",
         );
     expect(built.instructions).toBe(withDigestLength(withOnceDigest(ownText)));
     // It is sent nothing of the Portfolio Manager's write-up: the owner reads that on the home page.

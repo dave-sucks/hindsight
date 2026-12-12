@@ -87,8 +87,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
   // 2026-12-11: +594, ER-158: buying.md says a buy taken back or passed on for a reason that lasts has its trigger changed in the same run, to the sign it waits for (AAON re-proposed an hour after its withdrawal).
   // 2026-12-12: +372, ER-160: buying.md says a buy the owner declined comes back when something new makes it worth another look, its note opening with what changed, and a buy isn't bought until it fills (runs wrote "Bought" for buys still waiting, Dec 10).
+  // 2026-12-12: +8, one vocabulary: a trade that waits for the owner is a proposal, never a card (How you write, buying.md).
   // 2026-12-12: +56, ER-163: the playbooks' key line says {gapDayHigh} is the high of the gap up the stock's own lines were priced from, else the newest (a holding's gap lines come from the gap its buy was made on).
-  daily: 40_730,
+  daily: 40_690,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -157,7 +158,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
   // 2026-12-11: +594, ER-158: the same buying.md.
   // 2026-12-12: +372, ER-160: the same buying.md.
-  tactical: 14_842,
+  // 2026-12-12: +392, the Possible sell skill says what a lapsed sale is: no proposal waits for the owner, propose it again or set a working floor.
+  // 2026-12-12: +8, one vocabulary: a trade that waits for the owner is a proposal, never a card (How you write, buying.md).
+  tactical: 15_242,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -212,7 +215,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: −9, ER-149 change 5 (training): the ask is "Research the stock, then call submit_thesis." (no research note).
   // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
   // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
-  writer: 15_093,
+  // 2026-12-12: +4, one vocabulary: a trade that waits for the owner is a proposal, never a card (How you write).
+  writer: 15_097,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -266,7 +270,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-11: +142, positions design PR 4: the record is get_positions (open or sold, totals by analyst or playbook), a position's own trades get_trades by its id.
   // 2026-12-11: +123, positions design PR 6: pinned, the chat reads across every analyst, and trades and edits only the pinned one's stocks.
   // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
-  chat: 19_318,
+  // 2026-12-12: +20, one vocabulary: a trade that waits for the owner is a proposal, never a card (How you write, chat.md).
+  chat: 19_338,
 };
 
 /**
@@ -391,7 +396,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: +67, positions design PR 7b: get_theses says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
   // 2026-12-12: +103, positions design PR 7c: get_theses says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
   // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
-  "research-run": 32_831,
+  // 2026-12-12: +4, one vocabulary: a trade that waits for the owner is a proposal, never a card (propose_move).
+  "research-run": 32_835,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -484,7 +490,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-11: +67, positions design PR 7b: get_theses says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
   // 2026-12-12: +103, positions design PR 7c: get_theses says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
   // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
-  tactical: 32_222,
+  // 2026-12-12: +4, one vocabulary: a trade that waits for the owner is a proposal, never a card (propose_move).
+  tactical: 32_226,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -602,7 +609,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
   // 2026-12-12: +912, write-ups T-77: get_writeups reads any agent's write-ups.
   // 2026-12-12: +46, get_writeups with since and no limit reads every one since then, up to 10.
-  principal: 45_006,
+  // 2026-12-12: +3, one vocabulary: a trade that waits for the owner is a proposal, never a card (get_trades, write_note).
+  principal: 45_009,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

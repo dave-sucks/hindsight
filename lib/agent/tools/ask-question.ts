@@ -88,9 +88,9 @@ const stepSchema = z.object({
 
 export const askQuestion = defineTool({
   description:
-    "Asks the owner a question as a card with quick-reply options. Use it whenever you need them to choose: never list options in prose. " +
-    "One question is `question` and `options`. Two to five related questions are `steps`: one card, answered in order, and all the answers come back together. " +
-    "Your turn ends with this call: write nothing after it. The owner answers on the card and you go on from there.",
+    "Asks the owner a question with quick-reply options to tap. Use it whenever you need them to choose: never list options in prose. " +
+    "One question is `question` and `options`. Two to five related questions are `steps`: asked together, answered in order, and all the answers come back at once. " +
+    "Your turn ends with this call: write nothing after it. The owner taps an answer and you go on from there.",
   schema: z
     .object({
       // Mode 1 fields (single question)
@@ -125,7 +125,7 @@ export const askQuestion = defineTool({
         .max(5)
         .optional()
         .describe(
-          "2 to 5 related questions as one card.",
+          "2 to 5 related questions asked together.",
         ),
       purpose: z
         .string()

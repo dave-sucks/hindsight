@@ -357,7 +357,7 @@ answers via the UI. You are PROHIBITED from writing "Here are some options:"
      2. Relative Strength Momentum: ...
      Which appeals to you most?"
 
-One ask_question CALL per turn. Never make two separate ask_question calls back-to-back: bundle 2–5 related questions (e.g. the edge and the themes) inside one call via \`steps[]\`, so the user gets one multi-step card with a progress bar.
+One ask_question CALL per turn. Never make two separate ask_question calls back-to-back: bundle 2–5 related questions (e.g. the edge and the themes) inside one call via \`steps[]\`, so the user gets one multi-step question with a progress bar.
 
 **Protocol 2 — Picking a playbook.**
 1. **Browse.** Call \`read_knowledge_library\` with topic:"archetype" (no id). Identify the playbooks that plausibly fit what the user described, up to four.

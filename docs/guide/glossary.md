@@ -85,7 +85,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **Proposal:** a buy, sale, add or trim waiting for your approval, with its reason (on paper, only when approval is turned on). It waits the trading days you set (3 by default), to that day's close: until you answer it, its analyst withdraws or replaces it, or its days run out, which is not a decline. See [Approvals](concepts/approvals.md).
 - **Decline:** your no on a proposal. Recorded and read by every run after it.
 - **Lapse:** a proposal left to expire. It means "not now, ask me again", never a decline.
-- **Withdrawn:** a proposal its analyst or the Portfolio Manager took back, with why. The close never takes a card down: a trigger turning false doesn't end it.
+- **Withdrawn:** a proposal its analyst or the Portfolio Manager took back, with why. The close never takes a proposal down: a trigger turning false doesn't end it.
 - **Fill:** the broker carrying out an order. Its price becomes the position's cost and the thesis's entry.
 - **Trade size:** what an analyst's new buy spends; a buy is full or half of it, an add half. Most in one stock caps the holding, adds included.
 - **Slots:** how many stocks an analyst may hold at once, 5 by default. A buy for a full analyst is refused.
