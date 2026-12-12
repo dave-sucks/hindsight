@@ -19,7 +19,12 @@ function newestOf(agent: AgentId): Fact {
       if (!run.subject.accountId) return null;
       const [{ AGENTS }, { newestWriteup, writeupForAgent }] = await Promise.all([import("@/lib/agent/engine/agents"), import("@/lib/agent/writeups")]);
       const name = AGENTS.find((r) => r.id === agent)?.name ?? agent;
-      const last = await newestWriteup(run.subject, runModeOf(agent), { now: run.now });
+      // A write-up that can't be read is no reason to skip the run: the part says so.
+      const last = await newestWriteup(run.subject, runModeOf(agent), { now: run.now }).catch((err: unknown) => {
+        console.warn(`[context] ${name}'s write-up couldn't be read:`, err instanceof Error ? err.message : err);
+        return "unreadable" as const;
+      });
+      if (last === "unreadable") return `## ${name}'s write-up\nIt couldn't be read this run.`;
       return last ? writeupForAgent(name, last) : `## ${name}'s write-up\nNone written yet.`;
     },
   };

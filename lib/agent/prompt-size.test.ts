@@ -600,7 +600,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-12: +103, positions design PR 7c: get_theses says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
   // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
   // 2026-12-12: +912, write-ups T-77: get_writeups reads any agent's write-ups.
-  principal: 44_960,
+  // 2026-12-12: +46, get_writeups with since and no limit reads every one since then, up to 10.
+  principal: 45_006,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

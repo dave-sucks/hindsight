@@ -92,12 +92,11 @@ describe("the Market and portfolio block", () => {
     expect(block).toContain("Stocks rose.");
   });
 
-  it("no market digest yet (before the first 7:30 run), or a failed read, reads as none", async () => {
-    const none = "### Market digest\nNone written yet.\n\n### Portfolio snapshot";
+  it("no market digest yet (before the first 7:30 run) reads as none; a failed read says so", async () => {
     marketFindFirst.mockResolvedValue(null);
-    expect(await blockText({ accountId: "acct", environment: "LIVE", now: NOW })).toContain(none);
+    expect(await blockText({ accountId: "acct", environment: "LIVE", now: NOW })).toContain("### Market digest\nNone written yet.\n\n### Portfolio snapshot");
     marketFindFirst.mockRejectedValue(new Error("no such table"));
-    expect(await blockText({ accountId: "acct", environment: "LIVE", now: NOW })).toContain(none);
+    expect(await blockText({ accountId: "acct", environment: "LIVE", now: NOW })).toContain("### Market digest\nIt couldn't be read this run.\n\n### Portfolio snapshot");
   });
 
   it("an old portfolio digest is still sent, stamped with when it was written", async () => {

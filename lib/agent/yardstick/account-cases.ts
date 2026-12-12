@@ -35,7 +35,7 @@ const FOLDED: Readonly<Record<string, string>> = {
  * day's two are joined and sent in the stock table's place.
  * The Portfolio Manager's write-up (`last_output`, then `manager_writeup`, then
  * from Dec 10 with the look back's in `account_writeups`) is today's
- * `manager_writeup` again, a fact per writer (Hindsight Issues T-77); the
+ * `manager_writeup` again, a fact per writer; the
  * Market Reviewer's `reviewer_last` held its notes and its last digest, and is
  * sent whole as today's `reviewer_notes` (its last digest is `reviewer_writeup`).
  */

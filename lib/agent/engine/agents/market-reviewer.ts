@@ -6,8 +6,8 @@
  * stocks. Its instructions are its own text, the same on every run. Its
  * context: the market numbers and the industry funds against the S&P, the
  * portfolio, the stock table (every stock a line, as the Portfolio Manager
- * reads it), its stocks' week and headlines, its own last digest (the
- * market digest) and its notes of the last 5 days. It opens the stocks a headline touches with get_theses, together, at
+ * reads it), its stocks' week and headlines, its notes of the last 5 days
+ * and its own last digest, whole, links included (`reviewer_writeup`). It opens the stocks a headline touches with get_theses, together, at
  * a row's depth (Hindsight Issues ER-138: a news desk scans the book as lines,
  * then opens the cases a headline touches).
  * The schedule writes it no message: the date line is its start.

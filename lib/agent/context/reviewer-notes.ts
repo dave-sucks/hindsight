@@ -1,8 +1,8 @@
 /**
  * reviewer_notes: the Market Reviewer's notes of the last 5 days in this book
  * (lib/agent/market-reviewer/run.ts), read by the Market Reviewer, so it
- * writes on a story again only when something new happened (expert review
- * 2.5-11). Its last digest is `reviewer_writeup`.
+ * writes on a story again only when something new happened. Its last digest
+ * is `reviewer_writeup`.
  */
 import type { Fact } from "./fact";
 

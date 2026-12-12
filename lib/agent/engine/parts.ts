@@ -68,7 +68,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   market_digest: {
     title: "Market digest",
-    about: "The 9:00 AM Market Reviewer's newest write-up of the market's day, stamped with when it was written. The Market Reviewer reads it as its own last digest.",
+    about: "The 9:00 AM Market Reviewer's newest write-up of the market's day, stamped with when it was written, links taken out. The Market Reviewer reads its own whole, links included (`reviewer_writeup`).",
     source: "lib/agent/writeups.ts (the Market Reviewer's write-up)",
     group: "market_and_portfolio",
   },

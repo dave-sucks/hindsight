@@ -23,7 +23,7 @@ const schema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD")
     .optional()
     .describe("Written on or after this New York date, YYYY-MM-DD."),
-  limit: z.number().int().min(1).max(10).optional().describe("How many, newest first: 1 (the default) to 10."),
+  limit: z.number().int().min(1).max(10).optional().describe("How many, newest first, 1 to 10: by default 1, or with since every one since then, up to 10."),
 });
 
 export const getWriteups = defineTool({
@@ -46,7 +46,7 @@ export const getWriteups = defineTool({
     const record = writers.find((r) => r.id === want || r.name.toLowerCase() === want);
     if (!record) return said(`No agent keeps a write-up by the name "${args.agent}". Those that do: ${writers.map((r) => `${r.name} (${r.id})`).join(", ")}.`);
     const book = { accountId: ctx.accountId, environment: ctx.runEnvironment ?? "PAPER" };
-    const written = await newestWriteups(book, [runModeOf(record.id)], { since: args.since ? etInstant(args.since, 0) : undefined, limit: args.limit ?? 1 });
+    const written = await newestWriteups(book, [runModeOf(record.id)], { since: args.since ? etInstant(args.since, 0) : undefined, limit: args.limit ?? (args.since ? 10 : 1) });
     if (!written.length) return said(`${record.name} has no write-up in this book${args.since ? ` since ${args.since}` : ""}.`);
     const items: ToolUIItem[] = written.map((w) => ({
       kind: "generic",

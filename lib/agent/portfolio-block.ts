@@ -88,12 +88,18 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
       console.warn(`[portfolio-block] the market numbers couldn't be read: ${err instanceof Error ? err.message : err}`);
       return null;
     }),
-    newestWriteup(book, REVIEWER_RUN_MODE, { now }).catch(() => null),
+    newestWriteup(book, REVIEWER_RUN_MODE, { now }).catch((err) => {
+      console.warn(`[portfolio-block] the market digest couldn't be read: ${err instanceof Error ? err.message : err}`);
+      return "unreadable" as const;
+    }),
     withinTime(loadPortfolioSnapshot({ accountId: args.accountId, environment, now }), wait).catch((err) => {
       console.warn(`[portfolio-block] the snapshot couldn't be read: ${err instanceof Error ? err.message : err}`);
       return null;
     }),
-    newestWriteup(book, DIGEST_RUN_MODE, { now }).catch(() => null),
+    newestWriteup(book, DIGEST_RUN_MODE, { now }).catch((err) => {
+      console.warn(`[portfolio-block] the portfolio digest couldn't be read: ${err instanceof Error ? err.message : err}`);
+      return "unreadable" as const;
+    }),
   ]);
 
   if (numbers === "timeout") console.warn(`[portfolio-block] the market numbers took over ${wait} ms`);
@@ -107,14 +113,14 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
   pieces.push({
     id: "market_digest",
     // Any heading it has (#, ## or ###) goes to ####, so it sits inside this part, never beside "## Market and portfolio".
-    text: market ? `### Market digest (written ${stamp(market.createdAt)} ET)\n${withoutLinks(market.text).replace(/^#{1,3} /gm, "#### ")}` : "### Market digest\nNone written yet.",
+    text: market === "unreadable" ? "### Market digest\nIt couldn't be read this run." : market ? `### Market digest (written ${stamp(market.createdAt)} ET)\n${withoutLinks(market.text).replace(/^#{1,3} /gm, "#### ")}` : "### Market digest\nNone written yet.",
   });
   const read = snapshot && snapshot !== "timeout" ? snapshot : null;
   pieces.push({ id: "portfolio_snapshot", text: portfolioPieceText(read) });
   if (args.portfolioDigest === false) return pieces;
   pieces.push({
     id: "portfolio_digest",
-    text: digest ? `### Portfolio digest (written ${stamp(digest.createdAt)} ET)\n${digest.text}` : "### Portfolio digest\nNone written yet.",
+    text: digest === "unreadable" ? "### Portfolio digest\nIt couldn't be read this run." : digest ? `### Portfolio digest (written ${stamp(digest.createdAt)} ET)\n${digest.text}` : "### Portfolio digest\nNone written yet.",
   });
   return pieces;
 }
