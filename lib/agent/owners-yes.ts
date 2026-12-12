@@ -122,7 +122,7 @@ export function unansweredAsDenied<M extends Pick<UIMessage, "role" | "parts">>(
     const parts = m.parts.map((p) => {
       if (!isToolPart(p) || p.state !== "approval-requested" || !p.approval) return p;
       changed = true;
-      return { ...p, state: "output-denied", approval: { id: p.approval.id, approved: false, reason: NOT_ANSWERED } } as typeof p;
+      return { ...p, state: "output-denied", approval: { id: p.approval.id, approved: false, reason: NOT_ANSWERED } } as unknown as typeof p;
     });
     return changed ? { ...m, parts } : m;
   });
@@ -150,7 +150,7 @@ export function withAnswers<M extends Pick<UIMessage, "role" | "parts">>(message
       const a = isToolPart(p) && p.state === "approval-requested" && p.approval ? answers.get(p.approval.id) : undefined;
       if (!a) return p;
       changed = answered = true;
-      return { ...p, state: "approval-responded", approval: { id: (p as ToolPartView).approval!.id, ...a } } as typeof p;
+      return { ...p, state: "approval-responded", approval: { id: (p as ToolPartView).approval!.id, ...a } } as unknown as typeof p;
     });
     return changed ? { ...m, parts } : m;
   });
