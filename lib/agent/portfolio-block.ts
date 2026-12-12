@@ -8,15 +8,16 @@
  *   (lib/market-data/market-numbers.ts). get_market_context replies with this
  *   part, word for word (`marketNumbersPiece`).
  * - **Market digest:** the 9:00 Market Reviewer's write-up (the market's day,
- *   researched, with its sources; lib/agent/writeups.ts), stamped, if it is from the last 4 days.
+ *   researched, with its sources; lib/agent/writeups.ts), the newest, stamped
+ *   with when it was written, so the agent judges its age.
  *   Its own headings are moved down to ####, so they sit inside its part, and
  *   each link is its words alone (`withoutLinks`): the source's site stays,
  *   the address goes (expert review 2.3; the owner's page keeps the links).
  * - **Portfolio snapshot:** the account's numbers, written by code when the
  *   request is built (lib/portfolio/snapshot.ts). The same text the 8 PM
  *   digest reads.
- * - **Portfolio digest:** the latest 8 PM digest's write-up, stamped with when
- *   it was written, if it is from the last 4 days.
+ * - **Portfolio digest:** the newest 8 PM digest's write-up, stamped with when
+ *   it was written.
  *
  * A part that can't be read says so in one line; it is never silently left
  * out. The house rules say how to weigh the block (lib/agent/engine/agents/rules.md).
@@ -30,8 +31,6 @@ import { loadMarketNumbers } from "@/lib/market-data/load-market-numbers";
 import { etStamp as stamp, marketNumbersPiece } from "@/lib/market-data/market-numbers";
 
 export const BLOCK_HEADING = "## Market and portfolio";
-/** A digest older than this reads as none: it would describe a book that has moved on. */
-export const DIGEST_SHELF_DAYS = 4;
 /** How long a run waits for the snapshot and the market numbers before printing that they couldn't be read. The chat waits less (route.ts). */
 const SNAPSHOT_WAIT_MS = 15_000;
 
@@ -89,12 +88,18 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
       console.warn(`[portfolio-block] the market numbers couldn't be read: ${err instanceof Error ? err.message : err}`);
       return null;
     }),
-    newestWriteup(book, REVIEWER_RUN_MODE, { now }).catch(() => null),
+    newestWriteup(book, REVIEWER_RUN_MODE, { now }).catch((err) => {
+      console.warn(`[portfolio-block] the market digest couldn't be read: ${err instanceof Error ? err.message : err}`);
+      return "unreadable" as const;
+    }),
     withinTime(loadPortfolioSnapshot({ accountId: args.accountId, environment, now }), wait).catch((err) => {
       console.warn(`[portfolio-block] the snapshot couldn't be read: ${err instanceof Error ? err.message : err}`);
       return null;
     }),
-    newestWriteup(book, DIGEST_RUN_MODE, { now }).catch(() => null),
+    newestWriteup(book, DIGEST_RUN_MODE, { now }).catch((err) => {
+      console.warn(`[portfolio-block] the portfolio digest couldn't be read: ${err instanceof Error ? err.message : err}`);
+      return "unreadable" as const;
+    }),
   ]);
 
   if (numbers === "timeout") console.warn(`[portfolio-block] the market numbers took over ${wait} ms`);
@@ -105,19 +110,17 @@ async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
     id: "market_numbers",
     text: marketNumbersPiece(numbers && numbers !== "timeout" ? numbers : null, now),
   });
-  const marketFresh = market && now.getTime() - market.createdAt.getTime() <= DIGEST_SHELF_DAYS * 86_400_000;
   pieces.push({
     id: "market_digest",
     // Any heading it has (#, ## or ###) goes to ####, so it sits inside this part, never beside "## Market and portfolio".
-    text: market && marketFresh ? `### Market digest (written ${stamp(market.createdAt)} ET)\n${withoutLinks(market.text).replace(/^#{1,3} /gm, "#### ")}` : `### Market digest\nNo market digest in the last ${DIGEST_SHELF_DAYS} days.`,
+    text: market === "unreadable" ? "### Market digest\nIt couldn't be read this run." : market ? `### Market digest (written ${stamp(market.createdAt)} ET)\n${withoutLinks(market.text).replace(/^#{1,3} /gm, "#### ")}` : "### Market digest\nNone written yet.",
   });
   const read = snapshot && snapshot !== "timeout" ? snapshot : null;
   pieces.push({ id: "portfolio_snapshot", text: portfolioPieceText(read) });
   if (args.portfolioDigest === false) return pieces;
-  const fresh = digest && now.getTime() - digest.createdAt.getTime() <= DIGEST_SHELF_DAYS * 86_400_000;
   pieces.push({
     id: "portfolio_digest",
-    text: digest && fresh ? `### Portfolio digest (written ${stamp(digest.createdAt)} ET)\n${digest.text}` : `### Portfolio digest\nNo digest written from the portfolio snapshot in the last ${DIGEST_SHELF_DAYS} days.`,
+    text: digest === "unreadable" ? "### Portfolio digest\nIt couldn't be read this run." : digest ? `### Portfolio digest (written ${stamp(digest.createdAt)} ET)\n${digest.text}` : "### Portfolio digest\nNone written yet.",
   });
   return pieces;
 }

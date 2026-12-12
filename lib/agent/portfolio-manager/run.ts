@@ -8,7 +8,7 @@
  * write acts for the stock's own analyst (lib/agent/analyst-scope.ts), and
  * every trade goes through the approval switch like any run's. Its last
  * reply is its write-up, kept on the run as a RunEvent, which the account
- * agents' next runs read (lastWriteups).
+ * agents' next runs read (manager_writeup, lib/agent/context/writeups.ts).
  */
 import type { ToolSet } from "ai";
 import type { SubjectKind } from "@/lib/agent/context/bundles";
@@ -17,7 +17,6 @@ import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { TokenUsage } from "@/lib/agent/token-usage";
 import type { RunStep } from "@/lib/agent/run-thread";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
-import { newestWriteups } from "@/lib/agent/writeups";
 import { runAgent, type AgentToRun, type RunAgentArgs } from "@/lib/agent/engine/run";
 
 export const MANAGER_RUN_MODE = "PORTFOLIO_MANAGER";
@@ -27,29 +26,6 @@ export interface ManagerBook {
   accountId: string;
   environment: "PAPER" | "LIVE";
   userId: string;
-}
-
-const day = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" });
-
-/**
- * The account agents' last write-ups in this book (docs/plans/TOOLS.md §4):
- * the newest write-up the Portfolio Manager and the look back each wrote by
- * `now` (lib/agent/writeups.ts), newest first, each under its agent's name
- * with the day it was written. One read for every agent that reads it, so the
- * Portfolio Manager reads the look back's and the look back its own and the
- * Portfolio Manager's. "None written yet" before the first.
- */
-export async function lastWriteups(book: Pick<ManagerBook, "accountId" | "environment">, now: Date = new Date()): Promise<string> {
-  const { LOOK_BACK_RUN_MODE } = await import("@/lib/agent/look-back/run");
-  const written = await newestWriteups(book, [MANAGER_RUN_MODE, LOOK_BACK_RUN_MODE], { now }).catch(() => []);
-  if (!written.length) return "## The account agents' last write-ups\nNone written yet.";
-  const { runWriter } = await import("@/lib/thesis/writers");
-  return written
-    .map((e) => {
-      const who = runWriter(e.mode) ?? e.mode;
-      return `## ${who.charAt(0).toUpperCase()}${who.slice(1)}'s last write-up\nWritten ${day(e.createdAt)}:\n\n${e.text}`;
-    })
-    .join("\n\n");
 }
 
 /** The stocks the account holds and watches in this book (`accountStocks`, the one read of the whole book): the run's coverage, as an analyst's run has its own. */

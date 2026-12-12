@@ -118,14 +118,14 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           the_book: STOCKS,
           waiting_trades: WAITING,
-          account_writeups:
-            "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry.\n\n## The look back's last write-up\nWritten Fri, Nov 6:\n\n### What we missed\nCCC ran 12% from its buy line with no buy.",
+          manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry.",
+          look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What we missed\nCCC ran 12% from its buy line with no buy.",
         },
       }),
     }),
   },
   look_back: {
-    from: "the stand-in book, with the account agents' last write-ups and the hunters' picks",
+    from: "the stand-in book, with its last write-up, the Portfolio Manager's and the hunters' picks",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
@@ -133,8 +133,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystsText([CASE_ANALYST_LINE]),
           the_book: STOCKS,
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
-          account_writeups:
-            "## The Portfolio Manager's last write-up\nWritten Tue, Nov 10:\n\n### The ranking\nBBB first, AAA last.\n\n## The look back's last write-up\nWritten Fri, Nov 6:\n\n### What we missed\nCCC ran 12% from its buy line with no buy.",
+          manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### The ranking\nBBB first, AAA last.",
+          look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What we missed\nCCC ran 12% from its buy line with no buy.",
           discovery_picks:
             "## The hunters' picks\n\nEach pick is bought at the first open after it and held 5, 20 and 60 trading days, against the S&P held the same days. Each hunter's line is over all its picks; below it, its picks of the last 7 days and those whose grade came due in them.\n\n### Earnings winners: 4 picks against the S&P · 5 days: 2 of 3 beat it, +1.8% on average · 20 days: 1 of 1 beat it, +4.0% on average · 60 days: none graded yet\n- CCC for Case Analyst, picked Nov 9, sent to research: 5 days +2.4% vs the S&P (stock +3.1%, S&P +0.7%, to Nov 13) · 20 days due Dec 7 · 60 days due Feb 4",
         },
@@ -151,7 +151,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           this_week: thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }),
           headlines: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
-          reviewer_last: "## Your notes in the last 5 days\n- none\n\n## Your last digest\nWritten for Wed, Nov 11:\n\n### Market overview\nStocks rose.",
+          reviewer_notes: "## Your notes in the last 5 days\n- none",
+          reviewer_writeup: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\nStocks slipped on rates.",
         },
       }),
     }),

@@ -245,8 +245,9 @@ describe("the 7:30 Market Reviewer", () => {
         "## Your notes in the last 5 days",
         "- none",
         "",
-        "## Your last digest",
-        "Written for Tue Nov 10:",
+        // Its last digest whole, links and all, the read every writer's last write-up is (lib/agent/context/writeups.ts).
+        "## Market Reviewer's write-up",
+        "Written Tue, Nov 10:",
         "",
         "### Market overview",
         "",
@@ -270,15 +271,16 @@ describe("the 7:30 Market Reviewer", () => {
       ["Context", "The portfolio", "portfolio"],
       ["Context", "Our stocks", "read"],
       ["Context", "Headlines on our stocks", "read"],
-      ["Context", "The Market Reviewer's last digest and notes", "read"],
+      ["Context", "The Market Reviewer's notes", "read"],
+      ["Context", "The Market Reviewer's last write-up", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
     const sent = (from: number, to: number) => view.categories.slice(from, to).map((c) => c.sections[0].text).join("\n\n");
     // Its instructions are its own words and the one file they import, each a section (expert review F1-37).
     expect(view.categories[0].sections.map((c) => c.label)).toEqual(["market-reviewer.md", "@reading-stocks.md", "market-reviewer.md", "@how-you-write.md"]);
     expect(view.categories[0].sections.map((c) => c.text).join("")).toBe(body.input[0].content);
-    expect(sent(1, 8)).toBe(firstMessage);
-    expect(view.categories[8].sections.map((s) => s.label)).toEqual(["web_search", "get_theses"]);
+    expect(sent(1, 9)).toBe(firstMessage);
+    expect(view.categories[9].sections.map((s) => s.label)).toEqual(["web_search", "get_theses"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.
     expect(thread).toContain("Searched the web 2 times: “why stocks rose Nov 11 2026” · “economic calendar November 2026 CPI PPI”. Tokens: 41,230 in, 3,118 out.");
@@ -313,7 +315,7 @@ describe("the 7:30 Market Reviewer", () => {
     ];
     const review = await writeMarketReview({ accountId: ACCOUNT, environment: "LIVE", userId: "user_owner" }, { now: AT });
     const first = review.run.request.message;
-    expect(first.split("## Your notes in the last 5 days\n")[1].split("\n\n## Your last digest")[0]).toBe(
+    expect(first.split("## Your notes in the last 5 days\n")[1].split("\n\n## Market Reviewer's write-up")[0]).toBe(
       [
         "- Tue Nov 10 · MU · low · neutral · A peer said memory prices held through October.",
         `- Mon Nov 9 · MU, ASML · high · weaker · ${`New export rules cover memory tools sold to China, ${"and the list of tools named in the rule runs long ".repeat(3)}`.slice(0, 160).trimEnd()}…`,

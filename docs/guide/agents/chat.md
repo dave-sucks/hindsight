@@ -8,7 +8,7 @@ It reads the same theses and runs the same research as every other agent, and it
 Model: claude-sonnet-4-6
 Starts: When you type
 Steps: Up to 45
-Tools: 24
+Tools: 25
 Saves: notes, trigger edits, conviction, catalyst date, watch status, proposals
 ```
 
@@ -52,6 +52,7 @@ When you type. With an [analyst](../concepts/analysts.md) selected, chat works f
 - **Pinned to an analyst:** the analyst ends its instructions (its strategy, its rules, the stocks it may cover, its playbooks by name; `read_knowledge_library` reads one in full), and the analyst's stocks ride on each message, as its morning run reads them: its `get_theses` read, a quiet stock a line, a stock in a situation its row, with what each situation asks once. Its reads (`get_theses`, `get_positions`, `get_trades`) cover every analyst's, as at the portfolio level, so it can say what a trade does to the whole book; its instructions keep its trades and edits to the pinned analyst's stocks (`place_trade` would buy another analyst's stock for that analyst, as at the portfolio level). At the portfolio level, the analysts end its instructions instead, a line each with its room (the analyst's line, the rows `list_analysts` answers with), and the account's stock table rides on each message, as the Portfolio Manager reads it: every stock we own or watch, a trade waiting, the next report.
 - **Your book:** `get_theses`, and the portfolio on each message, the stocks, positions and cash. A stock in a [situation](../concepts/situations.md) says so by name on its row; when you ask chat to act on one, it reads that situation's skill from the knowledge library first.
 - **Your queue:** `get_trades`, what's waiting for you (and when each ends), or what you answered, a line each: the price it was proposed at, your answer and when, a fill's price, the price now, the move since (from the fill once filled), the S&P over the same days and what your answer made or lost in dollars (on a sale or trim still waiting, what it would realize at the price now); with `detail: full`, its reason and how it ended.
+- **The write-ups:** `get_writeups`, the write-ups the account's agents keep (the market digest, the evening summary, the Portfolio Manager's, the look back's): one agent's, newest first, each with the day it was written. The newest market digest and evening summary are already on each message.
 - **The positions and the record:** `get_positions`, the positions open, sold or both, a row each in the same columns: the shares and what we paid; an open one's worth, gain and day in dollars and its share of the account; a sold one's buy and sale, what it made (its trims included), R, the S&P over the same days and what it gave back from its high. Or the totals by analyst or by playbook. A position's own buy, adds, trims and sale are `get_trades` by its id. What an analyst did on a stock is in the stock's Activity, on its row.
 - **Research:** the market data, filings, earnings and the web, the same tools as every other agent.
 

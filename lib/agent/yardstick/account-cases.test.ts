@@ -34,12 +34,15 @@ const TABLE = [
 describe("a run's facts in today's names", () => {
   it("the Portfolio Manager's stock table is today's the_book and its last output its write-up", () => {
     const { facts, notes } = inTodaysNames("portfolio_manager", { market_numbers: "M", portfolio: SNAPSHOT, stock_table: TABLE, last_output: "Written Thu Nov 26: …" });
-    expect(facts).toEqual({ market_numbers: "M", portfolio: SNAPSHOT, the_book: TABLE, account_writeups: "Written Thu Nov 26: …" });
+    expect(facts).toEqual({ market_numbers: "M", portfolio: SNAPSHOT, the_book: TABLE, manager_writeup: "Written Thu Nov 26: …" });
     expect(notes).toEqual([]);
   });
 
-  it("the Portfolio Manager's write-up as sent under its old name is today's account agents' write-ups", () => {
-    expect(inTodaysNames("look_back", { manager_writeup: "## The Portfolio Manager's last write-up\nWritten Thu, Dec 3:" }).facts).toEqual({ account_writeups: "## The Portfolio Manager's last write-up\nWritten Thu, Dec 3:" });
+  it("the Portfolio Manager's write-up under its old name is today's manager_writeup; the two write-ups sent together go whole under it, and that is said", () => {
+    expect(inTodaysNames("look_back", { manager_writeup: "## The Portfolio Manager's last write-up\nWritten Thu, Dec 3:" }).facts).toEqual({ manager_writeup: "## The Portfolio Manager's last write-up\nWritten Thu, Dec 3:" });
+    const both = inTodaysNames("look_back", { account_writeups: "## The Portfolio Manager's last write-up\n…\n\n## The look back's last write-up\n…" });
+    expect(both.facts).toEqual({ manager_writeup: "## The Portfolio Manager's last write-up\n…\n\n## The look back's last write-up\n…" });
+    expect(both.notes.join(" ")).toMatch(/sent whole as manager_writeup/);
   });
 
   it("before the stock table, its the_book was the one-line list, kept and said", () => {
@@ -48,10 +51,10 @@ describe("a run's facts in today's names", () => {
     expect(notes.join(" ")).toMatch(/one-line list/);
   });
 
-  it("the Market Reviewer's book and cases are sent in the stock table's place (ER-138), and its last output is reviewer_last", () => {
+  it("the Market Reviewer's book and cases are sent in the stock table's place (ER-138), and its last output is reviewer_notes", () => {
     const { facts, notes } = inTodaysNames("market_reviewer", { the_book: "## The book\n- CEG · …", the_cases: "## What each thesis rests on\n- CEG", last_output: "## Your notes" });
     expect(facts.the_book).toBe("## The book\n- CEG · …\n\n## What each thesis rests on\n- CEG");
-    expect(facts.reviewer_last).toBe("## Your notes");
+    expect(facts.reviewer_notes).toBe("## Your notes");
     expect(notes.join(" ")).toMatch(/get_theses/);
     expect(notes.join(" ")).not.toMatch(/no fact of that name/);
   });
@@ -101,13 +104,13 @@ describe("the week as a run at its moment could have read it", () => {
 
 describe("today's request from the day's facts", () => {
   it("prints the day's facts under today's instructions and names a fact the day had none of", () => {
-    const facts = { market_numbers: "### Market numbers (Dec 1)", portfolio: SNAPSHOT, the_book: TABLE, account_writeups: "Written Thu Nov 26" };
+    const facts = { market_numbers: "### Market numbers (Dec 1)", portfolio: SNAPSHOT, the_book: TABLE, manager_writeup: "Written Thu Nov 26" };
     const { request, missing } = accountRequest(PORTFOLIO_MANAGER, facts, { now: NOW, environment: "LIVE", message: "" });
     expect(request.instructions).toContain("You are the Portfolio Manager");
     expect(request.message).toContain("### Market numbers (Dec 1)");
     expect(request.message).toContain("PANW | watch");
     expect(request.message).toContain("Written Thu Nov 26");
-    expect(missing).toEqual(["industries", "market_digest", "the_analyst", "waiting_trades"]);
+    expect(missing).toEqual(["industries", "market_digest", "the_analyst", "waiting_trades", "look_back_writeup"]);
   });
 
   it("carries the market trigger's line as the run's message", () => {

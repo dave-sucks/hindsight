@@ -44,9 +44,11 @@ export type ContextId =
   | "this_week"
   | "headlines"
   | "industries"
-  | "account_writeups"
+  | "manager_writeup"
+  | "look_back_writeup"
+  | "reviewer_writeup"
   | "discovery_picks"
-  | "reviewer_last"
+  | "reviewer_notes"
   | "other_analysts"
   | "the_trade";
 

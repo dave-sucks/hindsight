@@ -256,6 +256,12 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("group", "CHOSEN", { note: "analyst or playbook: the totals instead of a row each." }),
     f("limit", "JUDGED", { note: "Sold ones, 1 to 50, default 10; every open one is listed." }),
   ],
+  /** The account agents' write-ups (lib/agent/writeups.ts). */
+  get_writeups: [
+    f("agent", "IDENTITY", { note: "An agent that keeps a write-up, by name or id; a miss names the ones that do." }),
+    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD." }),
+    f("limit", "JUDGED", { note: "1 to 10, default 1." }),
+  ],
   /** One schema for every agent (docs/plans/TOOLS.md §3). */
   get_theses: [
     f("tickers", "IDENTITY"),

@@ -206,6 +206,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_trades",
       // The positions, open or sold, and the record by analyst and playbook.
       "get_positions",
+      // The account agents' write-ups, any agent's, the newest or several.
+      "get_writeups",
       // ── Analyst-scoped reads ────────────────────────────────────────
       "get_theses",
       "read_knowledge_library",

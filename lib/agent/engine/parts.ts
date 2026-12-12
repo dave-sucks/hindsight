@@ -68,7 +68,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   market_digest: {
     title: "Market digest",
-    about: "The 9:00 AM Market Reviewer's write-up of the market's day, if it is from the last 4 days.",
+    about: "The 9:00 AM Market Reviewer's newest write-up of the market's day, stamped with when it was written, links taken out. The Market Reviewer reads its own whole, links included (`reviewer_writeup`).",
     source: "lib/agent/writeups.ts (the Market Reviewer's write-up)",
     group: "market_and_portfolio",
   },
@@ -80,7 +80,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   portfolio_digest: {
     title: "Portfolio digest",
-    about: "The latest 8 PM summary of the account written for you, if it is from the last 4 days.",
+    about: "The newest 8 PM summary of the account written for you, stamped with when it was written.",
     source: "lib/agent/writeups.ts (the 8 PM digest's write-up)",
     group: "market_and_portfolio",
   },
@@ -130,10 +130,15 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     source: "lib/agent/context/industries.ts (lib/market-data/funds-board.ts: the 06:30 chart snapshot of each fund)",
     group: "market_and_portfolio",
   },
-  account_writeups: {
-    title: "The account agents' last write-ups",
-    about: "The newest write-up of each account agent that keeps one (the Portfolio Manager, the look back), with the day each was written: the Portfolio Manager's ranking and what it did, the look back's findings on the week.",
-    source: "lib/agent/portfolio-manager/run.ts (lastWriteups; lib/agent/writeups.ts)",
+  manager_writeup: {
+    title: "The Portfolio Manager's last write-up",
+    about: "The Portfolio Manager's newest write-up, with the day it was written: its ranking, what it did and its open questions. Older ones are get_writeups'.",
+    source: "lib/agent/context/writeups.ts (newestWriteup, writeupForAgent; lib/agent/writeups.ts)",
+  },
+  look_back_writeup: {
+    title: "The look back's last write-up",
+    about: "The look back's newest write-up, with the day it was written: what to change, the week's findings and the stocks to act on. Older ones are get_writeups'.",
+    source: "lib/agent/context/writeups.ts (newestWriteup, writeupForAgent; lib/agent/writeups.ts)",
   },
   discovery_picks: {
     title: "The hunters' picks",
@@ -150,9 +155,14 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "The other analysts trading the same book (paper or live), a line each (what it is for, on or paused, its room, its sizes, its playbooks by name), which of them holds the stock, and the line of each playbook the ones that are on trade and this analyst doesn't: where a stock belongs when none of its own analyst's playbooks fits and one of another's does.",
     source: "lib/agent/context/other-analysts.ts (otherAnalystsText)",
   },
-  reviewer_last: {
-    title: "The Market Reviewer's last digest and notes",
-    about: "The Market Reviewer's notes of the last 5 days and its last digest.",
-    source: "lib/agent/market-reviewer/run.ts (reviewerLastOutput)",
+  reviewer_notes: {
+    title: "The Market Reviewer's notes",
+    about: "The Market Reviewer's notes of the last 5 days, a line each: the day, the stocks, the impact and effect, and the note's first sentence.",
+    source: "lib/agent/market-reviewer/run.ts (reviewerNotes)",
+  },
+  reviewer_writeup: {
+    title: "The Market Reviewer's last write-up",
+    about: "The Market Reviewer's newest digest, whole, links included, with the day it was written: what it carries over and what it says changed since. Older ones are get_writeups'.",
+    source: "lib/agent/context/writeups.ts (newestWriteup, writeupForAgent; lib/agent/writeups.ts)",
   },
 };

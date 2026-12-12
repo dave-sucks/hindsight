@@ -4,7 +4,7 @@
  * holds its job, the facts it is given and its tools; the agent runner builds
  * its request from it and keeps its books. Its last reply is its write-up,
  * kept in the run's thread and by the runner (lib/agent/writeups.ts), as the
- * Portfolio Manager's is, which the account agents' next runs read (lastWriteups); its
+ * Portfolio Manager's is, which the account agents' next runs read (look_back_writeup); its
  * suggested chats are its suggest_chat calls, kept in the thread like every
  * tool call.
  *

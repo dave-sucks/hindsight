@@ -16,7 +16,13 @@ import type { DayFacts } from "./day-facts";
 export type AccountAgent = "portfolio_manager" | "market_reviewer" | "look_back";
 
 /** A fact a run was sent under a name it no longer has, and its name today. */
-const RENAMED: Readonly<Record<string, ContextId>> = { manager_writeup: "account_writeups" };
+const RENAMED: Readonly<Record<string, ContextId>> = { account_writeups: "manager_writeup", reviewer_last: "reviewer_notes" };
+
+/** What a renamed fact held that today's fact of its name doesn't: said beside the case. */
+const FOLDED: Readonly<Record<string, string>> = {
+  account_writeups: "account_writeups: the day's held the Portfolio Manager's and the look back's write-ups in one fact; sent whole as manager_writeup",
+  reviewer_last: "reviewer_last: the day's held its notes and its last digest in one fact; sent whole as reviewer_notes, its last digest inside it (today that is reviewer_writeup)",
+};
 
 /**
  * A run's facts in today's names. Expert review 2.5 (Dec 4) renamed and
@@ -27,16 +33,24 @@ const RENAMED: Readonly<Record<string, ContextId>> = { manager_writeup: "account
  * `the_cases` were one list (2.5-5) until Dec 10, when it took the stock
  * table (`the_book`) and opens a stock's case with get_theses (ER-138): the
  * day's two are joined and sent in the stock table's place.
- * The Portfolio Manager's write-up (`last_output`, then `manager_writeup`) is
- * today's `account_writeups` (docs/plans/TOOLS.md, PR 4): until Dec 10 it was
- * the only account agent's write-up kept, so it was the whole of that fact.
+ * The Portfolio Manager's write-up (`last_output`, then `manager_writeup`, then
+ * from Dec 10 with the look back's in `account_writeups`) is today's
+ * `manager_writeup` again, a fact per writer; the
+ * Market Reviewer's `reviewer_last` held its notes and its last digest, and is
+ * sent whole as today's `reviewer_notes` (its last digest is `reviewer_writeup`).
  */
 export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>): { facts: DayFacts; notes: string[] } {
   const facts: DayFacts = {};
   const notes: string[] = [];
   for (const [id, text] of Object.entries(sent)) {
-    if (id === "last_output") facts[agent === "portfolio_manager" ? "account_writeups" : "reviewer_last"] = text;
-    else if (id in RENAMED) facts[RENAMED[id]] = text;
+    if (id === "last_output" && agent === "portfolio_manager") facts.manager_writeup = text;
+    else if (id === "last_output") {
+      facts.reviewer_notes = text;
+      notes.push(FOLDED.reviewer_last);
+    } else if (id in RENAMED) {
+      facts[RENAMED[id]] = text;
+      notes.push(FOLDED[id]);
+    }
     else if (id === "stock_table") facts.the_book = text;
     else if ((id === "the_book" || id === "the_cases") && agent === "market_reviewer") continue;
     else if (id === "the_book" && sent.stock_table == null) {

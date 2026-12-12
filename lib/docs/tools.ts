@@ -163,6 +163,12 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     sources: ["hindsight", "alpaca"],
     summary: "The positions, open or sold, a row each in the same columns: the shares and what we paid, an open one's worth, gain and day in dollars and its share of the account, a sold one's buy, sale and what it made (trims included), R, the S&P over the same days and the give-back from the high. Or the totals by analyst or playbook: the open ones' worth and gain, the sold ones' record.",
   },
+  get_writeups: {
+    name: "Write-ups",
+    kind: "book",
+    sources: ["hindsight"],
+    summary: "The write-ups the account's agents keep at the end of their runs (the Market Reviewer's digest, the evening summary, the Portfolio Manager's, the look back's): one agent's, newest first, each with the day it was written, from a date or the last few.",
+  },
   list_analysts: {
     name: "Analysts",
     kind: "book",

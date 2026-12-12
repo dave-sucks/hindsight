@@ -1,7 +1,7 @@
 /**
  * The Market and portfolio block every agent that decides on stocks is given:
  * the market numbers, written by code for the request, the latest market digest, the portfolio snapshot, written for the request,
- * and the latest portfolio digest, each digest from the last 4 days. A part
+ * and the latest portfolio digest, each stamped with when it was written. A part
  * that can't be read says so; the block never throws.
  * Stand-in book (lib/agent/__fixtures__/portfolio-snapshot-standin.ts).
  */
@@ -85,26 +85,25 @@ describe("the Market and portfolio block", () => {
     expect(block.match(/^#{1,2} /gm)).toEqual(["## "]);
   });
 
-  it("a market digest older than 4 days reads as none", async () => {
+  it("an old market digest is still sent, stamped with when it was written: the agent judges its age", async () => {
     marketFindFirst.mockResolvedValue({ ...MARKET, createdAt: new Date("2026-11-06T12:40:00Z") });
     const block = await blockText({ accountId: "acct", environment: "LIVE", now: NOW });
-    expect(block).toContain("### Market digest\nNo market digest in the last 4 days.");
-    expect(block).not.toContain("Stocks rose.");
+    expect(block).toContain("### Market digest (written ");
+    expect(block).toContain("Stocks rose.");
   });
 
-  it("no market digest yet (before the first 7:30 run), or a failed read, reads as none", async () => {
-    const none = "### Market digest\nNo market digest in the last 4 days.\n\n### Portfolio snapshot";
+  it("no market digest yet (before the first 7:30 run) reads as none; a failed read says so", async () => {
     marketFindFirst.mockResolvedValue(null);
-    expect(await blockText({ accountId: "acct", environment: "LIVE", now: NOW })).toContain(none);
+    expect(await blockText({ accountId: "acct", environment: "LIVE", now: NOW })).toContain("### Market digest\nNone written yet.\n\n### Portfolio snapshot");
     marketFindFirst.mockRejectedValue(new Error("no such table"));
-    expect(await blockText({ accountId: "acct", environment: "LIVE", now: NOW })).toContain(none);
+    expect(await blockText({ accountId: "acct", environment: "LIVE", now: NOW })).toContain("### Market digest\nIt couldn't be read this run.\n\n### Portfolio snapshot");
   });
 
-  it("a digest older than 4 days reads as none", async () => {
+  it("an old portfolio digest is still sent, stamped with when it was written", async () => {
     findFirst.mockResolvedValue({ ...DIGEST, createdAt: new Date("2026-11-07T01:00:00Z") });
     const block = await blockText({ accountId: "acct", environment: "LIVE", now: NOW });
-    expect(block).toContain("### Portfolio digest\nNo digest written from the portfolio snapshot in the last 4 days.");
-    expect(block).not.toContain("The account had a good day.");
+    expect(block).toContain("### Portfolio digest (written ");
+    expect(block).toContain("The account had a good day.");
   });
 
   it("market numbers that can't be read say so in one line; the rest of the block still prints", async () => {
