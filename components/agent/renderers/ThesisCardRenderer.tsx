@@ -28,6 +28,7 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react";
+import { toolIcon } from "@/components/agent/tool-icon";
 import { useMessage } from "@assistant-ui/react";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { ThesisCarousel } from "@/components/domain/thesis-carousel";
@@ -90,11 +91,12 @@ const counted = (label: string, n: number) => `${label} · ${n}`;
  * read and starts folded, its count in its label. Inside a group of calls the
  * group's label is the fold, so the list draws flat under it.
  */
-function Fold({ label, inGroup, children }: { label: string; inGroup?: boolean; children?: ReactNode }) {
+// A read of theses carries its table, shown and never behind the fold (the owner, Dec 13, 2026); a write folds.
+function Fold({ label, inGroup, children, write = false, open = false }: { label: string; inGroup?: boolean; children?: ReactNode; write?: boolean; open?: boolean }) {
   if (inGroup) return <>{children}</>;
   return (
-    <ToolProgress>
-      <ToolProgressHeader>{label}</ToolProgressHeader>
+    <ToolProgress defaultOpen={open}>
+      <ToolProgressHeader icon={toolIcon(write ? "update_thesis" : "get_theses")}>{label}</ToolProgressHeader>
       {children ? <ToolProgressContent>{children}</ToolProgressContent> : null}
     </ToolProgress>
   );
@@ -143,14 +145,14 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
     if (opened.length === 0 && !stocks) return null;
     const list = (label: string, theses: ThesisCardData[]) =>
       theses.length > 0 ? (
-        <Fold label={label} inGroup={inGroup}>
+        <Fold label={label} inGroup={inGroup} open>
           <ReadThesesTable theses={theses} onRowClick={setOpenThesis} />
         </Fold>
       ) : null;
     return (
       <>
         {stocks ? (
-          <Fold label={counted(given ? "Given at the start" : "Reading the theses", stocks.rows.length)} inGroup={inGroup}>
+          <Fold label={counted(given ? "Given at the start" : "Reading the theses", stocks.rows.length)} inGroup={inGroup} open>
             <StockTable table={stocks} />
           </Fold>
         ) : null}
@@ -174,14 +176,14 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
     const writers = collectDispatched(dispatchParts);
     if (writers.length === 0) return null;
     return (
-      <Fold label={counted("Writing theses", writers.length)} inGroup={inGroup}>
+      <Fold label={counted("Writing theses", writers.length)} inGroup={inGroup} write open>
         <WritingThesesTable writers={writers} />
       </Fold>
     );
   }
 
   if (allLoading) {
-    return <Fold label={counted("Writing theses", myParts.length)} inGroup={inGroup} />;
+    return <Fold label={counted("Writing theses", myParts.length)} inGroup={inGroup} write />;
   }
 
   const theses = collectWriteTheses(writeParts);
@@ -189,7 +191,7 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
   const heading = isWrite ? buildWriteHeading(writeParts, theses.length) : counted("Theses", theses.length);
 
   return (
-    <Fold label={heading} inGroup={inGroup}>
+    <Fold label={heading} inGroup={inGroup} write={isWrite}>
       <ThesisCarousel theses={theses} />
     </Fold>
   );

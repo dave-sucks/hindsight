@@ -29,7 +29,10 @@ import {
   ToolProgressTickerItem,
   ToolProgressTable,
 } from "@/components/ai-elements/tool-progress";
-import { GlobeIcon } from "lucide-react";
+import { toolIcon, writes } from "@/components/agent/tool-icon";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
@@ -41,7 +44,42 @@ import { Button } from "@/components/ui/button";
  * be a thing to maintain for every tool added, saying nothing.
  */
 export function headerIcon(toolName: string) {
-  return toolName === "web_search" ? GlobeIcon : undefined;
+  return toolIcon(toolName);
+}
+
+/**
+ * Something with a page of its own that a call read (a playbook, a past write-up): one line that does not open, its
+ * first lines on hover and a click to its page. Its whole text is the model's, not the chat's.
+ */
+function ReferenceLine({ icon: Icon, label, text, link }: { icon: ReturnType<typeof toolIcon>; label: string; text: string; link: { href: string; label: string } }) {
+  return (
+    <div className="not-prose my-3">
+      <HoverCard>
+        <HoverCardTrigger render={<Link href={link.href} className="inline-flex items-center gap-1.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground" />}>
+          <Icon className="size-3.5 shrink-0" />
+          <span>{label}</span>
+        </HoverCardTrigger>
+        <HoverCardContent side="bottom" align="start" className="w-96">
+          <div className="space-y-2">
+            <p className="line-clamp-6 text-sm text-muted-foreground">{text}</p>
+            <Link href={link.href} className="text-sm text-foreground underline-offset-4 hover:underline">
+              {link.label}
+            </Link>
+          </div>
+        </HoverCardContent>
+      </HoverCard>
+    </div>
+  );
+}
+
+/** A row's text past four lines: the four, and a click for the rest. */
+function Clamped({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className={cn("block cursor-pointer", !open && "line-clamp-4")} onClick={() => setOpen((v) => !v)} title={open ? "Show less" : "Show all"}>
+      {text}
+    </span>
+  );
 }
 import {
   extractToolSources,
@@ -112,6 +150,12 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   const count = itemCount(items);
   const name = result.progressLabel || TOOL_LABELS[toolName] || humanizeToolName(toolName);
   const label = !open && !loading && count > 1 ? `${name} · ${count}` : name;
+  // A table, a trade card or a stock's row is shown, never behind the fold (the owner, Dec 13, 2026); reads of text fold.
+  const shown = open || items.some((it) => it.kind === "table" || it.kind === "proposal");
+  const only = items.length === 1 ? items[0] : null;
+  if (!loading && !inGroup && !writes(toolName) && only?.kind === "generic" && only.link && only.text) {
+    return <ReferenceLine icon={toolIcon(toolName)} label={name} text={only.text} link={only.link} />;
+  }
 
   const rawResult = { ...(data ?? {}), _sources: result.sources };
   const sources = loading
@@ -198,7 +242,7 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
                 ) : undefined
               }
             >
-              {it.text}
+              <Clamped text={it.text} />
             </ToolProgressItem>
           );
         })
@@ -217,7 +261,7 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   }
 
   return (
-    <ToolProgress defaultOpen={open}>
+    <ToolProgress defaultOpen={shown}>
       <ToolProgressHeader loading={loading} icon={headerIcon(toolName)}>
         {label}
       </ToolProgressHeader>

@@ -1,5 +1,7 @@
 "use client";
 
+import { toolIcon } from "@/components/agent/tool-icon";
+
 /**
  * ToolCallGroup — generic collapsible group.
  *
@@ -22,7 +24,6 @@ import {
   ToolProgressHeader,
   ToolProgressContent,
 } from "@/components/ai-elements/tool-progress";
-import { GlobeIcon } from "lucide-react";
 import {
   extractToolSources,
   dedupeSources,
@@ -211,6 +212,8 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         // Open when a call in it holds something you act on (a trade card, a
         // suggested chat); a group of reads folds, like a single read.
         const groupActedOn = partItems.some((items) => actedOn(items));
+        // A table, a trade card or a stock's row is shown, never behind the fold (the owner, Dec 13, 2026).
+        const groupShown = groupActedOn || partItems.some((items) => items.some((it) => it.kind === "table" || it.kind === "proposal"));
         // A folded group's label counts what a single read's does: the stocks or trades its calls list.
         const groupCount = partItems.reduce((n, items) => n + itemCount(items), 0);
 
@@ -254,14 +257,11 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
             return raw ? extractToolSources({ ...raw, _sources: raw.sources }) : [];
           }),
         );
-        // One icon, and only for the calls that left the system.
-        const allWebSearch = block.parts.every(({ part }) => part.toolName === "web_search");
-
         return (
-          <ToolProgress key={`group-${idx}`} defaultOpen={groupActedOn}>
+          <ToolProgress key={`group-${idx}`} defaultOpen={groupShown}>
             <ToolProgressHeader
               loading={loadingAny}
-              icon={allWebSearch ? GlobeIcon : undefined}
+              icon={toolIcon(block.parts[0].part.toolName)}
             >
               {header}
             </ToolProgressHeader>

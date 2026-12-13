@@ -5,7 +5,8 @@
  * One level of collapse. Flat dot lists. No per-item icons.
  */
 
-import { memo, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, memo, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import {
   Collapsible,
   CollapsibleContent,
@@ -166,11 +167,35 @@ const opener = (open: () => void) => ({
 });
 
 /** One row as one line: each cell after its column's label (a column with no label, its cell alone), every figure in tabular figures as in the grid; an empty cell is left out. */
+// One row's line says its first cells; the whole row is a hover away, a label and its value a line each, so the
+// stock's row under a trade or a trigger edit is a line, not a paragraph (the owner, Dec 13, 2026).
+const LINE_CELLS = 3;
+
 function TableLine({ columns, rows, onRowClick, trailing, actionIcon }: ToolProgressTableProps) {
   const row = rows[0];
-  const cells = row.cells
+  const all = row.cells
     .map((cell, i) => ({ text: cellText(cell), tone: cellTone(cell), label: columns[i] ?? "" }))
     .filter((c) => c.text !== "" && c.text !== "—");
+  const cells = all.slice(0, LINE_CELLS);
+  const rest = all.length - cells.length;
+  const more =
+    rest > 0 ? (
+      <HoverCard>
+        <HoverCardTrigger render={<span className="cursor-default underline decoration-dotted decoration-muted-foreground/60 underline-offset-4" />}>
+          {` · ${rest} more`}
+        </HoverCardTrigger>
+        <HoverCardContent side="bottom" align="start" className="w-96">
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+            {all.map((c, i) => (
+              <Fragment key={i}>
+                <dt className="text-muted-foreground">{c.label}</dt>
+                <dd className={cn("text-foreground tabular-nums", c.tone)}>{c.text}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </HoverCardContent>
+      </HoverCard>
+    ) : null;
   const line = cells.map((c, i) => (
     <span key={i}>
       {i > 0 ? " · " : null}
@@ -183,11 +208,13 @@ function TableLine({ columns, rows, onRowClick, trailing, actionIcon }: ToolProg
     return (
       <ToolProgressItem trailing={trailing} {...open}>
         {line}
+        {more}
       </ToolProgressItem>
     );
   return (
     <ToolProgressTickerItem ticker={row.ticker} actionIcon={row.actionIcon ?? actionIcon} trailing={trailing} {...open}>
       {line}
+      {more}
     </ToolProgressTickerItem>
   );
 }
