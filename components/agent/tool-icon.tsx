@@ -1,19 +1,17 @@
 "use client";
 
 /**
- * The icon at the start of every tool line: three, and no more (the owner, Dec 13, 2026). The web for a search that
- * left the system; a pen for a call that changes something (a trade, a trigger, a note, a watch, a thesis, a hand-off
- * to another agent); the scan for every read. A tool that asks the owner something draws as its own card, with no line.
+ * Two icons, and only on a line that opens nothing (the owner, Dec 13, 2026): the web on a search, the scan on a read
+ * that is one line to its page. A fold, a table, a stock's line and a card carry none.
  */
 import type { ComponentType } from "react";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { AiScanTextIcon, QuillWrite01Icon } from "@hugeicons/core-free-icons";
+import { AiScanTextIcon } from "@hugeicons/core-free-icons";
 import { GlobeIcon } from "lucide-react";
 
 type Icon = ComponentType<{ className?: string }>;
 
 const ReadIcon: Icon = ({ className }) => <HugeiconsIcon icon={AiScanTextIcon} className={className} />;
-const WriteIcon: Icon = ({ className }) => <HugeiconsIcon icon={QuillWrite01Icon} className={className} />;
 
 /** The calls that change something; every other call reads. */
 const WRITES = new Set([
@@ -39,7 +37,9 @@ const WRITES = new Set([
 
 export const writes = (toolName: string) => WRITES.has(toolName);
 
-export function toolIcon(toolName: string): Icon {
-  if (toolName === "web_search") return GlobeIcon;
-  return writes(toolName) ? WriteIcon : ReadIcon;
+export const ReadLineIcon = ReadIcon;
+
+/** The fold's icon: the web on a search, none on anything else. */
+export function toolIcon(toolName: string): Icon | undefined {
+  return toolName === "web_search" ? GlobeIcon : undefined;
 }

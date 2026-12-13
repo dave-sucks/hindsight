@@ -28,7 +28,6 @@
  */
 
 import { useMemo, useState, type ReactNode } from "react";
-import { toolIcon } from "@/components/agent/tool-icon";
 import { useMessage } from "@assistant-ui/react";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { ThesisCarousel } from "@/components/domain/thesis-carousel";
@@ -91,12 +90,14 @@ const counted = (label: string, n: number) => `${label} · ${n}`;
  * read and starts folded, its count in its label. Inside a group of calls the
  * group's label is the fold, so the list draws flat under it.
  */
-// A read of theses carries its table, shown and never behind the fold (the owner, Dec 13, 2026); a write folds.
-function Fold({ label, inGroup, children, write = false, open = false }: { label: string; inGroup?: boolean; children?: ReactNode; write?: boolean; open?: boolean }) {
+// A read of theses carries its table, shown and never behind the fold (the owner, Dec 13, 2026). A fold of one
+// stock's line is that line alone.
+function Fold({ label, inGroup, children, open = false, bare = false }: { label: string; inGroup?: boolean; children?: ReactNode; open?: boolean; bare?: boolean }) {
   if (inGroup) return <>{children}</>;
+  if (bare && children) return <div className="not-prose my-3">{children}</div>;
   return (
     <ToolProgress defaultOpen={open}>
-      <ToolProgressHeader icon={toolIcon(write ? "update_thesis" : "get_theses")}>{label}</ToolProgressHeader>
+      <ToolProgressHeader>{label}</ToolProgressHeader>
       {children ? <ToolProgressContent>{children}</ToolProgressContent> : null}
     </ToolProgress>
   );
@@ -176,14 +177,14 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
     const writers = collectDispatched(dispatchParts);
     if (writers.length === 0) return null;
     return (
-      <Fold label={counted("Writing theses", writers.length)} inGroup={inGroup} write open>
+      <Fold label={counted("Writing theses", writers.length)} inGroup={inGroup} open bare={writers.length === 1}>
         <WritingThesesTable writers={writers} />
       </Fold>
     );
   }
 
   if (allLoading) {
-    return <Fold label={counted("Writing theses", myParts.length)} inGroup={inGroup} write />;
+    return <Fold label={counted("Writing theses", myParts.length)} inGroup={inGroup} />;
   }
 
   const theses = collectWriteTheses(writeParts);
@@ -191,7 +192,7 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
   const heading = isWrite ? buildWriteHeading(writeParts, theses.length) : counted("Theses", theses.length);
 
   return (
-    <Fold label={heading} inGroup={inGroup} write={isWrite}>
+    <Fold label={heading} inGroup={inGroup}>
       <ThesisCarousel theses={theses} />
     </Fold>
   );

@@ -29,7 +29,8 @@ const LABEL_CLS = {
 
 export function StockLogo({ ticker, size = 'md', className }: StockLogoProps) {
   const [err, setErr] = useState(false);
-  const base = cn('rounded-md shrink-0 object-cover', SIZE_CLS[size], className);
+  // One shape at every size: the corner a quarter of the side, so a 16px logo is the same rounded square as a 40px one.
+  const base = cn('rounded-[25%] shrink-0 object-cover', SIZE_CLS[size], className);
 
   if (err) {
     return (

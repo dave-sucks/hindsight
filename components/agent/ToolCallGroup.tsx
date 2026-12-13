@@ -261,7 +261,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
           <ToolProgress key={`group-${idx}`} defaultOpen={groupShown}>
             <ToolProgressHeader
               loading={loadingAny}
-              icon={toolIcon(block.parts[0].part.toolName)}
+              icon={block.parts.every(({ part }) => part.toolName === "web_search") ? toolIcon("web_search") : undefined}
             >
               {header}
             </ToolProgressHeader>

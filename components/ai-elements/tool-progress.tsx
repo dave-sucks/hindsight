@@ -147,6 +147,12 @@ export type ToolProgressTableProps = {
   trailing?: ReactNode;
   /** One row only: the mark on its logo, when its row carries none. */
   actionIcon?: TickerActionIcon;
+  /** One row only: what the call did, said before the cells ("Note saved"). */
+  lead?: string;
+  /** One row only: the call's whole reply, at the top of the row's hover. */
+  note?: string;
+  /** One row only: how many cells the line says before the rest goes to the hover. */
+  shown?: number;
 };
 
 const cellText = (cell: ToolProgressTableCell) => (typeof cell === "string" ? cell : cell.text);
@@ -171,20 +177,21 @@ const opener = (open: () => void) => ({
 // stock's row under a trade or a trigger edit is a line, not a paragraph (the owner, Dec 13, 2026).
 const LINE_CELLS = 3;
 
-function TableLine({ columns, rows, onRowClick, trailing, actionIcon }: ToolProgressTableProps) {
+function TableLine({ columns, rows, onRowClick, trailing, actionIcon, lead, note, shown = LINE_CELLS }: ToolProgressTableProps) {
   const row = rows[0];
   const all = row.cells
     .map((cell, i) => ({ text: cellText(cell), tone: cellTone(cell), label: columns[i] ?? "" }))
     .filter((c) => c.text !== "" && c.text !== "—");
-  const cells = all.slice(0, LINE_CELLS);
+  const cells = all.slice(0, shown);
   const rest = all.length - cells.length;
   const more =
-    rest > 0 ? (
+    rest > 0 || note ? (
       <HoverCard>
         <HoverCardTrigger render={<span className="cursor-default underline decoration-dotted decoration-muted-foreground/60 underline-offset-4" />}>
-          {` · ${rest} more`}
+          {rest > 0 ? ` · ${rest} more` : " · more"}
         </HoverCardTrigger>
         <HoverCardContent side="bottom" align="start" className="w-96">
+          {note ? <p className="mb-2 text-xs text-muted-foreground">{note}</p> : null}
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
             {all.map((c, i) => (
               <Fragment key={i}>
@@ -196,13 +203,16 @@ function TableLine({ columns, rows, onRowClick, trailing, actionIcon }: ToolProg
         </HoverCardContent>
       </HoverCard>
     ) : null;
-  const line = cells.map((c, i) => (
+  const line = [
+    lead ? <span key="lead" className="text-foreground">{lead}</span> : null,
+    ...cells.map((c, i) => (
     <span key={i}>
-      {i > 0 ? " · " : null}
+      {i > 0 || lead ? " · " : null}
       {c.label ? `${c.label} ` : null}
       <span className={cn("text-foreground tabular-nums", c.tone)}>{c.text}</span>
     </span>
-  ));
+  )),
+  ];
   const open = onRowClick ? { ...opener(() => onRowClick(0)), className: "cursor-pointer" } : {};
   if (!row.ticker)
     return (

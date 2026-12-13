@@ -29,7 +29,7 @@ import {
   ToolProgressTickerItem,
   ToolProgressTable,
 } from "@/components/ai-elements/tool-progress";
-import { toolIcon, writes } from "@/components/agent/tool-icon";
+import { ReadLineIcon, toolIcon, writes } from "@/components/agent/tool-icon";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
@@ -51,7 +51,7 @@ export function headerIcon(toolName: string) {
  * Something with a page of its own that a call read (a playbook, a past write-up): one line that does not open, its
  * first lines on hover and a click to its page. Its whole text is the model's, not the chat's.
  */
-function ReferenceLine({ icon: Icon, label, text, link }: { icon: ReturnType<typeof toolIcon>; label: string; text: string; link: { href: string; label: string } }) {
+function ReferenceLine({ icon: Icon, label, text, link }: { icon: typeof ReadLineIcon; label: string; text: string; link: { href: string; label: string } }) {
   return (
     <div className="not-prose my-3">
       <HoverCard>
@@ -70,6 +70,25 @@ function ReferenceLine({ icon: Icon, label, text, link }: { icon: ReturnType<typ
       </HoverCard>
     </div>
   );
+}
+
+type TableItem = Extract<ToolUIItem, { kind: "table" }>;
+
+/**
+ * A reply that is a sentence or two and one stock's row: the row, led by the sentence's first clause with the stock's
+ * own name taken out ("Note saved on GEV." → "Note saved"); the whole reply goes in the row's hover when it says more.
+ */
+function actedOnOneStock(items: readonly ToolUIItem[]): { table: TableItem; lead: string; note?: string } | null {
+  const tables = items.filter((it): it is TableItem => it.kind === "table");
+  const texts = items.filter((it) => it.kind === "generic" && !it.link && it.text);
+  if (tables.length !== 1 || texts.length === 0 || tables.length + texts.length !== items.length) return null;
+  const table = tables[0];
+  const ticker = table.rows.length === 1 ? table.rows[0].ticker : undefined;
+  if (!ticker) return null;
+  const whole = texts.map((t) => (t.kind === "generic" ? t.text : "")).join(" ").trim();
+  const first = whole.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
+  const lead = first.replace(new RegExp(`\\s+(?:on|for|to)\\s+\\$?${ticker}\\b`, "i"), "").trim();
+  return { table, lead, note: whole.length > first.length + 1 ? whole : undefined };
 }
 
 /** A row's text past four lines: the four, and a click for the rest. */
@@ -154,7 +173,22 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   const shown = open || items.some((it) => it.kind === "table" || it.kind === "proposal");
   const only = items.length === 1 ? items[0] : null;
   if (!loading && !inGroup && !writes(toolName) && only?.kind === "generic" && only.link && only.text) {
-    return <ReferenceLine icon={toolIcon(toolName)} label={name} text={only.text} link={only.link} />;
+    return <ReferenceLine icon={ReadLineIcon} label={name} text={only.text} link={only.link} />;
+  }
+  // A call that did one thing to one stock (a note saved, a conviction set, a trigger edit refused) is that stock's
+  // line, led by what it did: one line, not a fold with a sentence and the stock under it (the owner, Dec 13, 2026).
+  const stockLine = loading ? null : actedOnOneStock(items);
+  if (stockLine) {
+    const line = (
+      <ToolProgressTable
+        columns={stockLine.table.columns}
+        align={stockLine.table.align}
+        rows={stockLine.table.rows}
+        lead={stockLine.lead}
+        note={stockLine.note}
+      />
+    );
+    return inGroup ? line : <div className="not-prose my-3">{line}</div>;
   }
 
   const rawResult = { ...(data ?? {}), _sources: result.sources };
