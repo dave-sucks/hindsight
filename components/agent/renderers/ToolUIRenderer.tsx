@@ -48,6 +48,7 @@ import {
   SourceChips,
 } from "@/components/assistant-ui/tool-uis/tool-ui-shared";
 import { ProposalActions } from "@/components/proposals/ProposalActions";
+import { ProposalCard } from "@/components/domain/proposal-card";
 
 interface Props {
   toolName: string;
@@ -133,18 +134,12 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
             );
           }
           if (it.kind === "proposal" && it.rows?.length) {
-            // The trade's row as get_trades writes it (proposalsTable), with
-            // [Approve][Decline] at its end: the one row of a trade. Its answer
-            // is the one the reply read; the click is the server's truth now.
-            return (
-              <ToolProgressTable
-                key={i}
-                columns={it.columns ?? []}
-                align={it.align}
-                rows={it.rows}
-                trailing={<ProposalActions orderId={it.orderId} />}
-              />
-            );
+            // The trade's row as get_trades writes it (proposalsTable), drawn as
+            // the dashboard's trade card with Reject and Accept at its foot. Its
+            // answer is the one the reply read; the click is the server's truth
+            // now. No expiresAt on purpose: this renders PERSISTED tool results,
+            // so a proposal approved after this run would mislabel as lapsed.
+            return <ProposalCard key={i} orderId={it.orderId} ticker={it.ticker} columns={it.columns ?? []} row={it.rows[0]} reason={it.rationale} expiresAt={null} />;
           }
           if (it.kind === "proposal") {
             // A card stored before the trade's row was put on it: a run saved
