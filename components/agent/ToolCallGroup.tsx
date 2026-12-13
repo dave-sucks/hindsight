@@ -17,7 +17,10 @@ import { useMemo, type ReactNode } from "react";
 import { ToolCallRow, type OwnersCall } from "./ToolCallRow";
 import { asksIn, type OwnersAsk } from "@/lib/agent/owners-yes";
 import { actedOn, itemCount, normalizeToolResult, type ToolUIItem } from "@/lib/agent/tool-result";
-import { deriveItems } from "./renderers/ToolUIRenderer";
+import { actedOnOneStock, deriveItems } from "./renderers/ToolUIRenderer";
+
+/** The group of calls that each acted on one stock. */
+const STOCKS = "__stocks";
 import { useToolDedupeCursor } from "./tool-dedupe-context";
 import {
   ToolProgress,
@@ -137,7 +140,13 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         ? normalizeToolResult(part.toolName, rawResult)
         : null;
 
-      const partGroupId = normalized?.ok ? normalized.groupId ?? null : null;
+      // Calls side by side that each did one thing to one stock (notes, a thesis sent to the Writer, a conviction set)
+      // are one step: one parent, a stock row each (the owner, Dec 13, 2026).
+      const onOneStock =
+        normalized?.ok &&
+        (part.toolName === "dispatch_thesis_research" ||
+          actedOnOneStock(deriveItems(normalized.data as Record<string, unknown> | null, part.args ?? part.input, normalized.summary)) != null);
+      const partGroupId = onOneStock ? STOCKS : normalized?.ok ? normalized.groupId ?? null : null;
 
       if (partGroupId) {
         if (partGroupId === activeGroupId) {
@@ -246,7 +255,11 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
           ];
           header = tickers.length > 0 ? `${block.groupId} ${tickers.join(", ")}` : block.groupId;
         }
-        if (!groupActedOn && !loadingAny && groupCount > 1) header = `${header} · ${groupCount}`;
+        if (block.groupId === STOCKS) {
+          // One kind of call says its own label; a mix says how many stocks it worked on.
+          const kinds = new Set(progressLabels);
+          header = kinds.size <= 1 && progressLabels.length > 0 ? `${progressLabels[0]} · ${block.parts.length}` : `Working on ${block.parts.length} stocks`;
+        } else if (!groupActedOn && !loadingAny && groupCount > 1) header = `${header} · ${groupCount}`;
 
         // Every source the group's calls cited, de-duplicated by url and shown
         // ONCE at the end. Seven sibling calls to Finnhub used to print seven
@@ -266,6 +279,8 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
               {header}
             </ToolProgressHeader>
             <ToolProgressContent>
+              {/* The stock rows of a group of actions sit tight, as one list; other calls keep their spacing. */}
+              <div className={block.groupId === STOCKS ? "flex flex-col" : "space-y-3"}>
               {block.parts.map(({ part, index }) => {
                 const rawResult = part.result ?? part.output;
                 const args = part.args ?? part.input ?? {};
@@ -283,6 +298,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
                   />
                 );
               })}
+              </div>
               <SourceChips sources={groupSources} />
             </ToolProgressContent>
           </ToolProgress>

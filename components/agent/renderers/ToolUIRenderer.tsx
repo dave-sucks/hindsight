@@ -28,12 +28,15 @@ import {
   ToolProgressItem,
   ToolProgressTickerItem,
   ToolProgressTable,
+  ToolProgressStockRow,
 } from "@/components/ai-elements/tool-progress";
 import { ReadLineIcon, toolIcon, writes } from "@/components/agent/tool-icon";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -78,7 +81,7 @@ type TableItem = Extract<ToolUIItem, { kind: "table" }>;
  * A reply that is a sentence or two and one stock's row: the row, led by the sentence's first clause with the stock's
  * own name taken out ("Note saved on GEV." → "Note saved"); the whole reply goes in the row's hover when it says more.
  */
-function actedOnOneStock(items: readonly ToolUIItem[]): { table: TableItem; lead: string; note?: string } | null {
+export function actedOnOneStock(items: readonly ToolUIItem[]): { ticker: string; lead: string; detail?: string } | null {
   const tables = items.filter((it): it is TableItem => it.kind === "table");
   const texts = items.filter((it) => it.kind === "generic" && !it.link && it.text);
   if (tables.length !== 1 || texts.length === 0 || tables.length + texts.length !== items.length) return null;
@@ -88,7 +91,8 @@ function actedOnOneStock(items: readonly ToolUIItem[]): { table: TableItem; lead
   const whole = texts.map((t) => (t.kind === "generic" ? t.text : "")).join(" ").trim();
   const first = whole.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
   const lead = first.replace(new RegExp(`\\s+(?:on|for|to)\\s+\\$?${ticker}\\b`, "i"), "").trim();
-  return { table, lead, note: whole.length > first.length + 1 ? whole : undefined };
+  const rest = whole.slice(first.length).replace(/^\.\s*/, "").trim();
+  return { ticker, lead, detail: rest || undefined };
 }
 
 /** A row's text past four lines: the four, and a click for the rest. */
@@ -159,6 +163,7 @@ export function deriveItems(
 }
 
 export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Props) {
+  const router = useRouter();
   const data = result.data as Record<string, unknown> | null;
   const items = deriveItems(data, args, result.summary);
 
@@ -179,15 +184,7 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   // line, led by what it did: one line, not a fold with a sentence and the stock under it (the owner, Dec 13, 2026).
   const stockLine = loading ? null : actedOnOneStock(items);
   if (stockLine) {
-    const line = (
-      <ToolProgressTable
-        columns={stockLine.table.columns}
-        align={stockLine.table.align}
-        rows={stockLine.table.rows}
-        lead={stockLine.lead}
-        note={stockLine.note}
-      />
-    );
+    const line = <ToolProgressStockRow ticker={stockLine.ticker} action={stockLine.lead} detail={stockLine.detail} onClick={() => router.push(`/stocks/${stockLine.ticker}`)} />;
     return inGroup ? line : <div className="not-prose my-3">{line}</div>;
   }
 
@@ -264,18 +261,24 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
             );
           }
           if (!it.text) return null;
-          return (
-            <ToolProgressItem
-              key={i}
-              // A generic row's link (suggest_chat's "Open in chat") is a button beside the text.
-              trailing={
-                it.link ? (
+          // A row with a link is something you act on (a suggested chat): a card, its text and its button at the foot,
+          // as the trade card is.
+          if (it.link) {
+            return (
+              <Card key={i} size="sm">
+                <CardContent>
+                  <Clamped text={it.text} />
+                </CardContent>
+                <CardFooter>
                   <Button variant="outline" size="sm" nativeButton={false} render={<Link href={it.link.href} />}>
                     {it.link.label}
                   </Button>
-                ) : undefined
-              }
-            >
+                </CardFooter>
+              </Card>
+            );
+          }
+          return (
+            <ToolProgressItem key={i}>
               <Clamped text={it.text} />
             </ToolProgressItem>
           );

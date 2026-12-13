@@ -12,7 +12,7 @@ import { getThesisStatusDisplay } from "@/lib/thesis-status";
 import { needsActionFlag } from "@/lib/agent/needs-action-line";
 import { tradeLook, type TradeTag } from "@/lib/trade-tag";
 import { getOpenProposalTags } from "@/lib/actions/open-proposals.actions";
-import { ToolProgressTable } from "@/components/ai-elements/tool-progress";
+import { ToolProgressStockRow, ToolProgressStockRows } from "@/components/ai-elements/tool-progress";
 
 function situationOf(thesis: ThesisCardData): string {
   const said = thesis.situations ?? [];
@@ -47,20 +47,20 @@ export type ReadThesesTableProps = {
 export function ReadThesesTable({ theses, onRowClick }: ReadThesesTableProps) {
   const proposals = useOpenProposals(theses);
   return (
-    <div className="space-y-1.5">
+    <ToolProgressStockRows>
       {theses.map((t) => {
         const proposal = t.thesis_id ? proposals[t.thesis_id] ?? null : null;
         const status = proposal ? tradeLook(proposal).label : getThesisStatusDisplay(t.status, t.retired_reason).label;
         return (
-          <ToolProgressTable
+          <ToolProgressStockRow
             key={t.thesis_id ?? `${t.ticker}-${t.direction}`}
-            columns={["Status", "Situation"]}
-            rows={[{ ticker: t.ticker, cells: [status, situationOf(t)] }]}
-            note={t.reasoning_summary?.trim() || undefined}
-            onRowClick={() => onRowClick(t)}
+            ticker={t.ticker}
+            action={status}
+            detail={situationOf(t) || undefined}
+            onClick={() => onRowClick(t)}
           />
         );
       })}
-    </div>
+    </ToolProgressStockRows>
   );
 }

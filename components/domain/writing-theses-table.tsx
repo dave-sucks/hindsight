@@ -22,7 +22,7 @@
  */
 
 import { useRouter } from "next/navigation";
-import { ToolProgressTable, type ToolProgressTableCell } from "@/components/ai-elements/tool-progress";
+import { ToolProgressStockRow, ToolProgressStockRows } from "@/components/ai-elements/tool-progress";
 import { useRunStatuses } from "@/hooks/useRunStatus";
 import type { DispatchedWriter } from "@/lib/chat/dispatched-writers";
 
@@ -31,20 +31,24 @@ export function WritingThesesTable({ writers }: { writers: DispatchedWriter[] })
   const runs = useRunStatuses(writers.map((w) => w.childRunId));
   if (writers.length === 0) return null;
 
-  const rows = writers.map((w) => {
-    // The run's own status says where the writing stands: a Writer still in line or running, or not polled yet, is
-    // writing. Never the poll's own state: a Writer can wait in line past any window the poll keeps.
-    const status = runs[w.childRunId]?.status;
-    const state: ToolProgressTableCell =
-      status === "COMPLETE" ? { text: "Written", tone: "pos" } : status === "FAILED" ? { text: "Failed", tone: "neg" } : "Writing";
-    return { ticker: w.ticker, cells: [state, w.analystName] };
-  });
-
-  const open = (i: number) => {
-    const w = writers[i];
-    if (!w) return;
-    router.push(runs[w.childRunId]?.thesisId ? `/stocks/${w.ticker}` : `/runs/${w.childRunId}`);
-  };
-
-  return <ToolProgressTable columns={["Thesis", "Analyst"]} rows={rows} onRowClick={open} />;
+  return (
+    <ToolProgressStockRows>
+      {writers.map((w) => {
+        // The run's own status says where the writing stands: a Writer still in line or running, or not polled yet, is
+        // writing. Never the poll's own state: a Writer can wait in line past any window the poll keeps.
+        const status = runs[w.childRunId]?.status;
+        const [action, tone] = status === "COMPLETE" ? ["Thesis written", "pos" as const] : status === "FAILED" ? ["Thesis failed", "neg" as const] : ["Writing the thesis", undefined];
+        return (
+          <ToolProgressStockRow
+            key={w.childRunId}
+            ticker={w.ticker}
+            action={action}
+            tone={tone}
+            detail={w.analystName}
+            onClick={() => router.push(runs[w.childRunId]?.thesisId ? `/stocks/${w.ticker}` : `/runs/${w.childRunId}`)}
+          />
+        );
+      })}
+    </ToolProgressStockRows>
+  );
 }

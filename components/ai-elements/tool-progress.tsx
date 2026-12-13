@@ -24,7 +24,6 @@ import {
 } from "@/components/ui/table";
 import {
   ChevronRightIcon,
-  DotIcon,
   PlusIcon,
   MinusIcon,
   EyeIcon,
@@ -248,7 +247,7 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
       </TableHeader>
       <TableBody>
         {rows.map((r, ri) => (
-          <TableRow key={(r.ticker ?? "") + ri} {...(onRowClick ? opener(() => onRowClick(ri)) : {})}>
+          <TableRow variant="plain" key={(r.ticker ?? "") + ri} {...(onRowClick ? opener(() => onRowClick(ri)) : {})}>
             {hasTicker && (
               <TableCell>
                 <span className={cn("flex items-center gap-1.5", onRowClick && "cursor-pointer")}>
@@ -275,6 +274,39 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
 });
 ToolProgressTable.displayName = "ToolProgressTable";
 
+// ── Stock row ──────────────────────────────────────────────────────────────
+// Every call that is about one stock draws this one row (the owner, Dec 13, 2026): the logo, the ticker, what
+// happened to it (a note saved, a thesis written, its status when read by name), and at most one short detail.
+// A click opens the stock. The rest of what the call said is the agent's, not the row's.
+
+export type ToolProgressStockRowProps = {
+  ticker: string;
+  /** What happened, in the call's words: "Note saved", "Written", "Retired". */
+  action: string;
+  tone?: "pos" | "neg";
+  /** One short fact after it, muted and cut to the line (the analyst, a refusal's reason). */
+  detail?: string;
+  onClick?: () => void;
+};
+
+export const ToolProgressStockRow = memo(({ ticker, action, tone, detail, onClick }: ToolProgressStockRowProps) => (
+  <div
+    className={cn("-mx-2 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted/50", onClick && "cursor-pointer")}
+    {...(onClick ? opener(onClick) : {})}
+  >
+    <StockLogo ticker={ticker} size="xs" />
+    <span className="font-medium text-foreground">${ticker}</span>
+    <span className={cn("text-foreground", tone === "pos" && "text-positive", tone === "neg" && "text-negative")}>{action}</span>
+    {detail ? <span className="min-w-0 truncate font-light text-muted-foreground" title={detail}>{detail}</span> : null}
+  </div>
+));
+ToolProgressStockRow.displayName = "ToolProgressStockRow";
+
+/** Stock rows stacked tight, as one list. */
+export function ToolProgressStockRows({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col">{children}</div>;
+}
+
 // ── Content ────────────────────────────────────────────────────────────────
 
 export type ToolProgressContentProps = ComponentProps<typeof CollapsibleContent>;
@@ -289,7 +321,7 @@ export const ToolProgressContent = memo(
 );
 ToolProgressContent.displayName = "ToolProgressContent";
 
-// ── Item (DotIcon + text — same pattern as Notion/Claude CoT) ──────────────
+// ── Item (plain text, a weight lighter than the label above it) ────────────
 
 export type ToolProgressItemProps = ComponentProps<"div"> & {
   active?: boolean;
@@ -307,10 +339,7 @@ export const ToolProgressItem = memo(
       )}
       {...props}
     >
-      <div className="size-4 shrink-0 mt-0.5 flex items-center justify-center">
-        <DotIcon className="size-5" />
-      </div>
-      <span className={cn("flex-1 min-w-0", active && "shimmer-text")}>{children}</span>
+      <span className={cn("flex-1 min-w-0 font-light", active && "shimmer-text")}>{children}</span>
       {trailing && <div className="shrink-0 ml-2">{trailing}</div>}
     </div>
   )
