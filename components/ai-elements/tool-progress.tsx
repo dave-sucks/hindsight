@@ -24,13 +24,6 @@ import {
 } from "@/components/ui/table";
 import {
   ChevronRightIcon,
-  PlusIcon,
-  MinusIcon,
-  EyeIcon,
-  EyeOffIcon,
-  CheckIcon,
-  XIcon,
-  BanIcon,
 } from "lucide-react";
 
 // ── Action icon overlay (used by ToolProgressTickerItem for action tools) ──
@@ -44,18 +37,6 @@ export type TickerActionIcon =
   | "closed-loss"
   | "failed";
 
-const ACTION_ICON_CONFIG: Record<
-  TickerActionIcon,
-  { Icon: React.ComponentType<{ className?: string }>; className: string }
-> = {
-  buy:           { Icon: PlusIcon,   className: "bg-positive text-white" },
-  sell:          { Icon: MinusIcon,  className: "bg-negative text-white" },
-  watch:         { Icon: EyeIcon,    className: "bg-muted-foreground text-background" },
-  unwatch:       { Icon: EyeOffIcon, className: "bg-muted-foreground text-background" },
-  "closed-win":  { Icon: CheckIcon,  className: "bg-positive text-white" },
-  "closed-loss": { Icon: XIcon,      className: "bg-negative text-white" },
-  failed:        { Icon: BanIcon,    className: "bg-muted text-muted-foreground" },
-};
 
 // ── ToolProgress (root) ────────────────────────────────────────────────────
 
@@ -74,7 +55,7 @@ export const ToolProgress = memo(
 
     return (
       <Collapsible open={open} onOpenChange={setOpen}>
-        <div className={cn("not-prose w-full my-3", className)} data-open={open || undefined} {...props}>
+        <div className={cn("not-prose w-full my-1", className)} data-open={open || undefined} {...props}>
           {children}
         </div>
       </Collapsible>
@@ -371,24 +352,9 @@ export type ToolProgressTickerItemProps = ComponentProps<"div"> & {
  * and $QTEX all 404) rendered as an empty gap. StockLogo falls back to the
  * ticker's initial on the same muted square every other surface uses.
  */
-function MarkedLogo({ ticker, actionIcon }: { ticker: string; actionIcon?: TickerActionIcon }) {
-  const overlay = actionIcon ? ACTION_ICON_CONFIG[actionIcon] : null;
-  return (
-    <span className="relative size-4 shrink-0 flex items-center justify-center">
-      <StockLogo ticker={ticker} size="xs" />
-      {overlay && (
-        <span
-          className={cn(
-            "absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-1 ring-background flex items-center justify-center",
-            overlay.className,
-          )}
-          aria-hidden
-        >
-          <overlay.Icon className="size-1.5" />
-        </span>
-      )}
-    </span>
-  );
+function MarkedLogo({ ticker }: { ticker: string; actionIcon?: TickerActionIcon }) {
+  // The logo alone: the plus or minus a buy or a sale once wore on it is gone; the row's words say the trade.
+  return <StockLogo ticker={ticker} size="xs" />;
 }
 
 export const ToolProgressTickerItem = memo(

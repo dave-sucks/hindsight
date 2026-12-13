@@ -56,7 +56,7 @@ export function headerIcon(toolName: string) {
  */
 function ReferenceLine({ icon: Icon, label, text, link }: { icon: typeof ReadLineIcon; label: string; text: string; link: { href: string; label: string } }) {
   return (
-    <div className="not-prose my-3">
+    <div className="not-prose my-1">
       <HoverCard>
         <HoverCardTrigger render={<Link href={link.href} className="inline-flex items-center gap-1.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground" />}>
           <Icon className="size-3.5 shrink-0" />
@@ -185,7 +185,7 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   const stockLine = loading ? null : actedOnOneStock(items);
   if (stockLine) {
     const line = <ToolProgressStockRow ticker={stockLine.ticker} action={stockLine.lead} detail={stockLine.detail} onClick={() => router.push(`/stocks/${stockLine.ticker}`)} />;
-    return inGroup ? line : <div className="not-prose my-3">{line}</div>;
+    return inGroup ? line : <div className="not-prose my-1">{line}</div>;
   }
 
   const rawResult = { ...(data ?? {}), _sources: result.sources };

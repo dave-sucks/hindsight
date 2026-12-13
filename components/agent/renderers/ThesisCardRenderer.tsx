@@ -7,7 +7,7 @@
  * under its label in a ToolProgress fold like every other row on the run page:
  *
  *   the stocks read     ← get_theses: the stock table ("Reading the theses ·
- *                          21", or "Given at the start · 21"); a read that
+ *                          21", or "Held and watched · 21"); a read that
  *                          carries no table, its cards ("Read by name · 2").
  *                          The cards beside a table are the same rows again
  *                          and are not drawn.
@@ -94,7 +94,7 @@ const counted = (label: string, n: number) => `${label} · ${n}`;
 // stock's line is that line alone.
 function Fold({ label, inGroup, children, open = false, bare = false }: { label: string; inGroup?: boolean; children?: ReactNode; open?: boolean; bare?: boolean }) {
   if (inGroup) return <>{children}</>;
-  if (bare && children) return <div className="not-prose my-3">{children}</div>;
+  if (bare && children) return <div className="not-prose my-1">{children}</div>;
   return (
     <ToolProgress defaultOpen={open}>
       <ToolProgressHeader>{label}</ToolProgressHeader>
@@ -153,11 +153,11 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
     return (
       <>
         {stocks ? (
-          <Fold label={counted(given ? "Given at the start" : "Reading the theses", stocks.rows.length)} inGroup={inGroup} open>
+          <Fold label={counted(given ? "Held and watched" : "Reading the theses", stocks.rows.length)} inGroup={inGroup} open>
             <StockTable table={stocks} />
           </Fold>
         ) : null}
-        {list(counted(stocks ? "Read by name" : given ? "Given at the start" : "Reading the theses", opened.length), opened)}
+        {list(counted(stocks ? "Read by name" : given ? "Held and watched" : "Reading the theses", opened.length), opened)}
         {openThesis ? (
           <ThesisSheet
             open={openThesis !== null}

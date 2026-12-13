@@ -109,7 +109,7 @@ export const Thread: FC<ThreadProps> = ({
           </AuiIf>
         )}
 
-        {topSlot ? <div className="mx-auto w-full max-w-(--thread-max-width) py-3">{topSlot}</div> : null}
+        {topSlot ? <div className="mx-auto w-full max-w-(--thread-max-width)">{topSlot}</div> : null}
 
         <ThreadPrimitive.Messages
           components={{

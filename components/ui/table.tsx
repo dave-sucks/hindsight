@@ -58,8 +58,10 @@ function TableRow({ className, variant = "default", ...props }: React.ComponentP
       data-slot="table-row"
       data-variant={variant}
       className={cn(
-        "transition-colors hover:bg-muted/50 data-[state=selected]:bg-muted",
-        variant === "default" && "border-b",
+        "transition-colors data-[state=selected]:bg-muted",
+        variant === "default" && "border-b hover:bg-muted/50",
+        // A plain row is an item in a list: no rule under it, and its hover a rounded band across its cells.
+        variant === "plain" && "[&>td]:transition-colors hover:[&>td]:bg-muted/50 [&>td:first-child]:rounded-l-md [&>td:last-child]:rounded-r-md",
         className
       )}
       {...props}
