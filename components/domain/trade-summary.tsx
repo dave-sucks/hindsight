@@ -90,6 +90,8 @@ export type TradeSummaryProps = {
   analystId?: string | null;
   /** The fills at hand (the thesis's, or the stock's): the trade's own are read out of them for its entry and exit. */
   fills?: FillFacts[];
+  /** A row above the banner's own, ruled off under it: the chat's card names the stock there, which the sheet says above. */
+  header?: ReactNode;
 };
 
 /** Compact "Jun 2" date for the meta line. */
@@ -419,12 +421,13 @@ function NoteClamp({ text }: { text: string }) {
 // buttons are a row of their own at the foot, the reason's first two lines sit
 // above them, and a click anywhere else opens or closes the rest of it.
 function TradeBanner(props: TradeSummaryProps) {
-  const { ticker, position } = props;
+  const { ticker, position, header } = props;
   const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled, noShares, faded } = describeTrade(props);
   const [expanded, setExpanded] = useState(false);
   const proposedBuy = noShares;
   const body = (
     <>
+      {header ? <div className="-mx-3 mb-2.5 border-b px-3 pb-3">{header}</div> : null}
       {/* The title row: the state at the left, the gain at the right at the title's own size (the owner, 2026-11-08). */}
       <TradeTitle
         title={action ? `${title} · ${action}` : title}
