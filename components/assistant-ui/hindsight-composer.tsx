@@ -404,6 +404,8 @@ export const HindsightComposer: FC<{ features?: HindsightComposerFeatures }> = (
   }, []); // stable — feature values captured via ref at mount
 
   // ── Editor ────────────────────────────────────────────────────────────────
+  // The text the box last wrote to the composer (onUpdate), to tell its own from outside text.
+  const wroteRef = useRef("");
   const editor = useEditor({
     extensions,
     immediatelyRender: false,
@@ -426,9 +428,23 @@ export const HindsightComposer: FC<{ features?: HindsightComposerFeatures }> = (
       // Keep assistant-ui composer in sync so canSend works
       const text = e.getText({ blockSeparator: "\n" }).trim();
       setHasContent(text.length > 0);
+      wroteRef.current = text;
       aui.composer().setText(text);
     },
   });
+
+  // A composer text the box didn't write came from outside (a suggested chat's
+  // message, useComposerDraft): the box shows it, as plain lines.
+  const composerText = useAuiState((s) => s.composer.text);
+  useEffect(() => {
+    if (!editor || composerText === wroteRef.current) return;
+    wroteRef.current = composerText;
+    const lines = composerText.split("\n");
+    editor.commands.setContent(
+      { type: "doc", content: lines.map((line) => ({ type: "paragraph", content: line ? [{ type: "text", text: line }] : [] })) },
+      { emitUpdate: true },
+    );
+  }, [editor, composerText]);
 
   // ── Send ──────────────────────────────────────────────────────────────────
   const handleSend = useCallback(() => {
