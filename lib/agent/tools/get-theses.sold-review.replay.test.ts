@@ -81,14 +81,22 @@ describe("a stock just sold, in the one list", () => {
 
   it("a sale a run has answered is no longer in the situation", async () => {
     const answer = { type: "UPDATED", timestamp: new Date(SOLD_AT.getTime() + 3_600_000), fieldChanges: { note: "Keep watching for the February decision." }, run: { parameters: { runMode: "MORNING_PLAN" } } };
-    const { db, text } = await read({ situation: ["just sold"], detail: "row" }, [answer]);
+    // Every filter the double runs over the stock's Activity list, and what it kept.
+    const reads: number[] = [];
+    const activity = new Proxy([answer], {
+      get(target, key, receiver) {
+        if (key === "filter") return (f: (x: unknown, i: number, a: unknown[]) => boolean) => { const kept = target.filter(f); reads.push(kept.length); return kept; };
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const { db, text } = await read({ situation: ["just sold"], detail: "row" }, activity as unknown as unknown[]);
     // The scan's own query on the same rows: the answer comes back, and it counts.
     const thesis = (db as unknown as { thesis: { findMany: (a: unknown) => Promise<Array<{ closedAt: Date; updates: Array<{ timestamp: Date }> }>> } }).thesis;
     const [row] = await thesis.findMany({ where: { id: "t_sss" }, select: { closedAt: true, updates: { where: { type: { in: ["UPDATED", "REVIEWED", "STATUS_CHANGED"] } }, orderBy: { timestamp: "desc" }, take: 5, select: { timestamp: true, fieldChanges: true, run: { select: { parameters: true } } } } } });
     expect(row.updates).toHaveLength(1);
     expect(saleAnswered(row.closedAt, row.updates)).toBe(true);
     // And the read's own check was given the same answer.
-    expect(seen).toEqual([{ closedAt: SOLD_AT, updates: 1, answered: true }]);
+    expect({ seen, reads }).toEqual({ seen: [{ closedAt: SOLD_AT, updates: 1, answered: true }], reads: [1, 1] });
     expect(text).not.toContain("### SSS");
   });
 
