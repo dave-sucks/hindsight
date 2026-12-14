@@ -178,7 +178,7 @@ describe("the 09-18 book of CEG, at a row's depth: since the last look (docs/pla
       "  Declined sell 30 shares by the owner, Sep 14, 11:43 AM",
     ]);
     expect(context).toContain(DECLINE_ENDS);
-    expect(context.split("\n").at(-1)).toBe('The 45 days and the raw log: get_theses(tickers: ["CEG"]).');
+    expect(context.split("\n").at(-1)).toBe('The 45 days and the raw log: get_theses(tickers: ["CEG"], detail: "full").');
   });
 });
 

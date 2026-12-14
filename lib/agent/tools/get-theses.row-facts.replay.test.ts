@@ -123,7 +123,7 @@ describe("get_theses — the facts on the saved row", () => {
     for (const k of ["price", "chart"]) expect(modelRow).not.toHaveProperty(k);
     const aaa = blockOf(model, "AAA");
     const charts = chartIn(aaa);
-    const byName = await read({ tickers: ["AAA"] });
+    const byName = await read({ tickers: ["AAA"], detail: "full" });
     const named = byName.modelRow;
     expect(charts).toEqual(chartIn(blockOf(byName.model, "AAA")));
     expect(charts).toHaveLength(1);
@@ -146,7 +146,7 @@ describe("get_theses — the facts on the saved row", () => {
     expect(triggers[1]).toBe("No holding trigger besides the floor.");
     // The analyst's clock has not fired on this stock: on the analyst's list it is said once above the rows, with no id.
     expect(model.inherited).toEqual(["Every holding also inherits these rules from its analyst and the account: Review every 7 days."]);
-    // A read by name keeps it on the row: nothing a run could name to edit or remove.
+    // A read in full keeps it on the row: nothing a run could name to edit or remove.
     expect((named.triggers as string[]).at(-1)).toBe("Review every 7 days · inherited");
   });
 

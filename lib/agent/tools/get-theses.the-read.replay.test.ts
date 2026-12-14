@@ -133,8 +133,8 @@ describe("get_theses — the read", () => {
     expect(stockLines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| held \| \$280\.00 \| /);
   });
 
-  it("a read of a named stock is in full: the research, and its Activity once (ER-150, PR 5)", async () => {
-    const { modelRow } = await read({ tickers: ["SYK"] });
+  it("a named stock read in full: the research, and its Activity once (ER-150, PR 5)", async () => {
+    const { modelRow } = await read({ tickers: ["SYK"], detail: "full" });
     expect("history" in modelRow).toBe(false);
     expect(modelRow).not.toHaveProperty("snapshot");
     expect(modelRow.bull_case).toEqual(["Hyperscaler power deals reprice the fleet."]);

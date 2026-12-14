@@ -14,9 +14,9 @@
  *     since in its Since. A list defaults to it.
  *   - `row`: every stock a block: its table cells and its thesis with the
  *     long texts by their first sentence, after what each situation in the
- *     read asks, once. The book reads its stocks in a situation so
- *     (lib/agent/context/the-book.ts).
- *   - `full`: everything a row has, whole. A read by name defaults to it.
+ *     read asks, once. A read by name defaults to it; the book reads its
+ *     stocks in a situation so (lib/agent/context/the-book.ts).
+ *   - `full`: everything a row has, whole.
  *
  * Capped at 50 stocks a read; the passed and retired ones, newest ended
  * first, at `limit`, with how many more.
@@ -89,7 +89,7 @@ const schema = z.object({
     .enum(DEPTHS)
     .optional()
     .describe(
-      "How much of every stock in the reply. line: a line each, one table. row: a block each, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the bull and bear cases and the 45 days of Activity. Left out: full for stocks named by ticker or id, line for a list.",
+      "How much of every stock in the reply. line: a line each, one table. row: a block each, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the bull and bear cases and the 45 days of Activity. Left out: row for stocks named by ticker or id, line for a list.",
     ),
   sort_by: z
     .enum(STOCK_SORTS)
@@ -125,10 +125,10 @@ function statusWhere(asked: readonly string[]): object {
 /** The read's playbook filter: one playbook's id, or none (no playbook, or none fits). */
 type PlaybookWhere = { setupId: string } | { OR: [{ setupId: null }, { setupId: string }] };
 
-/** The depth a read asked for, or its default: full for stocks by name, line for a list. */
+/** The depth a read asked for, or its default: a row for stocks by name, line for a list. */
 export function depthOf(input: Pick<Args, "detail" | "tickers" | "ids"> | undefined): Depth {
   const named = (input?.tickers?.length ?? 0) > 0 || (input?.ids?.length ?? 0) > 0;
-  return input?.detail ?? (named ? "full" : "line");
+  return input?.detail ?? (named ? "row" : "line");
 }
 
 /**
@@ -191,7 +191,9 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
  */
 function readOf(data: Record<string, unknown>, input: Partial<Args> | undefined) {
   const detail = data.detail;
-  const depth: Depth = detail === "line" || detail === "row" || detail === "full" ? detail : depthOf(input);
+  // A reply saved before it carried its depth: the depth its call asked for, else that day's default, full for stocks by name.
+  const named = (input?.tickers?.length ?? 0) > 0 || (input?.ids?.length ?? 0) > 0;
+  const depth: Depth = detail === "line" || detail === "row" || detail === "full" ? detail : (input?.detail ?? (named ? "full" : "line"));
   const table = data.stocks && typeof data.stocks === "object" && !Array.isArray(data.stocks) ? (data.stocks as StockTable) : null;
   const saved = detail === undefined;
   const rows = !saved ? thesesIn(data) : Array.isArray(data.theses) ? (data.theses as Array<Record<string, unknown>>) : [];
@@ -208,7 +210,7 @@ export { thesesText };
 
 export const getTheses = defineTool({
   description:
-    "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks in full by ticker or id, several in one call, for a part of the list (one playbook, the stocks in a situation, sorted by a move), or for stocks passed on or dropped (status). " +
+    "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks by ticker or id, several in one call, for a part of the list (one playbook, the stocks in a situation, sorted by a move), or for stocks passed on or dropped (status). " +
     "At row a stock's block has its table line's cells (its position, the move since its status began, its triggers) and its chart line, then its situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. A stock sold in the last two weeks that no run has answered for is in the just sold situation, at its retired status.",
   schema,
   ui: "thesis-card" as const,
