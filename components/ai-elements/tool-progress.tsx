@@ -13,6 +13,9 @@ import {
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { ACTIVITY_ROW } from "@/components/domain/account-activity";
 import { StockLogo } from "@/components/StockLogo";
 import {
   Table,
@@ -256,31 +259,62 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
 ToolProgressTable.displayName = "ToolProgressTable";
 
 // ── Stock row ──────────────────────────────────────────────────────────────
-// Every call that is about one stock draws this one row (the owner, Dec 13, 2026): the logo, the ticker, what
-// happened to it (a note saved, a thesis written, its status when read by name), and at most one short detail.
-// A click opens the stock. The rest of what the call said is the agent's, not the row's.
+// Every stock that isn't a row of a table draws this one row (the owner, Dec 14, 2026): the Activity feed's row
+// (ACTIVITY_ROW, its status badge and dot) with only what is always there: the logo and ticker, the thesis status, and
+// at the right the price on a read or what the tool did on an action. A click opens the stock.
 
 export type ToolProgressStockRowProps = {
   ticker: string;
-  /** What happened, in the call's words: "Note saved", "Written", "Retired". */
-  action: string;
+  /** The thesis status word ("held", "watch", "passed"…), as the stock's line says it; none for a stock with no thesis. */
+  status?: string | null;
+  /** At the right on a read. */
+  price?: number | null;
+  /** At the right on a tool that acts, in place of the price: what it did, in the tool's words ("Note saved: …"). */
+  action?: string;
   tone?: "pos" | "neg";
-  /** One short fact after it, muted and cut to the line (the analyst, a refusal's reason). */
-  detail?: string;
   onClick?: () => void;
 };
 
-export const ToolProgressStockRow = memo(({ ticker, action, tone, detail, onClick }: ToolProgressStockRowProps) => (
-  <div
-    className={cn("-mx-2 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted/50", onClick && "cursor-pointer")}
-    {...(onClick ? opener(onClick) : {})}
-  >
-    <StockLogo ticker={ticker} size="xs" />
-    <span className="font-medium text-foreground">${ticker}</span>
-    <span className={cn("text-foreground", tone === "pos" && "text-positive", tone === "neg" && "text-negative")}>{action}</span>
-    {detail ? <span className="min-w-0 truncate font-light text-muted-foreground" title={detail}>{detail}</span> : null}
-  </div>
-));
+const STATUS_LOOK: Record<string, { label: string; dot: string }> = {
+  held: { label: "Held", dot: "bg-positive" },
+  holding: { label: "Held", dot: "bg-positive" },
+  promoted: { label: "Promoted", dot: "bg-positive" },
+  watch: { label: "Watching", dot: "bg-brand-blue" },
+  watching: { label: "Watching", dot: "bg-brand-blue" },
+};
+
+/** The status badge's word and dot: the status word before any words after it, its first letter up. */
+export function statusLook(status: string): { label: string; dot: string } {
+  const word = status.split(" · ")[0].trim().toLowerCase();
+  return STATUS_LOOK[word] ?? { label: word ? word[0].toUpperCase() + word.slice(1) : "", dot: "bg-muted-foreground/40" };
+}
+
+export const ToolProgressStockRow = memo(({ ticker, status, price, action, tone, onClick }: ToolProgressStockRowProps) => {
+  const look = status ? statusLook(status) : null;
+  return (
+    <div className={cn(ACTIVITY_ROW, onClick && "cursor-pointer")} {...(onClick ? opener(onClick) : {})}>
+      <span className="flex items-center gap-1.5 min-w-0">
+        <StockLogo ticker={ticker} size="sm" />
+        <span className="text-sm font-semibold font-brand truncate">{ticker}</span>
+      </span>
+      <span className="min-w-0 overflow-hidden">
+        {look?.label ? (
+          <Badge variant="status">
+            <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", look.dot)} />
+            {look.label}
+          </Badge>
+        ) : null}
+      </span>
+      <span
+        className={cn("min-w-0 truncate text-right text-xs text-muted-foreground", tone === "pos" && "text-positive", tone === "neg" && "text-negative")}
+        title={action}
+      >
+        {action ?? ""}
+      </span>
+      <span className="justify-self-end text-sm tabular-nums">{action == null && price != null ? formatCurrency(price) : null}</span>
+    </div>
+  );
+});
 ToolProgressStockRow.displayName = "ToolProgressStockRow";
 
 /** Stock rows stacked tight, as one list. */

@@ -81,7 +81,7 @@ type TableItem = Extract<ToolUIItem, { kind: "table" }>;
  * A reply that is a sentence or two and one stock's row: the row, led by the sentence's first clause with the stock's
  * own name taken out ("Note saved on GEV." → "Note saved"); the whole reply goes in the row's hover when it says more.
  */
-export function actedOnOneStock(items: readonly ToolUIItem[]): { ticker: string; lead: string; detail?: string } | null {
+export function actedOnOneStock(items: readonly ToolUIItem[]): { ticker: string; lead: string; detail?: string; status?: string } | null {
   const tables = items.filter((it): it is TableItem => it.kind === "table");
   const texts = items.filter((it) => it.kind === "generic" && !it.link && it.text);
   if (tables.length !== 1 || texts.length === 0 || tables.length + texts.length !== items.length) return null;
@@ -92,7 +92,10 @@ export function actedOnOneStock(items: readonly ToolUIItem[]): { ticker: string;
   const first = whole.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
   const lead = first.replace(new RegExp(`\\s+(?:on|for|to)\\s+\\$?${ticker}\\b`, "i"), "").trim();
   const rest = whole.slice(first.length).replace(/^\.\s*/, "").trim();
-  return { ticker, lead, detail: rest || undefined };
+  const at = table.columns.indexOf("Status");
+  const cell = at >= 0 ? table.rows[0].cells[at] : undefined;
+  const status = typeof cell === "string" ? cell : cell?.text;
+  return { ticker, lead, detail: rest || undefined, status: status || undefined };
 }
 
 /** A row's text past four lines: the four, and a click for the rest. */
@@ -184,7 +187,8 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   // line, led by what it did: one line, not a fold with a sentence and the stock under it (the owner, Dec 13, 2026).
   const stockLine = loading ? null : actedOnOneStock(items);
   if (stockLine) {
-    const line = <ToolProgressStockRow ticker={stockLine.ticker} action={stockLine.lead} detail={stockLine.detail} onClick={() => router.push(`/stocks/${stockLine.ticker}`)} />;
+    const did = stockLine.detail ? `${stockLine.lead}: ${stockLine.detail}` : stockLine.lead;
+    const line = <ToolProgressStockRow ticker={stockLine.ticker} status={stockLine.status} action={did} onClick={() => router.push(`/stocks/${stockLine.ticker}`)} />;
     return inGroup ? line : <div className="not-prose my-1">{line}</div>;
   }
 

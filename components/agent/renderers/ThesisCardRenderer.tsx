@@ -6,11 +6,11 @@
  * Draws the theses a message's tool calls touched, one list per kind, each
  * under its label in a ToolProgress fold like every other row on the run page:
  *
- *   the stocks read     ← get_theses: the stock table ("Reading the theses ·
- *                          21", or "Held and watched · 21"); a read that
- *                          carries no table, its cards ("Read by name · 2").
- *                          The cards beside a table are the same rows again
- *                          and are not drawn.
+ *   the stocks read     ← get_theses: a line read of many stocks is the stock
+ *                          table ("Reading the theses · 21", or "Held and
+ *                          watched · 21"); a row or full read, or one stock, is
+ *                          the stock row each ("Reading theses in full · 3",
+ *                          "Reading GEV")
  *   the theses written  ← dispatch_thesis_research ("Writing theses · 3")
  *   the theses saved    ← record_thesis, show_thesis and the edits ("Wrote
  *                          theses · 2"), the carousel
@@ -31,7 +31,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useMessage } from "@assistant-ui/react";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { ThesisCarousel } from "@/components/domain/thesis-carousel";
-import { ReadThesesTable } from "@/components/domain/read-theses-table";
 import { StockTable } from "@/components/domain/stock-table";
 import type { StockTable as StockTableData } from "@/lib/agent/stock-table";
 import { WritingThesesTable } from "@/components/domain/writing-theses-table";
@@ -41,6 +40,8 @@ import {
   ToolProgress,
   ToolProgressHeader,
   ToolProgressContent,
+  ToolProgressStockRow,
+  ToolProgressStockRows,
 } from "@/components/ai-elements/tool-progress";
 import type { ThesisCardData } from "@/components/agent/sheets/ThesisSheet";
 
@@ -138,26 +139,37 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
 
   if (isRead) {
     if (allLoading) return <Fold label="Reading theses" inGroup={inGroup} />;
-    // Each read shows as what it was: the stock table (the rows the agent was given, column for column). The cards a
-    // read returns beside its table are the same rows again, so they are not drawn; only a read with no table shows
-    // its cards.
-    const stocks = collectStockTable(readParts);
-    const opened = collectReadTheses(readParts.filter((p) => !carriesTable(p)));
-    if (opened.length === 0 && !stocks) return null;
-    const list = (label: string, theses: ThesisCardData[]) =>
-      theses.length > 0 ? (
-        <Fold label={label} inGroup={inGroup} open>
-          <ReadThesesTable theses={theses} onRowClick={setOpenThesis} />
-        </Fold>
-      ) : null;
+    // A line read of many stocks is the stock table; everything else a read returns (a row or full read, one stock)
+    // is the stock row, the fold's label saying how much was read (the owner, Dec 14, 2026).
+    const reads = readParts.map(readOf).filter((r): r is StockRead => r !== null);
+    const tableRead = reads.find((r) => r.depth === "line" && r.table && r.table.rows.length > 1) ?? null;
+    const rowReads = reads.filter((r) => r !== tableRead);
+    const rows = uniqueRows(rowReads.flatMap((r) => r.rows));
+    if (!tableRead && rows.length === 0) return null;
+    const deepest = rowReads.some((r) => r.depth === "full") ? " in full" : rowReads.some((r) => r.depth === "row") ? " in detail" : "";
+    const rowsLabel = rows.length === 1 ? `Reading ${rows[0].ticker}${deepest}` : counted(`Reading theses${deepest}`, rows.length);
     return (
       <>
-        {stocks ? (
-          <Fold label={counted(given ? "Held and watched" : "Reading the theses", stocks.rows.length)} inGroup={inGroup} open>
-            <StockTable table={stocks} />
+        {tableRead?.table ? (
+          <Fold label={counted(given ? "Held and watched" : "Reading the theses", tableRead.table.rows.length)} inGroup={inGroup} open>
+            <StockTable table={tableRead.table} />
           </Fold>
         ) : null}
-        {list(counted(stocks ? "Read by name" : given ? "Held and watched" : "Reading the theses", opened.length), opened)}
+        {rows.length > 0 ? (
+          <Fold label={rowsLabel} inGroup={inGroup} open>
+            <ToolProgressStockRows>
+              {rows.map((r) => (
+                <ToolProgressStockRow
+                  key={r.id ?? r.ticker}
+                  ticker={r.ticker}
+                  status={r.status}
+                  price={r.price}
+                  onClick={() => setOpenThesis({ thesis_id: r.id, ticker: r.ticker, direction: null } as ThesisCardData)}
+                />
+              ))}
+            </ToolProgressStockRows>
+          </Fold>
+        ) : null}
         {openThesis ? (
           <ThesisSheet
             open={openThesis !== null}
@@ -200,49 +212,49 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
 
 // ── Card collection ──────────────────────────────────────────────────────────
 
+type StockRead = { depth: "line" | "row" | "full"; table: StockTableData | null; rows: ReadRow[] };
+type ReadRow = { id?: string; ticker: string; status: string | null; price: number | null };
+
+const CARD_STATUS: Record<string, string> = { HOLDING: "held", WATCHING: "watch", PROMOTED: "promoted", PASSED: "passed" };
+
 /**
- * get_theses returns `data.theses` (raw enriched rows) and `data.cards`
- * (ThesisCardData[] in render shape). Use cards when present, fall back
- * to a minimal mapping from theses for older results.
+ * One get_theses call as the page draws it: its depth (the reply's, else the call's, else the default: full for
+ * stocks by name, line for a list) and its stocks. A reply's stock table gives the rows; a reply saved before it
+ * carried one gives them from its cards.
  */
-/** Whether a read's result carries the stock table: a read of the whole list, not of stocks by name. */
-function carriesTable(p: Record<string, unknown>): boolean {
+function readOf(p: Record<string, unknown>): StockRead | null {
   const r = (p.result ?? p.output) as Record<string, unknown> | undefined;
-  const data = (r?.ok === true && r.data ? r.data : r) as { stocks?: StockTableData } | undefined;
-  return Array.isArray(data?.stocks?.rows);
+  if (!r || r.ok === false) return null;
+  const data = (r.ok === true && r.data ? r.data : r) as Record<string, unknown>;
+  const args = (p.args ?? p.input ?? {}) as Record<string, unknown>;
+  const named = (Array.isArray(args.tickers) && args.tickers.length > 0) || (Array.isArray(args.ids) && args.ids.length > 0);
+  const asked = data.detail ?? args.detail;
+  const depth = asked === "line" || asked === "row" || asked === "full" ? asked : named ? "full" : "line";
+  const stocks = data.stocks as StockTableData | undefined;
+  if (stocks && Array.isArray(stocks.rows)) {
+    return { depth, table: stocks, rows: stocks.rows.map((row) => ({ id: row.id, ticker: row.ticker, status: row.status || null, price: row.price })) };
+  }
+  const cards = (data.cards as ThesisCardData[] | undefined) ?? [];
+  const rows = cards
+    .filter((c) => c?.ticker)
+    .map((c) => ({
+      id: c.thesis_id,
+      ticker: c.ticker,
+      status: c.status === "RETIRED" ? (c.retired_reason ?? "retired").toLowerCase() : c.status ? CARD_STATUS[c.status] ?? null : null,
+      price: null,
+    }));
+  return rows.length ? { depth, table: null, rows } : null;
 }
 
-/** The stock table of the first read of the whole list in this message, when one carries it. */
-function collectStockTable(parts: Record<string, unknown>[]): StockTableData | null {
-  for (const p of parts) {
-    const r = (p.result ?? p.output) as Record<string, unknown> | undefined;
-    const data = (r?.ok === true && r.data ? r.data : r) as { stocks?: StockTableData } | undefined;
-    if (data?.stocks && Array.isArray(data.stocks.rows)) return data.stocks;
-  }
-  return null;
-}
-
-function collectReadTheses(
-  parts: Record<string, unknown>[],
-): ThesisCardData[] {
-  const out: ThesisCardData[] = [];
-  for (const p of parts) {
-    const r = (p.result ?? p.output) as Record<string, unknown> | undefined;
-    if (!r) continue;
-    const data = (r.ok === true && r.data ? r.data : r) as Record<
-      string,
-      unknown
-    >;
-    const cards = (data.cards as ThesisCardData[] | undefined) ?? [];
-    for (const c of cards) {
-      // P1-24: a card's `direction` can legitimately be null now — an
-      // unresearched WATCHING seed, or a PASSED row (a pass stores
-      // direction=null; its meaning is on status). Gate on ticker only;
-      // dropping null-direction cards would hide passed/seed rows.
-      if (c?.ticker) out.push(c);
-    }
-  }
-  return out;
+/** Each stock once, the first read of it kept. */
+function uniqueRows(rows: ReadRow[]): ReadRow[] {
+  const seen = new Set<string>();
+  return rows.filter((r) => {
+    const key = r.id ?? r.ticker;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /**
