@@ -76,19 +76,19 @@ function openParts(p: PositionFacts, at: PositionAt) {
   }
   const n = p.openedAt ? daysSince(p.openedAt, at.now) : null;
   const bought = p.openedAt && n != null ? `bought ${shortDate(p.openedAt)}, ${n} day${n === 1 ? "" : "s"} ago` : null;
-  let high: string | null = null;
+  let highWords: string | null = null;
   if (p.peakPrice != null) {
-    const top = at.price != null ? Math.max(p.peakPrice, at.price) : p.peakPrice;
-    const off = at.price != null ? ((top - at.price) / top) * 100 : null;
-    high = `high since we bought ${money(top)}${off != null ? (off < 0.05 ? ", the price at it now" : `, now ${off.toFixed(1)}% under it`) : ""}`;
+    const high = at.price != null ? Math.max(p.peakPrice, at.price) : p.peakPrice;
+    const off = at.price != null ? ((high - at.price) / high) * 100 : null;
+    highWords = `high since we bought ${money(high)}${off != null ? (off < 0.05 ? ", the price at it now" : `, now ${off.toFixed(1)}% under it`) : ""}`;
   }
-  return { short, gainPct, worthWords, over, bought, high };
+  return { short, gainPct, worthWords, over, bought, high: highWords };
 }
 
 /** "31 sh at $688.61 → $742.00 (+7.8%), worth $23,002 (+$1,655, -$212 on the day), 21.4% of the account; bought Oct 24, 48 days ago; high since we bought $760.00, now 2.4% under it". */
 export function openPositionWords(p: PositionFacts, at: PositionAt): string {
   const x = openParts(p, at);
-  const first = `${p.quantity} sh${x.short ? " short" : ""} at ${money(p.avgCost)}`;
+  const first = x.short ? `${p.quantity} sh short at ${money(p.avgCost)}` : `${p.quantity} sh at ${money(p.avgCost)}`;
   const parts = [at.price != null ? `${first} → ${money(at.price)}${x.gainPct != null ? ` (${pct(x.gainPct)})` : ""}, ${x.worthWords}` : first];
   for (const part of [x.over, x.bought, x.high]) if (part) parts.push(part);
   return parts.join("; ");
