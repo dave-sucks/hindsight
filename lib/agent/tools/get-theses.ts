@@ -26,7 +26,6 @@ import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { FALLBACK_STOP_PCT, loadAutoStopFor } from "@/lib/trading/auto-stop";
 
 import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
-import { isNotelessEdit } from "@/lib/agent/no-note";
 import { z } from "zod";
 import { triggerForAgent } from "@/lib/agent/triggers/format";
 import { defineTool } from "@/lib/agent/define-tool";
@@ -54,7 +53,7 @@ import { monthAgoStreetRows, newestStreetRows } from "@/lib/market-data/street-c
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { getSetup, NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
-import { soldReview, RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent/sold-review";
+import { saleAnswered, soldReview, RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent/sold-review";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
 import { dayBound } from "@/lib/agent/proposal-line";
@@ -710,13 +709,7 @@ async function openSoldReviews(
       closeReason: r.closeReason,
       sale: null,
       catalystDate: r.catalystDate,
-      // The close's own bookkeeping lands in the same second as the close; only a row written after it is an answer. An
-      // Auto trade's write-up (tactical-run.ts) can land after the sale fills; it describes the sale, so it is not the look back.
-      answered: (() => {
-        // An Auto trade's write-up, and a change saved with no note, are no answer to the sale.
-        const last = r.updates.find((u) => (u.run?.parameters as { autoTrade?: unknown } | null)?.autoTrade !== true && !isNotelessEdit(u.fieldChanges));
-        return !!(last && r.closedAt && last.timestamp.getTime() > r.closedAt.getTime() + 5_000);
-      })(),
+      answered: saleAnswered(r.closedAt, r.updates),
       now: opts.now,
     });
     if (review) open.add(r.id);

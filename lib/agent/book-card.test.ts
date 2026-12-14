@@ -141,11 +141,13 @@ describe("one read, two versions", () => {
     // Every stock the page draws is a line of the text, with the same status and the same situation, and no other.
     const lines = new Map<string, { status: string; situation: string }>();
     let at = false;
+    let head: string[] = [];
     for (const l of sent.stocks) {
       if (/^Theses \(\d+\)$/.test(l)) at = true;
-      else if (at && !l.startsWith("Stock |")) {
-        const [ticker, status, situation] = l.split(" | "); // Stock | Status | Situation | Playbook | Industry | …
-        lines.set(ticker, { status, situation });
+      else if (at && l.startsWith("Stock |")) head = l.split(" | ");
+      else if (at) {
+        const cells = l.split(" | ");
+        lines.set(cells[head.indexOf("Stock")], { status: cells[head.indexOf("Status")], situation: cells[head.indexOf("Situation")] });
       }
     }
     expect(shown.length).toBe(3);

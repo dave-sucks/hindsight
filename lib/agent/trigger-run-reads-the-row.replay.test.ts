@@ -130,7 +130,10 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_thes
     // The position is the stock's table line's, which the run's stock part prints above the row (lib/agent/context/the-stock.ts):
     // the row says it no second time (positions design, PR 7b).
     expect("position" in row).toBe(false);
-    expect(JSON.stringify(read.data)).toContain("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730");
+    // On the table line, one fact a cell: the shares, what we paid, the gain, then the rest of the position.
+    const line = (read.data as { stocks: { rows: Array<Record<string, unknown>> } }).stocks.rows.find((r) => r.ticker === "NVDA")!;
+    expect([line.shares, line.cost, Math.round((line.gainPct as number) * 10) / 10]).toEqual(["33", 218.2259, 7.3]);
+    expect(line.position).toMatch(/^worth \$7,730 \(/);
     // A holding: its triggers are on the stock; how to read its playbook is the playbook's block, not the row's (ER-150).
     const full = rowForModel(saved) as Record<string, unknown>;
     for (const k of ["playbook_checks", "setup"]) expect([k, k in full]).toEqual([k, false]);

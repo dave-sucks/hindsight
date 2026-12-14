@@ -107,7 +107,8 @@ describe("MU, a holding: its triggers as their sentences, and what we paid", () 
     const { model, screen } = await read(mu);
     const text = JSON.stringify(model);
     expect(text).not.toMatch(OLD_KEYS);
-    expect(text).toContain("11 sh at $911.42");
+    expect(text).toContain("Shares: 11");
+    expect(text).toContain("Cost: $911.42");
     expect(text).toContain("Sell if below $804");
     expect(JSON.stringify(screen)).not.toMatch(/"(entryPrice|targetPrice|stopLoss)"/);
   });

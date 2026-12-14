@@ -130,7 +130,7 @@ describe("get_theses — the read", () => {
     const stockLines = lines.slice(1).filter((l) => !l.startsWith("Stock | ") && !/^Theses \(\d+\)$/.test(l));
     expect(stockLines.map((l) => l.split(" | ")[0]).sort()).toEqual(["CEG", "SYK"]);
     expect(lines[1]).toMatch(/^Theses \(\d+\)$/);
-    expect(stockLines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| held \| — \| [^|]+ \| not classified \| \$280\.00 \| /);
+    expect(stockLines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| held \| \$280\.00 \| /);
   });
 
   it("a read of a named stock is in full: the research, and its Activity once (ER-150, PR 5)", async () => {

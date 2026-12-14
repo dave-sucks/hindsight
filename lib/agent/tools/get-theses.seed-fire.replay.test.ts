@@ -69,7 +69,7 @@ describe("MA 10-09: the strength wake fired on a seed with its own clock", () =>
     // The note, the Watching group's name and its column names, then its line.
     const lines = await read("MORNING_PLAN", ma(), { limit: 50, detail: "line" });
     expect(lines.model.stocks?.[1]).toBe("Theses (1)");
-    expect(String(lines.model.stocks?.[3])).toMatch(/^MA \| watch \| — \| [^|]+ \| not classified \| /);
+    expect(String(lines.model.stocks?.[3])).toMatch(/^MA \| watch \| \$[\d,.]+ \| /);
     expect(lines.model.guidance).toBeUndefined();
   });
 

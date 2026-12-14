@@ -37,6 +37,7 @@
  */
 
 import { soldPositionWords, type SoldFacts } from "@/lib/agent/position-line";
+import { isNotelessEdit } from "@/lib/agent/no-note";
 
 /**
  * How recently a sale has to be to still be this run's question. Also the
@@ -100,6 +101,20 @@ export function sinceSaleLine(input: { soldAt: Date; exitPrice: number | null; s
     if (from >= 0 && from < to) parts.push(`the S&P ${signedPct((spy.closes[to] / spy.closes[from] - 1) * 100)} from its ${shortDay(spy.dates[from])} close`);
   }
   return `Since: ${parts.join(", ")} (to the ${shortDay(stock.asOf)} close).`;
+}
+
+/**
+ * Whether a run has answered a sale, from the thesis's Activity rows newest first (UPDATED, REVIEWED, STATUS_CHANGED):
+ * one written after the close. The close's own bookkeeping lands in the same second as the close; an Auto trade's
+ * write-up (tactical-run.ts) can land after the sale fills, and it describes the sale, so it is not the look back; a
+ * change saved with no note is no answer either.
+ */
+export function saleAnswered(
+  closedAt: Date | null,
+  updates: ReadonlyArray<{ timestamp: Date; fieldChanges?: unknown; run?: { parameters?: unknown } | null }>,
+): boolean {
+  const last = updates.find((u) => (u.run?.parameters as { autoTrade?: unknown } | null | undefined)?.autoTrade !== true && !isNotelessEdit(u.fieldChanges));
+  return !!(last && closedAt && new Date(last.timestamp).getTime() > closedAt.getTime() + 5_000);
 }
 
 export function soldReview(input: {
