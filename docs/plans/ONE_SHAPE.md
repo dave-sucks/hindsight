@@ -32,7 +32,7 @@ Each rebuild added the right shape beside the old ones and kept the split. This 
    - `analyst` left out is the run's own analyst; a run that belongs to no one analyst (the chat, the Portfolio Manager, the Market Reviewer, the digest, the look-back) reads every analyst's;
    - get_trades' `stage` left out is the trades waiting for the owner now.
 4. **Detail picks how much: `line`, `row` or `full`.** It applies to every row in the reply, and it defaults to `line` everywhere. The code never decides that one stock gets more than another.
-5. **A stock comes once in a read.** At `line` it's one line. At `row` or `full` it's one block, whose first line is its line. A stock that came up front comes back from a tool only deeper.
+5. **A stock comes once in a read.** Every read is a table: the column names once, then one row per stock. At `row` or `full`, each stock also gets one block of the deeper fields under its ticker; the block doesn't repeat the row's cells. A stock that came up front comes back from a tool only deeper.
 6. **What the rows share comes once, at the top:** the notes, the rules every stock inherits, and what each situation asks.
 7. **A tool that acts answers with what happened, then the trade's line if it made one, then the stock's line after the change.** Never the full row.
 8. **The screen draws the rows.** No tool sends a second copy for the screen.
@@ -104,30 +104,34 @@ Where each field comes from:
   - `triggers` carries its ids at every depth;
   - `waiting` and `proposal_waiting` become one field, and say when the trade ends.
 
-**What the agent reads** (`lib/agent/theses-text.ts`):
+**What the agent reads** (`lib/agent/theses-text.ts`). It's a table, as today (`stockTableLines`, `lib/agent/stock-table.ts`): the column names once, then one row per stock, cells split by `|`, in the same column order as the page.
 
 ```
 6 stocks: 1 held, 1 promoted, 1 watching, 1 passed, 2 retired.     ← the summary
 Notes to the account: …                                            ← once, if any
-Rules every stock inherits: …                                      ← once, at row and full
-What each situation asks:                                          ← once, at row and full, for the situations present
-  just sold: …
-CRWD · held · Leader pullback · $412.00 +2.1% · … · Since +9.0% since first bought Oct 20 at $378.00, 54d (S&P +2.4%) · …
-ZS · passed · "Too rich for the growth." · $230.00 −0.8% · … · Since +8.3% since passed Nov 12 at $212.40, 31d (S&P +1.2%)
-…                                                                  ← one line per stock at line
+Prices as of …; Situation: why the stock is in front of its analyst now; …   ← what the columns mean, once
+Theses (6)
+Stock | Status | Price | Day | Since | Position | Triggers | Situation | Waiting for you | Since close | Volume | 5-day | …
+CRWD | held | $412.00 | +2.1% | +9.0% since first bought Oct 20 at $378.00, 54d (S&P +2.4%) | 40 sh at $378.00 → +9.0% | Sell if below $372.00 · 9.7% away | — | — | … 
+ZS | passed · "Too rich for the growth." | $230.00 | −0.8% | +8.3% since passed Nov 12 at $212.40, 31d (S&P +1.2%) | — | — | — | — | …
+…                                                                  ← one row per stock
 ```
 
-At `row` or `full`, each stock is one block:
+At `row` or `full`, the same table comes first, then what the rows share (the rules every stock inherits, what each situation asks, once each, for the situations present), then one block per stock with only the deeper fields:
 
 ```
-### CRWD · held · Leader pullback
-CRWD · held · … (its line)
-Chart: CRWD $412.00 · 21d $398.10 · 50d $371.40 · swing low $389.00 · ATR $11.20
-Floor: $372.00, set by the analyst, 9.7% below; …
+### CRWD
+Chart: swing low $389.00 · 21d $398.10 · 50d $371.40 · ATR $11.20
+Floor: $372.00, set by the analyst, 9.7% below
+Expectation: about +18% in 60 trading days from the buy; wrong under $360
 Belief: Endpoint consolidation keeps it the share taker.
-Triggers: Sell if below $372.00 (id tr_9) · 9.7% away
-Said since the last look: …
+Opinion: its first paragraph (all of it at full)
+Triggers: Sell if below $372.00 (id tr_9) · 9.7% away (each with its reason at full)
+Last report, KPIs, Wall Street's view
+Said since the last look: … (the 45 days at full; full also adds the company, bull case and bear case)
 ```
+
+A read of one stock is the same table with one row. The one-stock format (each cell after its column's name, joined by dots, `stockLines`) is only what a tool that acts sends back about the stock it changed.
 
 **A line read with every status in it:**
 
