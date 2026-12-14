@@ -3,11 +3,13 @@
  * check won't fire it again until a close finds it false: the fire is tried
  * again (lib/inngest/retry-then-tell.ts), and the owner is told if it still
  * fails. What is left, read from the database: an order on the stock since the
- * try means it was acted on; a run for it that finished, or wrote its note on
- * the stock, means it was answered, and is not run again: what followed it
- * failed, so the owner is told, whatever the trigger. A change saved with no
- * note answers nothing (isNotelessEdit), as at the run's own close-out. An
- * Auto trade is tried again only while its trigger still holds.
+ * try means it was acted on, and is never made twice; when the try wrote no
+ * note, that order waits with no reason, so the owner is told. A run for it
+ * that finished, or wrote its note on the stock, means it was answered, and is
+ * not run again: what followed it failed, so the owner is told, whatever the
+ * trigger. A change saved with no note answers nothing (isNotelessEdit), as at
+ * the run's own close-out. An Auto trade is tried again only while its trigger
+ * still holds.
  */
 import { prisma } from "@/lib/prisma";
 import { isNotelessEdit } from "@/lib/agent/no-note";
@@ -35,7 +37,6 @@ export async function fireLeft(fire: FailedFire, triedAt: Date): Promise<Left> {
     where: { thesisId: fire.thesisId, createdAt: { gte: triedAt }, status: { in: ["AWAITING_APPROVAL", "PENDING", "FILLED"] }, OR: [{ intent: null }, { intent: { not: "MOVE" } }] },
     select: { id: true },
   });
-  if (traded) return "done";
   const runs = await prisma.researchRun.findMany({
     where: {
       mode: "INTRADAY_TACTICAL",
@@ -48,6 +49,8 @@ export async function fireLeft(fire: FailedFire, triedAt: Date): Promise<Left> {
   const wrote = runs.length
     ? (await prisma.thesisUpdate.findMany({ where: { runId: { in: runs.map((r) => r.id) }, type: { not: "TRIGGER_FIRED" } }, select: { fieldChanges: true } })).some((u) => !isNotelessEdit(u.fieldChanges))
     : false;
+  // A trade is never made twice; one whose run wrote no note waits with no reason, so the owner is told.
+  if (traded) return wrote ? "done" : "tell";
   // The analyst answered and what followed failed: the owner is told, whatever the trigger.
   if (wrote || runs.some((r) => r.status === "COMPLETE")) return "tell";
   // An Auto trade has no agent to read the stock now: it goes again only while its trigger still holds.
