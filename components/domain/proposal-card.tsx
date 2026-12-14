@@ -9,6 +9,7 @@
  * at the right. The facts are the trade's row as `get_trades` writes it (`proposalsTable`,
  * lib/agent/proposal-line.ts), read by column name, so the card says what every other reader of the trade is told.
  */
+import { PROPOSAL_COLUMNS } from "@/lib/agent/proposal-line";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { StockLogo } from "@/components/StockLogo";
@@ -55,7 +56,7 @@ function RowCard({
   const then = text(cell("Price then"));
   const proposed = `Proposed ${text(cell("Proposed"))}${dash(then) ? "" : ` at ${then}`}`;
   const now = text(cell("Price now")).replace(/\s*\(.*\)$/, "");
-  const dollars = cell("Made, lost or would realize");
+  const dollars = cell(PROPOSAL_COLUMNS[7]);
   return (
     <Card className="group/banner my-2 max-w-lg cursor-pointer gap-0.5 rounded-lg bg-muted/40 p-3" onClick={() => setExpanded((v) => !v)}>
       <div className="flex gap-3">
