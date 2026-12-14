@@ -15,11 +15,11 @@ import { setTradeCardSetting, type TradeCardField, type TradeCardSettings } from
 const ROWS: Array<{ field: TradeCardField; label: string; description: string; unit: string; saved: (v: number) => string }> = [
   {
     field: "cardWaitDays",
-    label: "How long a trade card waits for you (trading days)",
+    label: "How long a proposed trade waits for you (trading days)",
     description:
-      "A card waits until the close of this many trading days after the day it was made, unless you answer it or its analyst takes it back first. When it runs out unanswered, nothing is traded and you get an email. Its trigger turning false doesn't end it. This is how long you have to answer, not how long an approved order works.",
+      "A proposal waits until the close of this many trading days after the day it was made, unless you answer it or its analyst takes it back first. When it runs out unanswered, nothing is traded and you get an email. Its trigger turning false doesn't end it. This is how long you have to answer, not how long an approved order works.",
     unit: "days",
-    saved: (v) => `Trade cards now wait ${v} trading day${v === 1 ? "" : "s"}`,
+    saved: (v) => `Proposed trades now wait ${v} trading day${v === 1 ? "" : "s"}`,
   },
   {
     field: "buyChasePct",

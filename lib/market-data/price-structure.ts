@@ -191,6 +191,12 @@ export interface PriceStructure {
   };
   /** Gaps ≥ GAP_MIN_PCT in the last GAP_LOOKBACK sessions, newest first. */
   gaps: Gap[];
+  /**
+   * The gap up the stock's own lines were priced from (`gapOfTheLines`), read only with the stock's lines
+   * (`PriceStructureInput.lines`): a holding's gap lines come from the gap its buy was made on, not the newest.
+   * Null when its lines name none and no gap was on the chart the day they were written.
+   */
+  linesGap?: Gap | null;
   /** The last report's session, when it closed inside the last REPORT_DAY_LOOKBACK sessions; null when none or no report was given. */
   reportDay?: ReportDay | null;
   relativeStrength: {
@@ -406,9 +412,10 @@ export function detectBase(bars: DailyBar[], price: number): Base | null {
   };
 }
 
-export function recentGaps(bars: DailyBar[]): Gap[] {
+/** The gaps of GAP_MIN_PCT or more in the last `lookback` sessions, newest first. */
+export function recentGaps(bars: DailyBar[], lookback: number = GAP_LOOKBACK): Gap[] {
   const out: Gap[] = [];
-  for (let i = bars.length - 1; i >= Math.max(1, bars.length - GAP_LOOKBACK); i--) {
+  for (let i = bars.length - 1; i >= Math.max(1, bars.length - lookback); i--) {
     const pc = bars[i - 1].close;
     if (pc <= 0) continue;
     const pct = pctChange(pc, bars[i].open);
@@ -427,6 +434,23 @@ export function recentGaps(bars: DailyBar[]): Gap[] {
     });
   }
   return out;
+}
+
+/**
+ * The gap up a stock's own lines were priced from: the gap up on the chart, however old, whose high, middle or low is a
+ * price one of its lines names; else the newest gap up on the chart as it stood the day the lines were written (what
+ * the Writer's save read then); else null. AAON, Dec 11, 2026: watched since Nov 17 on the Nov 13 gap (buy above its
+ * $85.99 high), bought at $86.39 after a second gap on Dec 9; the holding's "a close below the gap day's middle" was
+ * priced at the Dec 9 gap's $90.49, above the buy, and fired that close. Pure.
+ */
+export function gapOfTheLines(bars: DailyBar[], lines: { prices: number[]; writtenOn: string | null }): Gap | null {
+  const prices = new Set(lines.prices.map(round2));
+  const named = prices.size ? recentGaps(bars, bars.length).find((g) => g.direction === "UP" && (prices.has(g.high) || prices.has(g.mid) || prices.has(g.low))) : undefined;
+  if (named) return named;
+  if (!lines.writtenOn) return null;
+  let end = bars.length;
+  while (end > 0 && bars[end - 1].date > lines.writtenOn) end--;
+  return recentGaps(bars.slice(0, end)).find((g) => g.direction === "UP") ?? null;
 }
 
 /** One session's volume ÷ the 20 before it (at least 10 of them). */
@@ -605,6 +629,11 @@ export interface PriceStructureInput {
   sectorFundName?: string | null;
   /** The stock's last report (the calendar's date and hour), for its report day; omitted, the chart has none. */
   report?: { date: string; hour?: string | null } | null;
+  /**
+   * The stock's own lines: the typed prices they name and the Eastern day they were written (`linesOf`,
+   * lib/agent/knowledge/playbooks.ts), for the gap they were priced from (`linesGap`). Omitted, the chart reads none.
+   */
+  lines?: { prices: number[]; writtenOn: string | null } | null;
 }
 
 /** Below this many bars there is no chart worth reading. */
@@ -682,6 +711,7 @@ export function computePriceStructure(input: PriceStructureInput): PriceStructur
       upDownRatio20: downVol > 0 ? round2(upVol / downVol) : null,
     },
     gaps: recentGaps(bars),
+    ...(input.lines ? { linesGap: gapOfTheLines(bars, input.lines) } : {}),
     reportDay: input.report ? reportDayOf(bars, input.report, input.spyBars) : null,
     relativeStrength: {
       vsSpy,

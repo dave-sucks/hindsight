@@ -29,7 +29,7 @@ import { resolveLadder, type TriggerLevel } from "@/lib/agent/triggers/levels";
 import { applyTriggerOps } from "@/lib/agent/triggers/ops";
 import { sentenceOf, trimPctOf } from "@/lib/agent/triggers/condition/describe";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { buyAverageOf, playbookFloor, playbookRefs, pricedTemplate } from "@/lib/agent/knowledge/playbooks";
+import { buyAverageOf, linesOf, playbookFloor, playbookRefs, pricedTemplate } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import type { Setup } from "@/lib/agent/knowledge/setups";
 import { autoStopOps, FALLBACK_STOP_PCT, type AutoStop } from "@/lib/trading/auto-stop";
@@ -394,7 +394,9 @@ export function replayMarket(input: ReplayInput): ReplayResult {
   }
 
   function buy(ticker: string, st: StockState, d: Day, step: Step, price: number, t: Trigger, hist: DailyBar[], spyHist: DailyBar[]): boolean {
-    const chart = computePriceStructure({ bars: hist, price, spyBars: spyHist });
+    // The chart at the buy is read with the watch's lines: the holding's gap lines come from the gap the watch was written on.
+    const lines = linesOf({ triggers: st.watch?.triggers.filter((x): x is Trigger => x != null) ?? [], createdAt: st.watch?.createdAt ?? null });
+    const chart = computePriceStructure({ bars: hist, price, spyBars: spyHist, lines });
     if (!chart) return false;
     const floor = floorFor(setup, templates, price, chart, input.rules?.autoStop?.pct ?? FALLBACK_STOP_PCT);
     if ("refused" in floor) {

@@ -95,7 +95,7 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
     select: { id: true, quantity: true, analystId: true, environment: true, userId: true, analyst: { select: { name: true } } },
   });
   if (held.length === 0) {
-    return { kind: "refused", message: `$${T} isn't a stock ${p.analystId ? "this analyst holds" : "we hold"}: only a holding moves by a card. A watch is handed over: send it to that analyst's Writer by its name (dispatch_thesis_research), then stop watching it (stop_watching), saying whose trade it is.` };
+    return { kind: "refused", message: `$${T} isn't a stock ${p.analystId ? "this analyst holds" : "we hold"}: only a holding can be proposed for a move. A watch is handed over: send it to that analyst's Writer by its name (dispatch_thesis_research), then stop watching it (stop_watching), saying whose trade it is.` };
   }
   if (held.length > 1) {
     return { kind: "refused", message: `$${T} is held by ${held.map((h) => `${h.analyst?.name ?? h.analystId} (${h.environment === "LIVE" ? "live" : "paper"})`).join(" and ")}: propose the move from the run of the one whose holding it is.` };
@@ -129,7 +129,7 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
   const setupId = named && theirs.includes(named) ? named : null;
   const notes = [
     named && !setupId
-      ? `${getSetup(named)?.words.name ?? named} isn't a playbook ${to.name} trades (it trades ${theirs.map((id) => getSetup(id)?.words.name ?? id).join(", ") || "none"}), so the card names none, and the Writer picks one for ${to.name}.`
+      ? `${getSetup(named)?.words.name ?? named} isn't a playbook ${to.name} trades (it trades ${theirs.map((id) => getSetup(id)?.words.name ?? id).join(", ") || "none"}), so the proposal names none, and the Writer picks one for ${to.name}.`
       : null,
     stake.watchId ? `${to.name} watches $${T}: once the move is approved, that watch is retired, replaced by the holding.` : null,
   ].filter(Boolean);
@@ -139,7 +139,7 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
   const endsAt = cardEndsAt(now, await cardWaitDays(p.accountId));
 
   const staged = await prisma.$transaction(async (tx) => {
-    // One card waits per stock, and a move never takes a trade's place.
+    // One proposal waits per stock, and a move never takes a trade's place.
     const waiting = await tx.order.findMany({
       where: {
         status: "AWAITING_APPROVAL",
@@ -153,11 +153,11 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
     if (move) return { kind: "same" as const, orderId: move.id, analyst: move.position?.analyst?.name ?? null };
     const trade = waiting[0];
     if (trade) {
-      const whose = trade.position?.analyst?.name ? `, ${trade.position.analyst.name}'s card,` : "";
+      const whose = trade.position?.analyst?.name ? `, ${trade.position.analyst.name}'s proposal,` : "";
       const words = tradeWords(trade.intent, trade.quantity);
       return {
         kind: "refused" as const,
-        message: `${words.charAt(0).toUpperCase()}${words.slice(1)} of $${T}${whose} waits for the owner, and a move doesn't take a trade's place. No move proposed: once that card is answered or withdrawn, propose the move again.`,
+        message: `${words.charAt(0).toUpperCase()}${words.slice(1)} of $${T}${whose} waits for the owner, and a move doesn't take a trade's place. No move proposed: once that trade is answered or withdrawn, propose the move again.`,
       };
     }
     const order = await tx.order.create({

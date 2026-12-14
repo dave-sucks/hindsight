@@ -127,7 +127,7 @@ export const PLACEHOLDERS: Record<Placeholder, string> = {
   "{pivotExpected}": `the pivot × ${1 + BREAKOUT_EXPECTED_PCT / 100}, what a breakout buy expects`,
   "{flagHigh}": "the 20-day high on the chart's Range line",
   "{flagHighChase}": `the flag's high × ${1 + CHASE_LIMIT_PCT / 100}, the most a buy chases`,
-  "{gapDayHigh}": "the high of the newest gap up on the chart's Gaps line",
+  "{gapDayHigh}": "the high of the gap up the stock's own lines were priced from, else the newest gap up on the chart's Gaps line",
   "{gapDayMid}": "the middle of that gap day",
   "{gapDayLow}": "the low of that gap day, the market's own line",
   "{reportDayMid}": "the middle of the report day (the first session that traded the last report) on the chart's Report day line",

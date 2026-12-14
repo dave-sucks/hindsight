@@ -27,7 +27,7 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, playbookName, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
-import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, notWrittenLine, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
+import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, linesOf, notWrittenLine, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -270,7 +270,7 @@ export const needsPricing = (adds: Add[]) => adds.some((a) => isRef(a) || keysIn
 
 /** The stock, its playbook, its position and (when a key or a reference needs it) the chart, read for priceAddsWith and priceEditsWith. */
 async function loadPricing(args: { thesis_id: string; setup_id?: string }, ctx: ToolContext, needChart: boolean): Promise<{ p: AddPricing; stored: Trigger[] } | null> {
-  const thesis = await prisma.thesis.findUnique({ where: { id: args.thesis_id }, select: { ticker: true, status: true, setupId: true, direction: true, triggers: true, userId: true, catalystDate: true } });
+  const thesis = await prisma.thesis.findUnique({ where: { id: args.thesis_id }, select: { ticker: true, status: true, setupId: true, direction: true, triggers: true, userId: true, catalystDate: true, createdAt: true } });
   // A thesis the save can't find or doesn't own refuses the call itself.
   if (!thesis || thesis.userId !== ctx.userId) return null;
   const held = thesis.status === "HOLDING";
@@ -280,7 +280,8 @@ async function loadPricing(args: { thesis_id: string; setup_id?: string }, ctx: 
   const position = held
     ? await positionsOfTheses([args.thesis_id]).then((linked) => prisma.position.findFirst({ where: { id: { in: [...linked.keys()] }, status: "OPEN" }, select: { avgCost: true }, orderBy: { openedAt: "desc" } })).catch(() => null)
     : null;
-  const at: FillPrices = { chart: needChart ? await loadFillChart(thesis.ticker) : null, buy: position?.avgCost != null ? Number(position.avgCost) : null, sale: floor ? typedPriceOf(floor) : null };
+  // The chart is read with the stock's own lines: a gap key prices from the gap they were priced from, not the newest.
+  const at: FillPrices = { chart: needChart ? await loadFillChart(thesis.ticker, linesOf({ triggers: stored, createdAt: thesis.createdAt })) : null, buy: position?.avgCost != null ? Number(position.avgCost) : null, sale: floor ? typedPriceOf(floor) : null };
   const templates = isNamedSetup(setupId) ? await loadPlaybook(ctx.accountId, setupId) : null;
   return { p: { ticker: thesis.ticker, held, setupId, templates, at, owners: stored.filter((t) => t.source === "PRINCIPAL"), direction: thesis.direction, stored, status: thesis.status, onSetupId: thesis.setupId, eventDate: thesis.catalystDate }, stored };
 }

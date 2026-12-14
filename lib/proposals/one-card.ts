@@ -46,7 +46,7 @@ export type TradeKind = "OPEN" | "ADD" | "PARTIAL_CLOSE" | "CLOSE" | "MOVE";
 
 const NOUN: Readonly<Record<TradeKind, string>> = { OPEN: "buy", ADD: "add", PARTIAL_CLOSE: "trim", CLOSE: "sale", MOVE: "move" };
 
-/** The card in words: "a sale of 31 shares", "an add of 1 share", "a move of 22 shares". */
+/** The trade in words: "a sale of 31 shares", "an add of 1 share", "a move of 22 shares". */
 export function tradeWords(intent: string | null | undefined, quantity: number): string {
   const noun = NOUN[(intent ?? "OPEN") as TradeKind] ?? "trade";
   const shares = `${quantity} share${quantity === 1 ? "" : "s"}`;
@@ -143,16 +143,16 @@ export async function makeRoomFor(
 }
 
 /**
- * A trade tool's answer when the same kind of trade already waits: no card was made, so nothing
- * says "proposed" (NVDA, 2026-12-02: a trigger run's sale read "Close proposed" beside the card
- * that had waited since Nov 13). The run's event keeps its type; its title says the card waits. It names the analyst
- * whose card it is, which may be another analyst watching the same stock.
+ * A trade tool's answer when the same kind of trade already waits: no proposal was made, so nothing
+ * says "proposed" (NVDA, 2026-12-02: a trigger run's sale read "Close proposed" beside the one
+ * that had waited since Nov 13). The run's event keeps its type; its title says a trade waits. It names the analyst
+ * whose proposal it is, which may be another analyst watching the same stock.
  */
 export function alreadyWaits(intent: string | null | undefined, quantity: number, ticker: string, analyst?: string | null) {
   const noun = NOUN[(intent ?? "OPEN") as TradeKind] ?? "trade";
   const a = noun === "add" ? "an" : "a";
-  const whose = analyst ? `, ${analyst}'s card,` : "";
-  const message = `${capital(tradeWords(intent, quantity))} of $${ticker}${whose} already waits for the owner. It stays as it is: no second card is made.`;
+  const whose = analyst ? `, ${analyst}'s proposal,` : "";
+  const message = `${capital(tradeWords(intent, quantity))} of $${ticker}${whose} already waits for the owner. It stays as it is: no second proposal is made.`;
   return {
     title: `${capital(a)} ${noun} of ${ticker} already waits`,
     summary: `$${ticker}: ${a} ${noun} already waits for the owner`,

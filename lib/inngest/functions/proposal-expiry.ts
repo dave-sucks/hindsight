@@ -167,7 +167,7 @@ export const proposalExpiry = inngest.createFunction(
           const held = await prisma.position.findUnique({ where: { id: order.positionId }, select: { accountId: true } });
           if (!held) return false;
           return sendCardEndedEmail({ accountId: held.accountId, userId: order.userId, ticker: order.symbol, intent: order.intent, quantity: Number(order.quantity) }).catch((e) => {
-            console.warn(`[proposal-expiry] the email for ${order.symbol}'s ended card didn't send:`, e instanceof Error ? e.message : e);
+            console.warn(`[proposal-expiry] the email for ${order.symbol}'s unanswered proposal didn't send:`, e instanceof Error ? e.message : e);
             return false;
           });
         });

@@ -200,12 +200,12 @@ describe("one card per stock: a second sale leaves the card, a trim replaces it"
 
   // NVDA's trigger run, 2026-12-02: its reply and its run's line read "Close proposed" / "Proposed closing LONG NVDA"
   // beside the card that had waited since Nov 13. No card was made, so nothing says one was; the run's event still credits its EXIT.
-  it.each(CASES)("%s: a second whole sale leaves the waiting card as it is, no second card is made, and nothing says one was", async (ticker, c) => {
+  it.each(CASES)("%s: a second whole sale leaves the waiting card as it is, no second proposal is made, and nothing says one was", async (ticker, c) => {
     const { result, db } = await sellNow(c, {});
     const data = result.data as { success?: boolean; status?: string; message?: string; orderId?: string; items?: unknown[] };
 
     expect([data.success, data.status, data.orderId]).toEqual([true, "PROPOSED", c.order.id]);
-    expect(data.message).toContain(`A sale of 10 shares of $${ticker}, ${c.analyst.name}'s card, already waits for the owner. It stays as it is: no second card is made.`);
+    expect(data.message).toContain(`A sale of 10 shares of $${ticker}, ${c.analyst.name}'s proposal, already waits for the owner. It stays as it is: no second proposal is made.`);
     // The position's opening order, filled, and the card, as they were: nothing new.
     expect(db.store.order.map((o: Row) => [o.id, o.status])).toEqual([[`order_${c.position.id}`, "FILLED"], [c.order.id, "AWAITING_APPROVAL"]]);
     expect(result.summary).toBe(`$${ticker}: a sale already waits for the owner`);

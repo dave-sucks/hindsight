@@ -23,7 +23,7 @@
  * Pure — no DB, no clock, no fetches.
  */
 
-import { isLevel, levelOf, sentenceOf, shapeOf, type Condition } from "./condition";
+import { conditionsOf, isLevel, levelOf, sentenceOf, shapeOf, type Condition } from "./condition";
 import { isCloseSaleLine } from "./condition/slot";
 import type { Trigger, TriggerAction } from "./types";
 
@@ -59,6 +59,17 @@ export function typedPriceOf(t: Pick<Trigger, "predicate">): number | null {
   const w = shapeOf(t.predicate);
   const v = w == null ? null : levelOf(w)?.value;
   return v != null && Number.isFinite(v) && v > 0 ? v : null;
+}
+
+/** Every typed price a stock's lines watch, a group's conditions included: the numbers code priced from the chart. */
+export function typedPricesOf(triggers: readonly Pick<Trigger, "predicate">[]): number[] {
+  return triggers.flatMap((t) => {
+    const w = shapeOf(t.predicate);
+    return w == null ? [] : conditionsOf(w).flatMap((c) => {
+      const v = levelOf(c)?.value;
+      return v != null && Number.isFinite(v) && v > 0 ? [v] : [];
+    });
+  });
 }
 
 /** One chart line: a trigger at a typed price, said as its own sentence. */

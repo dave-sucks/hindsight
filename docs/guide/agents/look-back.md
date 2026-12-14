@@ -1,6 +1,6 @@
 # The look back
 
-**The desk's weekly review.** Each Friday after the close it reads what the desk did and what happened after, and tells you what to change. It starts with the watched stocks that ran with no buy, the holdings past their floor with no sale waiting, and the cards that end by the next close; then every trade proposed and how you answered it, the stocks passed on or dropped, each analyst's and each playbook's record, and the industries that led where nothing of ours is. It never trades and changes no trigger: what it finds goes in its write-up, in a note on a stock, in a stock sent to research, or in a suggested chat, a message you can send the chat with one click.
+**The desk's weekly review.** Each Friday after the close it reads what the desk did and what happened after, and tells you what to change. It starts with the watched stocks that ran with no buy, the holdings past their floor with no sale waiting, and the proposals that run out by the next close; then every trade proposed and how you answered it, the stocks passed on or dropped, each analyst's and each playbook's record, and the industries that led where nothing of ours is. It never trades and changes no trigger: what it finds goes in its write-up, in a note on a stock, in a stock sent to research, or in a suggested chat, a message you can send the chat with one click.
 
 ```facts
 Model: gpt-5.4
@@ -51,7 +51,7 @@ Its last reply, kept on the run: you read it on the home page, and the Portfolio
 
 ## Why
 
-The desk proposes, you answer, and until now nothing looked back at both. Most of what a desk loses is invisible in its sold positions: the buy that was never made because the stock ran away from its line, the sale left a week too late, the card that expired while the stock did what the analyst said it would. A weekly review is where a real desk finds those, and it is the head of the desk's job, not an analyst's: it reads across every analyst and every playbook. It suggests and never acts on the desk's settings, because one week is noise and the change is yours. It is built only from pieces that exist (its reads are other agents' reads, its tools other agents' tools) and one new tool, `suggest_chat`, so the change it suggests lands in the chat you already use to change an analyst.
+The desk proposes, you answer, and until now nothing looked back at both. Most of what a desk loses is invisible in its sold positions: the buy that was never made because the stock ran away from its line, the sale left a week too late, the proposal that expired while the stock did what the analyst said it would. A weekly review is where a real desk finds those, and it is the head of the desk's job, not an analyst's: it reads across every analyst and every playbook. It suggests and never acts on the desk's settings, because one week is noise and the change is yours. It is built only from pieces that exist (its reads are other agents' reads, its tools other agents' tools) and one new tool, `suggest_chat`, so the change it suggests lands in the chat you already use to change an analyst.
 
 <details>
 <summary>Technical details</summary>

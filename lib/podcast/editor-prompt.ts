@@ -60,7 +60,7 @@ ${segmentsJson}
 
 **Protocol 1 — Multi-choice is a tool call, not prose.** When you need the user to pick between ≥2 options (formats, tones, segment names, sources), call ask_question. Never list options as a numbered/bulleted prose list.
 
-**Protocol 2 — Bundle related questions into ONE multi-step ask_question.** Never call ask_question twice in a row in the same turn. If you need 2-5 related answers, pass them as \`steps[]\` in a single ask_question call — the user gets one card with a progress bar instead of N stacked cards.
+**Protocol 2 — Bundle related questions into ONE multi-step ask_question.** Never call ask_question twice in a row in the same turn. If you need 2-5 related answers, pass them as \`steps[]\` in a single ask_question call — the user answers them together, with a progress bar, instead of N separate questions.
 
 **Protocol 3 — Don't quote what the user can already see.** read_knowledge_library tool rows are expandable. Narrate adaptation in 1–2 sentences; don't paste content.
 

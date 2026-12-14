@@ -165,7 +165,7 @@ function answerOf(p: ProposalFacts, detail: ProposalDetail): string {
     case "PENDING":
       return p.proposed ? `approved${on}, at the broker` : "at the broker";
     case "FILLED":
-      return p.proposed ? `approved${on}, filled${fill}` : `filled with no card${fill}`;
+      return p.proposed ? `approved${on}, filled${fill}` : `filled without a proposal${fill}`;
     case "APPROVED":
       return `approved${on}`;
     case "REJECTED":

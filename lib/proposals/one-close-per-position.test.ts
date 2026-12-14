@@ -369,7 +369,7 @@ describe("DAV-282 — a sale sells only what is still held", () => {
     const result = await trim({ pct: 30 });
 
     expect(result.data).toMatchObject({ success: true, orderId: "trim-waiting" });
-    expect(String(result.data.message)).toBe("A trim of 100 shares of $SMMT already waits for the owner. It stays as it is: no second card is made.");
+    expect(String(result.data.message)).toBe("A trim of 100 shares of $SMMT already waits for the owner. It stays as it is: no second proposal is made.");
     expect(db.orders.filter((o) => o.status === "AWAITING_APPROVAL").map((o) => o.id)).toEqual(["trim-waiting"]);
   });
 

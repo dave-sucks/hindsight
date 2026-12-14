@@ -39,7 +39,7 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { actionProblem, conditionsOf, readsThePosition, sentenceOf, shapeOf, type When } from "@/lib/agent/triggers/condition";
 import type { ResolvedTrigger } from "@/lib/agent/triggers/levels";
 import { getSetup, isNamedSetup, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
-import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, playbookSwitchLine, stockPlaybookText } from "@/lib/agent/knowledge/playbooks";
+import { holdingLineOps, holdingLinesNeedTheChart, holdingLinesOff, linesOf, playbookSwitchLine, stockPlaybookText } from "@/lib/agent/knowledge/playbooks";
 import { isCloseSaleLine } from "@/lib/agent/triggers/condition/slot";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
@@ -95,7 +95,7 @@ const updateSchema = z.object({
     .string()
     .min(10)
     .describe(
-      "Required. The note the owner reads on the stock's page and on its Activity (every update writes one line), and, after a trade you proposed this run, the proposal's reason on the card and in the approval email: what happened to the company and the stock and why, whether it touches the reason we own it, then what you proposed or did and what it means for the position. Write it by How you write.",
+      "Required. The note the owner reads on the stock's page and on its Activity (every update writes one line), and, after a trade you proposed this run, the proposal's reason, shown where the owner answers it and in the approval email: what happened to the company and the stock and why, whether it touches the reason we own it, then what you proposed or did and what it means for the position. Write it by How you write.",
     ),
   trigger_id: z
     .string()
@@ -1049,7 +1049,7 @@ export async function saveThesis(
     const floor = afterOff.find((t) => t.action === "EXIT" && levelSlotOf(t, direction) === "FLOOR");
     const position = named ? await openPositionOf(existing.id).catch(() => null) : null;
     const at = {
-      chart: holdingLinesNeedTheChart(templates) ? await loadFillChart(existing.ticker) : null,
+      chart: holdingLinesNeedTheChart(templates) ? await loadFillChart(existing.ticker, linesOf({ triggers: afterOff, createdAt: existing.createdAt })) : null,
       buy: position?.avgCost != null ? Number(position.avgCost) : null,
       sale: floor ? typedPriceOf(floor) : null,
     };
