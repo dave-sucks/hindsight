@@ -162,7 +162,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-12: +392, the Possible sell skill says what a lapsed sale is: no proposal waits for the owner, propose it again or set a working floor.
   // 2026-12-12: +8, one vocabulary: a trade that waits for the owner is a proposal, never a card (How you write, buying.md).
   // 2026-12-14: +372, reading-stocks.md says a read gives every stock at one depth, a row is the table's fields one a line then the thesis, and how a read picks its stocks (a stock just sold comes in its situation).
-  tactical: 15_614,
+  // 2026-12-14: +79, the trigger run is told its stock comes as its row, and to read it in full when its decision rests on what the row leaves out.
+  tactical: 15_693,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
