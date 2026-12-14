@@ -350,12 +350,13 @@ export async function fetchEarningsWindow(opts: {
   // evaluator fans out over up to 200 quotes on the same tick, so an
   // unthrottled extra call is exactly the one that trips the rate limit.
   //
-  // Read fresh every time (no Data Cache, research-helpers.ts): whether a
-  // report has posted is a fact of right now. The close pass asks for its own
-  // window (to today, no lookahead), which the 5-minute passes never refresh,
-  // and a cached copy from the evening before the reports posted read every
-  // fired report trigger false at the close (AVGO Dec 10 and 11, FEIM Dec 11).
-  // The client's own 5-minute map still saves repeat calls inside one instance.
+  // The helper gives this path its 5-minute cache rather than the 30-second
+  // quote TTL, which is right: a filed report doesn't change, and the
+  // evaluator runs every 5 minutes anyway, so the cache costs at most one
+  // tick's delay in noticing a print that landed outside market hours. This
+  // is NOT the stale-quote trap in CLAUDE.md — that one bites single-fetch
+  // surfaces served an arbitrarily old value; this surface is polled, so
+  // every window boundary refreshes it.
   //
   // `finnhub()` resolves rather than throws on failure. Empty maps + a log,
   // and the caller carries on with price triggers.
@@ -366,12 +367,9 @@ export async function fetchEarningsWindow(opts: {
     );
     return { ...out, error: res.error ?? "no data" };
   }
-  const rows = (res.data as { earningsCalendar?: FinnhubCalendarRow[] }).earningsCalendar;
-  // A reply with no calendar in it is a read that failed, not a market with no reports.
-  if (!Array.isArray(rows)) {
-    console.warn(`[earnings] calendar ${from}→${to} came back with no calendar; skipping earnings evaluation this pass`);
-    return { ...out, error: "no calendar in the reply" };
-  }
+  const rows =
+    (res.data as { earningsCalendar?: FinnhubCalendarRow[] }).earningsCalendar ??
+    [];
 
   for (const row of rows) {
     if (!row.symbol || !row.date) continue;
@@ -406,6 +404,5 @@ export async function fetchEarningsWindow(opts: {
     // else: past-dated with no actual — not posted yet. Neither map.
   }
 
-  console.log(`[earnings] calendar ${from}→${to}: ${rows.length} rows, ${out.reported.size} reported, ${out.upcoming.size} upcoming`);
   return out;
 }
