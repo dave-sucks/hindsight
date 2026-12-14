@@ -247,12 +247,15 @@ describe("fetchEarningsWindow", () => {
     });
   });
 
-  it("returns an empty map when the payload has no calendar array", async () => {
+  it("a payload with no calendar array is a failed read, never a market with no reports", async () => {
+    // Read as zero reports, it would make every fired report trigger false at the close.
     finnhubMock.mockResolvedValue({ data: {} });
+    jest.spyOn(console, "warn").mockImplementation(() => {});
 
     await expect(fetchEarningsWindow({ now: NOW })).resolves.toEqual({
       reported: new Map(),
       upcoming: new Map(),
+      error: "no calendar in the reply",
     });
   });
 
