@@ -26,6 +26,7 @@ import {
   ToolProgress,
   ToolProgressHeader,
   ToolProgressContent,
+  ToolProgressStockRows,
 } from "@/components/ai-elements/tool-progress";
 import {
   extractToolSources,
@@ -270,18 +271,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
             return raw ? extractToolSources({ ...raw, _sources: raw.sources }) : [];
           }),
         );
-        return (
-          <ToolProgress key={`group-${idx}`} defaultOpen={groupShown}>
-            <ToolProgressHeader
-              loading={loadingAny}
-              icon={block.parts.every(({ part }) => part.toolName === "web_search") ? toolIcon("web_search") : undefined}
-            >
-              {header}
-            </ToolProgressHeader>
-            <ToolProgressContent>
-              {/* The stock rows of a group of actions sit tight, as one list; other calls keep their spacing. */}
-              <div className={block.groupId === STOCKS ? "flex flex-col" : "space-y-3"}>
-              {block.parts.map(({ part, index }) => {
+        const calls = block.parts.map(({ part, index }) => {
                 const rawResult = part.result ?? part.output;
                 const args = part.args ?? part.input ?? {};
                 const isLoading = rawResult === undefined && part.state !== "output-available";
@@ -297,8 +287,18 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
                     owners={ownersOf(part, asks)}
                   />
                 );
-              })}
-              </div>
+              });
+        return (
+          <ToolProgress key={`group-${idx}`} defaultOpen={groupShown}>
+            <ToolProgressHeader
+              loading={loadingAny}
+              icon={block.parts.every(({ part }) => part.toolName === "web_search") ? toolIcon("web_search") : undefined}
+            >
+              {header}
+            </ToolProgressHeader>
+            <ToolProgressContent>
+              {/* The stock rows of a group of actions sit tight, as one list; other calls keep their spacing. */}
+              {block.groupId === STOCKS ? <ToolProgressStockRows>{calls}</ToolProgressStockRows> : <div className="space-y-3">{calls}</div>}
               <SourceChips sources={groupSources} />
             </ToolProgressContent>
           </ToolProgress>

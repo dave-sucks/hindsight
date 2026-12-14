@@ -292,7 +292,7 @@ export function statusLook(status: string): { label: string; dot: string } {
 export const ToolProgressStockRow = memo(({ ticker, status, price, action, tone, onClick }: ToolProgressStockRowProps) => {
   const look = status ? statusLook(status) : null;
   return (
-    <div className={cn(ACTIVITY_ROW, onClick && "cursor-pointer")} {...(onClick ? opener(onClick) : {})}>
+    <div className={cn(ACTIVITY_ROW, "p-1", onClick && "cursor-pointer")} {...(onClick ? opener(onClick) : {})}>
       <span className="flex items-center gap-1.5 min-w-0">
         <StockLogo ticker={ticker} size="sm" />
         <span className="text-sm font-semibold font-brand truncate">{ticker}</span>
@@ -317,9 +317,9 @@ export const ToolProgressStockRow = memo(({ ticker, status, price, action, tone,
 });
 ToolProgressStockRow.displayName = "ToolProgressStockRow";
 
-/** Stock rows stacked tight, as one list. */
+/** Stock rows stacked tight, as one list in a thin frame, the way a table is (Table variant="list"). */
 export function ToolProgressStockRows({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col">{children}</div>;
+  return <div className="flex flex-col rounded-lg border p-1">{children}</div>;
 }
 
 // ── Content ────────────────────────────────────────────────────────────────

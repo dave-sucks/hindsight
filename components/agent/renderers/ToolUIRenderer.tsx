@@ -29,6 +29,7 @@ import {
   ToolProgressTickerItem,
   ToolProgressTable,
   ToolProgressStockRow,
+  ToolProgressStockRows,
 } from "@/components/ai-elements/tool-progress";
 import { ReadLineIcon, toolIcon, writes } from "@/components/agent/tool-icon";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
@@ -189,7 +190,7 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   if (stockLine) {
     const did = stockLine.detail ? `${stockLine.lead}: ${stockLine.detail}` : stockLine.lead;
     const line = <ToolProgressStockRow ticker={stockLine.ticker} status={stockLine.status} action={did} onClick={() => router.push(`/stocks/${stockLine.ticker}`)} />;
-    return inGroup ? line : <div className="not-prose my-1">{line}</div>;
+    return inGroup ? line : <div className="not-prose my-1"><ToolProgressStockRows>{line}</ToolProgressStockRows></div>;
   }
 
   const rawResult = { ...(data ?? {}), _sources: result.sources };
