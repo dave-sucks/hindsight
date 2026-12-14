@@ -282,13 +282,12 @@ describe("the chat", () => {
       "Market numbers",
       "Market digest",
       "The portfolio",
-      "Portfolio digest",
       // At the portfolio level every message carries the account's stock table, as the Portfolio Manager reads it (ER-150 review).
       "Our stocks",
       "Newest message",
       "Tool menu",
     ]);
-    expect(categories.map((c) => c.group)).toEqual(["Instructions", "Message", "Conversation", "Context", "Context", "Context", "Context", "Context", "Context", "Message", "Tools"]);
+    expect(categories.map((c) => c.group)).toEqual(["Instructions", "Message", "Conversation", "Context", "Context", "Context", "Context", "Context", "Message", "Tools"]);
     const row = (name: string) => categories.find((c) => c.name === name)!.sections[0].text;
     expect(row("The date and account")).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the LIVE account\.$/);
     expect(row("Market numbers")).toMatch(/^## Market and portfolio\n\n### Market numbers \(as of .+\)/);
