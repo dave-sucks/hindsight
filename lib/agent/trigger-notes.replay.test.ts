@@ -45,7 +45,7 @@ const TEMPLATE_PHRASES = [
   "standing rule set by the principal",
 ];
 
-const ARGS = { tickers: ["CEG"] };
+const ARGS = { tickers: ["CEG"], detail: "full" };
 
 /** CEG's rule lines as the model reads them, from a get_theses read of CEG at `at`. */
 async function triggerLines(thesis: Row, position: Row, at: string, price: number): Promise<string[]> {
