@@ -372,13 +372,13 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
 
 1. **One read draws as one fold.** Its label is what the call read, how much, then its count after a dot: "Reading the theses · 6" (line), "Reading theses in detail · 3" (row), "Reading theses in full · 3" (full), "Reading GEV" for one stock. The heading is what says a deeper read included everything.
 2. **A line read draws as the record's table, shown open.** Stock rows draw with `StockTable` (`components/domain/stock-table.tsx`), trade rows with the trades table, position rows with the positions table. The columns are the record's own, the same in every fold.
-3. **The stock row: one row for every case that isn't a table.** It is the Activity feed's row (`ACTIVITY_ROW` and `Badge variant="status"` with its dot, `components/domain/account-activity.tsx`), filled only from the tool's reply:
+3. **The stock row: one row for every case that isn't a table.** The Activity feed's row (its columns, hover and `Badge variant="status"` with its dot, `components/domain/account-activity.tsx`), with only what's always there:
    - logo and ticker;
-   - a badge with a dot: on a read, the status word (held and promoted green, watching blue, passed, sold, dropped and replaced gray, the dots Activity already uses); on a tool that acts, what happened ("Note saved", "Proposed · Buy");
-   - the text column: on a read, the stock's situations, if any; on a tool that acts, its one short detail, as today;
-   - at the right, the price and the day's move.
+   - the thesis status badge, always the status (held and promoted green, watching blue, passed, sold, dropped and replaced gray, the dots Activity already uses); none for a stock with no thesis;
+   - at the right: on a read, the price; on a tool that acts, what it did, in the tool's words ("Note added: …", "Thesis updated", "Thesis created"), cut to the line.
+   - Nothing else for now; more can be added later, one field at a time.
    - Hover shades it; a click opens the stock's sheet.
-   - It extends today's `ToolProgressStockRow` onto the Activity row's columns: no new component.
+   - It replaces today's `ToolProgressStockRow` in place, so every caller draws the same row: no new component.
    - Used by: row and full reads, one stock at any depth, every tool that acts, the theses being written and saved, get_stocks at full.
 4. **A set column order,** so the numbers that matter show without scrolling (today the stock table shows 4 of its 21 columns before it scrolls). For a stock: Stock, Status, Price, Day, Since, Move since, S&P same days, Shares, Cost, Gain, Triggers, Situation, Waiting for you, then the rest. The page hides a column empty on every row, to save width; the agent's columns are fixed (rule 7).
 5. **Detail picks the look.** The reply says the depth it was read at (`detail`), and the page draws by it:
@@ -389,7 +389,7 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
    - an analyst's book: "Held and watched · 18" as the table, and "In a situation · 3" as stock rows (a row read);
    - the account's: "Held and watched · 39";
    - the one stock: its line.
-7. **Anything you act on starts open; a read folds** with its count in its label. A tool that acts draws what happened, as the stock row ("$GEV · Note saved"), and a trade it made as the trade's line. A proposal draws with Approve and Decline. A suggested chat draws with its button.
+7. **Anything you act on starts open; a read folds** with its count in its label. A tool that acts draws the stock row with what it did at the right ("Note added: …"), and a trade it made as the trade's line. A proposal draws with Approve and Decline. A suggested chat draws with its button.
 8. **Empty and error:** one line in the fold. "No stocks match: status passed, since Dec 1." "The read failed: …"
 9. **Old runs:** the adapter (§8) turns an old record into rows before this one pattern draws it.
 
@@ -425,7 +425,7 @@ From the rest:
 4. **An analyst's book up front is two reads with today's filters:** the book at line, then its stocks in a situation at row. The same content as today's one split read.
 5. **One fact per column, and Status is the word only.** Since splits into the day the status began, the move since and the S&P over the same days; Position into shares, cost and gain. The quoted words after an ended stock's status go: why it ended is in its opinion, belief and notes.
 6. **Line is a table; row and full are one labelled block per stock, with no table.** The table's columns never change with the stocks in the reply; every block lists its fields in the same order and leaves out a field with no value. The page may hide a column empty on every row.
-7. **On the page, a line read of many stocks is the table; everything else is the stock row.** The stock row is the Activity feed's row filled from the reply: logo and ticker, a status badge with its dot (or, for a tool that acts, what happened), the situations, the price and the day's move. The fold's heading says how much was read ("Reading theses in full · 3"). The reply carries `detail` so the page knows.
+7. **On the page, a line read of many stocks is the table; everything else is the stock row:** logo and ticker, the thesis status badge, and at the right the price on a read or what the tool did on an action. The fold's heading says how much was read ("Reading theses in full · 3"). The reply carries `detail` so the page knows.
 8. **get_theses and get_stocks stay two tools sharing one row type.** Merging them is not part of this project.
 
 ## 10. The PRs
