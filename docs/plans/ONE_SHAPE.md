@@ -145,7 +145,7 @@ A read of one stock is the same table with one row. The one-stock format (each c
   - `status` is our status on the stock, or blank when we have none;
   - the thesis fields are `null`;
   - the filter's own numbers ride in `extra`.
-- **At `full`:** each named row gets the stock's data (the chart's levels, swings, base and gaps; the company; its last eight reports; the business's returns over five filed years), up to 10 stocks.
+- **At `full`:** each named row gets the stock's data (the chart's levels, swings, base and gaps; the company; its last eight reports), up to 10 stocks.
 - **Same type, two tools:** get_stocks fills the market and company fields; get_theses fills what we believe and have done. Merging the two tools is a separate decision (§9).
 
 ### 2.3 get_trades: the trades
