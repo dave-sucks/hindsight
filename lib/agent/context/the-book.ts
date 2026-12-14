@@ -36,7 +36,7 @@ const AT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour
  */
 export function bookReadText(read: ModelRead | null, at?: Date): string {
   const heading = at ? `## Your book, as of ${AT.format(at)} ET` : "## Your book";
-  if (!read) return "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
+  if (read == null) return "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
   return `${heading}\n${readText(read)}`.trimEnd();
 }
 
