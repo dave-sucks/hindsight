@@ -33,7 +33,7 @@ import { TranscriptCardRenderer } from "./renderers/TranscriptCardRenderer";
 import { ToolErrorRow } from "./ToolErrorRow";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { StockLogo } from "@/components/StockLogo";
 import { useOwnersAnswer } from "@/components/chat/chat-runtime";
 import { NOT_ANSWERED, SAID_NO, type OwnersAsk } from "@/lib/agent/owners-yes";
@@ -106,34 +106,35 @@ function OwnersYesCard({ owners, ticker }: { owners: OwnersCall; ticker?: string
     answer({ id: owners.approvalId, approved, ...(approved ? {} : { reason: SAID_NO }) });
   };
   return (
-    <div className="not-prose my-2 max-w-lg">
-      <Card size="sm">
+    <div className="not-prose my-3 max-w-xl">
+      <Card size="sm" variant="outline">
         <CardContent>
-          <div className="space-y-1.5">
-            {ticker && (
-              <div className="flex items-center gap-2 text-sm">
-                <StockLogo ticker={ticker} size="xs" />
-                <span className="font-medium">${ticker}</span>
+          <div className="space-y-3">
+            <div className="flex items-center gap-2">
+              {ticker && <StockLogo ticker={ticker} size="xs" />}
+              {ticker && <span className="text-sm font-medium">${ticker}</span>}
+              <span className="ml-auto text-xs text-muted-foreground">
+                {owners.denied !== undefined ? "Answered" : "Waiting for your OK"}
+              </span>
+            </div>
+            <div className="space-y-1">
+              <p className="text-sm font-medium leading-snug">{owners.ask}</p>
+              {owners.why && <p className="text-sm font-light text-muted-foreground">{owners.why}</p>}
+            </div>
+            {owners.denied !== undefined ? (
+              <p className="text-xs text-muted-foreground">{deniedLine(owners.denied)}</p>
+            ) : (
+              <div className="flex justify-end gap-2">
+                <Button variant="outline" size="sm" disabled={!answer || answered} onClick={() => reply(false)}>
+                  Deny
+                </Button>
+                <Button size="sm" disabled={!answer || answered} onClick={() => reply(true)}>
+                  Approve
+                </Button>
               </div>
             )}
-            <p className="text-sm font-medium leading-snug">{owners.ask}</p>
-            {owners.why && <p className="text-sm font-light text-muted-foreground">{owners.why}</p>}
           </div>
         </CardContent>
-        <CardFooter>
-          {owners.denied !== undefined ? (
-            <p className="text-xs text-muted-foreground">{deniedLine(owners.denied)}</p>
-          ) : (
-            <div className="ml-auto flex gap-2">
-              <Button variant="ghost" size="sm" disabled={!answer || answered} onClick={() => reply(false)}>
-                Deny
-              </Button>
-              <Button size="sm" disabled={!answer || answered} onClick={() => reply(true)}>
-                Approve
-              </Button>
-            </div>
-          )}
-        </CardFooter>
       </Card>
     </div>
   );
