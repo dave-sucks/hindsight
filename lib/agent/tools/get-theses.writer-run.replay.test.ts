@@ -5,9 +5,9 @@
  * runs started and 31 completed, and a failed one left no mark on its stock.
  *
  * Through the real get_theses execute against the doubled database, then the
- * one row builder, as the research-line test does. A seed whose clock is due
- * is a row in `theses` (REVIEW_DUE); one that is not due is one line in
- * `quiet_theses`; the fact rides on both.
+ * one row builder, as the research-line test does. At a row's depth every
+ * stock carries its thesis beside its table line, whether its row names a
+ * situation or none; the fact rides on both.
  */
 import { replayTool, thesisRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
 
@@ -42,7 +42,7 @@ const writerRun = (id: string, status: string, startedAt: Date, parameters: Reco
   id, mode: "THESIS_WRITER", status, startedAt, completedAt: status === "RUNNING" ? null : startedAt, agentConfigId: REPLAY_ANALYST_ID, parameters, createdAt: startedAt,
 });
 
-type Read = { data: { theses: Array<Record<string, unknown>>; quiet_theses?: Array<Record<string, unknown>> } };
+type Read = { data: { stocks?: { rows?: Array<{ id?: string; situations: string[]; thesis?: Record<string, unknown> }> } } };
 
 async function read(createdAgo: number, researchRun: Row[]): Promise<{ row: Record<string, unknown>; listed: boolean }> {
   const { result, crashed } = await replayTool("get-theses", "getTheses", {
@@ -53,10 +53,10 @@ async function read(createdAgo: number, researchRun: Row[]): Promise<{ row: Reco
   });
   if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
   const data = (result as unknown as Read).data;
-  const listed = data.theses.find((t) => t.id === SEED_ID);
-  const quiet = (data.quiet_theses ?? []).find((t) => t.id === SEED_ID);
-  if (!listed && !quiet) throw new Error("the seed is not on the read");
-  return { row: (listed ?? quiet)!, listed: !!listed };
+  // The read's one list: the seed's table row, with its thesis beside it; on the list = its row names a situation.
+  const line = (data.stocks?.rows ?? []).find((r) => r.id === SEED_ID);
+  if (!line?.thesis) throw new Error("the seed is not on the read");
+  return { row: line.thesis, listed: line.situations.length > 0 };
 }
 
 describe("the newest writer run on a stock, on its row", () => {
@@ -69,7 +69,7 @@ describe("the newest writer run on a stock, on its row", () => {
     writerRun("w_other", "FAILED", ago(1), { existingThesisId: "someone_else", ticker: "V", mode: "refresh" }),
   ];
 
-  it("a watch with no view whose clock came due is still one quiet line: code sends it to the Writer, and its row by name says the write-up failed and when", async () => {
+  it("a watch with no view whose clock came due is still in no situation: code sends it to the Writer, and its row by name says the write-up failed and when", async () => {
     const { row, listed } = await read(50, failedNewer());
     expect(listed).toBe(false);
     expect(row.writerRun).toEqual({ status: "FAILED", startedAt: ago(2).toISOString() });
@@ -78,7 +78,7 @@ describe("the newest writer run on a stock, on its row", () => {
     expect(full.research).toBe("No write-up yet; the last write-up failed 2026-10-07.");
   });
 
-  it("a seed not yet due: one quiet line, with the failed write-up and its date", async () => {
+  it("a seed not yet due: in no situation, with the failed write-up and its date", async () => {
     const { row, listed } = await read(5, failedNewer());
     expect(listed).toBe(false);
     expect(row.writerRun).toEqual({ status: "FAILED", startedAt: ago(2).toISOString() });

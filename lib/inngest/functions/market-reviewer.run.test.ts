@@ -360,7 +360,9 @@ describe("the 7:30 Market Reviewer", () => {
     db = prismaDouble(seed as never);
     const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed as never, args: { tickers: ["MU", "ASML"] }, ctx: { runMode: "MORNING_PLAN" }, quotes: { MU: 650, ASML: 1000 } });
     expect(crashed).toBe(false);
-    const rows = (result as unknown as { data: { theses: Array<{ id: string; situations: string[]; context: string }> } }).data.theses;
+    // Each stock's thesis, beside its line in the read's one list.
+    type Read = { thesis?: { id: string; situations: string[]; context: string } };
+    const rows = ((result as unknown as { data: { stocks?: { rows: Read[] } } }).data.stocks?.rows ?? []).flatMap((r) => (r.thesis ? [r.thesis] : []));
     const mu = rows.find((t) => t.id === "t_mu")!;
     // Neither stock is in a situation because of a note.
     expect([mu.situations, rows.find((t) => t.id === "t_asml")?.situations]).toEqual([[], []]);

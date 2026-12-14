@@ -11,6 +11,7 @@
  * was required by the label, not by the playbook built on it.
  */
 import { replayTool, thesisRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 const NOW = new Date("2026-12-04T15:00:00Z");
 const daysBefore = (n: number) => new Date(NOW.getTime() - n * 86_400_000);
@@ -132,7 +133,7 @@ describe("research age on the read: its date and days, the same for every playbo
         ctx: { runMode: "MORNING_PLAN" },
         quotes: { V: 330, MA: 560, DYN: 16.5, IOT: 40 },
       });
-      const theses = (result as unknown as { data: { theses: Array<{ ticker: string; researchAge: Record<string, unknown> }> } }).data.theses;
+      const theses = thesesIn(result.data) as unknown as Array<{ ticker: string; researchAge: Record<string, unknown> }>;
       const age = Object.fromEntries(theses.map((t) => [t.ticker, [t.researchAge.daysOld, Object.keys(t.researchAge).sort().join(",")]]));
       expect(age).toEqual({ V: [40, "daysOld,lastWrittenAt"], MA: [40, "daysOld,lastWrittenAt"], DYN: [8, "daysOld,lastWrittenAt"], IOT: [31, "daysOld,lastWrittenAt"] });
     } finally {

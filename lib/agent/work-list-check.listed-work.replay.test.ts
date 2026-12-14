@@ -130,8 +130,9 @@ async function listedByTheRead(more: Fx["theses"] = []): Promise<{ listed: strin
     replayTool("get-theses", "getTheses", { seed: seed(false, false, more), args: { limit: 25, detail: "row" }, ctx, quotes }),
   );
   expect(crashed).toBe(false);
-  const data = result.data as { theses?: Array<{ ticker: string }>; left_out?: string };
-  return { listed: (data.theses ?? []).map((r) => r.ticker).sort(), leftOut: data.left_out };
+  const data = result.data as { stocks?: { rows: Array<{ ticker: string; situations: string[] }> }; left_out?: string };
+  // Listed = the stocks whose table row names a situation.
+  return { listed: (data.stocks?.rows ?? []).filter((r) => r.situations.length > 0).map((r) => r.ticker).sort(), leftOut: data.left_out };
 }
 
 /** The work-list check when the run stopped (08:05 ET, its old second close-out): the message it would send, and the tickers owed. `patch` adds rows to the seed. */
@@ -223,8 +224,10 @@ describe("the same book with 15 more stocks: 28 stocks, and a read limited to 25
     const { result } = await at(READ_AT, () =>
       replayTool("get-theses", "getTheses", { seed: seed(false, false, FILLERS), args: { limit: 4, detail: "row" }, ctx, quotes }),
     );
-    const data = result.data as { theses: Array<{ ticker: string }>; quiet_theses: unknown[] };
-    expect(data.theses.map((t) => t.ticker).sort()).toEqual(LISTED_NOW);
-    expect(data.quiet_theses).toHaveLength(0);
+    const data = result.data as { stocks?: { rows: Array<{ ticker: string; situations: string[] }> } };
+    const rows = data.stocks?.rows ?? [];
+    expect(rows.filter((r) => r.situations.length > 0).map((r) => r.ticker).sort()).toEqual(LISTED_NOW);
+    // Only the stocks in a situation fit the limit: no stock in none is shown beside them.
+    expect(rows.filter((r) => r.situations.length === 0)).toHaveLength(0);
   });
 });

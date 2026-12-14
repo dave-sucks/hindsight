@@ -79,7 +79,8 @@ async function morning(db: PrismaDouble, at: string, price: number) {
   jest.useFakeTimers({ now: new Date(at), doNotFake: [...FAKE] });
   try {
     const read = await replayTool("get-theses", "getTheses", { seed: db.store, args: { tickers: ["V"] }, ctx: { userId: ACCOUNT, accountId: ACCOUNT, analystId: SECULAR, runEnvironment: "LIVE", runMode: "MORNING_PLAN" }, quotes: { V: price } });
-    return ((read.result.data as { theses: Array<{ situations?: string[] }> }).theses)[0].situations ?? [];
+    // V's thesis, beside its line in the read's one list.
+    return (read.result.data as { stocks: { rows: Array<{ thesis?: { situations?: string[] } }> } }).stocks.rows[0].thesis?.situations ?? [];
   } finally {
     jest.useRealTimers();
     for (const m of ["@/lib/prisma", "@/lib/alpaca", "@/lib/actions/finnhub.actions", "@/lib/agent/research-helpers", "@/lib/inngest/client"]) jest.dontMock(m);

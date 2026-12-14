@@ -100,28 +100,48 @@ describe("the analyst's room, where a buy is one of the choices", () => {
 });
 
 describe("reads through the run's own tools", () => {
-  it("the analyst's book is its get_theses read, as the model is handed it", async () => {
-    const asked: unknown[] = [];
-    const toolset = {
+  // The stand-in get_theses: its table at a line's depth, its stocks in a situation (`inASituation` of them) at a row's.
+  const bookTool = (asked: unknown[], inASituation: number) =>
+    ({
       get_theses: {
-        execute: async (input: unknown) => (asked.push(input), { ok: true, ui: "thesis-card", summary: "2 theses (1 active, 1 watching)", data: { raw: true } }),
+        execute: async (input: { detail?: string }) => (asked.push(input), { ok: true, ui: "thesis-card", summary: "s", data: { count: input.detail === "line" ? 2 : inASituation } }),
         // The tool's text (lib/agent/theses-text.ts), as it hands it to the model.
-        toModelOutput: () => ({ type: "text", value: "2 theses (1 active, 1 watching)\n\nWST · watching\n\n### NVDA\nid: t_nvda" }),
+        toModelOutput: ({ input }: { input: { detail?: string } }) => ({
+          type: "text",
+          value: input.detail === "line" ? "2 theses (1 active, 1 watching)\n\nNVDA | held\nWST | watch" : "1 stock: 1 held, 0 watching.\n\n### NVDA\nid: t_nvda",
+        }),
       },
-    } as unknown as ContextRun["toolset"];
+    }) as unknown as ContextRun["toolset"];
+
+  it("the analyst's book is its get_theses reads, as the model is handed them: the table, then its stocks in a situation", async () => {
+    const asked: unknown[] = [];
     const text = await withDb({}, async ({ FACTS }) =>
-      FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset } as never),
+      FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset: bookTool(asked, 1) } as never),
     );
-    // The work list as rows, the analyst's (lib/agent/context/the-book.ts, BOOK_READ).
-    expect(asked).toEqual([{ detail: "row", analyst: REPLAY_ANALYST_ID }]);
-    // The tool's own text under the book's heading: one writer of a read, rows and all (ER-150 item 7).
-    expect(text).toBe("## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\nWST · watching\n\n### NVDA\nid: t_nvda");
+    // Every stock a line, then the stocks in a situation at a row's depth, the analyst's (lib/agent/context/the-book.ts, BOOK_READ).
+    const { BOOK_READ } = jest.requireActual<typeof import("@/lib/agent/context/the-book")>("@/lib/agent/context/the-book");
+    expect(asked).toEqual([{ detail: "line", analyst: REPLAY_ANALYST_ID }, { ...BOOK_READ, analyst: REPLAY_ANALYST_ID }]);
+    // The tool's own texts under the book's heading, the second under its own: one writer of a read (ER-150 item 7).
+    expect(text).toBe(
+      "## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\nNVDA | held\nWST | watch\n\n## Your stocks in a situation\n1 stock: 1 held, 0 watching.\n\n### NVDA\nid: t_nvda",
+    );
+  });
+
+  it("with no stock in a situation, the book is its table and no second heading", async () => {
+    const asked: unknown[] = [];
+    const text = await withDb({}, async ({ FACTS }) =>
+      FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset: bookTool(asked, 0) } as never),
+    );
+    expect(asked).toHaveLength(2);
+    expect(text).toBe("## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\nNVDA | held\nWST | watch");
   });
 
   it("a stock's row and its situations are one read", async () => {
     let reads = 0;
     const row = { id: "t1", ticker: "NVDA", status: "HOLDING", direction: "LONG", situations: ["SALE_FIRED"], triggers: [] };
-    const toolset = { get_theses: { execute: async () => (reads++, { ok: true, data: { theses: [row] } }) } } as unknown as ContextRun["toolset"];
+    // The read's one list: the stock's table row, its thesis beside it.
+    const data = { detail: "full", stocks: { asOf: null, rows: [{ id: "t1", ticker: "NVDA", status: "held", situations: ["Possible sell"], thesis: row }] } };
+    const toolset = { get_theses: { execute: async () => (reads++, { ok: true, data }) } } as unknown as ContextRun["toolset"];
     const run = thesisRun("NVDA", "t1", toolset);
     const [stock, situations] = await withDb({}, async ({ FACTS }) => Promise.all([FACTS.the_stock.thesis!(run as never), FACTS.situations.thesis!(run as never)]));
     expect(reads).toBe(1);
@@ -434,11 +454,18 @@ describe("the_book in the chat: pinned, the analyst's get_theses read; at the po
   const chatRun = (analystId: string | null, toolset: unknown) => ({ subject: { kind: "chat" as const, ...IN_BOOK, analystId }, now: NOW, toolset });
 
   it("pinned to an analyst, the chat gets the analyst's book, named in the read: its get_theses reads every analyst's", async () => {
-    const execute = jest.fn(async () => ({ ok: true, summary: "1 thesis (1 watching)", data: { theses: [{ ticker: "NVDA" }] } }));
+    // The reads as the model reads them (thesesForModel's shape): the table's lines, then a block a stock in a situation.
+    const execute = jest.fn(async (input: { detail?: string }) =>
+      input.detail === "line"
+        ? { ok: true, summary: "1 thesis (1 watching)", data: { count: 1, detail: "line", stocks: ["NVDA | watch"] } }
+        : { ok: true, summary: "1 thesis (1 watching)", data: { count: 1, detail: "row", stocks: ["### NVDA\nStatus: watch"] } },
+    );
     const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(REPLAY_ANALYST_ID, { get_theses: { execute } }) as never));
-    expect(execute).toHaveBeenCalledWith({ detail: "row", analyst: REPLAY_ANALYST_ID }, expect.anything());
+    const { BOOK_READ } = jest.requireActual<typeof import("@/lib/agent/context/the-book")>("@/lib/agent/context/the-book");
+    expect(execute).toHaveBeenNthCalledWith(1, { detail: "line", analyst: REPLAY_ANALYST_ID }, expect.anything());
+    expect(execute).toHaveBeenNthCalledWith(2, { ...BOOK_READ, analyst: REPLAY_ANALYST_ID }, expect.anything());
     // No text from this stand-in tool: the read's one writer writes it (lib/agent/theses-text.ts).
-    expect(text).toBe("## Your book, as of 9:00 AM ET\n1 thesis (1 watching)\n\n### NVDA\nticker: NVDA");
+    expect(text).toBe("## Your book, as of 9:00 AM ET\n1 thesis (1 watching)\n\nNVDA | watch\n\n## Your stocks in a situation\n1 thesis (1 watching)\n\n### NVDA\nStatus: watch");
   });
 
   it("at the portfolio level, the chat gets the account's stock table, as the Portfolio Manager reads it, and no analyst's book (ER-150 review)", async () => {

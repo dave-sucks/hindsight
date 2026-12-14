@@ -9,6 +9,7 @@
  */
 import raw from "@/lib/agent/__fixtures__/docu-note-2026-09-30.json";
 import { replayTool, thesisRow, positionRow, REPLAY_ANALYST_ID } from "@/lib/replay";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 type Row = Record<string, unknown>;
 const fx = raw as unknown as {
@@ -66,7 +67,7 @@ describe("DOCU: the principal's note, from an unscoped chat to the next morning 
         ctx: { runMode: "MORNING_PLAN" },
         quotes: { DOCU: fx.price },
       });
-      const docu = (result as unknown as { data: { theses: Array<{ ticker: string; context: string; situations: string[] }> } }).data.theses.find((t) => t.ticker === "DOCU");
+      const docu = (thesesIn(result.data) as unknown as Array<{ ticker: string; context: string; situations: string[] }>).find((t) => t.ticker === "DOCU");
       expect(docu).toBeDefined();
       // The owner's note and the resized approval are no situation: nothing asks a run to answer them.
       expect(docu!.situations).toEqual([]);

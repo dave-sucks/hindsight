@@ -53,10 +53,10 @@ async function morningRead(rows: Row[], falseAtCloseAt?: string) {
       ctx: { analystId: fx.mu.analyst.id, runMode: "MORNING_PLAN" },
       quotes: { MU: fx.mu.closes["2026-11-03"] },
     });
-    const data = result.data as { theses?: Array<Record<string, unknown>>; quiet_theses?: Array<Record<string, unknown>> };
-    const row = [...(data.theses ?? []), ...(data.quiet_theses ?? [])].find((r) => JSON.stringify(r).includes(fx.mu.thesis.id));
-    expect(row).toBeDefined();
-    return { listed: (data.theses ?? []).some((r) => r === row), situations: (row?.situations as string[] | undefined) ?? [] };
+    // The read's one list: MU's table row, with its thesis beside it at row. On the list = its row names a situation.
+    const line = ((result.data as { stocks?: { rows?: Array<{ id?: string; situations: string[]; thesis?: Record<string, unknown> }> } }).stocks?.rows ?? []).find((r) => r.id === fx.mu.thesis.id);
+    expect(line?.thesis).toBeDefined();
+    return { listed: line!.situations.length > 0, situations: (line?.thesis?.situations as string[] | undefined) ?? [] };
   } finally {
     jest.useRealTimers();
   }

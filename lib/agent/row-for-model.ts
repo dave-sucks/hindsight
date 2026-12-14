@@ -534,15 +534,20 @@ function valueWords(v: unknown): string {
  * A get_theses reply, the book and the stock up front all print it so; no row is sent as JSON.
  */
 export function rowText(row: Row): string {
-  const lines: string[] = [`### ${valueWords(row.stock ?? row.ticker)}`];
+  return [`### ${valueWords(row.stock ?? row.ticker)}`, ...rowLines(row)].join("\n");
+}
+
+/** A row's fields as lines, each under its name, without its heading; the keys the stock's table line already says are left out. */
+export function rowLines(row: Row, leaveOut: readonly string[] = []): string[] {
+  const lines: string[] = [];
   for (const [key, v] of Object.entries(row)) {
-    if (key === "stock" || empty(v)) continue;
+    if (key === "stock" || leaveOut.includes(key) || empty(v)) continue;
     if (Array.isArray(v)) lines.push(`${key}:`, ...v.map((x) => `- ${valueWords(x)}`));
     else {
       const words = valueWords(v);
       lines.push(words.includes("\n") ? `${key}:\n${words}` : `${key}: ${words}`);
     }
   }
-  return lines.join("\n");
+  return lines;
 }
 

@@ -14,6 +14,7 @@
  * Monday's. Only the vendor and the database are doubled.
  */
 import { replayTool, thesisRow, positionRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID } from "@/lib/replay";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 const AT = new Date("2026-10-06T12:00:30Z"); // 08:00:30 ET, Tuesday
 const PRINT = { p: 70.69, t: "2026-10-06T11:49:19.680Z" };
@@ -96,9 +97,9 @@ describe("the morning read's price is the live price — DOCU 2026-10-06 08:00 E
   it("is Monday's $70.03 close, stamped at its bell — not the 07:49 pre-market print", async () => {
     const { result, crashed } = await readDocu();
     expect(crashed).toBe(false);
-    const row = (result.data?.theses as Array<{ ticker: string; resolved: { currentPrice: number | null; priceAsOf?: string | null } }>).find((t) => t.ticker === "DOCU")!;
-    expect(row.resolved.currentPrice).toBe(70.03);
-    expect(row.resolved.currentPrice).not.toBe(70.69);
+    const row = (thesesIn(result.data) as Array<{ ticker?: unknown; resolved?: { currentPrice: number | null; priceAsOf?: string | null } }>).find((t) => t.ticker === "DOCU")!;
+    expect(row.resolved?.currentPrice).toBe(70.03);
+    expect(row.resolved?.currentPrice).not.toBe(70.69);
   });
 
   it("says nothing is stale: outside the session the last close is the price", async () => {

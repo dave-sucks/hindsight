@@ -86,7 +86,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   the_book: {
     title: "Our stocks",
-    about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, while the market is shut the move since the close, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: its own stocks as its get_theses read gives them, a quiet stock one line, a stock in a situation its full row.",
+    about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, while the market is shut the move since the close, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: two of its get_theses reads, every stock a line of the table, then its stocks in a situation at a row's depth, a block each.",
     source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
   },
   the_book_lines: {
@@ -101,13 +101,13 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   the_stock: {
     title: "The stock",
-    about: "The stock as every run reads it, get_theses' text as the tool sends it, by its thesis's id at any status: its line of the stock table (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), its chart line, then its row: the belief, its triggers with ids, the last notes and the Street, and what its playbook checks before a buy. A stock with no thesis yet is its row and chart line as get_stocks writes them.",
-    source: "lib/agent/theses-text.ts (thesesText); lib/agent/row-for-model.ts (rowText)",
+    about: "The stock as every run reads it, get_theses' text as the tool sends it, by its thesis's id at any status: one block: its stock table cells a line each (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), then its row and its chart line: the belief, its triggers with ids, the last notes and the Street, and what its playbook checks before a buy. A stock with no thesis yet is its row and chart line as get_stocks writes them.",
+    source: "lib/agent/theses-text.ts (thesesText); lib/agent/stock-table.ts (stockBlocks); lib/agent/row-for-model.ts (rowLines)",
   },
   the_stock_row: {
     title: "The stock",
-    about: "The stock as every run reads it, get_theses' text at a row's depth, by its thesis's id at any status: its line of the stock table (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), its chart line, then its row: the floor and its triggers with ids (no reasons), a trade waiting, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_theses by name.",
-    source: "lib/agent/theses-text.ts (thesesText); lib/agent/row-for-model.ts (rowText, depth row)",
+    about: "The stock as every run reads it, get_theses' text at a row's depth, by its thesis's id at any status: one block: its stock table cells a line each (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), then its row and its chart line: the floor and its triggers with ids (no reasons), a trade waiting, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_theses by name.",
+    source: "lib/agent/theses-text.ts (thesesText); lib/agent/stock-table.ts (stockBlocks); lib/agent/row-for-model.ts (rowLines, depth row)",
   },
   stock_data: {
     title: "The stock's data",

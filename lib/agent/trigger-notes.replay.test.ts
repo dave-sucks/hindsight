@@ -72,7 +72,7 @@ async function triggerLines(thesis: Row, position: Row, at: string, price: numbe
     let rows: Row[] = [];
     await jest.isolateModulesAsync(async () => {
       const mod = await import("@/lib/agent/tools/get-theses");
-      rows = mod.thesesForModel((result as { data: Record<string, unknown> }).data, ARGS as never).theses as Row[];
+      rows = mod.rowsForModel((result as { data: Record<string, unknown> }).data, ARGS as never);
     });
     return (rows.find((r) => String(r.stock ?? "").startsWith("CEG ·"))?.triggers as string[] | undefined) ?? [];
   } finally {

@@ -8,6 +8,7 @@
  * price, with the stock at $277.
  */
 import { replayTool, thesisRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 /** get-theses's pure row builder, loaded without a database. */
 async function rowForModel(row: Record<string, unknown>, named: boolean): Promise<Record<string, unknown>> {
@@ -48,7 +49,7 @@ it("SYK: written on the writer's date at the writer's price, and the later edit 
       ctx: { runMode: "MORNING_PLAN" },
       quotes: { SYK: 277 },
     });
-    const row = (result as unknown as { data: { theses: Array<Record<string, unknown>> } }).data.theses.find((t) => t.ticker === "SYK");
+    const row = thesesIn(result.data).find((t) => t.ticker === "SYK");
     expect(row).toBeDefined();
     expect((await rowForModel(row!, true)).research).toBe("Written 2026-08-12 at $348.15, 57 days ago, edited 2026-10-07.");
   } finally {
