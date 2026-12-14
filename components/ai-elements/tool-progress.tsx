@@ -5,7 +5,8 @@
  * One level of collapse. Flat dot lists. No per-item icons.
  */
 
-import { memo, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { Fragment, memo, useEffect, useState, type ComponentProps, type ReactNode } from "react";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import {
   Collapsible,
   CollapsibleContent,
@@ -23,14 +24,6 @@ import {
 } from "@/components/ui/table";
 import {
   ChevronRightIcon,
-  DotIcon,
-  PlusIcon,
-  MinusIcon,
-  EyeIcon,
-  EyeOffIcon,
-  CheckIcon,
-  XIcon,
-  BanIcon,
 } from "lucide-react";
 
 // ── Action icon overlay (used by ToolProgressTickerItem for action tools) ──
@@ -44,18 +37,6 @@ export type TickerActionIcon =
   | "closed-loss"
   | "failed";
 
-const ACTION_ICON_CONFIG: Record<
-  TickerActionIcon,
-  { Icon: React.ComponentType<{ className?: string }>; className: string }
-> = {
-  buy:           { Icon: PlusIcon,   className: "bg-positive text-white" },
-  sell:          { Icon: MinusIcon,  className: "bg-negative text-white" },
-  watch:         { Icon: EyeIcon,    className: "bg-muted-foreground text-background" },
-  unwatch:       { Icon: EyeOffIcon, className: "bg-muted-foreground text-background" },
-  "closed-win":  { Icon: CheckIcon,  className: "bg-positive text-white" },
-  "closed-loss": { Icon: XIcon,      className: "bg-negative text-white" },
-  failed:        { Icon: BanIcon,    className: "bg-muted text-muted-foreground" },
-};
 
 // ── ToolProgress (root) ────────────────────────────────────────────────────
 
@@ -74,7 +55,7 @@ export const ToolProgress = memo(
 
     return (
       <Collapsible open={open} onOpenChange={setOpen}>
-        <div className={cn("not-prose w-full my-3", className)} data-open={open || undefined} {...props}>
+        <div className={cn("not-prose w-full my-1", className)} data-open={open || undefined} {...props}>
           {children}
         </div>
       </Collapsible>
@@ -146,6 +127,12 @@ export type ToolProgressTableProps = {
   trailing?: ReactNode;
   /** One row only: the mark on its logo, when its row carries none. */
   actionIcon?: TickerActionIcon;
+  /** One row only: what the call did, said before the cells ("Note saved"). */
+  lead?: string;
+  /** One row only: the call's whole reply, at the top of the row's hover. */
+  note?: string;
+  /** One row only: how many cells the line says before the rest goes to the hover. */
+  shown?: number;
 };
 
 const cellText = (cell: ToolProgressTableCell) => (typeof cell === "string" ? cell : cell.text);
@@ -166,28 +153,58 @@ const opener = (open: () => void) => ({
 });
 
 /** One row as one line: each cell after its column's label (a column with no label, its cell alone), every figure in tabular figures as in the grid; an empty cell is left out. */
-function TableLine({ columns, rows, onRowClick, trailing, actionIcon }: ToolProgressTableProps) {
+// One row's line says its first cells; the whole row is a hover away, a label and its value a line each, so the
+// stock's row under a trade or a trigger edit is a line, not a paragraph (the owner, Dec 13, 2026).
+const LINE_CELLS = 3;
+
+function TableLine({ columns, rows, onRowClick, trailing, actionIcon, lead, note, shown = LINE_CELLS }: ToolProgressTableProps) {
   const row = rows[0];
-  const cells = row.cells
+  const all = row.cells
     .map((cell, i) => ({ text: cellText(cell), tone: cellTone(cell), label: columns[i] ?? "" }))
     .filter((c) => c.text !== "" && c.text !== "—");
-  const line = cells.map((c, i) => (
+  const cells = all.slice(0, shown);
+  const rest = all.length - cells.length;
+  const more =
+    rest > 0 || note ? (
+      <HoverCard>
+        <HoverCardTrigger render={<span className="cursor-default underline decoration-dotted decoration-muted-foreground/60 underline-offset-4" />}>
+          {rest > 0 ? ` · ${rest} more` : " · more"}
+        </HoverCardTrigger>
+        <HoverCardContent side="bottom" align="start" className="w-96">
+          {note ? <p className="mb-2 text-xs text-muted-foreground">{note}</p> : null}
+          <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+            {all.map((c, i) => (
+              <Fragment key={i}>
+                <dt className="text-muted-foreground">{c.label}</dt>
+                <dd className={cn("text-foreground tabular-nums", c.tone)}>{c.text}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </HoverCardContent>
+      </HoverCard>
+    ) : null;
+  const line = [
+    lead ? <span key="lead" className="text-foreground">{lead}</span> : null,
+    ...cells.map((c, i) => (
     <span key={i}>
-      {i > 0 ? " · " : null}
+      {i > 0 || lead ? " · " : null}
       {c.label ? `${c.label} ` : null}
       <span className={cn("text-foreground tabular-nums", c.tone)}>{c.text}</span>
     </span>
-  ));
+  )),
+  ];
   const open = onRowClick ? { ...opener(() => onRowClick(0)), className: "cursor-pointer" } : {};
   if (!row.ticker)
     return (
       <ToolProgressItem trailing={trailing} {...open}>
         {line}
+        {more}
       </ToolProgressItem>
     );
   return (
     <ToolProgressTickerItem ticker={row.ticker} actionIcon={row.actionIcon ?? actionIcon} trailing={trailing} {...open}>
       {line}
+      {more}
     </ToolProgressTickerItem>
   );
 }
@@ -198,9 +215,9 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
   const right = new Set(align ?? []);
   const hasTicker = rows.some((r) => r.ticker);
   return (
-    <Table>
+    <Table variant="list">
       <TableHeader>
-        <TableRow>
+        <TableRow variant="plain">
           {hasTicker && <TableHead>Stock</TableHead>}
           {columns.map((c, i) => (
             <TableHead key={c + i}>
@@ -211,7 +228,7 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
       </TableHeader>
       <TableBody>
         {rows.map((r, ri) => (
-          <TableRow key={(r.ticker ?? "") + ri} {...(onRowClick ? opener(() => onRowClick(ri)) : {})}>
+          <TableRow variant="plain" key={(r.ticker ?? "") + ri} {...(onRowClick ? opener(() => onRowClick(ri)) : {})}>
             {hasTicker && (
               <TableCell>
                 <span className={cn("flex items-center gap-1.5", onRowClick && "cursor-pointer")}>
@@ -222,7 +239,10 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
             )}
             {r.cells.map((cell, ci) => (
               <TableCell key={ci}>
-                <span className={cn("block tabular-nums", right.has(ci) && "text-right", onRowClick && "cursor-pointer", cellTone(cell))}>
+                <span
+                  title={cellText(cell)}
+                  className={cn("block max-w-xs truncate tabular-nums", right.has(ci) && "text-right", onRowClick && "cursor-pointer", cellTone(cell))}
+                >
                   {cellText(cell)}
                 </span>
               </TableCell>
@@ -234,6 +254,39 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
   );
 });
 ToolProgressTable.displayName = "ToolProgressTable";
+
+// ── Stock row ──────────────────────────────────────────────────────────────
+// Every call that is about one stock draws this one row (the owner, Dec 13, 2026): the logo, the ticker, what
+// happened to it (a note saved, a thesis written, its status when read by name), and at most one short detail.
+// A click opens the stock. The rest of what the call said is the agent's, not the row's.
+
+export type ToolProgressStockRowProps = {
+  ticker: string;
+  /** What happened, in the call's words: "Note saved", "Written", "Retired". */
+  action: string;
+  tone?: "pos" | "neg";
+  /** One short fact after it, muted and cut to the line (the analyst, a refusal's reason). */
+  detail?: string;
+  onClick?: () => void;
+};
+
+export const ToolProgressStockRow = memo(({ ticker, action, tone, detail, onClick }: ToolProgressStockRowProps) => (
+  <div
+    className={cn("-mx-2 flex items-center gap-2 rounded-md px-2 py-1.5 text-sm transition-colors hover:bg-muted/50", onClick && "cursor-pointer")}
+    {...(onClick ? opener(onClick) : {})}
+  >
+    <StockLogo ticker={ticker} size="xs" />
+    <span className="font-medium text-foreground">${ticker}</span>
+    <span className={cn("text-foreground", tone === "pos" && "text-positive", tone === "neg" && "text-negative")}>{action}</span>
+    {detail ? <span className="min-w-0 truncate font-light text-muted-foreground" title={detail}>{detail}</span> : null}
+  </div>
+));
+ToolProgressStockRow.displayName = "ToolProgressStockRow";
+
+/** Stock rows stacked tight, as one list. */
+export function ToolProgressStockRows({ children }: { children: ReactNode }) {
+  return <div className="flex flex-col">{children}</div>;
+}
 
 // ── Content ────────────────────────────────────────────────────────────────
 
@@ -249,7 +302,7 @@ export const ToolProgressContent = memo(
 );
 ToolProgressContent.displayName = "ToolProgressContent";
 
-// ── Item (DotIcon + text — same pattern as Notion/Claude CoT) ──────────────
+// ── Item (plain text, a weight lighter than the label above it) ────────────
 
 export type ToolProgressItemProps = ComponentProps<"div"> & {
   active?: boolean;
@@ -267,10 +320,7 @@ export const ToolProgressItem = memo(
       )}
       {...props}
     >
-      <div className="size-4 shrink-0 mt-0.5 flex items-center justify-center">
-        <DotIcon className="size-5" />
-      </div>
-      <span className={cn("flex-1 min-w-0", active && "shimmer-text")}>{children}</span>
+      <span className={cn("flex-1 min-w-0 font-light", active && "shimmer-text")}>{children}</span>
       {trailing && <div className="shrink-0 ml-2">{trailing}</div>}
     </div>
   )
@@ -302,24 +352,9 @@ export type ToolProgressTickerItemProps = ComponentProps<"div"> & {
  * and $QTEX all 404) rendered as an empty gap. StockLogo falls back to the
  * ticker's initial on the same muted square every other surface uses.
  */
-function MarkedLogo({ ticker, actionIcon }: { ticker: string; actionIcon?: TickerActionIcon }) {
-  const overlay = actionIcon ? ACTION_ICON_CONFIG[actionIcon] : null;
-  return (
-    <span className="relative size-4 shrink-0 flex items-center justify-center">
-      <StockLogo ticker={ticker} size="xs" />
-      {overlay && (
-        <span
-          className={cn(
-            "absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full ring-1 ring-background flex items-center justify-center",
-            overlay.className,
-          )}
-          aria-hidden
-        >
-          <overlay.Icon className="size-1.5" />
-        </span>
-      )}
-    </span>
-  );
+function MarkedLogo({ ticker }: { ticker: string; actionIcon?: TickerActionIcon }) {
+  // The logo alone: the plus or minus a buy or a sale once wore on it is gone; the row's words say the trade.
+  return <StockLogo ticker={ticker} size="xs" />;
 }
 
 export const ToolProgressTickerItem = memo(

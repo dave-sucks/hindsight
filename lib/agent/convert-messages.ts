@@ -113,6 +113,13 @@ function makeToolPart(opts: {
  * Convert the raw persisted JSON array into UIMessage[] that useChatRuntime
  * can accept as initialMessages with proper tool parts.
  */
+/** When a saved message was said (run-thread.ts `stamped`), kept for the page's timestamp; nothing when it has none. */
+function timeOf(msg: Record<string, unknown>): { metadata?: { createdAt: string } } {
+  const meta = msg.metadata;
+  const at = meta && typeof meta === "object" ? (meta as { createdAt?: unknown }).createdAt : undefined;
+  return typeof at === "string" ? { metadata: { createdAt: at } } : {};
+}
+
 export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
   const genId = makeIdMinter(raw);
   const result: UIMessage[] = [];
@@ -168,6 +175,7 @@ export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
         id: (msg.id as string) || genId(),
         role: msg.role as UIMessage["role"],
         parts,
+        ...timeOf(msg),
       });
       continue;
     }
@@ -189,7 +197,7 @@ export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
           }
         }
       }
-      result.push({ id: genId(), role: "user", parts });
+      result.push({ id: genId(), role: "user", parts, ...timeOf(msg) });
       continue;
     }
 
@@ -199,6 +207,7 @@ export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
         id: genId(),
         role: "assistant",
         parts: [],
+        ...timeOf(msg),
       };
 
       if (Array.isArray(content)) {

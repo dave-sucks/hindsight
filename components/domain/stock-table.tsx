@@ -9,8 +9,8 @@
  * drawn.
  *
  * It draws inside a ToolProgress fold (ThesisCardRenderer), as every other
- * list does: a plain row with its name and count ("Theses · 3"), then the
- * table, the way a screen's first line sits above its rows.
+ * list does; the fold's label carries its count ("Reading the theses · 3"),
+ * so nothing is said twice above the rows.
  */
 import { useState } from "react";
 import { ToolProgressItem, ToolProgressTable } from "@/components/ai-elements/tool-progress";
@@ -24,7 +24,6 @@ export function StockTable({ table }: { table: StockTableData }) {
     <>
       {groupsOf(table).map((group) => (
         <div key={group.label} className="space-y-3">
-          <ToolProgressItem>{`${group.label} · ${group.rows.length}`}</ToolProgressItem>
           <ToolProgressTable
             {...tableOf(group)}
             onRowClick={group.rows.some((r) => r.id) ? (i) => (group.rows[i]?.id ? setOpen(group.rows[i]) : undefined) : undefined}

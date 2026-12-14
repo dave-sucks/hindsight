@@ -26,7 +26,7 @@ export const readAnalystConfig = defineTool({
   groupId: "Reading",
 
   progressLabel: (args) =>
-    `Reading ${args.analyst_name ?? args.analyst_id ?? "analyst"} config`,
+    `Reading ${args.analyst_name ?? args.analyst_id ?? "the analyst"}'s settings`,
 
   forModel: (result) => (result.ok ? (result.data as { text: string }).text : result.error),
 

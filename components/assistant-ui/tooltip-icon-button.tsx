@@ -21,7 +21,7 @@ export const TooltipIconButton = forwardRef<
 >(({ children, tooltip, side = "bottom", className, ...rest }, ref) => {
   return (
     <Tooltip>
-      <TooltipTrigger render={<Button variant="ghost" size="icon-xs" {...rest} className={className} ref={ref} />}><Slot.Slottable>{children}</Slot.Slottable><span className="aui-sr-only sr-only">{tooltip}</span></TooltipTrigger>
+      <TooltipTrigger render={<Button variant="ghost" size="icon-sm" {...rest} className={className} ref={ref} />}><Slot.Slottable>{children}</Slot.Slottable><span className="aui-sr-only sr-only">{tooltip}</span></TooltipTrigger>
       <TooltipContent side={side}>{tooltip}</TooltipContent>
     </Tooltip>
   );

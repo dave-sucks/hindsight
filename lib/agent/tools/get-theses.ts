@@ -185,12 +185,12 @@ export const getTheses = defineTool({
 
   progressLabel: (args) => {
     if (args.tickers && args.tickers.length === 1) {
-      return `Reading thesis on $${args.tickers[0].toUpperCase()}`;
+      return `Reading $${args.tickers[0].toUpperCase()}'s thesis`;
     }
     if (args.ids && args.ids.length === 1) {
-      return `Reading thesis ${args.ids[0].slice(-8)}`;
+      return "Reading a thesis";
     }
-    return "Reading thesis library";
+    return "Reading the theses";
   },
 
   execute: async (args, ctx) => {

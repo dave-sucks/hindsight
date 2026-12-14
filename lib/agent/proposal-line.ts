@@ -28,6 +28,9 @@ import { isMarketOpen } from "@/lib/market-hours";
 import { money, toned } from "@/lib/agent/position-line";
 
 /** Where an order stands: the Order model's own values (prisma/schema.prisma; APPROVED is an approved move). */
+/** The proposals table's columns, named once: the page reads a cell by its column. */
+export const PROPOSAL_COLUMNS = ["Trade", "Proposed", "Price then", "Answer", "Price now", "Since", "S&P since", "Made, lost or would realize", "Analyst", "Playbook"] as const;
+
 export const ORDER_STATUSES = ["AWAITING_APPROVAL", "PENDING", "FILLED", "APPROVED", "REJECTED", "EXPIRED", "WITHDRAWN", "CANCELLED"] as const;
 /** What an order does: the Order model's own values (a MOVE moves the stock to another analyst). */
 export const ORDER_INTENTS = ["OPEN", "ADD", "PARTIAL_CLOSE", "CLOSE", "MOVE"] as const;
@@ -269,7 +272,7 @@ export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"):
  */
 export function proposalsTable(proposals: readonly ProposalFacts[]): Omit<Extract<ToolUIItem, { kind: "table" }>, "kind"> {
   return {
-    columns: ["Trade", "Proposed", "Price then", "Answer", "Price now", "Since", "S&P since", "Made, lost or would realize", "Analyst", "Playbook"],
+    columns: [...PROPOSAL_COLUMNS],
     align: [2, 4, 5, 6, 7],
     rows: proposals.map((p) => {
       const action = tradeActionOf(p.intent, p.side, p.direction);

@@ -51,6 +51,22 @@ function finished(runId: string, messages: unknown[] | null | undefined, steps: 
 }
 
 /**
+ * Each message with the time it was said, for the page's timestamp: `metadata.createdAt`, an ISO time, on any
+ * message that has none (one the person sent is stamped when the server gets it, an answer when it is saved). The
+ * model never reads it: the thread becomes UIMessages before it is sent (convert-messages.ts), and their metadata
+ * is dropped on the way to the model.
+ */
+export function stamped<T>(messages: T[], at: Date = new Date()): T[] {
+  return messages.map((m) => {
+    if (!m || typeof m !== "object") return m;
+    const meta = (m as { metadata?: unknown }).metadata;
+    const has = !!meta && typeof meta === "object" && typeof (meta as { createdAt?: unknown }).createdAt === "string";
+    if (has) return m;
+    return { ...m, metadata: { ...(meta && typeof meta === "object" ? meta : {}), createdAt: at.toISOString() } };
+  });
+}
+
+/**
  * Save a run's thread, replacing any saved before: `opening` as given (the
  * prompt the run started from, a note), then the model's messages with each
  * tool result as the screen got it. When the SDK handed back no messages (a
@@ -63,7 +79,7 @@ export async function saveRunThread(
   label: string,
 ): Promise<void> {
   try {
-    const all = [...thread.opening, ...finished(runId, thread.messages, thread.steps, label)];
+    const all = stamped([...thread.opening, ...finished(runId, thread.messages, thread.steps, label)]);
     if (all.length === 0) {
       console.warn(`[${label}] nothing to save for run ${runId}`);
       return;
@@ -177,7 +193,7 @@ export async function loadSavedThread(runId: string): Promise<unknown[] | null> 
  */
 export async function saveTurn(runId: string, sent: UIMessage[], turn: { messages: unknown[] | null | undefined; steps: ReadonlyArray<RunStep> }, label: string): Promise<void> {
   try {
-    const answer = finished(runId, turn.messages, turn.steps, label);
+    const answer = stamped(finished(runId, turn.messages, turn.steps, label));
     const count = await prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM "ResearchRun" WHERE id = ${runId} FOR UPDATE`;
       const row = await tx.runMessage.findFirst({ where: { runId, role: "thread" }, orderBy: { createdAt: "desc" }, select: { content: true } });
@@ -188,7 +204,7 @@ export async function saveTurn(runId: string, sent: UIMessage[], turn: { message
       } catch {
         saved = null;
       }
-      const all = threadAfterTurn(saved, sent, answer);
+      const all = threadAfterTurn(saved, stamped(sent), answer);
       if (all.length === 0) return 0;
       // Not the run's record of what it sent the model (run-requests.ts).
       await tx.runMessage.deleteMany({ where: { runId, role: { not: REQUEST_ROLE } } });

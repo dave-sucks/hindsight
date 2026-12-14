@@ -28,9 +28,15 @@ import {
   ToolProgressItem,
   ToolProgressTickerItem,
   ToolProgressTable,
+  ToolProgressStockRow,
 } from "@/components/ai-elements/tool-progress";
-import { GlobeIcon } from "lucide-react";
+import { ReadLineIcon, toolIcon, writes } from "@/components/agent/tool-icon";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
+import { useState } from "react";
+import { cn } from "@/lib/utils";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -41,13 +47,69 @@ import { Button } from "@/components/ui/button";
  * be a thing to maintain for every tool added, saying nothing.
  */
 export function headerIcon(toolName: string) {
-  return toolName === "web_search" ? GlobeIcon : undefined;
+  return toolIcon(toolName);
+}
+
+/**
+ * Something with a page of its own that a call read (a playbook, a past write-up): one line that does not open, its
+ * first lines on hover and a click to its page. Its whole text is the model's, not the chat's.
+ */
+function ReferenceLine({ icon: Icon, label, text, link }: { icon: typeof ReadLineIcon; label: string; text: string; link: { href: string; label: string } }) {
+  return (
+    <div className="not-prose my-1">
+      <HoverCard>
+        <HoverCardTrigger render={<Link href={link.href} className="inline-flex items-center gap-1.5 py-1 text-sm text-muted-foreground transition-colors hover:text-foreground" />}>
+          <Icon className="size-3.5 shrink-0" />
+          <span>{label}</span>
+        </HoverCardTrigger>
+        <HoverCardContent side="bottom" align="start" className="w-96">
+          <div className="space-y-2">
+            <p className="line-clamp-6 text-sm text-muted-foreground">{text}</p>
+            <Link href={link.href} className="text-sm text-foreground underline-offset-4 hover:underline">
+              {link.label}
+            </Link>
+          </div>
+        </HoverCardContent>
+      </HoverCard>
+    </div>
+  );
+}
+
+type TableItem = Extract<ToolUIItem, { kind: "table" }>;
+
+/**
+ * A reply that is a sentence or two and one stock's row: the row, led by the sentence's first clause with the stock's
+ * own name taken out ("Note saved on GEV." → "Note saved"); the whole reply goes in the row's hover when it says more.
+ */
+export function actedOnOneStock(items: readonly ToolUIItem[]): { ticker: string; lead: string; detail?: string } | null {
+  const tables = items.filter((it): it is TableItem => it.kind === "table");
+  const texts = items.filter((it) => it.kind === "generic" && !it.link && it.text);
+  if (tables.length !== 1 || texts.length === 0 || tables.length + texts.length !== items.length) return null;
+  const table = tables[0];
+  const ticker = table.rows.length === 1 ? table.rows[0].ticker : undefined;
+  if (!ticker) return null;
+  const whole = texts.map((t) => (t.kind === "generic" ? t.text : "")).join(" ").trim();
+  const first = whole.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
+  const lead = first.replace(new RegExp(`\\s+(?:on|for|to)\\s+\\$?${ticker}\\b`, "i"), "").trim();
+  const rest = whole.slice(first.length).replace(/^\.\s*/, "").trim();
+  return { ticker, lead, detail: rest || undefined };
+}
+
+/** A row's text past four lines: the four, and a click for the rest. */
+function Clamped({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className={cn("block cursor-pointer", !open && "line-clamp-4")} onClick={() => setOpen((v) => !v)} title={open ? "Show less" : "Show all"}>
+      {text}
+    </span>
+  );
 }
 import {
   extractToolSources,
   SourceChips,
 } from "@/components/assistant-ui/tool-uis/tool-ui-shared";
 import { ProposalActions } from "@/components/proposals/ProposalActions";
+import { ProposalCard } from "@/components/domain/proposal-card";
 
 interface Props {
   toolName: string;
@@ -101,6 +163,7 @@ export function deriveItems(
 }
 
 export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Props) {
+  const router = useRouter();
   const data = result.data as Record<string, unknown> | null;
   const items = deriveItems(data, args, result.summary);
 
@@ -111,6 +174,19 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   const count = itemCount(items);
   const name = result.progressLabel || TOOL_LABELS[toolName] || humanizeToolName(toolName);
   const label = !open && !loading && count > 1 ? `${name} · ${count}` : name;
+  // A table, a trade card or a stock's row is shown, never behind the fold (the owner, Dec 13, 2026); reads of text fold.
+  const shown = open || items.some((it) => it.kind === "table" || it.kind === "proposal");
+  const only = items.length === 1 ? items[0] : null;
+  if (!loading && !inGroup && !writes(toolName) && only?.kind === "generic" && only.link && only.text) {
+    return <ReferenceLine icon={ReadLineIcon} label={name} text={only.text} link={only.link} />;
+  }
+  // A call that did one thing to one stock (a note saved, a conviction set, a trigger edit refused) is that stock's
+  // line, led by what it did: one line, not a fold with a sentence and the stock under it (the owner, Dec 13, 2026).
+  const stockLine = loading ? null : actedOnOneStock(items);
+  if (stockLine) {
+    const line = <ToolProgressStockRow ticker={stockLine.ticker} action={stockLine.lead} detail={stockLine.detail} onClick={() => router.push(`/stocks/${stockLine.ticker}`)} />;
+    return inGroup ? line : <div className="not-prose my-1">{line}</div>;
+  }
 
   const rawResult = { ...(data ?? {}), _sources: result.sources };
   const sources = loading
@@ -133,18 +209,12 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
             );
           }
           if (it.kind === "proposal" && it.rows?.length) {
-            // The trade's row as get_trades writes it (proposalsTable), with
-            // [Approve][Decline] at its end: the one row of a trade. Its answer
-            // is the one the reply read; the click is the server's truth now.
-            return (
-              <ToolProgressTable
-                key={i}
-                columns={it.columns ?? []}
-                align={it.align}
-                rows={it.rows}
-                trailing={<ProposalActions orderId={it.orderId} />}
-              />
-            );
+            // The trade's row as get_trades writes it (proposalsTable), drawn as
+            // the dashboard's trade card with Reject and Accept at its foot. Its
+            // answer is the one the reply read; the click is the server's truth
+            // now. No expiresAt on purpose: this renders PERSISTED tool results,
+            // so a proposal approved after this run would mislabel as lapsed.
+            return <ProposalCard key={i} orderId={it.orderId} ticker={it.ticker} columns={it.columns ?? []} row={it.rows[0]} reason={it.rationale} expiresAt={null} />;
           }
           if (it.kind === "proposal") {
             // A card stored before the trade's row was put on it: a run saved
@@ -191,19 +261,25 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
             );
           }
           if (!it.text) return null;
-          return (
-            <ToolProgressItem
-              key={i}
-              // A generic row's link (suggest_chat's "Open in chat") is a button beside the text.
-              trailing={
-                it.link ? (
+          // A row with a link is something you act on (a suggested chat): a card, its text and its button at the foot,
+          // as the trade card is.
+          if (it.link) {
+            return (
+              <Card key={i} size="sm">
+                <CardContent>
+                  <Clamped text={it.text} />
+                </CardContent>
+                <CardFooter>
                   <Button variant="outline" size="sm" nativeButton={false} render={<Link href={it.link.href} />}>
                     {it.link.label}
                   </Button>
-                ) : undefined
-              }
-            >
-              {it.text}
+                </CardFooter>
+              </Card>
+            );
+          }
+          return (
+            <ToolProgressItem key={i}>
+              <Clamped text={it.text} />
             </ToolProgressItem>
           );
         })
@@ -222,7 +298,7 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   }
 
   return (
-    <ToolProgress defaultOpen={open}>
+    <ToolProgress defaultOpen={shown}>
       <ToolProgressHeader loading={loading} icon={headerIcon(toolName)}>
         {label}
       </ToolProgressHeader>
@@ -245,5 +321,5 @@ function humanizeToolName(toolName: string): string {
 }
 
 const TOOL_LABELS: Record<string, string> = {
-  web_search: "Web search",
+  web_search: "Searching the web",
 };

@@ -342,7 +342,7 @@ export const getPositions = defineTool({
   ui: "tool-ui" as const,
   groupId: "Reading",
   progressLabel: (args) =>
-    args.ticker ? `Reading the positions in $${args.ticker.toUpperCase()}` : args.group ? `Totting up the positions by ${args.group}` : "Reading the positions",
+    args.ticker ? `Reading the positions in $${args.ticker.toUpperCase()}` : args.group ? `Reading the positions by ${args.group}` : "Reading the positions",
 
   // The model reads the lines; the screen keeps its rows.
   forModel: (result) => {

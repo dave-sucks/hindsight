@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/sheet";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { ChipTabs } from "@/components/ui/chip-tabs";
-import { ThesisHeader } from "@/components/domain/thesis-header";
+import { SheetCloseButton, ThesisHeader } from "@/components/domain/thesis-header";
 import { TradeSummary } from "@/components/domain/trade-summary";
 import { Transactions } from "@/components/trades/Transactions";
 import type { FillFacts } from "@/lib/stocks/stock-history";
@@ -252,19 +252,23 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
     setOpen((o) => !o);
   };
 
+  // The chips under the label, left aligned: beside it, a narrow sheet broke the label over two lines.
   const chips =
     state.outlook || conviction ? (
-      <span className="flex shrink-0 items-center gap-1.5">
+      <div className="flex items-center gap-1.5">
         <OutlookChip outlook={state.outlook} />
         <ConvictionChip conviction={conviction} />
-      </span>
-    ) : undefined;
+      </div>
+    ) : null;
 
   return (
     <div ref={rootRef} className="scroll-mt-16 space-y-3">
-      <SectionLabel action={chips}>
-        <span className="tabular-nums">{opinionAt ? `Opinion as of ${opinionAt}` : "Opinion"}</span>
-      </SectionLabel>
+      <div className="space-y-2">
+        <SectionLabel>
+          <span className="tabular-nums">{opinionAt ? `Opinion as of ${opinionAt}` : "Opinion"}</span>
+        </SectionLabel>
+        {chips}
+      </div>
       <div
         id={bodyId}
         className="relative overflow-hidden transition-[max-height] duration-300 ease-out motion-reduce:transition-none"
@@ -958,6 +962,7 @@ export function ThesisBody({
         href={stockHref}
         condensed={priceScrolledOff}
         price={condensedPrice}
+        trailing={surface === "sheet" ? <SheetCloseButton /> : undefined}
         className="sticky top-0 z-20 -my-2 bg-background py-2"
       />
 
@@ -1076,7 +1081,37 @@ interface ThesisSheetProps extends ThesisCardData {
   onOpenChange: (open: boolean) => void;
 }
 
+/**
+ * The open sheet is a history entry (`?thesis=<id>` on the page's URL), so the browser's Back closes it instead of
+ * leaving the page, which is what a phone's Back did while the sheet's X was scrolled out of view. Closing it any
+ * other way pops that entry. The page draws nothing from the parameter: it only says the sheet is open.
+ */
+function useSheetInHistory(open: boolean, onOpenChange: (open: boolean) => void, id: string) {
+  const pushed = useRef(false);
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (open && !pushed.current) {
+      url.searchParams.set("thesis", id);
+      window.history.pushState(null, "", url);
+      pushed.current = true;
+    } else if (!open && pushed.current) {
+      pushed.current = false;
+      if (url.searchParams.get("thesis") === id) window.history.back();
+    }
+  }, [open, id]);
+  useEffect(() => {
+    if (!open) return;
+    const onPop = () => {
+      pushed.current = false;
+      onOpenChange(false);
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, [open, onOpenChange]);
+}
+
 export function ThesisSheet({ open, onOpenChange, ...data }: ThesisSheetProps) {
+  useSheetInHistory(open, onOpenChange, data.thesis_id ?? data.ticker);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="right" size="xl" floating showCloseButton={false} className="gap-0">

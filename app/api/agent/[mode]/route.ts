@@ -30,7 +30,7 @@ import { READ_ONLY_RUN_MODES } from "@/lib/runs/modes";
 import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { analystScope } from "@/lib/agent/analyst-scope";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { loadSavedThread, saveTurn, turnOnThread } from "@/lib/agent/run-thread";
+import { loadSavedThread, saveTurn, stamped, turnOnThread } from "@/lib/agent/run-thread";
 import { CHAT_STATUS, COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { checkWorkList, workListMissing, workListReminder, type WorkScope } from "@/lib/agent/work-list-check";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
@@ -688,7 +688,8 @@ export async function POST(
     // A run's page saves its thread (below), and that thread is the record of the turns before this one: the
     // browser's copy can hold an answer cut short by a Stop while the server finished and saved it (run-thread.ts).
     const savesThread = (agentMode === "research-run" || agentMode === "podcast-segment-run" || agentMode === "principal") && !!runId;
-    const sent = (messages ?? []) as UIMessage[];
+    // The person's new message is timed now, when it arrives (run-thread.ts).
+    const sent = stamped((messages ?? []) as UIMessage[]);
     const history = savesThread ? turnOnThread(await loadSavedThread(runId!), sent).history : sent;
 
     // The book a morning run's first turn carries, saved for the top of its page and sent to the live page first.
@@ -975,7 +976,9 @@ export async function POST(
     const first = turn(modelMessages, resolvedModel, modeConfig.maxSteps);
     const stream = createUIMessageStream({
       execute: async ({ writer }) => {
-        writer.merge(withAsks(first.toUIMessageStream({ sendFinish: false }), askOf));
+        // The answer carries the time it began, for the page's timestamp on it (run-thread.ts `stamped`).
+        const begunAt = new Date().toISOString();
+        writer.merge(withAsks(first.toUIMessageStream({ sendFinish: false, messageMetadata: ({ part }) => (part.type === "start" ? { createdAt: begunAt } : undefined) }), askOf));
         let steps: Steps;
         let said: ModelMessage[];
         let finishReason: string;

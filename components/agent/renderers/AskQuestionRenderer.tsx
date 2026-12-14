@@ -2,7 +2,10 @@
 
 /**
  * AskQuestionRenderer: draws an ask_question tool call with shadcn's
- * Questionnaire (components/ui/questionnaire.tsx) inside a Card.
+ * Questionnaire (components/ui/questionnaire.tsx), as shadcn draws it: the
+ * question, its choices, a typed answer, and the buttons under them. No box
+ * around it: it sits in the agent's message like its prose (the owner, Dec 11,
+ * 2026).
  *
  * The tool emits one of two shapes (lib/agent/tools/ask-question.ts):
  *  - one question: `{ id, title, description?, options, selectionMode }`
@@ -11,7 +14,7 @@
  *
  * Every question also takes a typed answer. On submit the answers go back
  * as one user message (one question: the answer; several: "Question answer"
- * per line), and the card turns into a receipt of what was sent.
+ * per line), and the questions turn into a receipt of what was sent.
  *
  * A payload that doesn't parse falls back to the tool's summary line.
  */
@@ -20,15 +23,6 @@ import { useId, useMemo, useState, type FormEvent } from "react";
 import { useThreadRuntime } from "@assistant-ui/react";
 import { z } from "zod";
 import type { ToolResult } from "@/lib/agent/tool-result";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Questionnaire,
   QuestionnaireActions,
@@ -97,20 +91,14 @@ export function AskQuestionRenderer({ result }: Props) {
 
   if (answers) {
     return (
-      <div className="max-w-lg">
-        <Card size="sm">
-          <CardContent>
-            <dl className="grid gap-3">
-              {answers.map((a) => (
-                <div key={a.question} className="grid gap-0.5">
-                  <dt className="text-muted-foreground">{a.question}</dt>
-                  <dd className="font-medium">{a.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </CardContent>
-        </Card>
-      </div>
+      <dl className="my-4 grid max-w-lg gap-3 text-sm">
+        {answers.map((a) => (
+          <div key={a.question} className="grid gap-0.5">
+            <dt className="text-muted-foreground">{a.question}</dt>
+            <dd className="font-medium">{a.value}</dd>
+          </div>
+        ))}
+      </dl>
     );
   }
 
@@ -142,7 +130,7 @@ export function AskQuestionRenderer({ result }: Props) {
   };
 
   return (
-    <div className="max-w-lg">
+    <div className="my-4 max-w-lg">
       <Questionnaire
         items={questions.map((q) => ({
           name: q.id,
@@ -152,18 +140,14 @@ export function AskQuestionRenderer({ result }: Props) {
         shortcuts="letters"
         onSubmit={handleSubmit}
       >
-        <Card>
-          {questions.map((q) => (
-            <QuestionItem key={q.id} question={q} showProgress={questions.length > 1} />
-          ))}
-          <CardFooter>
-            <QuestionnaireActions>
-              <QuestionnairePrevious size="sm" />
-              <QuestionnaireNext size="sm" />
-              <QuestionnaireSubmit size="sm">Send</QuestionnaireSubmit>
-            </QuestionnaireActions>
-          </CardFooter>
-        </Card>
+        {questions.map((q) => (
+          <QuestionItem key={q.id} question={q} showProgress={questions.length > 1} />
+        ))}
+        <QuestionnaireActions>
+          <QuestionnairePrevious />
+          <QuestionnaireNext />
+          <QuestionnaireSubmit>Send</QuestionnaireSubmit>
+        </QuestionnaireActions>
       </Questionnaire>
     </div>
   );
@@ -184,35 +168,25 @@ function QuestionItem({
       required
       multiple={question.selectionMode === "multi"}
     >
-      <CardHeader>
-        <QuestionnaireTitle id={titleId} render={<CardTitle />}>
-          {question.title}
-        </QuestionnaireTitle>
-        {question.description || question.selectionMode === "multi" ? (
-          <QuestionnaireDescription render={<CardDescription />}>
-            {question.description ?? "Pick all that apply."}
-          </QuestionnaireDescription>
-        ) : null}
-        {showProgress ? (
-          <CardAction>
-            <QuestionnaireProgress />
-          </CardAction>
-        ) : null}
-      </CardHeader>
-      <CardContent>
-        <QuestionnaireChoices>
-          {question.options.map((o) => (
-            <QuestionnaireChoice key={o.id} value={o.id}>
-              <span className="font-medium">{o.label}</span>
-              {o.description ? (
-                <QuestionnaireChoiceDescription>{o.description}</QuestionnaireChoiceDescription>
-              ) : null}
-            </QuestionnaireChoice>
-          ))}
-          <QuestionnaireInput aria-label="Your own answer" placeholder="Or type your own answer…" />
-        </QuestionnaireChoices>
-        <QuestionnaireError />
-      </CardContent>
+      {showProgress ? <QuestionnaireProgress /> : null}
+      <QuestionnaireTitle id={titleId}>{question.title}</QuestionnaireTitle>
+      {question.description || question.selectionMode === "multi" ? (
+        <QuestionnaireDescription>
+          {question.description ?? "Pick all that apply."}
+        </QuestionnaireDescription>
+      ) : null}
+      <QuestionnaireChoices>
+        {question.options.map((o) => (
+          <QuestionnaireChoice key={o.id} value={o.id}>
+            <span className="font-medium">{o.label}</span>
+            {o.description ? (
+              <QuestionnaireChoiceDescription>{o.description}</QuestionnaireChoiceDescription>
+            ) : null}
+          </QuestionnaireChoice>
+        ))}
+        <QuestionnaireInput aria-label="Your own answer" placeholder="Or type your own answer…" />
+      </QuestionnaireChoices>
+      <QuestionnaireError />
     </QuestionnaireItem>
   );
 }
