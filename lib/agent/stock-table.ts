@@ -12,6 +12,7 @@
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 import { playbookName } from "@/lib/agent/knowledge/setups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
+import type { SituationCode } from "@/lib/agent/situations";
 
 export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
@@ -25,6 +26,8 @@ export interface StockTableRow {
   analyst: string | null;
   /** The situations the stock is in, lead first, each as its tag: the decision on the table, then why (`situationTags`). */
   situations: string[];
+  /** The same situations by their codes; not a column: the Agent work tab counts them (lib/performance/agent-work.ts). */
+  situationCodes?: SituationCode[];
   /** The playbook it was written on; null when none is named. */
   playbook: string | null;
   /** The stock's GICS industry (expert review 1.14-4); null until it is classified, which the cell says. */

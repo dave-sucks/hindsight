@@ -15,7 +15,7 @@ export const SHOWN_EVENT = "book_shown";
 /** The stream's data part that carries the same read to a live page (`data-book`). */
 export const SHOWN_PART = "book";
 
-/** The lists of a read whose rows are kept by name and situations only: the Agent work tab counts them (lib/performance/agent-work.ts). */
+/** The lists of a read saved before Dec 14, whose rows are kept by name and situations only: the Agent work tab counts them (lib/performance/agent-work.ts). A read now keeps each stock's codes on its table row. */
 const LISTS = ["theses", "quiet_theses", "sold_to_review"] as const;
 /** The read's envelope, kept whole (lib/agent/tool-result.ts). */
 const ENVELOPE = ["ok", "ui", "summary", "at", "sources"] as const;

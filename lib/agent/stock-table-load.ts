@@ -16,7 +16,7 @@ import { tradeWords } from "@/lib/agent/proposal-line";
 import { prisma } from "@/lib/prisma";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 import { loadStockFacts, type FactsRow, type StockFacts } from "@/lib/agent/stock-facts";
-import { situationTags } from "@/lib/agent/situations";
+import { situationTags, situationsFor } from "@/lib/agent/situations";
 import { movePctOverSessions, toIndicatorSnapshot, volumeRatio, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { getLiveQuotes } from "@/lib/market-data/live-quote";
@@ -497,6 +497,7 @@ export function stockTableFromFacts(
       status: statusCell(t, start),
       analyst: opts.nameAnalyst ? (t.researchRun?.agentConfig?.name ?? null) : null,
       situations: sources ? situationTags(sources) : [],
+      situationCodes: sources ? situationsFor(sources) : [],
       playbook: t.setupId ?? null,
       ...market,
       // Held: the open position's shares, cost, gain and the rest of its words. Not held: its last sale, when it had one.
