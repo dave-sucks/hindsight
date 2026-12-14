@@ -178,7 +178,7 @@ describe("one read, two versions", () => {
 
   it("a stock the table has no line for (a stock just sold, read in its situation) is one more line of the saved book", async () => {
     const { result: lines } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: LINES_READ, quotes: { CEG: 260 } });
-    const read = lines as { data: { stocks: { rows: Array<Record<string, unknown>> } } };
+    const read = lines as unknown as { data: { stocks: { rows: Array<Record<string, unknown>> } } };
     const sold = { ...read.data.stocks.rows[0], id: "t_sss", ticker: "SSS", status: "sold", situations: ["Just sold"], situationCodes: ["SOLD_ONE_REVIEW"] };
     const work = { ...read, data: { ...read.data, count: 1, detail: "row", stocks: { ...read.data.stocks, rows: [sold] } } };
     const { tool } = await getThesesOver(work, lines);
