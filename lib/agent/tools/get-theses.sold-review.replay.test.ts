@@ -33,10 +33,21 @@ function seed(updates: unknown[] = []) {
   };
 }
 
+/** What the read's own answer check was given and said, each call. */
+const seen: Array<{ closedAt: unknown; updates: number; answered: boolean }> = [];
+
 async function read(args: Record<string, unknown>, updates: unknown[] = []) {
+  seen.length = 0;
   jest.useFakeTimers({ now: NOW, doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
   try {
-    const { result, crashed, db } = await replayTool("get-theses", "getTheses", { seed: seed(updates) as never, args, ctx: { userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "MORNING_PLAN" }, quotes: {} });
+    const { result, crashed, db } = await replayTool("get-theses", "getTheses", { seed: seed(updates) as never, args, ctx: { userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "MORNING_PLAN" }, quotes: {}, mocks: { "@/lib/agent/sold-review": () => {
+      const real = jest.requireActual("@/lib/agent/sold-review") as typeof import("@/lib/agent/sold-review");
+      return { ...real, saleAnswered: (closedAt: Date | null, rows: Parameters<typeof real.saleAnswered>[1]) => {
+        const answered = real.saleAnswered(closedAt, rows);
+        seen.push({ closedAt, updates: rows.length, answered });
+        return answered;
+      } };
+    } } });
     if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
     const { thesesForModel } = await import("@/lib/agent/tools/get-theses");
     const { thesesText } = await import("@/lib/agent/theses-text");
@@ -56,7 +67,7 @@ describe("a stock just sold, in the one list", () => {
     expect(text).toMatch(/^Position: sold 450 sh Dec 8 at \$16\.92, made \+\$1,158 \(\+17\.9%\); its floor sold it$/m);
     // What the situation asks, once above the blocks.
     expect(text).toContain("What each situation asks:");
-    expect(text).toMatch(/\njust sold: /);
+    expect(text).toMatch(/\nJust sold: /);
     // The live watch in no situation is not in it, and there is no second list.
     expect(text).not.toContain("### CCC");
     expect(data.sold_to_review).toBeUndefined();
@@ -76,6 +87,8 @@ describe("a stock just sold, in the one list", () => {
     const [row] = await thesis.findMany({ where: { id: "t_sss" }, select: { closedAt: true, updates: { where: { type: { in: ["UPDATED", "REVIEWED", "STATUS_CHANGED"] } }, orderBy: { timestamp: "desc" }, take: 5, select: { timestamp: true, fieldChanges: true, run: { select: { parameters: true } } } } } });
     expect(row.updates).toHaveLength(1);
     expect(saleAnswered(row.closedAt, row.updates)).toBe(true);
+    // And the read's own check was given the same answer.
+    expect(seen).toEqual([{ closedAt: SOLD_AT, updates: 1, answered: true }]);
     expect(text).not.toContain("### SSS");
   });
 
