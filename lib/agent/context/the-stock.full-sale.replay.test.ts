@@ -59,7 +59,7 @@ describe("the Auto write-up after a full sale: its stock, retired by the fill", 
     // Its block: its table cells, our status on it (the Status column) and its price; then its thesis and its trigger.
     expect(text).toContain("\n### MU\n");
     expect(text).not.toMatch(/\nWatching \(\d+\)\n/);
-    expect(text).toMatch(/^Status: retired \(sold\) · "Sold at the floor\."$/m);
+    expect(text).toMatch(/^Status: sold$/m);
     expect(text).toMatch(/\n### MU\n[\s\S]*\$650\.00/);
     expect(text).toContain("id: t_mu");
     expect(text).toContain("Sell if below $655");

@@ -398,7 +398,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
   // 2026-12-12: +4, one vocabulary: a trade that waits for the owner is a proposal, never a card (propose_move).
   // 2026-12-14: +70, one list per read: get_theses says detail is every stock's depth, a row read is a block a stock, and what each situation in the read asks comes once.
-  "research-run": 32_905,
+  // 2026-12-14: +131, get_theses' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
+  // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
+  "research-run": 33_095,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -493,7 +495,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
   // 2026-12-12: +4, one vocabulary: a trade that waits for the owner is a proposal, never a card (propose_move).
   // 2026-12-14: +70, one list per read: get_theses says detail is every stock's depth, a row read is a block a stock, and what each situation in the read asks comes once.
-  tactical: 32_296,
+  // 2026-12-14: +131, get_theses' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
+  // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
+  tactical: 32_486,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -613,7 +617,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-12: +46, get_writeups with since and no limit reads every one since then, up to 10.
   // 2026-12-12: +3, one vocabulary: a trade that waits for the owner is a proposal, never a card (get_trades, write_note).
   // 2026-12-14: +70, one list per read: get_theses says detail is every stock's depth, a row read is a block a stock, and what each situation in the read asks comes once.
-  principal: 45_079,
+  // 2026-12-14: +131, get_theses' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
+  // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
+  principal: 45_269,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

@@ -100,12 +100,14 @@ describe("get_theses with no analyst: each stock with its own analyst", () => {
 
   it("names each stock's analyst: a column of the stock table, an `analyst` key on the row", async () => {
     const { model } = await read({});
-    // The table's note, then its one group: its name, its column names, a line a stock, its status then its analyst.
+    // The table's note, then its one group: its name, its column names, a line a stock, its analyst in the Analyst column.
     const table = ((model.stocks as string[]) ?? []).slice(1);
     const headers = table.filter((l) => l.startsWith("Stock | "));
     const lines = table.filter((l) => !l.startsWith("Stock | ") && !/^Theses \(\d+\)$/.test(l));
-    for (const columns of headers) expect(columns.split(" | ")[2]).toBe("Analyst");
-    for (const l of lines) expect(["PEAD Specialist", "Secular Compounder"]).toContain(l.split(" | ")[2]);
+    expect(headers).toHaveLength(1);
+    const at = headers[0].split(" | ").indexOf("Analyst");
+    expect(at).toBeGreaterThan(0);
+    for (const l of lines) expect(["PEAD Specialist", "Secular Compounder"]).toContain(l.split(" | ")[at]);
     expect(lines.length).toBe(3);
     // At row every stock is a block: its analyst is its table cell, and its thesis names it too.
     const atRow = await read({ detail: "row" });

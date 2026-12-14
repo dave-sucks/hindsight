@@ -128,8 +128,11 @@ describe("get_theses — the facts on the saved row", () => {
     expect(charts).toEqual(chartIn(blockOf(byName.model, "AAA")));
     expect(charts).toHaveLength(1);
     expect(mod.ROW_FACTS).toContain("inheritedTriggers");
-    // The position, in the stock's table cell, the one writer's words.
-    expect(aaa).toMatch(/^Position: 10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), worth \$910 \(-\$90(, \+\$0 on the day)?\)(, [\d.]+% of the account)?; bought \w{3} \d+, \d+ days? ago; high since we bought \$112\.00, now 18\.8% under it$/m);
+    // The position, one fact a field, in the one writer's words: the shares, the cost, the gain, then the rest.
+    expect(aaa).toMatch(/^Shares: 10$/m);
+    expect(aaa).toMatch(/^Cost: \$100\.00$/m);
+    expect(aaa).toMatch(/^Gain: -9\.0%$/m);
+    expect(aaa).toMatch(/^Position: worth \$910 \(-\$90(, \+\$0 on the day)?\)(, [\d.]+% of the account)?; high since we bought \$112\.00, now 18\.8% under it$/m);
     // The trade that waits: when and at what price, the move since, its expiry, and its reason.
     expect(modelRow.proposal_waiting).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · .*\$91\.00.*, −4\.2% since; S&P not priced · id o_add; its order Market, Day\. Its reason: Adding on the reclaim of the 50-day\.$/);
     // The price is the table's cell, for a read by name too.
@@ -168,7 +171,7 @@ describe("get_theses — the facts on the saved row", () => {
 
   it("a stock in no situation is a line of the stock table at line, and a block like any other at row", async () => {
     const lines = await read({ limit: 50, detail: "line" });
-    expect((lines.model.stocks as string[]).find((l) => l.startsWith("BBB"))).toMatch(/^BBB \| watch \| — \| [^|]+ \| not classified \| \$33\.00 \| /);
+    expect((lines.model.stocks as string[]).find((l) => l.startsWith("BBB"))).toMatch(/^BBB \| watch \| \$33\.00 \| /);
     expect(thesesIn(lines.screen)).toHaveLength(0);
 
     const { model, screen } = await read();

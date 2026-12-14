@@ -83,10 +83,22 @@ export async function readBook(run: ContextRun<SubjectOf<"analyst"> | SubjectOf<
   return [readText(lines.forModel), work && count > 0 ? `## Your stocks in a situation\n${readText(work.forModel)}` : ""].filter(Boolean).join("\n\n");
 }
 
-/** The same read as the screen gets it, when the run's context read the book (at either depth); null otherwise. Never reads it again. */
+/**
+ * What the run was given, as the screen draws it, when its context read the book; null otherwise. Never reads it again.
+ * The book's table, with any stock of the situation read the table has no line for (a stock just sold) as one more line.
+ */
 export async function bookOnScreen(run: ContextRun): Promise<unknown> {
-  return ((await readSoFar<BookRead | null>(run, KEY.line)) ?? (await readSoFar<BookRead | null>(run, KEY.row)))?.onScreen ?? null;
+  const lines = (await readSoFar<BookRead | null>(run, KEY.line))?.onScreen as OnScreen | undefined;
+  const work = (await readSoFar<BookRead | null>(run, KEY.row))?.onScreen as OnScreen | undefined;
+  if (!lines) return work ?? null;
+  const rows = lines.data?.stocks?.rows;
+  const more = (work?.data?.stocks?.rows ?? []).filter((r) => !rows?.some((x) => x.id === r.id));
+  if (!rows || more.length === 0) return lines;
+  const all = [...rows, ...more.map(({ thesis: _thesis, ...r }) => r)];
+  return { ...lines, data: { ...lines.data, count: all.length, stocks: { ...lines.data!.stocks, rows: all } } };
 }
+
+type OnScreen = { data?: { count?: number; stocks?: { rows?: Array<Record<string, unknown> & { id?: unknown }> } } & Record<string, unknown> } & Record<string, unknown>;
 
 /** The account's table as the first message prints it, under its heading. */
 export function stockTableText(table: StockTable | null): string {

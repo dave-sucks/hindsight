@@ -1,6 +1,6 @@
 import { groupsOf, sinceCell, sortStockRowsBy, stockCell, stockLines, stockTableLines, stockTableNote, tableOf, MARKET_COLUMNS, THESIS_COLUMNS, type StockTableRow } from "./stock-table";
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
-import { openPositionWords } from "./position-line";
+import { openPositionCells, openPositionWords } from "./position-line";
 
 const row = (over: Partial<StockTableRow>): StockTableRow => ({
   ticker: "AAA", status: "watch", analyst: null, situations: [], playbook: null, price: 10.5, dayPct: 0, volume: 1, move5dPct: null,
@@ -8,14 +8,23 @@ const row = (over: Partial<StockTableRow>): StockTableRow => ({
 });
 
 // MU on Dec 2 at its price and weight then, with made-up share and account figures (the repo is public).
-const MU_POSITION = openPositionWords(
-  { quantity: 16, avgCost: 688.79, openedAt: new Date("2026-10-15T14:00:00Z"), peakPrice: 990.43 },
-  { price: 741.83, equity: 55_500, now: new Date("2026-12-02T15:07:00Z") },
-);
+const MU_HELD = { quantity: 16, avgCost: 688.79, openedAt: new Date("2026-10-15T14:00:00Z"), peakPrice: 990.43 };
+const MU_AT = { price: 741.83, equity: 55_500, now: new Date("2026-12-02T15:07:00Z") };
+const MU_POSITION = openPositionWords(MU_HELD, MU_AT);
+const MU_CELLS = openPositionCells(MU_HELD, MU_AT);
+
+/** A line's cell under a column's name. */
+const cellOf = (lines: string[], ticker: string, label: string) => {
+  const head = lines.find((l) => l.startsWith("Stock |"))!.split(" | ");
+  return lines.find((l) => l.startsWith(`${ticker} |`))!.split(" | ")[head.indexOf(label)];
+};
 
 describe("the stock table", () => {
-  it("says a holding's position in the one-stock read's words", () => {
+  it("says a holding's position in the one-stock read's words, and as the table's cells one fact each", () => {
     expect(MU_POSITION).toBe("16 sh at $688.79 → $741.83 (+7.7%), worth $11,869 (+$849), 21.4% of the account; bought Oct 15, 48 days ago; high since we bought $990.43, now 25.1% under it");
+    // The shares, the cost and the gain are their own cells; the day we bought is the table's Since.
+    expect(MU_CELLS).toEqual({ shares: "16", cost: 688.79, gainPct: expect.closeTo(7.7, 1), position: "worth $11,869 (+$849), 21.4% of the account; high since we bought $990.43, now 25.1% under it" });
+    expect(openPositionCells({ ...MU_HELD, direction: "SHORT" }, MU_AT).shares).toBe("16 short");
   });
 
   // The Nov 19 close on the live account: LUXE fell 10.1% on 2.4x volume and its line on the Nov 20 morning list showed only its price.
@@ -30,7 +39,7 @@ describe("the stock table", () => {
     expect(more).toBeUndefined();
     expect(line.startsWith("IOT · Status held · ")).toBe(true);
     // The same words as its cells in the table.
-    expect(line).toContain("Price $38.40 · Day -3.7% · Volume 0.9x");
+    expect(line).toContain("Price $38.40 · Day -3.7% · Waiting for you sell 300 · Volume 0.9x");
     expect(line).toContain("Position 300 sh at $42.71 → $38.40 (-10.1%), worth $11,520 (-$1,293)");
     expect(line).toContain("Waiting for you sell 300");
     // An empty cell is left out, never a dash.
@@ -45,11 +54,12 @@ describe("the stock table", () => {
 
   // Dec 2 on the live account, the Secular Compounder's book: MU was 21.4% of the account with its price 7.7% under its $804 floor,
   // and NDAQ's only buy was 8.8% under the price. One row per thesis, the same columns whatever its status (positions design, PR 7):
-  // Status a column, and the Position, Since and Triggers cells in place of the ten columns only one status had.
-  it("draws one row per thesis with Status a column, holdings first: the market columns, then Position, Since and Triggers", () => {
+  // Status a column, one fact per column, in a set order: the price and the day, Since (its day, the move since and the S&P), the
+  // position's shares, cost and gain, Triggers, Situation and Waiting for you, then the market columns, the rest of the position and the names.
+  it("draws one row per thesis with Status a column, holdings first, the columns in a set order", () => {
     const mu = row({
       ticker: "MU", status: "held", playbook: "COMPOUNDER_ACCUMULATION", price: 741.83, dayPct: 1.4, volume: 2.5, vsSpy1M: -15.1, vsSpy3M: -20.3, vs50dPct: -15.3,
-      position: MU_POSITION, since: { from: "bought", on: "2026-10-15T14:00:00.000Z", price: 688.79, pct: 7.7, days: 48, spPct: 1.9 },
+      ...MU_CELLS, since: { from: "bought", on: "2026-10-15T14:00:00.000Z", price: 688.79, pct: 7.7, days: 48, spPct: 1.9 },
       triggers: ["Sell if below $804 on the close (met now, the price 7.7% under it)"], outlook: "NEUTRAL", conviction: "LOW",
       nextReport: "2026-12-17", reportDays: 15, waiting: "sell 16",
     });
@@ -60,30 +70,33 @@ describe("the stock table", () => {
     });
     const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRowsBy([ndaq, mu], "day", "desc") });
     expect(lines[1]).toBe("Theses (2)");
-    expect(lines[2]).toBe("Stock | Status | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Since | Triggers | Outlook | Conviction | Waiting for you");
-    expect(lines[3]).toBe(`MU | held | — | Compounder accumulation | not classified | $741.83 | +1.4% | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_POSITION} | +7.7% since first bought Oct 15 at $688.79, 48d (S&P +1.9%) | Sell if below $804 on the close (met now, the price 7.7% under it) | neutral | low | sell 16`);
-    expect(lines[4]).toBe("NDAQ | watch | — | Pullback to a rising moving average | not classified | $112.79 | +0.8% | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | — | +24.6% since the watch began Sep 28 at $90.52, 65d (S&P +3.1%) | Buy if below $102.86 (8.8% under the price) | bullish | high | —");
+    expect(lines[2]).toBe("Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Waiting for you | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Playbook | Industry | Outlook | Conviction");
+    expect(lines[3]).toBe(`MU | held | $741.83 | +1.4% | Oct 15 | +7.7% | +1.9% | 16 | $688.79 | +7.7% | Sell if below $804 on the close (met now, the price 7.7% under it) | — | sell 16 | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_CELLS.position} | Compounder accumulation | not classified | neutral | low`);
+    expect(lines[4]).toBe("NDAQ | watch | $112.79 | +0.8% | Sep 28 | +24.6% | +3.1% | — | — | — | Buy if below $102.86 (8.8% under the price) | — | — | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | — | Pullback to a rising moving average | not classified | bullish | high");
     expect(lines).toHaveLength(5);
     for (const g of groupsOf({ asOf: null, rows: [ndaq, mu] })) for (const r of g.rows) expect(g.columns.map((c) => stockCell(r, c))).toHaveLength(g.columns.length);
 
     // The run page draws the same rows in its one table: the agent's labels and words, the stock first, the numbers before the names.
     const held = tableOf(groupsOf({ asOf: null, rows: [mu] })[0]);
     expect(held.columns).toEqual([
-      "Status", "Price", "Day", "Volume", "5-day", "vs S&P, 1-month", "vs S&P, 3-month", "vs 21-day", "vs 50-day", "Off 52w high", "Mkt cap", "Next report",
-      "Position", "Since", "Triggers", "Outlook", "Conviction", "Waiting for you", "Situation", "Playbook", "Industry",
+      "Status", "Price", "Day", "Since", "Move since", "S&P same days", "Shares", "Cost", "Gain", "Triggers", "Situation", "Waiting for you",
+      "Volume", "5-day", "vs S&P, 1-month", "vs S&P, 3-month", "vs 21-day", "vs 50-day", "Off 52w high", "Mkt cap", "Next report", "Position", "Outlook", "Conviction", "Playbook", "Industry",
     ]);
     expect(held.rows[0].ticker).toBe("MU");
-    const agent = lines[3].split(" | ").slice(1); // Status, Situation, Playbook, Industry, then the numbers
-    expect(held.rows[0].cells.map((c) => (typeof c === "string" ? c : c.text))).toEqual([agent[0], ...agent.slice(4), ...agent.slice(1, 4)]);
+    const agent = lines[3].split(" | ").slice(1); // the agent's order, Playbook and Industry before Outlook and Conviction
+    expect(held.rows[0].cells.map((c) => (typeof c === "string" ? c : c.text))).toEqual([...agent.slice(0, 22), ...agent.slice(24), ...agent.slice(22, 24)]);
     // A move is coloured by its sign.
     const cell = (label: string) => held.rows[0].cells[held.columns.indexOf(label)];
     expect(cell("Day")).toEqual({ text: "+1.4%", tone: "pos" });
     expect(cell("vs 50-day")).toEqual({ text: "-15.3%", tone: "neg" });
-    // A holding's position is one cell, in the words the one-stock read says it; the floor is one of its triggers.
-    expect(cell("Position")).toBe(MU_POSITION);
+    // A holding's shares, cost and gain are a cell each; the rest of its position is one cell; the floor is one of its triggers.
+    expect(cell("Shares")).toBe("16");
+    expect(cell("Cost")).toBe("$688.79");
+    expect(cell("Gain")).toEqual({ text: "+7.7%", tone: "pos" });
+    expect(cell("Position")).toBe(MU_CELLS.position);
     expect(cell("Triggers")).toBe("Sell if below $804 on the close (met now, the price 7.7% under it)");
     expect(cell("Playbook")).toBe("Compounder accumulation");
-    expect(held.align).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(held.align).toEqual([1, 2, 4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17, 18, 19]);
   });
 
   it("says the move since the status began against the S&P, and nothing when its start isn't known", () => {
@@ -115,7 +128,10 @@ describe("the stock table", () => {
     const table = { asOf: null, rows: [row({ analyst: "PEAD Specialist", situations: ["a report", "a filing"] })] };
     // Every column but Since close, which is there only while the market is shut (ER-138).
     expect(groupsOf(table)[0].columns).toEqual(THESIS_COLUMNS.filter((c) => c.key !== "sinceClosePct"));
-    expect(stockTableLines(table)[3]).toContain("AAA | watch | PEAD Specialist | a report, a filing | none | not classified | $10.50");
+    const lines = stockTableLines(table);
+    expect(cellOf(lines, "AAA", "Analyst")).toBe("PEAD Specialist");
+    expect(cellOf(lines, "AAA", "Situation")).toBe("a report, a filing");
+    expect(lines[3]).toMatch(/^AAA \| watch \| \$10\.50 \| /);
     expect(groupsOf({ asOf: null, rows: [luxe] })[0].columns.some((c) => c.key === "analyst")).toBe(false);
     // Every thesis has the market columns (ER-150): a holding has the 5-day, the 20-day and the 52-week high too.
     for (const c of MARKET_COLUMNS) expect(THESIS_COLUMNS).toContain(c);
@@ -138,7 +154,9 @@ describe("the stock table", () => {
     expect(note10).toContain(minutesIntoSession(sessionProgress(new Date(at10))!));
     expect(stockTableNote({ asOf: "2026-11-23T20:25:00.000Z", rows: prax(0.7) })).toContain("355 minutes into the 390-minute session");
     expect(stockTableNote({ asOf: "2026-11-23T21:00:00.000Z", rows: prax(0.88) })).toContain("Prices as of Mon, Nov 23, 4:00 PM ET; Day and Volume are that session's, Volume against its 20-day normal.");
-    expect(stockTableLines({ asOf: at10, rows: prax(0.08) })[3]).toContain("| +3.0% | 0.1x |");
+    const at10Lines = stockTableLines({ asOf: at10, rows: prax(0.08) });
+    expect(cellOf(at10Lines, "PRAX", "Day")).toBe("+3.0%");
+    expect(cellOf(at10Lines, "PRAX", "Volume")).toBe("0.1x");
   });
 
   // Dec 7 on the live account: MU fell 5.9% before the open on a broker's downgrade, on 1.5M shares, and its line said nothing (gap g-reviewer-premarket).
@@ -148,9 +166,9 @@ describe("the stock table", () => {
     const ndaq = row({ ticker: "NDAQ", price: 112.79, dayPct: 0.8, sinceClosePct: 0.02, sinceCloseShares: 850 });
     const asOf = "2026-12-04T21:00:00.000Z";
     const lines = stockTableLines({ asOf, rows: [mu, ndaq] });
-    expect(lines.find((l) => l.startsWith("Stock |"))).toContain("| Day | Since close | Volume |");
-    expect(lines.find((l) => l.startsWith("MU |"))).toContain("| +1.4% | -5.9% · 1.5M shares |");
-    expect(lines.find((l) => l.startsWith("NDAQ |"))).toContain("| 0.0% · 850 shares |");
+    expect(lines.find((l) => l.startsWith("Stock |"))).toContain("| Waiting for you | Since close | Volume |");
+    expect(cellOf(lines, "MU", "Since close")).toBe("-5.9% · 1.5M shares");
+    expect(cellOf(lines, "NDAQ", "Since close")).toBe("0.0% · 850 shares");
     expect(lines[0]).toContain("Since close: how the stock has traded since that close");
     const open = stockTableLines({ asOf, rows: [row({ ticker: "MU", status: "held" })] });
     expect(open.join("\n")).not.toContain("Since close");

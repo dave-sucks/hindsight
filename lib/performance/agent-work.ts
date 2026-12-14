@@ -8,7 +8,9 @@
  * Situations are not stored. They are read back from what each morning run
  * was given: the book its first message carried, saved on the run as one
  * event (EVENT_SHAPE, lib/agent/book-card.ts); a run from before that event
- * has the first get_theses result in its saved thread (THREAD_SHAPE).
+ * has the first get_theses result in its saved thread (THREAD_SHAPE). A read
+ * since Dec 14 has one list, its stock table's rows, each with its situation
+ * codes; one before it, its work, quiet and sold lists.
  * A trigger run saves no codes; its situation is worked out from what fired.
  * The words both sides use (ranges, outcomes, run types) are in
  * ./agent-work-terms, which the browser can import.
@@ -21,19 +23,27 @@ import { SHOWN_EVENT } from "@/lib/agent/book-card";
 
 export * from "@/lib/performance/agent-work-terms";
 
-/** Where a saved morning thread keeps the read's codes: tool-result → output.value.data.<list>[].situations. */
+/**
+ * Where a saved morning thread keeps the read's codes: tool-result → output.value.data, then each row of its stock
+ * table (`rows`, its codes `rowCodes`; a stock with none is quiet), or, on a read saved before Dec 14,
+ * <list>[].situations.
+ */
 export const THREAD_SHAPE = {
   part: "tool-result",
   tool: "get_theses",
   data: ["output", "value", "data"],
+  rows: ["stocks", "rows"],
+  rowCodes: "situationCodes",
   lists: { work: "theses", quiet: "quiet_theses", sold: "sold_to_review" },
   codes: "situations",
 } as const;
 
-/** Where a run's saved book keeps the same lists (lib/agent/book-card.ts, shownPayload): RunEvent book_shown → payload.data.<list>[].situations. */
+/** Where a run's saved book keeps the same rows (lib/agent/book-card.ts, shownPayload): RunEvent book_shown → payload.data. */
 export const EVENT_SHAPE = {
   type: SHOWN_EVENT,
   data: ["data"],
+  rows: THREAD_SHAPE.rows,
+  rowCodes: THREAD_SHAPE.rowCodes,
   lists: THREAD_SHAPE.lists,
   codes: THREAD_SHAPE.codes,
 } as const;
@@ -232,7 +242,13 @@ export async function loadRaw(accountId: string, since: Date): Promise<Raw> {
         array(select jsonb_array_elements_text(case when jsonb_typeof(x->(${THREAD_SHAPE.codes}::text)) = 'array' then x->(${THREAD_SHAPE.codes}::text) else '[]' end))
       from firsts f,
         (values ('work', ${THREAD_SHAPE.lists.work}::text), ('quiet', ${THREAD_SHAPE.lists.quiet}::text), ('sold', ${THREAD_SHAPE.lists.sold}::text)) l(list, key),
-        jsonb_array_elements(case when jsonb_typeof(f.d->l.key) = 'array' then f.d->l.key else '[]' end) x`,
+        jsonb_array_elements(case when jsonb_typeof(f.d->l.key) = 'array' then f.d->l.key else '[]' end) x
+      union all
+      select f.run_id, case when jsonb_array_length(x->(${THREAD_SHAPE.rowCodes}::text)) > 0 then 'work' else 'quiet' end, x->>'id', x->>'ticker',
+        array(select jsonb_array_elements_text(x->(${THREAD_SHAPE.rowCodes}::text)))
+      from firsts f,
+        jsonb_array_elements(case when jsonb_typeof(f.d #> ${[...THREAD_SHAPE.rows]}::text[]) = 'array' then f.d #> ${[...THREAD_SHAPE.rows]}::text[] else '[]' end) x
+      where jsonb_typeof(x->(${THREAD_SHAPE.rowCodes}::text)) = 'array'`,
     prisma.$queryRaw<ThesisRow[]>`
       select t.id, t.ticker, t.status::text as status, r."agentConfigId" as "analystId",
         array(select x->>'id' from jsonb_array_elements(case when jsonb_typeof(t.triggers) = 'array' then t.triggers else '[]' end) x) as "triggerIds",

@@ -216,7 +216,7 @@ A later layer quotes an earlier one; it never re-edits it. A unit that finds an 
 **One shape is read across, not one part at a time.** A thesis, a stock, a position and a trade each have one shape, written by one writer:
 - a thesis by its row (`rowForModel`, `lib/agent/row-for-model.ts`);
 - a stock by the stock table (`lib/agent/stock-table.ts`);
-- a position, open or sold, by its words (`openPositionWords`, `soldPositionWords`, `soldPositionRow`, `lib/agent/position-line.ts`), its share of the account always of the account's value (`lib/portfolio/account-value.ts`);
+- a position, open or sold, by its words (`openPositionWords`, `openPositionCells` for the stock table's Shares, Cost, Gain and Position, `soldPositionWords`, `soldPositionRow`, `lib/agent/position-line.ts`), its share of the account always of the account's value (`lib/portfolio/account-value.ts`);
 - a trade by its line (`proposalLine`, `lib/agent/proposal-line.ts`).
 
 Each reaches an agent in three places: up front in its first message, in every tool's reply, and on the run page the owner reads. Reviewing one tool, or one context item, at a time is how two tool reviews missed that the same trade was written five ways (ER-150). So any unit that touches one of the four reads it in all three places, side by side, and answers:

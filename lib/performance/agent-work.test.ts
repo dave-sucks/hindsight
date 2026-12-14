@@ -55,6 +55,37 @@ describe("a run's saved read (a morning run since its book came in its first mes
   });
 });
 
+describe("a run's saved read since Dec 14: one list, its stock table's rows", () => {
+  // A read's reply as get_theses gives it now (stand-in stocks): the table's rows, the thesis beside each at row.
+  const read = {
+    ok: true,
+    ui: "thesis-card",
+    summary: "2 stocks.",
+    data: {
+      count: 2,
+      detail: "row",
+      stocks: {
+        rows: [
+          { id: "t1", ticker: "AAA", status: "held", situations: ["Possible sell · below $90"], situationCodes: ["SALE_FIRED"], thesis: { id: "t1" } },
+          { id: "t2", ticker: "BBB", status: "sold", situations: ["Just sold"], situationCodes: ["SOLD_ONE_REVIEW"], thesis: { id: "t2" } },
+        ],
+      },
+    },
+  };
+  const at = <T,>(path: readonly string[], o: unknown) => path.reduce<unknown>((x, k) => (x as Record<string, unknown>)?.[k], o) as T;
+
+  it("keeps each row's id, ticker and codes where the query reads them, in the event and the thread alike", () => {
+    const rows = (d: unknown) => at<Array<Record<string, unknown>>>(EVENT_SHAPE.rows, d).map((r) => [r.id, r.ticker, r[EVENT_SHAPE.rowCodes]]);
+    const want = [["t1", "AAA", ["SALE_FIRED"]], ["t2", "BBB", ["SOLD_ONE_REVIEW"]]];
+    expect(rows(at(EVENT_SHAPE.data, shownPayload(read)))).toEqual(want);
+    expect(rows(at(THREAD_SHAPE.data, { output: { value: read } }))).toEqual(want);
+  });
+
+  it("every code a row carries is a situation's", () => {
+    for (const r of read.data.stocks.rows) for (const c of r.situationCodes) expect(Object.keys(SITUATIONS)).toContain(c);
+  });
+});
+
 it("puts every merged code on one situation", () => {
   for (const now of Object.values(MERGED_CODE)) expect(Object.keys(SITUATIONS)).toContain(now);
 });

@@ -141,11 +141,13 @@ describe("one read, two versions", () => {
     // Every stock the page draws is a line of the text, with the same status and the same situation, and no other.
     const lines = new Map<string, { status: string; situation: string }>();
     let at = false;
+    let head: string[] = [];
     for (const l of sent.stocks) {
       if (/^Theses \(\d+\)$/.test(l)) at = true;
-      else if (at && !l.startsWith("Stock |")) {
-        const [ticker, status, situation] = l.split(" | "); // Stock | Status | Situation | Playbook | Industry | …
-        lines.set(ticker, { status, situation });
+      else if (at && l.startsWith("Stock |")) head = l.split(" | ");
+      else if (at) {
+        const cells = l.split(" | ");
+        lines.set(cells[head.indexOf("Stock")], { status: cells[head.indexOf("Status")], situation: cells[head.indexOf("Situation")] });
       }
     }
     expect(shown.length).toBe(3);
@@ -172,6 +174,24 @@ describe("one read, two versions", () => {
     const shown = normalizeToolResult("get_theses", JSON.parse(JSON.stringify(result))) as { ok: true; data: { stocks: { rows: Array<{ ticker: string }> } } };
     expect(shown.ok).toBe(true);
     expect(shown.data.stocks.rows.map((r) => r.ticker)).toEqual(["CEG"]);
+  });
+
+  it("a stock the table has no line for (a stock just sold, read in its situation) is one more line of the saved book", async () => {
+    const { result: lines } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: LINES_READ, quotes: { CEG: 260 } });
+    const read = lines as unknown as { data: { stocks: { rows: Array<Record<string, unknown>> } } };
+    const sold = { ...read.data.stocks.rows[0], id: "t_sss", ticker: "SSS", status: "sold", situations: ["Just sold"], situationCodes: ["SOLD_ONE_REVIEW"] };
+    const work = { ...read, data: { ...read.data, count: 1, detail: "row", stocks: { ...read.data.stocks, rows: [sold] } } };
+    const { tool } = await getThesesOver(work, lines);
+    const run = runWith(tool);
+    const { theBook, bookOnScreen } = await import("./context/the-book");
+    await theBook.analyst!(run as never);
+
+    const shown = (await bookOnScreen(run)) as { data: { count: number; stocks: { rows: Array<Record<string, unknown>> } } };
+    expect(shown.data.stocks.rows.map((r) => r.ticker)).toEqual(["CEG", "SSS"]);
+    expect(shown.data.stocks.rows[1].situationCodes).toEqual(["SOLD_ONE_REVIEW"]);
+    expect(shown.data.count).toBe(2);
+    // The table's own read is left as it was.
+    expect(read.data.stocks.rows.map((r) => r.ticker)).toEqual(["CEG"]);
   });
 
   it("nothing saved when the run's context never read the book, and asking doesn't read it", async () => {

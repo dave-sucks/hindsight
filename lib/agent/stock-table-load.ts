@@ -16,7 +16,7 @@ import { tradeWords } from "@/lib/agent/proposal-line";
 import { prisma } from "@/lib/prisma";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 import { loadStockFacts, type FactsRow, type StockFacts } from "@/lib/agent/stock-facts";
-import { situationTags } from "@/lib/agent/situations";
+import { situationTags, situationsFor } from "@/lib/agent/situations";
 import { movePctOverSessions, toIndicatorSnapshot, volumeRatio, type IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { getLiveQuotes } from "@/lib/market-data/live-quote";
@@ -25,7 +25,8 @@ import { storedBars } from "@/lib/market-data/screen-table";
 import { EARNINGS_LOOKAHEAD_DAYS, fetchEarningsWindow } from "@/lib/agent/triggers/earnings";
 import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
 import { sortStockRowsBy, type SinceFacts, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
-import { openPositionWords, soldPositionWords } from "@/lib/agent/position-line";
+import { openPositionCells, soldPositionWords } from "@/lib/agent/position-line";
+import { soldByWords } from "@/lib/agent/sold-review";
 import { positionsOfTheses } from "@/lib/trading/position-thesis";
 import { positionCosts } from "@/lib/trading/sale-result";
 import { lineStates, lineWords, type LineState } from "@/lib/agent/triggers/distance";
@@ -38,7 +39,6 @@ import { firstBuysOf } from "@/lib/trading/first-buy";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
 import { ENDED_STATUSES } from "@/lib/thesis-status";
-import { firstSentence } from "@/lib/portfolio/snapshot";
 import { priceNowOf } from "@/lib/agent/proposal-line";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { isMarketOpen, lastSessionDay } from "@/lib/market-hours";
@@ -165,14 +165,15 @@ export async function endedTheses(where: object, opts: { limit: number; since?: 
   return { ids: all.slice(0, opts.limit).map((x) => x.id), more: Math.max(0, all.length - opts.limit) };
 }
 
-/** Our status on a stock as its Status cell says it: the word, and on one that ended, how and why ("retired (sold) · "The case broke.""). */
-export function statusCell(t: { status: string; retiredReason?: string | null }, start: Pick<SinceStart, "from" | "why"> | null | undefined): string {
+/**
+ * Our status on a stock as its Status cell says it, the word alone: held, watch, promoted, passed, or how a retired
+ * one ended (sold, dropped, replaced). Why it ended is in its opinion and its notes.
+ */
+export function statusCell(t: { status: string; retiredReason?: string | null }, start: Pick<SinceStart, "from"> | null | undefined): string {
   const word = STATUS_WORD[t.status] ?? t.status.toLowerCase();
-  // How it ended, the same word its Since cell says (sinceStarts reads the ending's Activity line when the column is empty).
-  const as = endedAs(t.status, t.retiredReason) && (start?.from ?? endedAs(t.status, t.retiredReason));
-  if (!as) return word;
-  const reason = firstSentence(start?.why ?? null);
-  return `${t.status === "RETIRED" ? `${word} (${as})` : word}${reason ? ` · "${reason}"` : " · no reason kept"}`;
+  // How it ended, the same word its Since says (sinceStarts reads the ending's Activity line when the column is empty).
+  const as = t.status === "RETIRED" && endedAs(t.status, t.retiredReason) ? (start?.from ?? endedAs(t.status, t.retiredReason)) : null;
+  return as || word;
 }
 
 /**
@@ -236,15 +237,15 @@ export function sinceOf(start: SinceStart | null | undefined, price: number | nu
 
 /**
  * The last sale of each thesis that has one, by thesis id: its newest closed position (by the one link, its orders'
- * thesis id), as the position writer says a sold one ("sold 25 sh Dec 2 at $105.00, made +$125 (+5.0%)"). For the
- * theses we don't hold: a watch we sold before, a retired one.
+ * thesis id), as the position writer says a sold one ("sold 25 sh Dec 2 at $105.00, made +$125 (+5.0%)"), and who or
+ * what sold it (`soldByWords`). For the theses we don't hold: a watch we sold before, a retired one.
  */
 export async function lastSales(thesisIds: readonly string[]): Promise<Map<string, string>> {
   const links = await positionsOfTheses(thesisIds);
   if (links.size === 0) return new Map();
   const closed = await prisma.position.findMany({
     where: { id: { in: [...links.keys()] }, status: "CLOSED" },
-    select: { id: true, quantity: true, avgCost: true, openedAt: true, closedAt: true, closePrice: true, realizedPnl: true },
+    select: { id: true, quantity: true, avgCost: true, openedAt: true, closedAt: true, closePrice: true, realizedPnl: true, closeReason: true, closeSource: true },
   });
   const costs = await positionCosts(prisma, closed.map((p) => p.id)).catch(() => new Map<string, number>());
   const newest = new Map<string, (typeof closed)[number]>();
@@ -254,10 +255,10 @@ export async function lastSales(thesisIds: readonly string[]): Promise<Map<strin
     if (!had || (p.closedAt ?? p.openedAt) > (had.closedAt ?? had.openedAt)) newest.set(id, p);
   }
   return new Map(
-    [...newest].map(([id, p]) => [
-      id,
-      soldPositionWords({ quantity: p.quantity > 0 ? p.quantity : null, avgCost: p.avgCost, openedAt: p.openedAt, closedAt: p.closedAt, closePrice: p.closePrice, realizedPnl: p.realizedPnl, cost: costs.get(p.id) ?? null }),
-    ]),
+    [...newest].map(([id, p]) => {
+      const by = soldByWords(p.closeReason ?? null, p.closeSource ?? null);
+      return [id, `${soldPositionWords({ quantity: p.quantity > 0 ? p.quantity : null, avgCost: p.avgCost, openedAt: p.openedAt, closedAt: p.closedAt, closePrice: p.closePrice, realizedPnl: p.realizedPnl, cost: costs.get(p.id) ?? null })}${by ? `; ${by}` : ""}`];
+    }),
   );
 }
 
@@ -496,10 +497,13 @@ export function stockTableFromFacts(
       status: statusCell(t, start),
       analyst: opts.nameAnalyst ? (t.researchRun?.agentConfig?.name ?? null) : null,
       situations: sources ? situationTags(sources) : [],
+      situationCodes: sources ? situationsFor(sources) : [],
       playbook: t.setupId ?? null,
       ...market,
-      // Held: the open position. Not held: its last sale, when it had one.
-      position: pos ? openPositionWords({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, dayPct: load.dayChange[t.ticker] ?? null, mostInOne: load.mostInOne.get(t.id) ?? null }) : (t.status !== "HOLDING" ? (opts.sales?.get(t.id) ?? null) : null),
+      // Held: the open position's shares, cost, gain and the rest of its words. Not held: its last sale, when it had one.
+      ...(pos
+        ? openPositionCells({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, dayPct: load.dayChange[t.ticker] ?? null, mostInOne: load.mostInOne.get(t.id) ?? null })
+        : { position: t.status !== "HOLDING" ? (opts.sales?.get(t.id) ?? null) : null }),
       since: sinceOf(start, price, now),
       triggers: ownTriggers(ladder).map((r) => (lines[r.id] ? `${sentenceOf(r)} (${lineWords(lines[r.id])})` : sentenceOf(r))),
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),

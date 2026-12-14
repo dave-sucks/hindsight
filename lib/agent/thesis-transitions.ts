@@ -83,7 +83,7 @@ const EARLY_RULES: TransitionRule[] = [
     // A PASSED/RETIRED row is history. Nothing edits history — with one
     // opening, for the review every sale now gets (DAV-240).
     //
-    // A sold stock arrives on the run's `sold_to_review` list and the prompt
+    // A sold stock arrives in the run's "just sold" situation and the prompt
     // demands one of two answers: put it back on watch, or let it go with a
     // written reason. Both are writes to a RETIRED row, so before DAV-308
     // this rule refused both — `checkWatchingOptOut`'s RETIRED(SOLD)
