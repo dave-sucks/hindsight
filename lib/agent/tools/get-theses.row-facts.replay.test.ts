@@ -11,6 +11,7 @@
  * read tests do: imported before, the real client is reached.
  */
 import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_USER_ID } from "@/lib/replay";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 const AAA_POSITION = () => positionRow({ id: "pos_aaa", symbol: "AAA", avgCost: 100, quantity: 10, openedAt: ago(20), peakPrice: 112 });
 
@@ -41,7 +42,7 @@ const snapshot = {
   atr14: 2.15,
 };
 
-/** AAA: held, its floor fired with an add waiting for approval, research stale, so it is a full row (a waiting sale would make it quiet); BBB: watched and quiet. */
+/** AAA: held, its floor fired with an add waiting for approval, research stale, so it is in a situation (a waiting sale would leave it in none); BBB: watched and in none. */
 const seed = (more: { thesis?: Array<Record<string, unknown>>; order?: Array<Record<string, unknown>> } = {}) => ({
   agentConfig: [agentConfigRow({ triggers: [rung("analyst-clock", "REVIEW", { watch: "repeat", value: 7 }, 7)] })],
   thesis: [
@@ -76,9 +77,15 @@ async function read(args: { limit?: number; tickers?: string[]; detail?: string 
   expect(sent).toEqual({ type: "text", value: mod.thesesText((result as { summary?: string }).summary, model) });
   const screen = result.data as Record<string, unknown>;
   // The screen's row has a ticker; the model's row opens with its stock line.
-  const row = (d: Record<string, unknown>, ticker: string) => ((d.theses as Array<Record<string, unknown>>) ?? []).find((t) => t.ticker === ticker || String(t.stock ?? "").startsWith(`${ticker} ·`)) as Record<string, unknown>;
-  return { mod, model, screen, screenRow: row(screen, "AAA"), modelRow: row(model, "AAA") };
+  const row = (rows: Array<Record<string, unknown>>, ticker: string) => rows.find((t) => t.ticker === ticker || String(t.stock ?? "").startsWith(`${ticker} ·`)) as Record<string, unknown>;
+  // Each thesis as the model reads it in its block, at the read's depth.
+  const modelRows = mod.rowsForModel(result.data as Record<string, unknown>, args as never);
+  return { mod, model, screen, screenRow: row(thesesIn(screen), "AAA"), modelRow: row(modelRows, "AAA") };
 }
+
+/** A stock's block in a read at row or full: its heading, its table cells, its thesis, its chart line. */
+const blockOf = (model: Record<string, unknown>, ticker: string) => ((model.stocks as string[]) ?? []).find((b) => b.startsWith(`### ${ticker}\n`)) ?? "";
+const chartIn = (block: string) => block.split("\n").filter((l) => l.startsWith("chart: "));
 
 describe("get_theses — the facts on the saved row", () => {
   it("the saved full row carries the position, the proposal, the price, the chart and the inherited rules", async () => {
@@ -111,22 +118,26 @@ describe("get_theses — the facts on the saved row", () => {
     const { mod, model, modelRow } = await read();
     // The raw facts never reach the model; the position is the stock's table line's (Position), never the row's.
     for (const k of ["proposals", "inheritedTriggers", "position"]) expect(modelRow).not.toHaveProperty(k);
-    // The price and the chart are the stock's: its table line and its chart line, beside the row (ER-150 item 3). AAA's
-    // sale signal sends the chart line, as a read by name does.
+    // The price and the chart are the stock's: its table cells and its chart line, in its block (ER-150 item 3). AAA's
+    // block sends the chart line, as a read by name does.
     for (const k of ["price", "chart"]) expect(modelRow).not.toHaveProperty(k);
-    const charts = (model.charts as string[]).filter((l) => l.startsWith("AAA: "));
+    const aaa = blockOf(model, "AAA");
+    const charts = chartIn(aaa);
     const byName = await read({ tickers: ["AAA"] });
     const named = byName.modelRow;
-    expect(charts).toEqual((byName.model.charts as string[]).filter((l) => l.startsWith("AAA: ")));
+    expect(charts).toEqual(chartIn(blockOf(byName.model, "AAA")));
     expect(charts).toHaveLength(1);
     expect(mod.ROW_FACTS).toContain("inheritedTriggers");
-    // The position, in the stock's table line, the one writer's words.
-    expect((model.stocks as string[]).find((l) => l.startsWith("AAA | "))).toMatch(/ \| 10 sh at \$100\.00 → \$91\.00 \(-9\.0%\), worth \$910 \(-\$90(, \+\$0 on the day)?\)(, [\d.]+% of the account)?; bought \w{3} \d+, \d+ days? ago; high since we bought \$112\.00, now 18\.8% under it \| /);
+    // The position, one fact a field, in the one writer's words: the shares, the cost, the gain, then the rest.
+    expect(aaa).toMatch(/^Shares: 10$/m);
+    expect(aaa).toMatch(/^Cost: \$100\.00$/m);
+    expect(aaa).toMatch(/^Gain: -9\.0%$/m);
+    expect(aaa).toMatch(/^Position: worth \$910 \(-\$90(, \+\$0 on the day)?\)(, [\d.]+% of the account)?; high since we bought \$112\.00, now 18\.8% under it$/m);
     // The trade that waits: when and at what price, the move since, its expiry, and its reason.
     expect(modelRow.proposal_waiting).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · .*\$91\.00.*, −4\.2% since; S&P not priced · id o_add; its order Market, Day\. Its reason: Adding on the reclaim of the 50-day\.$/);
-    // The price is the table's line's, for a read by name too.
-    expect((byName.model.stocks as string[]).some((l) => l.startsWith("AAA | ") && l.includes("$91.00"))).toBe(true);
-    expect(charts[0]).toMatch(/^AAA: as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · ATR \$[\d.]+ \([\d.]+% of the price\) · 20d range \$80\.00–\$90\.00 · 52w range /);
+    // The price is the table's cell, for a read by name too.
+    expect(blockOf(byName.model, "AAA")).toMatch(/^Price: \$91\.00$/m);
+    expect(charts[0]).toMatch(/^chart: as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · ATR \$[\d.]+ \([\d.]+% of the price\) · 20d range \$80\.00–\$90\.00 · 52w range /);
     const triggers = modelRow.triggers as string[];
     expect(triggers).toHaveLength(2);
     // The floor with where the price is against it, priced by the trigger check's reader.
@@ -158,10 +169,21 @@ describe("get_theses — the facts on the saved row", () => {
     expect(String(modelRow.waiting_elsewhere)).toMatch(/^AAA · Buy 5 sh · Other Analyst · playbook Post-earnings drift · proposed /);
   });
 
-  it("a quiet stock is a line of the stock table and no row", async () => {
+  it("a stock in no situation is a line of the stock table at line, and a block like any other at row", async () => {
+    const lines = await read({ limit: 50, detail: "line" });
+    expect((lines.model.stocks as string[]).find((l) => l.startsWith("BBB"))).toMatch(/^BBB \| watch \| \$33\.00 \| /);
+    expect(thesesIn(lines.screen)).toHaveLength(0);
+
     const { model, screen } = await read();
-    expect((screen.quiet_theses as Array<{ ticker: string }>).map((q) => q.ticker)).toEqual(["BBB"]);
-    expect((model.stocks as string[]).find((l) => l.startsWith("BBB"))).toMatch(/^BBB \| watch \| — \| [^|]+ \| not classified \| \$33\.00 \| /);
-    expect(model.quiet_theses).toBeUndefined();
+    const bbb = ((screen.stocks as { rows: Array<{ ticker: string; situations: string[]; thesis?: Record<string, unknown> }> }).rows).find((r) => r.ticker === "BBB")!;
+    expect(bbb.situations).toEqual([]);
+    expect(bbb.thesis).toBeDefined();
+    const block = blockOf(model, "BBB");
+    expect(block).toMatch(/^Status: watch$/m);
+    expect(block).toMatch(/^Industry: not classified$/m);
+    expect(block).toMatch(/^Price: \$33\.00$/m);
+    // An empty cell is left out of a block: no situation said.
+    expect(block).not.toMatch(/^Situation:/m);
+    expect(model).not.toHaveProperty("quiet_theses");
   });
 });

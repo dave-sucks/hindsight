@@ -14,6 +14,7 @@ import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { runAgentAsRun } from "@/lib/agent/engine/run";
 import { AFTER_BUY } from "@/lib/agent/engine/agents/after-buy";
 import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
+import { createToolContext } from "@/lib/agent/tool-context";
 import { NonRetriableError } from "inngest";
 import { BUY_FILLED, afterBuyDoneBy, afterBuyMessage, buyLeft, loadAfterBuyFacts, tellBuy } from "@/lib/proposals/after-buy";
 import { retryThenTell } from "@/lib/inngest/retry-then-tell";
@@ -46,7 +47,7 @@ export async function runAfterBuy(orderId: string, retry = false): Promise<{ ski
       mode: "AFTER_BUY",
       parameters: { ticker: facts.ticker, thesisId: facts.thesisId, orderId },
       args: async (_target, runId) => {
-        const ctx = {
+        const ctx = createToolContext({
           runStock: { ticker: facts.ticker, thesisId: facts.thesisId, triggerId: "" },
           runId,
           userId: facts.userId,
@@ -61,8 +62,8 @@ export async function runAfterBuy(orderId: string, retry = false): Promise<{ ski
           maxOpenPositions: analyst.maxOpenPositions,
           alpacaCreds: (await resolveAlpacaCredentials(analyst.userId, facts.environment)) ?? undefined,
           runEnvironment: facts.environment,
-        };
-        const pull = await pullThesisData(facts.ticker, ctx as never).catch(() => null);
+        });
+        const pull = await pullThesisData(facts.ticker, ctx).catch(() => null);
         return {
           input: { now: new Date(), environment: facts.environment, message: afterBuyMessage(facts) },
           subject: { kind: "thesis" as const, userId: facts.userId, accountId: facts.accountId, environment: facts.environment, analystId: analyst.id, ticker: facts.ticker, thesisId: facts.thesisId },

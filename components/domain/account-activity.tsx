@@ -133,7 +133,7 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
 /**
  * The row's columns: ticker, label, sentence, gain, fixed so every row lines
  * up. On a phone the label column sizes to its badge. The chat's thesis rows
- * (components/domain/read-theses-table.tsx) use the same columns.
+ * (ToolProgressStockRow, components/ai-elements/tool-progress.tsx) use the same columns.
  */
 export const ACTIVITY_ROW = 'grid w-full text-left grid-cols-[4.75rem_auto_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_9.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md p-2 hover:bg-muted/70 transition-colors';
 

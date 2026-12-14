@@ -1,10 +1,11 @@
 /**
  * A position in words, written once: every place an agent reads a position's numbers reads them here.
  *
- * - Open (`openPositionWords`): the stock table's Position cell (stock-table-load.ts) and get_stocks' history
- *   (context-bundle.ts) say the same words: the shares and what we paid (or sold short at), the price now and
- *   the move, what it is worth, the gain and the day's move in dollars, its share of the account, how far it is over
- *   its analyst's most in one stock when it is, when we bought, and the high since.
+ * - Open (`openPositionWords`, `openPositionCells`): get_stocks' history (context-bundle.ts) says it as a sentence, the
+ *   stock table (stock-table-load.ts) as its Shares, Cost, Gain and Position cells, from the same parts: the shares and
+ *   what we paid (or sold short at), the price now and the move, what it is worth, the gain and the day's move in
+ *   dollars, its share of the account, how far it is over its analyst's most in one stock when it is, when we bought
+ *   (the table's Since), and the high since.
  * - Sold (`soldPositionWords`, `soldPositionRow`): what the sale made, every sale's dollars with the trims'
  *   (lib/trading/sale-result.ts), for get_theses' recent sale, get_stocks' history and the snapshot's sales (`saleMadeWords`).
  * - A buy's size (`buySizeWords`): place_trade's reply; a share of the account (`shareOf`) in an add's reply too.
@@ -52,35 +53,57 @@ export const signed0 = (n: number) => `${Math.round(n) >= 0 ? "+" : "-"}${money0
 const etDay = (d: Date) => d.toLocaleDateString("en-CA", ET);
 export const shareOf = (worth: number, equity: number | null | undefined) => (equity != null && equity > 0 ? `${((Math.abs(worth) / equity) * 100).toFixed(1)}% of the account` : null);
 
-/** "31 sh at $688.61 → $742.00 (+7.8%), worth $23,002 (+$1,655, -$212 on the day), 21.4% of the account; bought Oct 24, 48 days ago; high since we bought $760.00, now 2.4% under it". */
-export function openPositionWords(p: PositionFacts, at: PositionAt): string {
+/** An open position's facts, each in its words, for its sentence and for the stock table's cells: one writer for both. */
+function openParts(p: PositionFacts, at: PositionAt) {
   const short = p.direction === "SHORT";
-  const parts = [short ? `${p.quantity} sh short at ${money(p.avgCost)}` : `${p.quantity} sh at ${money(p.avgCost)}`];
+  let gainPct: number | null = null;
+  let worthWords: string | null = null;
+  let over: string | null = null;
   if (at.price != null) {
     const worth = p.quantity * at.price;
     const perShare = short ? p.avgCost - at.price : at.price - p.avgCost;
     const gain = p.quantity * perShare;
-    const move = p.avgCost > 0 ? ` (${pct((perShare / p.avgCost) * 100)})` : "";
+    gainPct = p.avgCost > 0 ? (perShare / p.avgCost) * 100 : null;
     // The day's dollars: the shares on the stock's move on the day, a short's the other way; bought on the read's own day, the gain since the buy.
     const boughtToday = p.openedAt != null && etDay(p.openedAt) === etDay(at.now);
     const dayMove = at.dayPct != null && Number.isFinite(at.dayPct) && at.dayPct > -100 ? worth - worth / (1 + at.dayPct / 100) : null;
     const today = boughtToday ? gain : dayMove != null ? (short ? -dayMove : dayMove) : null;
     const share = shareOf(worth, at.equity);
-    parts[0] += ` → ${money(at.price)}${move}, worth ${money0(worth)} (${signed0(gain)}${today != null ? `, ${signed0(today)} on the day` : ""})${share ? `, ${share}` : ""}`;
+    worthWords = `worth ${money0(worth)} (${signed0(gain)}${today != null ? `, ${signed0(today)} on the day` : ""})${share ? `, ${share}` : ""}`;
     // Over the analyst's most in one stock, however it got there (a rise, a buy before the setting, the owner's hand). The
     // setting limits new buys and adds, not a holding's size; the size is a fact the agent weighs (F4, g-over-most-in-one).
-    if (at.mostInOne != null && worth > at.mostInOne) parts.push(`${money0(worth - at.mostInOne)} over this analyst's ${money0(at.mostInOne)} most in one stock, which limits new buys and adds, not a holding's size`);
+    if (at.mostInOne != null && worth > at.mostInOne) over = `${money0(worth - at.mostInOne)} over this analyst's ${money0(at.mostInOne)} most in one stock, which limits new buys and adds, not a holding's size`;
   }
-  if (p.openedAt) {
-    const n = daysSince(p.openedAt, at.now);
-    parts.push(`bought ${shortDate(p.openedAt)}, ${n} day${n === 1 ? "" : "s"} ago`);
-  }
+  const n = p.openedAt ? daysSince(p.openedAt, at.now) : null;
+  const bought = p.openedAt && n != null ? `bought ${shortDate(p.openedAt)}, ${n} day${n === 1 ? "" : "s"} ago` : null;
+  let highWords: string | null = null;
   if (p.peakPrice != null) {
     const high = at.price != null ? Math.max(p.peakPrice, at.price) : p.peakPrice;
     const off = at.price != null ? ((high - at.price) / high) * 100 : null;
-    parts.push(`high since we bought ${money(high)}${off != null ? (off < 0.05 ? ", the price at it now" : `, now ${off.toFixed(1)}% under it`) : ""}`);
+    highWords = `high since we bought ${money(high)}${off != null ? (off < 0.05 ? ", the price at it now" : `, now ${off.toFixed(1)}% under it`) : ""}`;
   }
+  return { short, gainPct, worthWords, over, bought, high: highWords };
+}
+
+/** "31 sh at $688.61 → $742.00 (+7.8%), worth $23,002 (+$1,655, -$212 on the day), 21.4% of the account; bought Oct 24, 48 days ago; high since we bought $760.00, now 2.4% under it". */
+export function openPositionWords(p: PositionFacts, at: PositionAt): string {
+  const x = openParts(p, at);
+  const first = x.short ? `${p.quantity} sh short at ${money(p.avgCost)}` : `${p.quantity} sh at ${money(p.avgCost)}`;
+  const parts = [at.price != null ? `${first} → ${money(at.price)}${x.gainPct != null ? ` (${pct(x.gainPct)})` : ""}, ${x.worthWords}` : first];
+  for (const part of [x.over, x.bought, x.high]) if (part) parts.push(part);
   return parts.join("; ");
+}
+
+/**
+ * An open position as the stock table's cells, one fact each: the shares ("20", a short's "20 short"), what we paid a
+ * share, the gain from it in percent, and the rest of its sentence (what it is worth, the gain and the day's move in
+ * dollars, its share of the account, how far over the analyst's most in one stock, the high since we bought). The day
+ * we bought is the table's Since.
+ */
+export function openPositionCells(p: PositionFacts, at: PositionAt): { shares: string; cost: number; gainPct: number | null; position: string | null } {
+  const x = openParts(p, at);
+  const rest = [x.worthWords, x.over, x.high].filter((part): part is string => !!part);
+  return { shares: `${p.quantity}${x.short ? " short" : ""}`, cost: p.avgCost, gainPct: x.gainPct, position: rest.length ? rest.join("; ") : null };
 }
 
 /** A sold position: the closing sale and what the position made, every sale's dollars with the trims'. */

@@ -11,7 +11,7 @@
  * at .852) are the close's own bookkeeping, not an answer — which is exactly
  * the trap a naive "any update since the close" check falls into.
  */
-import { sinceSaleLine, soldByWords, soldReview } from "./sold-review";
+import { saleAnswered, sinceSaleLine, soldByWords, soldReview } from "./sold-review";
 import { situationText } from "./situation-skills";
 
 const SMMT = {
@@ -70,6 +70,32 @@ describe("what clears it, and what never raises it", () => {
   it("a live thesis is not a sale", () => {
     expect(soldReview({ ...SMMT, status: "WATCHING", retiredReason: null })).toBeNull();
     expect(soldReview({ ...SMMT, status: "HOLDING", retiredReason: null })).toBeNull();
+  });
+});
+
+describe("what counts as a run's answer to a sale (saleAnswered)", () => {
+  const closed = new Date("2026-09-21T15:18:44Z");
+  const at = (ms: number) => new Date(closed.getTime() + ms);
+  it("a note, review or status change written after the close", () => {
+    expect(saleAnswered(closed, [{ timestamp: at(3_600_000), fieldChanges: { note: "Keep watching." }, run: { parameters: { runMode: "MORNING_PLAN" } } }])).toBe(true);
+  });
+  it("not the close's own bookkeeping in the same second", () => {
+    expect(saleAnswered(closed, [{ timestamp: at(600), fieldChanges: {} }])).toBe(false);
+  });
+  it("not an Auto trade's write-up landing after the sale, nor a change saved with no note", () => {
+    expect(saleAnswered(closed, [{ timestamp: at(90_000), fieldChanges: {}, run: { parameters: { autoTrade: true } } }])).toBe(false);
+    expect(saleAnswered(closed, [{ timestamp: at(90_000), fieldChanges: { noNote: true } }])).toBe(false);
+  });
+  it("a real answer after the write-up still counts", () => {
+    expect(
+      saleAnswered(closed, [
+        { timestamp: at(7_200_000), run: { parameters: { runMode: "MORNING_PLAN" } } },
+        { timestamp: at(90_000), run: { parameters: { autoTrade: true } } },
+      ]),
+    ).toBe(true);
+  });
+  it("nothing written: no answer", () => {
+    expect(saleAnswered(closed, [])).toBe(false);
   });
 });
 

@@ -9,6 +9,7 @@
  */
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative } from "path";
+import { openingOrderRow, positionRow, replayTool, thesisRow, REPLAY_ANALYST_ID, REPLAY_USER_ID } from "@/lib/replay";
 
 const ROOT = join(__dirname, "..", "..");
 const SCANNED = ["lib", "app", "components"];
@@ -73,4 +74,61 @@ describe("one shape each (ER-150)", () => {
       expect(elsewhere).toEqual([]);
     });
   }
+});
+
+
+/**
+ * One list per read (ER-150): a read tool's reply carries its stocks in one list, `stocks`, one row a stock at the one
+ * depth the read asked for. A second list beside it, a list of records under another name (`cards`, `theses`,
+ * `quiet_theses`, `passed`, `sold_to_review`, `items`) or a new one, is a second shape of the same stocks. Through the
+ * real get_theses on stand-in stocks, at every depth and every way a read picks its stocks.
+ */
+const SECOND_LISTS = ["cards", "theses", "quiet_theses", "passed", "sold_to_review", "items"] as const;
+
+/** The reply's lists of records: an array of objects, or a table of rows. */
+const listsIn = (data: Record<string, unknown>): string[] =>
+  Object.entries(data)
+    .filter(([, v]) => (Array.isArray(v) && v.some((x) => x != null && typeof x === "object")) || (v != null && typeof v === "object" && !Array.isArray(v) && Array.isArray((v as { rows?: unknown }).rows)))
+    .map(([k]) => k);
+
+const NOW = new Date("2026-12-09T22:00:00Z");
+const SOLD_AT = new Date("2026-12-09T02:00:00Z");
+
+function seed() {
+  const held = positionRow({ id: "pos_aaa", symbol: "AAA", quantity: 20, avgCost: 100, openedAt: new Date("2026-11-02T15:00:00Z") });
+  const sold = positionRow({ id: "pos_sss", symbol: "SSS", status: "CLOSED", quantity: 10, avgCost: 50, closePrice: 55, realizedPnl: 50, openedAt: new Date("2026-10-01T14:00:00Z"), closedAt: SOLD_AT, closeReason: "STOP" });
+  return {
+    thesis: [
+      thesisRow({ id: "t_aaa", ticker: "AAA", status: "HOLDING" }),
+      thesisRow({ id: "t_bbb", ticker: "BBB", status: "WATCHING" }),
+      thesisRow({ id: "t_ppp", ticker: "PPP", status: "PASSED", direction: null }),
+      thesisRow({ id: "t_sss", ticker: "SSS", status: "RETIRED", retiredReason: "SOLD", closedAt: SOLD_AT, closeReason: "STOP", updates: [] }),
+    ],
+    position: [held, sold],
+    order: [openingOrderRow(held, "t_aaa"), openingOrderRow(sold, "t_sss")],
+  };
+}
+
+describe("one list per read (ER-150)", () => {
+  it.each([
+    ["the book, a line each", {}],
+    ["the book at row", { detail: "row" }],
+    ["the book in full", { detail: "full" }],
+    ["stocks by name", { tickers: ["AAA", "BBB"] }],
+    ["stocks by name, a line each", { tickers: ["AAA"], detail: "line" }],
+    ["the stocks passed on and retired", { status: ["PASSED", "RETIRED"] }],
+    ["the stocks sold", { status: ["SOLD"], detail: "row" }],
+    ["the stocks in a situation", { situation: ["just sold"], detail: "row" }],
+  ])("get_theses, %s: its stocks in one list", async (_what, args) => {
+    jest.useFakeTimers({ now: NOW, doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    try {
+      const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed() as never, args, ctx: { userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "MORNING_PLAN" }, quotes: {} });
+      expect(crashed).toBe(false);
+      const data = result.data as Record<string, unknown>;
+      expect(listsIn(data)).toEqual(["stocks"]);
+      for (const k of SECOND_LISTS) expect([k, k in data]).toEqual([k, false]);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

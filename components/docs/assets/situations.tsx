@@ -187,7 +187,7 @@ export function SituationNamed({ arg }: { arg?: string }) {
       <CardContent>
         <div className="flex flex-col divide-y">
           <NamedRow where="In the stock table">
-            {sold ? <span className="text-muted-foreground">Not in it: a sold stock is neither held nor watched.</span> : <Badge variant="secondary">{said}</Badge>}
+            {sold ? <span className="text-muted-foreground">In a read of the just sold situation, at its status, sold; not in the book of held and watched.</span> : <Badge variant="secondary">{said}</Badge>}
           </NamedRow>
           <NamedRow where="On the stock's page">
             {sold ? (
@@ -202,7 +202,7 @@ export function SituationNamed({ arg }: { arg?: string }) {
             )}
           </NamedRow>
           <NamedRow where="On the stock's row, as an agent reads it">
-            <Mono>{sold ? `sold_to_review: [{ ticker, sold_on, ask, situations: ["${situationSaid(code)}"] }]` : `situations: ["${said}"]`}</Mono>
+            <Mono>{`situations: ["${said}"]`}</Mono>
           </NamedRow>
           <NamedRow where="Its instructions arrive as">
             <Mono>{`guidance["${situationSaid(code)}"]`}</Mono> in the morning run&apos;s list{sold ? "" : ", or with the fire in a trigger run"}

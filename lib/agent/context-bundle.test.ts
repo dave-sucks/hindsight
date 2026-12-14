@@ -65,7 +65,8 @@ describe("formatTickerHistory", () => {
         catalystDate: null,
         researchUpdatedAt: new Date("2026-08-04"),
         ended: {
-          status: 'retired (sold) · "The trial read out; the trade is done."',
+          status: "sold",
+          why: "The trial read out; the trade is done.",
           since: { from: "sold", on: "2026-08-04T15:00:00.000Z", price: 61.1, pct: -10, days: 129, spPct: 2 },
         },
       },
@@ -74,8 +75,8 @@ describe("formatTickerHistory", () => {
     // Each in the position writer's words (lib/agent/position-line.ts), as get_theses says a sale.
     expect(out).toContain("75 sh, bought Jun 17 at $53.36, sold Jul 16 at $66.24, made +$966 (+24.1%), held 29 days");
     expect(out).toContain("100 sh, bought Jul 17 at $68.84, sold Aug 10 at $62.98, lost $586 (-8.5%), held 24 days");
-    // The ended thesis is the stock table's Status and Since cells (TOOLS.md §2: one fact, one writer), with the id the tools take.
-    expect(out).toContain('Our last thesis on it: retired (sold) · "The trial read out; the trade is done.", -10.0% since sold Aug 4 at $61.10, 129d (S&P +2.0%) (id th_1).');
+    // The ended thesis is the stock table's Status cell and Since words (TOOLS.md §2: one fact, one writer), why it ended, and the id the tools take.
+    expect(out).toContain('Our last thesis on it: sold · "The trial read out; the trade is done.", -10.0% since sold Aug 4 at $61.10, 129d (S&P +2.0%) (id th_1).');
     expect(out).not.toContain("get_theses");
     // Plain sentences (expert review F2-5): no capitals.
     expect(out).not.toMatch(/WE |LAST THESIS/);
@@ -101,7 +102,8 @@ describe("formatTickerHistory", () => {
         catalystDate: null,
         researchUpdatedAt: null,
         ended: {
-          status: 'passed · "No entry: the base hasn\'t formed."',
+          status: "passed",
+          why: "No entry: the base hasn't formed.",
           since: { from: "passed", on: "2026-11-12T15:00:00.000Z", price: 90, pct: 10, days: 29, spPct: -1 },
         },
       },

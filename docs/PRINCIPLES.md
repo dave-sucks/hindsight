@@ -216,7 +216,7 @@ A later layer quotes an earlier one; it never re-edits it. A unit that finds an 
 **One shape is read across, not one part at a time.** A thesis, a stock, a position and a trade each have one shape, written by one writer:
 - a thesis by its row (`rowForModel`, `lib/agent/row-for-model.ts`);
 - a stock by the stock table (`lib/agent/stock-table.ts`);
-- a position, open or sold, by its words (`openPositionWords`, `soldPositionWords`, `soldPositionRow`, `lib/agent/position-line.ts`), its share of the account always of the account's value (`lib/portfolio/account-value.ts`);
+- a position, open or sold, by its words (`openPositionWords`, `openPositionCells` for the stock table's Shares, Cost, Gain and Position, `soldPositionWords`, `soldPositionRow`, `lib/agent/position-line.ts`), its share of the account always of the account's value (`lib/portfolio/account-value.ts`);
 - a trade by its line (`proposalLine`, `lib/agent/proposal-line.ts`).
 
 Each reaches an agent in three places: up front in its first message, in every tool's reply, and on the run page the owner reads. Reviewing one tool, or one context item, at a time is how two tool reviews missed that the same trade was written five ways (ER-150). So any unit that touches one of the four reads it in all three places, side by side, and answers:
@@ -224,7 +224,7 @@ Each reaches an agent in three places: up front in its first message, in every t
 2. Is each of its facts said once a run? A fact up front is not sent again in a tool's reply, or twice up front.
 3. Does the run page draw it in the words the agent read?
 
-A second writer, or a fact said twice, is a change on the tracker like any other. The map of the three shapes is https://claude.ai/artifact/WNS9tRmQKnQ3nBJCvPbMM9. `lib/agent/shapes.guard.test.ts` fails when code writes one of them another way; it is never widened to let a change through.
+A second writer, or a fact said twice, is a change on the tracker like any other. The map of the three shapes is https://claude.ai/artifact/WNS9tRmQKnQ3nBJCvPbMM9. `lib/agent/shapes.guard.test.ts` fails when code writes one of them another way; it is never widened to let a change through. A read tool's reply carries its stocks in one list, `stocks`, at the one depth it was asked for; a second list beside it (`cards`, `theses`, `quiet_theses`, `passed`, `sold_to_review`, `items`, or a new one) is a second shape of the same stocks, and the same test fails.
 
 **Every part gets the same review.** No part is reviewed in bulk, or lightly because it is rare. The usage counts (`docs/plans/EXPERT_REVIEW_USAGE.md`: calls per tool, sends per context item, how often each situation and playbook occurs, fires per rule) are evidence a review reads, never how deep it goes. A part nothing used gets one more question: why not?
 - It is written so the agent can't tell when it applies.

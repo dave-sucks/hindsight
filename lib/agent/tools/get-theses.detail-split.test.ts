@@ -1,14 +1,12 @@
 /**
- * get-theses.detail-split.test.ts — the 2026-08-13 morning-cost fix.
+ * get-theses.detail-split.test.ts — one depth for every stock in a read.
  *
- * The trigger-gated daily-run design says only fired/due theses get
- * reviewed — but get_theses shipped the FULL book (~4k tokens/thesis) on
- * the morning run's opening read, and that payload rode in the model's
- * context for every subsequent step (measured: 21 theses → ~91k tokens →
- * ~820k of a 1.03M-token run). These tests pin the fix: on an unfiltered
- * MORNING_PLAN read, quiet rows (needsAction=null, non-PROMOTED) collapse
- * to one-line index entries in `quiet_theses`; work-list rows stay full.
- * Explicit filters and every other run mode keep the full-book behavior.
+ * The reply is one list, `stocks`: every stock a row of the stock table, and
+ * at detail row or full each row carries its thesis beside it. A list
+ * defaults to lines; a read by ticker or id defaults to full. Whether a stock
+ * is in a situation is its row's own `situations`, never which list it came
+ * in: the depth applies to every stock alike (the 2026-08-13 morning-cost
+ * fix is the line read the book opens with).
  */
 
 const mockThesisFindMany = jest.fn();
@@ -51,6 +49,7 @@ jest.mock("@/lib/market-data/live-quote", () => {
 });
 
 import { getTheses } from "./get-theses";
+import { thesesIn } from "@/lib/agent/stock-table";
 import { getBars, getLatestPrices } from "@/lib/alpaca";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
@@ -72,7 +71,7 @@ function makeCtx(runMode?: string): ToolContext {
  * Fixture dates are RELATIVE, and must stay that way.
  *
  * These rows are meant to read as "quiet": nothing fired, nothing due, so
- * `needsAction` stays null and the row collapses to an index entry. Several
+ * `needsAction` stays null and the stock is in no situation. Several
  * of the thresholds that decide that are measured against the real clock, so
  * a hardcoded date is a time bomb — it passes until the wall clock drifts
  * past the threshold, then fails for a reason that has nothing to do with
@@ -108,8 +107,7 @@ function thesisRow(over: Record<string, unknown>) {
     // A setup is named: a priced row with none is work now (DAV-292).
     setupId: "BASE_BREAKOUT",
     // A buy trigger and nothing else: no cadence rung, so nothing fires and
-    // no review is due → needsAction stays null → a quiet line at a
-    // row's depth.
+    // no review is due → needsAction stays null → in no situation.
     triggers: [
       {
         id: "trig-buy",
@@ -143,14 +141,19 @@ function thesisRow(over: Record<string, unknown>) {
   };
 }
 
-/** A read of the list with no depth named reads it as the book does (lib/agent/context/the-book.ts): the work list as rows. */
-const asBook = (args: Record<string, unknown>): Record<string, unknown> => ((args.tickers as unknown[] | undefined)?.length || (args.ids as unknown[] | undefined)?.length || args.detail ? args : { ...args, detail: "row" });
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function run(ctx: ToolContext, args: Record<string, unknown> = {}): Promise<any> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const tool = getTheses(ctx) as unknown as { execute: (a: any) => Promise<any> };
-  return tool.execute(asBook(args));
+  return tool.execute(args);
 }
+
+/** A read's one list: each stock's table row, with its thesis at row or full. */
+type Row = { ticker: string; situations: string[]; thesis?: Record<string, unknown> };
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const rowsOf = (res: any): Row[] => (res.data.stocks as { rows: Row[] } | undefined)?.rows ?? [];
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const rowOf = (res: any, ticker: string): Row | undefined => rowsOf(res).find((r) => r.ticker === ticker);
 
 beforeEach(() => {
   mockThesisFindMany.mockReset();
@@ -163,8 +166,8 @@ beforeEach(() => {
   mockGetBars.mockResolvedValue([]);
 });
 
-describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
-  it("quiet rows collapse to index entries; PROMOTED stays full", async () => {
+describe("get_theses — one depth for every stock (MORNING_PLAN)", () => {
+  it("a list reads as lines by default, every stock a table row and no thesis; at row every stock carries its thesis", async () => {
     mockThesisFindMany.mockResolvedValue([
       thesisRow({ id: "t_quiet", ticker: "QUIET" }),
       thesisRow({
@@ -175,72 +178,78 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
       }),
     ]);
 
-    const res = await run(makeCtx("MORNING_PLAN"));
+    // The default list: every stock a line of the table, no narrative payload on any.
+    const lines = await run(makeCtx("MORNING_PLAN"));
+    expect(lines.data.detail).toBe("line");
+    expect(rowsOf(lines).map((r) => r.ticker).sort()).toEqual(["PROMO", "QUIET"]);
+    expect(thesesIn(lines.data)).toHaveLength(0);
+    expect(lines.data.count).toBe(2);
+    // One list: the old split's lists are gone.
+    expect(lines.data).not.toHaveProperty("theses");
+    expect(lines.data).not.toHaveProperty("quiet_theses");
+    expect(lines.data).not.toHaveProperty("cards");
 
-    // Full list: only the PROMOTED (must-resolve) row.
-    expect(res.data.theses).toHaveLength(1);
-    expect(res.data.theses[0].ticker).toBe("PROMO");
-    // Full rows keep the narrative payload.
-    expect(res.data.theses[0].bullCase).toBeDefined();
-
-    // Quiet list: the index entry, WITHOUT narrative payload.
-    expect(res.data.quiet_theses).toHaveLength(1);
-    const quiet = res.data.quiet_theses[0];
-    expect(quiet.ticker).toBe("QUIET");
-    expect(quiet.coreBelief).toBe("Belief sentence.");
-    expect(quiet.needsAction).toBeNull();
-    expect(quiet.bullCase).toBeUndefined();
-    expect(quiet.bearCase).toBeUndefined();
-    expect(quiet.keyAssumptions).toBeUndefined();
-
-    // Cards (UI carousel) only cover full rows — the quiet duplicate was
-    // pure token tax on the model.
-    expect(res.data.cards).toHaveLength(1);
+    // At row, every stock is its table row with its thesis beside it, the one in no situation too.
+    const rows = await run(makeCtx("MORNING_PLAN"), { detail: "row" });
+    expect(rows.data.detail).toBe("row");
+    expect(rowsOf(rows)).toHaveLength(2);
+    for (const r of rowsOf(rows)) {
+      expect(r.thesis).toBeDefined();
+      expect(r.thesis!.ticker).toBe(r.ticker);
+      // The raw row keeps the narrative payload; what the model reads of it is rowForModel's.
+      expect(r.thesis!.bullCase).toBeDefined();
+    }
+    // Which one is in a situation is its row's own: the PROMOTED (must-resolve) stock, not the quiet one.
+    expect(rowOf(rows, "PROMO")!.situations.length).toBeGreaterThan(0);
+    expect(rowOf(rows, "QUIET")!.situations).toEqual([]);
+    expect(rowOf(rows, "QUIET")!.thesis!.needsAction).toBeNull();
     // Counts span the whole book.
-    expect(res.data.count).toBe(2);
-    // Every stock is a line of the stock table, the quiet one too.
-    expect((res.data.stocks as { rows: Array<{ ticker: string }> }).rows).toHaveLength(2);
+    expect(rows.data.count).toBe(2);
+    expect(rows.data).not.toHaveProperty("quiet_theses");
   });
 
   it("still holds a year from now — the fixture is not a time bomb", async () => {
     // The guard for the bug this file already had once. Every fixture date is
     // relative, so moving the wall clock forward moves the rows with it and
-    // the quiet row stays quiet. Re-hardcode a date and this fails the moment
-    // it crosses a threshold, here rather than on some random morning.
+    // the quiet row stays in no situation. Re-hardcode a date and this fails
+    // the moment it crosses a threshold, here rather than on some random morning.
     jest.useFakeTimers({ doNotFake: ["nextTick", "setImmediate"] });
     try {
       jest.setSystemTime(new Date(Date.now() + 365 * 86_400_000));
       mockThesisFindMany.mockResolvedValue([
         thesisRow({ id: "t_quiet", ticker: "QUIET" }),
       ]);
-      const res = await run(makeCtx("MORNING_PLAN"));
-      expect(res.data.theses).toHaveLength(0);
-      expect(res.data.quiet_theses).toHaveLength(1);
+      const res = await run(makeCtx("MORNING_PLAN"), { detail: "row" });
+      expect(rowsOf(res)).toHaveLength(1);
+      expect(rowOf(res, "QUIET")!.situations).toEqual([]);
+      expect(rowOf(res, "QUIET")!.thesis!.needsAction).toBeNull();
     } finally {
       jest.useRealTimers();
     }
   });
 
-  it("an explicit ticker filter is a drill-down — always full detail", async () => {
+  it("an explicit ticker filter is a drill-down — full detail by default", async () => {
     mockThesisFindMany.mockResolvedValue([thesisRow({ id: "t_quiet", ticker: "QUIET" })]);
 
     const res = await run(makeCtx("MORNING_PLAN"), { tickers: ["QUIET"] });
 
-    expect(res.data.theses).toHaveLength(1);
-    expect(res.data.theses[0].bullCase).toBeDefined();
-    expect(res.data.quiet_theses).toHaveLength(0);
+    expect(res.data.detail).toBe("full");
+    expect(thesesIn(res.data)).toHaveLength(1);
+    expect(thesesIn(res.data)[0].bullCase).toBeDefined();
   });
 
-  it("a list in full still sends a quiet stock as its line: the rows are the work list's, at the depth asked", async () => {
+  it("a list in full sends every stock in full, the quiet one too: the depth is every stock's", async () => {
     mockThesisFindMany.mockResolvedValue([thesisRow({ id: "t_quiet", ticker: "QUIET" })]);
 
     const res = await run(makeCtx("MORNING_PLAN"), { detail: "full" });
 
-    expect(res.data.theses).toHaveLength(0);
-    expect(res.data.quiet_theses).toHaveLength(1);
+    expect(res.data.detail).toBe("full");
+    expect(rowOf(res, "QUIET")!.situations).toEqual([]);
+    expect(rowOf(res, "QUIET")!.thesis).toBeDefined();
+    expect(rowOf(res, "QUIET")!.thesis!.bullCase).toBeDefined();
   });
 
-  it("a ticker drill-down beats an explicit detail:\"actionable\" (review finding #4)", async () => {
+  it("a ticker read at an explicit detail:\"row\" is read at row: the stock carries its thesis", async () => {
     mockThesisFindMany.mockResolvedValue([thesisRow({ id: "t_quiet", ticker: "QUIET" })]);
 
     const res = await run(makeCtx("MORNING_PLAN"), {
@@ -248,12 +257,12 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
       detail: "row",
     });
 
-    expect(res.data.theses).toHaveLength(1);
-    expect(res.data.theses[0].bullCase).toBeDefined();
-    expect(res.data.quiet_theses).toHaveLength(0);
+    expect(res.data.detail).toBe("row");
+    expect(thesesIn(res.data)).toHaveLength(1);
+    expect(thesesIn(res.data)[0].bullCase).toBeDefined();
   });
 
-  it("a 40-day-old buy level on the live price is not work by itself: one quiet line", async () => {
+  it("a 40-day-old buy level on the live price is not a situation by itself", async () => {
     // It was listed for a stale buy level until plan checks were deleted
     // (2026-11-13); its buy trigger and review clock bring it back.
     mockGetLatestPrices.mockResolvedValue({ BUYNOW: 100 });
@@ -261,11 +270,10 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
       thesisRow({ id: "t_buynow", ticker: "BUYNOW", entryPrice: 100 }),
     ]);
 
-    const res = await run(makeCtx("MORNING_PLAN"));
+    const res = await run(makeCtx("MORNING_PLAN"), { detail: "row" });
 
-    expect(res.data.theses).toHaveLength(0);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    expect((res.data.quiet_theses as any[]).map((t) => t.ticker)).toEqual(["BUYNOW"]);
+    expect(rowsOf(res).map((r) => r.ticker)).toEqual(["BUYNOW"]);
+    expect(rowOf(res, "BUYNOW")!.situations).toEqual([]);
   });
 
   it("held-through-floor CONTEXT rides on the full row; it never becomes a needsAction (P1-39 ruling)", async () => {
@@ -316,11 +324,13 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
       }),
     ]);
 
-    const res = await run(makeCtx("MORNING_PLAN"));
+    const res = await run(makeCtx("MORNING_PLAN"), { detail: "row" });
 
-    expect(res.data.quiet_theses).toHaveLength(0);
-    expect(res.data.theses).toHaveLength(1);
-    const row = res.data.theses[0];
+    // In a situation: its table row says so, and carries its thesis.
+    expect(rowOf(res, "HELD")!.situations.length).toBeGreaterThan(0);
+    expect(thesesIn(res.data)).toHaveLength(1);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const row = thesesIn(res.data)[0] as any;
     expect(row.ticker).toBe("HELD");
     expect(row.bullCase).toBeDefined(); // full weight
 
@@ -377,9 +387,9 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
         status: "HOLDING",
         entryPrice: 100,
         stopLoss: 90,
-        // An overdue review is what keeps this row FULL. Since DAV-195 L7
-        // that means "last looked at longer ago than the cadence", not a
-        // date column.
+        // An overdue review is what puts this stock in a situation. Since
+        // DAV-195 L7 that means "last looked at longer ago than the cadence",
+        // not a date column.
         lastReviewedAt: new Date(Date.now() - 30 * 86_400_000),
         triggers: [
           {
@@ -398,56 +408,63 @@ describe("get_theses detail split — MORNING_PLAN unfiltered read", () => {
       }),
     ]);
 
-    const res = await run(makeCtx("MORNING_PLAN"));
+    const res = await run(makeCtx("MORNING_PLAN"), { detail: "row" });
 
-    expect(res.data.theses).toHaveLength(1);
-    expect(res.data.theses[0].heldThroughFloor).toBeNull();
+    expect(rowOf(res, "HELD")!.situations.length).toBeGreaterThan(0);
+    const theses = thesesIn(res.data);
+    expect(theses).toHaveLength(1);
+    expect(theses[0].heldThroughFloor).toBeNull();
     // unapprovedExitCount is all-time and price-independent — still counted.
-    expect(res.data.theses[0].unapprovedExitCount).toBe(1);
+    expect(theses[0].unapprovedExitCount).toBe(1);
   });
 
-  it("a live-quote outage fails OPEN to the full book (review finding #3)", async () => {
+  it("a live-quote outage still reads every stock at the depth asked (review finding #3)", async () => {
     // When prices are down, the price-dependent needsAction kinds all
-    // degrade to null — the split must not hide the winner book on
-    // exactly the mornings data is flaky.
+    // degrade to null — a read at row must not hide a stock's thesis on
+    // exactly the mornings data is flaky: the depth is every stock's.
     mockGetLatestPrices.mockRejectedValue(new Error("quotes down"));
     mockThesisFindMany.mockResolvedValue([
       thesisRow({ id: "t_quiet", ticker: "QUIET" }),
     ]);
 
-    const res = await run(makeCtx("MORNING_PLAN"));
+    const res = await run(makeCtx("MORNING_PLAN"), { detail: "row" });
 
-    expect(res.data.theses).toHaveLength(1);
-    expect(res.data.theses[0].bullCase).toBeDefined();
-    expect(res.data.quiet_theses).toHaveLength(0);
+    expect(rowsOf(res)).toHaveLength(1);
+    expect(rowOf(res, "QUIET")!.thesis).toBeDefined();
+    expect(rowOf(res, "QUIET")!.thesis!.bullCase).toBeDefined();
   });
 });
 
-describe("get_theses detail split — the same default at every door (step 8)", () => {
+describe("get_theses — the same depth at every door (step 8)", () => {
   it.each(["INTRADAY_TACTICAL", "DISCOVERY", "PRINCIPAL_CHAT", undefined])(
-    "runMode=%s splits the book like the morning run: a quiet stock is one line",
+    "runMode=%s reads a list like the morning run: a line each by default, a thesis each at row",
     async (mode) => {
       mockThesisFindMany.mockResolvedValue([
         thesisRow({ id: "t_quiet", ticker: "QUIET" }),
       ]);
 
-      const res = await run(makeCtx(mode as string | undefined));
+      const lines = await run(makeCtx(mode as string | undefined));
+      expect(lines.data.detail).toBe("line");
+      expect(rowsOf(lines)).toHaveLength(1);
+      expect(thesesIn(lines.data)).toHaveLength(0);
 
-      expect(res.data.theses).toHaveLength(0);
-      expect(res.data.quiet_theses).toHaveLength(1);
+      const rows = await run(makeCtx(mode as string | undefined), { detail: "row" });
+      expect(rows.data.detail).toBe("row");
+      expect(thesesIn(rows.data)).toHaveLength(1);
     },
   );
 
-  it("a list of lines sends no row, whoever reads; a stock by name is a row", async () => {
+  it("a list of lines sends no thesis, whoever reads; a stock by name is full", async () => {
     mockThesisFindMany.mockResolvedValue([
       thesisRow({ id: "t_quiet", ticker: "QUIET" }),
     ]);
 
     const lines = await run(makeCtx("PRINCIPAL_CHAT"), { detail: "line" });
-    expect(lines.data.theses).toHaveLength(0);
+    expect(thesesIn(lines.data)).toHaveLength(0);
     expect(lines.data.stocks.rows).toHaveLength(1);
     const named = await run(makeCtx("PRINCIPAL_CHAT"), { tickers: ["QUIET"] });
-    expect(named.data.theses).toHaveLength(1);
+    expect(named.data.detail).toBe("full");
+    expect(thesesIn(named.data)).toHaveLength(1);
   });
 
   it("the chat, pinned or not, reads every analyst's stocks; an analyst's own run reads its own (positions design PR 6)", async () => {
@@ -464,12 +481,11 @@ describe("get_theses — a stock with no setup named, and a buy that fired into 
     const held = (ticker: string, setupId: string | null) =>
       thesisRow({ id: `t_${ticker}`, ticker, status: "HOLDING", setupId, researchRun: { agentConfig: { setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"] } } });
     mockThesisFindMany.mockResolvedValue([held("MU", null), held("IOT", null), held("NVDA", null), held("FIVE", "PEAD")]);
-    const res = await run(makeCtx("MORNING_PLAN"));
-    expect(res.data.theses).toHaveLength(0);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const quiet = res.data.quiet_theses as any[];
-    expect(quiet.map((t) => t.ticker).sort()).toEqual(["FIVE", "IOT", "MU", "NVDA"]);
-    for (const t of quiet) expect(t).not.toHaveProperty("nameTheSetup");
+    const res = await run(makeCtx("MORNING_PLAN"), { detail: "row" });
+    expect(rowsOf(res).map((r) => r.ticker).sort()).toEqual(["FIVE", "IOT", "MU", "NVDA"]);
+    // None is in a situation, and none carries an ask to name its setup.
+    for (const r of rowsOf(res)) expect(r.situations).toEqual([]);
+    for (const t of thesesIn(res.data)) expect(t).not.toHaveProperty("nameTheSetup");
   });
 
   it("Secular Compounder 2026-09-18: ETN's buy fired into 4 of 4 — the row carries the portfolio decision", async () => {
@@ -489,16 +505,15 @@ describe("get_theses — a stock with no setup named, and a buy that fired into 
     });
     const eme = thesisRow({ id: "t_EME", ticker: "EME", setupId: "COMPOUNDER_ACCUMULATION" });
     mockThesisFindMany.mockResolvedValue([...holds, etn, eme]);
-    const res = await run(ctx);
+    const res = await run(ctx, { detail: "row" });
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const row = (res.data.theses as any[]).find((t) => t.ticker === "ETN");
+    const row = thesesIn(res.data).find((t) => t.ticker === "ETN") as any;
     expect(row).toBeDefined();
     expect(row.buyBlockedByFull).toMatch(/this analyst is full \(4 of 4: \$ABT, \$ASML, \$CEG, \$WST\)/);
     // What to do about it is the buy tool's refusal (place_trade): name the holding it would replace.
     expect(row.situations).toContain("BUY_FIRED");
-    // A watched stock whose buy never fired is not the question.
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    expect((res.data.quiet_theses as any[]).map((t) => t.ticker)).toContain("EME");
+    // A watched stock whose buy never fired is not the question: its row is in no situation.
+    expect(rowOf(res, "EME")!.situations).toEqual([]);
   });
 });
 

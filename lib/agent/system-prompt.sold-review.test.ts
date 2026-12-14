@@ -1,6 +1,6 @@
 /**
  * system-prompt.sold-review.test.ts — the built daily-run prompt tells the
- * run what `sold_to_review` is and what it owes each row (DAV-240).
+ * run that a stock just sold is on its work list, and what it owes it (DAV-240).
  *
  * Same shape as system-prompt.capacity.test.ts, and for the same reason: a
  * block `get_theses` returns that the prompt never names is decoration. The
@@ -36,7 +36,7 @@ const prompt = () =>
 describe("the built prompt names the sold-stock review; the answers arrive as guidance", () => {
   it("says every stock sold that no run has answered is work today, in plain words and with no field name (expert review F1-20)", () => {
     const p = prompt();
-    expect(p).toContain("Every stock shown in a situation, each as a row, and every stock sold that no run has answered.");
+    expect(p).toContain("Every stock shown in a situation, each as a row, a stock just sold among them.");
     expect(p).not.toMatch(/`sold_to_review`|`theses`|`guidance`/);
   });
 

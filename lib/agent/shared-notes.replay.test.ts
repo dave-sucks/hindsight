@@ -5,6 +5,7 @@
  * Against the doubled database.
  */
 import { replayTool, thesisRow, REPLAY_USER_ID } from "@/lib/replay";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 const NOW = new Date("2026-11-02T13:00:00Z");
 const DAY = 86_400_000;
@@ -70,7 +71,7 @@ describe("get_theses reads the notes", () => {
   beforeAll(() => jest.useFakeTimers(FAKE));
   afterAll(() => jest.useRealTimers());
 
-  type Read = { data: { theses: Array<Record<string, unknown>>; quiet_theses?: Array<Record<string, unknown>>; notes?: string[] } };
+  type Read = { data: { stocks?: { rows: Array<{ ticker: string; situations: string[]; thesis?: Record<string, unknown> }> }; notes?: string[] } };
   async function read(seed: Record<string, unknown[]>, args: Record<string, unknown> = { limit: 50 }) {
     const { result, crashed } = await replayTool("get-theses", "getTheses", {
       seed: { thesis: [watch("t_mu", "MU"), watch("t_gev", "GEV"), watch("t_v", "V")], ...seed } as never,
@@ -81,12 +82,15 @@ describe("get_theses reads the notes", () => {
     if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
     return (result as unknown as Read).data;
   }
-  const listed = (d: Read["data"], id: string) => d.theses.find((t) => t.id === id);
+  // Each stock's thesis in the read's one list (at row or full).
+  const listed = (d: Read["data"], id: string) => thesesIn(d).find((t) => t.id === id);
+  // The stocks whose table row names a situation.
+  const inASituation = (d: Read["data"]) => (d.stocks?.rows ?? []).filter((r) => r.situations.length > 0).map((r) => r.ticker);
 
-  it("a pinned note puts no stock on the list: every stock stays one quiet line, and no run is asked to answer it", async () => {
-    const d = await read({ sharedNote: [sharedNote({})] });
-    expect(d.theses).toEqual([]);
-    expect((d.quiet_theses ?? []).map((t) => t.ticker).sort()).toEqual(["GEV", "MU", "V"]);
+  it("a pinned note puts no stock on the list: every stock stays in no situation, and no run is asked to answer it", async () => {
+    const d = await read({ sharedNote: [sharedNote({})] }, { limit: 50, detail: "row" });
+    expect(inASituation(d)).toEqual([]);
+    expect((d.stocks?.rows ?? []).map((r) => r.ticker).sort()).toEqual(["GEV", "MU", "V"]);
     expect(d.notes).toBeUndefined();
   });
 
@@ -101,6 +105,6 @@ describe("get_theses reads the notes", () => {
     const d = await read({ sharedNote: [sharedNote({ id: "note_fed", audience: "ACCOUNT", tickers: [], eventDate: "2026-12-09", body: "Fed decision Dec 9; the market prices a rise." })] });
     expect(d.notes).toHaveLength(1);
     expect(d.notes?.[0]).toContain("Agent note to the whole account, about 2026-12-09");
-    expect(d.theses).toHaveLength(0);
+    expect(inASituation(d)).toEqual([]);
   });
 });

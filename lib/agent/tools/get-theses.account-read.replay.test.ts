@@ -14,6 +14,7 @@
  * after the PEAD one bought it. Through the real get_theses execute.
  */
 import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, REPLAY_USER_ID } from "@/lib/replay";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 const PEAD = "an_pead";
 const COMP = "an_comp";
@@ -48,12 +49,9 @@ function seed() {
   };
 }
 
-type Data = { theses: Array<Record<string, unknown>>; quiet_theses: Array<Record<string, unknown>>; left_out?: string; sold_to_review?: unknown };
+type Data = { stocks?: unknown; left_out?: string; sold_to_review?: unknown };
 
-/** A read of the list with no depth named reads it as the book does (lib/agent/context/the-book.ts): the work list as rows. */
-const asBook = (args: Record<string, unknown>): Record<string, unknown> => ((args.tickers as unknown[] | undefined)?.length || (args.ids as unknown[] | undefined)?.length || args.detail ? args : { ...args, detail: "row" });
-async function read(asked: Record<string, unknown>, ctx: Record<string, unknown> = {}) {
-  const args = asBook(asked);
+async function read(args: Record<string, unknown>, ctx: Record<string, unknown> = {}) {
   const { result } = await replayTool("get-theses", "getTheses", {
     seed: seed() as never,
     args,
@@ -62,13 +60,15 @@ async function read(asked: Record<string, unknown>, ctx: Record<string, unknown>
     quotes: { NVDA: 240, MU: 105 },
   });
   const screen = result.data as unknown as Data;
-  const { thesesForModel } = await import("@/lib/agent/tools/get-theses");
-  // What the model's text is written from (thesesText): the read at its depth.
+  const { thesesForModel, rowsForModel } = await import("@/lib/agent/tools/get-theses");
+  // What the model's text is written from (thesesText): the read at its depth, and each thesis at it.
   const model = thesesForModel(result.data as Record<string, unknown>, args as never);
-  return { screen, model };
+  const rows = rowsForModel(result.data as Record<string, unknown>, args as never);
+  return { screen, model, rows };
 }
 
-const all = (d: Data) => [...d.theses, ...d.quiet_theses];
+/** Every stock's thesis in the read's one list (at row or full). */
+const all = (d: Data) => thesesIn(d);
 const byId = (d: Data, id: string) => all(d).find((t) => t.id === id)!;
 
 describe("get_theses with no analyst: each stock with its own analyst", () => {
@@ -100,15 +100,22 @@ describe("get_theses with no analyst: each stock with its own analyst", () => {
 
   it("names each stock's analyst: a column of the stock table, an `analyst` key on the row", async () => {
     const { model } = await read({});
-    // The table's note, then its one group: its name, its column names, a line a stock, its status then its analyst.
+    // The table's note, then its one group: its name, its column names, a line a stock, its analyst in the Analyst column.
     const table = ((model.stocks as string[]) ?? []).slice(1);
     const headers = table.filter((l) => l.startsWith("Stock | "));
     const lines = table.filter((l) => !l.startsWith("Stock | ") && !/^Theses \(\d+\)$/.test(l));
-    const rows = (model.theses as Array<Record<string, unknown>>) ?? [];
-    for (const columns of headers) expect(columns.split(" | ")[2]).toBe("Analyst");
-    for (const l of lines) expect(["PEAD Specialist", "Secular Compounder"]).toContain(l.split(" | ")[2]);
-    for (const r of rows) expect(["PEAD Specialist", "Secular Compounder"]).toContain(r.analyst);
+    expect(headers).toHaveLength(1);
+    const at = headers[0].split(" | ").indexOf("Analyst");
+    expect(at).toBeGreaterThan(0);
+    for (const l of lines) expect(["PEAD Specialist", "Secular Compounder"]).toContain(l.split(" | ")[at]);
     expect(lines.length).toBe(3);
+    // At row every stock is a block: its analyst is its table cell, and its thesis names it too.
+    const atRow = await read({ detail: "row" });
+    const blocks = (atRow.model.stocks as string[]) ?? [];
+    expect(blocks).toHaveLength(3);
+    for (const b of blocks) expect(b).toMatch(/^Analyst: (PEAD Specialist|Secular Compounder)$/m);
+    expect(atRow.rows).toHaveLength(3);
+    for (const r of atRow.rows) expect(["PEAD Specialist", "Secular Compounder"]).toContain(r.analyst);
   });
 
   it("a read that reaches its cap says how many it left out, as its last line", async () => {
@@ -127,7 +134,7 @@ describe("get_theses with no analyst: each stock with its own analyst", () => {
 
 describe("get_theses for one analyst: unchanged", () => {
   it("names no analyst on any row or line, and leaves nothing out at this size", async () => {
-    const { model } = await read({}, { analystId: PEAD, runMode: "MORNING_PLAN", maxOpenPositions: 6 });
+    const { model } = await read({ detail: "row" }, { analystId: PEAD, runMode: "MORNING_PLAN", maxOpenPositions: 6 });
     expect(JSON.stringify(model)).not.toMatch(/PEAD Specialist|Secular Compounder|"analyst"/);
     expect(model).not.toHaveProperty("left_out");
   });

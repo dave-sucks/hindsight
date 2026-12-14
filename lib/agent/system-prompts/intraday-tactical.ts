@@ -8,6 +8,7 @@
  * writes the message from the trigger check, the fire.
  */
 
+import { thesesIn } from "@/lib/agent/stock-table";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
@@ -87,7 +88,9 @@ export function stockFromRead(
   thesisId: string,
   depth: "row" | "full" = "full",
 ): { row: Record<string, unknown>; situations: NonNullable<TacticalPromptArgs["situations"]> } | null {
-  const rows = read?.ok ? (read.data as { theses?: Array<Record<string, unknown>> } | undefined)?.theses ?? [] : [];
+  // The read's one list: each stock's table line with its thesis beside it (a read saved before it: its rows).
+  const inTable = read?.ok ? thesesIn(read.data) : [];
+  const rows = inTable.length ? inTable : read?.ok ? ((read.data as { theses?: Array<Record<string, unknown>> } | undefined)?.theses ?? []) : [];
   const row = rows.find((r) => r.id === thesisId);
   if (!row) return null;
   const status = String(row.status);

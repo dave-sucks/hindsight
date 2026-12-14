@@ -15,7 +15,7 @@ export const SHOWN_EVENT = "book_shown";
 /** The stream's data part that carries the same read to a live page (`data-book`). */
 export const SHOWN_PART = "book";
 
-/** The lists of a read whose rows are kept by name and situations only: the Agent work tab counts them (lib/performance/agent-work.ts). */
+/** The lists of a read saved before Dec 14, whose rows are kept by name and situations only: the Agent work tab counts them (lib/performance/agent-work.ts). A read now keeps each stock's codes on its table row. */
 const LISTS = ["theses", "quiet_theses", "sold_to_review"] as const;
 /** The read's envelope, kept whole (lib/agent/tool-result.ts). */
 const ENVELOPE = ["ok", "ui", "summary", "at", "sources"] as const;
@@ -36,7 +36,10 @@ export function shownPayload(onScreen: unknown): unknown {
       ? list.map((r) => Object.fromEntries(ROW_KEYS.filter((k) => (r as Record<string, unknown>)?.[k] !== undefined).map((k) => [k, (r as Record<string, unknown>)[k]])))
       : undefined;
   const kept: Record<string, unknown> = {};
-  for (const k of ["stocks", "cards", "count", "active", "watching"]) if (data[k] !== undefined) kept[k] = data[k];
+  for (const k of ["stocks", "detail", "cards", "count", "active", "watching"]) if (data[k] !== undefined) kept[k] = data[k];
+  // The page draws each stock from its table line; the thesis beside it at row or full is the model's.
+  const table = kept.stocks as { rows?: unknown } | undefined;
+  if (table && Array.isArray(table.rows)) kept.stocks = { ...table, rows: (table.rows as Array<Record<string, unknown>>).map(({ thesis: _thesis, ...r }) => r) };
   for (const k of LISTS) if (data[k] !== undefined) kept[k] = rows(data[k]);
   const envelope = Object.fromEntries(ENVELOPE.filter((k) => read[k] !== undefined).map((k) => [k, read[k]]));
   return { ...envelope, data: kept };

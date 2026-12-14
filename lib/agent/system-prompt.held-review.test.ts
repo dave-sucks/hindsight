@@ -23,6 +23,7 @@ import { situationText } from "./situation-skills";
 import { replayTool, thesisRow, positionRow, thesisUpdateRow } from "@/lib/replay";
 // The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
 import { BOOK_READ } from "@/lib/agent/context/the-book";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 const runInput = () =>
   ({
@@ -118,7 +119,7 @@ describe("get_theses — a held stock on the work list carries the list the prom
     });
 
     expect(crashed).toBe(false);
-    const rows = (result as { data?: { theses?: Array<Record<string, unknown>> } }).data?.theses ?? [];
+    const rows = thesesIn((result as { data?: unknown }).data);
     const ceg = rows.find((r) => r.ticker === "CEG");
     expect((ceg?.needsAction as { kind?: string } | null)?.kind).toBe("TRIGGER_FIRED");
     expect(ceg?.kpis).toEqual(conditions);

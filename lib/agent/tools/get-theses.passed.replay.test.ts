@@ -59,23 +59,29 @@ describe.each([
   const lines = (data: Record<string, unknown>) => ((data.stocks as string[] | undefined) ?? []).filter((l) => /^[A-Z]+ \| /.test(l));
   const cell = (line: string | undefined, i: number) => line?.split(" | ")[i];
 
-  it("as lines of the one table: Status says how and why it ended, Since the move since that day's close against the S&P", async () => {
+  it("as lines of the one table: Status says how it ended, Since the day, then the move since that day's close and the S&P", async () => {
     const { summary, data } = await read({ status: ["PASSED", "RETIRED"] }, ctx);
     const got = lines(data);
     expect(got.map((l) => cell(l, 0)).sort()).toEqual(["AXGN", "BBB", "DDD"]);
     expect((data.stocks as string[])[1]).toBe("Theses (3)");
     const of = (t: string) => got.find((l) => l.startsWith(`${t} | `));
-    expect(cell(of("AXGN"), 1)).toBe('passed · "Too extended after the run."');
-    expect(cell(of("BBB"), 1)).toBe('retired (sold) · "Sold at the floor."');
-    expect(cell(of("DDD"), 1)).toBe('passed · "No edge."');
+    expect(cell(of("AXGN"), 1)).toBe("passed");
+    expect(cell(of("BBB"), 1)).toBe("sold");
+    expect(cell(of("DDD"), 1)).toBe("passed");
     // The day it ended, that day's last close (or the one before it), and the S&P over the same days; no price now (no quote here), so no move.
-    expect(of("AXGN")).toMatch(/ \| (?:[+−-][\d.]+% )?since passed Dec 1 at \$20\.00, \d+d \(S&P \+2\.0%\) \| /);
-    expect(of("BBB")).toMatch(/ \| (?:[+−-][\d.]+% )?since sold Nov 20 at \$50\.00, \d+d \(S&P \+2\.0%\) \| /);
-    expect(of("DDD")).toMatch(/ \| (?:[+−-][\d.]+% )?since passed Nov 10 at \$10\.00, \d+d \(S&P \+2\.0%\) \| /);
+    expect(of("AXGN")).toMatch(/ \| Dec 1 \| (?:[+−-][\d.]+%|—) \| \+2\.0% \| /);
+    expect(of("BBB")).toMatch(/ \| Nov 20 \| (?:[+−-][\d.]+%|—) \| \+2\.0% \| /);
+    expect(of("DDD")).toMatch(/ \| Nov 10 \| (?:[+−-][\d.]+%|—) \| \+2\.0% \| /);
     expect(summary).toMatch(/^3 stocks: 0 held, 0 watching, 2 passed, 1 retired/);
     // A live stock is not among them: the read asked only for the ended ones. No line in another format.
     expect(JSON.stringify(data)).not.toContain("CCC");
     expect(data.passed).toBeUndefined();
+  });
+
+  it("asks for one way a stock ended: SOLD is the retired ones that were sold, and nothing else", async () => {
+    const { data } = await read({ status: ["SOLD"] }, ctx);
+    expect(lines(data).map((l) => cell(l, 0))).toEqual(["BBB"]);
+    expect(cell(lines(data)[0], 1)).toBe("sold");
   });
 
   it("follows limit, newest ended first, and says how many more: the newest pass is kept, not cut behind the sales", async () => {

@@ -2,11 +2,13 @@
  * levels-gone.replay.test.ts — a stock has triggers and nothing else
  * (2026-11-16). HTFL (a watch) and MU (a holding), as production held them,
  * still carrying the three old level columns the drop migration removes:
- * get_theses' card and rows, and update_thesis' card, show the triggers'
+ * get_theses' stock on the screen (its table row and its thesis) and the
+ * text the model reads, and update_thesis' card, show the triggers'
  * sentences and what we paid, and never entry / target / stop.
  */
 import fx from "@/lib/agent/__fixtures__/levels-gone-htfl-mu-2026-11-16.json";
 import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow } from "@/lib/replay";
+import type { StockTableRow } from "@/lib/agent/stock-table";
 
 type Fx = { id: string; ticker: string; status: string; direction: string; horizon: string; setupId: string; analystId: string; oldColumns: Record<string, number | null>; triggers: unknown[] };
 const htfl = fx.htfl as unknown as Fx;
@@ -39,11 +41,17 @@ async function read(t: Fx) {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
     mod = await import("@/lib/agent/tools/get-theses");
   });
-  const data = result.data as { cards: Array<Record<string, unknown>> };
+  // The screen's one list: the stock's table row, with its thesis beside it (a read by name is full).
+  const stock = ((result.data as { stocks?: { rows: StockTableRow[] } }).stocks?.rows ?? []).find((r) => r.ticker === t.ticker)!;
   // What the model's text is written from (thesesText): the read at its depth.
   const model = mod.thesesForModel(result.data as Record<string, unknown>, args as never);
-  return { card: data.cards[0], model, screen: result.data };
+  return { stock, model, screen: result.data };
 }
+
+/** The stock's own triggers, each its sentence, off its thesis; and what we paid, off its position. */
+const saysOf = (stock: StockTableRow) => ((stock.thesis?.triggers ?? []) as Array<{ says?: string }>).map((x) => x.says);
+const paidOf = (stock: StockTableRow) => (stock.thesis?.position as { avgCost?: number } | null | undefined)?.avgCost ?? null;
+const oldKeysOn = (stock: StockTableRow) => [...Object.keys(stock), ...Object.keys(stock.thesis ?? {})].filter((k) => OLD_KEYS.test(k));
 
 async function save(t: Fx) {
   const { result, crashed } = await replayTool("update-thesis", "updateThesis", {
@@ -57,15 +65,15 @@ async function save(t: Fx) {
 }
 
 describe("HTFL, a watch: its triggers as their sentences, and no level of ours", () => {
-  it("the get_theses card", async () => {
-    const { card } = await read(htfl);
-    expect(card.triggers).toEqual([
+  it("the get_theses stock on the screen", async () => {
+    const { stock } = await read(htfl);
+    expect(saysOf(stock)).toEqual([
       "Buy if above $51.94 · only on the close",
       "Stop watching if below $46.50 · only on the close",
       "Review if above $60.56",
     ]);
-    expect(card.paid).toBeNull();
-    expect(Object.keys(card).filter((k) => OLD_KEYS.test(k))).toEqual([]);
+    expect(paidOf(stock)).toBeNull();
+    expect(oldKeysOn(stock)).toEqual([]);
   });
 
   it("the get_theses row the model reads, and the screen's row", async () => {
@@ -88,18 +96,19 @@ describe("HTFL, a watch: its triggers as their sentences, and no level of ours",
 });
 
 describe("MU, a holding: its triggers as their sentences, and what we paid", () => {
-  it("the get_theses card", async () => {
-    const { card } = await read(mu);
-    expect(card.triggers).toEqual(expect.arrayContaining(["Sell if below $804", "Review if below $878", "Review every 30 days"]));
-    expect(card.paid).toBe(911.415);
-    expect(Object.keys(card).filter((k) => OLD_KEYS.test(k))).toEqual([]);
+  it("the get_theses stock on the screen", async () => {
+    const { stock } = await read(mu);
+    expect(saysOf(stock)).toEqual(expect.arrayContaining(["Sell if below $804", "Review if below $878", "Review every 30 days"]));
+    expect(paidOf(stock)).toBe(911.415);
+    expect(oldKeysOn(stock)).toEqual([]);
   });
 
   it("the get_theses row the model reads says what we paid off the position, never a cached entry", async () => {
     const { model, screen } = await read(mu);
     const text = JSON.stringify(model);
     expect(text).not.toMatch(OLD_KEYS);
-    expect(text).toContain("11 sh at $911.42");
+    expect(text).toContain("Shares: 11");
+    expect(text).toContain("Cost: $911.42");
     expect(text).toContain("Sell if below $804");
     expect(JSON.stringify(screen)).not.toMatch(/"(entryPrice|targetPrice|stopLoss)"/);
   });

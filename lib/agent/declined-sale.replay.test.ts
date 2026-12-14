@@ -26,6 +26,7 @@ import {
 import { replayWorkList } from "@/lib/replay/replay";
 // The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
 import { BOOK_READ } from "@/lib/agent/context/the-book";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 const FLOOR = 41.4;
 const AVG_COST = 39.83;
@@ -93,10 +94,8 @@ const runRow = () => ({
 
 type ThesisOut = { ticker: string; needsAction?: { kind?: string; rejectMessage?: string | null } | null };
 
-const rowsFrom = (result: unknown): ThesisOut[] => {
-  const data = (result as { data?: { theses?: ThesisOut[] } }).data;
-  return data?.theses ?? [];
-};
+/** Each stock's thesis in the read's one list (`data.stocks.rows[].thesis`). */
+const rowsFrom = (result: unknown): ThesisOut[] => thesesIn((result as { data?: unknown }).data) as unknown as ThesisOut[];
 
 /**
  * The ratchet refuses ONE OP, not the whole call — `update_thesis` returns

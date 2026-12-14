@@ -140,10 +140,10 @@ async function morningRead(ticker: string, e: Entry, orders: Order[] = e.orders)
       ctx: { runMode: "MORNING_PLAN", runEnvironment: "LIVE" },
       quotes: { [ticker]: e.price },
     });
-    const rows = ((result.data as { theses?: ReadRow[] } | undefined)?.theses ?? []);
-    const row = rows.find((r) => r.ticker === ticker);
-    if (!row) throw new Error(`${ticker}: not on the read`);
-    return row;
+    // The read's one list: the stock's table row, its thesis beside it; on the list = its row names a situation.
+    const line = ((result.data as { stocks?: { rows?: Array<{ ticker: string; situations: string[]; thesis?: Row }> } } | undefined)?.stocks?.rows ?? []).find((r) => r.ticker === ticker);
+    if (!line?.thesis || line.situations.length === 0) throw new Error(`${ticker}: not on the read`);
+    return line.thesis as ReadRow;
   });
 }
 

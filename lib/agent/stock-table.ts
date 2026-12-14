@@ -12,10 +12,13 @@
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 import { playbookName } from "@/lib/agent/knowledge/setups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
+import type { SituationCode } from "@/lib/agent/situations";
 
 export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
   id?: string;
+  /** On a get_theses read at row or full, the stock's thesis and its facts at that depth (lib/agent/row-for-model.ts); not a column. */
+  thesis?: Record<string, unknown>;
   ticker: string;
   /** Our status on it (`STATUS_WORD`, lib/agent/stock-table-load.ts): held, watch, promoted (just moved from paper to live), passed or retired; on a table of stocks, empty when we have none. */
   status: string;
@@ -23,6 +26,8 @@ export interface StockTableRow {
   analyst: string | null;
   /** The situations the stock is in, lead first, each as its tag: the decision on the table, then why (`situationTags`). */
   situations: string[];
+  /** The same situations by their codes; not a column: the Agent work tab counts them (lib/performance/agent-work.ts). */
+  situationCodes?: SituationCode[];
   /** The playbook it was written on; null when none is named. */
   playbook: string | null;
   /** The stock's GICS industry (expert review 1.14-4); null until it is classified, which the cell says. */
@@ -49,10 +54,14 @@ export interface StockTableRow {
   marketCap?: number | null;
   /** On a table of stocks, the numbers of the columns it was filtered or sorted on beyond the market columns, in `StockTable.extraColumns` order, as cells. */
   extra?: string[];
+  /** A holding's shares ("20", a short's "20 short"), what we paid a share, and the gain from it in percent (`openPositionCells`, lib/agent/position-line.ts). */
+  shares?: string | null;
+  cost?: number | null;
+  gainPct?: number | null;
   /**
-   * A holding's open position in its own words, the one-stock read's (`openPositionWords`, lib/agent/position-line.ts):
-   * its shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its
-   * share of the account, when we bought, the high since. Empty when the thesis holds none.
+   * The rest of a holding's position in its writer's words (`openPositionCells`): what it is worth, the gain and the
+   * day's move in dollars, its share of the account, the high since we bought. On a stock we don't hold, its last sale
+   * and what it made. Empty when there is neither.
    */
   position?: string | null;
   /** The move since the status began, against the S&P over the same days (`sinceCell`); null when its start isn't known. */
@@ -152,6 +161,9 @@ const NEXT_REPORT: StockColumn = {
 };
 const WAITING: StockColumn = { key: "waiting", label: "Waiting for you", kind: "text" };
 const STATUS: StockColumn = { key: "status", label: "Status", kind: "text" };
+const SHARES: StockColumn = { key: "shares", label: "Shares", kind: "times", cell: (r) => r.shares ?? null };
+const COST: StockColumn = { key: "cost", label: "Cost", kind: "money" };
+const GAIN: StockColumn = { key: "gainPct", label: "Gain", kind: "pct" };
 const POSITION: StockColumn = { key: "position", label: "Position", kind: "text" };
 const money2 = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** "+15.9% since first bought Oct 24 at $640.00, 48d (S&P +2.1%)", "+6.2% since the watch began Nov 12 at $190.00, 29d (S&P +1.4%)". */
@@ -160,7 +172,10 @@ export function sinceCell(s: SinceFacts | null | undefined): string | null {
   const from = `${s.from === "bought" ? "since first bought" : s.from === "watch" ? "since the watch began" : `since ${s.from}`} ${shortDay(etDateOf(s.on))} at ${money2(s.price)}, ${s.days}d`;
   return `${s.pct != null ? `${signedPct(s.pct)} ` : ""}${from} (S&P ${s.spPct != null ? signedPct(s.spPct) : "not priced"})`;
 }
-const SINCE: StockColumn = { key: "since", label: "Since", kind: "text", cell: (r) => sinceCell(r.since) };
+// Where the status began, one fact a column: the day, the move since that day's price, the S&P over the same days.
+const SINCE: StockColumn = { key: "since", label: "Since", kind: "text", cell: (r) => (r.since ? shortDay(etDateOf(r.since.on)) : null) };
+const MOVE_SINCE: StockColumn = { key: "since", label: "Move since", kind: "pct", cell: (r) => (r.since?.pct != null ? signedPct(r.since.pct) : null) };
+const SP_SINCE: StockColumn = { key: "since", label: "S&P same days", kind: "pct", cell: (r) => (r.since?.spPct != null ? signedPct(r.since.spPct) : null) };
 // Each trigger a sentence: "; " is taken inside a trigger's parentheses, " | " and " · " by the columns.
 const TRIGGERS: StockColumn = { key: "triggers", label: "Triggers", kind: "text", cell: (r) => (r.triggers?.length ? r.triggers.join(". ") : null) };
 
@@ -173,12 +188,14 @@ export const MARKET_COLUMNS: readonly StockColumn[] = [
 ];
 
 /**
- * A thesis's columns, the same whatever its status, in order: the stock and its status, the market columns, then
- * three cells from their own writers (its position, the move since its status began, its own triggers with how far
- * the price is from each), and the analyst's view.
+ * A thesis's columns, the same whatever its status, in a set order so what matters most comes first: the stock, its
+ * status, the price and the day; where its status began and the move since against the S&P; the position's shares,
+ * cost and gain; its own triggers, its situations and the trade waiting for you. Then the rest of the market columns,
+ * the rest of the position, who and what it belongs to, and the analyst's view.
  */
 export const THESIS_COLUMNS: readonly StockColumn[] = [
-  STOCK, STATUS, ANALYST, SITUATION, PLAYBOOK, ...MARKET_COLUMNS, POSITION, SINCE, TRIGGERS, OUTLOOK, CONVICTION, WAITING,
+  STOCK, STATUS, PRICE, DAY, SINCE, MOVE_SINCE, SP_SINCE, SHARES, COST, GAIN, TRIGGERS, SITUATION, WAITING,
+  ...MARKET_COLUMNS.filter((c) => c !== PRICE && c !== DAY && c !== INDUSTRY), POSITION, ANALYST, PLAYBOOK, INDUSTRY, OUTLOOK, CONVICTION,
 ];
 
 /** Our status on a stock (the thesis's), on a table of stocks; blank when we have none. */
@@ -233,8 +250,8 @@ export function stockCell(row: StockTableRow, col: StockColumn): string {
   }
 }
 
-/** The columns that name things (who, where, why, which playbook): the run page draws them after the numbers. */
-const NAMES: ReadonlySet<keyof StockTableRow> = new Set(["analyst", "industry", "situations", "playbook"]);
+/** The columns that name things (who, where, which playbook): the run page draws them after the numbers. */
+const NAMES: ReadonlySet<keyof StockTableRow> = new Set(["analyst", "industry", "playbook"]);
 
 /**
  * One group as the run page's one table draws it (components/ai-elements/tool-progress.tsx):
@@ -261,7 +278,7 @@ export function tableOf(group: StockGroup): { columns: string[]; align: number[]
 }
 
 /** A thesis passed on or retired: its Status cell opens with the word (`statusCell`, stock-table-load.ts). */
-export const endedRow = (r: Pick<StockTableRow, "status">): boolean => /^(passed|retired)\b/.test(r.status);
+export const endedRow = (r: Pick<StockTableRow, "status">): boolean => /^(passed|retired|sold|dropped|replaced)\b/.test(r.status);
 /** Held first, then the live watches, then the theses that ended. */
 const rank = (r: StockTableRow) => (r.status === "held" ? 0 : endedRow(r) ? 2 : 1);
 
@@ -305,12 +322,13 @@ function pricesSentence(table: StockTable): string {
   }${afterTheClose(table) ? " Since close: how the stock has traded since that close (after hours, overnight, before the open), on how many shares; nothing trades on it." : ""}`;
 }
 
-export function stockTableNote(table: StockTable): string {
+/** What the columns mean, once: above a table of lines, or above one block a stock (a read at row or full). */
+export function stockTableNote(table: StockTable, blocks = false): string {
   if (table.of === "stocks") return stocksNote(table);
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `Each thesis a line, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since; on a stock we don't hold, its last sale and what it made. Since: the move since we first bought it, the watch began or it ended, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
+    `${blocks ? "Each thesis a block, the same fields" : "Each thesis a line, the same columns"} whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
   ].join(" ");
 }
 
@@ -330,6 +348,25 @@ export function stockLines(table: StockTable): string[] {
     g.rows.map((r) => {
       const cells = g.columns.filter((c) => c.key !== "ticker").map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE);
       return [r.ticker, ...cells.map(([k, v]) => `${k} ${v}`)].join(" · ");
+    }),
+  );
+}
+
+/** The theses a get_theses read carries in its one list, beside their table lines (at row or full), in the table's order. */
+export function thesesIn(data: unknown): Array<Record<string, unknown>> {
+  const rows = (data as { stocks?: { rows?: StockTableRow[] } } | null | undefined)?.stocks?.rows;
+  return Array.isArray(rows) ? rows.flatMap((r) => (r.thesis ? [r.thesis] : [])) : [];
+}
+
+/**
+ * Each stock as a block, the way a read at row or full is written: its ticker as a heading, then each cell under its
+ * column's name, one a line, a cell with nothing in it left out. `more` adds the lines of the stock's own (its thesis).
+ */
+export function stockBlocks(table: StockTable, more: (row: StockTableRow) => string[] = () => []): string[] {
+  return groupsOf(table).flatMap((g) =>
+    g.rows.map((r) => {
+      const cells = g.columns.filter((c) => c.key !== "ticker").map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE && v !== "");
+      return [`### ${r.ticker}`, ...cells.map(([k, v]) => `${k}: ${v}`), ...more(r)].join("\n");
     }),
   );
 }

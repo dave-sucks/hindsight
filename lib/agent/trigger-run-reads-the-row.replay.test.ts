@@ -19,6 +19,7 @@ import { stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { situationText } from "@/lib/agent/situation-skills";
 import { rowForModel, rowText } from "@/lib/agent/row-for-model";
+import { thesesIn } from "@/lib/agent/stock-table";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 type Fire = { now: string; price: number; thesis: Record<string, unknown> & { id: string; ticker: string; triggers: Trigger[] }; fire: { triggerId: string; at: string; price: number; summary: string }; position?: Record<string, unknown>; answer?: Record<string, unknown> };
@@ -91,7 +92,7 @@ async function triggerRun(c: Fire) {
       fired: { price: c.fire.price },
       situations: stock?.situations ?? null,
     });
-    const saved = ((result.data as { theses?: Array<Record<string, unknown>> }).theses ?? []).find((r) => r.id === t.id)!;
+    const saved = (thesesIn(result.data) as unknown as Array<Record<string, unknown>>).find((r) => r.id === t.id)!;
     return { stock, prompt, saved, read: result };
   } finally {
     jest.useRealTimers();
@@ -129,7 +130,10 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_thes
     // The position is the stock's table line's, which the run's stock part prints above the row (lib/agent/context/the-stock.ts):
     // the row says it no second time (positions design, PR 7b).
     expect("position" in row).toBe(false);
-    expect(JSON.stringify(read.data)).toContain("33 sh at $218.23 → $234.24 (+7.3%), worth $7,730");
+    // On the table line, one fact a cell: the shares, what we paid, the gain, then the rest of the position.
+    const line = (read.data as { stocks: { rows: Array<Record<string, unknown>> } }).stocks.rows.find((r) => r.ticker === "NVDA")!;
+    expect([line.shares, line.cost, Math.round((line.gainPct as number) * 10) / 10]).toEqual(["33", 218.2259, 7.3]);
+    expect(line.position).toMatch(/^worth \$7,730 \(/);
     // A holding: its triggers are on the stock; how to read its playbook is the playbook's block, not the row's (ER-150).
     const full = rowForModel(saved) as Record<string, unknown>;
     for (const k of ["playbook_checks", "setup"]) expect([k, k in full]).toEqual([k, false]);

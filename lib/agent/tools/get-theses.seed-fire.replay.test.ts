@@ -9,6 +9,7 @@
  */
 import { replayTool, thesisRow, thesisUpdateRow } from "@/lib/replay";
 import { situationText } from "@/lib/agent/situation-skills";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 const NOW = new Date("2026-10-09T14:00:00Z");
 const MA_ID = "cmum2tf9m000d04jfv0szuiap";
@@ -29,33 +30,47 @@ const ma = (over: Record<string, unknown> = {}) =>
   });
 const fire = thesisUpdateRow({ id: "cmv1066rq000006jy8l2isbdq", thesisId: MA_ID, type: "TRIGGER_FIRED", triggerId: WAKE, runId: null, priceAtTime: 575.85, timestamp: new Date("2026-10-09T13:30:17.414Z") });
 
-type Model = { data: { theses: Array<Record<string, unknown>>; guidance?: Record<string, string> } };
+type Model = { stocks?: string[]; guidance?: Record<string, string> };
+type TableRow = { id?: string; situations: string[]; thesis?: Record<string, unknown> };
 
-async function read(runMode: string, row = ma(), args: Record<string, unknown> = { limit: 50, detail: "row" }): Promise<{ screen: Array<Record<string, unknown>>; model: Model["data"] }> {
+async function read(
+  runMode: string,
+  row = ma(),
+  args: Record<string, unknown> = { limit: 50, detail: "row" },
+): Promise<{ screen: Array<Record<string, unknown>>; table: TableRow[]; model: Model; rows: Array<Record<string, unknown>> }> {
   const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: { thesis: [row], thesisUpdate: [fire] } as never, args, ctx: { runMode }, quotes: { MA: 575.85 } });
   if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
-  let model: Model["data"] | undefined;
+  const data = (result.data ?? {}) as Record<string, unknown>;
+  let model: Model | undefined;
+  let rows: Array<Record<string, unknown>> = [];
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    // What the model's text is written from (thesesText): the read at its depth.
-    model = (await import("./get-theses")).thesesForModel((result as unknown as Model).data as never, args as never) as Model["data"];
+    const mod = await import("./get-theses");
+    // What the model's text is written from (thesesText): the read at its depth, and each thesis at it.
+    model = mod.thesesForModel(data, args as never) as Model;
+    rows = mod.rowsForModel(data, args as never);
   });
-  return { screen: (result as unknown as Model).data.theses, model: model! };
+  // The read's one list: each stock's table row, with its thesis beside it at row or full.
+  const table = ((data.stocks as { rows?: TableRow[] } | undefined)?.rows ?? []);
+  return { screen: thesesIn(data), table, model: model!, rows };
 }
 
 describe("MA 10-09: the strength wake fired on a seed with its own clock", () => {
   beforeAll(() => jest.useFakeTimers({ now: NOW, doNotFake: ["nextTick", "setImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] }));
   afterAll(() => jest.useRealTimers());
 
-  it("the morning read doesn't list it: a watch with no view is in no situation, one quiet line that says no view, and no text is sent", async () => {
-    const { screen, model } = await read("MORNING_PLAN");
-    expect(screen.find((t) => t.id === MA_ID)).toBeUndefined();
+  it("the morning read doesn't list it: a watch with no view is in no situation, its line says none, and no text is sent", async () => {
+    const { screen, table, model } = await read("MORNING_PLAN");
+    // At row it comes with its thesis like any stock, in no situation.
+    expect(table.find((r) => r.id === MA_ID)?.situations).toEqual([]);
+    expect(screen.find((t) => t.id === MA_ID)?.situations).toEqual([]);
     expect(model.guidance).toBeUndefined();
-    expect(model.theses).toEqual([]);
     // In no situation: its line of the stock table carries none.
     // The note, the Watching group's name and its column names, then its line.
-    expect((model as { stocks?: string[] }).stocks?.[1]).toBe("Theses (1)");
-    expect(String((model as { stocks?: string[] }).stocks?.[3])).toMatch(/^MA \| watch \| — \| [^|]+ \| not classified \| /);
+    const lines = await read("MORNING_PLAN", ma(), { limit: 50, detail: "line" });
+    expect(lines.model.stocks?.[1]).toBe("Theses (1)");
+    expect(String(lines.model.stocks?.[3])).toMatch(/^MA \| watch \| \$[\d,.]+ \| /);
+    expect(lines.model.guidance).toBeUndefined();
   });
 
   it("the same fire on a stock with a view (MA's row with a LONG view, a variant) is a review: the morning run's list carries the skill's part for a watch", async () => {
@@ -67,10 +82,10 @@ describe("MA 10-09: the strength wake fired on a seed with its own clock", () =>
     expect(morning.model.guidance?.Review).not.toContain("A stock we hold.");
   });
 
-  it("a trigger run's own read of it carries the name and no text: its skill ends its instructions", async () => {
+  it("a trigger run's own read of it by name carries the name on its row, and what the situation asks, as any read at row or full does", async () => {
     // Its own read is by name (lib/agent/context/the-stock.ts).
     const trigger = await read("INTRADAY_TACTICAL", ma({ direction: "LONG" }), { tickers: ["MA"] });
-    expect(trigger.model.guidance).toBeUndefined();
-    expect(trigger.model.theses[0]?.situations).toEqual(["Review · ahead of the S&P by 0 points or more over 6 months"]);
+    expect(trigger.model.guidance).toEqual({ Review: situationText("REVIEW_DUE", false) });
+    expect(trigger.rows[0]?.situations).toEqual(["Review · ahead of the S&P by 0 points or more over 6 months"]);
   });
 });

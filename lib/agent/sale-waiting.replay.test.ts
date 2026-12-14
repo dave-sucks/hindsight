@@ -96,19 +96,21 @@ async function at<T>(iso: string, fn: () => Promise<T>): Promise<T> {
 
 type Read = { row: Row | null; quiet: Row | null; modelRow: Row | null; modelLine: string | null };
 
-/** The morning read of one stock: the screen's row or quiet entry, and what the model reads of it (the one row builder). */
+/** The morning read of one stock: its thesis, listed or in no situation, and what the model reads of it (the one row builder). */
 async function morningRead(seed: Record<string, Row[]>, when: string, ticker: string, price: number): Promise<Read> {
   return at(when, async () => {
     const { result, crashed } = await replayTool("get-theses", "getTheses", { seed, args: { detail: "row" }, ctx: { runEnvironment: "LIVE" }, quotes: { [ticker]: price } });
     if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
-    const screen = result.data as { theses?: Row[]; quiet_theses?: Row[] };
-    const row = screen.theses?.find((r) => r.ticker === ticker) ?? null;
-    const quiet = screen.quiet_theses?.find((r) => r.ticker === ticker) ?? null;
+    // The read's one list: the stock's table row, its thesis beside it; listed = its row names a situation.
+    const stock = (result.data as { stocks?: StockTable }).stocks?.rows.find((r) => r.ticker === ticker) ?? null;
+    const listed = (stock?.situations.length ?? 0) > 0;
+    const row = listed ? ((stock?.thesis as Row | undefined) ?? null) : null;
+    const quiet = stock && !listed ? ((stock.thesis as Row | undefined) ?? null) : null;
     return {
       row,
       quiet,
       modelRow: row ? (rowForModel(row) as Row) : null,
-      modelLine: quiet ? ((result.data as { stocks?: StockTable }).stocks?.rows.find((r) => r.ticker === ticker)?.waiting ?? "") : null,
+      modelLine: stock && !listed ? (stock.waiting ?? "") : null,
     };
   });
 }

@@ -4,11 +4,10 @@
  * - The account: every stock the account holds and watches, one line each
  *   with the same columns (lib/agent/stock-table.ts), the table an analyst's
  *   run gets for its own stocks inside its get_theses read.
- * - An analyst, and the chat pinned to one: its own stocks as get_theses
- *   reads them at a row's depth (docs/plans/TOOLS.md §2): every stock a line
- *   of the table, the work list (the stocks in a situation) also a row, the
- *   rules every stock inherits once, and what each situation asks once. It
- *   is the one loader that reads rows; a stock read by name is full.
+ * - An analyst, and the chat pinned to one: two get_theses reads of its own
+ *   stocks, printed as the tool gives them: every stock a line of the table,
+ *   then its stocks in a situation at a row's depth (the rules every stock
+ *   inherits and what each situation asks once, then a block a stock).
  * - the_book_lines: the same read at a line's depth, every stock a line of
  *   the table and nothing more, for an agent that only needs to know which
  *   stocks the analyst covers (the five discovery agents), the way
@@ -18,6 +17,7 @@
 import { thesesText } from "@/lib/agent/theses-text";
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import { stockTableLines, type StockTable } from "@/lib/agent/stock-table";
+import { SITUATIONS } from "@/lib/agent/situations";
 import { once, readSoFar, type ContextRun, type Fact } from "./fact";
 import type { SubjectOf } from "./bundles";
 
@@ -36,21 +36,24 @@ const AT = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour
  */
 export function bookReadText(read: ModelRead | null, at?: Date): string {
   const heading = at ? `## Your book, as of ${AT.format(at)} ET` : "## Your book";
-  if (!read) return "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
-  const body = typeof read === "string" ? read : thesesText(read.summary, (read.data && typeof read.data === "object" ? read.data : {}) as Record<string, unknown>);
-  return `${heading}\n${body}`.trimEnd();
+  if (read == null) return "## Your book\nYour book couldn't be read for this run: read it with get_theses.";
+  return `${heading}\n${readText(read)}`.trimEnd();
 }
 
-/** The book's read: the work list as rows, every stock as a line (get_theses' detail); `read` adds its analyst. */
-export const BOOK_READ = { detail: "row" } as const;
-/** The same read at a line's depth: every stock a line, no rows. */
+/** A read as the model is handed it, in text. */
+const readText = (read: ModelRead): string =>
+  typeof read === "string" ? read : thesesText(read.summary, (read.data && typeof read.data === "object" ? read.data : {}) as Record<string, unknown>);
+
+/** The book's stocks in a situation, at a row's depth (get_theses' situation and detail); `read` adds its analyst. */
+export const BOOK_READ = { detail: "row", situation: Object.values(SITUATIONS).map((s) => s.name) } as const;
+/** The book at a line's depth: every stock a line of the table. */
 const LINES_READ = { detail: "line" } as const;
 /** Each depth's read is its own: a run reads one of them. */
 const KEY = { row: "the-book", line: "the-book:lines" } as const;
 
 type Tool = { execute?: (input: unknown, options: unknown) => Promise<unknown>; toModelOutput?: (o: { output: unknown; input: unknown; toolCallId: string }) => { value?: unknown } };
 
-function read(run: ContextRun<SubjectOf<"analyst"> | SubjectOf<"chat">>, depth: keyof typeof KEY = "row"): Promise<BookRead | null> {
+function read(run: ContextRun<SubjectOf<"analyst"> | SubjectOf<"chat">>, depth: keyof typeof KEY): Promise<BookRead | null> {
   return once(run, KEY[depth], async () => {
     const getTheses = run.toolset?.get_theses as Tool | undefined;
     // The book names its analyst: the chat's get_theses reads every analyst's.
@@ -68,15 +71,34 @@ function read(run: ContextRun<SubjectOf<"analyst"> | SubjectOf<"chat">>, depth: 
   });
 }
 
-/** The analyst's get_theses read, through the run's own tool, as the model would be handed it. Null when it fails. */
+/**
+ * The analyst's book, through the run's own get_theses, as the model would be handed it: its stocks as lines, then its
+ * stocks in a situation at a row's depth, when any is. Null when the first read fails.
+ */
 export async function readBook(run: ContextRun<SubjectOf<"analyst"> | SubjectOf<"chat">>): Promise<ModelRead | null> {
-  return (await read(run))?.forModel ?? null;
+  const lines = await read(run, "line");
+  if (!lines) return null;
+  const work = await read(run, "row");
+  const count = (work?.onScreen as { data?: { count?: number } } | undefined)?.data?.count ?? 0;
+  return [readText(lines.forModel), work && count > 0 ? `## Your stocks in a situation\n${readText(work.forModel)}` : ""].filter(Boolean).join("\n\n");
 }
 
-/** The same read as the screen gets it, when the run's context read the book (at either depth); null otherwise. Never reads it again. */
+/**
+ * What the run was given, as the screen draws it, when its context read the book; null otherwise. Never reads it again.
+ * The book's table, with any stock of the situation read the table has no line for (a stock just sold) as one more line.
+ */
 export async function bookOnScreen(run: ContextRun): Promise<unknown> {
-  return ((await readSoFar<BookRead | null>(run, KEY.row)) ?? (await readSoFar<BookRead | null>(run, KEY.line)))?.onScreen ?? null;
+  const lines = (await readSoFar<BookRead | null>(run, KEY.line))?.onScreen as OnScreen | undefined;
+  const work = (await readSoFar<BookRead | null>(run, KEY.row))?.onScreen as OnScreen | undefined;
+  if (!lines) return work ?? null;
+  const rows = lines.data?.stocks?.rows;
+  const more = (work?.data?.stocks?.rows ?? []).filter((r) => !rows?.some((x) => x.id === r.id));
+  if (!rows || more.length === 0) return lines;
+  const all = [...rows, ...more.map(({ thesis: _thesis, ...r }) => r)];
+  return { ...lines, data: { ...lines.data, count: all.length, stocks: { ...lines.data!.stocks, rows: all } } };
 }
+
+type OnScreen = { data?: { count?: number; stocks?: { rows?: Array<Record<string, unknown> & { id?: unknown }> } } & Record<string, unknown> } & Record<string, unknown>;
 
 /** The account's table as the first message prints it, under its heading. */
 export function stockTableText(table: StockTable | null): string {
@@ -88,7 +110,7 @@ const tableOnScreen = (table: StockTable) => ({
   ok: true as const,
   ui: "thesis-card" as const,
   summary: `${table.rows.length} stock${table.rows.length === 1 ? "" : "s"}.`,
-  data: { count: table.rows.length, theses: [], stocks: table, cards: [] },
+  data: { count: table.rows.length, detail: "line" as const, stocks: table },
   sources: [],
 });
 
@@ -119,7 +141,7 @@ export const theBook: Fact = {
   chat: async (run) => (run.subject.analystId ? bookReadText(await readBook(run), run.now) : accountTableText(run)),
 };
 
-/** The analyst's stocks at a line's depth: the table's lines, no work list, no rules, no situations. */
+/** The analyst's stocks at a line's depth: the table's lines, no blocks, no rules, no situations. */
 export const theBookLines: Fact = {
   analyst: async (run) => bookReadText((await read(run, "line"))?.forModel ?? null, run.now),
 };
