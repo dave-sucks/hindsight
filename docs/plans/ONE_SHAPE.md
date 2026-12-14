@@ -27,12 +27,12 @@ Each rebuild added the right shape beside the old ones and kept the split. This 
 ## 1. The rules
 
 1. **There are four records:** a stock (with our thesis on it, if we have one), a trade, a position and a write-up. Each has one row type and one writer.
-2. **A read returns one list of rows of one type,** inside one envelope (counts, what was left out, warnings, notes).
+2. **A read returns one list of rows of one type,** inside one envelope (counts, what was left out, warnings, notes). Each column holds one fact, and what a column means is said once, above the rows. No sentence stands in for a field.
 3. **Filters pick which rows. A filter left out filters nothing,** with two named defaults:
    - `analyst` left out is the run's own analyst; a run that belongs to no one analyst (the chat, the Portfolio Manager, the Market Reviewer, the digest, the look-back) reads every analyst's;
    - get_trades' `stage` left out is the trades waiting for the owner now.
 4. **Detail picks how much: `line`, `row` or `full`.** It applies to every row in the reply, and it defaults to `line` everywhere. The code never decides that one stock gets more than another.
-5. **A stock comes once in a read.** Every read is a table: the column names once, then one row per stock. At `row` or `full`, each stock also gets one block of the deeper fields under its ticker; the block doesn't repeat the row's cells. A stock that came up front comes back from a tool only deeper.
+5. **A stock comes once in a read.** Every read, at every depth, is one table: the column names once, then one row per stock, with every line column. At `row` and `full` the same table gains columns for the short facts, and each stock's paragraphs (opinion, bull and bear case, Activity) come in one labelled block under the table. Nothing in the row is sent again. A stock that came up front comes back from a tool only deeper.
 6. **What the rows share comes once, at the top:** the notes, the rules every stock inherits, and what each situation asks.
 7. **A tool that acts answers with what happened, then the trade's line if it made one, then the stock's line after the change.** Never the full row.
 8. **The screen draws the rows.** No tool sends a second copy for the screen.
@@ -76,73 +76,62 @@ When a cap leaves stocks out, `left_out` names them and gives the exact call tha
 }
 ```
 
-**The row, `StockRow`.** One type. A field that doesn't apply to a stock is `null`.
+**The row, `StockRow`.** One type, one fact per column. A field that doesn't apply to a stock is `null`.
 
 | Field | `line` | `row` | `full` |
 |---|---|---|---|
-| `id`, `ticker`, `status` (with how it ended and why, for an ended stock), `analyst`, `situations`, `playbook` ("no playbook" when there is none, the one word everywhere), `industry` | yes | yes | yes |
-| `price`, `dayPct`, `sinceClosePct` (while the market is shut), `volume`, `move5dPct`, `vsSpy1M`, `vsSpy3M`, `vs21dPct`, `vs50dPct`, `offHighPct`, `marketCap` | yes | yes | yes |
-| `nextReport`, `reportDays` | yes | yes | yes |
-| `position` (a holding's, from the position's one writer, `lib/agent/position-line.ts`, the same one get_positions uses) | yes | yes | yes |
-| `since` (from, on, price, pct, days, spPct: the move since the status began, against the S&P over the same days) | yes | yes | yes |
-| `triggers`: `{ id, says }` each, with how far the price is from its line | yes | yes | each with its reason |
-| `outlook`, `conviction` | yes | yes | yes |
-| `coreBelief` | first sentence | first sentence | whole |
-| `waiting` (a trade waiting for the owner, from the trade's writer) | "Sell 300 sh · ends today at the close" | its full line, with its reason's first sentence | with its reason |
-| `floor`, `floor_risk`, `expectation`, `catalyst`, `last_report`, `chart` | | yes | yes |
-| `opinion` | | first paragraph | whole |
-| `conviction_rationale` | | first sentence | whole |
-| `research`, `kpis`, `street` | | yes | yes |
-| `said` (its Activity) | | since the last look | the 45 days |
-| `waiting_elsewhere`, `buyBlockedByFull`, `heldThroughFloor`, `repeat` | | when true | when true |
-| `company`, `bull_case`, `bear_case`, `paper_record` (promoted), `supersededBy` | | | yes |
+| `id`, `ticker`, `status` (the word only: held, promoted, watching, passed, sold, dropped, replaced), `analyst`, `situations`, `playbook` ("no playbook" when there is none, the one word everywhere), `industry` | yes | yes | yes |
+| `price`, `dayPct`, `sinceClosePct` (while the market is shut), `volume`, `move5dPct`, `vsSpy1M`, `vsSpy3M`, `vs21dPct`, `vs50dPct`, `offHighPct`, `marketCap`, `nextReport` | yes | yes | yes |
+| Since: `sinceOn` (the day the current status began: the first buy, the watch, the pass or the sale), `sinceMovePct` (from that day's close to now), `sinceSpPct` (the S&P over the same days) | yes | yes | yes |
+| A holding's `shares`, `cost`, `gainPct`, from the position's one writer (`lib/agent/position-line.ts`, the same one get_positions uses) | yes | yes | yes |
+| `triggers`: each trigger's sentence, its id, and how far the price is from its line | yes | yes | yes |
+| `waiting`: the trade waiting for the owner, as the trade's line, with when it ends | yes | yes | yes |
+| `outlook`, `conviction`, `coreBelief` | yes | yes | yes |
+| `chart` (its levels), `floor`, `floor_risk`, `expectation`, `catalyst`, `last_report`, `kpis`, `street`, `research` | | column | column |
+| `waiting_elsewhere`, `buyBlockedByFull`, `heldThroughFloor`, `repeat` | | column, when true | column, when true |
+| `opinion`, `conviction_rationale` | | block: first paragraph | block: whole |
+| `said` (its Activity) | | block: since the last look | block: the 45 days |
+| `company`, each trigger's reason, the waiting trade's reason, `bull_case`, `bear_case`, `paper_record` (promoted), `supersededBy` | | | block |
 
 Where each field comes from:
-- The `line` fields are today's stock table row (`StockTableRow`, `lib/agent/stock-table.ts`) plus `coreBelief`.
+- The `line` fields are today's stock table row (`StockTableRow`, `lib/agent/stock-table.ts`) plus `coreBelief`, with two of its cells split into one fact each: Since (today one sentence with the date, price, days, move and S&P) and Position (today one sentence with shares, cost and gain).
 - The `row` and `full` fields are today's row catalog (`ROW_FIELDS`, `lib/agent/row-for-model.ts`).
-- Two fields change shape:
-  - `triggers` carries its ids at every depth;
-  - `waiting` and `proposal_waiting` become one field, and say when the trade ends.
+- `waiting` and `proposal_waiting` become one field, and say when the trade ends.
+- Status is the status word and nothing else. Why a stock was passed on, sold or dropped is where every thesis's thinking is: its opinion, its core belief and its notes (Activity), read at `row` or `full` like any other stock's.
 
-**What the agent reads** (`lib/agent/theses-text.ts`). It's a table, as today (`stockTableLines`, `lib/agent/stock-table.ts`): the column names once, then one row per stock, cells split by `|`, in the same column order as the page.
+**What the agent reads** (`lib/agent/theses-text.ts`). A table, as today (`stockTableLines`, `lib/agent/stock-table.ts`): what the columns mean once, the column names once, then one row per stock, cells split by `|`.
 
 ```
-6 stocks: 1 held, 1 promoted, 1 watching, 1 passed, 2 retired.     ← the summary
-Notes to the account: …                                            ← once, if any
-Prices as of …; Situation: why the stock is in front of its analyst now; …   ← what the columns mean, once
+6 stocks: 1 held, 1 promoted, 1 watching, 1 passed, 1 sold, 1 dropped.
+Notes to the account: …                                                          ← once, if any
+Prices as of the Dec 11 close. Since: the day the current status began. Move since and S&P same days: from that day's close to now. Gain: from the average cost. …   ← once
 Theses (6)
-Stock | Status | Price | Day | Since | Position | Triggers | Situation | Waiting for you | Since close | Volume | 5-day | …
-CRWD | held | $412.00 | +2.1% | +9.0% since first bought Oct 20 at $378.00, 54d (S&P +2.4%) | 40 sh at $378.00 → +9.0% | Sell if below $372.00 · 9.7% away | — | — | … 
-ZS | passed · "Too rich for the growth." | $230.00 | −0.8% | +8.3% since passed Nov 12 at $212.40, 31d (S&P +1.2%) | — | — | — | — | …
-…                                                                  ← one row per stock
+Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Waiting for you | Since close | Volume | 5-day | … | Core belief
+CRWD | held | $412.00 | +2.1% | Oct 20 | +9.0% | +2.4% | 40 | $378.00 | +9.0% | Sell if below $372.00 · 9.7% away | — | — | … | Endpoint consolidation keeps it the share taker.
+ZS | passed | $230.00 | −0.8% | Nov 12 | +8.3% | +1.2% | — | — | — | — | — | — | … | Security spend shifts to its platform.
 ```
 
-At `row` or `full`, the same table comes first, then what the rows share (the rules every stock inherits, what each situation asks, once each, for the situations present), then one block per stock with only the deeper fields:
+At `row` and `full`, the same table carries more columns (Chart levels, Floor, Expectation, Last report, KPIs, Street…). Under it come what the rows share (the rules every stock inherits; what each situation asks, for the situations present), once each, then one block per stock for its paragraphs:
 
 ```
 ### CRWD
-Chart: swing low $389.00 · 21d $398.10 · 50d $371.40 · ATR $11.20
-Floor: $372.00, set by the analyst, 9.7% below
-Expectation: about +18% in 60 trading days from the buy; wrong under $360
-Belief: Endpoint consolidation keeps it the share taker.
-Opinion: its first paragraph (all of it at full)
-Triggers: Sell if below $372.00 (id tr_9) · 9.7% away (each with its reason at full)
-Last report, KPIs, Wall Street's view
-Said since the last look: … (the 45 days at full; full also adds the company, bull case and bear case)
+Opinion: Consolidation is still running its way: net new ARR grew faster two quarters in a row.   ← first paragraph at row, whole at full
+Said since the last look: Dec 11 note: platform deals cited at a peer conference.                  ← the 45 days at full
+(full also: Company, each trigger's reason, Bull case, Bear case)
 ```
 
 A read of one stock is the same table with one row. The one-stock format (each cell after its column's name, joined by dots, `stockLines`) is only what a tool that acts sends back about the stock it changed.
 
 **A line read with every status in it:**
 
-| Stock | Status | Price | Day | Position | Since | Triggers | Core belief | Situation |
-|---|---|---|---|---|---|---|---|---|
-| CRWD | held | $412.00 | +2.1% | 40 sh at $378.00 → +9.0% | +9.0% since first bought Oct 20, 54d (S&P +2.4%) | Sell if below $372.00 · 9.7% away | Endpoint consolidation keeps it the share taker. | none |
-| ANET | promoted | $98.40 | +0.6% | 60 sh at $92.10 → +6.8% | +6.8% since first bought Dec 1, 12d (S&P +0.9%) | Sell if below $86.00 · 12.6% away | AI networking spend outgrows servers. | promoted to live |
-| CELH | watch | $48.20 | +3.4% | null | +11.0% since the watch began Dec 2, 11d (S&P +0.9%) | Buy if it closes above $49.00 · 1.7% away | Distribution reset is done. | possible buy |
-| ZS | passed · "Too rich for the growth." | $230.00 | −0.8% | null | +8.3% since passed Nov 12, 31d (S&P +1.2%) | none | Security spend shifts to its platform. | none |
-| PANW | retired (sold) · "Broke its floor." | $181.40 | +1.9% | null | +3.1% since sold Dec 9, 4d (S&P +0.4%) | none | Platform deals keep growing. | just sold |
-| VRTX | retired (dropped) · "Readout risk too high for the size." | $455.00 | +1.1% | null | +4.6% since dropped Dec 11, 2d (S&P +0.3%) | none | Its pain drug takes the market. | none |
+| Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Core belief |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| CRWD | held | $412.00 | +2.1% | Oct 20 | +9.0% | +2.4% | 40 | $378.00 | +9.0% | Sell if below $372.00 · 9.7% away | | Endpoint consolidation keeps it the share taker. |
+| ANET | promoted | $98.40 | +0.6% | Dec 1 | +6.8% | +0.9% | 60 | $92.10 | +6.8% | Sell if below $86.00 · 12.6% away | promoted to live | AI networking spend outgrows servers. |
+| CELH | watching | $48.20 | +3.4% | Dec 2 | +11.0% | +0.9% | | | | Buy if it closes above $47.50 · crossed | possible buy | The distribution reset is done. |
+| ZS | passed | $230.00 | −0.8% | Nov 12 | +8.3% | +1.2% | | | | | | Security spend shifts to its platform. |
+| PANW | sold | $181.40 | +1.9% | Dec 9 | +3.1% | +0.4% | | | | | just sold | Platform deals keep growing. |
+| VRTX | dropped | $455.00 | +1.1% | Dec 11 | +4.6% | +0.3% | | | | | | Its pain drug takes the market. |
 
 ### 2.2 get_stocks: any stock, ours or not
 
@@ -317,7 +306,7 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
 - **Calls:**
   - The screen: `get_stocks(trends, sectors, filters, sort_by, …)`. Each row's `status` says whether we hold, watch, passed on or dropped it.
   - FDA dates also uses `get_catalyst_calendar`.
-  - A candidate we passed on or dropped: `get_theses(tickers: [X], detail: row)`. That gives why it ended, and its move since against the S&P. The candidate is sent only if what happened since answers that reason.
+  - A candidate we passed on or dropped: `get_theses(tickers: [X], detail: row)`. That gives its opinion and notes from when we passed, and its move since against the S&P. The candidate is sent only if what happened since answers why we passed.
   - `get_sec_filings` for the numbers.
 - **Acts:** `dispatch_thesis_research` (sends the stock to the Writer, with the brief).
 
@@ -334,7 +323,7 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
 1. **One read draws as one fold.** Its label is what the call read, then its count after a dot: "Reading the theses · 6", "Stocks in a situation · 3".
 2. **Many rows draw as the record's table, shown open.** Stock rows draw with `StockTable` (`components/domain/stock-table.tsx`), trade rows with the trades table, position rows with the positions table. The columns are the record's own, the same in every fold.
 3. **One row draws as its line alone** (the owner's Dec 10 call): logo, ticker and the cells inline. It's the same component in single mode.
-4. **A set column order,** so the numbers that matter show without scrolling (today the stock table shows 4 of its 21 columns before it scrolls). For a stock: Stock, Status, Price, Day, Since, Position, Triggers, Situation, Waiting for you, then the rest. A column empty on every row is hidden.
+4. **A set column order,** so the numbers that matter show without scrolling (today the stock table shows 4 of its 21 columns before it scrolls). For a stock: Stock, Status, Price, Day, Since, Move since, S&P same days, Shares, Cost, Gain, Triggers, Situation, Waiting for you, then the rest. A column empty on every row is hidden.
 5. **Detail doesn't change the table.** The table shows each row's line. Clicking a row opens the record:
    - a stock opens its sheet, which shows it in full;
    - a trade opens its stock's sheet, at the trade.
@@ -355,7 +344,9 @@ From get_theses:
 - the side query that added sold stocks to every list read;
 - the work/quiet split (`work()` in `get-theses.ts`), and the rule that the limit cuts only stocks with no situation;
 - the rule that a read by name carries no situation asks;
-- `proposal_waiting`, folded into `waiting`.
+- `proposal_waiting`, folded into `waiting`;
+- the quoted words after an ended stock's status word, and "no reason kept" (`statusCell`, `lib/agent/stock-table-load.ts`). They were glued from three places: the old `closeReason` column, the note written when the status changed, and the old `invalidReason` column. Nothing reads the two columns after PR 2; dropping them is a schema change for the owner to approve;
+- the Since and Position sentences, split into one fact per column.
 
 From the rest:
 - the card data, the card list and the "Read by name" label in `ThesisCardRenderer.tsx`;
@@ -380,6 +371,7 @@ From the rest:
 7. **The screen draws trades and positions from their rows.** The generic renderer reads `trades` and `positions` with their column definitions, the way `ThesisCardRenderer` reads `stocks` today. CLAUDE.md's renderer section ("tools return `data.items`, the renderer iterates") is rewritten in the same PR, so no later session puts `items` back.
 8. **An analyst's book is two reads, each stock in exactly one:** `situation: none` as lines, `situation: any` as blocks.
 9. **A read at row depth draws as the table.** This replaces the map's Dec 10 line that row reads keep the "Reading theses" look. One row still draws as its line alone, per the Dec 10 call.
+10. **One fact per column, and Status is the word only.** Since splits into the day the status began, the move since and the S&P over the same days; Position into shares, cost and gain. The quoted words after an ended stock's status go: why it ended is in its opinion, belief and notes.
 
 ## 10. The PRs
 
