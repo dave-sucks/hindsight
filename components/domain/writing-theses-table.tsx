@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * WritingThesesTable — the stocks this message sent to the Writer, in the run
- * page's one table (ToolProgressTable): logo and ticker, where the writing
- * stands, and the analyst it is for. One stock is one line.
+ * WritingThesesTable — the stocks this message sent to the Writer, each the run
+ * page's stock row (ToolProgressStockRow): logo and ticker, and at the right where
+ * the writing stands and the analyst it is for.
  *
  * It replaced two lines of plain text per ticker:
  *
@@ -42,9 +42,8 @@ export function WritingThesesTable({ writers }: { writers: DispatchedWriter[] })
           <ToolProgressStockRow
             key={w.childRunId}
             ticker={w.ticker}
-            action={action}
+            action={w.analystName ? `${action} for ${w.analystName}` : action}
             tone={tone}
-            detail={w.analystName}
             onClick={() => router.push(runs[w.childRunId]?.thesisId ? `/stocks/${w.ticker}` : `/runs/${w.childRunId}`)}
           />
         );
