@@ -38,7 +38,6 @@ import { firstBuysOf } from "@/lib/trading/first-buy";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
 import { ENDED_STATUSES } from "@/lib/thesis-status";
-import { firstSentence } from "@/lib/portfolio/snapshot";
 import { priceNowOf } from "@/lib/agent/proposal-line";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { isMarketOpen, lastSessionDay } from "@/lib/market-hours";

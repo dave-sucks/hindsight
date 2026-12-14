@@ -10,6 +10,7 @@ import { soldByWords } from "@/lib/agent/sold-review";
 import { openPositionWords, soldPositionRow, type SoldFacts } from "@/lib/agent/position-line";
 import { RETIRED_LABEL } from "@/lib/thesis-status";
 import { sinceCell, type SinceFacts } from "@/lib/agent/stock-table";
+import { firstSentence } from "@/lib/portfolio/snapshot";
 import type { LiveQuoteResult } from "@/lib/market-data/live-quote";
 
 /* ────────────────────────────────────────────────────────────────────────
@@ -59,7 +60,7 @@ export interface TickerHistory {
     catalystDate: Date | null;
     researchUpdatedAt: Date | null;
     /** A thesis passed on or retired: its Status cell and its Since, as the stock table has them (lib/agent/stock-table-load.ts). */
-    ended?: { status: string; since: SinceFacts | null } | null;
+    ended?: { status: string; why: string | null; since: SinceFacts | null } | null;
   } | null;
   /** THIS seat's closed positions on the ticker, most recent first. */
   trades: TickerTrade[];
@@ -223,7 +224,7 @@ export async function getTickerHistories(args: {
               retiredReason: thesis.retiredReason,
               catalystDate: thesis.catalystDate,
               researchUpdatedAt: thesis.researchUpdatedAt,
-              ...(LIVE.has(String(thesis.status)) ? {} : { ended: { status: statusCell(thesis, starts.get(thesis.id)), since: sinceOf(starts.get(thesis.id), priceNowOf(args.quotes?.[T]?.quote, [], now)?.price ?? null, now) } }),
+              ...(LIVE.has(String(thesis.status)) ? {} : { ended: { status: statusCell(thesis, starts.get(thesis.id)), why: firstSentence(starts.get(thesis.id)?.why ?? null), since: sinceOf(starts.get(thesis.id), priceNowOf(args.quotes?.[T]?.quote, [], now)?.price ?? null, now) } }),
             }
           : null,
         trades: shownOf(ownClosed, T).map(toTrade),
@@ -313,7 +314,9 @@ export function formatTickerHistory(h: TickerHistory, now: Date = new Date()): s
       parts.push(`Our thesis on it is ${statusWords(String(t.status), t.retiredReason)}${facts.length ? `: ${facts.join(", ")}` : ""}.`);
       parts.push(`The full thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"]).`);
     } else {
-      parts.push(`Our last thesis on it: ${[t.ended?.status ?? statusWords(String(t.status), t.retiredReason), sinceCell(t.ended?.since)].filter(Boolean).join(", ")} (id ${t.id}).`);
+      // How it ended and, from its status change, why: the Status cell is the word alone, so the reason is said here.
+      const ended = t.ended ? `${t.ended.status}${t.ended.why ? ` · "${t.ended.why}"` : " · no reason kept"}` : statusWords(String(t.status), t.retiredReason);
+      parts.push(`Our last thesis on it: ${[ended, sinceCell(t.ended?.since)].filter(Boolean).join(", ")} (id ${t.id}).`);
     }
   }
 

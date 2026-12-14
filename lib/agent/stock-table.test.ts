@@ -45,7 +45,7 @@ describe("the stock table", () => {
 
   // Dec 2 on the live account, the Secular Compounder's book: MU was 21.4% of the account with its price 7.7% under its $804 floor,
   // and NDAQ's only buy was 8.8% under the price. One row per thesis, the same columns whatever its status (positions design, PR 7):
-  // Status a column, and the Position, Since and Triggers cells in place of the ten columns only one status had.
+  // Status a column, and the Position, Since (its day, the move since and the S&P), and Triggers cells in place of the ten columns only one status had.
   it("draws one row per thesis with Status a column, holdings first: the market columns, then Position, Since and Triggers", () => {
     const mu = row({
       ticker: "MU", status: "held", playbook: "COMPOUNDER_ACCUMULATION", price: 741.83, dayPct: 1.4, volume: 2.5, vsSpy1M: -15.1, vsSpy3M: -20.3, vs50dPct: -15.3,
@@ -60,9 +60,9 @@ describe("the stock table", () => {
     });
     const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRowsBy([ndaq, mu], "day", "desc") });
     expect(lines[1]).toBe("Theses (2)");
-    expect(lines[2]).toBe("Stock | Status | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Since | Triggers | Outlook | Conviction | Waiting for you");
-    expect(lines[3]).toBe(`MU | held | — | Compounder accumulation | not classified | $741.83 | +1.4% | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_POSITION} | +7.7% since first bought Oct 15 at $688.79, 48d (S&P +1.9%) | Sell if below $804 on the close (met now, the price 7.7% under it) | neutral | low | sell 16`);
-    expect(lines[4]).toBe("NDAQ | watch | — | Pullback to a rising moving average | not classified | $112.79 | +0.8% | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | — | +24.6% since the watch began Sep 28 at $90.52, 65d (S&P +3.1%) | Buy if below $102.86 (8.8% under the price) | bullish | high | —");
+    expect(lines[2]).toBe("Stock | Status | Situation | Playbook | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Since | Move since | S&P same days | Triggers | Outlook | Conviction | Waiting for you");
+    expect(lines[3]).toBe(`MU | held | — | Compounder accumulation | not classified | $741.83 | +1.4% | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_POSITION} | Oct 15 | +7.7% | +1.9% | Sell if below $804 on the close (met now, the price 7.7% under it) | neutral | low | sell 16`);
+    expect(lines[4]).toBe("NDAQ | watch | — | Pullback to a rising moving average | not classified | $112.79 | +0.8% | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | — | Sep 28 | +24.6% | +3.1% | Buy if below $102.86 (8.8% under the price) | bullish | high | —");
     expect(lines).toHaveLength(5);
     for (const g of groupsOf({ asOf: null, rows: [ndaq, mu] })) for (const r of g.rows) expect(g.columns.map((c) => stockCell(r, c))).toHaveLength(g.columns.length);
 
@@ -70,7 +70,7 @@ describe("the stock table", () => {
     const held = tableOf(groupsOf({ asOf: null, rows: [mu] })[0]);
     expect(held.columns).toEqual([
       "Status", "Price", "Day", "Volume", "5-day", "vs S&P, 1-month", "vs S&P, 3-month", "vs 21-day", "vs 50-day", "Off 52w high", "Mkt cap", "Next report",
-      "Position", "Since", "Triggers", "Outlook", "Conviction", "Waiting for you", "Situation", "Playbook", "Industry",
+      "Position", "Since", "Move since", "S&P same days", "Triggers", "Outlook", "Conviction", "Waiting for you", "Situation", "Playbook", "Industry",
     ]);
     expect(held.rows[0].ticker).toBe("MU");
     const agent = lines[3].split(" | ").slice(1); // Status, Situation, Playbook, Industry, then the numbers
