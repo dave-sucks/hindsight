@@ -1,4 +1,4 @@
-/** What a failed trigger run leaves to do: never a second trade, and a sale with no card reaches the owner. */
+/** What a failed trigger run leaves to do: never a second trade, and a trade whose run wrote no reason reaches the owner. */
 import { prismaDouble, agentConfigRow, thesisRow, REPLAY_USER_ID, REPLAY_ACCOUNT_ID, type PrismaDouble, type Row } from "@/lib/replay";
 
 let db: PrismaDouble;
@@ -46,9 +46,15 @@ describe("fireLeft", () => {
     expect(await fireLeft(fire({ action: "REVIEW" }), TRIED)).toBe("retry");
   });
 
-  it.each(["AWAITING_APPROVAL", "PENDING", "FILLED"])("never repeats a try that left an order %s", async (status) => {
-    book({ order: [order(status)] });
+  it.each(["AWAITING_APPROVAL", "PENDING", "FILLED"])("never repeats a try that left an order %s, and with its note written nothing is left", async (status) => {
+    book({ order: [order(status)], researchRun: [run("FAILED")], thesisUpdate: [{ id: "n1", thesisId: "t1", runId: "r1", type: "UPDATED", timestamp: later }] });
     expect(await fireLeft(fire({ action: "ENTER" }), TRIED)).toBe("done");
+  });
+
+  it.each(["AWAITING_APPROVAL", "PENDING", "FILLED"])("a try that left an order %s and no note: no second trade, and the owner is told (its trade has no reason)", async (status) => {
+    // FEIM, Dec 14: the run proposed the buy, wrote its reason as its closing reply, and ended with no note.
+    book({ order: [order(status)], researchRun: [run("FAILED")], thesisUpdate: [{ id: "f1", thesisId: "t1", runId: "r1", type: "TRIGGER_FIRED", timestamp: later }] });
+    expect(await fireLeft(fire({ action: "ENTER" }), TRIED)).toBe("tell");
   });
 
   it("a move to another analyst proposed after the fire answers nothing: the fire is tried again (review of #1246)", async () => {
