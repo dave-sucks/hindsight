@@ -24,8 +24,9 @@ import { retryThenTell } from "@/lib/inngest/retry-then-tell";
 import { inngest } from "@/lib/inngest/client";
 import { prisma } from "@/lib/prisma";
 import { ruleOnTheLine, writeThesisUpdate } from "@/lib/agent/thesis-updates";
-import { generateText, stepCountIs, type ToolSet } from "ai";
+import { generateText, stepCountIs, type ModelMessage, type ToolSet } from "ai";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
+import { noteReminder } from "@/lib/agent/work-list-check";
 import { COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
@@ -651,21 +652,43 @@ export const tacticalRun = inngest.createFunction(
       // growing conversation is read from the cache rather than re-billed.
       const openaiOptions = openaiCache(request.agent, agentConfig.id);
       try {
-        const { steps, response } = await generateText({
-          model: modelFor(MODES["tactical"].model, { runId: run.id, call: "Main", source: "tactical-run", parts: request.parts, agent: request.agent }),
-          system: systemPrompt,
-          prompt: userPrompt,
-          tools: toolsForModel(MODES["tactical"].model, undefined, tools),
-          providerOptions: { openai: openaiOptions },
-          // The same refused call three times ends the loop (repeat-refusal.ts).
-          stopWhen: [stepCountIs(MODES["tactical"].maxSteps), repeatRefusalGuard.stopWhen],
-          abortSignal: AbortSignal.timeout(
-            (MODES["tactical"].maxDuration - 30) * 1000,
-          ),
-          onStepFinish({ usage }) {
-            addTokenUsage(tokenUsage, usage);
-          },
-        });
+        // The loop's time budget, shared by its turns.
+        const abortSignal = AbortSignal.timeout((MODES["tactical"].maxDuration - 30) * 1000);
+        // One turn of the loop: the first from the fire, a second from the note reminder.
+        const turn = (said: { prompt: string } | { messages: ModelMessage[] }, call: string, maxSteps: number) =>
+          generateText({
+            model: modelFor(MODES["tactical"].model, { runId: run.id, call, source: "tactical-run", parts: request.parts, agent: request.agent }),
+            system: systemPrompt,
+            ...said,
+            tools: toolsForModel(MODES["tactical"].model, undefined, tools),
+            providerOptions: { openai: openaiOptions },
+            // The same refused call three times ends the loop (repeat-refusal.ts).
+            stopWhen: [stepCountIs(maxSteps), repeatRefusalGuard.stopWhen],
+            abortSignal,
+            onStepFinish({ usage }) {
+              addTokenUsage(tokenUsage, usage);
+            },
+          });
+        // AI SDK v6 sometimes returns response.messages empty on a text-only
+        // tail (the shape the morning run saw on 2026-05-07): the steps' own
+        // messages stand in, so the saved thread is usable.
+        const messagesOf = (r: Awaited<ReturnType<typeof turn>>): ModelMessage[] =>
+          r.response?.messages?.length
+            ? r.response.messages
+            : (r.steps.flatMap((s) => (s as unknown as { response?: { messages?: unknown[] } }).response?.messages ?? []) as ModelMessage[]);
+
+        const first = await turn({ prompt: userPrompt }, "Main", MODES["tactical"].maxSteps);
+        let steps = first.steps;
+        let responseMessages = messagesOf(first);
+        // When the model stops on its own without its note, the runner asks for it once
+        // (work-list-check.ts), and the loop goes on with the steps it has left.
+        const reminder = noteReminder({ answered: await answeredFire(run.id, thesis.id), ticker: thesis.ticker, steps, maxSteps: MODES["tactical"].maxSteps });
+        if (reminder) {
+          const asked: ModelMessage = { role: "user", content: [{ type: "text", text: reminder }] };
+          const second = await turn({ messages: [{ role: "user", content: userPrompt }, ...responseMessages, asked] }, "Note", MODES["tactical"].maxSteps - steps.length);
+          steps = [...steps, ...second.steps];
+          responseMessages = [...responseMessages, asked, ...messagesOf(second)];
+        }
 
         const toolCalls = steps.reduce(
           (sum, s) => sum + (s.toolCalls?.length ?? 0),
@@ -673,30 +696,12 @@ export const tacticalRun = inngest.createFunction(
         );
         const elapsed = Date.now() - t0;
         console.log(
-          `[tactical-run] thesis=${thesis.id} trigger=${trigger.id} ${steps.length} steps, ${toolCalls} tool calls, ${elapsed}ms`,
+          `[tactical-run] thesis=${thesis.id} trigger=${trigger.id} ${steps.length} steps, ${toolCalls} tool calls, ${elapsed}ms${reminder ? " (asked once for its note)" : ""}`,
         );
 
         // Stopped for sending a refused call a third time: the run closes
         // with what it has, FAILED with that reason.
         const stopped = repeatRefusalStop(steps);
-
-        // ── Compute responseMessages with step-flatten fallback ────────────
-        // AI SDK v6 sometimes returns response.messages empty on a text-only
-        // tail (the shape the morning run saw on 2026-05-07). The persistence
-        // block needs a usable conversation, so resolve once up here.
-        let responseMessages = response?.messages;
-        if (
-          !responseMessages ||
-          !Array.isArray(responseMessages) ||
-          responseMessages.length === 0
-        ) {
-          responseMessages = steps.flatMap((s) => {
-            const stepMsgs = (
-              s as unknown as { response?: { messages?: unknown[] } }
-            ).response?.messages;
-            return Array.isArray(stepMsgs) ? stepMsgs : [];
-          }) as typeof responseMessages;
-        }
 
         // ── Close-out ──────────────────────────────────────────────────────
         // A trigger run answers its fire with a note. One that ends without a

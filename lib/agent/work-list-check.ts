@@ -12,6 +12,9 @@
  *
  * What counts is the stocks get_theses lists (loadStockFacts, listsTheStock),
  * nothing of its own.
+ *
+ * A trigger run owes one note, on its stock, and its runner checks it the same
+ * way: one message when the model stops on its own without it (noteReminder).
  */
 import { isNotelessEdit } from "@/lib/agent/no-note";
 import { loadStockFacts, type FactsContext } from "@/lib/agent/stock-facts";
@@ -137,4 +140,15 @@ export function workListReminder(check: WorkListCheck, steps: ReadonlyArray<{ to
   if (check.owed.length === 0) return null;
   if (hitStepLimit(steps, maxSteps) || repeatRefusalStop(steps as never)) return null;
   return workListMessage(check.owed);
+}
+
+/**
+ * The one message the trigger run's runner sends when the model stopped on its
+ * own without its note on the stock, else null: a run that wrote it owes
+ * nothing, and one the step cap or the repeat guard stopped has no turn left.
+ */
+export function noteReminder(f: { answered: boolean; ticker: string; steps: ReadonlyArray<{ toolResults?: ReadonlyArray<unknown> }>; maxSteps: number }): string | null {
+  if (f.answered) return null;
+  if (hitStepLimit(f.steps, f.maxSteps) || repeatRefusalStop(f.steps as never)) return null;
+  return `This run has no note on ${f.ticker} yet: a trigger run answers its fire with a note (write_note). Write it now; on a trade this run made, it is the reason the owner reads.`;
 }
