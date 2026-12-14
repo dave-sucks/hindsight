@@ -1,8 +1,14 @@
 # One list per read: the plan
 
-Plan, Dec 13, 2026. It replaces two parts of `docs/plans/TOOLS.md`: the depth rule in §2 ("`row` is sent only by the work list's loader") and what §4 says comes up front. Everything else in TOOLS.md stands.
+Plan, Dec 13, 2026. Every price and move in it is made up.
 
-Every price and move in this doc is made up.
+**This is the build plan from here.** Where it differs from an older document, this one is right.
+
+- It finishes ER-150's map, "One shape for each thing" (https://claude.ai/artifact/WNS9tRmQKnQ3nBJCvPbMM9).
+  - The map's steps 1 to 5 and 7 are merged: #1466, #1469, #1471, #1472, #1473, #1474, plus #1477.
+  - This plan replaces the map where they differ (§12).
+  - It carries the map's open step 6 (the analyst, the playbook and the market) as PR 6.
+- It replaces two parts of `docs/plans/TOOLS.md`: the depth rule in §2 ("`row` is sent only by the work list's loader") and what §4 says comes up front.
 
 ## 0. What this fixes
 
@@ -14,22 +20,26 @@ A get_theses read today sends the same stocks up to four times:
 
 A stock sold in the last two weeks comes a fifth way, `sold_to_review`. Until Dec 11, a passed or retired stock came back as a separate `passed` list with other fields.
 
-On top of that, the tool itself decides which stocks get detail. Ask for a list at row depth and only the stocks in a situation come back as rows; every other stock is cut to a line.
+The tool also decides which stocks get detail. Ask for a list at row depth, and only the stocks in a situation come back as rows; every other stock is cut to a line (`work()`, `get-theses.ts`).
 
-Each rebuild added the right shape beside the old ones and kept the split. This plan deletes them.
+Each rebuild added the right shape beside the old ones and kept the split. This plan deletes them, and a test stops them coming back.
 
 ## 1. The rules
 
 1. **There are four records:** a stock (with our thesis on it, if we have one), a trade, a position and a write-up. Each has one row type and one writer.
 2. **A read returns one list of rows of one type,** inside one envelope (counts, what was left out, warnings, notes).
-3. **Filters pick which rows. A filter left out filters nothing.**
+3. **Filters pick which rows. A filter left out filters nothing,** with two named defaults:
+   - `analyst` left out is the run's own analyst (the chat reads every analyst's);
+   - get_trades' `stage` left out is the trades waiting for the owner now.
 4. **Detail picks how much: `line`, `row` or `full`.** It applies to every row in the reply, and it defaults to `line` everywhere. The code never decides that one stock gets more than another.
-5. **The agent reads one block per row.** At `line` a block is one line. At `row` and `full`, the block's first line is that same line, and the rest of the row follows under it.
+5. **A stock comes once in a read.** At `line` it's one line. At `row` or `full` it's one block, whose first line is its line. A stock that came up front comes back from a tool only deeper.
 6. **What the rows share comes once, at the top:** the notes, the rules every stock inherits, and what each situation asks.
-7. **The screen draws the rows.** No tool sends a second copy for the screen.
-8. **Everything up front is a call of these same tools,** printed as the tool gives it. No loader writes a row of its own.
-9. **Old runs keep their records.** One function converts an old shape into rows when an old run is shown.
-10. **Nothing new is stored.** Every field below exists today.
+7. **A tool that acts answers with what happened, then the trade's line if it made one, then the stock's line after the change.** Never the full row.
+8. **The screen draws the rows.** No tool sends a second copy for the screen.
+9. **Everything up front is a call of these same tools,** printed as the tool gives it.
+10. **Old runs keep their records.** One function converts an old shape into rows when an old run is shown.
+11. **Nothing new is stored.** Every field below exists today.
+12. **A test fails when a read's reply carries a second list of its record,** or when code writes a record another way.
 
 ## 2. The tools and their shapes
 
@@ -43,13 +53,15 @@ Each rebuild added the right shape beside the old ones and kept the split. This 
 |---|---|---|
 | `tickers` / `ids` | Stocks by name or thesis id, at any status | Not filtered |
 | `status` | Any of `HOLDING`, `PROMOTED`, `WATCHING`, `PASSED`, `SOLD`, `DROPPED`, `REPLACED`. The last three are a retired stock, by its stored `retiredReason`. `RETIRED` means all three. | Every status |
-| `situation` | `any`, or one situation by name ("possible sell", "report coming", "just sold"…) | Not filtered |
+| `situation` | `any`; `none`; or one situation by name ("possible sell", "report coming", "just sold"…) | Not filtered |
 | `analyst` | One analyst by name | The run's own analyst. The chat reads every analyst's. |
 | `playbook` | One playbook by name, or `none` | Not filtered |
 | `since` | YYYY-MM-DD: stocks whose current status began on or after it (the date in their Since cell) | Not filtered |
 | `sort_by`, `sort` | `day` or `since`; `desc` or `asc` | Held first, then promoted, watching, and the ended ones newest first |
 | `detail` | `line`, `row` or `full`, for every stock in the reply | `line` |
-| `limit` | How many rows | 50 at `line` and `row`, 10 at `full`. These caps are hard limits on size; the numbers are to be measured. |
+| `limit` | How many rows | 50 at `line` and `row`. At `full`, a size budget in characters, set by measuring real books (on Dec 10, six stocks at full came to 190k characters, mostly 5–11k of Activity each). |
+
+When a cap leaves stocks out, `left_out` names them and gives the exact call that gets them, for example `get_theses(tickers: [D, E, F, G], detail: full)`. A run never works 10 of 14 stocks without knowing it.
 
 **The reply:**
 
@@ -57,7 +69,7 @@ Each rebuild added the right shape beside the old ones and kept the split. This 
 {
   asOf: string | null,        // when the newest price printed
   count: number,              // rows sent
-  left_out?: string,          // "6 more stocks match this read: ask for them by ticker or status."
+  left_out?: string,          // which stocks matched and weren't sent, and the call that gets them
   priceWarnings?: string[],
   notes?: string[],           // the account's and the analyst's notes, while they last
   stocks: StockRow[]          // the only list
@@ -68,15 +80,15 @@ Each rebuild added the right shape beside the old ones and kept the split. This 
 
 | Field | `line` | `row` | `full` |
 |---|---|---|---|
-| `id`, `ticker`, `status` (with how it ended and why, for an ended stock), `analyst`, `situations`, `playbook`, `industry` | yes | yes | yes |
+| `id`, `ticker`, `status` (with how it ended and why, for an ended stock), `analyst`, `situations`, `playbook` ("no playbook" when there is none, the one word everywhere), `industry` | yes | yes | yes |
 | `price`, `dayPct`, `sinceClosePct` (while the market is shut), `volume`, `move5dPct`, `vsSpy1M`, `vsSpy3M`, `vs21dPct`, `vs50dPct`, `offHighPct`, `marketCap` | yes | yes | yes |
 | `nextReport`, `reportDays` | yes | yes | yes |
-| `position` (a holding's: shares, cost, value, gain, share of the account, when bought, high since) | yes | yes | yes |
+| `position` (a holding's, from the position's one writer, `lib/agent/position-line.ts`, the same one get_positions uses) | yes | yes | yes |
 | `since` (from, on, price, pct, days, spPct: the move since the status began, against the S&P over the same days) | yes | yes | yes |
 | `triggers`: `{ id, says }` each, with how far the price is from its line | yes | yes | each with its reason |
 | `outlook`, `conviction` | yes | yes | yes |
 | `coreBelief` | first sentence | first sentence | whole |
-| `waiting` (a trade waiting for the owner) | "Sell 300 sh" | its full line, with its reason's first sentence | with its reason |
+| `waiting` (a trade waiting for the owner, from the trade's writer) | "Sell 300 sh · ends today at the close" | its full line, with its reason's first sentence | with its reason |
 | `floor`, `floor_risk`, `expectation`, `catalyst`, `last_report`, `chart` | | yes | yes |
 | `opinion` | | first paragraph | whole |
 | `conviction_rationale` | | first sentence | whole |
@@ -90,7 +102,7 @@ Where each field comes from:
 - The `row` and `full` fields are today's row catalog (`ROW_FIELDS`, `lib/agent/row-for-model.ts`).
 - Two fields change shape:
   - `triggers` carries its ids at every depth;
-  - `waiting` and `proposal_waiting` become one field.
+  - `waiting` and `proposal_waiting` become one field, and say when the trade ends.
 
 **What the agent reads** (`lib/agent/theses-text.ts`):
 
@@ -117,8 +129,6 @@ Triggers: Sell if below $372.00 (id tr_9) · 9.7% away
 Said since the last look: …
 ```
 
-Each stock appears once in the agent's text: as a line, or as a block that opens with its line.
-
 **A line read with every status in it:**
 
 | Stock | Status | Price | Day | Position | Since | Triggers | Core belief | Situation |
@@ -139,7 +149,7 @@ Each stock appears once in the agent's text: as a line, or as a block that opens
   - `status` is our status on the stock, or blank when we have none;
   - the thesis fields are `null`;
   - the filter's own numbers ride in `extra`.
-- **At `full`:** each named row gets the stock's data (the chart's levels, swings, base and gaps; the company; its last eight reports), up to 10 stocks.
+- **At `full`:** each named row gets the stock's data (the chart's levels, swings, base and gaps; the company; its last eight reports; the business's returns over five filed years), up to 10 stocks.
 - **Same type, two tools:** get_stocks fills the market and company fields; get_theses fills what we believe and have done. Merging the two tools is a separate decision (§9).
 
 ### 2.3 get_trades: the trades
@@ -147,10 +157,10 @@ Each stock appears once in the agent's text: as a line, or as a block that opens
 **What it answers:** every buy, add, trim and sale proposed, and the owner's answer.
 
 - **Inputs (unchanged):**
-  - `stage`: left out, the trades waiting for the owner; otherwise `FILLED`, `REJECTED`, `EXPIRED`, `WITHDRAWN` or `all`;
+  - `stage`: left out, the trades waiting for the owner now (a named default); otherwise `FILLED`, `REJECTED`, `EXPIRED`, `WITHDRAWN` or `all`;
   - `intent`, `since`, `until`, `ticker`, `position`, `analyst`, `playbook`, `detail` (`line` or `full`), `limit`.
 - **The reply:** `{ count, left_out?, trades: TradeRow[] }`.
-- **The row** (written by `proposalLine`, `lib/agent/proposal-line.ts`): ticker, side and shares, analyst, the date and price proposed, the stage and when it was answered, the fill's price, when it expires, the price now, the move since and the S&P over the same days, what the answer made or lost, and its id. `full` adds the reason and how it ended.
+- **The row** (written by `proposalLine`, `lib/agent/proposal-line.ts`): ticker, side and shares, analyst, playbook, the stage, when a waiting trade ends ("ends today at the close"), the date and price proposed, the owner's answer and when, the fill's price, the price now, the move since and the S&P over the same days, what the answer made or lost, and its id. `full` adds the reason and how it ended.
 - **What changes:** the tool stops sending `items` (its screen table). The screen draws the trades from `trades`.
 
 ### 2.4 get_positions: the positions
@@ -159,6 +169,7 @@ Each stock appears once in the agent's text: as a line, or as a block that opens
 
 - **Inputs (unchanged):** `status` (open, sold or both), `ticker`, `analyst`, `playbook`, `since`, `until`, `detail`, `group`, `limit`.
 - **The reply:** `{ asOf, count, left_out?, positions: PositionRow[] }`. With `group`, it sends `groups` (each analyst's or playbook's totals) instead of rows. A total is its own record, not a copy of the rows.
+- **The row** comes from the position's one writer, `lib/agent/position-line.ts`. That's the same writer as the stock row's `position`, so one position never reads two ways. Each row carries the S&P over the same days and what it gave back from its high. PR 5 checks the group totals carry both too.
 - **What changes:** the tool stops sending `items`.
 
 ### 2.5 get_writeups: the write-ups
@@ -168,10 +179,15 @@ Each stock appears once in the agent's text: as a line, or as a block that opens
 - **Inputs (unchanged):** whose, `since`, `limit`.
 - **The reply:** `{ count, writeups: [{ writer, writtenAt, text }] }`.
 
-### 2.6 The other tools
+### 2.6 The tools that act, and the rest
 
-- **Research reads that return text:** `web_search`, `get_sec_filings`, `get_catalyst_calendar`, `read_knowledge_library`, `read_analyst_config`, `list_analysts`. They're unchanged.
-- **Action tools:** `place_trade`, `sell`, `add`, `withdraw_trade`, `propose_move`, `edit_triggers`, `write_note`, `stop_watching`, `watch_again`, `pass_on_stock`, `watch_stock`, `set_catalyst_date`, `set_conviction`, `dispatch_thesis_research`, `wait_for_thesis_refresh`, `submit_thesis`, `suggest_chat`, `ask_question`. They're unchanged: each replies with what happened and its consequence, in numbers.
+- **The tools that act:** `place_trade`, `sell`, `add`, `withdraw_trade`, `propose_move`, `edit_triggers`, `write_note`, `stop_watching`, `watch_again`, `pass_on_stock`, `watch_stock`, `set_catalyst_date`, `set_conviction`, `dispatch_thesis_research`, `submit_thesis`, `suggest_chat`.
+  - Each answers with what happened and its consequence in numbers; a refusal says why and what to do instead.
+  - Then the trade's line, if it made one, from the trade's writer.
+  - Then the stock's line after the change, from the stock's writer.
+  - Never the full row: an agent that needs more calls get_theses.
+  - This is how #1472 built them (`lib/agent/reply-lines.ts`). PR 2 checks every tool that acts, `write_note` and `suggest_chat` included, and removes anything else they send.
+- **Research reads that return text, unchanged:** `web_search`, `get_sec_filings`, `get_catalyst_calendar`, `read_knowledge_library`, `read_analyst_config`, `list_analysts`, `wait_for_thesis_refresh`, `ask_question`.
 
 ## 3. How an agent learns which stocks are in a situation
 
@@ -186,26 +202,28 @@ A situation is why a stock is in front of its analyst now. It's worked out each 
 | floor to fix | A holding's floor sits too far below, or a gain has no floor protecting it |
 | review | Its review clock (a trigger) is due |
 | promoted to live | It just moved from paper to live |
-| just sold | It was sold in the last two weeks, and no run has reviewed it yet |
+| just sold | It was sold in the last 14 days, and no run has reviewed it yet |
 
 How the agent sees them:
 - Every row carries its situations as tags, so the table's Situation column shows them on any read.
-- `situation: any` returns every stock in one, at any status. That includes a just-sold stock, which is retired.
+- `situation: any` returns every stock in one, at any status. That includes a just-sold stock, which is retired. `situation: none` returns the rest.
 - At `row` and `full`, what each situation asks (its skill file, `lib/agent/engine/skills/`) comes once at the top, for the situations present in the read. That's the one place an agent reads it. Today the trigger run gets it in its instructions instead; that moves to its read (§9).
 
 ## 4. Up front: each context fact is a call
 
 | Fact | The call | Who gets it |
 |---|---|---|
-| `the_book` (an analyst) | Two reads: `get_theses(analyst, status: [HOLDING, PROMOTED, WATCHING], detail: line)`, the table; then `get_theses(analyst, situation: any, detail: row)`, the stocks to work today | Morning run; the chat pinned to an analyst |
+| `the_book` (an analyst) | Two reads, each stock in one of them: `get_theses(analyst, status: [HOLDING, PROMOTED, WATCHING], situation: none, detail: line)`, the stocks with nothing today; then `get_theses(analyst, situation: any, detail: row)`, the stocks to work today | Morning run; the chat pinned to an analyst |
 | `the_book` (the account) | `get_theses(status: [HOLDING, PROMOTED, WATCHING], detail: line)`, across analysts | Portfolio Manager, Market Reviewer, Portfolio digest, look-back, the chat |
 | `the_book_lines` | `get_theses(analyst, status: [HOLDING, PROMOTED, WATCHING], detail: line)` | The five discovery agents |
 | `the_stock` | `get_theses(ids: [id], detail: full)`. A stock with no thesis yet gets its `get_stocks` row. | Writer, holding refresh, After the buy, post-trade write-up |
 | `the_stock_row` | `get_theses(ids: [id], detail: row)` | Trigger run |
-| `stock_data` | `get_stocks(tickers: [ticker], depth: full)`. Today it's its own loader: the writer get_stocks uses at full (`formatStockData`, through `readStockData`), plus the business's returns over five filed years (`qualityText`). Those returns move into get_stocks at full (PR 3), so the fact becomes that call. | Trigger run, Writer, holding refresh, After the buy |
-| `waiting_trades` | `get_trades(detail: full)`: the ones waiting for the owner | Portfolio Manager, Portfolio digest |
+| `stock_data` | `get_stocks(tickers: [ticker], depth: full)`. Today it's its own loader: the writer get_stocks uses at full (`formatStockData`, through `readStockData`), plus the business's returns over five filed years (`qualityText`). Those returns move into get_stocks at full (PR 5), so the fact becomes that call. | Trigger run, Writer, holding refresh, After the buy |
+| `waiting_trades` | `get_trades(detail: full)`: the trades waiting for the owner, with when each ends | Portfolio Manager, Portfolio digest, look-back |
 
-Each is printed exactly as the tool gives it, and the run page draws it at its top as the same read. The rest of the facts (market numbers, the digest, the portfolio, industries, playbooks, the analyst's room, the other analysts, this week, headlines, write-ups, discovery picks) are not stock reads, and they're unchanged.
+- Each is printed exactly as the tool gives it, and the run page draws it at its top as the same read.
+- The look-back gains `waiting_trades`, for its third walk.
+- The rest of the facts are not stock reads, and they're unchanged until PR 6: market numbers, the digest, the portfolio, industries, playbooks, the analyst's room, the other analysts, this week, headlines, write-ups, discovery picks.
 
 ## 5. Every agent
 
@@ -216,24 +234,24 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
 - **Up front:** the account book as lines, the market numbers, industries, the portfolio, this week, headlines, its own notes and last write-up.
 - **Calls:**
   - `web_search` for the market.
-  - When a headline or move touches a stock we hold or watch: `get_theses(tickers: [X, Y], detail: row)`. It gets one block per stock, with the belief and the KPIs it needs to judge the news.
-- **Decides and writes:** the market digest, and a note on each stock the news touched.
+  - When a headline or move touches a stock we hold or watch: `get_theses(tickers: [X, Y], detail: row)`. It gets one block per stock, with the belief and the KPIs it judges the news against.
+- **Writes:** the market digest, and a note on each stock the news touched.
 
 ### Morning run (each analyst)
 - **Runs:** 10:00 AM ET on the analyst's run days, or when the owner presses Run.
 - **Up front:**
-  - the analyst's book as two reads: every held, promoted and watched stock as a line, then the stocks in a situation as rows;
+  - the analyst's book as two reads: the stocks with nothing today as lines, and the stocks in a situation as blocks (a just-sold one among them);
   - the market numbers and digest, the portfolio, this week, the playbooks in full, the analyst's room and the other analysts.
 - **Calls:**
-  1. **The work list.** It works through each stock in the situation read. When a decision rests on what a row leaves out (a trigger's reason, the bull and bear cases, the 45 days of Activity), it reads those stocks in full together: `get_theses(tickers: [CELH, PANW, ANET], detail: full)`. It gets three blocks, one per stock. Their data comes in one call: `get_stocks(tickers: […], depth: full)`.
-  2. **The watches.** From the table up front, by each one's move today and since the watch began. A watch it wants to look at: `get_theses(tickers: [X], detail: row)`.
+  1. **The work list: the blocks.** When a decision rests on what a row leaves out (a trigger's reason, the bull and bear cases, the 45 days of Activity), it reads those stocks in full together: `get_theses(tickers: [CELH, PANW, ANET], detail: full)`. It gets three blocks, one per stock; if the budget cut any, `left_out` names them and the call. Their data comes in one call: `get_stocks(tickers: […], depth: full)`.
+  2. **The watches: the lines,** by each one's move today and since the watch began. A watch it wants to look at: `get_theses(tickers: [X], detail: row)`.
   3. **Looking again.** A stock it passed on that may deserve another look: `get_theses(status: [PASSED, DROPPED], since: <date>, detail: line)`, then `row` on the ones that matter.
 - **Decides and acts:** `place_trade`, `sell`, `add`, `withdraw_trade`, `edit_triggers`, `write_note`, `stop_watching`, `watch_again`, `set_catalyst_date`, `propose_move`, `dispatch_thesis_research`. The run's note on a stock becomes its proposal's reason.
 
 ### Trigger run
 - **Runs:** when a trigger set to Send to Agent fires: every 5 minutes in market hours, and at the 4:20 PM close check.
 - **Message:** the trigger that fired.
-- **Up front:** the stock at row depth (`get_theses(ids: [id], detail: row)`: one block), its data (`get_stocks(tickers: [X], depth: full)`), the market numbers, the portfolio, the analyst's room and the other analysts.
+- **Up front:** the stock as one block at row depth (`get_theses(ids: [id], detail: row)`, with what its situations ask), its data (`get_stocks(tickers: [X], depth: full)`), the market numbers, the portfolio, the analyst's room and the other analysts.
 - **Calls:** `get_theses(ids: [id], detail: full)` when the decision rests on the bull or bear case or a trigger's reason. `web_search`, `get_sec_filings` and `get_catalyst_calendar` for the news behind the move.
 - **Decides and acts:** the trade the trigger asks for, or not:
   - `place_trade`, `sell` or `add` opens a proposal for the owner;
@@ -257,7 +275,7 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
 
 ### Portfolio Manager
 - **Runs:** Thursdays 10:30 AM ET, one run per traded book, and when the account's market trigger fires.
-- **Up front:** the account book as lines (every analyst), the trades waiting for the owner (`get_trades`, full), the market numbers, industries, the digest, the portfolio, the analysts, its own and the look-back's last write-ups.
+- **Up front:** the account book as lines (every analyst), the trades waiting for the owner, the market numbers, industries, the digest, the portfolio, the analysts, its own and the look-back's last write-ups.
 - **Calls:**
   - The stocks it's weighing, together: `get_theses(tickers: [ANET, CRWD, CELH], detail: full)`. A holding and a watch come back the same way.
   - What the account is missing: `get_stocks(industries: […], sort_by: …)`.
@@ -272,14 +290,17 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
 
 ### Look-back
 - **Runs:** Fridays 5:00 PM ET, one run per traded book.
-- **Up front:** the account book as lines, the market numbers, industries, the portfolio, the analysts, the Portfolio Manager's and its own last write-ups, the hunters' picks.
-- **Calls:**
-  1. **Watches that ran with no buy:** `get_theses(status: [WATCHING], sort_by: since, detail: line)`, the largest move first.
-  2. **What we passed on or dropped, and what it did since:** `get_theses(status: [PASSED, DROPPED, REPLACED], since: <a month back>, detail: line)`.
-  3. **What we sold, and what it did since:** `get_theses(status: [SOLD], since: <a month back>, detail: line)`.
-  4. **The ones it grades,** in full: `get_theses(tickers: […], detail: full)`.
-  5. **The record:** `get_positions(status: sold, since, group: analyst | playbook)`, and `get_trades(stage: all, since)` for every proposal and the owner's answers.
-  6. **What ran that we don't cover:** `get_stocks(industries: […])`.
+- **Up front:** the account book as lines, the trades waiting for the owner, the market numbers, industries, the portfolio, the analysts, the Portfolio Manager's and its own last write-ups, the hunters' picks.
+- **The three walks** (`look-back.md`) read what's up front, with no call:
+  1. **The watches that ran with no buy:** the watch lines, by Since against the S&P, the largest first.
+  2. **The holdings past their floor with no sale waiting:** the held lines, by how far the price is under the floor.
+  3. **The proposals that run out by the next trading day's close:** the waiting trades, each with when it ends.
+- **Then the rest of the week:**
+  - **Every trade proposed and the owner's answer:** `get_trades(stage: all, since: <Monday>)`.
+  - **What we passed on or dropped, and what it did since:** `get_theses(status: [PASSED, DROPPED, REPLACED], since: <a month back>, detail: line)`.
+  - **Each analyst's and each playbook's record:** `get_positions(status: sold, group: analyst)` and `get_positions(status: sold, group: playbook)`; the open ones with `status: open`.
+  - **The ones it grades:** `get_theses(tickers: […], detail: row)`, then `full` only where the row isn't enough.
+  - **What ran that we don't cover:** `get_stocks(industries: […])`, one call.
 - **Writes and acts:** its write-up, `write_note`, `suggest_chat`, `dispatch_thesis_research`.
 
 ### Discovery (earnings winners, second look, leaders, FDA dates, quality bench)
@@ -306,18 +327,20 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
 
 ## 6. The screen: one pattern
 
-1. **One read draws as one fold.** Its label is what the call read, then its count after a dot: "Reading the theses · 6", "Reading CRWD · 1", "Stocks in a situation · 3".
-2. **Inside the fold is the record's table, shown open.** Stock rows draw with `StockTable` (`components/domain/stock-table.tsx`), trade rows with the trades table, position rows with the positions table. The columns are the record's own, the same in every fold. A column empty on every row is hidden.
-3. **One row is a one-row table.** The same component draws one thing or many.
-4. **Detail doesn't change the table.** The table shows each row's line. Clicking a row opens the record:
+1. **One read draws as one fold.** Its label is what the call read, then its count after a dot: "Reading the theses · 6", "Stocks in a situation · 3".
+2. **Many rows draw as the record's table, shown open.** Stock rows draw with `StockTable` (`components/domain/stock-table.tsx`), trade rows with the trades table, position rows with the positions table. The columns are the record's own, the same in every fold.
+3. **One row draws as its line alone** (the owner's Dec 10 call): logo, ticker and the cells inline. It's the same component in single mode.
+4. **A set column order,** so the numbers that matter show without scrolling (today the stock table shows 4 of its 21 columns before it scrolls). For a stock: Stock, Status, Price, Day, Since, Position, Triggers, Situation, Waiting for you, then the rest. A column empty on every row is hidden.
+5. **Detail doesn't change the table.** The table shows each row's line. Clicking a row opens the record:
    - a stock opens its sheet, which shows it in full;
    - a trade opens its stock's sheet, at the trade.
-5. **What's up front draws the same way** at the top of the run page:
-   - the book: "Held and watched · 21", and "In a situation · 3" for an analyst;
-   - the one stock: "CRWD · 1".
-6. **A proposal is an action, not a read.** `place_trade`, `sell` and `add` draw the proposal with Approve and Decline, built from the same trade row. Opening it shows the stock's sheet.
-7. **Empty and error:** one line in the fold. "No stocks match: status passed, since Dec 1." "The read failed: …"
-8. **Old runs:** the adapter (§8) turns an old record into rows before this one pattern draws it.
+6. **What's up front draws the same way** at the top of the run page:
+   - an analyst's book: "Held and watched · 18" and "In a situation · 3";
+   - the account's: "Held and watched · 39";
+   - the one stock: its line.
+7. **Anything you act on starts open; a read folds** with its count in its label. A tool that acts draws what happened, then the trade's line and the stock's line in single mode ("$GEV · Note saved", then GEV's line). A proposal draws with Approve and Decline. A suggested chat draws with its button.
+8. **Empty and error:** one line in the fold. "No stocks match: status passed, since Dec 1." "The read failed: …"
+9. **Old runs:** the adapter (§8) turns an old record into rows before this one pattern draws it.
 
 The stock sheet (`components/agent/sheets/ThesisSheet.tsx`) today loads its own dossier from `/api/theses/:id`. Making it draw the same row the agent read at `full` is the last PR (§10).
 
@@ -331,8 +354,10 @@ From get_theses:
 - `proposal_waiting`, folded into `waiting`.
 
 From the rest:
-- the card data and the "Read by name" label in `ThesisCardRenderer.tsx`;
+- the card data, the card list and the "Read by name" label in `ThesisCardRenderer.tsx`;
+- the read-by-name stock-row list built this week;
 - `items` from get_trades, get_positions and get_stocks;
+- "Unlabelled" and "No setup fits", replaced by "no playbook";
 - the separate readers of `quiet_theses` and `sold_to_review` in `lib/agent/book-card.ts`, `lib/agent/yardstick/todays-words.ts` and `lib/performance/agent-work.ts`. They read `stocks`: id, ticker, status and situations are on every row.
 
 ## 8. Old runs
@@ -342,39 +367,69 @@ From the rest:
 
 ## 9. Decisions in this plan
 
-1. **A filter left out filters nothing.** `get_theses()` with no filter returns every status: the live ones first, then the ended ones newest first, up to the cap. The book reads name the statuses they want.
+1. **A filter left out filters nothing,** with two named defaults: the run's analyst, and get_trades' waiting trades. `get_theses()` with no filter returns every status: the live ones first, then the ended ones newest first, up to the cap.
 2. **`detail` defaults to `line` everywhere,** for a read by name too. The agent asks for `row` or `full`; `reading-stocks.md` teaches when.
 3. **`status` takes `SOLD`, `DROPPED` and `REPLACED`.** That's a filter on the stored `retiredReason`, the same words the Status column says.
 4. **What each situation asks has one home:** the read that brings the stock at `row` or `full`. The trigger run's instructions stop attaching it, because its stock comes up front as that read.
-5. **Caps:** 50 rows at `line` and `row`, 10 at `full`, to be measured on real books. The reply says how many more matched, and how to ask for them.
+5. **The cap at `full` is a size budget in characters, set by measuring.** 50 rows at `line` and `row`. The reply names what it left out and the exact call.
 6. **get_theses and get_stocks stay two tools sharing one row type.** Merging them changes every agent's tool list; that's a later decision.
-7. **The screen draws trades and positions from their rows.** That means the generic renderer reads `trades` and `positions` with their column definitions, the way `ThesisCardRenderer` reads `stocks` today. It's no new renderer, but it changes how the tools send their table.
+7. **The screen draws trades and positions from their rows.** The generic renderer reads `trades` and `positions` with their column definitions, the way `ThesisCardRenderer` reads `stocks` today. CLAUDE.md's renderer section ("tools return `data.items`, the renderer iterates") is rewritten in the same PR, so no later session puts `items` back.
+8. **An analyst's book is two reads, each stock in exactly one:** `situation: none` as lines, `situation: any` as blocks.
+9. **A read at row depth draws as the table.** This replaces the map's Dec 10 line that row reads keep the "Reading theses" look. One row still draws as its line alone, per the Dec 10 call.
 
 ## 10. The PRs
 
-Each PR's first line names its layer. Each updates the guide docs its change touches (`docs/guide/`). CI judges; there's no paid scoring round. Before merging, a free check builds what each agent is sent (`--inputs-only`) and the diff is read.
+Each PR's first line names its layer, and each updates the guide docs its change touches (`docs/guide/`). CI judges. There's no paid scoring round. Before a PR that changes what an agent is sent merges, a free check builds every agent's first message (`--inputs-only`), and the before-and-after diff is read, agent by agent.
 
-1. **Tool + context + screen: get_theses returns one list.**
-   - The reply is §2.1: `stocks` only; `detail` for every row; the filters in §2.1; one block per stock in the text; the asks and inherited rules once.
-   - The deletions in §7 for get_theses.
+1. **Screen: one pattern.**
+   - `ThesisCardRenderer` draws only `stocks`, with single mode for one row and the set column order.
+   - The adapter for old shapes.
+   - Actions start open.
+   - This lands first: today's replies already carry `stocks`, so nothing waits on the tool.
+2. **Tool + context: get_theses returns one list.**
+   - The reply in §2.1, the filters, and one depth for every row.
+   - One block per stock in the text; the asks and inherited rules once.
+   - The get_theses deletions in §7.
    - The three readers read `stocks`.
-   - The adapter (§8).
-   - `ThesisCardRenderer` draws only `StockTable`.
-   - The context in §4 for `the_book`, `the_book_lines`, `the_stock` and `the_stock_row`. These land in the same PR, because the analyst's book read changes with the tool.
-2. **Training: the agents' words for the reads.**
+   - The context in §4 for `the_book`, `the_book_lines`, `the_stock` and `the_stock_row`.
+   - The check of every tool that acts (§2.6).
+   - The tool and the book land together because the analyst's book read changes with the tool. The `--inputs-only` diff of every agent's first message is the review that matters here.
+3. **Test: one list per read.**
+   - `lib/agent/shapes.guard.test.ts` gains: a read tool's reply carries one list of its record, and fails on any second list (`cards`, `theses`, `quiet_theses`, `passed`, `sold_to_review`, `items`, or a new one).
+   - PRINCIPLES §8 says it in the same PR.
+   - Never widened to let a change through.
+4. **Training: the agents' words for the reads.**
    - `reading-stocks.md`: line, row, full and the filters.
    - Each agent's `.md` where it names a read: morning run, look-back, Market Reviewer, Portfolio Manager, chat, discovery.
    - The trigger run's situation asks come from its read.
-3. **Tool + context + screen: trades, positions and get_stocks send rows only.** The screen draws them with their column definitions (§2.2–2.4, §6). get_stocks at full gains the business's returns, and `stock_data` becomes that call (§4).
-4. **Screen: the stock sheet draws the stock as the agent reads it at `full`.**
+5. **Tool + context + screen: trades, positions and get_stocks send rows only.**
+   - The screen draws them with their column definitions (§2.2–2.4, §6).
+   - get_stocks at full gains the business's returns, and `stock_data` becomes that call.
+   - The look-back gets `waiting_trades`.
+   - The group totals carry the S&P over the same days and the give-back from the high.
+   - CLAUDE.md's renderer section is rewritten (§9.7).
+6. **Tool + context: the analyst, the playbook and the market, one writer each** (the map's step 6). Includes "no playbook" as the one word everywhere.
+7. **Screen: the stock sheet draws the stock as the agent reads it at `full`.**
 
 ## 11. Checked against the rules
 
 - **No new stored field, no new concept.**
   - The filters read stored columns (`status`, `retiredReason`, the status's start date).
-  - Situations already exist.
+  - Situations already exist; `none` is the rest of them.
   - `coreBelief` already exists; it's added to the line.
-- **No "only when".** This plan deletes three: the work/quiet split, the read by name that carries no asks, and the sold stocks added to list reads.
+- **No "only when".** This plan deletes three: the work/quiet split, the read by name that carries no asks, and the sold stocks added to list reads. The two defaults in §9.1 are named in each tool's description, the same for every caller.
 - **The agent decides** which stocks to read and how deep. The code applies one depth to the whole reply.
 - **Hard stops only:** the caps are limits on size, and the reply says what was left out and how to get it.
-- **One place for each thing:** one row writer per record; one renderer per record; up front is the same call as on request.
+- **One place for each thing:** one row writer per record, one renderer per record, and up front is the same call as on request. A test holds it.
+
+## 12. What this changes from the map and TOOLS.md
+
+| | The map (ER-150) or TOOLS.md said | This plan |
+|---|---|---|
+| Which stocks get `row` | Only the work list's loader sends `row` (TOOLS.md §2) | `detail` applies to every stock in the reply; the work list is `situation: any` |
+| A thesis and a stock | Two shapes (the map) | One row type, shared by get_theses and get_stocks |
+| A row read on the page | Keeps the "Reading theses" look (the map, Dec 10) | The table; one row as its line alone |
+| The grouped record | On get_trades (the map) | On get_positions, where it was built |
+| A just-sold stock | Its own list | A row with the "just sold" situation |
+| The test | A second writer of a thesis, a stock or a trade fails (merged in #1474) | Also: a second list in a read's reply fails |
+| The map's open steps | Step 6: analyst, playbook, market; step 8: write-ups (T-21) | Step 6 is PR 6. For step 8, get_writeups shipped in #1508; whatever is left of T-21 stays on Hindsight Issues. |
