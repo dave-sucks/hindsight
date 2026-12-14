@@ -109,7 +109,8 @@ export const Thread: FC<ThreadProps> = ({
           </AuiIf>
         )}
 
-        {topSlot ? <div className="mx-auto w-full max-w-(--thread-max-width)">{topSlot}</div> : null}
+        {/* The first message's own top padding is the gap under the slot; the slot gives that much back. */}
+        {topSlot ? <div className="mx-auto -mb-3 w-full max-w-(--thread-max-width)">{topSlot}</div> : null}
 
         <ThreadPrimitive.Messages
           components={{

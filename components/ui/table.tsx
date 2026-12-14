@@ -4,11 +4,16 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+function Table({ className, variant = "default", ...props }: React.ComponentProps<"table"> & { variant?: "default" | "list" }) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      data-variant={variant}
+      className={cn(
+        "relative w-full overflow-x-auto",
+        // A list: one thin border around it, the least room inside for a row's hover, a short header row.
+        variant === "list" && "rounded-lg border p-1 [&_th]:h-7"
+      )}
     >
       <table
         data-slot="table"

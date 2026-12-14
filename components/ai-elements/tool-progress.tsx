@@ -215,9 +215,9 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
   const right = new Set(align ?? []);
   const hasTicker = rows.some((r) => r.ticker);
   return (
-    <Table>
+    <Table variant="list">
       <TableHeader>
-        <TableRow>
+        <TableRow variant="plain">
           {hasTicker && <TableHead>Stock</TableHead>}
           {columns.map((c, i) => (
             <TableHead key={c + i}>
