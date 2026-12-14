@@ -63,7 +63,7 @@ Each rebuild added the right shape beside the old ones and kept the split. This 
 | `note_ids` | Activity lines to read whole, by id, on a read by ticker or id, as today | None |
 | `sort_by`, `sort` | `day` or `since`; `desc` or `asc` | Held first, then promoted, watching, and the ended ones newest first |
 | `detail` | `line`, `row` or `full`, for every stock in the reply | `full` for stocks named by ticker or id, `line` for a list, as today |
-| `limit` | How many rows | 25 on one analyst's list, else 50, as today. Without the split, the limit cuts in the read's order; a stock in a situation is no longer exempt. |
+| `limit` | How many rows | 25 on one analyst's list, else 50, as today. Every stock in a situation is returned; the limit cuts the rest, as today. |
 
 When the limit leaves stocks out, `left_out` says how many more, as today, and names them with the call that gets them, for example `get_theses(tickers: [D, E, F, G], detail: full)`. A run never works 10 of 14 stocks without knowing it. Six stocks at full came to 190k characters on Dec 10, mostly Activity; that's a known size risk, not something this project changes.
 
@@ -432,7 +432,7 @@ The project is the standard tool contract: one list per read, one detail level p
 
 **Needed for the contract**
 1. One list, `stocks`. `theses`, `quiet_theses`, `cards` and `sold_to_review` go; the three readers move to `stocks`; one converter draws old runs.
-2. The detail level applies to every stock in the reply, so the split that gave only stocks in a situation their rows goes. With it goes "the limit never cuts a stock in a situation": the limit cuts in the read's order, and the reply says what it left out.
+2. The detail level applies to every stock in the reply, so the split that gave only stocks in a situation their rows goes. The limit still returns every stock in a situation, as today.
 3. Just-sold stocks come back through the situation filter, matched at any status, instead of a side list.
 4. The analyst's book up front, which leaned on the split, becomes two reads with today's filters: the same content.
 5. How a read is written: one table at every depth with fixed columns; row and full add columns and paragraph blocks; situation guidance once per situation present.
