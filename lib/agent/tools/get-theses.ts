@@ -54,14 +54,11 @@ import { monthAgoStreetRows, newestStreetRows } from "@/lib/market-data/street-c
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { getSetup, NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
-import { soldReview, RECENTLY_SOLD_WINDOW_DAYS, type SoldReview } from "@/lib/agent/sold-review";
-import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
+import { soldReview, RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent/sold-review";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
 import { dayBound } from "@/lib/agent/proposal-line";
 import type { ToolContext } from "@/lib/agent/tool-context";
-import { positionsOfTheses } from "@/lib/trading/position-thesis";
-import { positionCosts } from "@/lib/trading/sale-result";
 
 /** How a retired stock ended, as stored (`retiredReason`): each a status a read may ask for alone. */
 const RETIRED_AS = ["SOLD", "DROPPED", "REPLACED"] as const;
@@ -83,7 +80,7 @@ const schema = z.object({
   situation: z
     .array(z.string())
     .optional()
-    .describe(`The stocks we hold and watch in any of these situations, by the name a row gives: ${Object.values(SITUATIONS).map((s) => s.name).join(", ")}.`),
+    .describe(`The stocks in any of these situations, by the name a row gives, at any status (a just sold stock is retired): ${Object.values(SITUATIONS).map((s) => s.name).join(", ")}.`),
   since: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -147,6 +144,7 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
   const { depth, saved, table, rows } = readOf(data, input);
   const atDepth = (row: Record<string, unknown>) => rowForModel(row, { depth: depth === "row" ? "row" : "full" });
   const inherited = depth === "row" ? inheritedOnce(rows) : [];
+  // A read saved before Dec 14 carried its just-sold stocks in a list of their own; a read now has them in `stocks`.
   const sold = Array.isArray(soldRaw) ? (soldRaw as Array<{ situations?: SituationCode[] }>) : [];
   // What each situation in the read asks comes once at row and full, however the stocks were picked: one text per code,
   // the part for a stock we hold, for one we watch, or both.
@@ -178,7 +176,6 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
     detail: depth,
     // What the columns mean, once above the blocks; a line read's table says it on its first line.
     ...(depth !== "line" && !saved && table ? { about: stockTableNote(table, true) } : {}),
-    // A sold stock's situation by its name too, as on a row: the model reads no code.
     ...(sold.length > 0 ? { sold_to_review: sold.map((x) => ({ ...x, situations: (x.situations ?? []).map(situationSaid) })) } : {}),
     // By the situation's name, the words a row's tag opens with: the model reads no code.
     ...(Object.keys(guidance).length > 0 ? { guidance: Object.fromEntries(Object.entries(guidance).map(([code, text]) => [situationSaid(code as SituationCode), text])) } : {}),
@@ -213,7 +210,7 @@ export { thesesText };
 export const getTheses = defineTool({
   description:
     "Reads the stocks we hold and watch, and the ones we passed on or dropped, at a depth (detail): a line, a row, or full. The stock table is already in the first message of any run given the book: call this for stocks in full by ticker or id, several in one call, for a part of the list (one playbook, the stocks in a situation, sorted by a move), or for stocks passed on or dropped (status). " +
-    "At row a stock's block has its table line's cells (its position, the move since its status began, its triggers) and its chart line, then its situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. `sold_to_review` lists stocks sold in the last two weeks that no run has answered for.",
+    "At row a stock's block has its table line's cells (its position, the move since its status began, its triggers) and its chart line, then its situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason and the whole 45 days of Activity. A stock sold in the last two weeks that no run has answered for is in the just sold situation, at its retired status.",
   schema,
   ui: "thesis-card" as const,
   // The screen draws the one list; the model reads the read as text at its depth (thesesForModel, thesesText).
@@ -280,6 +277,15 @@ export const getTheses = defineTool({
     // The theses passed on or retired that match, newest ended first, cut to the limit before anything loads: rows of
     // the same table, with how and why each ended in its Status and the move since in its Since.
     const ended = endedAsLines.length > 0 ? await endedRead(args, ctx, endedAsLines, analystId, limit, playbookWhere) : null;
+    // The stocks just sold whose one review is still open: retired, in the "just sold" situation. A read of that
+    // situation finds them at their retired status, unless it asked for other statuses only.
+    const asksSold = !!inSituation?.has("SOLD_ONE_REVIEW") && (!args.status?.length || asked.some((s) => s === "RETIRED" || s === "SOLD"));
+    const justSold = asksSold
+      ? await openSoldReviews(ctx.userId, { analystId, playbookWhere, tickers: args.tickers, ids: args.ids, now: new Date() }).catch((err) => {
+          console.warn("[get_theses] the just-sold read failed; the rest still returns:", err);
+          return new Set<string>();
+        })
+      : new Set<string>();
 
     // When each live price printed — so the result can say how old it is.
     const priceAsOf: Record<string, string> = {};
@@ -359,6 +365,13 @@ export const getTheses = defineTool({
       theses = [...theses, ...(await read({ userId: ctx.userId, id: { in: [...endedIds] } }))];
       matched += endedIds.size;
     }
+    // The just-sold ones load the same way, past the limit: a stock in a situation is never cut.
+    const soldIds = [...justSold].filter((id) => !theses.some((t) => t.id === id));
+    if (soldIds.length) {
+      theses = [...theses, ...(await read({ userId: ctx.userId, id: { in: soldIds } }))];
+      matched += soldIds.length;
+      for (const id of soldIds) endedIds.add(id);
+    }
 
     // When the research was written and the price then: the writer's latest save on each stock, its date and its price
     // from the same row. The research text and the score are as old as that visit. A later save that touched a research
@@ -417,6 +430,11 @@ export const getTheses = defineTool({
       // A row's Activity is since the last look; in full, the 45 days.
       sinceLastLook: rowDepth === "row",
     });
+    // A just-sold stock's open review is its situation (situationsFor reads `soldReview`).
+    for (const id of justSold) {
+      const src = facts.sources.get(id);
+      if (src) facts.sources.set(id, { ...src, soldReview: true });
+    }
     const load = facts.load;
     const reads = await tableReads(theses, facts, { userId: ctx.userId, creds: ctx.alpacaCreds });
     // The analysts' names, for a note to one of them.
@@ -588,128 +606,6 @@ export const getTheses = defineTool({
     });
 
 
-    // ── The one review a sold stock gets ──
-    // A sale joins this run's work list once, with its own facts, and the run answers with the verbs it already has:
-    // keep watching with a re-entry level, keep watching on a cadence, keep watching with nothing, or let it go. Its own
-    // small query: a sold row is not part of the live book, and pulling RETIRED rows into the main read would drag every
-    // one of them through the resolver, the quote fetch and needsAction. Skipped on a ticker-filtered drill-down and for
-    // callers that asked for an explicit status scope. Fail-soft: the book still returns if this throws.
-    const soldToReview: Array<{ thesis_id: string; ticker: string; sold_on: string; days_ago: number; ask: string; situations: SituationCode[] }> = [];
-    // They are the "just sold" situation: a read of other situations leaves them out, and a playbook keeps its own.
-    if (!tickerFiltered && !(args.status && args.status.length > 0) && analystId && (!inSituation || inSituation.has("SOLD_ONE_REVIEW"))) {
-      try {
-        const since = new Date(resolverNow.getTime() - RECENTLY_SOLD_WINDOW_DAYS * 86_400_000);
-        const soldRows = await prisma.thesis.findMany({
-          where: {
-            userId: ctx.userId,
-            status: "RETIRED",
-            retiredReason: "SOLD",
-            ...(playbookWhere ?? {}),
-            closedAt: { gte: since },
-            researchRun: { agentConfigId: analystId },
-          },
-          orderBy: { closedAt: "desc" },
-          take: 20,
-          select: {
-            id: true,
-            ticker: true,
-            closedAt: true,
-            closeReason: true,
-            catalystDate: true,
-            updates: {
-              where: { type: { in: ["UPDATED", "REVIEWED", "STATUS_CHANGED"] } },
-              orderBy: { timestamp: "desc" },
-              // A few, so an Auto trade's write-up can be skipped below.
-              take: 5,
-              select: { timestamp: true, fieldChanges: true, run: { select: { parameters: true } } },
-            },
-          },
-        });
-        // Each sold thesis's sale: the position its orders name (the one link), never the stock's newest sale by analyst.
-        const thesisOfSold = soldRows.length ? await positionsOfTheses(soldRows.map((r) => r.id)) : new Map<string, string>();
-        const soldPositions = thesisOfSold.size
-          ? await prisma.position.findMany({
-              where: { id: { in: [...thesisOfSold.keys()] }, status: "CLOSED" },
-              orderBy: { closedAt: "desc" },
-              select: {
-                id: true,
-                symbol: true,
-                closePrice: true,
-                closedAt: true,
-                openedAt: true,
-                realizedPnl: true,
-                avgCost: true,
-                quantity: true,
-              },
-            })
-          : [];
-        // What each one's buys paid: a trimmed position's percent is of all it bought (positionCosts).
-        const soldCosts = soldPositions.length ? await positionCosts(prisma, soldPositions.map((p) => p.id)).catch(() => new Map<string, number>()) : new Map<string, number>();
-        const posByThesis = new Map<string, (typeof soldPositions)[number]>();
-        for (const p of soldPositions) {
-          const id = thesisOfSold.get(p.id);
-          if (id && !posByThesis.has(id)) posByThesis.set(id, p);
-        }
-        // Who sent each sale (the closing order), and the closes since it: the stock's and the S&P's (6:30 AM snapshot, no new quote).
-        const closingOrders = soldPositions.length
-          ? await prisma.order
-              .findMany({
-                where: { positionId: { in: soldPositions.map((p) => p.id) }, intent: "CLOSE", status: "FILLED" },
-                orderBy: { createdAt: "desc" },
-                select: { positionId: true, closeSource: true },
-              })
-              .catch(() => [])
-          : [];
-        const sourceByPosition = new Map<string, string | null>();
-        for (const o of closingOrders) if (o.positionId && !sourceByPosition.has(o.positionId)) sourceByPosition.set(o.positionId, o.closeSource);
-        const soldSnaps = soldRows.length ? await loadIndicatorSnapshots([...soldRows.map((r) => r.ticker.toUpperCase()), "SPY"], resolverNow).catch(() => new Map()) : new Map();
-        for (const r of soldRows) {
-          const pos = posByThesis.get(r.id);
-          const review: SoldReview | null = soldReview({
-            ticker: r.ticker,
-            status: "RETIRED",
-            retiredReason: "SOLD",
-            closedAt: r.closedAt,
-            closeReason: r.closeReason,
-            closeSource: pos ? (sourceByPosition.get(pos.id) ?? null) : null,
-            stockCloses: soldSnaps.get(r.ticker.toUpperCase()) ?? null,
-            spyCloses: soldSnaps.get("SPY") ?? null,
-            sale: pos
-              ? {
-                  quantity: Number(pos.quantity),
-                  avgCost: Number(pos.avgCost),
-                  openedAt: pos.openedAt,
-                  closedAt: pos.closedAt ?? r.closedAt,
-                  closePrice: pos.closePrice != null ? Number(pos.closePrice) : null,
-                  realizedPnl: pos.realizedPnl != null ? Number(pos.realizedPnl) : null,
-                  cost: soldCosts.get(pos.id) ?? null,
-                }
-              : null,
-            catalystDate: r.catalystDate,
-            // The close's own bookkeeping lands in the same second as the close; only a row written after it is an answer. An
-            // Auto trade's write-up (tactical-run.ts) can land after the sale fills; it describes the sale, so it is not the look back.
-            answered: (() => {
-              // An Auto trade's write-up, and a change saved with no note, are no answer to the sale.
-              const last = r.updates.find((u) => (u.run?.parameters as { autoTrade?: unknown } | null)?.autoTrade !== true && !isNotelessEdit(u.fieldChanges));
-              return !!(last && r.closedAt && last.timestamp.getTime() > r.closedAt.getTime() + 5_000);
-            })(),
-            now: resolverNow,
-          });
-          if (review) {
-            soldToReview.push({
-              thesis_id: r.id,
-              ticker: r.ticker,
-              sold_on: review.soldOn,
-              days_ago: review.daysAgo,
-              ask: review.text,
-              situations: ["SOLD_ONE_REVIEW"],
-            });
-          }
-        }
-      } catch (err) {
-        console.warn("[get_theses] sold-review scan failed; the book still returns:", err);
-      }
-    }
 
     const activeCount = theses.filter(
       (t) => t.status === "HOLDING",
@@ -744,14 +640,10 @@ export const getTheses = defineTool({
         }).warning;
       })
       .filter((w): w is string => w != null);
-    const summaryWithSold =
-      (priceWarnings.length > 0 ? `⚠ ${priceWarnings.join(" ")} ` : "") +
-      (soldToReview.length > 0
-        ? `${summary} ${soldToReview.length} recently sold stock${soldToReview.length === 1 ? "" : "s"} (${soldToReview.map((x) => `$${x.ticker}`).join(", ")}) still need${soldToReview.length === 1 ? "s" : ""} a keep-watching-or-let-it-go decision.`
-        : summary);
+    const summaryWithWarnings = (priceWarnings.length > 0 ? `⚠ ${priceWarnings.join(" ")} ` : "") + summary;
 
     return {
-      summary: summaryWithSold,
+      summary: summaryWithWarnings,
       data: {
         ...(priceWarnings.length > 0 ? { priceWarnings } : {}),
         count: theses.length,
@@ -763,8 +655,6 @@ export const getTheses = defineTool({
         detail: depth,
         // The one list: each stock's table line, and at row or full its thesis beside it.
         ...(stocks ? { stocks: { ...stocks, rows: stocks.rows.map((r) => (r.id && thesisById.has(r.id) ? { ...r, thesis: thesisById.get(r.id)! } : r)) } } : {}),
-        // Stocks sold in the last two weeks that no run has answered for yet. One review each, then they clear.
-        ...(soldToReview.length > 0 ? { sold_to_review: soldToReview } : {}),
         ...(leftOut > 0
           ? { left_out: `${leftOut} more stock${leftOut === 1 ? "" : "s"} match${leftOut === 1 ? "es" : ""} this read and ${leftOut === 1 ? "is" : "are"} not shown; ask for ${leftOut === 1 ? "it" : "them"} by ticker or status.` }
           : {}),
@@ -773,6 +663,66 @@ export const getTheses = defineTool({
     };
   },
 });
+
+/**
+ * The stocks just sold whose one review is still open (`soldReview`, lib/agent/sold-review.ts): sold within the
+ * window, and no run has answered since. One analyst's when the read is; by name when the read names stocks.
+ */
+async function openSoldReviews(
+  userId: string,
+  opts: { analystId: string | null; playbookWhere: PlaybookWhere | null; tickers?: string[]; ids?: string[]; now: Date },
+): Promise<Set<string>> {
+  const rows = await prisma.thesis.findMany({
+    where: {
+      userId,
+      status: "RETIRED",
+      retiredReason: "SOLD",
+      closedAt: { gte: new Date(opts.now.getTime() - RECENTLY_SOLD_WINDOW_DAYS * 86_400_000) },
+      ...(opts.playbookWhere ?? {}),
+      ...(opts.analystId ? { researchRun: { agentConfigId: opts.analystId } } : {}),
+      ...(opts.tickers?.length ? { ticker: { in: opts.tickers.map((t) => t.toUpperCase()), mode: "insensitive" as const } } : {}),
+      ...(opts.ids?.length ? { id: { in: opts.ids } } : {}),
+    },
+    orderBy: { closedAt: "desc" },
+    take: 20,
+    select: {
+      id: true,
+      ticker: true,
+      closedAt: true,
+      closeReason: true,
+      catalystDate: true,
+      updates: {
+        where: { type: { in: ["UPDATED", "REVIEWED", "STATUS_CHANGED"] } },
+        orderBy: { timestamp: "desc" },
+        // A few, so an Auto trade's write-up can be skipped below.
+        take: 5,
+        select: { timestamp: true, fieldChanges: true, run: { select: { parameters: true } } },
+      },
+    },
+  });
+  const open = new Set<string>();
+  for (const r of rows) {
+    const review = soldReview({
+      ticker: r.ticker,
+      status: "RETIRED",
+      retiredReason: "SOLD",
+      closedAt: r.closedAt,
+      closeReason: r.closeReason,
+      sale: null,
+      catalystDate: r.catalystDate,
+      // The close's own bookkeeping lands in the same second as the close; only a row written after it is an answer. An
+      // Auto trade's write-up (tactical-run.ts) can land after the sale fills; it describes the sale, so it is not the look back.
+      answered: (() => {
+        // An Auto trade's write-up, and a change saved with no note, are no answer to the sale.
+        const last = r.updates.find((u) => (u.run?.parameters as { autoTrade?: unknown } | null)?.autoTrade !== true && !isNotelessEdit(u.fieldChanges));
+        return !!(last && r.closedAt && last.timestamp.getTime() > r.closedAt.getTime() + 5_000);
+      })(),
+      now: opts.now,
+    });
+    if (review) open.add(r.id);
+  }
+  return open;
+}
 
 /** The theses passed on or retired that a read asks for, newest ended first, `limit` of them and how many more (the one cut, `endedTheses`, lib/agent/stock-table-load.ts). */
 async function endedRead(

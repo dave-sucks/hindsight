@@ -6,7 +6,7 @@
 
 const linesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : []);
 
-/** A stock sold in the last two weeks that waits for a review, in a line. */
+/** A stock sold in the last two weeks that waits for a review, in a line: a read saved before Dec 14 (a read now has them in its list). */
 function soldLine(x: Record<string, unknown>): string {
   const days = typeof x.days_ago === "number" ? `, ${x.days_ago} day${x.days_ago === 1 ? "" : "s"} ago` : "";
   const situations = linesOf(x.situations);

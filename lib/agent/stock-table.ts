@@ -51,10 +51,14 @@ export interface StockTableRow {
   marketCap?: number | null;
   /** On a table of stocks, the numbers of the columns it was filtered or sorted on beyond the market columns, in `StockTable.extraColumns` order, as cells. */
   extra?: string[];
+  /** A holding's shares ("20", a short's "20 short"), what we paid a share, and the gain from it in percent (`openPositionCells`, lib/agent/position-line.ts). */
+  shares?: string | null;
+  cost?: number | null;
+  gainPct?: number | null;
   /**
-   * A holding's open position in its own words, the one-stock read's (`openPositionWords`, lib/agent/position-line.ts):
-   * its shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its
-   * share of the account, when we bought, the high since. Empty when the thesis holds none.
+   * The rest of a holding's position in its writer's words (`openPositionCells`): what it is worth, the gain and the
+   * day's move in dollars, its share of the account, the high since we bought. On a stock we don't hold, its last sale
+   * and what it made. Empty when there is neither.
    */
   position?: string | null;
   /** The move since the status began, against the S&P over the same days (`sinceCell`); null when its start isn't known. */
@@ -154,6 +158,9 @@ const NEXT_REPORT: StockColumn = {
 };
 const WAITING: StockColumn = { key: "waiting", label: "Waiting for you", kind: "text" };
 const STATUS: StockColumn = { key: "status", label: "Status", kind: "text" };
+const SHARES: StockColumn = { key: "shares", label: "Shares", kind: "times", cell: (r) => r.shares ?? null };
+const COST: StockColumn = { key: "cost", label: "Cost", kind: "money" };
+const GAIN: StockColumn = { key: "gainPct", label: "Gain", kind: "pct" };
 const POSITION: StockColumn = { key: "position", label: "Position", kind: "text" };
 const money2 = (v: number) => `$${v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 /** "+15.9% since first bought Oct 24 at $640.00, 48d (S&P +2.1%)", "+6.2% since the watch began Nov 12 at $190.00, 29d (S&P +1.4%)". */
@@ -178,12 +185,14 @@ export const MARKET_COLUMNS: readonly StockColumn[] = [
 ];
 
 /**
- * A thesis's columns, the same whatever its status, in order: the stock and its status, the market columns, then
- * three cells from their own writers (its position, the move since its status began, its own triggers with how far
- * the price is from each), and the analyst's view.
+ * A thesis's columns, the same whatever its status, in a set order so what matters most comes first: the stock, its
+ * status, the price and the day; where its status began and the move since against the S&P; the position's shares,
+ * cost and gain; its own triggers, its situations and the trade waiting for you. Then the rest of the market columns,
+ * the rest of the position, who and what it belongs to, and the analyst's view.
  */
 export const THESIS_COLUMNS: readonly StockColumn[] = [
-  STOCK, STATUS, ANALYST, SITUATION, PLAYBOOK, ...MARKET_COLUMNS, POSITION, SINCE, MOVE_SINCE, SP_SINCE, TRIGGERS, OUTLOOK, CONVICTION, WAITING,
+  STOCK, STATUS, PRICE, DAY, SINCE, MOVE_SINCE, SP_SINCE, SHARES, COST, GAIN, TRIGGERS, SITUATION, WAITING,
+  ...MARKET_COLUMNS.filter((c) => c !== PRICE && c !== DAY && c !== INDUSTRY), POSITION, ANALYST, PLAYBOOK, INDUSTRY, OUTLOOK, CONVICTION,
 ];
 
 /** Our status on a stock (the thesis's), on a table of stocks; blank when we have none. */
@@ -238,8 +247,8 @@ export function stockCell(row: StockTableRow, col: StockColumn): string {
   }
 }
 
-/** The columns that name things (who, where, why, which playbook): the run page draws them after the numbers. */
-const NAMES: ReadonlySet<keyof StockTableRow> = new Set(["analyst", "industry", "situations", "playbook"]);
+/** The columns that name things (who, where, which playbook): the run page draws them after the numbers. */
+const NAMES: ReadonlySet<keyof StockTableRow> = new Set(["analyst", "industry", "playbook"]);
 
 /**
  * One group as the run page's one table draws it (components/ai-elements/tool-progress.tsx):
@@ -316,7 +325,7 @@ export function stockTableNote(table: StockTable, blocks = false): string {
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
     `${blocks ? "Each thesis a block, the same fields" : "Each thesis a line, the same columns"} whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
   ].join(" ");
 }
 
