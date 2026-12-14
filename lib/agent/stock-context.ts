@@ -273,7 +273,7 @@ export function activityRead(args: { ticker: string; feed: FeedItem[]; now?: Dat
     head,
     ...lines,
     // Where the rest is: a line whole by its id; at a row's depth, the stock read in full (a read by name), its 45 days and its raw log.
-    [cut ? `A line in full: get_theses(tickers: ["${T}"], note_ids: ["<its id>"]).` : null, args.sinceLastLook ? `${look != null ? `The ${READ_DAYS} days and the raw log` : "The raw log"}: get_theses(tickers: ["${T}"]).` : null].filter(Boolean).join(" ") || null,
+    [cut ? `A line in full: get_theses(tickers: ["${T}"], note_ids: ["<its id>"]).` : null, args.sinceLastLook ? `${look != null ? `The ${READ_DAYS} days and the raw log` : "The raw log"}: get_theses(tickers: ["${T}"], detail: "full").` : null].filter(Boolean).join(" ") || null,
   ].filter((x): x is string => x != null).join("\n");
 }
 
