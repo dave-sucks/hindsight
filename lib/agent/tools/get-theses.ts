@@ -191,9 +191,9 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
  */
 function readOf(data: Record<string, unknown>, input: Partial<Args> | undefined) {
   const detail = data.detail;
-  // A reply saved before it carried its depth was read at that day's default: full for stocks by name.
+  // A reply saved before it carried its depth: the depth its call asked for, else that day's default, full for stocks by name.
   const named = (input?.tickers?.length ?? 0) > 0 || (input?.ids?.length ?? 0) > 0;
-  const depth: Depth = detail === "line" || detail === "row" || detail === "full" ? detail : named ? "full" : "line";
+  const depth: Depth = detail === "line" || detail === "row" || detail === "full" ? detail : (input?.detail ?? (named ? "full" : "line"));
   const table = data.stocks && typeof data.stocks === "object" && !Array.isArray(data.stocks) ? (data.stocks as StockTable) : null;
   const saved = detail === undefined;
   const rows = !saved ? thesesIn(data) : Array.isArray(data.theses) ? (data.theses as Array<Record<string, unknown>>) : [];
