@@ -63,6 +63,9 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 import { positionsOfTheses } from "@/lib/trading/position-thesis";
 import { positionCosts } from "@/lib/trading/sale-result";
 
+/** How a retired stock ended, as stored (`retiredReason`): each a status a read may ask for alone. */
+const RETIRED_AS = ["SOLD", "DROPPED", "REPLACED"] as const;
+
 /** The most stocks one read returns. */
 const MAX_STOCKS = 50;
 
@@ -70,10 +73,10 @@ const schema = z.object({
   tickers: z.array(z.string()).optional().describe("Stocks by ticker (any case)."),
   ids: z.array(z.string()).optional().describe("Stocks by thesis id."),
   status: z
-    .array(z.enum(THESIS_STATUSES))
+    .array(z.enum([...THESIS_STATUSES, ...RETIRED_AS]))
     .optional()
     .describe(
-      "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow (sold, replaced or dropped). Each passed or retired one is a line of the same table: its Status says how it ended and why, its Since the move since that day's close against the S&P, a sold one's Position what the sale made.",
+      "Leave it out for the stocks we hold and watch (HOLDING, WATCHING, PROMOTED). PASSED: a stock we researched and declined; RETIRED: one we no longer follow, whichever way it ended: SOLD, DROPPED (we stopped watching it) or REPLACED (a newer thesis took its place), each also asked for alone. Each passed or retired one is a line of the same table: its Status says how it ended, its Since the move since that day's close against the S&P; why it ended is in its opinion and its notes.",
     ),
   analyst: z.string().optional().describe("One analyst's stocks, by its name or id."),
   playbook: z.string().optional().describe("One playbook's stocks, by its name or id; none for the stocks with no playbook."),
@@ -114,6 +117,14 @@ const schema = z.object({
 });
 
 type Args = z.infer<typeof schema>;
+
+/** The statuses asked for as a filter: a status as stored, or a retired stock by how it ended. */
+function statusWhere(asked: readonly string[]): object {
+  const plain = asked.filter((s) => !(RETIRED_AS as readonly string[]).includes(s));
+  const ended = asked.filter((s) => (RETIRED_AS as readonly string[]).includes(s));
+  const parts = [...(plain.length ? [{ status: { in: plain } }] : []), ...(ended.length ? [{ status: "RETIRED", retiredReason: { in: ended } }] : [])];
+  return parts.length === 1 ? parts[0] : { OR: parts.length ? parts : [{ status: { in: [] } }] };
+}
 
 /** The read's playbook filter: one playbook's id, or none (no playbook, or none fits). */
 type PlaybookWhere = { setupId: string } | { OR: [{ setupId: null }, { setupId: string }] };
@@ -166,7 +177,7 @@ export function thesesForModel(data: Record<string, unknown>, input: Partial<Arg
     ...rest,
     detail: depth,
     // What the columns mean, once above the blocks; a line read's table says it on its first line.
-    ...(depth !== "line" && !saved && table ? { about: stockTableNote(table) } : {}),
+    ...(depth !== "line" && !saved && table ? { about: stockTableNote(table, true) } : {}),
     // A sold stock's situation by its name too, as on a row: the model reads no code.
     ...(sold.length > 0 ? { sold_to_review: sold.map((x) => ({ ...x, situations: (x.situations ?? []).map(situationSaid) })) } : {}),
     // By the situation's name, the words a row's tag opens with: the model reads no code.
@@ -232,7 +243,7 @@ export const getTheses = defineTool({
 
     // Left out, the stocks we hold and watch. A passed or dropped stock is a line, unless it is named at a row's depth or in full.
     const asked = (args.status ?? [...LIVE_STATUSES]).map((s) => s.toString());
-    const endedAsLines = asked.filter((s) => (ENDED_STATUSES as readonly string[]).includes(s) && !(named && depth !== "line"));
+    const endedAsLines = asked.filter((s) => ([...ENDED_STATUSES, ...RETIRED_AS] as readonly string[]).includes(s) && !(named && depth !== "line"));
     const statuses = asked.filter((s) => !endedAsLines.includes(s));
     // One analyst's stocks: the one it names, else the run's own; the chat, pinned or not, reads every analyst's.
     let analystId: string | null = accountWide(ctx) ? null : (ctx.analystId ?? null);
@@ -276,7 +287,7 @@ export const getTheses = defineTool({
     // The user's stocks, never another user's; one analyst's when the read is.
     const where: object = {
       userId: ctx.userId,
-      status: { in: statuses },
+      AND: [statusWhere(statuses)],
       ...(analystId ? { researchRun: { agentConfigId: analystId } } : {}),
       ...(playbookWhere ?? {}),
       ...(args.tickers && args.tickers.length > 0
@@ -774,7 +785,7 @@ async function endedRead(
 ): Promise<{ ids: string[]; more: number }> {
   const where: object = {
     userId: ctx.userId,
-    status: { in: statuses },
+    AND: [statusWhere(statuses)],
     ...(analystId ? { researchRun: { agentConfigId: analystId } } : {}),
     ...(playbookWhere ?? {}),
     ...(args.tickers?.length ? { ticker: { in: args.tickers.map((t) => t.toUpperCase()), mode: "insensitive" as const } } : {}),

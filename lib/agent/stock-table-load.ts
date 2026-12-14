@@ -165,14 +165,15 @@ export async function endedTheses(where: object, opts: { limit: number; since?: 
   return { ids: all.slice(0, opts.limit).map((x) => x.id), more: Math.max(0, all.length - opts.limit) };
 }
 
-/** Our status on a stock as its Status cell says it: the word, and on one that ended, how and why ("retired (sold) · "The case broke.""). */
-export function statusCell(t: { status: string; retiredReason?: string | null }, start: Pick<SinceStart, "from" | "why"> | null | undefined): string {
+/**
+ * Our status on a stock as its Status cell says it, the word alone: held, watch, promoted, passed, or how a retired
+ * one ended (sold, dropped, replaced). Why it ended is in its opinion and its notes.
+ */
+export function statusCell(t: { status: string; retiredReason?: string | null }, start: Pick<SinceStart, "from"> | null | undefined): string {
   const word = STATUS_WORD[t.status] ?? t.status.toLowerCase();
-  // How it ended, the same word its Since cell says (sinceStarts reads the ending's Activity line when the column is empty).
-  const as = endedAs(t.status, t.retiredReason) && (start?.from ?? endedAs(t.status, t.retiredReason));
-  if (!as) return word;
-  const reason = firstSentence(start?.why ?? null);
-  return `${t.status === "RETIRED" ? `${word} (${as})` : word}${reason ? ` · "${reason}"` : " · no reason kept"}`;
+  // How it ended, the same word its Since says (sinceStarts reads the ending's Activity line when the column is empty).
+  const as = t.status === "RETIRED" && endedAs(t.status, t.retiredReason) ? (start?.from ?? endedAs(t.status, t.retiredReason)) : null;
+  return as || word;
 }
 
 /**

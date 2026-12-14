@@ -162,7 +162,10 @@ export function sinceCell(s: SinceFacts | null | undefined): string | null {
   const from = `${s.from === "bought" ? "since first bought" : s.from === "watch" ? "since the watch began" : `since ${s.from}`} ${shortDay(etDateOf(s.on))} at ${money2(s.price)}, ${s.days}d`;
   return `${s.pct != null ? `${signedPct(s.pct)} ` : ""}${from} (S&P ${s.spPct != null ? signedPct(s.spPct) : "not priced"})`;
 }
-const SINCE: StockColumn = { key: "since", label: "Since", kind: "text", cell: (r) => sinceCell(r.since) };
+// Where the status began, one fact a column: the day, the move since that day's price, the S&P over the same days.
+const SINCE: StockColumn = { key: "since", label: "Since", kind: "text", cell: (r) => (r.since ? shortDay(etDateOf(r.since.on)) : null) };
+const MOVE_SINCE: StockColumn = { key: "since", label: "Move since", kind: "pct", cell: (r) => (r.since?.pct != null ? signedPct(r.since.pct) : null) };
+const SP_SINCE: StockColumn = { key: "since", label: "S&P same days", kind: "pct", cell: (r) => (r.since?.spPct != null ? signedPct(r.since.spPct) : null) };
 // Each trigger a sentence: "; " is taken inside a trigger's parentheses, " | " and " · " by the columns.
 const TRIGGERS: StockColumn = { key: "triggers", label: "Triggers", kind: "text", cell: (r) => (r.triggers?.length ? r.triggers.join(". ") : null) };
 
@@ -180,7 +183,7 @@ export const MARKET_COLUMNS: readonly StockColumn[] = [
  * the price is from each), and the analyst's view.
  */
 export const THESIS_COLUMNS: readonly StockColumn[] = [
-  STOCK, STATUS, ANALYST, SITUATION, PLAYBOOK, ...MARKET_COLUMNS, POSITION, SINCE, TRIGGERS, OUTLOOK, CONVICTION, WAITING,
+  STOCK, STATUS, ANALYST, SITUATION, PLAYBOOK, ...MARKET_COLUMNS, POSITION, SINCE, MOVE_SINCE, SP_SINCE, TRIGGERS, OUTLOOK, CONVICTION, WAITING,
 ];
 
 /** Our status on a stock (the thesis's), on a table of stocks; blank when we have none. */
@@ -263,7 +266,7 @@ export function tableOf(group: StockGroup): { columns: string[]; align: number[]
 }
 
 /** A thesis passed on or retired: its Status cell opens with the word (`statusCell`, stock-table-load.ts). */
-export const endedRow = (r: Pick<StockTableRow, "status">): boolean => /^(passed|retired)\b/.test(r.status);
+export const endedRow = (r: Pick<StockTableRow, "status">): boolean => /^(passed|retired|sold|dropped|replaced)\b/.test(r.status);
 /** Held first, then the live watches, then the theses that ended. */
 const rank = (r: StockTableRow) => (r.status === "held" ? 0 : endedRow(r) ? 2 : 1);
 
@@ -307,12 +310,13 @@ function pricesSentence(table: StockTable): string {
   }${afterTheClose(table) ? " Since close: how the stock has traded since that close (after hours, overnight, before the open), on how many shares; nothing trades on it." : ""}`;
 }
 
-export function stockTableNote(table: StockTable): string {
+/** What the columns mean, once: above a table of lines, or above one block a stock (a read at row or full). */
+export function stockTableNote(table: StockTable, blocks = false): string {
   if (table.of === "stocks") return stocksNote(table);
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `Each thesis a line, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since; on a stock we don't hold, its last sale and what it made. Since: the move since we first bought it, the watch began or it ended, against the S&P over the same days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
+    `${blocks ? "Each thesis a block, the same fields" : "Each thesis a line, the same columns"} whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Position: the shares, what we paid, the price and the move, what it is worth, the gain and the day's move in dollars, its share of the account, when we bought and the high since; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
   ].join(" ");
 }
 
