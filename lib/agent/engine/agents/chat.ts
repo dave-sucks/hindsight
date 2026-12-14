@@ -25,8 +25,8 @@ export const CHAT: AgentRecord = {
   tools: MODES["principal"].toolAllowlist ?? [],
   // The analyst ends the instructions, after the fixed text: pinned, the analyst; at the portfolio level, the analysts, a line each.
   instructions: ["chat.md", "the_analyst"],
-  // On each message you send: the market and the portfolio, and pinned, the analyst's stocks as its morning run reads them; at the portfolio level, the account's stock table.
-  context: ["market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book"],
+  // On each message you send: the market and the portfolio, and pinned, the analyst's stocks as its morning run reads them; at the portfolio level, the account's stock table. Not the 8 PM digest: it restates live facts (the waiting trades) as they were last evening; get_writeups reads it.
+  context: ["market_numbers", "market_digest", "portfolio", "the_book"],
   conversation: true,
   output: "Its reply to you, and whatever its tools did: a note, a trigger edit, a stock sent to the Writer, a trade proposal (each waits for you).",
 };
