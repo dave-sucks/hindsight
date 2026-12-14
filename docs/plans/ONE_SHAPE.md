@@ -29,7 +29,7 @@ Each rebuild added the right shape beside the old ones and kept the split. This 
 1. **There are four records:** a stock (with our thesis on it, if we have one), a trade, a position and a write-up. Each has one row type and one writer.
 2. **A read returns one list of rows of one type,** inside one envelope (counts, what was left out, warnings, notes).
 3. **Filters pick which rows. A filter left out filters nothing,** with two named defaults:
-   - `analyst` left out is the run's own analyst (the chat reads every analyst's);
+   - `analyst` left out is the run's own analyst; a run that belongs to no one analyst (the chat, the Portfolio Manager, the Market Reviewer, the digest, the look-back) reads every analyst's;
    - get_trades' `stage` left out is the trades waiting for the owner now.
 4. **Detail picks how much: `line`, `row` or `full`.** It applies to every row in the reply, and it defaults to `line` everywhere. The code never decides that one stock gets more than another.
 5. **A stock comes once in a read.** At `line` it's one line. At `row` or `full` it's one block, whose first line is its line. A stock that came up front comes back from a tool only deeper.
@@ -54,7 +54,7 @@ Each rebuild added the right shape beside the old ones and kept the split. This 
 | `tickers` / `ids` | Stocks by name or thesis id, at any status | Not filtered |
 | `status` | Any of `HOLDING`, `PROMOTED`, `WATCHING`, `PASSED`, `SOLD`, `DROPPED`, `REPLACED`. The last three are a retired stock, by its stored `retiredReason`. `RETIRED` means all three. | Every status |
 | `situation` | `any`; `none`; or one situation by name ("possible sell", "report coming", "just sold"…) | Not filtered |
-| `analyst` | One analyst by name | The run's own analyst. The chat reads every analyst's. |
+| `analyst` | One analyst by name | The run's own analyst. A run that belongs to no one analyst (the chat, the Portfolio Manager, the Market Reviewer, the digest, the look-back) reads every analyst's. |
 | `playbook` | One playbook by name, or `none` | Not filtered |
 | `since` | YYYY-MM-DD: stocks whose current status began on or after it (the date in their Since cell) | Not filtered |
 | `sort_by`, `sort` | `day` or `since`; `desc` or `asc` | Held first, then promoted, watching, and the ended ones newest first |
