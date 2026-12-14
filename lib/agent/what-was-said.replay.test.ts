@@ -122,8 +122,11 @@ async function morningRead(thesis: typeof fx.thesis0918 | typeof fl.thesisBefore
       quotes: { CEG: price },
       equity: fl.equity["2026-09-29"],
     });
-    const data = (result as unknown as { data: { theses: Array<Row & { ticker: string; context: string | null }>; quiet_theses: Array<{ ticker: string }> } }).data;
-    return { full: data.theses.find((t) => t.ticker === "CEG") ?? null, quiet: data.quiet_theses.some((t) => t.ticker === "CEG") };
+    // The read's one list: CEG's table row, its thesis beside it; on the list = its row names a situation, quiet = none.
+    const data = (result as unknown as { data: { stocks?: { rows: Array<{ ticker: string; situations: string[]; thesis?: Row & { ticker: string; context: string | null } }> } } }).data;
+    const line = data.stocks?.rows.find((r) => r.ticker === "CEG");
+    const listed = (line?.situations.length ?? 0) > 0;
+    return { full: listed ? (line?.thesis ?? null) : null, quiet: !!line && !listed };
   } finally {
     jest.useRealTimers();
   }

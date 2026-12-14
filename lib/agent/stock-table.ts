@@ -16,6 +16,8 @@ import { etDateOf } from "@/lib/market-data/intraday-window";
 export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
   id?: string;
+  /** On a get_theses read at row or full, the stock's thesis and its facts at that depth (lib/agent/row-for-model.ts); not a column. */
+  thesis?: Record<string, unknown>;
   ticker: string;
   /** Our status on it (`STATUS_WORD`, lib/agent/stock-table-load.ts): held, watch, promoted (just moved from paper to live), passed or retired; on a table of stocks, empty when we have none. */
   status: string;
@@ -330,6 +332,25 @@ export function stockLines(table: StockTable): string[] {
     g.rows.map((r) => {
       const cells = g.columns.filter((c) => c.key !== "ticker").map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE);
       return [r.ticker, ...cells.map(([k, v]) => `${k} ${v}`)].join(" · ");
+    }),
+  );
+}
+
+/** The theses a get_theses read carries in its one list, beside their table lines (at row or full), in the table's order. */
+export function thesesIn(data: unknown): Array<Record<string, unknown>> {
+  const rows = (data as { stocks?: { rows?: StockTableRow[] } } | null | undefined)?.stocks?.rows;
+  return Array.isArray(rows) ? rows.flatMap((r) => (r.thesis ? [r.thesis] : [])) : [];
+}
+
+/**
+ * Each stock as a block, the way a read at row or full is written: its ticker as a heading, then each cell under its
+ * column's name, one a line, a cell with nothing in it left out. `more` adds the lines of the stock's own (its thesis).
+ */
+export function stockBlocks(table: StockTable, more: (row: StockTableRow) => string[] = () => []): string[] {
+  return groupsOf(table).flatMap((g) =>
+    g.rows.map((r) => {
+      const cells = g.columns.filter((c) => c.key !== "ticker").map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE && v !== "");
+      return [`### ${r.ticker}`, ...cells.map(([k, v]) => `${k}: ${v}`), ...more(r)].join("\n");
     }),
   );
 }

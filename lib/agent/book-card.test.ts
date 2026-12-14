@@ -1,9 +1,9 @@
 /**
  * The morning run's book is text in its first message (lib/agent/context/
- * the-book.ts); the run page draws the same read at its top. One read: the
- * model gets its rows, the screen its cards. The read is saved on the run as
- * one event and sent to a live page as a data part: no tool call in the
- * thread (expert review 5.3-7).
+ * the-book.ts): its stocks as lines, then its stocks in a situation as
+ * blocks. The run page draws the table read at its top: the same lines the
+ * model was sent. The read is saved on the run as one event and sent to a
+ * live page as a data part: no tool call in the thread (expert review 5.3-7).
  *
  * Through the real get_theses result and model-output hook, the real save,
  * the real replay converter and the SDK's own UI-stream reader.
@@ -11,7 +11,7 @@
 import { THESIS_STATUSES } from "@/lib/thesis-status";
 import { readUIMessageStream, type ToolSet, type UIMessage, type UIMessageChunk } from "ai";
 import { replayTool, thesisRow } from "@/lib/replay";
-// The book's read: the work list as rows, every other stock as a line (docs/plans/TOOLS.md, PR 2).
+// The book's second read: its stocks in a situation, at a row's depth; the first is every stock as a line.
 import { BOOK_READ } from "./context/the-book";
 import { normalizeToolResult } from "@/lib/agent/tool-result";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
@@ -32,8 +32,14 @@ const ceg = () =>
     triggers: [{ id: "t_buy", action: "ENTER", predicate: { watch: "price", is: "above", value: 250 }, rationale: "Buy the reclaim." }],
   });
 
-/** The real get_theses (its description, schema and model-output hook), its execute the recorded read, counted. */
-async function getThesesOver(result: unknown) {
+/** The book's first read: every stock a line of the table. */
+const LINES_READ = { detail: "line" } as const;
+
+/**
+ * The real get_theses (its description, schema and model-output hook), its execute the recorded read, counted. With
+ * `lines`, a read at a line's depth gets that one: the book reads its table, then its stocks in a situation.
+ */
+async function getThesesOver(result: unknown, lines?: unknown) {
   let mod: typeof import("@/lib/agent/tools/get-theses") | undefined;
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
@@ -41,7 +47,8 @@ async function getThesesOver(result: unknown) {
   });
   const real = mod!.getTheses({ runId: "r", userId: "u", analystId: "a", runMode: "MORNING_PLAN" } as never) as object;
   const asked: unknown[] = [];
-  return { asked, tool: { ...real, execute: async (input: unknown) => (asked.push(input), result) } };
+  const answer = (input: unknown) => (lines !== undefined && (input as { detail?: string } | null)?.detail === "line" ? lines : result);
+  return { asked, tool: { ...real, execute: async (input: unknown) => (asked.push(input), answer(input)) } };
 }
 
 const runWith = (get_theses: unknown): ContextRun => ({
@@ -88,9 +95,10 @@ async function events() {
 }
 
 describe("one read, two versions", () => {
-  it("the first message gets the rows under the time it was read; the run's event holds the screen's read", async () => {
+  it("the first message gets the table and the stocks in a situation under the time it was read; the run's event holds the table's read", async () => {
+    const { result: lines } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: LINES_READ, quotes: { CEG: 260 } });
     const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: BOOK_READ, quotes: { CEG: 260 } });
-    const { asked, tool } = await getThesesOver(result);
+    const { asked, tool } = await getThesesOver(result, lines);
     const run = runWith(tool);
     const { theBook, bookOnScreen } = await import("./context/the-book");
 
@@ -98,27 +106,35 @@ describe("one read, two versions", () => {
     expect(text).toContain("## Your book, as of 8:00 AM ET");
     expect(text).not.toContain("get_theses)");
     expect(text).toContain("CEG");
+    // CEG's buy is live: it is in a situation, so the second read comes under its own heading, its block in it.
+    expect(text).toContain("## Your stocks in a situation");
+    expect(text.split("## Your stocks in a situation")[1]).toContain("### CEG");
     expect(text).not.toContain('"cards"');
 
     const onScreen = await bookOnScreen(run);
-    expect(onScreen).toBe(result);
-    expect(asked).toEqual([{ ...BOOK_READ, analyst: "a" }]);
+    expect(onScreen).toBe(lines);
+    expect(asked).toEqual([{ ...LINES_READ, analyst: "a" }, { ...BOOK_READ, analyst: "a" }]);
   });
 
-  it("the table on the page is the text the model was sent, stock for stock: one read feeds both", async () => {
+  it("the table on the page is the text the model was sent, stock for stock: the table's read feeds both", async () => {
     const rows = [
       ceg(),
       thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING", direction: "LONG" }),
       thesisRow({ id: "t_now", ticker: "NOW", status: "WATCHING", direction: "LONG" }),
     ];
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: BOOK_READ, quotes: { CEG: 260, MU: 700, NOW: 900 } });
-    const { asked, tool } = await getThesesOver(result);
+    const seed = { thesis: rows };
+    const quotes = { CEG: 260, MU: 700, NOW: 900 };
+    const { result: lines0 } = await replayTool("get-theses", "getTheses", { seed, args: LINES_READ, quotes });
+    const { result } = await replayTool("get-theses", "getTheses", { seed, args: BOOK_READ, quotes });
+    const { asked, tool } = await getThesesOver(result, lines0);
     const run = runWith(tool);
     const { theBook, bookOnScreen } = await import("./context/the-book");
     const text = (await theBook.analyst!(run as never))!;
-    // The table is the text's own lines, as the account's book prints it; the rows of the stocks in a situation are its "### " blocks, at its end.
-    const ends = ["\n\nEvery holding also inherits", "\n\nEvery watch also inherits", "\n\nWhat each situation asks:", "\n\n### "].map((m) => text.indexOf(m)).filter((i) => i >= 0);
-    const sent = { theses: text.split("\n### ").slice(1).map((b) => ({ stock: b.split("\n")[0] })), stocks: text.slice(0, Math.min(...ends)).split("\n") };
+    // The table is the first read's own lines, as the account's book prints it; the stocks in a situation are the
+    // second read's "### " blocks, under their own heading.
+    const [book, work = ""] = text.split("\n\n## Your stocks in a situation\n");
+    const ends = ["\n\nEvery holding also inherits", "\n\nEvery watch also inherits", "\n\nWhat each situation asks:", "\n\n### "].map((m) => book.indexOf(m)).filter((i) => i >= 0);
+    const sent = { theses: work.split("\n### ").slice(1).map((b) => ({ stock: b.split("\n")[0] })), stocks: book.slice(0, ends.length ? Math.min(...ends) : undefined).split("\n") };
     const table = (bookOnScreen(run) as Promise<{ data: { stocks: { rows: Array<{ ticker: string; status: string; situations: string[] }> } } }>);
     const shown = (await table).data.stocks.rows;
 
@@ -139,10 +155,10 @@ describe("one read, two versions", () => {
       expect(lines.get(r.ticker)?.status).toBe(r.status);
       expect(lines.get(r.ticker)?.situation === "—").toBe(r.situations.length === 0);
     }
-    // A stock in a situation is a full row in the text too.
-    for (const r of shown.filter((x) => x.situations.length > 0)) expect(JSON.stringify(sent.theses)).toContain(r.ticker);
-    // One read: get_theses ran once for both.
-    expect(asked).toEqual([{ ...BOOK_READ, analyst: "a" }]);
+    // A stock in a situation is a block in the text too, and only it.
+    expect(sent.theses.map((t) => t.stock)).toEqual(shown.filter((x) => x.situations.length > 0).map((x) => x.ticker));
+    // Two reads: the table, then the stocks in a situation; the page draws the first.
+    expect(asked).toEqual([{ ...LINES_READ, analyst: "a" }, { ...BOOK_READ, analyst: "a" }]);
   });
 
   it("the saved thread has no get_theses call: the replay opens with the run's own first message", async () => {
@@ -151,11 +167,11 @@ describe("one read, two versions", () => {
     expect(JSON.stringify(ui)).not.toContain("get_theses");
   });
 
-  it("the saved read is what ThesisCardRenderer's read table draws: the stocks' cards, as the event's JSON keeps them", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: BOOK_READ, quotes: { CEG: 260 } });
-    const shown = normalizeToolResult("get_theses", JSON.parse(JSON.stringify(result))) as { ok: true; data: { cards: Array<{ ticker: string }> } };
+  it("the saved read is what ThesisCardRenderer's read table draws: the stock table, as the event's JSON keeps it", async () => {
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: LINES_READ, quotes: { CEG: 260 } });
+    const shown = normalizeToolResult("get_theses", JSON.parse(JSON.stringify(result))) as { ok: true; data: { stocks: { rows: Array<{ ticker: string }> } } };
     expect(shown.ok).toBe(true);
-    expect(shown.data.cards.map((c) => c.ticker)).toEqual(["CEG"]);
+    expect(shown.data.stocks.rows.map((r) => r.ticker)).toEqual(["CEG"]);
   });
 
   it("nothing saved when the run's context never read the book, and asking doesn't read it", async () => {
@@ -270,8 +286,8 @@ describe("a trigger run's one stock", () => {
 });
 
 describe("the saved read (the Agent work tab counts its situations, lib/performance/agent-work.ts)", () => {
-  // A new run makes no get_theses call: the query reads the event the run saved. If the saved read drops a list's codes, this fails.
-  it("keeps each listed stock's id, ticker and situations where the query reads them, and drops the rest of the row", async () => {
+  // A new run makes no get_theses call: the query reads the event the run saved. If the saved read drops a stock's situations, this fails.
+  it("keeps the book's table, each stock's id, ticker and situations on its row, and a sold stock's codes", async () => {
     const rows = [
       thesisRow({
         id: "t_ceg", ticker: "CEG", status: "WATCHING", direction: "LONG",
@@ -279,19 +295,23 @@ describe("the saved read (the Agent work tab counts its situations, lib/performa
       }),
       thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING", direction: "LONG" }),
     ];
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: BOOK_READ, quotes: { CEG: 260, MU: 700 } });
-    const read = result as { data: Record<string, Array<Record<string, unknown>>> };
+    // The book's read on the screen is its table (bookOnScreen): every stock a line.
+    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: rows }, args: LINES_READ, quotes: { CEG: 260, MU: 700 } });
+    const read = result as { data: Record<string, unknown> };
     const saved = shownPayload(result);
-    const d = (saved as { data: Record<string, Array<Record<string, unknown>>> }).data;
+    const d = (saved as { data: Record<string, unknown> }).data;
 
-    for (const list of ["theses", "quiet_theses", "sold_to_review"]) {
-      const codes = (rs: Array<Record<string, unknown>> | undefined) => (rs ?? []).map((r) => [r.id ?? r.thesis_id, r.ticker, r.situations]);
-      expect(codes(d[list])).toEqual(codes(read.data[list]));
-      for (const r of d[list] ?? []) expect(Object.keys(r).every((k) => ["id", "thesis_id", "ticker", "status", "situations"].includes(k))).toBe(true);
-    }
-    expect(d.theses.map((r) => r.ticker)).toContain("CEG");
+    const codes = (rs: unknown) => ((rs ?? []) as Array<Record<string, unknown>>).map((r) => [r.id ?? r.thesis_id, r.ticker, r.situations]);
+    expect(codes(d.sold_to_review)).toEqual(codes(read.data.sold_to_review));
+    for (const r of (d.sold_to_review ?? []) as Array<Record<string, unknown>>) expect(Object.keys(r).every((k) => ["id", "thesis_id", "ticker", "status", "situations"].includes(k))).toBe(true);
+    // The one list, whole: each stock's id, ticker and situations on its table row, and no thesis at a line's depth.
     expect(d.stocks).toEqual(read.data.stocks);
-    expect(d.cards).toEqual(read.data.cards);
+    expect(d.detail).toBe("line");
+    const table = (d.stocks as { rows: Array<Record<string, unknown>> }).rows;
+    expect(codes(table).map(([, ticker]) => ticker).sort()).toEqual(["CEG", "MU"]);
+    expect((table.find((r) => r.ticker === "CEG")?.situations as string[]).length).toBeGreaterThan(0);
+    for (const r of table) expect(r).not.toHaveProperty("thesis");
+    for (const k of ["theses", "quiet_theses", "cards"]) expect(d).not.toHaveProperty(k);
     expect(JSON.stringify(saved).length).toBeLessThan(JSON.stringify(result).length);
   });
 });

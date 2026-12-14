@@ -36,7 +36,10 @@ export function shownPayload(onScreen: unknown): unknown {
       ? list.map((r) => Object.fromEntries(ROW_KEYS.filter((k) => (r as Record<string, unknown>)?.[k] !== undefined).map((k) => [k, (r as Record<string, unknown>)[k]])))
       : undefined;
   const kept: Record<string, unknown> = {};
-  for (const k of ["stocks", "cards", "count", "active", "watching"]) if (data[k] !== undefined) kept[k] = data[k];
+  for (const k of ["stocks", "detail", "cards", "count", "active", "watching"]) if (data[k] !== undefined) kept[k] = data[k];
+  // The page draws each stock from its table line; the thesis beside it at row or full is the model's.
+  const table = kept.stocks as { rows?: unknown } | undefined;
+  if (table && Array.isArray(table.rows)) kept.stocks = { ...table, rows: (table.rows as Array<Record<string, unknown>>).map(({ thesis: _thesis, ...r }) => r) };
   for (const k of LISTS) if (data[k] !== undefined) kept[k] = rows(data[k]);
   const envelope = Object.fromEntries(ENVELOPE.filter((k) => read[k] !== undefined).map((k) => [k, read[k]]));
   return { ...envelope, data: kept };

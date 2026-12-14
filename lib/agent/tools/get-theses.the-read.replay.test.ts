@@ -19,6 +19,7 @@
 import { replayTool, thesisRow, thesisUpdateRow, positionRow } from "@/lib/replay";
 import { situationText } from "@/lib/agent/situation-skills";
 import { situationSaid, type SituationCode } from "@/lib/agent/situations";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 const snapshot = { text: "Nuclear baseload under long contracts; a clean uptrend, score 8.", citations: [] };
 const bull = { bullets: [{ text: "Hyperscaler power deals reprice the fleet." }] };
@@ -31,7 +32,7 @@ const scoring = {
   catalystFreshness: { score: 2, note: "Earnings in three weeks." },
 };
 
-/** A watched stock whose review is due, so it is on the work list as a full row. */
+/** A watched stock whose review is due, so it is in a situation. */
 const syk = () =>
   thesisRow({
     id: "t_syk",
@@ -58,7 +59,7 @@ const updates = () => [
   thesisUpdateRow({ id: "u_review", thesisId: "t_syk", type: "REVIEWED", priceAtTime: 280, rationale: "Plan stands.", timestamp: new Date(Date.now() - 40 * 86_400_000), runId: "run_morning", run: { mode: "MORNING_PLAN" } }),
 ];
 
-/** A held stock with nothing due: quiet, so a one-line roster entry on the opening read. */
+/** A held stock with nothing due: in no situation. */
 const ceg = () =>
   thesisRow({
     id: "t_ceg",
@@ -85,16 +86,16 @@ async function read(args: Record<string, unknown>) {
     args,
     quotes: { SYK: 273, CEG: 280 },
   });
-  const { getTheses, thesesForModel } = await import("@/lib/agent/tools/get-theses");
+  const { getTheses, thesesForModel, rowsForModel } = await import("@/lib/agent/tools/get-theses");
   type ForModel = { toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: unknown } };
   // The text the model is sent, by the tool as each run builds it (its mode in the run's context).
   const as = (runMode: string) => (getTheses({ runId: "r", userId: "u", analystId: "a", runMode } as never) as unknown as ForModel).toModelOutput({ toolCallId: "c1", input: args, output: result }).value as string;
   // What that text is written from (thesesText): the read at its depth.
   const model = thesesForModel(result.data as Record<string, unknown>, args as never);
   const screen = result.data as Record<string, unknown>;
-  // The screen's row has a ticker; the model's row opens with its stock line.
-  const row = (d: Record<string, unknown>) => ((d.theses as Array<Record<string, unknown>>) ?? []).find((t) => t.ticker === "SYK" || String(t.stock ?? "").startsWith("SYK ·")) as Record<string, unknown>;
-  return { model, screen, modelRow: row(model), screenRow: row(screen), as };
+  // The screen's thesis has a ticker; the model's row opens with its stock line.
+  const row = (rows: Array<Record<string, unknown>>) => rows.find((t) => t.ticker === "SYK" || String(t.stock ?? "").startsWith("SYK ·")) as Record<string, unknown>;
+  return { model, screen, modelRow: row(rowsForModel(result.data as Record<string, unknown>, args as never)), screenRow: row(thesesIn(screen)), as };
 }
 
 describe("get_theses — the read", () => {
@@ -109,17 +110,27 @@ describe("get_theses — the read", () => {
     expect(modelRow).not.toHaveProperty("triggerState");
   });
 
-  it("a list in full still sends only the work list as rows", async () => {
+  it("a list in full sends every stock in full, the one in no situation too: a block each", async () => {
     const { model } = await read({ detail: "full" });
-    // The quiet split stays on: the held stock with nothing due is one line, not a row.
-    const full = (model.theses as Array<{ stock: string }>).map((t) => t.stock.split(" · ")[0]);
-    // Every stock is a line of the stock table, held first; the quiet one is nowhere else.
-    const lines = (model.stocks as string[]).slice(1).filter((l) => !l.startsWith("Stock | ") && !/^Theses \(\d+\)$/.test(l));
-    expect(full).toEqual(["SYK"]);
-    expect(lines.map((l) => l.split(" | ")[0]).sort()).toEqual(["CEG", "SYK"]);
-    expect((model.stocks as string[])[1]).toMatch(/^Theses \(\d+\)$/);
-    expect(lines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| held \| — \| [^|]+ \| not classified \| \$280\.00 \| /);
-    expect(model.quiet_theses).toBeUndefined();
+    // The depth is every stock's: each a block, its heading its ticker, then its table cells and its thesis.
+    const blocks = model.stocks as string[];
+    expect(blocks.map((b) => b.split("\n")[0]).sort()).toEqual(["### CEG", "### SYK"]);
+    const ceg = blocks.find((b) => b.startsWith("### CEG\n"))!;
+    expect(ceg).toMatch(/^Status: held$/m);
+    expect(ceg).toMatch(/^Price: \$280\.00$/m);
+    // In no situation: its block says none, and its thesis comes in full all the same.
+    expect(ceg).not.toMatch(/^Situation:/m);
+    expect(ceg).toMatch(/^bull_case:|^research:/m);
+    // What the columns mean, once above the blocks.
+    expect(typeof model.about).toBe("string");
+    expect(model).not.toHaveProperty("quiet_theses");
+
+    // The same list in lines: every stock a line of the stock table, held first.
+    const lines = (await read({ detail: "line" })).model.stocks as string[];
+    const stockLines = lines.slice(1).filter((l) => !l.startsWith("Stock | ") && !/^Theses \(\d+\)$/.test(l));
+    expect(stockLines.map((l) => l.split(" | ")[0]).sort()).toEqual(["CEG", "SYK"]);
+    expect(lines[1]).toMatch(/^Theses \(\d+\)$/);
+    expect(stockLines.find((l) => l.startsWith("CEG"))).toMatch(/^CEG \| held \| — \| [^|]+ \| not classified \| \$280\.00 \| /);
   });
 
   it("a read of a named stock is in full: the research, and its Activity once (ER-150, PR 5)", async () => {
@@ -141,11 +152,13 @@ describe("get_theses — the read", () => {
     expect(JSON.stringify(model)).not.toMatch(/REVIEW_DUE|BUY_FIRED/);
   });
 
-  it("one rule in every run: a read by ticker gets the situation's name on the row and no text, a list with rows its text whoever reads", async () => {
+  it("one rule in every run: a read at row or full carries what each situation asks, by ticker or as a list, whoever reads", async () => {
     const byTicker = await read({ tickers: ["SYK"] });
-    expect(byTicker.model.guidance).toBeUndefined();
     expect(byTicker.modelRow.situations).toEqual(["Possible buy · below $340", "Review · every 30 days, 10 days overdue"]);
     const list = await read({ detail: "row" });
+    // However the stocks were picked: the same situations, the same text.
+    expect(byTicker.model.guidance).toEqual(list.model.guidance);
+    expect(byTicker.as("INTRADAY_TACTICAL")).toContain("What each situation asks:");
     const morning = list.as("MORNING_PLAN");
     expect(morning).toContain("What each situation asks:");
     expect(morning).toContain("Review · every 30 days, 10 days overdue");

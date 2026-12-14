@@ -32,8 +32,9 @@ import {
 } from "@/lib/replay";
 import type { NeedsAction } from "@/lib/agent/needs-action";
 import type { FloorRisk } from "@/lib/agent/floor-risk";
-// The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
+// The book's read of its stocks in a situation, at a row's depth (lib/agent/context/the-book.ts).
 import { BOOK_READ } from "@/lib/agent/context/the-book";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 type Row = Record<string, unknown>;
 const fx = raw as unknown as {
@@ -51,7 +52,7 @@ const fx = raw as unknown as {
 
 type ThesisOut = { ticker: string; needsAction: NeedsAction | null; resolved?: { floorRisk?: FloorRisk | null } | null };
 const cegRow = (result: unknown): ThesisOut =>
-  ((result as { data: { theses: ThesisOut[] } }).data.theses ?? []).find((t) => t.ticker === "CEG")!;
+  (thesesIn((result as { data?: unknown }).data) as unknown as ThesisOut[]).find((t) => t.ticker === "CEG")!;
 
 const onAnalyst = { agentConfigId: REPLAY_ANALYST_ID, agentConfig: { name: fx.analyst.name, setupIds: fx.analyst.setupIds, enabled: true } };
 /** The Secular Compounder's widest stop, the owner's "Stop when buying" % (Dec 2026). */

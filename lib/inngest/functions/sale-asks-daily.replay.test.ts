@@ -163,7 +163,8 @@ describe("ASML 10-22 → 10-23: a floor that fired does not fire again while the
     jest.useFakeTimers({ now: new Date("2026-10-23T13:50:20Z"), doNotFake: [...FAKE.doNotFake] });
     try {
       const at1345 = await replayTool("get-theses", "getTheses", { seed: book("ASML").store, args: { tickers: ["ASML"] }, ctx: { userId: ACCOUNT, analystId: SECULAR, runEnvironment: "LIVE" }, quotes: { ASML: 1566.085 } });
-      const row = ((at1345.result.data as { theses: Array<Record<string, unknown>> }).theses)[0];
+      // ASML's thesis, beside its line in the read's one list.
+      const row = (at1345.result.data as { stocks: { rows: Array<{ thesis?: Record<string, unknown> }> } }).stocks.rows[0].thesis ?? {};
       expect(row.proposals ?? []).toEqual([]);
     } finally {
       jest.useRealTimers();
@@ -190,7 +191,8 @@ async function morning(db: PrismaDouble, at: string, price: number) {
   jest.useFakeTimers({ now: new Date(at), doNotFake: [...FAKE.doNotFake] });
   try {
     const read = await replayTool("get-theses", "getTheses", { seed: db.store, args: { tickers: ["NVDA"] }, ctx: { userId: ACCOUNT, accountId: ACCOUNT, analystId: PEAD, runEnvironment: "LIVE", runMode: "MORNING_PLAN" }, quotes: { NVDA: price } });
-    return ((read.result.data as { theses: Array<{ situations?: string[] }> }).theses)[0].situations ?? [];
+    // NVDA's thesis, beside its line in the read's one list.
+    return (read.result.data as { stocks: { rows: Array<{ thesis?: { situations?: string[] } }> } }).stocks.rows[0].thesis?.situations ?? [];
   } finally {
     jest.useRealTimers();
     for (const m of ["@/lib/prisma", "@/lib/alpaca", "@/lib/actions/finnhub.actions", "@/lib/agent/research-helpers", "@/lib/inngest/client"]) jest.dontMock(m);

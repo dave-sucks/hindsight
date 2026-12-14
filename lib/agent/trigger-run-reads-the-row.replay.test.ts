@@ -19,6 +19,7 @@ import { stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { situationText } from "@/lib/agent/situation-skills";
 import { rowForModel, rowText } from "@/lib/agent/row-for-model";
+import { thesesIn } from "@/lib/agent/stock-table";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 type Fire = { now: string; price: number; thesis: Record<string, unknown> & { id: string; ticker: string; triggers: Trigger[] }; fire: { triggerId: string; at: string; price: number; summary: string }; position?: Record<string, unknown>; answer?: Record<string, unknown> };
@@ -91,7 +92,7 @@ async function triggerRun(c: Fire) {
       fired: { price: c.fire.price },
       situations: stock?.situations ?? null,
     });
-    const saved = ((result.data as { theses?: Array<Record<string, unknown>> }).theses ?? []).find((r) => r.id === t.id)!;
+    const saved = (thesesIn(result.data) as unknown as Array<Record<string, unknown>>).find((r) => r.id === t.id)!;
     return { stock, prompt, saved, read: result };
   } finally {
     jest.useRealTimers();

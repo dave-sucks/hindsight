@@ -26,6 +26,7 @@ import { toFeedItem } from "@/lib/thesis/activity-feed";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { replayTool, thesisRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID } from "@/lib/replay";
+import { thesesIn } from "@/lib/agent/stock-table";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 type Line = { id: string; type: string; timestamp: string; triggerId: string | null; summary: string; rationale: string | null; fieldChanges: Record<string, unknown>; runId: string | null; priceAtTime: number | null; runMode: string | null };
@@ -122,8 +123,8 @@ describe("the 10-08 08:00 read of ABT, through get_theses", () => {
         ctx: { runMode: "MORNING_PLAN" },
         quotes: { ABT: price },
       });
-      const data = (result as unknown as { data: { theses: Array<Record<string, unknown> & { ticker: string }> } }).data;
-      return data.theses.find((t) => t.ticker === "ABT") ?? null;
+      // The read's one list: each stock's table row, with its thesis beside it.
+      return thesesIn(result.data).find((t) => t.ticker === "ABT") ?? null;
     } finally {
       jest.useRealTimers();
     }

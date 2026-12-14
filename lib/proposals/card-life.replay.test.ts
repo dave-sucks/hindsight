@@ -162,9 +162,11 @@ async function month(ticker: "NVDA" | "CEG" | "PLTR", extra: Ev[] = []) {
       } else if (kind === "morning") {
         // A morning run proposed the sale again here. It reads the stock; it sells if the read hands it a sale signal.
         const ctx = { runId: `morning-${at}`, userId: ACCOUNT, accountId: ACCOUNT, analystId: stock.analyst, runMode: "MORNING_PLAN", runEnvironment: "LIVE", groupId: (p: string) => p };
-        const read = (await getTheses(ctx as never).execute!({ tickers: [ticker] } as never, { toolCallId: "read", messages: [] })) as { ok?: boolean; data?: { theses?: Array<{ situations?: string[] }> } };
-        mornings.push({ at, ok: read.ok === true, situations: read.data?.theses?.[0]?.situations ?? null });
-        if (read.data?.theses?.[0]?.situations?.includes("SALE_FIRED")) {
+        const read = (await getTheses(ctx as never).execute!({ tickers: [ticker] } as never, { toolCallId: "read", messages: [] })) as { ok?: boolean; data?: { stocks?: { rows?: Array<{ thesis?: { situations?: string[] } }> } } };
+        // The stock's thesis, beside its line in the read's one list.
+        const thesis = read.data?.stocks?.rows?.[0]?.thesis;
+        mornings.push({ at, ok: read.ok === true, situations: thesis?.situations ?? null });
+        if (thesis?.situations?.includes("SALE_FIRED")) {
           await sell(ctx as never).execute!({ ticker } as never, { toolCallId: "sell", messages: [] });
         }
       }

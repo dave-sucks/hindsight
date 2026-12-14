@@ -52,13 +52,14 @@ async function morningRead(c: Case, ticker: string) {
       quotes: { [ticker]: c.price },
     });
     if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
-    const screen = result.data as { theses?: Row[]; quiet_theses?: Row[] };
-    const quiet = screen.quiet_theses?.find((r) => r.ticker === ticker) ?? null;
-    const row = screen.theses?.find((r) => r.ticker === ticker) ?? null;
+    // The read's one list: the stock's table row, its thesis beside it; listed = its row names a situation.
+    const stock = (result.data as { stocks?: StockTable }).stocks?.rows.find((r) => r.ticker === ticker) ?? null;
+    const listed = (stock?.situations.length ?? 0) > 0;
+    const row = listed ? ((stock?.thesis as Row | undefined) ?? null) : null;
     return {
       row,
       // A quiet stock's line of the stock table says what waits for the owner.
-      line: quiet ? ((result.data as { stocks?: StockTable }).stocks?.rows.find((r) => r.ticker === ticker)?.waiting ?? "") : null,
+      line: stock && !listed ? (stock.waiting ?? "") : null,
       waits: row ? ((rowForModel(row) as Row).proposal_waiting as string | undefined) : undefined,
     };
   } finally {

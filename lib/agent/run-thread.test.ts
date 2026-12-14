@@ -3,10 +3,11 @@
  * saved thread keeps what the screen saw (docs/plans/AGENT_ARCHITECTURE.md,
  * step 4a).
  *
- * The model reads get_theses without its cards; the screen and a saved run
- * keep them. The restore was pasted into the morning run twice and discovery
- * once; the trigger run had none, so a trigger run that read get_theses
- * would have replayed without its card.
+ * The model reads get_theses as text; the screen and a saved run keep the
+ * read itself (its one list, each stock's thesis beside its table row, and
+ * an older read's cards). The restore was pasted into the morning run twice
+ * and discovery once; the trigger run had none, so a trigger run that read
+ * get_theses would have replayed without its card.
  *
  * Through the real get_theses execute, its real model-output hook, the SDK's
  * own loop and the real save.
@@ -91,24 +92,26 @@ const ceg = () =>
     ],
   });
 
-describe("get_theses: the cards are for the screen", () => {
-  it("execute still returns the cards (the chat's carousel)", async () => {
+describe("get_theses: the read itself is for the screen", () => {
+  it("execute returns the one list: the stock's table row, its thesis beside it", async () => {
     const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"] }, quotes: { CEG: 260 } });
-    const data = result.data as { cards?: unknown[]; theses?: unknown[] };
-    expect(data.theses?.length).toBe(1);
-    expect(data.cards?.length).toBe(1);
+    const data = result.data as { stocks?: { rows: Array<{ ticker: string; thesis?: unknown }> }; cards?: unknown[]; theses?: unknown[] };
+    expect(data.stocks?.rows.map((r) => r.ticker)).toEqual(["CEG"]);
+    expect(data.stocks?.rows[0].thesis).toBeDefined();
+    expect(data.theses).toBeUndefined();
+    expect(data.cards).toBeUndefined();
   });
 
-  it("the model is sent the rows without the cards, and the saved thread gets them back", async () => {
+  it("the model is sent the read as text, without the raw list, and the saved thread gets it back", async () => {
     const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"] }, quotes: { CEG: 260 } });
     const { out, sent } = await runOver({ tickers: ["CEG"] }, "c1", result);
 
     const second = JSON.stringify(sent[1]);
     expect(second).toContain("CEG");
-    expect(second).not.toContain('"cards"');
-    expect(JSON.stringify(out.response.messages)).not.toContain('"cards"');
+    expect(second).not.toContain('"thesis"');
+    expect(JSON.stringify(out.response.messages)).not.toContain('"thesis"');
 
-    expect(await save("run_morning", { opening: [{ role: "user", content: "go" }], messages: out.response.messages, steps: out.steps as never })).toContain('"cards"');
+    expect(await save("run_morning", { opening: [{ role: "user", content: "go" }], messages: out.response.messages, steps: out.steps as never })).toContain('"thesis"');
   });
 });
 

@@ -10,7 +10,7 @@ jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(()
 
 import { readFileSync } from "fs";
 import { situationSaid, type SituationCode } from "@/lib/agent/situations";
-import { ROW_FACTS, thesesForModel } from "@/lib/agent/tools/get-theses";
+import { ROW_FACTS, rowsForModel, thesesForModel } from "@/lib/agent/tools/get-theses";
 
 const CASES = ["pbh-two-flags", "mu-earnings-review"];
 /** PBH's reads, kept when its case was retired (expert review F3): its situations are gone, its rows still the builder's input. */
@@ -41,8 +41,9 @@ const today = (input: unknown) => {
   const i = (input ?? {}) as Record<string, unknown[] | undefined>;
   return i.tickers?.length || i.ids?.length ? input : { detail: "row" };
 };
-// What the model's text is written from (thesesText): the read at its depth.
+// What the model's text is written from (thesesText): the read at its depth, and each row at it.
 const forModel = (read: Read) => thesesForModel(read.output.data as Record<string, unknown>, today(read.input) as never);
+const rowsOf = (read: Read) => rowsForModel(read.output.data as Record<string, unknown>, today(read.input) as never);
 
 const SHORT_KEYS = ["stock", "id", "situations", "said", "position", "proposal_waiting", "price", "floor_risk", "triggers", "belief", "assumptions", "would_prove_it_wrong", "bull_case", "bear_case", "conviction_rationale", "variant_view", "setup", "buyBlockedByFull", "heldThroughFloor", "supersededBy", "snapshot", "score", "chart", "research", "catalyst", "repeat", "note", "paper_record"];
 const FULL_ONLY = ["score_notes", "history"];
@@ -66,7 +67,7 @@ describe.each(CASES)("the saved case %s", (name) => {
   it("replays each row at the size its situations call for, with the guidance read off them", () => {
     for (const read of reads) {
       const model = forModel(read);
-      const rows = model.theses as Row[];
+      const rows = rowsOf(read);
       for (const [i, row] of rows.entries()) {
         const recorded = read.output.data.theses[i];
         const keys = Object.keys(row);
@@ -81,14 +82,13 @@ describe.each(CASES)("the saved case %s", (name) => {
         // The short row is smaller than the row the model used to read.
         if (!full) expect(JSON.stringify(row).length).toBeLessThan(JSON.stringify(recorded).length);
       }
-      for (const line of (model.quiet_theses as string[]) ?? []) expect(line).toMatch(/^[A-Z.]+ · (held|watch|promoted) · /);
       // The guidance is keyed by each situation's name, the words its tag on the row opens with.
       const codes = new Set(read.output.data.theses.flatMap((r) => (r.situations as SituationCode[]).map(situationSaid)));
       const named = ((read.input as { tickers?: string[]; ids?: string[] } | undefined)?.tickers?.length ?? 0) + ((read.input as { ids?: string[] } | undefined)?.ids?.length ?? 0) > 0;
       const sent = Object.keys((model.guidance ?? {}) as Record<string, string>);
       expect(sent.every((c) => codes.has(c))).toBe(true);
-      // A read by ticker carries each situation's name on the row, and no text.
-      if (named) expect(sent).toEqual([]);
+      // A read by ticker carries the same guidance as the same rows read as a list: what each situation asks, however the stocks were picked.
+      if (named) expect(model.guidance).toEqual(thesesForModel(read.output.data as Record<string, unknown>, { detail: "row" }).guidance);
     }
   });
 });
@@ -102,7 +102,7 @@ describe("PBH on 09-23, read through the builder", () => {
     expect(inherited.map((t) => t.level)).toEqual(["ACCOUNT", "ACCOUNT", "ACCOUNT", "ACCOUNT"]);
     expect(inherited.every((t) => !t.lastFiredAt)).toBe(true);
     const data = forModel(read);
-    const row = (data.theses as Row[]).find((r) => String(r.stock).startsWith("PBH ·"))!;
+    const row = rowsOf(read).find((r) => String(r.stock).startsWith("PBH ·"))!;
     // On the analyst's list, a rule every stock inherits that hasn't fired is said once above the rows, not on each (expert review 2.1).
     const lines = (row.triggers ?? []) as string[];
     expect(lines.some((l) => l.includes("inherited"))).toBe(false);
@@ -110,7 +110,7 @@ describe("PBH on 09-23, read through the builder", () => {
     for (const t of recorded.inheritedTriggers as Array<{ says: string }>) expect(once.join(" ")).toContain(t.says);
     for (const t of inherited) expect(JSON.stringify([row, once])).not.toContain(t.id);
     // A read by name keeps them on the row, still with no id.
-    const named = (thesesForModel({ ...(read.output.data as Record<string, unknown>), theses: [recorded] }, { tickers: ["PBH"] }).theses as Row[])[0];
+    const named = rowsForModel({ ...(read.output.data as Record<string, unknown>), theses: [recorded] }, { tickers: ["PBH"] })[0];
     const namedLines = named.triggers as string[];
     expect(namedLines.filter((l) => /· inherited$/.test(l))).toHaveLength(4);
     for (const t of inherited) expect(JSON.stringify(named)).not.toContain(t.id);

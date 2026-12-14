@@ -32,6 +32,7 @@ import {
 } from "@/lib/replay";
 // The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
 import { BOOK_READ } from "@/lib/agent/context/the-book";
+import { thesesIn } from "@/lib/agent/stock-table";
 
 /** The Compounder's rung, exactly as it is stored on the live account. */
 const REVIEW_RUNG_ID = "cf39ff35-5a15-43d4-a0f1-911cb5fd519b";
@@ -129,13 +130,12 @@ const abtLog = () => [
   fire(2),
 ];
 
-/** `data.theses` carries `needsAction`; `data.cards` carries `needs_action`. */
+/** Each stock's thesis in the read's one list (`data.stocks.rows[].thesis`) carries `needsAction`. */
 type ThesisOut = {
   ticker: string;
   needsAction?: { kind?: string; repeatCount?: number; repeatLine?: string } | null;
 };
-const rowsFrom = (result: unknown): ThesisOut[] =>
-  (result as { data?: { theses?: ThesisOut[] } }).data?.theses ?? [];
+const rowsFrom = (result: unknown): ThesisOut[] => thesesIn((result as { data?: unknown }).data) as unknown as ThesisOut[];
 
 describe("DAV-323 — the run is told how long this has been asking", () => {
   it("1. get_theses carries the repeat count and the date nothing changed since", async () => {
