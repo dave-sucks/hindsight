@@ -224,7 +224,7 @@ Each reaches an agent in three places: up front in its first message, in every t
 2. Is each of its facts said once a run? A fact up front is not sent again in a tool's reply, or twice up front.
 3. Does the run page draw it in the words the agent read?
 
-A second writer, or a fact said twice, is a change on the tracker like any other. The map of the three shapes is https://claude.ai/artifact/WNS9tRmQKnQ3nBJCvPbMM9. `lib/agent/shapes.guard.test.ts` fails when code writes one of them another way; it is never widened to let a change through.
+A second writer, or a fact said twice, is a change on the tracker like any other. The map of the three shapes is https://claude.ai/artifact/WNS9tRmQKnQ3nBJCvPbMM9. `lib/agent/shapes.guard.test.ts` fails when code writes one of them another way; it is never widened to let a change through. A read tool's reply carries its stocks in one list, `stocks`, at the one depth it was asked for; a second list beside it (`cards`, `theses`, `quiet_theses`, `passed`, `sold_to_review`, `items`, or a new one) is a second shape of the same stocks, and the same test fails.
 
 **Every part gets the same review.** No part is reviewed in bulk, or lightly because it is rare. The usage counts (`docs/plans/EXPERT_REVIEW_USAGE.md`: calls per tool, sends per context item, how often each situation and playbook occurs, fires per rule) are evidence a review reads, never how deep it goes. A part nothing used gets one more question: why not?
 - It is written so the agent can't tell when it applies.
