@@ -370,19 +370,26 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
 
 ## 6. The screen: one pattern
 
-1. **One read draws as one fold.** Its label is what the call read, then its count after a dot: "Reading the theses · 6", "Stocks in a situation · 3".
+1. **One read draws as one fold.** Its label is what the call read, how much, then its count after a dot: "Reading the theses · 6" (line), "Reading theses in detail · 3" (row), "Reading theses in full · 3" (full), "Reading GEV" for one stock. The heading is what says a deeper read included everything.
 2. **A line read draws as the record's table, shown open.** Stock rows draw with `StockTable` (`components/domain/stock-table.tsx`), trade rows with the trades table, position rows with the positions table. The columns are the record's own, the same in every fold.
-3. **One row at line draws as its line alone** (the owner's Dec 10 call): logo, ticker and the cells inline. It's the same component in single mode.
+3. **The stock row: one row for every case that isn't a table.** It is the Activity feed's row (`ACTIVITY_ROW` and `Badge variant="status"` with its dot, `components/domain/account-activity.tsx`), filled only from the tool's reply:
+   - logo and ticker;
+   - a badge with a dot: on a read, the status word (held and promoted green, watching blue, passed, sold, dropped and replaced gray, the dots Activity already uses); on a tool that acts, what happened ("Note saved", "Proposed · Buy");
+   - the text column: on a read, the stock's situations, if any; on a tool that acts, its one short detail, as today;
+   - at the right, the price and the day's move.
+   - Hover shades it; a click opens the stock's sheet.
+   - It extends today's `ToolProgressStockRow` onto the Activity row's columns: no new component.
+   - Used by: row and full reads, one stock at any depth, every tool that acts, the theses being written and saved, get_stocks at full.
 4. **A set column order,** so the numbers that matter show without scrolling (today the stock table shows 4 of its 21 columns before it scrolls). For a stock: Stock, Status, Price, Day, Since, Move since, S&P same days, Shares, Cost, Gain, Triggers, Situation, Waiting for you, then the rest. The page hides a column empty on every row, to save width; the agent's columns are fixed (rule 7).
 5. **Detail picks the look.** The reply says the depth it was read at (`detail`), and the page draws by it:
-   - `line`: the table (rule 2), or one line for one stock (rule 3);
-   - `row` and `full`: the Reading-theses list, today's look for a read by name (`ReadThesesTable`, `components/domain/read-theses-table.tsx`). One line per stock: logo, ticker, status (or the trade waiting on it), its situations, the opinion's summary. The fold's label says the depth: "Read at row · 3", "Read in full · 2". So a deeper read never looks like a glance at the table (the owner's Dec 10 call, again Dec 14).
+   - `line`, many stocks: the table (rule 2);
+   - `row` and `full`, and one stock at any depth: the stock row (rule 3), one per stock, with the fold's heading saying how much was read (rule 1).
    - Clicking any stock opens its sheet, which shows it in full; a trade opens its stock's sheet at the trade.
 6. **What's up front draws the same way** at the top of the run page:
-   - an analyst's book: "Held and watched · 18" as the table, and "In a situation · 3" as the Reading-theses list (a row read);
+   - an analyst's book: "Held and watched · 18" as the table, and "In a situation · 3" as stock rows (a row read);
    - the account's: "Held and watched · 39";
    - the one stock: its line.
-7. **Anything you act on starts open; a read folds** with its count in its label. A tool that acts draws what happened, then the trade's line and the stock's line in single mode ("$GEV · Note saved", then GEV's line). A proposal draws with Approve and Decline. A suggested chat draws with its button.
+7. **Anything you act on starts open; a read folds** with its count in its label. A tool that acts draws what happened, as the stock row ("$GEV · Note saved"), and a trade it made as the trade's line. A proposal draws with Approve and Decline. A suggested chat draws with its button.
 8. **Empty and error:** one line in the fold. "No stocks match: status passed, since Dec 1." "The read failed: …"
 9. **Old runs:** the adapter (§8) turns an old record into rows before this one pattern draws it.
 
@@ -418,7 +425,7 @@ From the rest:
 4. **An analyst's book up front is two reads with today's filters:** the book at line, then its stocks in a situation at row. The same content as today's one split read.
 5. **One fact per column, and Status is the word only.** Since splits into the day the status began, the move since and the S&P over the same days; Position into shares, cost and gain. The quoted words after an ended stock's status go: why it ended is in its opinion, belief and notes.
 6. **Line is a table; row and full are one labelled block per stock, with no table.** The table's columns never change with the stocks in the reply; every block lists its fields in the same order and leaves out a field with no value. The page may hide a column empty on every row.
-7. **On the page, detail picks the look:** a line read draws as the table (one stock as its line alone); a row or full read draws as the Reading-theses list, labelled with its depth. The reply carries `detail` so the page knows. This keeps the map's Dec 10 call.
+7. **On the page, a line read of many stocks is the table; everything else is the stock row.** The stock row is the Activity feed's row filled from the reply: logo and ticker, a status badge with its dot (or, for a tool that acts, what happened), the situations, the price and the day's move. The fold's heading says how much was read ("Reading theses in full · 3"). The reply carries `detail` so the page knows.
 8. **get_theses and get_stocks stay two tools sharing one row type.** Merging them is not part of this project.
 
 ## 10. The PRs
@@ -426,7 +433,7 @@ From the rest:
 Each PR's first line names its layer, and each updates the guide docs its change touches (`docs/guide/`). CI judges. There's no paid scoring round. Before a PR that changes what an agent is sent merges, a free check builds every agent's first message (`--inputs-only`), and the before-and-after diff is read, agent by agent.
 
 1. **Screen: one pattern.**
-   - `ThesisCardRenderer` draws only `stocks`: the table at line (single mode for one row, the set column order), the Reading-theses list at row and full. Until PR 2 adds `detail` to the reply, the depth comes from the call's own input and today's default (§2.1).
+   - `ThesisCardRenderer` draws only `stocks`: the table for a line read of many stocks, in the set column order; the stock row (§6 rule 3) for row and full reads and one stock. `ToolProgressStockRow` moves onto the Activity row's columns, so the tools that act and the theses being written draw the same row. Until PR 2 adds `detail` to the reply, the depth comes from the call's own input and today's default (§2.1).
    - The adapter for old shapes.
    - Actions start open.
    - This lands first: today's replies already carry `stocks`, so nothing waits on the tool.
@@ -465,7 +472,7 @@ PRs 5 to 7 of the earlier plan (trades, positions and get_stocks sending rows on
 |---|---|---|
 | Which stocks get `row` | Only the work list's loader sends `row` (TOOLS.md §2) | `detail` applies to every stock in the reply; the work list is the situation read at `row` |
 | A thesis and a stock | Two shapes (the map) | One row type, shared by get_theses and get_stocks |
-| A row read on the page | Keeps the "Reading theses" look (the map, Dec 10) | The same: row and full reads draw as the Reading-theses list, line reads as the table |
+| A row read on the page | Keeps the "Reading theses" look (the map, Dec 10) | Row and full reads, and one stock, draw as the stock row (the Activity feed's row); line reads of many as the table |
 | The grouped record | On get_trades (the map) | On get_positions, where it was built |
 | A just-sold stock | Its own list | A row with the "just sold" situation |
 | The test | A second writer of a thesis, a stock or a trade fails (merged in #1474) | Also: a second list in a read's reply fails |
@@ -481,7 +488,7 @@ The project is the standard tool contract: one list per read, one detail level p
 3. Just-sold stocks come back through the situation filter, matched at any status, instead of a side list.
 4. The analyst's book up front, which leaned on the split, becomes two reads with today's filters: the same content.
 5. How a read is written: at line one table with fixed columns; at row and full one labelled block per stock with every field, no table; situation guidance once per situation present.
-6. The page draws only rows: the table at line (one line for one stock), the Reading-theses list at row and full, a set column order, actions open.
+6. The page draws only rows: the table for a line read of many, the stock row for everything else, a set column order, actions open.
 7. The test that fails on a second list, with PRINCIPLES §8.
 8. Agent files only where they name an old list or depth, plus one line where an agent works situations: read those stocks at row before deciding.
 
@@ -490,7 +497,7 @@ The project is the standard tool contract: one list per read, one detail level p
 - One fact per column, the status word only, the quoted reason gone; situation always a column (Dec 14).
 - Line a table; row and full one labelled block per stock with every field, no table, nothing split between the two (Dec 14).
 - Situation guidance at row and full on every read, by name too; not moved into the agents (Dec 14).
-- Row and full reads look different on the page from a line read: the Reading-theses list, labelled with the depth (Dec 10, again Dec 14).
+- Row and full reads look different on the page from a line read, and every case that isn't a table uses one row: the Activity feed's row filled from the reply (ticker, status, situations, price), the heading saying how much was read (Dec 14).
 
 **Left for later**
 - The trigger run: its instructions attach its stock's situation paragraph today, chosen by code, and its read up front (by id, at row) will now carry the same text, so it comes twice. Kept as it is for now (Dec 14); dropping the attach is ER-179 on the Expert Review.
