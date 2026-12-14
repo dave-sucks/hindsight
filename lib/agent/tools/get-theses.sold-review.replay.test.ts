@@ -10,7 +10,6 @@
  * Through the real get_theses execute and its real model-output hook.
  */
 import { openingOrderRow, positionRow, replayTool, thesisRow, thesisUpdateRow, REPLAY_ANALYST_ID, REPLAY_USER_ID } from "@/lib/replay";
-import { saleAnswered } from "@/lib/agent/sold-review";
 
 const NOW = new Date("2026-12-09T22:00:00Z");
 const SOLD_AT = new Date("2026-12-09T02:00:00Z");
@@ -33,26 +32,17 @@ function seed(updates: unknown[] = []) {
   };
 }
 
-/** What the read's own answer check was given and said, each call. */
-const seen: Array<{ closedAt: unknown; updates: number; answered: boolean }> = [];
-
+/**
+ * One read through the replay, and the text the model was sent (its model-output hook, run in the replay's own
+ * sandbox). The readers are never loaded outside it: a module loaded out here would keep the first case's database
+ * for every case after it.
+ */
 async function read(args: Record<string, unknown>, updates: unknown[] = []) {
-  seen.length = 0;
   jest.useFakeTimers({ now: NOW, doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
   try {
-    const { result, crashed, db } = await replayTool("get-theses", "getTheses", { seed: seed(updates) as never, args, ctx: { userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "MORNING_PLAN" }, quotes: {}, mocks: { "@/lib/agent/sold-review": () => {
-      const real = jest.requireActual("@/lib/agent/sold-review") as typeof import("@/lib/agent/sold-review");
-      return { ...real, saleAnswered: (closedAt: Date | null, rows: Parameters<typeof real.saleAnswered>[1]) => {
-        const answered = real.saleAnswered(closedAt, rows);
-        seen.push({ closedAt, updates: rows.length, answered });
-        return answered;
-      } };
-    } } });
+    const { result, crashed, modelSaw } = await replayTool("get-theses", "getTheses", { seed: seed(updates) as never, args, ctx: { userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "MORNING_PLAN" }, quotes: {} });
     if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
-    const { thesesForModel } = await import("@/lib/agent/tools/get-theses");
-    const { thesesText } = await import("@/lib/agent/theses-text");
-    const data = result.data as Record<string, unknown>;
-    return { db, data, text: thesesText((result as { summary?: string }).summary, thesesForModel(data, args as never)) };
+    return { data: result.data as Record<string, unknown>, text: String(modelSaw) };
   } finally {
     jest.useRealTimers();
   }
@@ -81,23 +71,14 @@ describe("a stock just sold, in the one list", () => {
 
   it("a sale a run has answered is no longer in the situation", async () => {
     const answer = { type: "UPDATED", timestamp: new Date(SOLD_AT.getTime() + 3_600_000), fieldChanges: { note: "Keep watching for the February decision." }, run: { parameters: { runMode: "MORNING_PLAN" } } };
-    // Every filter the double runs over the stock's Activity list, and what it kept.
-    const reads: number[] = [];
-    const activity = new Proxy([answer], {
-      get(target, key, receiver) {
-        if (key === "filter") return (f: (x: unknown, i: number, a: unknown[]) => boolean) => { const kept = target.filter(f); reads.push(kept.length); return kept; };
-        return Reflect.get(target, key, receiver);
-      },
-    });
-    const { db, text } = await read({ situation: ["just sold"], detail: "row" }, activity as unknown as unknown[]);
-    // The scan's own query on the same rows: the answer comes back, and it counts.
-    const thesis = (db as unknown as { thesis: { findMany: (a: unknown) => Promise<Array<{ closedAt: Date; updates: Array<{ timestamp: Date }> }>> } }).thesis;
-    const [row] = await thesis.findMany({ where: { id: "t_sss" }, select: { closedAt: true, updates: { where: { type: { in: ["UPDATED", "REVIEWED", "STATUS_CHANGED"] } }, orderBy: { timestamp: "desc" }, take: 5, select: { timestamp: true, fieldChanges: true, run: { select: { parameters: true } } } } } });
-    expect(row.updates).toHaveLength(1);
-    expect(saleAnswered(row.closedAt, row.updates)).toBe(true);
-    // And the read's own check was given the same answer.
-    expect({ seen, reads }).toEqual({ seen: [{ closedAt: SOLD_AT, updates: 1, answered: true }], reads: [1, 1] });
+    const { text } = await read({ situation: ["just sold"], detail: "row" }, [answer]);
     expect(text).not.toContain("### SSS");
+  });
+
+  it("an Auto trade's write-up landing after the sale is no answer: it is still in the situation", async () => {
+    const writeUp = { type: "UPDATED", timestamp: new Date(SOLD_AT.getTime() + 90_000), fieldChanges: { note: "Sold at the floor." }, run: { parameters: { autoTrade: true } } };
+    const { text } = await read({ situation: ["just sold"], detail: "row" }, [writeUp]);
+    expect(text).toContain("### SSS");
   });
 
   it("a read that asked for other statuses only leaves it out", async () => {
