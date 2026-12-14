@@ -31,6 +31,7 @@ import { saveRunThread } from "@/lib/agent/run-thread";
 import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
 import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
+import { createToolContext } from "@/lib/agent/tool-context";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { fireMessage, recordFor, stockDepth } from "@/lib/agent/system-prompts/intraday-tactical";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
@@ -407,7 +408,7 @@ export const tacticalRun = inngest.createFunction(
 
     // The analyst's limits and keys, as every tool reads them: the same for the agent's run and an Auto trade.
     const toolContext = async (extra: { protectiveExitReason?: "STOP" | "TARGET"; protectiveExitTriggerLabel?: string; firedTrim?: { ticker: string; pct: number }; afterAutoTrade?: boolean } = {}) =>
-      ({
+      createToolContext({
         firedTrigger: triggerTrade,
         runStock: { ticker: thesis.ticker, thesisId: thesis.id, triggerId: fired.triggerId },
         runId: run.id,
@@ -597,7 +598,7 @@ export const tacticalRun = inngest.createFunction(
       const environment = agentConfig.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
       // The stock's data and chart (stock_data), pulled the way After the buy pulls it, for a record that reads it:
       // the base, flag, swing, gap and report-day lines every playbook's buy is priced from. Fail-soft: none, and the run reads get_stocks.
-      const pull = record.context.includes("stock_data") ? await pullThesisData(thesis.ticker, (await toolContext()) as never).catch(() => null) : null;
+      const pull = record.context.includes("stock_data") ? await pullThesisData(thesis.ticker, await toolContext()).catch(() => null) : null;
       const contextRun: ContextRun = {
         subject: { kind: "thesis", userId: agentConfig.userId, accountId: agentConfig.accountId, environment, analystId: agentConfig.id, ticker: thesis.ticker, thesisId: thesis.id },
         now: new Date(),
