@@ -63,7 +63,7 @@ describe("DOCU: the principal's note, from an unscoped chat to the next morning 
       const { result } = await replayTool("get-theses", "getTheses", {
         // The chat wrote the note at 13:05 ET, after the 12:25 approval (the double stamped it with today).
         seed: seed((written.db.store.thesisUpdate as Row[]).map((u) => ({ ...u, timestamp: u.type === "NOTE" ? new Date("2026-09-30T17:05:00Z") : u.timestamp }))) as never,
-        args: { tickers: ["DOCU"] },
+        args: { tickers: ["DOCU"], detail: "full" },
         ctx: { runMode: "MORNING_PLAN" },
         quotes: { DOCU: fx.price },
       });

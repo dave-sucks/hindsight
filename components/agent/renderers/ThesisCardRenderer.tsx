@@ -218,8 +218,8 @@ type ReadRow = { id?: string; ticker: string; status: string | null; price: numb
 const CARD_STATUS: Record<string, string> = { HOLDING: "held", WATCHING: "watch", PROMOTED: "promoted", PASSED: "passed" };
 
 /**
- * One get_theses call as the page draws it: its depth (the reply's, else the call's, else the default: full for
- * stocks by name, line for a list) and its stocks. A reply's stock table gives the rows; a reply saved before it
+ * One get_theses call as the page draws it: its depth (the reply's, else the call's, else the default a reply saved
+ * before Dec 14 was read at: full for stocks by name, line for a list) and its stocks. A reply's stock table gives the rows; a reply saved before it
  * carried one gives them from its cards.
  */
 function readOf(p: Record<string, unknown>): StockRead | null {

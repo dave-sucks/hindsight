@@ -80,7 +80,7 @@ export function situationsLibraryMarkdown(): string {
     "|---|---|",
     ...ROW_FIELDS.filter((f) => f.atRow).map((f) => `| \`${f.key}\` | ${f.atRow} |`),
     "",
-    "**Only in full (a stock read by name):**",
+    "**Only in full (a read at detail full):**",
     "",
     "| Field | What it is |",
     "|---|---|",

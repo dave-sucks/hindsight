@@ -312,7 +312,7 @@ export function formatTickerHistory(h: TickerHistory, now: Date = new Date()): s
     // A thesis still open is ours now; one that ended, the stock table's cells and the id watch_again, write_note and edit_triggers take.
     if (LIVE.has(String(t.status))) {
       parts.push(`Our thesis on it is ${statusWords(String(t.status), t.retiredReason)}${facts.length ? `: ${facts.join(", ")}` : ""}.`);
-      parts.push(`The full thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"]).`);
+      parts.push(`The full thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"], detail: "full").`);
     } else {
       // How it ended and, from its status change, why: the Status cell is the word alone, so the reason is said here.
       const ended = t.ended ? `${t.ended.status}${t.ended.why ? ` · "${t.ended.why}"` : " · no reason kept"}` : statusWords(String(t.status), t.retiredReason);

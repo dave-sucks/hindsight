@@ -74,7 +74,7 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 | `conviction_rationale` | its first sentence |
 | `said` | since the last look: its analyst's newest review and every line since, however many, 3 of the owner's notes from the 45 days, and the owner's last answer on a trade whatever its date |
 
-**Only in full (a stock read by name):**
+**Only in full (a read at detail full):**
 
 | Field | What it is |
 |---|---|

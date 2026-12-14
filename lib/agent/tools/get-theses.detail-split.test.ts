@@ -228,14 +228,17 @@ describe("get_theses — one depth for every stock (MORNING_PLAN)", () => {
     }
   });
 
-  it("an explicit ticker filter is a drill-down — full detail by default", async () => {
+  it("a stock by ticker is a row by default, and in full when asked", async () => {
     mockThesisFindMany.mockResolvedValue([thesisRow({ id: "t_quiet", ticker: "QUIET" })]);
 
     const res = await run(makeCtx("MORNING_PLAN"), { tickers: ["QUIET"] });
-
-    expect(res.data.detail).toBe("full");
+    expect(res.data.detail).toBe("row");
     expect(thesesIn(res.data)).toHaveLength(1);
-    expect(thesesIn(res.data)[0].bullCase).toBeDefined();
+
+    const full = await run(makeCtx("MORNING_PLAN"), { tickers: ["QUIET"], detail: "full" });
+    expect(full.data.detail).toBe("full");
+    expect(thesesIn(full.data)).toHaveLength(1);
+    expect(thesesIn(full.data)[0].bullCase).toBeDefined();
   });
 
   it("a list in full sends every stock in full, the quiet one too: the depth is every stock's", async () => {
@@ -454,7 +457,7 @@ describe("get_theses — the same depth at every door (step 8)", () => {
     },
   );
 
-  it("a list of lines sends no thesis, whoever reads; a stock by name is full", async () => {
+  it("a list of lines sends no thesis, whoever reads; a stock by name is a row", async () => {
     mockThesisFindMany.mockResolvedValue([
       thesisRow({ id: "t_quiet", ticker: "QUIET" }),
     ]);
@@ -463,7 +466,7 @@ describe("get_theses — the same depth at every door (step 8)", () => {
     expect(thesesIn(lines.data)).toHaveLength(0);
     expect(lines.data.stocks.rows).toHaveLength(1);
     const named = await run(makeCtx("PRINCIPAL_CHAT"), { tickers: ["QUIET"] });
-    expect(named.data.detail).toBe("full");
+    expect(named.data.detail).toBe("row");
     expect(thesesIn(named.data)).toHaveLength(1);
   });
 
