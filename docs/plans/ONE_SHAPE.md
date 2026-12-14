@@ -33,13 +33,15 @@ Each rebuild added the right shape beside the old ones and kept the split. This 
    - get_trades' `stage` left out is the trades waiting for the owner now.
 4. **Detail picks how much: `line`, `row` or `full`.** It applies to every row in the reply, and it defaults to `line` everywhere. The code never decides that one stock gets more than another.
 5. **A stock comes once in a read.** Every read, at every depth, is one table: the column names once, then one row per stock, with every line column. At `row` and `full` the same table gains columns for the short facts, and each stock's paragraphs (opinion, bull and bear case, Activity) come in one labelled block under the table. Nothing in the row is sent again. A stock that came up front comes back from a tool only deeper.
-6. **What the rows share comes once, at the top:** the notes, the rules every stock inherits, and what each situation asks.
-7. **A tool that acts answers with what happened, then the trade's line if it made one, then the stock's line after the change.** Never the full row.
-8. **The screen draws the rows.** No tool sends a second copy for the screen.
-9. **Everything up front is a call of these same tools,** printed as the tool gives it.
-10. **Old runs keep their records.** One function converts an old shape into rows when an old run is shown.
-11. **Nothing new is stored.** Every field below exists today.
-12. **A test fails when a read's reply carries a second list of its record,** or when code writes a record another way.
+6. **What the rows share comes once:** the notes, and at `row` and `full` the rules every stock inherits.
+7. **The columns are fixed for each tool and depth.** `line` reliably returns the line columns and `row` the row columns, whatever the stocks: an empty cell is a dash, never a missing column. The page may hide a column that's empty on every row, to save width; the agent's columns never change.
+8. **A reply carries data, never instructions.** What to do about a situation is training: it lives in the situation's skill file and comes in through the instructions of the agents whose job it is. The tool provides information; the agent decides what work to do with it.
+9. **A tool that acts answers with what happened, then the trade's line if it made one, then the stock's line after the change.** Never the full row.
+10. **The screen draws the rows.** No tool sends a second copy for the screen.
+11. **Everything up front is a call of these same tools,** printed as the tool gives it.
+12. **Old runs keep their records.** One function converts an old shape into rows when an old run is shown.
+13. **Nothing new is stored.** Every field below exists today.
+14. **A test fails when a read's reply carries a second list of its record,** or when code writes a record another way.
 
 ## 2. The tools and their shapes
 
@@ -111,7 +113,7 @@ CRWD | held | $412.00 | +2.1% | Oct 20 | +9.0% | +2.4% | 40 | $378.00 | +9.0% | 
 ZS | passed | $230.00 | −0.8% | Nov 12 | +8.3% | +1.2% | — | — | — | — | — | — | … | Security spend shifts to its platform.
 ```
 
-At `row` and `full`, the same table carries more columns (Chart levels, Floor, Expectation, Last report, KPIs, Street…). Under it come what the rows share (the rules every stock inherits; what each situation asks, for the situations present), once each, then one block per stock for its paragraphs:
+At `row` and `full`, the same table carries more columns (Chart levels, Floor, Expectation, Last report, KPIs, Street…). Under it come the rules every stock inherits, once, then one block per stock for its paragraphs. No instruction text: what a situation asks is in the instructions of the agents whose job it is (§3).
 
 ```
 ### CRWD
@@ -200,7 +202,11 @@ A situation is why a stock is in front of its analyst now. It's worked out each 
 How the agent sees them:
 - Every row carries its situations as tags, so the table's Situation column shows them on any read.
 - `situation: any` returns every stock in one, at any status. That includes a just-sold stock, which is retired. `situation: none` returns the rest.
-- At `row` and `full`, what each situation asks (its skill file, `lib/agent/engine/skills/`) comes once at the top, for the situations present in the read. That's the one place an agent reads it. Today the trigger run gets it in its instructions instead; that moves to its read (§9).
+- The row carries the facts that put the stock in the situation: the trigger that's true, the report date, the note, the floor's distance.
+- What to do about a situation is training, not data. Its one home stays its skill file (`lib/agent/engine/skills/`, about 15,000 characters for all eleven). The agents that decide on stocks import all eleven into their instructions, the same on every run, like `@rules.md`: the morning run, the trigger run, the Portfolio Manager, the look-back and the chat. The Market Reviewer, the digest, discovery and the Writer don't.
+- Each agent's own file says which situations are its job: the morning run works every situation in its book; the trigger run works the stock whose trigger fired; the Portfolio Manager weighs them across the account and leaves the work to the stock's analyst; the look-back grades whether each was handled. Each is told to read the stocks it's responsible for at `row` before deciding, and at `full` when the decision rests on what a row leaves out.
+- get_theses never appends instruction text. Today it adds what each situation asks to `row` and `full` reads (`guidanceFor`, `lib/agent/situation-skills.ts`), and the trigger run's instructions get its stock's paragraph chosen by code. Both go, in the same PR that adds the imports (PR 4), so no run goes without them.
+- This changes the one exception CLAUDE.md allows today ("situations are the one case: a short skill file attached from the stock's facts"): after it, no code picks instruction text by a stock's state. The owner's yes is needed (§9).
 
 ## 4. Up front: each context fact is a call
 
@@ -244,7 +250,7 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
 ### Trigger run
 - **Runs:** when a trigger set to Send to Agent fires: every 5 minutes in market hours, and at the 4:20 PM close check.
 - **Message:** the trigger that fired.
-- **Up front:** the stock as one block at row depth (`get_theses(ids: [id], detail: row)`, with what its situations ask), its data (`get_stocks(tickers: [X], depth: full)`), the market numbers, the portfolio, the analyst's room and the other analysts.
+- **Up front:** the stock as one block at row depth (`get_theses(ids: [id], detail: row)`), its data (`get_stocks(tickers: [X], depth: full)`), the market numbers, the portfolio, the analyst's room and the other analysts.
 - **Calls:** `get_theses(ids: [id], detail: full)` when the decision rests on the bull or bear case or a trigger's reason. `web_search`, `get_sec_filings` and `get_catalyst_calendar` for the news behind the move.
 - **Decides and acts:** the trade the trigger asks for, or not:
   - `place_trade`, `sell` or `add` opens a proposal for the owner;
@@ -323,7 +329,7 @@ Each agent below: when it runs, what's up front, the calls it makes with their f
 1. **One read draws as one fold.** Its label is what the call read, then its count after a dot: "Reading the theses · 6", "Stocks in a situation · 3".
 2. **Many rows draw as the record's table, shown open.** Stock rows draw with `StockTable` (`components/domain/stock-table.tsx`), trade rows with the trades table, position rows with the positions table. The columns are the record's own, the same in every fold.
 3. **One row draws as its line alone** (the owner's Dec 10 call): logo, ticker and the cells inline. It's the same component in single mode.
-4. **A set column order,** so the numbers that matter show without scrolling (today the stock table shows 4 of its 21 columns before it scrolls). For a stock: Stock, Status, Price, Day, Since, Move since, S&P same days, Shares, Cost, Gain, Triggers, Situation, Waiting for you, then the rest. A column empty on every row is hidden.
+4. **A set column order,** so the numbers that matter show without scrolling (today the stock table shows 4 of its 21 columns before it scrolls). For a stock: Stock, Status, Price, Day, Since, Move since, S&P same days, Shares, Cost, Gain, Triggers, Situation, Waiting for you, then the rest. The page hides a column empty on every row, to save width; the agent's columns are fixed (rule 7).
 5. **Detail doesn't change the table.** The table shows each row's line. Clicking a row opens the record:
    - a stock opens its sheet, which shows it in full;
    - a trade opens its stock's sheet, at the trade.
@@ -343,7 +349,7 @@ From get_theses:
 - `theses`, `quiet_theses`, `cards`, `sold_to_review`, `active`, `watching`;
 - the side query that added sold stocks to every list read;
 - the work/quiet split (`work()` in `get-theses.ts`), and the rule that the limit cuts only stocks with no situation;
-- the rule that a read by name carries no situation asks;
+- the situation text appended at `row` and `full` (`guidance`), and the rule that a read by name carries none (in PR 4, with the imports);
 - `proposal_waiting`, folded into `waiting`;
 - the quoted words after an ended stock's status word, and "no reason kept" (`statusCell`, `lib/agent/stock-table-load.ts`). They were glued from three places: the old `closeReason` column, the note written when the status changed, and the old `invalidReason` column. Nothing reads the two columns after PR 2; dropping them is a schema change for the owner to approve;
 - the Since and Position sentences, split into one fact per column.
@@ -365,7 +371,7 @@ From the rest:
 1. **A filter left out filters nothing,** with two named defaults: the run's analyst, and get_trades' waiting trades. `get_theses()` with no filter returns every status: the live ones first, then the ended ones newest first, up to the cap.
 2. **`detail` defaults to `line` everywhere,** for a read by name too. The agent asks for `row` or `full`; `reading-stocks.md` teaches when.
 3. **`status` takes `SOLD`, `DROPPED` and `REPLACED`.** That's a filter on the stored `retiredReason`, the same words the Status column says.
-4. **What each situation asks has one home:** the read that brings the stock at `row` or `full`. The trigger run's instructions stop attaching it, because its stock comes up front as that read.
+4. **Situation skills move into instructions.** The agents that decide on stocks import all eleven skill files, the same every run (about 15,000 characters, cached with the rest of their instructions). Each agent's file says which situations are its job. get_theses sends no instruction text, and no code picks a stock's situation paragraph. This changes CLAUDE.md's "situations are the one case".
 5. **The cap at `full` is a size budget in characters, set by measuring.** 50 rows at `line` and `row`. The reply names what it left out and the exact call.
 6. **get_theses and get_stocks stay two tools sharing one row type.** Merging them changes every agent's tool list; that's a later decision.
 7. **The screen draws trades and positions from their rows.** The generic renderer reads `trades` and `positions` with their column definitions, the way `ThesisCardRenderer` reads `stocks` today. CLAUDE.md's renderer section ("tools return `data.items`, the renderer iterates") is rewritten in the same PR, so no later session puts `items` back.
@@ -384,7 +390,7 @@ Each PR's first line names its layer, and each updates the guide docs its change
    - This lands first: today's replies already carry `stocks`, so nothing waits on the tool.
 2. **Tool + context: get_theses returns one list.**
    - The reply in §2.1, the filters, and one depth for every row.
-   - One block per stock in the text; the asks and inherited rules once.
+   - One table at every depth with fixed columns; one block per stock for its paragraphs; the inherited rules once. The situation text stays as it is until PR 4.
    - The get_theses deletions in §7.
    - The three readers read `stocks`.
    - The context in §4 for `the_book`, `the_book_lines`, `the_stock` and `the_stock_row`.
@@ -397,7 +403,8 @@ Each PR's first line names its layer, and each updates the guide docs its change
 4. **Training: the agents' words for the reads.**
    - `reading-stocks.md`: line, row, full and the filters.
    - Each agent's `.md` where it names a read: morning run, look-back, Market Reviewer, Portfolio Manager, chat, discovery.
-   - The trigger run's situation asks come from its read.
+   - The situation skills imported into the instructions of the morning run, the trigger run, the Portfolio Manager, the look-back and the chat; each agent's file says which situations are its job.
+   - In the same PR: get_theses stops appending situation text, the trigger run stops attaching its stock's paragraph, and CLAUDE.md's situations paragraph and the guide's situations page say where the text lives now.
 5. **Tool + context + screen: trades, positions and get_stocks send rows only.**
    - The screen draws them with their column definitions (§2.2–2.4, §6).
    - get_stocks at full gains the business's returns, and `stock_data` becomes that call.
