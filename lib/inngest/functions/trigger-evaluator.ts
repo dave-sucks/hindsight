@@ -470,7 +470,12 @@ export const triggerEvaluator = inngest.createFunction(
               return false;
             }
           });
-          if (falseNow.length > 0) await stampFalseAtClose({ thesisId: thesis.id, ...splitFiresByLevel(falseNow), now });
+          if (falseNow.length > 0) {
+            // What the close read, so a trigger made ready again can be checked against it.
+            const report = ctx.earnings ? `, its last report ${ctx.earnings.reportDate} (EPS ${ctx.earnings.epsActual ?? "none"})` : ", no report in the calendar read";
+            console.log(`[trigger-evaluator] close: ${thesis.ticker} found false: ${falseNow.map((t) => `${t.id.slice(0, 8)} "${sentenceOf(t)}"`).join("; ")}${report}`);
+            await stampFalseAtClose({ thesisId: thesis.id, ...splitFiresByLevel(falseNow), now });
+          }
           // A named day that fired can't fire again: it comes off, like a filled order (spent-days.ts).
           if (fired.some(isSpentDay)) {
             await takeOffSpentDays({ thesisId: thesis.id, priceAtTime: latestQuote?.price ?? null }).catch((e) =>
