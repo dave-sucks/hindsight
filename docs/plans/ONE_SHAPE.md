@@ -27,15 +27,18 @@ Each rebuild added the right shape beside the old ones and kept the split. This 
 ## 1. The rules
 
 1. **There are four records:** a stock (with our thesis on it, if we have one), a trade, a position and a write-up. Each has one row type and one writer.
-2. **A read returns one list of rows of one type,** inside one envelope (counts, what was left out, warnings, notes). Each column holds one fact, and what a column means is said once, above the rows. No sentence stands in for a field.
+2. **A read returns one list of rows of one type,** inside one envelope (counts, what was left out, warnings, notes). Each field holds one fact, and what each field means is said once, above the rows. No sentence stands in for a field.
 3. **Filters pick which rows.** Each filter's default is named in its description and stays as today:
    - `status` left out is held, promoted and watching;
    - `analyst` left out is the run's own analyst; a run that belongs to no one analyst (the chat, the Portfolio Manager, the Market Reviewer, the digest, the look-back) reads every analyst's;
    - get_trades' `stage` left out is the trades waiting for the owner now.
 4. **Detail picks how much: `line`, `row` or `full`.** It applies to every row in the reply. Its default stays as today: `full` for stocks named by ticker or id, `line` for a list. The code never decides that one stock gets more than another.
-5. **A stock comes once in a read.** Every read, at every depth, is one table: the column names once, then one row per stock, with every line column. At `row` and `full` the same table gains columns for the short facts, and each stock's paragraphs (opinion, bull and bear case, Activity) come in one labelled block under the table. Nothing in the row is sent again. A stock that came up front comes back from a tool only deeper.
+5. **A stock comes once in a read, and its facts sit together.** Detail picks the form:
+   - `line`: one table, the column names once, then one row per stock. Built for comparing many stocks.
+   - `row` and `full`: one labelled block per stock, `### GEV` and then each field on its own line (`Floor: …`), and no table. Built for deciding one stock at a time: everything about it in one place.
+   - No field is split off from its stock, and none is sent twice. A stock that came up front comes back from a tool only deeper.
 6. **What the rows share comes once:** the notes, and at `row` and `full` the rules every stock inherits.
-7. **The columns are fixed for each tool and depth.** `line` reliably returns the line columns and `row` the row columns, whatever the stocks: an empty cell is a dash, never a missing column. The page may hide a column that's empty on every row, to save width; the agent's columns never change.
+7. **The fields are fixed for each tool and depth.** At `line` the columns never change with the stocks: an empty cell is a dash, never a missing column. At `row` and `full` every block lists its fields in the same order; a field with no value for that stock (shares on a watch, a paper record on a stock never promoted) is left out of its block, and the label on every line keeps it unambiguous. The page may hide a column that's empty on every row, to save width.
 8. **Row and full carry each present situation's guidance, once.** At `row` and `full`, what each situation asks (its skill file, as today) comes once below the table for each situation a stock in the reply is in, however the read was filtered or named. At `line` it doesn't. Which situations an agent is responsible for is in its own instructions; the tool provides the information.
 9. **A tool that acts answers with what happened, then the trade's line if it made one, then the stock's line after the change.** Never the full row.
 10. **The screen draws the rows.** No tool sends a second copy for the screen.
@@ -81,7 +84,7 @@ When the limit leaves stocks out, `left_out` says how many more, as today, and n
 }
 ```
 
-**The row, `StockRow`.** One type, one fact per column. A field that doesn't apply to a stock is `null`.
+**The row, `StockRow`.** One type, one fact per field. A field that doesn't apply to a stock is `null`. At `line` each field is a column of the table; at `row` and `full` it's a line of the stock's block.
 
 | Field | `line` | `row` | `full` |
 |---|---|---|---|
@@ -92,18 +95,18 @@ When the limit leaves stocks out, `left_out` says how many more, as today, and n
 | `triggers`: each trigger's sentence and how far the price is from its line; its id from `row` up, as today | yes | yes | yes |
 | `waiting`: the trade waiting for the owner, as today's line; `proposal_waiting` at row and full, as today | yes | yes | yes |
 | `outlook`, `conviction` | yes | yes | yes |
-| `coreBelief` (its first sentence at row, whole at full), `chart` (its levels), `floor`, `floor_risk`, `expectation`, `catalyst`, `last_report`, `kpis`, `street`, `research` | | column | column |
-| `waiting_elsewhere`, `buyBlockedByFull`, `heldThroughFloor`, `repeat` | | column, when true | column, when true |
-| `opinion`, `conviction_rationale` | | block: first paragraph | block: whole |
-| `said` (its Activity) | | block: since the last look | block: the 45 days |
-| `company`, each trigger's reason, the waiting trade's reason, `bull_case`, `bear_case`, `paper_record` (promoted), `supersededBy` | | | block |
+| `coreBelief` (its first sentence at row, whole at full), `chart` (its levels), `floor`, `floor_risk`, `expectation`, `catalyst`, `last_report`, `kpis`, `street`, `research` | | yes | yes |
+| `waiting_elsewhere`, `buyBlockedByFull`, `heldThroughFloor`, `repeat` | | when true | when true |
+| `opinion` (first paragraph at row), `conviction_rationale` (first sentence at row) | | yes | whole |
+| `said` (its Activity) | | since the last look | the 45 days |
+| `company`, each trigger's reason, the waiting trade's reason, `bull_case`, `bear_case`, `paper_record` (promoted), `supersededBy` | | | yes |
 
 Where each field comes from:
 - The `line` fields are today's stock table row (`StockTableRow`, `lib/agent/stock-table.ts`), with two of its cells split into one fact each: Since (today one sentence with the date, price, days, move and S&P) and Position (today one sentence with shares, cost and gain).
 - The `row` and `full` fields are today's row catalog (`ROW_FIELDS`, `lib/agent/row-for-model.ts`).
 - Status is the status word and nothing else. Why a stock was passed on, sold or dropped is where every thesis's thinking is: its opinion, its core belief and its notes (Activity), read at `row` or `full` like any other stock's.
 
-**What the agent reads** (`lib/agent/theses-text.ts`). A table, as today (`stockTableLines`, `lib/agent/stock-table.ts`): what the columns mean once, the column names once, then one row per stock, cells split by `|`.
+**What the agent reads** (`lib/agent/theses-text.ts`). At `line`, a table, as today (`stockTableLines`, `lib/agent/stock-table.ts`): what the columns mean once, the column names once, then one row per stock, cells split by `|`.
 
 ```
 6 stocks: 1 held, 1 promoted, 1 watching, 1 passed, 1 sold, 1 dropped.
@@ -115,16 +118,56 @@ CRWD | held | $412.00 | +2.1% | Oct 20 | +9.0% | +2.4% | 40 | $378.00 | +9.0% | 
 ZS | passed | $230.00 | −0.8% | Nov 12 | +8.3% | +1.2% | — | — | — | — | — | — | …
 ```
 
-At `row` and `full`, the same table carries more columns (Core belief, Chart levels, Floor, Expectation, Last report, KPIs, Street…). Under it come the rules every stock inherits and what each situation present asks, once each, then one block per stock for its paragraphs.
+At `row` and `full`, no table. The summary and what the fields mean come once, then the rules every stock inherits and what each situation present asks, once each, then one block per stock with every field the depth includes:
 
 ```
-### CRWD
-Opinion: Consolidation is still running its way: net new ARR grew faster two quarters in a row.   ← first paragraph at row, whole at full
-Said since the last look: Dec 11 note: platform deals cited at a peer conference.                  ← the 45 days at full
-(full also: Company, each trigger's reason, Bull case, Bear case)
+2 stocks: 1 held, 1 watching.
+Prices as of the Dec 11 close. Since: the day the current status began. …                       ← once
+Rules every stock inherits: Sell if it closes 10% below cost (the analyst's rule).              ← once
+What each situation asks:                                                                       ← once per situation present
+possible sell: A sell trigger is true now. Sell, or say in a note why not and move the trigger.
+possible buy: A buy trigger is true now. Buy, or say why not.
+
+### GEV
+Status: held
+Price: $584.10
+Day: −2.4%
+Since: Sep 30
+Move since: +9.0%
+S&P same days: +3.9%
+Shares: 25
+Cost: $536.10
+Gain: +9.0%
+Triggers: Sell if below $590.00 [id 3f2a] · crossed
+Situation: possible sell
+Waiting for you: Sell 25 sh · ends today at the close
+Volume: 1.4x
+5-day: −3.1%
+… (the rest of the market fields, one per line)
+Analyst: Compounders
+Playbook: Quality compounder
+Industry: Heavy Electrical Equipment
+Outlook: bullish
+Conviction: medium
+Core belief: Grid and gas-turbine orders run years ahead of supply.
+Floor: $590.00, set by the analyst, crossed
+Expectation: about +25% in 120 trading days from the buy; wrong under $520
+Last report: Oct 22: beat on orders; report day +4.1% vs the S&P
+KPIs: orders, backlog, gas-turbine margins
+Street: 24 buy, 6 hold · targets $520–$760
+Research: written Sep 29 at $528.00
+Opinion: Orders for turbines and grid gear are booked years out.              ← first paragraph at row, whole at full
+Why the conviction: The backlog is real; the price already pays for most of it.   ← first sentence at row, whole at full
+Said since the last look: Dec 12 note: a utility pushed out a grid order.      ← the 45 days at full
+(full also: Company, each trigger's reason, the waiting trade's reason, Bull case, Bear case)
+
+### CELH
+…
 ```
 
-A read of one stock is the same table with one row. The one-stock format (each cell after its column's name, joined by dots, `stockLines`) is only what a tool that acts sends back about the stock it changed.
+One field per line, each with its label. A field with no value for the stock is left out (no Shares on a watch).
+
+A read of one stock is the table with one row at `line`, and its one block at `row` or `full`. The one-stock format (each cell after its column's name, joined by dots, `stockLines`) is only what a tool that acts sends back about the stock it changed.
 
 **A line read with every status in it:**
 
@@ -202,7 +245,7 @@ A situation is why a stock is in front of its analyst now. It's worked out each 
 | just sold | It was sold in the last 14 days, and no run has reviewed it yet |
 
 How the agent sees them:
-- Every row carries its situations as tags, so the table's Situation column shows them on any read.
+- Every row carries its situations as tags: the Situation column at `line`, the Situation line of the block at `row` and `full`.
 - The `situation` filter returns the stocks in the situations named, at any status: a just-sold stock, which is retired, comes back.
 - The row carries the facts that put the stock in the situation: the trigger that's true, the report date, the note, the floor's distance.
 - At `row` and `full`, what each situation asks (its skill file, `lib/agent/engine/skills/`, as today) comes once below the table for each situation a stock in the reply is in, however the read was called: by ticker or id, by status, by situation, or with no filter. Today a read by name gets none; that exception goes. At `line` it doesn't come.
@@ -374,7 +417,7 @@ From the rest:
 3. **Situation guidance at `row` and `full`, once per situation present, on every read,** by ticker or id too. Today a read by name gets none.
 4. **An analyst's book up front is two reads with today's filters:** the book at line, then its stocks in a situation at row. The same content as today's one split read.
 5. **One fact per column, and Status is the word only.** Since splits into the day the status began, the move since and the S&P over the same days; Position into shares, cost and gain. The quoted words after an ended stock's status go: why it ended is in its opinion, belief and notes.
-6. **Fixed columns for each depth.** The agent's columns never change with the stocks in the reply; the page may hide a column empty on every row.
+6. **Line is a table; row and full are one labelled block per stock, with no table.** The table's columns never change with the stocks in the reply; every block lists its fields in the same order and leaves out a field with no value. The page may hide a column empty on every row.
 7. **On the page, detail picks the look:** a line read draws as the table (one stock as its line alone); a row or full read draws as the Reading-theses list, labelled with its depth. The reply carries `detail` so the page knows. This keeps the map's Dec 10 call.
 8. **get_theses and get_stocks stay two tools sharing one row type.** Merging them is not part of this project.
 
@@ -389,7 +432,7 @@ Each PR's first line names its layer, and each updates the guide docs its change
    - This lands first: today's replies already carry `stocks`, so nothing waits on the tool.
 2. **Tool + context: get_theses returns one list.**
    - The reply in §2.1, the filters, and one depth for every row.
-   - One table at every depth with fixed columns; one block per stock for its paragraphs; the inherited rules once. The situation text stays as it is until PR 4.
+   - At `line` one table with fixed columns; at `row` and `full` one labelled block per stock with every field, and no table; the inherited rules and what each situation asks, once.
    - The get_theses deletions in §7.
    - The three readers read `stocks`.
    - The context in §4 for `the_book`, `the_book_lines`, `the_stock` and `the_stock_row`.
@@ -437,14 +480,15 @@ The project is the standard tool contract: one list per read, one detail level p
 2. The detail level applies to every stock in the reply, so the split that gave only stocks in a situation their rows goes. The limit still returns every stock in a situation, as today.
 3. Just-sold stocks come back through the situation filter, matched at any status, instead of a side list.
 4. The analyst's book up front, which leaned on the split, becomes two reads with today's filters: the same content.
-5. How a read is written: one table at every depth with fixed columns; row and full add columns and paragraph blocks; situation guidance once per situation present.
-6. The page draws only rows: the table for many, one line for one, a set column order, actions open.
+5. How a read is written: at line one table with fixed columns; at row and full one labelled block per stock with every field, no table; situation guidance once per situation present.
+6. The page draws only rows: the table at line (one line for one stock), the Reading-theses list at row and full, a set column order, actions open.
 7. The test that fails on a second list, with PRINCIPLES §8.
 8. Agent files only where they name an old list or depth, plus one line where an agent works situations: read those stocks at row before deciding.
 
 **Asked for by the owner**
 - Status filters for sold, dropped and replaced; the situation filter at any status; one detail level for every stock in the list (Dec 13).
 - One fact per column, the status word only, the quoted reason gone; situation always a column (Dec 14).
+- Line a table; row and full one labelled block per stock with every field, no table, nothing split between the two (Dec 14).
 - Situation guidance at row and full on every read, by name too; not moved into the agents (Dec 14).
 - Row and full reads look different on the page from a line read: the Reading-theses list, labelled with the depth (Dec 10, again Dec 14).
 
