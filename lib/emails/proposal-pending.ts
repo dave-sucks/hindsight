@@ -15,6 +15,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
+import { tradeActionOf } from "@/lib/trade-tag";
 import { sendEmail } from "@/lib/email";
 import { getEmailRecipients } from "@/lib/emails/recipients";
 import { proposalHeadline } from "@/lib/emails/proposal-headline";
@@ -54,8 +55,6 @@ export interface ProposalPendingData {
   expiresAt: Date | null;
   /** The day's move, percent, beside the price. */
   dayPct?: number | null;
-  /** The email's title, the subject's sentence (proposalHeadline). */
-  title?: string | null;
   /** The order it sends: "Limit $236.40, Day". */
   orderWords?: string | null;
   rationale: string | null;
@@ -108,7 +107,7 @@ export function proposalPendingHtml(d: ProposalPendingData): string {
     reasoning: d.rationale,
     expiresAt: d.expiresAt,
     dayPct: d.dayPct ?? null,
-    title: d.title ?? null,
+    tradeAction: tradeActionOf(d.intent, null, d.direction),
     orderWords: d.orderWords ?? null,
     hindsightUrl: d.positionId ? tradeDetailUrl(d.positionId) : tradesIndexUrl(),
   });
@@ -204,6 +203,10 @@ export async function sendProposalPendingEmail(orderId: string): Promise<void> {
       ticker: order.symbol,
       qty: order.quantity,
       price: isClose ? liveExit : estimatedPrice,
+      pnlPct:
+        isClose && liveExit != null && order.position.avgCost > 0
+          ? ((liveExit - order.position.avgCost) / order.position.avgCost) * 100 * (direction === "LONG" ? 1 : -1)
+          : null,
     };
     const subject = proposalHeadline(headline);
     // The stock row's price and day, as the app's header shows them.
@@ -222,7 +225,6 @@ export async function sendProposalPendingEmail(orderId: string): Promise<void> {
       entryPrice: order.position.avgCost,
       currentPrice: quote?.c ?? (isClose ? liveExit : order.position.avgCost),
       dayPct: quote?.dp ?? null,
-      title: proposalHeadline({ ...headline, includeLivePrefix: false }),
       exitPriceKnown: isClose ? liveExit != null : true,
       openedAt: order.position.openedAt ?? null,
       expiresAt: order.expiresAt,

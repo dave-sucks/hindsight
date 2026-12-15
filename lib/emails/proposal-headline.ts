@@ -1,17 +1,43 @@
 /**
- * proposalHeadline — THE one sentence describing a pending trade proposal: the app's own label and sentence
- * (`tradeLabel`'s kind, `tradeSentence`, lib/trade-tag.ts) with the stock named, so the email subject, the push and
- * the email's title read as the Activity feed and the proposal card do:
+ * The one sentence for a trade away from the app: its kind and the app's own sentence (`tradeSentence`,
+ * lib/trade-tag.ts) with the stock named, and a sale's gain after "for". The email's title, the proposal
+ * email's subject and the push all read it, as the Activity feed and the proposal card read the same words:
  *
  *   "[LIVE] Proposal · Buy 7 shares of MA, $4,554.43 cost"
- *   "Proposal · Sell 33 shares of NVDA for $4,117.25"
+ *   "Proposal · Sell 53 shares of MRVL for +31.5%, $15,161.71"
+ *   "Trade · Bought 81 shares of AAON, $6,997.39 cost"
  *
- * If you change the wording here, every proposal surface changes together. Do not rebuild this string at a call site.
+ * If you change the wording here, every trade email and push changes together. Do not rebuild this string at a call site.
  */
 
-import { tradeActionOf, tradeSentence } from "@/lib/trade-tag";
+import { tradeActionOf, tradeSentence, type TradeAction } from "@/lib/trade-tag";
 
 export type ProposalIntent = "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE";
+
+export interface TradeHeadlineParts {
+  kind: "Proposal" | "Trade";
+  action: TradeAction;
+  ticker: string;
+  qty: number;
+  /** The price it trades at (a proposed sale's live exit); without it the sentence has no dollars. */
+  price?: number | null;
+  /** A sale's gain on the position, percent, signed. */
+  pnlPct?: number | null;
+}
+
+export function tradeHeadline(p: TradeHeadlineParts): string {
+  const sentence = tradeSentence({
+    action: p.action,
+    state: p.kind === "Proposal" ? "proposed" : "filled",
+    quantity: p.qty,
+    price: p.price ?? null,
+    ticker: p.ticker,
+  });
+  // A sale says what it sells for; its gain goes first: "for +31.5%, $15,161.71".
+  const pct = p.pnlPct != null ? `${p.pnlPct >= 0 ? "+" : "-"}${Math.abs(p.pnlPct).toFixed(1)}%` : null;
+  const said = pct && sentence.includes(" for $") ? sentence.replace(" for $", ` for ${pct}, $`) : sentence;
+  return `${p.kind} · ${said}`;
+}
 
 export interface ProposalHeadlineParts {
   intent: ProposalIntent;
@@ -19,8 +45,8 @@ export interface ProposalHeadlineParts {
   environment: "PAPER" | "LIVE";
   ticker: string;
   qty: number;
-  /** The price the trade is proposed at (a sale's live exit); without it the sentence has no dollars. */
   price?: number | null;
+  pnlPct?: number | null;
   /** Subject lines want "[LIVE] "; push bodies carry LIVE in the title. */
   includeLivePrefix?: boolean;
 }
@@ -28,6 +54,5 @@ export interface ProposalHeadlineParts {
 export function proposalHeadline(p: ProposalHeadlineParts): string {
   const prefix = p.includeLivePrefix !== false && p.environment === "LIVE" ? "[LIVE] " : "";
   const action = tradeActionOf(p.intent, null, p.direction) ?? "BUY";
-  const sentence = tradeSentence({ action, state: "proposed", quantity: p.qty, price: p.price ?? null, ticker: p.ticker });
-  return `${prefix}Proposal · ${sentence}`;
+  return `${prefix}${tradeHeadline({ kind: "Proposal", action, ticker: p.ticker, qty: p.qty, price: p.price, pnlPct: p.pnlPct })}`;
 }

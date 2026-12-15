@@ -71,6 +71,10 @@ export async function sendProposalPendingPush(orderId: string): Promise<void> {
       ticker: order.symbol,
       qty: order.quantity,
       price: isClose ? liveExit : order.position.avgCost,
+      pnlPct:
+        isClose && liveExit != null && order.position.avgCost > 0
+          ? ((liveExit - order.position.avgCost) / order.position.avgCost) * 100 * (direction === "LONG" ? 1 : -1)
+          : null,
       includeLivePrefix: false, // LIVE is carried by the title
     });
 
