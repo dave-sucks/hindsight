@@ -32,7 +32,6 @@
  * user runs the app at much tighter row density.
  */
 
-import { waitsUntilWords } from "@/lib/proposals/card-life";
 import { tradeHeadline } from "@/lib/emails/proposal-headline";
 import type { TradeAction as TradeActionWord } from "@/lib/trade-tag";
 
@@ -132,8 +131,6 @@ export interface TradeCardData {
   /** Full-width body text under a "Reasoning" label. Truncated at 480 chars for email clients. */
   reasoning?: string | null;
 
-  /** The close the card waits until (lib/proposals/card-life.ts), shown in the CTA footer copy. */
-  expiresAt?: Date | null;
 
   /** The day's move, percent, beside the price in the stock row (the app's sheet header). */
   dayPct?: number | null;
@@ -309,11 +306,7 @@ export function renderTradeCard(d: TradeCardData): string {
 
   // ── CTA banner ─────────────────────────────────────────────────────────────
   const ctaCopy = isProposal
-    ? `Open Hindsight to approve or reject this proposal${
-        d.expiresAt
-          ? `. ${waitsUntilWords(d.expiresAt)}.`
-          : "."
-      }`
+    ? "Open Hindsight to approve or reject this proposal."
     : isSell
       ? "Open Hindsight to review the closed position."
       : "Open Hindsight to review the new position.";

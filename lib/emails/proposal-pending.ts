@@ -49,8 +49,6 @@ export interface ProposalPendingData {
    * Defaults to true.
    */
   exitPriceKnown?: boolean;
-  /** The close the card waits until (lib/proposals/card-life.ts); null on a card staged before Dec 5, 2026. */
-  expiresAt: Date | null;
   /** The day's move, percent, beside the price. */
   dayPct?: number | null;
   /** The order it sends: "Limit $236.40, Day". */
@@ -102,7 +100,6 @@ export function proposalPendingHtml(d: ProposalPendingData): string {
     openedAt: d.openedAt ?? null,
     closedAt: isClose ? new Date() : null,
     reasoning: d.rationale,
-    expiresAt: d.expiresAt,
     dayPct: d.dayPct ?? null,
     tradeAction: tradeActionOf(d.intent, null, d.direction),
     orderWords: d.orderWords ?? null,
@@ -224,7 +221,6 @@ export async function sendProposalPendingEmail(orderId: string): Promise<void> {
       dayPct: quote?.dp ?? null,
       exitPriceKnown: isClose ? liveExit != null : true,
       openedAt: order.position.openedAt ?? null,
-      expiresAt: order.expiresAt,
       orderWords: termsWords(termsOf(order)),
       rationale: order.rationale,
       environment,
