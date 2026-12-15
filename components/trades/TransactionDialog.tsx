@@ -9,6 +9,7 @@
  */
 
 import { Button } from "@/components/ui/button";
+import { ClampText } from "@/components/domain/clamp-text";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PriceChange } from "@/components/ui/price-change";
 import { humanizeCloseReason } from "@/components/domain/trade-summary";
@@ -82,7 +83,11 @@ export function TransactionDialog({
                 </div>
               ))}
             </div>
-            {f.rationale?.trim() ? <p className="text-sm font-light leading-relaxed text-foreground">{f.rationale.trim()}</p> : null}
+            {f.rationale?.trim() ? (
+              <ClampText key={f.id} lines={4} className="text-sm font-light leading-relaxed text-foreground">
+                {f.rationale.trim()}
+              </ClampText>
+            ) : null}
             {onOpenThesis && f.thesisId ? (
               <DialogFooter>
                 <Button variant="outline" size="sm" onClick={() => onOpenThesis(f.thesisId!)}>

@@ -6,38 +6,21 @@
  * figures. The body shows two lines; a click on it opens the rest in place.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { StockRow, type StockRowProps } from "@/components/domain/stock-row";
+import { ClampText } from "@/components/domain/clamp-text";
 import { cn } from "@/lib/utils";
 
 export function StockCard({ body, ...header }: StockRowProps & { body?: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  const [cut, setCut] = useState(false);
-  const ref = useRef<HTMLParagraphElement>(null);
-
-  // Whether the two lines hide something.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const check = () => setCut(el.scrollHeight > el.clientHeight + 1);
-    check();
-    const ro = new ResizeObserver(check);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, [body]);
-
-  // A click on a cut body opens the rest in place; elsewhere the body does what the header does.
-  const onBody = cut || open ? () => setOpen((o) => !o) : header.onClick;
-
   return (
     <div className="rounded-lg border p-1">
       <StockRow strong {...header} />
       {body ? (
         // The padding sits on the wrapper: on the clamped paragraph it would show the cut third line.
-        <div className={cn("px-1 pt-1 pb-1.5", onBody && "cursor-pointer")} onClick={onBody}>
-          <p ref={ref} className={cn("text-sm text-muted-foreground", !open && "line-clamp-2")}>
+        <div className="px-1 pt-1 pb-1.5">
+          <ClampText className="text-sm text-muted-foreground" onClick={header.onClick}>
             {body}
-          </p>
+          </ClampText>
         </div>
       ) : null}
     </div>
