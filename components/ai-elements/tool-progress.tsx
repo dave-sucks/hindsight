@@ -205,10 +205,12 @@ function TableLine({ columns, rows, onRowClick, trailing, actionIcon, lead, note
       </ToolProgressItem>
     );
   return (
-    <ToolProgressTickerItem ticker={row.ticker} actionIcon={row.actionIcon ?? actionIcon} trailing={trailing} {...open}>
-      {line}
-      {more}
-    </ToolProgressTickerItem>
+    <ToolProgressStockRows>
+      <ToolProgressTickerItem ticker={row.ticker} actionIcon={row.actionIcon ?? actionIcon} trailing={trailing} {...open}>
+        {line}
+        {more}
+      </ToolProgressTickerItem>
+    </ToolProgressStockRows>
   );
 }
 
@@ -295,7 +297,7 @@ export const ToolProgressStockRow = memo(({ ticker, status, price, action, tone,
     <div className={cn(ACTIVITY_ROW, "p-1", onClick && "cursor-pointer")} {...(onClick ? opener(onClick) : {})}>
       <span className="flex items-center gap-1.5 min-w-0">
         <StockLogo ticker={ticker} size="sm" />
-        <span className="text-sm font-semibold font-brand truncate">{ticker}</span>
+        <span className="text-sm font-medium truncate">${ticker}</span>
       </span>
       <span className="min-w-0 overflow-hidden">
         {look?.label ? (
@@ -388,17 +390,17 @@ export type ToolProgressTickerItemProps = ComponentProps<"div"> & {
  */
 function MarkedLogo({ ticker }: { ticker: string; actionIcon?: TickerActionIcon }) {
   // The logo alone: the plus or minus a buy or a sale once wore on it is gone; the row's words say the trade.
-  return <StockLogo ticker={ticker} size="xs" />;
+  return <StockLogo ticker={ticker} size="sm" />;
 }
 
 export const ToolProgressTickerItem = memo(
   ({ className, ticker, tag, actionIcon, active, children, trailing, ...props }: ToolProgressTickerItemProps) => {
     return (
       <div
-        className={cn("flex items-start gap-2 text-sm text-muted-foreground", className)}
+        className={cn("flex items-center gap-1.5 rounded-md p-1 text-sm text-muted-foreground", className)}
         {...props}
       >
-        <div className="size-4 shrink-0 mt-0.5 flex items-center justify-center">
+        <div className="size-6 shrink-0 flex items-center justify-center">
           <MarkedLogo ticker={ticker} actionIcon={actionIcon} />
         </div>
         <span className={cn("flex-1 min-w-0", active && "shimmer-text")}>
