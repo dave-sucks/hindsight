@@ -296,7 +296,7 @@ export const ToolProgressStockRow = memo(({ ticker, status, price, action, tone,
   return (
     <div className={cn(ACTIVITY_ROW, "p-1", onClick && "cursor-pointer")} {...(onClick ? opener(onClick) : {})}>
       <span className="flex items-center gap-1.5 min-w-0">
-        <StockLogo ticker={ticker} size="sm" />
+        <StockLogo ticker={ticker} size="xs" />
         <span className="text-sm font-medium truncate">${ticker}</span>
       </span>
       <span className="min-w-0 overflow-hidden">
@@ -390,7 +390,7 @@ export type ToolProgressTickerItemProps = ComponentProps<"div"> & {
  */
 function MarkedLogo({ ticker }: { ticker: string; actionIcon?: TickerActionIcon }) {
   // The logo alone: the plus or minus a buy or a sale once wore on it is gone; the row's words say the trade.
-  return <StockLogo ticker={ticker} size="sm" />;
+  return <StockLogo ticker={ticker} size="xs" />;
 }
 
 export const ToolProgressTickerItem = memo(
@@ -400,7 +400,7 @@ export const ToolProgressTickerItem = memo(
         className={cn("flex items-center gap-1.5 rounded-md p-1 text-sm text-muted-foreground", className)}
         {...props}
       >
-        <div className="size-6 shrink-0 flex items-center justify-center">
+        <div className="size-4 shrink-0 flex items-center justify-center">
           <MarkedLogo ticker={ticker} actionIcon={actionIcon} />
         </div>
         <span className={cn("flex-1 min-w-0", active && "shimmer-text")}>
