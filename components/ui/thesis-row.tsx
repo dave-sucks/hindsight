@@ -42,9 +42,10 @@ export function ThesisRow({ thesis: t }: { thesis: ThesisRowData }) {
         onClick={() => setOpen(true)}
       />
       {t.reasoningSummary ? (
-        <p className="cursor-pointer px-1 pt-1 pb-1.5 text-sm text-muted-foreground line-clamp-2" onClick={() => setOpen(true)}>
-          {t.reasoningSummary}
-        </p>
+        // The padding sits on the wrapper: on the clamped paragraph it would show the cut third line.
+        <div className="cursor-pointer px-1 pt-1 pb-1.5" onClick={() => setOpen(true)}>
+          <p className="text-sm text-muted-foreground line-clamp-2">{t.reasoningSummary}</p>
+        </div>
       ) : null}
       <ThesisSheet
         open={open}

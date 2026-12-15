@@ -78,7 +78,7 @@ function Row({ row, analysts }: { row: EarningsDayRow; analysts: Array<{ id: str
   const text = [
     quarter,
     bell(row.hour),
-    reported ? null : "not yet reported",
+    reported ? null : "Not yet reported",
     figure("EPS", row.epsEstimate, row.epsActual, (n) => `$${n.toFixed(2)}`),
     figure("revenue", row.revenueEstimate, row.revenueActual, money),
   ]
