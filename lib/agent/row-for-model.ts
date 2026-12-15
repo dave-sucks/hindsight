@@ -142,7 +142,7 @@ function researchLine(row: Row): string {
 
 // ── The short row and the full row ─────────────────────────────────────────
 
-type TriggerLine = { id?: string; says?: string; rationale?: string; lastFiredAt?: string; setBy?: string; level?: string; ownerSetAt?: string; was?: string };
+type TriggerLine = { id?: string; says?: string; rationale?: string; lastFiredAt?: string; firesNext?: string; setBy?: string; level?: string; ownerSetAt?: string; was?: string };
 
 /** Who set the trigger. The owner's says when and what it was before ("set by the owner Nov 12, was $850"; to an agent "you" is the agent), where the stock's Activity still shows the change. */
 function whoSet(t: TriggerLine): string | null {
@@ -188,7 +188,7 @@ function triggerLines(row: Row, depth: Depth): string[] {
   const idOf = (t: TriggerLine) => (t.id ? rowTriggerId(row, t.id) : t.id);
   const own = list<TriggerLine>(row.triggers).map((t) => {
     const fired = date(t.lastFiredAt);
-    return [t.says ?? "", where(t), fired ? `fired ${etStamp(fired)}` : null, whoSet(t), note(t)]
+    return [t.says ?? "", where(t), fired ? `fired ${etStamp(fired)}` : null, fired ? (t.firesNext ?? null) : null, whoSet(t), note(t)]
       .filter(Boolean)
       .join(" · ") + ` [id ${idOf(t)}]`;
   });
@@ -196,7 +196,7 @@ function triggerLines(row: Row, depth: Depth): string[] {
     const fired = date(t.lastFiredAt);
     if (row_ && !fired) return [];
     return [
-      [t.says ?? "", where(t), "inherited", fired ? `fired ${etStamp(fired)}` : null, fired ? note(t) : null]
+      [t.says ?? "", where(t), "inherited", fired ? `fired ${etStamp(fired)}` : null, fired ? (t.firesNext ?? null) : null, fired ? note(t) : null]
         .filter(Boolean)
         .join(" · ") + (fired ? ` [id ${idOf(t)}]` : ""),
     ];
@@ -484,7 +484,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "floor", from: "row", what: "The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account", when: "it is held", read: (r) => floorLine(r) },
   { key: "expectation", from: "row", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", from: "row", what: "How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
-  { key: "triggers", from: "row", atRow: "each of its own as its sentence with its id, no reason; an inherited rule only when it fired, the rest said once above the rows", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it: the stock's own with their ids and the reason each was written, then the ones it inherits", when: ALWAYS, read: (r, d) => triggerLines(r, d) },
+  { key: "triggers", from: "row", atRow: "each of its own as its sentence with its id, no reason; an inherited rule only when it fired, the rest said once above the rows", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits", when: ALWAYS, read: (r, d) => triggerLines(r, d) },
   { key: "proposal_waiting", from: "row", atRow: "its reason by its first sentence", what: "A trade on it that waits for the owner: its line as get_trades gives it, less the playbook the row names (when and at what price it was proposed, until when it waits, how often it was proposed before, the move and the S&P since, what a sale would realize), the trigger that made it, its order, the last close against the line it fired on, its limit and a buy's floor, and its reason", when: "one waits", read: (r, d) => waitingTradeLine(r, d) },
   { key: "waiting_elsewhere", from: "row", what: "A trade on the ticker that waits for the owner under another thesis: its line as get_trades gives it (whose, what, when and at what price it was proposed, the move since), its size against the account, a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },
   { key: "buyBlockedByFull", from: "row", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },

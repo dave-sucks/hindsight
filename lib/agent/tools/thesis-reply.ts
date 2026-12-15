@@ -15,16 +15,22 @@ import type { ToolResult } from "@/lib/agent/tool-result";
 import { readNow, triggersNow } from "@/lib/agent/triggers/true-now";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
+import { firedWords } from "@/lib/agent/triggers/evaluate";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 const LIVE = new Set(["HOLDING", "WATCHING", "PROMOTED"]);
 
 /**
- * The stock's triggers with no price to measure them against: each as its sentence, under a line that says the
- * price is missing. With the card gone from the agent's copy, a failed quote must not hide the triggers. Pure.
+ * The stock's triggers with no price to measure them against: each as its sentence, and when one that fired fires
+ * next, under a line that says the price is missing. With the card gone from the agent's copy, a failed quote must not hide the triggers. Pure.
  */
-export function triggersWithoutPrice(ticker: string, triggers: Trigger[]): string[] {
-  return [`${ticker}: no price right now, so the distances are missing:`, ...(triggers.length ? triggers.map((t) => `${sentenceOf(t)}.`) : ["No triggers of its own."])];
+export function triggersWithoutPrice(ticker: string, triggers: Trigger[], now: Date = new Date()): string[] {
+  const line = (t: Trigger) => {
+    // When a trigger fired and fires next needs no price.
+    const fired = firedWords(t, now);
+    return `${sentenceOf(t)}${fired ? `: ${fired}` : ""}.`;
+  };
+  return [`${ticker}: no price right now, so the distances are missing:`, ...(triggers.length ? triggers.map(line) : ["No triggers of its own."])];
 }
 
 /** The stock's triggers against the price, as edit_triggers' reply ends; their bare sentences when the price won't load; empty for a closed stock. */

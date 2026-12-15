@@ -17,7 +17,7 @@
 import { prisma } from "@/lib/prisma";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 import { parseTriggersResilient } from "./schema";
-import { conditionHolds, type EvaluationContext } from "./evaluate";
+import { conditionHolds, firedWords, waitsForAFalseClose, type EvaluationContext } from "./evaluate";
 import { readStocks } from "./check-read";
 import { MEASURES, conditionsOf, firedSinceFalseClose, isGroup, readsSource, sentenceOf, shapeOf } from "./condition";
 import { dayMoveWords, distanceWords, triggerLine, triggerLines } from "./distance";
@@ -80,11 +80,10 @@ const closeOnly = (t: Trigger) => {
 };
 
 /**
- * What a line that holds today does next: fires at the next check, at the 16:20 pass when it waits for the
- * close, or not again until a close finds it false when it already fired.
+ * What a line that holds today and is free to fire does next: fires at the next check, or at the 16:20 pass when
+ * it waits for the close. One the rule holds back after its fire says so in `firedWords`.
  */
 function whenItFires(t: Trigger): string {
-  if (firedSinceFalseClose(t)) return `true now, but it already fired on ${day(t.lastFiredAt!)}; it fires again only after the stock closes back on the other side of it`;
   if (closeOnly(t)) return "true at today's price: it fires at the 4:20 PM check if the stock closes past it";
   return "already true: it fires at the next trigger check (every 5 minutes while the market is open)";
 }
@@ -127,6 +126,31 @@ function dayMoves(t: Trigger, read: EvaluationContext): string[] {
 }
 
 /**
+ * One trigger against the price: its distance, its move from yesterday's close, whether it holds today, and, once
+ * it has fired, when it fired and when it fires next, whether or not it holds this second (`firedWords`, the fire
+ * rule's words). AAPL 2026-12-14: its passed buy had slipped 2.1% out of its band, so the reply said only the
+ * distance, and the buy fired again on the same facts at the next dip.
+ */
+function lineNow(t: Trigger, read: EvaluationContext, holds: boolean): string {
+  // Two conditions on one number (near the 50-day and above it) say it once.
+  const at = [...new Set(triggerLines(t, read).map((l) => l.words))].join("; ");
+  // A stock new to the book has no chart numbers until 6:30 AM (LLY, Dec 1: saved at 12:37 AM, its "Buy if above the 50-day" already true and unsaid).
+  const parts = [
+    at,
+    ...dayMoves(t, read),
+    holds && !waitsForAFalseClose(t) ? whenItFires(t) : null,
+    firedWords(t, read.now),
+    unreadChart(t, read) ? NO_CHART_YET : unreadFund(t, read) ? NO_GROUP_FUND : null,
+  ].filter(Boolean);
+  return `${sentenceOf(t)}${parts.length ? `: ${parts.join("; ")}` : ""}.`;
+}
+
+/** One of the stock's triggers against the price, as `triggersNow` says it: what a reply about one trigger names. Pure. */
+export function triggerNow(t: Trigger, read: EvaluationContext): string {
+  return lineNow(t, read, holdingNow([t], read).length > 0);
+}
+
+/**
  * The stock's own triggers against the price, as an edit_triggers reply ends: "PANW now, $393.29:", each line
  * with its distance ("$350.52, $42.77 (10.9%) under the price") and whether it holds today, then "No buy" on a watch
  * nothing can buy, or "No working floor" on a holding whose every floor fired and is still passed. Facts, never a
@@ -138,13 +162,7 @@ export function triggersNow(input: { ticker: string; status: string; direction: 
   const price = read.latestQuote?.price;
   if (price == null || price <= 0) return [];
   const holds = new Set(holdingNow(triggers, read).map((t) => t.id));
-  const lines = triggers.map((t) => {
-    // Two conditions on one number (near the 50-day and above it) say it once.
-    const at = [...new Set(triggerLines(t, read).map((l) => l.words))].join("; ");
-    // A stock new to the book has no chart numbers until 6:30 AM (LLY, Dec 1: saved at 12:37 AM, its "Buy if above the 50-day" already true and unsaid).
-    const parts = [at, ...dayMoves(t, read), holds.has(t.id) ? whenItFires(t) : null, unreadChart(t, read) ? NO_CHART_YET : unreadFund(t, read) ? NO_GROUP_FUND : null].filter(Boolean);
-    return `${sentenceOf(t)}${parts.length ? `: ${parts.join("; ")}` : ""}.`;
-  });
+  const lines = triggers.map((t) => lineNow(t, read, holds.has(t.id)));
   const out = [`${ticker} now, $${price.toFixed(2)}:`, ...(lines.length ? lines : ["No triggers of its own."])];
   if (status === "WATCHING" && !triggers.some((t) => t.action === "ENTER")) out.push(`No buy: nothing on ${ticker} can buy it.`);
   if (status === "HOLDING") {

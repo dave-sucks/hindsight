@@ -21,6 +21,8 @@ import { tradeWords, WITHDRAWN_BY_ANALYST, WITHDRAWN_BY_MANAGER } from "@/lib/pr
 import { TRADE_WITHDRAWN_EVENT } from "@/lib/proposals/run-orders";
 import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
 import { shortDate } from "@/lib/agent/position-line";
+import { readNow, triggerNow } from "@/lib/agent/triggers/true-now";
+import type { ToolContext } from "@/lib/agent/tool-context";
 
 const schema = z.object({
   ticker: z.string().describe("The stock whose waiting trade to withdraw."),
@@ -61,7 +63,7 @@ export const withdrawTrade = withReplyLines(defineTool({
         ...notExpired(now),
       },
       orderBy: { createdAt: "asc" },
-      select: { id: true, intent: true, quantity: true, positionId: true, createdAt: true, thesisId: true, position: { select: { analyst: { select: { name: true } } } } },
+      select: { id: true, intent: true, quantity: true, positionId: true, createdAt: true, thesisId: true, triggerIds: true, position: { select: { analyst: { select: { name: true } } } } },
     });
     if (all.length === 0) return failed(ticker, `No trade on $${ticker} waits for the owner.`, "Nothing waits");
 
@@ -93,7 +95,8 @@ export const withdrawTrade = withReplyLines(defineTool({
     const what = waiting.map((o) => `${ctx.analystId ? tradeWords(o.intent, o.quantity) : card(o)}, waiting since ${shortDate(o.createdAt)}`).join("; ");
     // A run across the account writes its note on the card's own thesis: the one it names.
     const thesis = ctx.analystId ? "" : [...new Set(waiting.map((o) => o.thesisId).filter(Boolean))].map((id) => ` (thesis ${id})`).join("");
-    const msg = `Withdrew ${what}. Your note on $${ticker}${thesis} says why.`;
+    const madeBy = await madeByWords(waiting, ticker, ctx).catch(() => []);
+    const msg = [`Withdrew ${what}.`, ...madeBy, `Your note on $${ticker}${thesis} says why.`].join(" ");
     return {
       summary: `Withdrew the trade on $${ticker}`,
       data: {
@@ -108,3 +111,28 @@ export const withdrawTrade = withReplyLines(defineTool({
     };
   },
 }));
+
+/**
+ * The triggers behind the trades it took back, as they stand: each still on the stock against the price, with when it
+ * fired and when it fires next (`triggerNow`), or that it is no longer on the stock. A trade no trigger made says
+ * nothing. A fact, never advice: AAON 2026-12-11, a buy withdrawn at 10:00 to wait for a clean reclaim; the trigger
+ * that made it was still on the stock and bought it at 11:00 on 0.13x volume.
+ */
+export async function madeByWords(
+  orders: Array<{ thesisId: string | null; triggerIds: string[] }>,
+  ticker: string,
+  ctx: Pick<ToolContext, "userId" | "analystId" | "alpacaCreds">,
+): Promise<string[]> {
+  const out: string[] = [];
+  for (const thesisId of new Set(orders.map((o) => o.thesisId).filter((id): id is string => !!id))) {
+    const ids = [...new Set(orders.filter((o) => o.thesisId === thesisId).flatMap((o) => o.triggerIds ?? []))];
+    if (!ids.length) continue;
+    const now = await readNow(thesisId, ctx, [], "all").catch(() => null);
+    if (!now) continue;
+    const on = now.stored.filter((t) => ids.includes(t.id));
+    const gone = ids.length - on.length;
+    if (on.length) out.push(`The trigger that made it is still on $${ticker}: ${on.map((t) => triggerNow(t, now.read)).join(" ")}`);
+    if (gone) out.push(on.length ? `Another trigger that made it is no longer on $${ticker}.` : `The trigger that made it is no longer on $${ticker}.`);
+  }
+  return out;
+}

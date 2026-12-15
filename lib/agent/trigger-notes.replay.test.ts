@@ -105,8 +105,8 @@ describe("CEG's 09-30 morning read, through get_theses", () => {
     expect(text).not.toContain('"');
     // CEG's own five rules, each with its id; the two analyst rules that fired, with theirs.
     for (const t of fl.thesisBefore.triggers) expect(text).toContain(`[id ${t.id.slice(0, 4)}`); // each by its short id (short-id.ts)
-    expect(lines.find((l) => l.includes("[id 0650]"))).toMatch(/^.+ · inherited · fired 09-28 11:20 ET \[id /);
-    expect(lines.find((l) => l.includes("[id cf39]"))).toMatch(/ · inherited · fired 09-25 09:45 ET \[id /);
+    expect(lines.find((l) => l.includes("[id 0650]"))).toMatch(/^.+ · inherited · fired 09-28 11:20 ET · it fires again .+ \[id /);
+    expect(lines.find((l) => l.includes("[id cf39]"))).toMatch(/ · inherited · fired 09-25 09:45 ET · .+ \[id /);
   });
 });
 

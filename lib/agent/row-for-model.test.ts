@@ -228,6 +228,14 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     expect(full.belief).toBe(long.coreBelief);
     expect(String(full.proposal_waiting)).toMatch(/A second sentence\.$/);
   });
+
+  it("ER-158: a trigger that fired says when it fires next beside when it fired, in the words get_theses gives it", () => {
+    const next = "it fires again after a close back above $40.80, then the next time it holds, as a new trigger run on the stock";
+    const base = held();
+    const triggers = (base.triggers as Array<Record<string, unknown>>).map((t) => (t.id === "t_floor" ? { ...t, firesNext: next } : t));
+    const row = rowForModel({ ...base, triggers }, { depth: "row" }) as Row;
+    expect((row.triggers as string[])[0]).toBe(`Sell if below $40.80 · fired 10-07 10:40 ET · ${next} [id t_fl]`);
+  });
 });
 
 /** The seven research sections in the shapes the writer saved until 2026-11-03, when it stopped writing them (parse-sections.ts). */
