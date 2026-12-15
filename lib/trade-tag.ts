@@ -91,9 +91,6 @@ export const TRADE_DOT: Record<TradeTone, string> = {
   ended: "bg-muted-foreground/40",
 };
 
-/** A trade that never traded is drawn faded, the whole line: its label, its sentence, its words. */
-export const TRADE_FADED = "opacity-50";
-
 /** The label's text while a proposal waits: the shimmer the sheet's banner has always had (`shimmer-text`, globals.css). */
 export const TRADE_SHIMMER = "shimmer-text";
 

@@ -11,7 +11,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { PriceChange } from '@/components/ui/price-change';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ThesisSheet } from '@/components/agent/sheets/ThesisSheet';
-import { toneOf, tradeLook } from '@/lib/trade-tag';
+import { tradeLook } from '@/lib/trade-tag';
 import { StockRow, StockRows } from '@/components/domain/stock-row';
 import type { AccountActivityKind, AccountActivityLine, ActivityFilter } from '@/lib/thesis/account-activity';
 
@@ -133,8 +133,6 @@ function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () 
   const look = item.trade ? tradeLook(item.trade) : null;
   const label = look?.label ?? item.label ?? ACTIVITY_KIND[item.kind].label;
   const dot = { className: look?.dot ?? ACTIVITY_KIND[item.kind].dotClass, label };
-  // A trade that never traded is faded, its words and its sentence alike.
-  const faded = item.trade != null && toneOf(item.trade) === 'ended';
   const gain = item.gain;
   return (
     <StockRow
@@ -142,7 +140,7 @@ function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () 
       dot={dot}
       text={`${label} · ${item.text}`}
       active={look?.shimmer}
-      faded={faded}
+      strong
       end={gain ? <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="xs" /> : undefined}
       onClick={onOpen}
       // A line with no thesis (an attempt on a stock never written up) opens its run, else the stock's page.

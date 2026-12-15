@@ -15,7 +15,7 @@ import { StockLogo } from "@/components/StockLogo";
 import { StatusDot } from "@/components/ui/trade-row";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format";
-import { TRADE_DOT, TRADE_FADED } from "@/lib/trade-tag";
+import { TRADE_DOT } from "@/lib/trade-tag";
 import { getTradeStatusDisplay } from "@/lib/trade-status";
 
 export type StockRowDot = { className: string; label: string };
@@ -40,8 +40,6 @@ export type StockRowProps = {
   tone?: "pos" | "neg";
   /** While the work runs: the text shimmers. */
   active?: boolean;
-  /** A line about something that never happened (a trade withdrawn or expired): the whole row is faded. */
-  faded?: boolean;
   /** Always shown, after the text: a gain, a verdict, how much a filing matters. */
   end?: ReactNode;
   price?: number | null;
@@ -85,7 +83,6 @@ export const StockRow = memo(function StockRow({
   strong,
   tone,
   active,
-  faded,
   end,
   price,
   dayPct,
@@ -106,7 +103,7 @@ export const StockRow = memo(function StockRow({
 
   const body = (
     <>
-      <span className={cn("flex min-w-24 shrink-0 items-center gap-1.5", faded && TRADE_FADED)}>
+      <span className="flex min-w-24 shrink-0 items-center gap-1.5">
         {ticker ? (
           <>
             <StockLogo ticker={ticker} size="xs" />
@@ -123,7 +120,6 @@ export const StockRow = memo(function StockRow({
           tone === "pos" && "text-positive",
           tone === "neg" && "text-negative",
           active && "shimmer-text",
-          faded && TRADE_FADED,
         )}
         title={said}
       >

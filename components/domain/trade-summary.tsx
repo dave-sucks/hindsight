@@ -30,7 +30,7 @@
  * surface, only two things move — the dot, yellow and breathing fast, and
  * the word "Proposal" shimmering (the owner, 2026-12-04: the trade's dot,
  * the same on every surface, lib/trade-tag.ts). Approved and at the broker it
- * is an "Order", its dot yellow and still; a buy that never filled is faded.
+ * is an "Order", its dot yellow and still; a buy that never filled says how it ended.
  *
  * The individual fills are the Transactions tab. Every surface reads the
  * same position (the dossier's) and the same live P&L (the quote's), so the
@@ -60,7 +60,7 @@ import type { FillFacts } from "@/lib/stocks/stock-history";
 import { fmtQty, proposedLine, updatedLine } from "@/lib/trade-statement";
 import { EXECUTING_LABEL, EXECUTING_TOOLTIP, getTradeStatusDisplay } from "@/lib/trade-status";
 import { formatCurrency } from "@/lib/format";
-import { TRADE_DOT, TRADE_FADED, tradeSentence } from "@/lib/trade-tag";
+import { TRADE_DOT, tradeSentence } from "@/lib/trade-tag";
 import type { ThesisPendingProposal, ThesisStatePosition } from "@/lib/types/thesis-sheet";
 import { daysLeftWords } from "@/lib/proposals/card-life";
 import { firedLineText } from "@/lib/agent/triggers/distance";
@@ -141,7 +141,7 @@ export function TradeSummary(props: TradeSummaryProps) {
 //                        "Buy 14 shares, $749.70 cost"  (at the price it was proposed at, the same
 //                        sentence the Activity and the Transactions write, lib/trade-tag.ts)
 //   • approved, at the broker → yellow still dot · "Order · Buy"
-//   • a buy that never filled → light gray dot, faded · "Proposal · Buy"
+//   • a buy that never filled → light gray dot · "Proposal · Buy"
 //                        "Buy 27 shares, $2,470.63 cost — withdrawn"
 //   • proposed sell / trim / add → "Proposal · Sell 11 shares" / "Proposal · Trim 4 shares" / "Proposal · Add 4 shares"
 //                        and the holding's own line under it — the title already says the action.
@@ -221,7 +221,7 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
     title = "Closed position";
     dotClass = getTradeStatusDisplay((realized ?? 0) >= 0 ? "CLOSED_WIN" : "CLOSED_LOSS").dotClass;
   } else if (position.traded === false) {
-    // No share of it ever filled (a buy withdrawn, declined or expired): it holds nothing, says how it ended, and is faded.
+    // No share of it ever filled (a buy withdrawn, declined or expired): it holds nothing and says how it ended.
     const verb = direction === "SHORT" ? "Short" : "Buy";
     sentence = tradeSentence({ action: direction === "SHORT" ? "SHORT" : "BUY", state: "ended", quantity: position.quantity, price: position.avgCost, outcome: position.ended ?? "never filled" });
     title = "Proposal";
@@ -256,8 +256,6 @@ function describeTrade({ position, pnl, pendingProposal, direction, look, fills 
     settled: position.closed === true && !pp,
     /** Nothing is held: a buy proposed, or one that never filled. No entry rows, no days held, no Sell. */
     noShares: pp?.intent === "OPEN" || (!pp && position.traded === false),
-    /** A buy that never filled: the title and the sentence are faded (TRADE_FADED). */
-    faded: !pp && position.traded === false,
   };
 }
 
@@ -316,7 +314,6 @@ function TradeTitle({
   title,
   dotClass,
   proposal,
-  faded,
   accordion,
   expanded,
   action,
@@ -324,8 +321,6 @@ function TradeTitle({
   title: string;
   dotClass: string;
   proposal: boolean;
-  /** A buy that never filled: the dot and the word faded (TRADE_FADED). */
-  faded: boolean;
   /** The card opens its note on click: the chevron over the dot on hover. */
   accordion: boolean;
   expanded: boolean;
@@ -334,7 +329,7 @@ function TradeTitle({
   return (
     <SectionLabel className="relative" action={action} size="sm">
       {/* gap-2, not the headings' 1.5: the hover circle overhangs the dot by 6px and must not touch the word. */}
-      <span className={cn("inline-flex items-center gap-2", faded && TRADE_FADED)}>
+      <span className="inline-flex items-center gap-2">
         <span className="relative inline-flex size-2 shrink-0">
           <span className={cn("size-2 rounded-full", dotClass)} />
           {accordion ? (
@@ -422,7 +417,7 @@ function NoteClamp({ text }: { text: string }) {
 // above them, and a click anywhere else opens or closes the rest of it.
 function TradeBanner(props: TradeSummaryProps) {
   const { ticker, position, header } = props;
-  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled, noShares, faded } = describeTrade(props);
+  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled, noShares } = describeTrade(props);
   const [expanded, setExpanded] = useState(false);
   const proposedBuy = noShares;
   const body = (
@@ -433,14 +428,14 @@ function TradeBanner(props: TradeSummaryProps) {
         title={action ? `${title} · ${action}` : title}
         dotClass={dotClass}
         proposal={proposal}
-        faded={faded}
+       
         accordion={proposal}
         expanded={expanded}
         action={gain ? <span className={cn("text-sm tabular-nums", settled && "opacity-60")}><PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="inherit" /></span> : null}
       />
       {/* The line; hovering it shows the trade's entry and exit, the rows the page card carries in the open. */}
       {proposedBuy ? (
-        <p className={cn("truncate text-base tabular-nums", faded && TRADE_FADED)}>{sentence}</p>
+        <p className="truncate text-base tabular-nums">{sentence}</p>
       ) : (
         <HoverCard>
           <HoverCardTrigger render={<p className="truncate text-base tabular-nums" />}>{sentence}</HoverCardTrigger>
@@ -518,7 +513,7 @@ function BuySell({ ticker, analystId, tradeId, canSell }: { ticker: string; anal
 // elsewhere opens the Transactions tab.
 function TradeCard(props: TradeSummaryProps) {
   const { position, onOpen, trades, note, ticker, analystId } = props;
-  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled, noShares, faded } = describeTrade(props);
+  const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled, noShares } = describeTrade(props);
   const click = onOpen;
   const closed = position.closed === true;
   const proposedBuy = noShares;
@@ -529,7 +524,7 @@ function TradeCard(props: TradeSummaryProps) {
   ];
   return (
     <Card className={cn("group/banner relative bg-muted/40 p-3 gap-3", click && "cursor-pointer")} onClick={click}>
-      <TradeTitle title={action ? `${title} · ${action}` : title} dotClass={dotClass} proposal={proposal} faded={faded} accordion={false} expanded={false} action={null} />
+      <TradeTitle title={action ? `${title} · ${action}` : title} dotClass={dotClass} proposal={proposal} accordion={false} expanded={false} action={null} />
       <div className="pointer-events-none">
         {/* Only the gain is green or red; a closed trade's is final, so it is dimmed. */}
         {gain ? (
@@ -537,7 +532,7 @@ function TradeCard(props: TradeSummaryProps) {
             <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="xl" />
           </div>
         ) : null}
-        <p className={cn("text-xl font-light tabular-nums text-foreground", faded && TRADE_FADED)}>{sentence}</p>
+        <p className="text-xl font-light tabular-nums text-foreground">{sentence}</p>
         {/* The trade's entry and exit: the date, the shares at their price, the dollars. */}
         {!proposedBuy ? (
           <div className="mt-2">

@@ -7,9 +7,7 @@ import { tradeLook, type TradeTag } from "@/lib/trade-tag";
  * "Proposal · Buy" beside a dot that is yellow and breathing while it waits
  * for you, yellow and still at the broker, solid once filled, light gray once
  * it ended. A list holds it in the plain status pill (`TradeBadge`); the
- * stock's card and the sheet's banner write it beside their own dot. The
- * fading of a line that never traded is the line's (`TRADE_FADED`), so the
- * label, the sentence and the words fade together.
+ * stock's card and the sheet's banner write it beside their own dot.
  */
 export function TradeDot({ tag, className }: { tag: TradeTag; className?: string }) {
   return <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", tradeLook(tag).dot, className)} />;
