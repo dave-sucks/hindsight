@@ -41,7 +41,7 @@ export function FilingTier({ tier }: { tier: FilingEntry["tier"] }) {
   if (tier === "CONTEXT") return null;
   const serious = tier === "RED";
   return (
-    <span className={cn("flex items-center gap-1.5", serious ? "text-negative" : "text-foreground")}>
+    <span className="flex items-center gap-1.5">
       <span className={cn("size-1.5 rounded-full", serious ? "bg-negative" : "bg-amber-500")} />
       {serious ? "Serious" : "Material"}
     </span>

@@ -2,7 +2,7 @@
 
 /**
  * A thesis as the app's one card on its analyst's page: the stock's row on top, the opinion under it (two lines, the
- * rest on the expand button). A click opens the Thesis Sheet.
+ * rest a click away, in place). A click on the header opens the Thesis Sheet.
  */
 
 import { useState } from "react";

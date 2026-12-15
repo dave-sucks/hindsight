@@ -3,12 +3,10 @@
 /**
  * The app's one card (the owner, Dec 15, 2026): the one row on top as the stock's header (logo, ticker, name, price,
  * day), and under it what this thing says, the part that differs: a thesis's opinion, a filing's events, a report's
- * figures. The body shows two lines; an expand button on hover, at the row's end, opens the rest in place.
+ * figures. The body shows two lines; a click on it opens the rest in place.
  */
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { StockRow, type StockRowProps } from "@/components/domain/stock-row";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +15,7 @@ export function StockCard({ body, ...header }: StockRowProps & { body?: ReactNod
   const [cut, setCut] = useState(false);
   const ref = useRef<HTMLParagraphElement>(null);
 
-  // The button only where the two lines hide something.
+  // Whether the two lines hide something.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -28,28 +26,15 @@ export function StockCard({ body, ...header }: StockRowProps & { body?: ReactNod
     return () => ro.disconnect();
   }, [body]);
 
-  const expand =
-    cut || open ? (
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        aria-label={open ? "Show less" : "Show more"}
-        onClick={(e) => {
-          // Inside a card that is a link, the button must not follow it.
-          e.preventDefault();
-          setOpen((o) => !o);
-        }}
-      >
-        {open ? <ChevronUp /> : <ChevronDown />}
-      </Button>
-    ) : null;
+  // A click on a cut body opens the rest in place; elsewhere the body does what the header does.
+  const onBody = cut || open ? () => setOpen((o) => !o) : header.onClick;
 
   return (
     <div className="rounded-lg border p-1">
-      <StockRow strong {...header} action={expand ?? header.action} />
+      <StockRow strong {...header} />
       {body ? (
         // The padding sits on the wrapper: on the clamped paragraph it would show the cut third line.
-        <div className={cn("px-1 pt-1 pb-1.5", header.onClick && "cursor-pointer")} onClick={header.onClick}>
+        <div className={cn("px-1 pt-1 pb-1.5", onBody && "cursor-pointer")} onClick={onBody}>
           <p ref={ref} className={cn("text-sm text-muted-foreground", !open && "line-clamp-2")}>
             {body}
           </p>
