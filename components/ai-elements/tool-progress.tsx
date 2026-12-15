@@ -319,10 +319,12 @@ export const ToolProgressStockRow = memo(({ ticker, status, waiting, text, tone,
       >
         {said}
       </span>
-      {price != null ? <span className="w-20 shrink-0 text-right text-sm tabular-nums">{formatCurrency(price)}</span> : null}
-      {dayPct != null ? (
-        <span className={cn("w-14 shrink-0 text-right text-xs tabular-nums", dayPct >= 0 ? "text-positive" : "text-negative")}>
-          {`${dayPct >= 0 ? "+" : ""}${dayPct.toFixed(1)}%`}
+      {price != null || dayPct != null ? (
+        <span className="flex shrink-0 items-center gap-2 text-sm tabular-nums">
+          {price != null ? <span className="w-20 text-right">{formatCurrency(price)}</span> : null}
+          {dayPct != null ? (
+            <span className={cn("w-12 text-right", dayPct >= 0 ? "text-positive" : "text-negative")}>{`${dayPct >= 0 ? "+" : ""}${dayPct.toFixed(1)}%`}</span>
+          ) : null}
         </span>
       ) : null}
     </div>
