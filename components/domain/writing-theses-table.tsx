@@ -42,8 +42,9 @@ export function WritingThesesTable({ writers }: { writers: DispatchedWriter[] })
           <ToolProgressStockRow
             key={w.childRunId}
             ticker={w.ticker}
-            action={w.analystName ? `${action} for ${w.analystName}` : action}
+            text={w.analystName ? `${action} for ${w.analystName}` : action}
             tone={tone}
+            active={status !== "COMPLETE" && status !== "FAILED"}
             onClick={() => router.push(runs[w.childRunId]?.thesisId ? `/stocks/${w.ticker}` : `/runs/${w.childRunId}`)}
           />
         );
