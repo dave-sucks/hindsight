@@ -22,15 +22,13 @@ import { useCallback, useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StockRow, StockRows } from "@/components/domain/stock-row";
-import { FilingTier } from "@/components/filings/StockFilingsSection";
-import { WatchlistDropdown } from "@/components/stocks/WatchlistDropdown";
+import { StockCard, StockCards } from "@/components/domain/stock-card";
+import { FilingTier, filingParts } from "@/components/filings/StockFilingsSection";
 import { cn } from "@/lib/utils";
 import { ChipTabs } from "@/components/ui/chip-tabs";
 import { surprisePct } from "@/lib/agent/triggers/earnings";
 import type { EarningsDayView, EarningsDayRow } from "@/lib/market-data/earnings-calendar";
 import type { FilingsDayRow, FilingsWeekView } from "@/lib/market-data/sec-filings";
-import { describeFilingEvent } from "@/lib/market-data/sec-events";
 
 const DAY_MS = 86_400_000;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
@@ -38,9 +36,11 @@ const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 function money(n: number): string {
   const a = Math.abs(n);
-  if (a >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
-  if (a >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
-  return `$${n.toFixed(0)}`;
+  const sign = n < 0 ? "-" : "";
+  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`;
+  if (a >= 1e3) return `${sign}$${(a / 1e3).toFixed(0)}K`;
+  return `${sign}$${a.toFixed(0)}`;
 }
 
 function bell(hour: string | null): string | null {
@@ -68,59 +68,53 @@ function Verdict({ actual, estimate }: { actual: number | null; estimate: number
 /** On a stock one of our analysts holds or watches: the dot says so; elsewhere none. */
 const onBookDot = (ids: string[]) => (ids.length > 0 ? { className: "bg-brand-blue", label: "On your book" } : null);
 
-const sendTo = (symbol: string, ids: string[], analysts: Array<{ id: string; name: string }>) => (
-  <WatchlistDropdown symbol={symbol} analysts={analysts.map((a) => ({ ...a, isWatched: ids.includes(a.id) }))} />
-);
-
-function Row({ row, analysts }: { row: EarningsDayRow; analysts: Array<{ id: string; name: string }> }) {
+function Row({ row }: { row: EarningsDayRow }) {
   const reported = row.epsActual != null;
   const quarter = row.year != null && row.quarter != null ? `Q${row.quarter} ${row.year}` : null;
-  const text = [
+  const body = [
     quarter,
     bell(row.hour),
     reported ? null : "Not yet reported",
-    figure("EPS", row.epsEstimate, row.epsActual, (n) => `$${n.toFixed(2)}`),
-    figure("revenue", row.revenueEstimate, row.revenueActual, money),
+    figure("EPS", row.epsEstimate, row.epsActual, (n) => `${n < 0 ? "-" : ""}$${Math.abs(n).toFixed(2)}`),
+    figure("Revenue", row.revenueEstimate, row.revenueActual, money),
   ]
     .filter(Boolean)
     .join(" · ");
   return (
-    <StockRow
+    <StockCard
       ticker={row.symbol}
       name={row.companyName}
       dot={onBookDot(row.analystIds)}
-      text={text}
       end={<Verdict actual={row.epsActual} estimate={row.epsEstimate} />}
       price={row.price}
       dayPct={row.changePct}
       href={`/stocks/${row.symbol}`}
-      action={sendTo(row.symbol, row.analystIds, analysts)}
+      body={body || null}
     />
   );
 }
 
-function FilingRow({ row, analysts }: { row: FilingsDayRow; analysts: Array<{ id: string; name: string }> }) {
-  const holders = row.rootForm === "SCHEDULE 13D" && row.filers.length ? row.filers.join(", ") : null;
+function FilingRow({ row }: { row: FilingsDayRow }) {
+  const holders = row.rootForm === "SCHEDULE 13D" && row.filers.length ? `Filed by ${row.filers.join(", ")}` : null;
+  const { form, events } = filingParts(row);
   return (
-    <StockRow
+    <StockCard
       ticker={row.ticker}
       name={row.companyName}
       dot={onBookDot(row.analystIds)}
-      text={[describeFilingEvent(row), holders].filter(Boolean).join(" · ")}
+      text={form}
       end={<FilingTier tier={row.tier} />}
       href={row.url}
       external
-      action={sendTo(row.ticker, row.analystIds, analysts)}
+      body={[events, holders].filter(Boolean).join(". ") || null}
     />
   );
 }
 
 export function EarningsCalendar({
-  analysts,
   initialDate,
   mode: modeProp,
 }: {
-  analysts: Array<{ id: string; name: string }>;
   initialDate: string;
   /**
    * Earnings or filings, when the caller owns that choice — the Market page
@@ -291,11 +285,11 @@ export function EarningsCalendar({
           </div>
         ) : (
           <div className="space-y-1.5">
-            <StockRows>
+            <StockCards>
               {filingRows.map((r) => (
-                <FilingRow key={`${r.ticker}:${r.accession}`} row={r} analysts={analysts} />
+                <FilingRow key={`${r.ticker}:${r.accession}`} row={r} />
               ))}
-            </StockRows>
+            </StockCards>
             {filings?.truncated ? (
               <p className="text-xs text-muted-foreground">
                 SEC had more filings this week than one read takes — the oldest may be missing.
@@ -325,11 +319,11 @@ export function EarningsCalendar({
           <p className="text-sm text-muted-foreground">No notable reports this day.</p>
         </div>
       ) : (
-        <StockRows className={cn(loading && "opacity-60")}>
+        <StockCards className={cn(loading && "opacity-60")}>
           {view?.rows.map((r) => (
-            <Row key={r.symbol} row={r} analysts={analysts} />
+            <Row key={r.symbol} row={r} />
           ))}
-        </StockRows>
+        </StockCards>
       )}
     </div>
   );

@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { StockRow, StockRows } from "@/components/domain/stock-row";
+import { StockCard, StockCards } from "@/components/domain/stock-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeFilingEvent } from "@/lib/market-data/sec-events";
 import type { FilingEntry, FilingsResponse } from "@/lib/types/thesis-sheet";
@@ -23,6 +23,13 @@ function fmtDate(iso: string): string {
 }
 
 /** Serious and material filings say so at the row's end, in words; routine ones say nothing. */
+/** "8-K — major agreement signed (1.01), …" as the card's two parts: the form in the header, the events under it. */
+export function filingParts(f: Parameters<typeof describeFilingEvent>[0]): { form: string; events: string | null } {
+  const [form, ...rest] = describeFilingEvent(f).split(" — ");
+  const events = rest.join(" — ");
+  return { form, events: events ? events[0].toUpperCase() + events.slice(1) : null };
+}
+
 export function FilingTier({ tier }: { tier: FilingEntry["tier"] }) {
   if (tier === "CONTEXT") return null;
   return tier === "RED" ? <span className="text-negative">Serious</span> : <span className="text-muted-foreground">Material</span>;
@@ -79,18 +86,22 @@ export function StockFilingsSection({ symbol }: { symbol: string }) {
       <p className="text-sm text-muted-foreground">
         What {symbol} told the SEC in the last {data.days} days. The code is the event; read the document before acting on it.
       </p>
-      <StockRows>
-        {data.filings.map((f) => (
-          <StockRow
-            key={`${f.accession}-${f.filedDate}`}
-            lead={fmtDate(f.filedDate)}
-            text={describeFilingEvent(f)}
-            end={<FilingTier tier={f.tier} />}
-            href={f.url}
-            external
-          />
-        ))}
-      </StockRows>
+      <StockCards>
+        {data.filings.map((f) => {
+          const { form, events } = filingParts(f);
+          return (
+            <StockCard
+              key={`${f.accession}-${f.filedDate}`}
+              lead={fmtDate(f.filedDate)}
+              text={form}
+              end={<FilingTier tier={f.tier} />}
+              href={f.url}
+              external
+              body={events}
+            />
+          );
+        })}
+      </StockCards>
     </div>
   );
 }

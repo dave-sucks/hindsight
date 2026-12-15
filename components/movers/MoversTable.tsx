@@ -15,7 +15,6 @@ import Link from "next/link";
 import { StockLogo } from "@/components/StockLogo";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusDot } from "@/components/ui/trade-row";
-import { WatchlistDropdown } from "@/components/stocks/WatchlistDropdown";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { ChipTabs } from "@/components/ui/chip-tabs";
@@ -51,10 +50,8 @@ function defaultSort(kind: MoverKind): { key: SortKey; desc: boolean } {
 }
 
 export function MoversTable({
-  analysts,
   initialKind = "gainers",
 }: {
-  analysts: Array<{ id: string; name: string }>;
   initialKind?: MoverKind;
 }) {
   const [kind, setKind] = useState<MoverKind>(initialKind);
@@ -150,7 +147,6 @@ export function MoversTable({
                 <TableHead className="hidden md:table-cell w-28 text-right">
                   <button onClick={() => sortBy("volume")}>Volume{arrow("volume")}</button>
                 </TableHead>
-                <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -182,12 +178,6 @@ export function MoversTable({
                   ))}
                   <TableCell className="hidden md:table-cell text-right text-sm tabular-nums font-light">
                     {fmtVolume(r.volume)}
-                  </TableCell>
-                  <TableCell className="text-right opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100">
-                    <WatchlistDropdown
-                      symbol={r.symbol}
-                      analysts={analysts.map((a) => ({ ...a, isWatched: r.analystIds.includes(a.id) }))}
-                    />
                   </TableCell>
                 </TableRow>
               ))}
