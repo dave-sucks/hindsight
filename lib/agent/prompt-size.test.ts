@@ -94,7 +94,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +160, ER-181: buying.md says a buy line already true, or so close the next check fires it, is no wait.
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-15: +136, ER-185: the morning run's work list says a situation stock's row is its read and the company's figures come in full only when the decision rests on them; a watch's read is the table's line.
-  daily: 41_544,
+  // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
+  daily: 41_716,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -170,7 +171,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +153, ER-178: what-holds.md says another analyst's trade is handed over, not dropped, on a shared playbook too.
   // 2026-12-14: +160, ER-181: buying.md says a buy line already true, or so close the next check fires it, is no wait.
   // 2026-12-14: +10, ER-130 (+2): How you write's note rule opens with the one-line case (nothing new, even on a repeat fire). +8, the sample's fired sale: with nothing new, one line.
-  tactical: 16_016,
+  // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
+  tactical: 16_188,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
