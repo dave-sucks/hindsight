@@ -9,12 +9,12 @@
 
 import { SituationFlow, SituationNamed } from "./assets/situations";
 import { FireCanvas } from "./fire-canvas";
-import { LookCanvas } from "./look-canvas";
 import type { ComponentType } from "react";
 import type { GuideAsset } from "@/lib/docs/guide-parse";
 import type { DocsAgentId } from "@/lib/docs/tools";
 import { AnalystStyles, Playbook } from "./assets/analysts";
 import { ThesisLifecycle } from "./assets/theses";
+import { ReviewRows } from "./assets/reviews";
 import { TriggerKinds } from "./assets/triggers";
 import { SystemLayers } from "./assets/architecture";
 import { ConceptHero } from "./concept-cards";
@@ -43,8 +43,8 @@ export const ASSETS: Record<GuideAsset, ComponentType<{ arg?: string }>> = {
   "situation-named": SituationNamed,
   /** A thesis's triggers to the agents their On fire reaches, what comes out, and the notes coming back. */
   "fire-loop": () => <FireCanvas />,
-  /** One review: the stock as its analyst reads it, the three questions, the checks, and what is saved. */
-  "review-flow": () => <LookCanvas />,
+  /** One review as rows: what it reads, writes and acts on, and who checks each. */
+  "review-flow": ReviewRows,
   /** Everything one agent is sent, part by part, read from its record (lib/agent/engine/agents). `context morning_run` */
   context: ({ arg }) => <AgentContext agent={arg ?? ""} />,
 };
