@@ -90,8 +90,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-12: +8, one vocabulary: a trade that waits for the owner is a proposal, never a card (How you write, buying.md).
   // 2026-12-12: +56, ER-163: the playbooks' key line says {gapDayHigh} is the high of the gap up the stock's own lines were priced from, else the newest (a holding's gap lines come from the gap its buy was made on).
   // 2026-12-14: +355, reading-stocks.md says a read gives every stock at one depth, a row is the table's fields one a line then the thesis, and how a read picks its stocks (a stock just sold comes in its situation); the morning run's work list has a stock just sold among its situations (−17).
-  // 2026-12-14: +156, ER-181: buying.md says a buy line already true or inside today's range is no wait.
-  daily: 41_249,
+  // 2026-12-14: +160, ER-181: buying.md says a buy line already true, or so close the next check fires it, is no wait.
+  daily: 41_253,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -164,8 +164,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-12: +8, one vocabulary: a trade that waits for the owner is a proposal, never a card (How you write, buying.md).
   // 2026-12-14: +372, reading-stocks.md says a read gives every stock at one depth, a row is the table's fields one a line then the thesis, and how a read picks its stocks (a stock just sold comes in its situation).
   // 2026-12-14: +79, the trigger run is told its stock comes as its row, and to read it in full when its decision rests on what the row leaves out.
-  // 2026-12-14: +156, ER-181: buying.md says a buy line already true or inside today's range is no wait.
-  tactical: 15_849,
+  // 2026-12-14: +160, ER-181: buying.md says a buy line already true, or so close the next check fires it, is no wait.
+  tactical: 15_853,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
