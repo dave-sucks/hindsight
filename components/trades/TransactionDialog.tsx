@@ -82,12 +82,7 @@ export function TransactionDialog({
                 </div>
               ))}
             </div>
-            {f.rationale?.trim() ? (
-              // A long reason scrolls in its own box, so the dialog always fits the screen.
-              <div className="max-h-[40vh] overflow-y-auto">
-                <p className="text-sm font-light leading-relaxed text-foreground">{f.rationale.trim()}</p>
-              </div>
-            ) : null}
+            {f.rationale?.trim() ? <p className="text-sm font-light leading-relaxed text-foreground">{f.rationale.trim()}</p> : null}
             {onOpenThesis && f.thesisId ? (
               <DialogFooter>
                 <Button variant="outline" size="sm" onClick={() => onOpenThesis(f.thesisId!)}>
