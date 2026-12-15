@@ -294,7 +294,7 @@ export function statusLook(status: string): { label: string; dot: string } {
 export const ToolProgressStockRow = memo(({ ticker, status, price, action, tone, onClick }: ToolProgressStockRowProps) => {
   const look = status ? statusLook(status) : null;
   return (
-    <div className={cn(ACTIVITY_ROW, "p-1", onClick && "cursor-pointer")} {...(onClick ? opener(onClick) : {})}>
+    <div className={cn(ACTIVITY_ROW, "h-8 px-1 py-0", onClick && "cursor-pointer")} {...(onClick ? opener(onClick) : {})}>
       <span className="flex items-center gap-1.5 min-w-0">
         <StockLogo ticker={ticker} size="xs" />
         <span className="text-sm font-medium truncate">${ticker}</span>
@@ -397,7 +397,7 @@ export const ToolProgressTickerItem = memo(
   ({ className, ticker, tag, actionIcon, active, children, trailing, ...props }: ToolProgressTickerItemProps) => {
     return (
       <div
-        className={cn("flex items-center gap-1.5 rounded-md p-1 text-sm text-muted-foreground", className)}
+        className={cn("flex h-8 items-center gap-1.5 rounded-md px-1 text-sm text-muted-foreground", className)}
         {...props}
       >
         <div className="size-4 shrink-0 flex items-center justify-center">

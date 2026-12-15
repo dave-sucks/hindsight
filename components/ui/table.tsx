@@ -11,8 +11,8 @@ function Table({ className, variant = "default", ...props }: React.ComponentProp
       data-variant={variant}
       className={cn(
         "relative w-full overflow-x-auto",
-        // A list: one thin border around it, the least room inside for a row's hover, a short header row, cells padded as a stock row is.
-        variant === "list" && "rounded-lg border p-1 [&_th]:h-7 [&_th]:px-1 [&_td]:p-1"
+        // A list: one thin border around it, the least room inside for a row's hover, a short header row, each row as tall as a stock row.
+        variant === "list" && "rounded-lg border p-1 [&_th]:h-7 [&_th]:px-1 [&_td]:px-1 [&_td]:py-0 [&_tbody_tr]:h-8"
       )}
     >
       <table
