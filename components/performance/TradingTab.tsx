@@ -14,11 +14,11 @@ import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } f
 import { Button } from "@/components/ui/button";
 import { ChipTabs } from "@/components/ui/chip-tabs";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
-import { Empty, Loading, Pick, Section, SimpleTable, Stats, chartSize, dayLabel, useShort, type Stat } from "@/components/performance/parts";
+import { ChartFilter, Empty, Loading, Pick, Section, SimpleTable, Stats, chartSize, dayLabel, useShort, type Stat } from "@/components/performance/parts";
 import { formatCurrency, formatSignedCurrency } from "@/lib/format";
 import type { AccountLoad } from "@/lib/performance/account";
 import type { TradeFact, Trades } from "@/lib/performance/facts";
-import { daysBefore, groupBy, pnlCurve, resultBands, tradeStats } from "@/lib/performance/slice";
+import { daysBefore, filterMenus, filterRows, groupBy, pnlCurve, resultBands, tradeStats, type Picks } from "@/lib/performance/slice";
 
 export type TradingRange = "30" | "90" | "all";
 export const TRADING_RANGES: Array<{ value: TradingRange; label: string }> = [{ value: "30", label: "30D" }, { value: "90", label: "90D" }, { value: "all", label: "All" }];
@@ -52,8 +52,13 @@ export function TradingTab({ analyst, range, load, account }: { analyst: string 
 }
 
 function Body({ d, account, analyst, range, open }: { d: Trades; account: AccountState; analyst: string | null; range: TradingRange; open: (thesisId: string, ticker: string) => void }) {
+  const [picks, setPicks] = useState<Picks>({});
   const since = range === "all" ? null : daysBefore(d.asOf, Number(range));
   const trades = d.trades.filter((t) => (!analyst || t.analystId === analyst) && (!since || t.closedOn >= since));
+  // The two charts share one filter, applied once here; the figures above them and the tables below stay on every trade in the range.
+  const charted = filterRows(trades, FILTERS, picks);
+  const menus = filterMenus(trades, FILTERS, picks);
+  const filter = <ChartFilter menus={menus} picks={picks} onChange={setPicks} />;
   const s = tradeStats(trades);
   const a = account.data?.account ?? null;
   const reading = !account.data && !account.error;
@@ -81,8 +86,8 @@ function Body({ d, account, analyst, range, open }: { d: Trades; account: Accoun
       ) : (
         <>
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2"><PnlOverTime trades={trades} /></div>
-            <ResultBands trades={trades} />
+            <div className="lg:col-span-2"><PnlOverTime trades={charted} filter={filter} /></div>
+            <ResultBands trades={charted} filter={filter} />
           </div>
           <ResultsBy trades={trades} />
           <ClosedTrades trades={trades} open={open} />
@@ -92,13 +97,13 @@ function Body({ d, account, analyst, range, open }: { d: Trades; account: Accoun
   );
 }
 
-function PnlOverTime({ trades }: { trades: TradeFact[] }) {
+function PnlOverTime({ trades, filter }: { trades: TradeFact[]; filter: ReactNode }) {
   const curve = pnlCurve(trades);
   const color = (curve.at(-1)?.cumulative ?? 0) < 0 ? "var(--negative)" : "var(--positive)";
   const config = { cumulative: { label: "Realized, running total", color } } satisfies ChartConfig;
   return (
-    <Section title="Realized P&L" hint="The running total of what closed trades made, by the day they closed.">
-      <ChartContainer config={config} style={chartSize(260)}>
+    <Section title="Realized P&L" hint="The running total of what closed trades made, by the day they closed." actions={filter}>
+      {!trades.length ? <Empty>No trades match the filter.</Empty> : <ChartContainer config={config} style={chartSize(260)}>
         <AreaChart data={curve} margin={{ left: 8, right: 8, top: 8 }}>
           <defs>
             <linearGradient id="fill-pnl" x1="0" y1="0" x2="0" y2="1">
@@ -114,17 +119,17 @@ function PnlOverTime({ trades }: { trades: TradeFact[] }) {
             formatter={(v, _n, item) => `${formatSignedCurrency(Number(v))} (that day ${formatSignedCurrency(item.payload.realized)})`} />} />
           <Area dataKey="cumulative" type="linear" fill="url(#fill-pnl)" stroke="var(--color-cumulative)" strokeWidth={1.5} isAnimationActive={false} />
         </AreaChart>
-      </ChartContainer>
+      </ChartContainer>}
     </Section>
   );
 }
 
-function ResultBands({ trades }: { trades: TradeFact[] }) {
+function ResultBands({ trades, filter }: { trades: TradeFact[]; filter: ReactNode }) {
   // The best band on top, the worst at the bottom.
   const bands = resultBands(trades).reverse();
   return (
-    <Section title="Each trade's result" hint="How many trades closed in each band, by the gain or loss on what we paid.">
-      <ChartContainer config={BAND_CHART} style={chartSize(260)}>
+    <Section title="Each trade's result" hint="How many trades closed in each band, by the gain or loss on what we paid." actions={filter}>
+      {!trades.length ? <Empty>No trades match the filter.</Empty> : <ChartContainer config={BAND_CHART} style={chartSize(260)}>
         <BarChart data={bands} layout="vertical" margin={{ left: 0, right: 8, top: 8 }}>
           <CartesianGrid horizontal={false} strokeDasharray="2 4" />
           <XAxis type="number" axisLine={false} tickLine={false} allowDecimals={false} tickCount={4} />
@@ -134,7 +139,7 @@ function ResultBands({ trades }: { trades: TradeFact[] }) {
             {bands.map((b) => <Cell key={b.label} fill={b.winning ? "var(--positive)" : "var(--negative)"} />)}
           </Bar>
         </BarChart>
-      </ChartContainer>
+      </ChartContainer>}
     </Section>
   );
 }
@@ -149,6 +154,9 @@ const DIMS: Dim[] = [
   { id: "industry", by: "industry", label: "Industry", of: (t) => t.industry },
   { id: "month", by: "month", label: "Month", of: (t) => t.closedOn.slice(0, 7), show: monthLabel, newestFirst: true },
 ];
+
+/** What narrows the trades on the two charts: the ways to group them, but the month, which the date range already is. */
+const FILTERS = DIMS.filter((x) => x.id !== "month");
 
 /** The trader's figures for the whole list, then for each group of what you pick. */
 function ResultsBy({ trades }: { trades: TradeFact[] }) {

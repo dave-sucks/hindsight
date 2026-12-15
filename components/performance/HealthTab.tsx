@@ -15,10 +15,10 @@ import { ChipTabs } from "@/components/ui/chip-tabs";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
 import { SyncHealthPanel } from "@/components/intelligence/sync-health-panel";
 import { END_COLORS, RAMP, colorsFor } from "@/components/performance/colors";
-import { Headline, Legend, Loading, Pick, Section, Segments, SimpleTable, StackedBars, Stats, Swatch, dayLabel, useRange, useShort, type Ranges, type Stat } from "@/components/performance/parts";
-import type { RangeDays } from "@/lib/performance/agent-work-terms";
+import { ChartFilter, Headline, Legend, Loading, Pick, Section, Segments, SimpleTable, StackedBars, Stats, Swatch, dayLabel, useRange, useShort, type Ranges, type Stat } from "@/components/performance/parts";
+import { COMPLETED, type RangeDays } from "@/lib/performance/agent-work-terms";
 import type { Facts, FireFact, LookFact, ProposalFact, RefusalFact, RunFact } from "@/lib/performance/facts";
-import { OTHER, byTrigger, groupBy, legendOf, overTime, runStats, sameDayPairs, topKeys, unanswered, type Bucket, type KeyOf } from "@/lib/performance/slice";
+import { OTHER, byTrigger, filterMenus, filterRows, groupBy, legendOf, overTime, runStats, sameDayPairs, topKeys, unanswered, type Bucket, type FilterDef, type KeyOf, type Picks } from "@/lib/performance/slice";
 
 const BUCKETS: Array<{ value: Bucket; label: string }> = [{ value: "day", label: "Day" }, { value: "week", label: "Week" }];
 
@@ -41,12 +41,15 @@ const sum = (xs: Array<number | null>) => xs.reduce<number>((a, b) => a + (b ?? 
 
 /** What the runs chart shows: a count, or a day's total of time, steps or tokens. `of` finishes the total above the chart. */
 type Shown = "runs" | "time" | "steps" | "tokens";
-const SHOWN: Array<{ value: Shown; label: string; of: string; measure?: (rows: RunFact[]) => number; format?: (n: number) => string }> = [
+/** The steps picked in the filter ([] is every step), as numbers: "Step 3" is 3. */
+const stepNo = (pick: string) => Number(pick.replace("Step ", ""));
+const stepsOf = (picks: Picks) => (picks.step ?? []).map(stepNo);
+const SHOWN: Array<{ value: Shown; label: string; of: string; measure?: (rows: RunFact[], steps: number[]) => number; format?: (n: number) => string }> = [
   { value: "runs", label: "Runs", of: "runs" },
   // In minutes, so the chart's scale lands on whole ones.
   { value: "time", label: "Run time", of: "of run time", measure: (rows) => sum(rows.map((r) => r.seconds)) / 60, format: (minutes) => seconds(minutes * 60) },
-  { value: "steps", label: "Steps", of: "steps", measure: (rows) => sum(rows.map((r) => r.steps)), format: short },
-  { value: "tokens", label: "Tokens", of: "tokens", measure: (rows) => sum(rows.map((r) => r.tokens)), format: short },
+  { value: "steps", label: "Steps", of: "steps", measure: (rows, steps) => sum(rows.map((r) => (steps.length ? steps.filter((n) => n <= (r.steps ?? 0)).length : r.steps))), format: short },
+  { value: "tokens", label: "Tokens", of: "tokens", measure: (rows, steps) => sum(rows.map((r) => (steps.length ? sum(steps.map((n) => r.stepTokens[n - 1] ?? null)) : r.tokens))), format: short },
 ];
 /** A way to group the rows; `by` finishes the picker's "By …". */
 interface Dim<T> { id: string; by: string; label: string; of: KeyOf<T>; fixed?: Record<string, string> }
@@ -55,12 +58,23 @@ const RUN_DIMS: Dim<RunFact>[] = [
   { id: "type", by: "run type", label: "Run type", of: (r) => r.type },
   { id: "analyst", by: "analyst", label: "Analyst", of: (r) => r.analyst },
 ];
-type View = { shown: Shown; dimId: string; bucket: Bucket | null };
+/** A run's status as the filter reads it: finished well, failed, or not over yet. */
+const statusOf = (r: RunFact) => (r.end === COMPLETED ? "Completed" : r.failed ? "Failed" : "Still open");
+/** What narrows the runs: every measure counts the same runs, so every measure has these. */
+const RUN_FILTERS: FilterDef<RunFact>[] = [
+  { id: "type", label: "Run type", of: (r) => r.type },
+  { id: "analyst", label: "Analyst", of: (r) => r.analyst },
+  { id: "status", label: "Status", of: statusOf, order: ["Completed", "Failed", "Still open"] },
+  { id: "action", label: "Action", of: (r) => r.action ?? [], order: ["Buy", "Add", "Trim", "Sell", "Review"] },
+];
+/** Steps and tokens are also counted by step: which model request, first to last. It narrows the figure, not the runs. */
+const STEP_FILTER: FilterDef<RunFact> = { id: "step", label: "Step", of: (r) => Array.from({ length: Math.max(r.steps ?? 0, r.stepTokens.length) }, (_, i) => `Step ${i + 1}`) };
+type View = { shown: Shown; dimId: string; bucket: Bucket | null; picks: Picks };
 
 export function HealthTab({ analyst, days, ranges }: { analyst: string | null; days: RangeDays; ranges: Ranges<Facts> }) {
   const [sheet, setSheet] = useState<{ id: string; ticker: string } | null>(null);
   // The chart's settings live here, so a new date range keeps them.
-  const [view, setView] = useState<View>({ shown: "runs", dimId: "end", bucket: null });
+  const [view, setView] = useState<View>({ shown: "runs", dimId: "end", bucket: null, picks: {} });
   const { data, error, retry } = useRange(ranges, days);
 
   return (
@@ -119,11 +133,21 @@ function Runs({ f, all, runs, view, setView }: { f: Facts; all: RunFact[]; runs:
   const bucket: Bucket = view.bucket ?? (f.range.days === 90 ? "week" : "day");
   const shown = SHOWN.find((s) => s.value === view.shown) ?? SHOWN[0];
   const dim = RUN_DIMS.find((d) => d.id === view.dimId) ?? RUN_DIMS[0];
+  // The filter narrows the runs once, here: the chart, its total and the table under it all read `rows`.
+  const rows = filterRows(runs, RUN_FILTERS, view.picks);
+  const byStep = shown.value === "steps" || shown.value === "tokens";
+  const steps = byStep ? stepsOf(view.picks) : [];
+  const menus = [
+    ...filterMenus(runs, RUN_FILTERS, view.picks),
+    ...(byStep ? filterMenus(runs, [STEP_FILTER], view.picks).map((m) => ({ ...m, options: [...m.options].sort((a, b) => stepNo(a) - stepNo(b)) })) : []),
+  ];
+  const measure = shown.measure ? (rs: RunFact[]) => (shown.measure as NonNullable<typeof shown.measure>)(rs, steps) : undefined;
   // The named groups and their colours come from every analyst's runs, so the filter never renames or repaints them.
   const keep = dim.fixed ? Object.keys(dim.fixed) : topKeys(all, dim.of, RAMP.length);
   const colors = colorsFor(keep, dim.fixed);
-  const series = overTime(runs, dim.of, { by: bucket, since: f.range.since, until: f.range.until, keep, measure: shown.measure });
+  const series = overTime(rows, dim.of, { by: bucket, since: f.range.since, until: f.range.until, keep, measure });
   const figure = (n: number) => (shown.format ? shown.format(n) : String(n));
+  const filtered = menus.some((m) => view.picks[m.id]?.length);
 
   return (
     <Section
@@ -132,15 +156,16 @@ function Runs({ f, all, runs, view, setView }: { f: Facts; all: RunFact[]; runs:
       actions={<>
         <Pick label="Group by" items={RUN_DIMS.map((d) => ({ value: d.id, label: `By ${d.by}` }))} value={dim.id} onChange={(v) => setView({ ...view, dimId: v })} />
         <Segments label="One bar is" items={BUCKETS} value={bucket} onChange={(v) => setView({ ...view, bucket: v })} />
+        <ChartFilter menus={menus} picks={view.picks} onChange={(picks) => setView({ ...view, picks })} />
       </>}>
       <div className="space-y-5">
-        <Headline value={figure(shown.measure ? shown.measure(runs) : runs.length)} of={`${shown.of} in ${f.range.days} days`}
-          legend={<Legend items={legendOf(runs, dim.of, series.keys, shown.measure).map((g) => ({ label: g.key, color: colors[g.key] ?? colors[OTHER], value: figure(g.total) }))} />} />
-        <StackedBars series={runs.length ? series : { keys: [], data: [] }} colors={colors} by={bucket} format={shown.format} empty="No runs in this range." />
-        {runs.length > 0 && (
+        <Headline value={figure(measure ? measure(rows) : rows.length)} of={`${shown.of} in ${f.range.days} days`}
+          legend={<Legend items={legendOf(rows, dim.of, series.keys, measure).map((g) => ({ label: g.key, color: colors[g.key] ?? colors[OTHER], value: figure(g.total) }))} />} />
+        <StackedBars series={rows.length ? series : { keys: [], data: [] }} colors={colors} by={bucket} format={shown.format} empty={filtered ? "No runs match the filter." : "No runs in this range."} />
+        {rows.length > 0 && (
           <SimpleTable empty="No runs in this range."
             head={[dim.label, ["Runs", "num"], ["Completed", "num"], ["Failed", "num"], ["Typical time", "num"], ["Slow", "num"], ["Steps a run", "num"], ["Used every step", "num"], ["Tokens a run", "num"]]}
-            rows={groupBy(runs, dim.of).map((g) => {
+            rows={groupBy(rows, dim.of).map((g) => {
               const s = runStats(g.rows);
               const limits = [...new Set(g.rows.map((r) => r.stepLimit).filter((x) => x != null))];
               return [

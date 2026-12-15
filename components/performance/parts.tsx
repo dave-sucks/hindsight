@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Info } from "lucide-react";
+import { Info, SlidersHorizontal } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import type { Bucket, Series } from "@/lib/performance/slice";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -13,6 +13,10 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { FilterMenu, Picks } from "@/lib/performance/slice";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 /** A chart's size: ShadCN's chart container is sized by the page, not restyled. */
@@ -169,6 +173,41 @@ export function Segments<T extends string>({ label, items, value, onChange }: { 
     <Tabs value={value} onValueChange={(v) => onChange(v as T)}>
       <TabsList size="sm" aria-label={label}>{items.map((i) => <TabsTrigger key={i.value} value={i.value}>{i.label}</TabsTrigger>)}</TabsList>
     </Tabs>
+  );
+}
+
+/**
+ * A chart's filters: one icon in its header, a menu whose sub menus are the filters, each a list to tick.
+ * Nothing ticked in a filter means all of it. The icon fills in while any filter is on.
+ */
+export function ChartFilter({ menus, picks, onChange }: { menus: FilterMenu[]; picks: Picks; onChange: (picks: Picks) => void }) {
+  const on = menus.filter((m) => picks[m.id]?.length).length;
+  const tick = (id: string, option: string, ticked: boolean) => {
+    const now = picks[id] ?? [];
+    onChange({ ...picks, [id]: ticked ? [...now, option] : now.filter((x) => x !== option) });
+  };
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant={on ? "default" : "ghost"} size="icon" aria-label={on ? `Filter this chart, ${on} on` : "Filter this chart"} />}>
+        <SlidersHorizontal />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {menus.map((m) => (
+          <DropdownMenuSub key={m.id}>
+            <DropdownMenuSubTrigger disabled={!m.options.length}>{m.label}</DropdownMenuSubTrigger>
+            <DropdownMenuSubContent>
+              {m.options.map((o) => (
+                <DropdownMenuCheckboxItem key={o} checked={picks[m.id]?.includes(o) ?? false} onCheckedChange={(c) => tick(m.id, o, c)}>{o}</DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        ))}
+        {on > 0 && <>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem onClick={() => onChange({})}>Clear filters</DropdownMenuItem>
+        </>}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 

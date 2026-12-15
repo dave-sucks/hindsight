@@ -14,10 +14,10 @@ import { Button } from "@/components/ui/button";
 import { ChipTabs } from "@/components/ui/chip-tabs";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
 import { ANSWER_COLORS, QUIET, RAMP, THESIS_STATUS_COLORS, colorsFor } from "@/components/performance/colors";
-import { Headline, Legend, Loading, Pick, Section, SimpleTable, StackedBars, Stats, Swatch, dayLabel, useShort, type Stat } from "@/components/performance/parts";
+import { ChartFilter, Headline, Legend, Loading, Pick, Section, SimpleTable, StackedBars, Stats, Swatch, dayLabel, useShort, type Stat } from "@/components/performance/parts";
 import type { TradingRange } from "@/components/performance/TradingTab";
 import { GRADE_HORIZONS, summarize, type Horizon, type HorizonSummary, type PickGrade } from "@/lib/discovery/pick-grades";
-import { OTHER, daysBefore, groupBy, legendOf, overTime, topKeys, type Bucket, type KeyOf } from "@/lib/performance/slice";
+import { OTHER, daysBefore, filterMenus, filterRows, groupBy, legendOf, overTime, topKeys, type Bucket, type KeyOf, type Picks } from "@/lib/performance/slice";
 import type { ThesisFact, Theses } from "@/lib/performance/theses";
 import { ALL_AGENTS, NO_AGENT, STATUS_SLICES, type AnswerFilter, type StatusSlice } from "@/lib/performance/theses-terms";
 
@@ -115,13 +115,18 @@ function avgOf(x: number | null): string {
 /** The research over time, grouped by what you pick, with the same groups as a table under it. */
 function Research({ d, rows, since, range }: { d: Theses; rows: ThesisFact[]; since: string; range: TradingRange }) {
   const [dimId, setDimId] = useState("status");
+  const [picks, setPicks] = useState<Picks>({});
   const dim = DIMS.find((x) => x.id === dimId) ?? DIMS[0];
   const bucket: Bucket = range === "30" ? "day" : "week";
+  // The filters are the ways to group the research. They narrow the rows once, here: the chart, its total and the table all read `shown`.
+  const shown = filterRows(rows, DIMS, picks);
+  const menus = filterMenus(rows, DIMS, picks);
+  const filtered = menus.some((m) => picks[m.id]?.length);
   // The named groups and their colours come from every row, so a filter never renames or repaints them.
   const keep = dim.fixed ? Object.keys(dim.fixed) : topKeys(d.theses, dim.of, RAMP.length);
   const colors = { ...colorsFor(keep, dim.fixed), ...(dim.quiet ? { [dim.quiet]: QUIET } : {}) };
-  const series = overTime(rows, dim.of, { by: bucket, since, until: d.asOf, keep });
-  const groups = groupBy(rows, dim.of);
+  const series = overTime(shown, dim.of, { by: bucket, since, until: d.asOf, keep });
+  const groups = groupBy(shown, dim.of);
   const cells = (rs: ThesisFact[]): ReactNode[] => {
     const g = summarize(rs.map((r) => r.grade));
     return [
@@ -131,12 +136,15 @@ function Research({ d, rows, since, range }: { d: Theses; rows: ThesisFact[]; si
   };
   return (
     <Section title="Research" hint="Each thesis by the day it was written. Against the S&P: the stock bought at the next open after the research and held that many trading days, less the S&P the same days, on the average; — until a thesis is old enough."
-      actions={<Pick label="Group by" items={DIMS.map((x) => ({ value: x.id, label: `By ${x.by}` }))} value={dim.id} onChange={setDimId} />}>
+      actions={<>
+        <Pick label="Group by" items={DIMS.map((x) => ({ value: x.id, label: `By ${x.by}` }))} value={dim.id} onChange={setDimId} />
+        <ChartFilter menus={menus} picks={picks} onChange={setPicks} />
+      </>}>
       <div className="space-y-5">
-        <Headline value={String(rows.length)} of="theses written"
-          legend={<Legend items={legendOf(rows, dim.of, series.keys).map((g) => ({ label: g.key, color: colors[g.key] ?? colors[OTHER], value: String(g.total) }))} />} />
-        <StackedBars series={rows.length ? series : { keys: [], data: [] }} colors={colors} by={bucket} empty="No research in this range." />
-        {rows.length > 0 && (
+        <Headline value={String(shown.length)} of="theses written"
+          legend={<Legend items={legendOf(shown, dim.of, series.keys).map((g) => ({ label: g.key, color: colors[g.key] ?? colors[OTHER], value: String(g.total) }))} />} />
+        <StackedBars series={shown.length ? series : { keys: [], data: [] }} colors={colors} by={bucket} empty={filtered ? "No research matches the filter." : "No research in this range."} />
+        {shown.length > 0 && (
           <SimpleTable empty="No research in this range."
             head={[dim.label, ["Researched", "num"], ["Watch", "num"], ["Pass", "num"], ["Bought", "num"], ["Stopped watching", "num"], ["5 days vs S&P", "num"], ["20 days vs S&P", "num"], ["60 days vs S&P", "num"]]}
             rows={groups.map((g) => [<Swatch key="k" color={colors[g.key] ?? colors[OTHER]}>{g.key}</Swatch>, ...cells(g.rows)])} />

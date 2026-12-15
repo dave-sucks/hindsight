@@ -32,6 +32,34 @@ export function tally<T>(rows: readonly T[], of: KeyOf<T>): Record<string, numbe
   return out;
 }
 
+// ── Filters ──────────────────────────────────────────────────────────────
+
+/** A way to narrow a chart's rows: what each row is under it. A row with several keys passes when any one is picked. */
+export interface FilterDef<T> { id: string; label: string; of: KeyOf<T>; order?: readonly string[]; fixed?: Record<string, string> }
+/** What is picked in each filter, by its id. Nothing picked in a filter means all. */
+export type Picks = Record<string, readonly string[]>;
+export interface FilterMenu { id: string; label: string; options: string[] }
+
+/** The rows that pass every filter with something picked. The one place a chart's filters are applied. */
+export function filterRows<T>(rows: readonly T[], defs: ReadonlyArray<FilterDef<T>>, picks: Picks): T[] {
+  const on = defs.filter((d) => picks[d.id]?.length);
+  if (!on.length) return [...rows];
+  return rows.filter((row) => on.every((d) => keysOf(row, d.of).some((k) => picks[d.id].includes(k))));
+}
+
+/** A filter's choices: the keys the rows have, in the filter's own order, else the biggest group first, and any key already picked. */
+export function optionsOf<T>(rows: readonly T[], def: FilterDef<T>, picked: readonly string[] = []): string[] {
+  const present = groupBy(rows, def.of).map((g) => g.key);
+  const order = def.order ?? (def.fixed ? Object.keys(def.fixed) : null);
+  const ranked = order ? [...order.filter((k) => present.includes(k)), ...present.filter((k) => !order.includes(k))] : present;
+  return [...ranked, ...picked.filter((k) => !ranked.includes(k))];
+}
+
+/** The menus a chart's filter shows, from the rows before any filter narrows them. */
+export function filterMenus<T>(rows: readonly T[], defs: ReadonlyArray<FilterDef<T>>, picks: Picks): FilterMenu[] {
+  return defs.map((d) => ({ id: d.id, label: d.label, options: optionsOf(rows, d, picks[d.id] ?? []) }));
+}
+
 // ── Time ─────────────────────────────────────────────────────────────────
 
 export type Bucket = "day" | "week";
