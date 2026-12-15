@@ -61,7 +61,6 @@ async function handler() {
       qty: 10,
       avgCost: 875.4,
       currentPrice: 881.12,
-      stopLoss: 840,
       analystName: "AI Infrastructure Analyst",
       thesisSummary:
         "AI compute demand remains structural — recent guide-raise reaffirms our long bias through the next earnings cycle.",
@@ -110,7 +109,6 @@ async function handler() {
       estimatedPrice: 102.84,
       estimatedCost: 38 * 102.84,
       currentPrice: 102.84,
-      stopLoss: 95.5,
       expiresAt: new Date(now.getTime() + 24 * 60 * 60 * 1000),
       rationale:
         "ENTER trigger validated: live $LNTH quote still holds above the $102.82 breakout level at ~$102.84, trend remains bullish above the 20/50-day SMAs, and there are no contradictory recent headlines in the feed. June 29 FDA PDUFA setup remains intact.",

@@ -95,7 +95,7 @@ export interface TradeCardData {
   /** Whose decision this is. */
   analystName: string;
 
-  /** BUY = entry/add; SELL = exit/trim. Drives Bought/Sold/Shorted/Covered verb + the Sell if below vs Exit row. */
+  /** BUY = entry/add; SELL = exit/trim. Drives the verb and a sale's gain. */
   action: TradeAction;
   /** PROPOSAL pre-fills "Est." prefixes + the yellow Proposed badge. EXECUTED uses past tense. */
   tense: TradeTense;
@@ -118,8 +118,6 @@ export interface TradeCardData {
   exitPrice?: number;
   /** Live mid quote — shown on the right of the stock row. Defaults to entry/exit when omitted. */
   currentPrice?: number | null;
-  /** For BUY only — the order's own sell price, the "Sell if below" row. */
-  stopLoss?: number | null;
 
   /** Always rendered. For BUY = qty * entry; for SELL = qty * exit. Caller computes. */
   marketValue: number;
@@ -255,14 +253,11 @@ export function renderTradeCard(d: TradeCardData): string {
 
   // ── Key/value rows ─────────────────────────────────────────────────────────
 
-  // The same rows on every trade email; only what a trade has is added (its floor, its order, a sale's gain).
+  // The same rows on every trade email; only what a trade has is added (its order, a sale's gain). Its triggers are
+  // the stock's, all of them alike, on its page: none is picked out here.
   const rows: Array<{ label: string; value: string; color?: string }> = [];
   rows.push({ label: "Shares", value: d.qty.toLocaleString() });
   rows.push({ label: "Market value", value: fmtMoney(d.marketValue) });
-  if (!isSell && d.stopLoss != null) {
-    // The order's own sell price, said as the trigger it becomes. "Target" is Wall Street's word.
-    rows.push({ label: "Sell if below", value: fmtPrice(d.stopLoss), color: C.negative });
-  }
   if (isProposal && d.orderWords) rows.push({ label: "Order", value: escapeHtml(d.orderWords) });
   if (isSell && d.realizedPnl != null) {
     rows.push({

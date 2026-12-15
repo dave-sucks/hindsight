@@ -1019,7 +1019,6 @@ export const placeTrade = withReplyLines(defineTool({
               qty: emailedShares,
               avgCost: emailedAvgCost,
               currentPrice: fillPrice,
-              stopLoss: stop,
               analystName: config.name,
               thesisSummary: thesis ? (opinionSummary(thesis) || null) : null,
               environment: positionEnvironment,

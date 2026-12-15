@@ -49,8 +49,6 @@ export interface ProposalPendingData {
    * Defaults to true.
    */
   exitPriceKnown?: boolean;
-  /** Proposed stop on OPEN / ADD. */
-  stopLoss?: number | null;
   /** The close the card waits until (lib/proposals/card-life.ts); null on a card staged before Dec 5, 2026. */
   expiresAt: Date | null;
   /** The day's move, percent, beside the price. */
@@ -98,7 +96,6 @@ export function proposalPendingHtml(d: ProposalPendingData): string {
     entryPrice,
     exitPrice,
     currentPrice: d.currentPrice ?? d.estimatedPrice,
-    stopLoss: d.stopLoss ?? null,
     marketValue: d.estimatedCost,
     realizedPnl,
     realizedPnlPct,
