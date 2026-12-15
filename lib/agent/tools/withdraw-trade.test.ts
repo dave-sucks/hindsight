@@ -19,6 +19,11 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 
+const mockReadNow = jest.fn();
+jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuote: jest.fn() }));
+jest.mock("@/lib/market-data/load-indicators", () => ({ loadIndicatorSnapshots: jest.fn() }));
+jest.mock("@/lib/agent/triggers/true-now", () => ({ ...jest.requireActual("@/lib/agent/triggers/true-now"), readNow: (...a: unknown[]) => mockReadNow(...a) }));
+
 import { zodSchema } from "ai";
 import { withdrawTrade } from "./withdraw-trade";
 import { WITHDRAWN_BY_ANALYST, WITHDRAWN_BY_MANAGER } from "@/lib/proposals/one-card";
@@ -107,5 +112,46 @@ describe("on the Portfolio Manager's run", () => {
     const shape = (c: ToolContext) => Object.keys((zodSchema((withdrawTrade(c) as unknown as { inputSchema: never }).inputSchema).jsonSchema as { properties: object }).properties);
     expect(shape(manager)).toEqual(["ticker", "analyst"]);
     expect(shape(base as unknown as ToolContext)).toEqual(["ticker"]);
+  });
+});
+
+/**
+ * ER-158: AAON, Dec 11. The 10:00 morning run withdrew the buy to wait for a clean reclaim; the trigger that made it
+ * stayed on the stock and bought it at 11:00 on 0.13x volume. The reply names that trigger, where it stands and when
+ * it fires next.
+ */
+describe("names the trigger behind the trade it takes back", () => {
+  const buy = { id: "t-buy", action: "ENTER", predicate: { watch: "price", is: "above", value: 85.99 }, rationale: "r", lastFiredAt: "2026-12-08T20:55:00Z", falseAtCloseAt: "2026-12-09T21:20:00Z" };
+  const read = { latestQuote: { price: 83.39, changePct: 0 }, thesis: { createdAt: new Date("2026-11-01"), lastReviewedAt: null, catalystDate: null, direction: "LONG" }, now: new Date("2026-12-11T15:00:00Z") };
+  const order = (triggerIds: string[]) => ({ id: "o-aaon", intent: "OPEN", quantity: 80, positionId: "p-aaon", createdAt: new Date("2026-12-08T21:00:00Z"), thesisId: "t-aaon", triggerIds });
+
+  it("still on the stock: its distance, when it fired and when it fires next", async () => {
+    mockFindMany.mockResolvedValue([order(["t-buy"])]);
+    mockReadNow.mockResolvedValue({ read, stored: [buy], direction: "LONG", status: "WATCHING", ticker: "AAON" });
+
+    const r = await run({ ticker: "aaon" }, base as unknown as ToolContext);
+
+    expect(mockReadNow).toHaveBeenCalledWith("t-aaon", expect.anything(), [], "all");
+    const message = String(r.data.message);
+    expect(message).toMatch(/^Withdrew a buy of 80 shares, waiting since Dec 8\. The trigger that made it is still on \$AAON: Buy if above \$85\.99: \$85\.99, .+ above the price; /);
+    expect(message).toMatch(/it fired Dec 8 at 3:55 PM and is still on the stock: the Dec 9 close found it false, so it fires again the next time it holds \(at the trigger check, every 5 minutes while the market is open\), as a new trigger run on the stock\. Your note on \$AAON says why\.$/);
+  });
+
+  it("taken off since: says so", async () => {
+    mockFindMany.mockResolvedValue([order(["t-buy"])]);
+    mockReadNow.mockResolvedValue({ read, stored: [], direction: "LONG", status: "WATCHING", ticker: "AAON" });
+
+    const r = await run({ ticker: "aaon" }, base as unknown as ToolContext);
+
+    expect(r.data.message).toBe("Withdrew a buy of 80 shares, waiting since Dec 8. The trigger that made it is no longer on $AAON. Your note on $AAON says why.");
+  });
+
+  it("a trade no trigger made says nothing of one", async () => {
+    mockFindMany.mockResolvedValue([order([])]);
+
+    const r = await run({ ticker: "aaon" }, base as unknown as ToolContext);
+
+    expect(mockReadNow).not.toHaveBeenCalled();
+    expect(r.data.message).toBe("Withdrew a buy of 80 shares, waiting since Dec 8. Your note on $AAON says why.");
   });
 });

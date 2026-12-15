@@ -7,7 +7,7 @@
  * Pure, safe to import anywhere.
  */
 
-import { firedSinceFalseClose, firesAgainWords, sentenceOf } from "./condition/describe";
+import { sentenceOf } from "./condition/describe";
 import { defaultFireMode, type FireMode } from "./fire-mode";
 
 /**
@@ -56,7 +56,9 @@ export function levelBadgeLabel(
 /**
  * A trigger as the agents read it: its id (what an edit names) and the
  * sentence on its pill, with why it was set and how it fires. The condition
- * itself is never sent as data: the sentence is the one vocabulary.
+ * itself is never sent as data: the sentence is the one vocabulary. When one
+ * that fired fires next is added by the server's reader (`firesNextWords`,
+ * evaluate.ts), which this client-safe file doesn't import.
  */
 export function triggerForAgent(
   t: { id: string; action: string; predicate: unknown; rationale?: string; fireMode?: FireMode; trimPct?: number; lastFiredAt?: string; falseAtCloseAt?: string; source?: string },
@@ -68,8 +70,6 @@ export function triggerForAgent(
     // On fire, said only when it isn't the action's default (the tools' fire_mode names the defaults).
     ...(t.fireMode && t.fireMode !== defaultFireMode(t.action) ? { fireMode: t.fireMode } : {}),
     ...(t.lastFiredAt ? { lastFiredAt: t.lastFiredAt } : {}),
-    // Fired and still true at every close since: when it can fire again, in words.
-    ...(firedSinceFalseClose(t) ? { firesAgain: firesAgainWords(t) } : {}),
     ...(t.source ? { setBy: t.source } : {}),
   };
 }

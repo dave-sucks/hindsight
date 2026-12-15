@@ -28,6 +28,7 @@ import { FALLBACK_STOP_PCT, loadAutoStopFor } from "@/lib/trading/auto-stop";
 import { levelSlotOf } from "@/lib/agent/triggers/price-levels";
 import { z } from "zod";
 import { triggerForAgent } from "@/lib/agent/triggers/format";
+import { firesNextWords } from "@/lib/agent/triggers/evaluate";
 import { defineTool } from "@/lib/agent/define-tool";
 import { accountWide } from "@/lib/agent/analyst-scope";
 import { prisma } from "@/lib/prisma";
@@ -559,7 +560,7 @@ export const getTheses = defineTool({
         // The stock's own triggers, each as its sentence and id; one the owner set says when, and what it was (read off its Activity lines).
         triggers: (Array.isArray(t.triggers) ? (t.triggers as unknown as Trigger[]) : []).map((x) => {
           const set = contextByThesisId.get(t.id)?.ownerSets.get(x.id);
-          return { ...triggerForAgent(x), ...(set ? { ownerSetAt: set.at.toISOString(), ...(set.was ? { was: set.was } : {}) } : {}) };
+          return { ...forAgent(x), ...(set ? { ownerSetAt: set.at.toISOString(), ...(set.was ? { was: set.was } : {}) } : {}) };
         }),
         // A holding's own triggers besides its floor: none is said on its row (row-for-model.ts).
         ...(t.status === "HOLDING" ? { beyondTheFloor: (Array.isArray(t.triggers) ? (t.triggers as unknown as Trigger[]) : []).filter((x) => !(x.action === "EXIT" && levelSlotOf(x, t.direction) === "FLOOR")).length } : {}),
@@ -739,6 +740,12 @@ async function endedRead(
   return endedTheses(where, { limit, since: dayBound(args.since, false) });
 }
 
+/** A trigger as the agents read it, and for one that fired, when it fires next (the fire rule's words). */
+function forAgent(x: Parameters<typeof triggerForAgent>[0]) {
+  const next = firesNextWords(x as unknown as Trigger);
+  return { ...triggerForAgent(x), ...(next ? { firesNext: next } : {}) };
+}
+
 /**
  * The facts for one row, off the one load (work-inputs.ts). Numbers and dates, no sentences: the builder writes the words.
  */
@@ -765,7 +772,7 @@ function rowFacts(
     // The ladder's inherited rungs, each as its sentence with the level it comes from; the stock's own are `triggers`.
     inheritedTriggers: ladder
       .filter((x) => ((x as { level?: string }).level ?? "THESIS") !== "THESIS")
-      .map((x) => ({ ...triggerForAgent(x), level: (x as { level?: string }).level })),
+      .map((x) => ({ ...forAgent(x), level: (x as { level?: string }).level })),
     // Each trigger's lines today off the trigger check's own read, and what keeps a reached one from being true.
     lines: linesNow(ladder, read),
     // A watch with no buy trigger, own or inherited: said on its row.

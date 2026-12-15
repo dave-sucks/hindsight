@@ -17,7 +17,12 @@ import type { EarningsReport } from "./earnings";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import type { SecFiling } from "@/lib/market-data/sec-events";
 import { SHAPE_CHECKER } from "./condition/read";
-import { firedSinceFalseClose } from "./condition/describe";
+import { firedSinceFalseClose, firesAgainWords } from "./condition/describe";
+import { isGroup } from "./condition/types";
+import { shapeOf } from "./condition/valid";
+import { waitsForClose } from "./condition/rules";
+import { namedDayOf } from "./condition/measures/schedule";
+import { fireModeOf } from "./fire-mode";
 import type { When } from "@/lib/agent/triggers/condition";
 
 // ── EvaluationContext ─────────────────────────────────────────────────
@@ -240,9 +245,72 @@ export function shouldFire(
   // once per event. Two filings in a day each fire, and a wrong date it fired
   // for doesn't eat the real heads-up (AIR, a phantom 2026-09-21 before the
   // true 09-29, DAV-293).
-  if (firedSinceFalseClose(trigger) && !checker.oncePerEvent(trigger.predicate)) {
+  if (waitsForAFalseClose(trigger, checker)) {
     return { fires: false, reason: "fired" };
   }
 
   return { fires: true, reason: "match" };
+}
+
+/** Fired, and held back by the rule until a close finds it false: a filing, a note or a heads-up fires once per event instead. */
+export function waitsForAFalseClose(t: Pick<Trigger, "predicate" | "lastFiredAt" | "falseAtCloseAt">, checker: Checker = SHAPE_CHECKER): boolean {
+  return firedSinceFalseClose(t) && !checker.oncePerEvent(t.predicate);
+}
+
+type FiredTrigger = Pick<Trigger, "action" | "predicate" | "lastFiredAt" | "falseAtCloseAt" | "fireMode">;
+
+const ET = "America/New_York";
+const etDay = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: ET });
+const shortDay = (d: Date) => d.toLocaleDateString("en-US", { timeZone: ET, month: "short", day: "numeric" });
+/** "9:30 AM", Eastern, with a plain space whatever the runtime's ICU puts before AM. */
+const etTime = (d: Date) => {
+  const [h, m] = d.toLocaleTimeString("en-GB", { timeZone: ET, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+};
+
+/** What its fire starts, by its On fire. */
+function onFireWords(t: Pick<Trigger, "action" | "fireMode">): string {
+  if (t.action === "STOP_WATCHING") return "and stops watching the stock";
+  switch (fireModeOf(t)) {
+    case "DO_IT":
+      return "as the trade itself, with no agent deciding (Auto)";
+    case "NEXT_MORNING":
+      return "flagged for the next morning run";
+    default:
+      return "as a new trigger run on the stock";
+  }
+}
+
+/**
+ * When a trigger that has fired fires next, in words, by `shouldFire`'s rule: after a close finds it false and then
+ * the next time it holds; or, once a close has found it false, the next time it holds; or, for a filing, a note or a
+ * heads-up, on the next new one. Null for one that never fired. The one writer every reply and row uses for it
+ * (`firedWords` adds when it fired). A fact, never a refusal: AAPL 2026-12-14, passed until its January report, its
+ * buy fired again on the same facts because nothing said it would. Pure.
+ */
+export function firesNextWords(t: FiredTrigger, checker: Checker = SHAPE_CHECKER): string | null {
+  if (!t.lastFiredAt) return null;
+  const then = onFireWords(t);
+  if (checker.oncePerEvent(t.predicate)) return `it fires again on the next new filing, note or report it reads (once for each), ${then}`;
+  const w = shapeOf(t.predicate);
+  if (waitsForAFalseClose(t, checker)) {
+    if (w && !isGroup(w) && namedDayOf(w)) return `it fires again ${firesAgainWords(t)}`;
+    return `it fires again ${firesAgainWords(t)}, then the next time it holds, ${then}`;
+  }
+  const check = w && waitsForClose(w) ? "at the 4:20 PM check after a close past it" : "at the trigger check, every 5 minutes while the market is open";
+  return `the ${shortDay(new Date(t.falseAtCloseAt!))} close found it false, so it fires again the next time it holds (${check}), ${then}`;
+}
+
+/**
+ * A trigger that has fired, as a reply that lists the stock's triggers says it: when it fired, that it is still on
+ * the stock, and when it fires next (`firesNextWords`). "it fired today at 9:30 AM and is still on the stock: it fires
+ * again after a close where it no longer holds, then the next time it holds, as a new trigger run on the stock".
+ * Null for one that never fired. Pure.
+ */
+export function firedWords(t: FiredTrigger, now: Date, checker: Checker = SHAPE_CHECKER): string | null {
+  const next = firesNextWords(t, checker);
+  if (!next || !t.lastFiredAt) return null;
+  const at = new Date(t.lastFiredAt);
+  const day = etDay(at) === etDay(now) ? "today" : shortDay(at);
+  return `it fired ${day} at ${etTime(at)} and is still on the stock: ${next}`;
 }

@@ -9,6 +9,8 @@ jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuote: jest.fn() }));
 jest.mock("@/lib/market-data/load-indicators", () => ({ loadIndicatorSnapshots: jest.fn() }));
 
 import { buyTriggersNow, triggersNow } from "./true-now";
+import { firedWords, firesNextWords } from "./evaluate";
+import { triggersWithoutPrice } from "@/lib/agent/tools/thesis-reply";
 import { distanceWords, pctFromPrice, triggerLine } from "./distance";
 import type { EvaluationContext } from "./evaluate";
 import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
@@ -90,7 +92,7 @@ describe("triggersNow", () => {
     const floor = t("floor", "EXIT", { watch: "price", is: "below", value: 236 }, { lastFiredAt: "2026-11-13T15:05:00Z" });
     expect(triggersNow({ ticker: "NVDA", status: "HOLDING", direction: "LONG", triggers: [floor], read: at(156.67) })).toEqual([
       "NVDA now, $156.67:",
-      "Sell if below $236: $236.00, $79.33 (50.6%) above the price; true now, but it already fired on Nov 13; it fires again only after the stock closes back on the other side of it.",
+      "Sell if below $236: $236.00, $79.33 (50.6%) above the price; it fired Nov 13 at 10:05 AM and is still on the stock: it fires again after a close back above $236, then the next time it holds, as a new trigger run on the stock.",
       "No working floor: Sell if below $236 is 50.6% above the price and fired Nov 13.",
     ]);
   });
@@ -118,6 +120,67 @@ describe("triggersNow", () => {
 
     it("says nothing without a price", () => {
     expect(triggersNow({ ticker: "AAA", status: "WATCHING", direction: "LONG", triggers: [], read: { ...at(1), latestQuote: undefined } })).toEqual([]);
+  });
+});
+
+/**
+ * ER-158: a fired buy that the run passed stays on the stock and fires again on the same facts at the next dip
+ * (ACN, AAON, AAPL, Dec 7 to 15). The reply that lists the stock's triggers says, for one that fired, when it
+ * fired and when it fires next, whether or not it holds this second: the facts the run that passes was missing.
+ */
+describe("a trigger that fired says when it fired and when it fires next (ER-158)", () => {
+  // at()'s now is Dec 1, 12:00 PM ET.
+  it("AAPL 12-14: a buy that fired this morning and slipped out of reach still says it fired and fires again", () => {
+    const buy = t("buy", "ENTER", { watch: "price", is: "below", value: 340 }, { lastFiredAt: "2026-12-01T14:30:00Z" });
+    const [, line] = triggersNow({ ticker: "AAPL", status: "WATCHING", direction: "LONG", triggers: [buy], read: at(346) });
+    expect(line).toBe(
+      "Buy if below $340: $340.00, $6.00 (1.7%) under the price; it fired today at 9:30 AM and is still on the stock: it fires again after a close back above $340, then the next time it holds, as a new trigger run on the stock.",
+    );
+  });
+
+  it("a buy that fired and holds again says the rule holds it back, not that it fires at the next check", () => {
+    const buy = t("buy", "ENTER", { watch: "price", is: "below", value: 340 }, { lastFiredAt: "2026-12-01T14:30:00Z" });
+    const [, line] = triggersNow({ ticker: "AAPL", status: "WATCHING", direction: "LONG", triggers: [buy], read: at(338) });
+    expect(line).not.toMatch(/already true/);
+    expect(line).toMatch(/it fired today at 9:30 AM and is still on the stock: it fires again after a close back above \$340/);
+  });
+
+  it("AAON 12-11: a buy a close found false since its fire fires again the next time it holds, at the 5-minute check", () => {
+    const buy = t("buy", "ENTER", { watch: "price", is: "above", value: 85.99 }, { lastFiredAt: "2026-11-24T20:55:00Z", falseAtCloseAt: "2026-11-25T21:20:00Z" });
+    const [, line] = triggersNow({ ticker: "AAON", status: "WATCHING", direction: "LONG", triggers: [buy], read: at(83.39) });
+    expect(line).toMatch(/^Buy if above \$85\.99: \$85\.99, .+ above the price; /);
+    expect(line).toMatch(
+      /it fired Nov 24 at 3:55 PM and is still on the stock: the Nov 25 close found it false, so it fires again the next time it holds \(at the trigger check, every 5 minutes while the market is open\), as a new trigger run on the stock\.$/,
+    );
+  });
+
+  it("one that waits for the close says the 4:20 PM check; a review flagged for the morning and an Auto sale say what their fire starts", () => {
+    const rearmed = { lastFiredAt: "2026-11-24T20:55:00Z", falseAtCloseAt: "2026-11-25T21:20:00Z" };
+    const close = triggersNow({ ticker: "X", status: "WATCHING", direction: "LONG", triggers: [t("b", "ENTER", { watch: "price", is: "above", value: 90, settings: { close: true } }, rearmed)], read: at(80) });
+    expect(close[1]).toMatch(/\(at the 4:20 PM check after a close past it\)/);
+    const review = triggersNow({ ticker: "X", status: "HOLDING", direction: "LONG", triggers: [t("r", "REVIEW", { watch: "price", is: "above", value: 90 }, rearmed)], read: at(80) });
+    expect(review[1]).toMatch(/, flagged for the next morning run\.$/);
+    const auto = triggersNow({ ticker: "X", status: "HOLDING", direction: "LONG", triggers: [t("s", "EXIT", { watch: "price", is: "below", value: 70 }, { ...rearmed, fireMode: "DO_IT" })], read: at(80) });
+    expect(auto[1]).toMatch(/, as the trade itself, with no agent deciding \(Auto\)\.$/);
+  });
+
+  it("one that never fired says nothing of a fire", () => {
+    const [, line] = triggersNow({ ticker: "X", status: "WATCHING", direction: "LONG", triggers: [t("b", "ENTER", { watch: "price", is: "below", value: 70 })], read: at(80) });
+    expect(line).not.toMatch(/fired|fires again/);
+  });
+
+  it("the reply with no price still says it", () => {
+    const buy = t("buy", "ENTER", { watch: "price", is: "below", value: 340 }, { lastFiredAt: "2026-12-01T14:30:00Z" });
+    expect(triggersWithoutPrice("AAPL", [buy], new Date("2026-12-01T17:00:00Z"))[1]).toBe(
+      "Buy if below $340: it fired today at 9:30 AM and is still on the stock: it fires again after a close back above $340, then the next time it holds, as a new trigger run on the stock.",
+    );
+  });
+
+  it("the row says when it fires next with no date of its own, the words the replies use", () => {
+    const buy = t("buy", "ENTER", { watch: "price", is: "below", value: 340 }, { lastFiredAt: "2026-12-01T14:30:00Z" });
+    expect(firesNextWords(buy)).toBe("it fires again after a close back above $340, then the next time it holds, as a new trigger run on the stock");
+    expect(firedWords(buy, new Date("2026-12-01T17:00:00Z"))).toBe(`it fired today at 9:30 AM and is still on the stock: ${firesNextWords(buy)}`);
+    expect(firesNextWords(t("b", "ENTER", { watch: "price", is: "below", value: 340 }))).toBeNull();
   });
 });
 
