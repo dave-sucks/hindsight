@@ -26,10 +26,14 @@ import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 /** An agent's run that owes an output. A chat is a conversation with no ending (lib/agent/run-end.ts), so it is not one. */
 export interface RunFact {
   id: string; date: string; type: string; analystId: string | null; analyst: string;
+  /** What fired a trigger run, in a fire's words (Buy, Add, Trim, Sell, Review); null for any other run. */
+  action: string | null;
   /** "Completed", or why not, in the words the run page uses. */
   end: string; failed: boolean; note: string | null;
   seconds: number | null; steps: number | null; stepLimit: number | null;
   tokens: number | null; inputTokens: number | null; cachedTokens: number | null; outputTokens: number | null; model: string | null;
+  /** What each model request read and wrote, in the order it was made: step 1 first. Empty for a run from before they were kept. */
+  stepTokens: number[];
 }
 
 /** A trigger that became true on a stock, and what came of it. */
@@ -165,10 +169,12 @@ export function buildFacts(raw: Raw, opts: { days: RangeDays; since: Date; now: 
 
   const runs: RunFact[] = raw.runs.filter((r) => r.mode in AGENT_OF_MODE).map((r) => ({
     id: r.id, date: etDateOf(r.createdAt), type: MODE_LABEL[r.mode] ?? r.mode, ...analystOf(r.analystId),
+    action: r.mode === "INTRADAY_TACTICAL" ? ACTION_WORDS[r.action ?? ""] ?? "Review" : null,
     ...(endOf.get(r.id) as { end: string; failed: boolean }), note: r.endNote ?? null,
     seconds: r.completedAt ? Math.max(0, Math.round((r.completedAt.getTime() - (r.startedAt ?? r.createdAt).getTime()) / 1000)) : null,
     steps: r.steps ?? null, stepLimit: stepLimitOf(r.mode),
     tokens: r.tokens ?? null, inputTokens: r.inputTokens ?? null, cachedTokens: r.cachedTokens ?? null, outputTokens: r.outputTokens ?? null, model: r.model ?? null,
+    stepTokens: r.stepTokens ?? [],
   }));
 
   // A fire is answered by its own trigger run. One flagged for review is answered by the first run to write on the

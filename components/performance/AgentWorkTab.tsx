@@ -13,10 +13,10 @@ import { Button } from "@/components/ui/button";
 import { ChipTabs } from "@/components/ui/chip-tabs";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
 import { ACTION_COLORS, LOOKED_BY_COLORS, ON_FIRE_COLORS, OUTCOME_COLORS, PROPOSAL_COLORS, RAMP, colorsFor } from "@/components/performance/colors";
-import { Headline, Legend, Loading, Pick, Section, Segments, SimpleTable, StackedBars, Stats, Swatch, useRange, useShort, type Ranges, type Stat } from "@/components/performance/parts";
+import { ChartFilter, Headline, Legend, Loading, Pick, Section, Segments, SimpleTable, StackedBars, Stats, Swatch, useRange, useShort, type Ranges, type Stat } from "@/components/performance/parts";
 import { OUTCOMES, OUTCOME_LABEL, type RangeDays } from "@/lib/performance/agent-work-terms";
 import type { Facts, FireFact, LookFact, ProposalFact } from "@/lib/performance/facts";
-import { OTHER, byStock, byTrigger, funnelOf, groupBy, legendOf, overTime, tally, topKeys, type Bucket, type Funnel, type KeyOf } from "@/lib/performance/slice";
+import { OTHER, byStock, byTrigger, filterMenus, filterRows, funnelOf, groupBy, legendOf, overTime, tally, topKeys, type Bucket, type Funnel, type KeyOf, type Picks } from "@/lib/performance/slice";
 
 type Counted = "fires" | "looks" | "proposals";
 /** A way to group what is counted; `by` finishes the picker's "By …". */
@@ -60,7 +60,7 @@ export function stocksIn(f: Facts | undefined, analyst: string | null): string[]
 export function AgentWorkTab({ analyst, stock, days, ranges }: { analyst: string | null; stock: string | null; days: RangeDays; ranges: Ranges<Facts> }) {
   const [sheet, setSheet] = useState<{ id: string; ticker: string } | null>(null);
   // The chart's settings live here, so a new date range keeps them.
-  const [view, setView] = useState<View>({ counted: "fires", dimId: "action", bucket: null });
+  const [view, setView] = useState<View>({ counted: "fires", dimId: "action", bucket: null, picks: {} });
   const { data, error, retry } = useRange(ranges, days);
 
   return (
@@ -118,8 +118,8 @@ function Body({ f, analyst, stock, view, setView, open }: {
 }
 
 type Rows = { fires: FireFact[]; looks: LookFact[]; proposals: ProposalFact[] };
-/** What the chart counts, what it groups by, and its bars: a day each, or a week (the choice for 90 days until one is made). */
-type View = { counted: Counted; dimId: string; bucket: Bucket | null };
+/** What the chart counts, what it groups by, its bars (a day each, or a week: the choice for 90 days until one is made), and what is picked in its filters for each count. */
+type View = { counted: Counted; dimId: string; bucket: Bucket | null; picks: Partial<Record<Counted, Picks>> };
 
 /** One chart for the three counts, grouped by what you pick, with the same groups as a table under it. */
 function Activity({ f, all, rows, proposal, view, setView }: {
@@ -130,7 +130,12 @@ function Activity({ f, all, rows, proposal, view, setView }: {
 
   const dimsOf = { fires: FIRE_DIMS, looks: LOOK_DIMS, proposals: PROPOSAL_DIMS }[counted] as Array<Dim<FireFact | LookFact | ProposalFact>>;
   const dim = dimsOf.find((d) => d.id === dimId) ?? dimsOf[0];
-  const shown: Array<FireFact | LookFact | ProposalFact> = rows[counted];
+  // The filters are the ways to group what is counted. They narrow the rows once, here: the chart, its total and the table all read `shown`.
+  const picks = view.picks[counted] ?? {};
+  const pool: Array<FireFact | LookFact | ProposalFact> = rows[counted];
+  const shown = filterRows(pool, dimsOf, picks);
+  const menus = filterMenus(pool, dimsOf, picks);
+  const filtered = menus.some((m) => picks[m.id]?.length);
   // The named groups and their colours come from the whole range, so a filter never renames or repaints them.
   const keep = dim.fixed ? Object.keys(dim.fixed) : topKeys(all[counted] as typeof shown, dim.of, RAMP.length);
   const colors = colorsFor(keep, dim.fixed);
@@ -166,11 +171,12 @@ function Activity({ f, all, rows, proposal, view, setView }: {
       actions={<>
         <Pick label="Group by" items={dimsOf.map((d) => ({ value: d.id, label: `By ${d.by}` }))} value={dim.id} onChange={(v) => setView({ ...view, dimId: v })} />
         <Segments label="One bar is" items={BUCKETS} value={bucket} onChange={(v) => setView({ ...view, bucket: v })} />
+        <ChartFilter menus={menus} picks={picks} onChange={(next) => setView({ ...view, picks: { ...view.picks, [counted]: next } })} />
       </>}>
       <div className="space-y-5">
         <Headline value={String(shown.length)} of={`${noun} in ${f.range.days} days`}
           legend={<Legend items={legendOf(shown, dim.of, series.keys).map((g) => ({ label: g.key, color: colors[g.key] ?? colors[OTHER], value: String(g.total) }))} />} />
-        <StackedBars series={shown.length ? series : { keys: [], data: [] }} colors={colors} by={bucket} empty={`No ${noun} in this range.`} />
+        <StackedBars series={shown.length ? series : { keys: [], data: [] }} colors={colors} by={bucket} empty={filtered ? `No ${noun} match the filter.` : `No ${noun} in this range.`} />
         {shown.length > 0 && (
           <SimpleTable head={[dim.label, ...t.head]} empty={`No ${noun} in this range.`}
             rows={groups.map((g) => [<Swatch key="k" color={colors[g.key] ?? colors[OTHER]}>{g.key}</Swatch>, ...t.cells(g)])} />

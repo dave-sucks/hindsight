@@ -63,6 +63,8 @@ export interface RunRow {
   /** How it ended and what it used (./facts): absent on rows built by older tests. */
   startedAt?: Date; endReason?: string | null; endNote?: string | null;
   tokens?: number | null; inputTokens?: number | null; cachedTokens?: number | null; outputTokens?: number | null; steps?: number | null; model?: string | null;
+  /** Each model request's tokens (read plus written), in order. */
+  stepTokens?: number[] | null;
 }
 export interface ReadRow { runId: string; list: "read" | "work" | "quiet" | "sold"; thesisId: string | null; ticker: string | null; codes: string[] }
 export interface UpdateRow { id: string; thesisId: string; at: Date; type: string; runId: string | null; tradeId: string | null; triggerId: string | null; triggerAction: string | null; condition: unknown; summary: string | null; keys: string[]; realOps: boolean }
@@ -215,7 +217,9 @@ export async function loadRaw(accountId: string, since: Date): Promise<Raw> {
         r."startedAt", r."endReason", r."endNote", r.parameters->'tokenUsage'->>'model' as model,
         (r.parameters->'tokenUsage'->>'total')::float8 as tokens, (r.parameters->'tokenUsage'->>'input')::float8 as "inputTokens",
         (r.parameters->'tokenUsage'->>'cachedInput')::float8 as "cachedTokens", (r.parameters->'tokenUsage'->>'output')::float8 as "outputTokens",
-        (r.parameters->'tokenUsage'->>'requests')::float8 as steps
+        (r.parameters->'tokenUsage'->>'requests')::float8 as steps,
+        array(select coalesce((s->>'input')::float8, 0) + coalesce((s->>'output')::float8, 0)
+          from jsonb_array_elements(case when jsonb_typeof(r.parameters->'tokenUsage'->'steps') = 'array' then r.parameters->'tokenUsage'->'steps' else '[]'::jsonb end) with ordinality t(s, n) order by n) as "stepTokens"
       from "ResearchRun" r where r."accountId" = ${accountId} and r."createdAt" >= ${since}`,
     prisma.$queryRaw<ReadRow[]>`
       with given as (

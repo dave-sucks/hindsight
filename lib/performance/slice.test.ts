@@ -1,5 +1,5 @@
 import type { FireFact, LookFact, ProposalFact, RunFact, TradeFact } from "./facts";
-import { OTHER, bucketOf, bucketsBetween, byStock, byTrigger, funnelOf, groupBy, legendOf, longestStreak, overTime, percentile, pnlCurve, resultBands, runStats, sameDayPairs, tally, topKeys, tradeStats, unanswered, daysBefore } from "./slice";
+import { OTHER, bucketOf, bucketsBetween, byStock, byTrigger, filterMenus, filterRows, funnelOf, groupBy, legendOf, longestStreak, overTime, percentile, pnlCurve, resultBands, runStats, sameDayPairs, tally, topKeys, tradeStats, unanswered, daysBefore } from "./slice";
 
 const fire = (id: string, over: Partial<FireFact> = {}): FireFact => ({
   id, date: "2026-12-01", thesisId: "t1", ticker: "CEG", analystId: "a1", analyst: "Compounder", trigger: "t1|s1", sentence: "Sell if below $300",
@@ -20,6 +20,30 @@ describe("groups", () => {
     expect(groupBy(looks, (l) => l.situations).map((g) => [g.key, g.rows.length])).toEqual([["review", 2], ["floor to fix", 1]]);
     expect(tally(looks, (l) => l.situations)).toEqual({ review: 2, "floor to fix": 1 });
     expect(tally(looks, (l) => l.outcome)).toEqual({ note: 3 });
+  });
+});
+
+describe("filters", () => {
+  const defs = [
+    { id: "action", label: "Action", of: (f: FireFact) => f.action, order: ["Buy", "Sell"] },
+    { id: "analyst", label: "Analyst", of: (f: FireFact) => f.analyst },
+  ];
+  const fires = [fire("a", { action: "Sell" }), fire("b", { action: "Buy", analyst: "Value" }), fire("c", { action: "Sell", analyst: "Value" }), fire("d", { action: "Trim" })];
+
+  it("keeps every row while nothing is picked", () => {
+    expect(filterRows(fires, defs, {})).toHaveLength(4);
+    expect(filterRows(fires, defs, { action: [] })).toHaveLength(4);
+  });
+
+  it("keeps a row when it has any picked key in each filter that has a pick", () => {
+    expect(filterRows(fires, defs, { action: ["Sell", "Buy"] }).map((f) => f.id)).toEqual(["a", "b", "c"]);
+    expect(filterRows(fires, defs, { action: ["Sell"], analyst: ["Value"] }).map((f) => f.id)).toEqual(["c"]);
+  });
+
+  it("lists a filter's choices in its order, then the biggest group, and keeps one already picked", () => {
+    expect(filterMenus(fires, defs, {})[0].options).toEqual(["Buy", "Sell", "Trim"]);
+    expect(filterMenus(fires, defs, {})[1].options).toEqual(["Compounder", "Value"]);
+    expect(filterMenus(fires, defs, { analyst: ["Gone"] })[1].options).toEqual(["Compounder", "Value", "Gone"]);
   });
 });
 
@@ -141,8 +165,8 @@ describe("fires and what they led to", () => {
 
 describe("runs", () => {
   const run = (over: Partial<RunFact> = {}): RunFact => ({
-    id: "r", date: "2026-12-01", type: "Morning", analystId: "a1", analyst: "Compounder", end: "Completed", failed: false, note: null,
-    seconds: 60, steps: 10, stepLimit: 65, tokens: 1000, inputTokens: 900, cachedTokens: 450, outputTokens: 100, model: "gpt-5.4", ...over,
+    id: "r", date: "2026-12-01", type: "Morning", analystId: "a1", analyst: "Compounder", action: null, end: "Completed", failed: false, note: null,
+    seconds: 60, steps: 10, stepLimit: 65, tokens: 1000, inputTokens: 900, cachedTokens: 450, outputTokens: 100, model: "gpt-5.4", stepTokens: [], ...over,
   });
 
   it("reads the value a share of the list is at or under", () => {
