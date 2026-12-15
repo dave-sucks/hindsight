@@ -275,11 +275,11 @@ export function tradeLine(props: Omit<TradeSummaryProps, "look">) {
 function ProposalStamp({ pp }: { pp: ThesisPendingProposal }) {
   const proposed = pp.proposedAt ? proposedLine(pp.proposedAt, pp.proposedPrice) : null;
   const u = pp.update;
-  // A trigger's card keeps the line it fired on; every card says how long it waits for you (expert review 1.13-2).
-  const line = pp.firedLine ? `Its line: ${firedLineText(pp.firedLine)}` : null;
+  // A trade a trigger started keeps that trigger as it fired; every card says how long it waits for you (expert review 1.13-2).
+  const line = pp.firedLine ? `Trigger: ${firedLineText(pp.firedLine)}` : null;
   // How many trading days it has left, and the last close against its line, limit and floor (expert review 1.13-4).
   const waits = pp.expiresAt ? `Waits for you: ${daysLeftWords(new Date(), new Date(pp.expiresAt))}` : null;
-  const sends = pp.orderWords ? `Its order: ${pp.orderWords}` : null;
+  const sends = pp.orderWords ? `Order: ${pp.orderWords}` : null;
   const close = pp.closeAgainst ?? null;
   if (!u && !line && !waits && !sends && !close) return proposed;
   const from = pp.proposedPrice;

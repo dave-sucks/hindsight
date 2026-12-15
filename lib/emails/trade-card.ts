@@ -268,7 +268,6 @@ export function renderTradeCard(d: TradeCardData): string {
     : "";
 
   // ── Key/value rows ─────────────────────────────────────────────────────────
-  const estPrefix = isProposal ? "Est. " : "";
 
   const rows: Array<{ label: string; value: string; color?: string }> = [];
   rows.push({ label: "Direction", value: d.direction === "LONG" ? "Long" : "Short" });
@@ -287,13 +286,13 @@ export function renderTradeCard(d: TradeCardData): string {
     // The order's own sell price, said as the trigger it becomes. "Target" is Wall Street's word.
     rows.push({ label: "Sell if below", value: fmtPrice(d.stopLoss), color: C.negative });
   }
-  // A trigger's card: the line it fired on, as it stood then, and the price it fired at.
+  // A trade a trigger started: the trigger as it stood then, and the price it fired at.
   if (isProposal && d.firedLine) {
-    rows.push({ label: "Its line", value: escapeHtml(firedLineText(d.firedLine)) });
+    rows.push({ label: "Trigger", value: escapeHtml(firedLineText(d.firedLine)) });
   }
-  if (isProposal && d.orderWords) rows.push({ label: "Its order", value: escapeHtml(d.orderWords) });
+  if (isProposal && d.orderWords) rows.push({ label: "Order", value: escapeHtml(d.orderWords) });
   rows.push({
-    label: `${estPrefix}Market value`,
+    label: isProposal ? "Est. market value" : "Market value",
     value: fmtMoney(d.marketValue),
   });
   if (isSell && d.realizedPnl != null) {
