@@ -75,14 +75,12 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ThesisRow, type ThesisRowData } from "@/components/ui/thesis-row";
 import type { ThesisCardData } from "@/components/agent/sheets/ThesisSheet";
-import type { StockCandle } from "@/lib/actions/finnhub.actions";
 
 const THESIS_PAGE_SIZE = 10;
 type QuoteMap = Record<string, { price: number; change: number; changePct: number }>;
 
 function thesisCardToRowData(
   t: ThesisCardData,
-  candles?: StockCandle[],
   quote?: { price: number; change: number; changePct: number },
 ): ThesisRowData {
   return {
@@ -92,9 +90,6 @@ function thesisCardToRowData(
     status: t.status,
     reasoningSummary: t.reasoning_summary ?? "",
     companyName: t.company_name ?? null,
-    createdAt: t.created_at ?? null,
-    agentWatchDays: t.agent_watch_days ?? null,
-    candles,
     currentPrice: quote?.price ?? null,
     priceChange: quote ? { amount: quote.change, percent: quote.changePct } : null,
   };
@@ -218,7 +213,6 @@ function matchesThesisFilter(t: ThesisCardData, f: ThesisStatusFilter): boolean 
 /** The thesis grid + empty state. Shared by Snapshot (active) and Theses (all). */
 function ThesesGrid({ theses, emptyLabel }: { theses: ThesisCardData[]; emptyLabel: string }) {
   const [page, setPage] = useState(0);
-  const [candlesByTicker, setCandlesByTicker] = useState<Record<string, StockCandle[]>>({});
   const [quotesByTicker, setQuotesByTicker] = useState<QuoteMap>({});
   const [liveTick, setLiveTick] = useState(0);
   useLivePoll(() => setLiveTick((n) => n + 1));
@@ -229,33 +223,6 @@ function ThesesGrid({ theses, emptyLabel }: { theses: ThesisCardData[]; emptyLab
   const pageCount = Math.max(1, Math.ceil(theses.length / THESIS_PAGE_SIZE));
   const safePage = Math.min(page, pageCount - 1);
   const pagedTheses = theses.slice(safePage * THESIS_PAGE_SIZE, (safePage + 1) * THESIS_PAGE_SIZE);
-
-  // Candles: only the visible page's WATCHING/HOLDING rows, exactly like the
-  // homepage Theses tab. One request, ≤10 symbols, 40-day window.
-  const chartTickers = useMemo(
-    () => [...new Set(
-      pagedTheses
-        .filter((t) => t.status === "WATCHING" || t.status === "HOLDING")
-        .map((t) => t.ticker),
-    )].sort(),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [pagedTheses.map((t) => t.ticker).join(",")],
-  );
-  const chartKey = chartTickers.join(",");
-
-  useEffect(() => {
-    if (!chartKey) return;
-    let cancelled = false;
-    fetch(`/api/stocks/candles?symbols=${encodeURIComponent(chartKey)}&days=40`)
-      .then(async (r) => {
-        if (!r.ok) return;
-        const json = (await r.json()) as { candles: Record<string, StockCandle[]> };
-        // Merge so paging back doesn't refetch already-loaded names.
-        if (!cancelled) setCandlesByTicker((prev) => ({ ...prev, ...json.candles }));
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
-  }, [chartKey]);
 
   // Quotes for all visible tickers (price + day change header).
   const quoteTickers = useMemo(
@@ -297,12 +264,7 @@ function ThesesGrid({ theses, emptyLabel }: { theses: ThesisCardData[]; emptyLab
       {pagedTheses.map((t) => (
         <ThesisRow
           key={t.thesis_id ?? `${t.ticker}-${t.direction}`}
-          thesis={thesisCardToRowData(
-            t,
-            candlesByTicker[t.ticker.toUpperCase()],
-            quotesByTicker[t.ticker.toUpperCase()],
-          )}
-          showTicker
+          thesis={thesisCardToRowData(t, quotesByTicker[t.ticker.toUpperCase()])}
         />
       ))}
       {pageCount > 1 && (
