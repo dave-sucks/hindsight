@@ -10,7 +10,12 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { PriceChange } from '@/components/ui/price-change';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Switch } from '@/components/ui/switch';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PreferenceHorizontalIcon } from '@hugeicons/core-free-icons';
 import { ThesisSheet } from '@/components/agent/sheets/ThesisSheet';
 import { TRADE_ACTION_WORD, TRADE_DONE_WORD, kindOf, tradeLook, type TradeTag } from '@/lib/trade-tag';
 import { StockRow, StockRows } from '@/components/domain/stock-row';
@@ -41,15 +46,27 @@ export function ActivityFilterSelect({ value, onChange }: { value: ActivityFilte
   );
 }
 
-/** One row per order at where it stands now, or every step it took. */
-export function ActivityViewTabs({ value, onChange }: { value: ActivityView; onChange: (value: ActivityView) => void }) {
+/** How Activity is drawn, behind one Display button: each proposal or order once, at where it stands now, or every step. */
+export function ActivityDisplay({ value, onChange }: { value: ActivityView; onChange: (value: ActivityView) => void }) {
   return (
-    <Tabs value={value} onValueChange={(v) => onChange(v as ActivityView)}>
-      <TabsList size="sm">
-        <TabsTrigger value="trades">Trades</TabsTrigger>
-        <TabsTrigger value="steps">Every step</TabsTrigger>
-      </TabsList>
-    </Tabs>
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button variant="outline" size="icon-sm" aria-label="Display">
+            <HugeiconsIcon icon={PreferenceHorizontalIcon} />
+          </Button>
+        }
+      />
+      <PopoverContent align="end">
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="activity-every-step">Show every step</Label>
+          <Switch id="activity-every-step" checked={value === 'steps'} onCheckedChange={(on) => onChange(on ? 'steps' : 'latest')} />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Off: each proposal or order is one row, showing where it stands now (waiting, bought, declined, expired). On: a row for every step it took, from proposed to answered to filled.
+        </p>
+      </PopoverContent>
+    </Popover>
   );
 }
 

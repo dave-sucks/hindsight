@@ -72,7 +72,7 @@ export function ActivityHistory({ filter, view }: { filter: ActivityFilter; view
 
   return (
     <div className="space-y-4">
-      <ActivityDays items={view === 'trades' ? newestPerOrder(state.items) : state.items} />
+      <ActivityDays items={view === 'latest' ? newestPerOrder(state.items) : state.items} />
       <div className="flex flex-col items-center gap-2">
         {state.status === 'error' && <p className="text-sm text-muted-foreground">The next page didn&apos;t load.</p>}
         {state.next != null ? (

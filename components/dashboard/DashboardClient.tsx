@@ -73,7 +73,7 @@ import {
 import type { DashboardData } from '@/lib/actions/portfolio.actions';
 import type { AccountActivityLine } from '@/lib/thesis/account-activity';
 import { inActivityFilter, newestPerOrder, type ActivityFilter, type ActivityView } from '@/lib/thesis/activity-filter';
-import { ActivityDays, ActivityEmpty, ActivityFilterSelect, ActivityViewTabs } from '@/components/domain/account-activity';
+import { ActivityDays, ActivityEmpty, ActivityFilterSelect, ActivityDisplay } from '@/components/domain/account-activity';
 import { useTradeRealtime, type RealtimeTrade } from '@/hooks/useTradeRealtime';
 import { toast } from 'sonner';
 import { PNL_HEX } from '@/lib/utils';
@@ -235,10 +235,10 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
   mobileDigest?: ReactNode;
 }) {
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
-  const [activityView, setActivityView] = useState<ActivityView>('trades');
+  const [activityView, setActivityView] = useState<ActivityView>('latest');
   const [showAllActivity, setShowAllActivity] = useState(false);
 
-  const inView = activityView === 'trades' ? newestPerOrder(activity) : activity;
+  const inView = activityView === 'latest' ? newestPerOrder(activity) : activity;
   const filteredActivity = inView.filter((a) => inActivityFilter(a.kind, activityFilter));
   const shownActivity = showAllActivity
     ? filteredActivity
@@ -274,7 +274,7 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
         <div className="flex items-center justify-between pb-3">
           <p className="text-sm font-medium">Activity</p>
           <div className="flex items-center gap-2">
-            <ActivityViewTabs value={activityView} onChange={setActivityView} />
+            <ActivityDisplay value={activityView} onChange={setActivityView} />
             <ActivityFilterSelect value={activityFilter} onChange={setActivityFilter} />
           </div>
         </div>
