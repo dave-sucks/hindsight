@@ -272,8 +272,9 @@ const AssistantMessage: FC = () => {
           </div>
 
           <div className="aui-assistant-message-footer mt-1 flex min-h-7 items-center gap-2">
-            <MessageTime />
-            <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100">
+            {/* The time shows on hover, with the copy buttons. */}
+            <div className="flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
+              <MessageTime />
               <BranchPicker />
               <AssistantActionBar />
             </div>
@@ -355,7 +356,7 @@ const AssistantActionBar: FC = () => {
 const UserMessage: FC = () => {
   return (
     <MessagePrimitive.Root
-      className="aui-user-message-root fade-in slide-in-from-bottom-1 mx-auto grid w-full max-w-(--thread-max-width) animate-in auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 py-3 duration-150 [&:where(>*)]:col-start-2"
+      className="aui-user-message-root fade-in slide-in-from-bottom-1 mx-auto grid w-full max-w-(--thread-max-width) animate-in auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 py-3 duration-150 [&:where(>*)]:col-start-2 group"
       data-role="user"
     >
       <UserMessageAttachments />
@@ -366,7 +367,7 @@ const UserMessage: FC = () => {
         </div>
       </div>
 
-      <div className="col-span-full col-start-1 row-start-3 flex items-center justify-end gap-2">
+      <div className="col-span-full col-start-1 row-start-3 flex items-center justify-end gap-2 opacity-0 transition-opacity group-hover:opacity-100">
         <BranchPicker className="aui-user-branch-picker -mr-1" />
         <MessageTime />
       </div>
