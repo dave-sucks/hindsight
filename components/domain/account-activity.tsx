@@ -11,7 +11,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { PriceChange } from '@/components/ui/price-change';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ThesisSheet } from '@/components/agent/sheets/ThesisSheet';
-import { tradeLook } from '@/lib/trade-tag';
+import { TRADE_ACTION_WORD, TRADE_DONE_WORD, kindOf, tradeLook, type TradeTag } from '@/lib/trade-tag';
 import { StockRow, StockRows } from '@/components/domain/stock-row';
 import type { AccountActivityKind, AccountActivityLine, ActivityFilter } from '@/lib/thesis/account-activity';
 
@@ -126,21 +126,38 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
 };
 
 /**
+ * A trade's line in one label and its sentence, the verb said once: "Proposal · Buy 7 shares, $4,554.43 cost",
+ * "Proposal — Expired · Buy 17 shares, …", "Bought · 10 shares, …", "Skipped buy · the analyst's reason".
+ */
+function tradeWords(tag: TradeTag, text: string): { label: string; text: string } {
+  const kind = kindOf(tag);
+  if (kind === 'Skipped') return { label: `Skipped ${TRADE_ACTION_WORD[tag.action].toLowerCase()}`, text };
+  // How it ended leads the sentence ("Expired — Buy 17 shares"): the label says what it was, then how it ended.
+  const ended = text.match(/^(\S+) — (.*)$/);
+  if (ended) return { label: `${kind} — ${ended[1]}`, text: ended[2] };
+  if (kind === 'Trade') {
+    const verb = TRADE_DONE_WORD[tag.action];
+    if (text.startsWith(`${verb} `)) return { label: verb, text: text.slice(verb.length + 1) };
+  }
+  return { label: kind, text };
+}
+
+/**
  * One line as the app's one row (StockRow): the ticker with the line's dot, then what happened and the sentence, muted;
  * the gain at the end. Words, not a badge: the dot carries the trade's state, as on the trades table.
  */
 function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () => void }) {
   const look = item.trade ? tradeLook(item.trade) : null;
-  const label = look?.label ?? item.label ?? ACTIVITY_KIND[item.kind].label;
+  const words = item.trade ? tradeWords(item.trade, item.text) : null;
+  const label = words?.label ?? item.label ?? ACTIVITY_KIND[item.kind].label;
   const dot = { className: look?.dot ?? ACTIVITY_KIND[item.kind].dotClass, label };
   const gain = item.gain;
   return (
     <StockRow
       ticker={item.ticker}
       dot={dot}
-      text={`${label} · ${item.text}`}
+      text={`${label} · ${words?.text ?? item.text}`}
       active={look?.shimmer}
-      strong
       end={gain ? <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="xs" /> : undefined}
       onClick={onOpen}
       // A line with no thesis (an attempt on a stock never written up) opens its run, else the stock's page.
