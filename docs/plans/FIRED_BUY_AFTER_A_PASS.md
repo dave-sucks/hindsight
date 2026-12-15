@@ -75,7 +75,8 @@ What it didn't have:
    didn't print: it prints only while the line holds. Nothing said that the line fired at
    9:30, would re-arm at that night's close, and would start the same run at the next dip.
 2. **That the line is the analyst's to change.** AAPL's and ACN's lines were the playbook's
-   pullback buy (W2), put on by the playbook rebuild on Dec 9. The pass named the lines it
+   pullback buy (W2), in its own words (ACN's put on by the playbook rebuild on Dec 9, after
+   the owner's no on its old line). The pass named the lines it
    would buy on (the breakout over $360.83, the review after the report), both already on
    the stock, and left the one its own opinion said no to ("I would not start the
    position here on a routine pullback"). Nothing says a playbook's line, or the Writer's,
