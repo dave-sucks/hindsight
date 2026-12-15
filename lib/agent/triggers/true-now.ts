@@ -20,7 +20,7 @@ import { parseTriggersResilient } from "./schema";
 import { conditionHolds, type EvaluationContext } from "./evaluate";
 import { readStocks } from "./check-read";
 import { MEASURES, conditionsOf, firedSinceFalseClose, isGroup, readsSource, sentenceOf, shapeOf } from "./condition";
-import { dayMoveWords, distanceWords, triggerLine } from "./distance";
+import { dayMoveWords, distanceWords, triggerLine, triggerLines } from "./distance";
 import { protectiveExitCloseReason, type Trigger } from "./types";
 
 /** What the Writer reads beside a line that holds today. */
@@ -128,7 +128,7 @@ function dayMoves(t: Trigger, read: EvaluationContext): string[] {
 
 /**
  * The stock's own triggers against the price, as an edit_triggers reply ends: "PANW now, $393.29:", each line
- * with its distance ("$350.52, 10.9% under the price") and whether it holds today, then "No buy" on a watch
+ * with its distance ("$350.52, $42.77 (10.9%) under the price") and whether it holds today, then "No buy" on a watch
  * nothing can buy, or "No working floor" on a holding whose every floor fired and is still passed. Facts, never a
  * refusal. PANW 2026-11-30: a buy moved to 10.9% under the price, one cent above its Stop watching line, came
  * back as "Buy: wording updated". Pure.
@@ -139,9 +139,10 @@ export function triggersNow(input: { ticker: string; status: string; direction: 
   if (price == null || price <= 0) return [];
   const holds = new Set(holdingNow(triggers, read).map((t) => t.id));
   const lines = triggers.map((t) => {
-    const at = triggerLine(t, read);
+    // Two conditions on one number (near the 50-day and above it) say it once.
+    const at = [...new Set(triggerLines(t, read).map((l) => l.words))].join("; ");
     // A stock new to the book has no chart numbers until 6:30 AM (LLY, Dec 1: saved at 12:37 AM, its "Buy if above the 50-day" already true and unsaid).
-    const parts = [at?.words, ...dayMoves(t, read), holds.has(t.id) ? whenItFires(t) : null, unreadChart(t, read) ? NO_CHART_YET : unreadFund(t, read) ? NO_GROUP_FUND : null].filter(Boolean);
+    const parts = [at, ...dayMoves(t, read), holds.has(t.id) ? whenItFires(t) : null, unreadChart(t, read) ? NO_CHART_YET : unreadFund(t, read) ? NO_GROUP_FUND : null].filter(Boolean);
     return `${sentenceOf(t)}${parts.length ? `: ${parts.join("; ")}` : ""}.`;
   });
   const out = [`${ticker} now, $${price.toFixed(2)}:`, ...(lines.length ? lines : ["No triggers of its own."])];

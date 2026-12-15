@@ -33,7 +33,7 @@ describe("the distance from the price to a line", () => {
   it("reads an average off the snapshot the check reads, said as today's number", () => {
     const indicators = { sma: { 20: null, 50: 412.1, 150: null, 200: null } } as unknown as IndicatorSnapshot;
     const line = triggerLine(t("ma", "EXIT", { watch: "price", is: "below", variable: "sma50" }), at(393.29, { indicators }));
-    expect(line?.words).toBe("$412.10 today, 4.8% above the price");
+    expect(line?.words).toBe("$412.10 today, $18.81 (4.8%) above the price");
   });
 
   it("reads a trail off the high since we bought, and a loss off our entry", () => {
@@ -51,8 +51,8 @@ describe("triggersNow", () => {
     ];
     expect(triggersNow({ ticker: "PANW", status: "WATCHING", direction: "LONG", triggers, read: at(393.29) })).toEqual([
       "PANW now, $393.29:",
-      "Buy if below $350.52: $350.52, 10.9% under the price.",
-      "Stop watching if below $350.51 · only on the close: $350.51, 10.9% under the price.",
+      "Buy if below $350.52: $350.52, $42.77 (10.9%) under the price.",
+      "Stop watching if below $350.51 · only on the close: $350.51, $42.78 (10.9%) under the price.",
     ]);
   });
 
@@ -90,7 +90,7 @@ describe("triggersNow", () => {
     const floor = t("floor", "EXIT", { watch: "price", is: "below", value: 236 }, { lastFiredAt: "2026-11-13T15:05:00Z" });
     expect(triggersNow({ ticker: "NVDA", status: "HOLDING", direction: "LONG", triggers: [floor], read: at(156.67) })).toEqual([
       "NVDA now, $156.67:",
-      "Sell if below $236: $236.00, 50.6% above the price; true now, but it already fired on Nov 13; it fires again only after the stock closes back on the other side of it.",
+      "Sell if below $236: $236.00, $79.33 (50.6%) above the price; true now, but it already fired on Nov 13; it fires again only after the stock closes back on the other side of it.",
       "No working floor: Sell if below $236 is 50.6% above the price and fired Nov 13.",
     ]);
   });
@@ -98,13 +98,13 @@ describe("triggersNow", () => {
   it("a floor the price is past that hasn't fired yet fires at the next check, and is still a floor", () => {
     const floor = t("floor", "EXIT", { watch: "price", is: "below", value: 100 });
     const said = triggersNow({ ticker: "AAA", status: "HOLDING", direction: "LONG", triggers: [floor], read: at(95) });
-    expect(said[1]).toBe("Sell if below $100: $100.00, 5.3% above the price; already true: it fires at the next trigger check (every 5 minutes while the market is open).");
+    expect(said[1]).toBe("Sell if below $100: $100.00, $5.00 (5.3%) above the price; already true: it fires at the next trigger check (every 5 minutes while the market is open).");
     expect(said.some((l) => l.startsWith("No working floor"))).toBe(false);
   });
 
   it("WST: a buy moved to the price is true now, and a close-only one says the 16:20 pass", () => {
     const now = triggersNow({ ticker: "WST", status: "WATCHING", direction: "LONG", triggers: [t("buy", "ENTER", { watch: "price", is: "above", value: 250 })], read: at(251) });
-    expect(now[1]).toBe("Buy if above $250: $250.00, 0.4% under the price; already true: it fires at the next trigger check (every 5 minutes while the market is open).");
+    expect(now[1]).toBe("Buy if above $250: $250.00, $1.00 (0.4%) under the price; already true: it fires at the next trigger check (every 5 minutes while the market is open).");
     const close = triggersNow({ ticker: "WST", status: "WATCHING", direction: "LONG", triggers: [t("buy", "ENTER", { watch: "price", is: "above", value: 250, settings: { close: true } })], read: at(251) });
     expect(close[1]).toMatch(/true at today's price: it fires at the 4:20 PM check if the stock closes past it\.$/);
   });
@@ -129,7 +129,7 @@ describe("buyTriggersNow, the buy tool's line (review 0.3, change 3)", () => {
       t("sw", "STOP_WATCHING", { watch: "price", is: "below", value: 250, settings: { close: true } }),
     ];
     expect(buyTriggersNow({ ticker: "KEYS", triggers, read: at(268.35) })).toBe(
-      "None of KEYS's buy triggers is true at today's price; the nearest, Buy if above $284.99, is at $284.99, 6.2% above the price.",
+      "None of KEYS's buy triggers is true at today's price; the nearest, Buy if above $284.99, is at $284.99, $16.64 (6.2%) above the price.",
     );
   });
 

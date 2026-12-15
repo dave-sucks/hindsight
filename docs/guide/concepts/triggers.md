@@ -117,10 +117,10 @@ Every agent changes a stock's triggers one at a time with `edit_triggers`: add o
 Every reply ends with the stock's triggers against the price, the way an order ticket shows a working order against the last trade:
 
 > PANW now, $393.29:
-> Buy if below $350.52: $350.52, 10.9% under the price.
-> Stop watching if below $350.51 · only on the close: $350.51, 10.9% under the price.
+> Buy if below $350.52: $350.52, $42.77 (10.9%) under the price.
+> Stop watching if below $350.51 · only on the close: $350.51, $42.78 (10.9%) under the price.
 
-A line on an average gives the average's number today. A line already true says so: it fires at the next trigger check (every 5 minutes while the market is open), at the 4:20 PM check if it waits for the close, or, if it already fired, only after the stock closes back on the other side of it. A buy or add on a % move from yesterday's close gives its line today and where a close at today's price moves it tomorrow: every close moves that line, so it is true only on a day the stock makes the move (DOCU, Dec 4: "up 16% from yesterday's close" was $89.00 that day, and a close at $91.51 would put it at $106.15). A watch left with nothing that can buy it says "No buy", and a holding whose every floor fired and is still passed says "No working floor". Each saved trigger also says what happens when it fires: for a Stop watching line, the stock leaves the watchlist and no agent looks. These are facts, not refusals: what to do about them is the agent's call.
+Every price condition gives its number and how far it is from the price, in dollars and percent, not only the first (a breakout's pivot and its chase limit). A line on an average gives the average's number today. A line already true says so: it fires at the next trigger check (every 5 minutes while the market is open), at the 4:20 PM check if it waits for the close, or, if it already fired, only after the stock closes back on the other side of it. A buy or add on a % move from yesterday's close gives its line today and where a close at today's price moves it tomorrow: every close moves that line, so it is true only on a day the stock makes the move (DOCU, Dec 4: "up 16% from yesterday's close" was $89.00 that day, and a close at $91.51 would put it at $106.15). A watch left with nothing that can buy it says "No buy", and a holding whose every floor fired and is still passed says "No working floor". Each saved trigger also says what happens when it fires: for a Stop watching line, the stock leaves the watchlist and no agent looks. These are facts, not refusals: what to do about them is the agent's call.
 
 ## How many a stock carries
 
