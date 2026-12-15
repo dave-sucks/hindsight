@@ -322,10 +322,10 @@ export const ToolProgressStockRow = memo(({ ticker, status, waiting, text, tone,
       {/* Shown on hover: the column opens from 0fr, so the text beside it truncates as the price slides in. */}
       {price != null || dayPct != null ? (
         <span className="grid shrink-0 grid-cols-[0fr] opacity-0 transition-[grid-template-columns,opacity] duration-150 ease-out group-hover/row:grid-cols-[1fr] group-hover/row:opacity-100">
-        <span className="flex min-w-0 items-center gap-2 overflow-hidden text-sm tabular-nums">
-          {price != null ? <span className="w-20 text-right">{formatCurrency(price)}</span> : null}
+        <span className="flex min-w-0 items-center justify-end gap-2 overflow-hidden text-sm tabular-nums">
+          {price != null ? <span className="w-20 shrink-0 text-right">{formatCurrency(price)}</span> : null}
           {dayPct != null ? (
-            <span className={cn("w-12 text-right", dayPct >= 0 ? "text-positive" : "text-negative")}>{`${dayPct >= 0 ? "+" : ""}${dayPct.toFixed(1)}%`}</span>
+            <span className={cn("w-12 shrink-0 text-right", dayPct >= 0 ? "text-positive" : "text-negative")}>{`${dayPct >= 0 ? "+" : ""}${dayPct.toFixed(1)}%`}</span>
           ) : null}
         </span>
         </span>
