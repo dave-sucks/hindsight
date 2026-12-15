@@ -190,7 +190,16 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   if (stockLine) {
     const did = stockLine.detail ? `${stockLine.lead}: ${stockLine.detail}` : stockLine.lead;
     const line = <ToolProgressStockRow ticker={stockLine.ticker} status={stockLine.status} action={did} onClick={() => router.push(`/stocks/${stockLine.ticker}`)} />;
-    return inGroup ? line : <div className="not-prose my-1"><ToolProgressStockRows>{line}</ToolProgressStockRows></div>;
+    if (inGroup) return line;
+    // Alone, it has the parent a run of them has: its label and the count, the row shown (the owner, Dec 14, 2026).
+    return (
+      <ToolProgress defaultOpen>
+        <ToolProgressHeader loading={false}>{`${name} · 1`}</ToolProgressHeader>
+        <ToolProgressContent>
+          <ToolProgressStockRows>{line}</ToolProgressStockRows>
+        </ToolProgressContent>
+      </ToolProgress>
+    );
   }
 
   const rawResult = { ...(data ?? {}), _sources: result.sources };
