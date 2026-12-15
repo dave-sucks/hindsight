@@ -27,6 +27,7 @@
  * appears in both. The chat is a log of what happened.
  */
 
+import { formatCurrency } from "@/lib/format";
 import { useMemo, useState, type ReactNode } from "react";
 import { useMessage } from "@assistant-ui/react";
 import type { ToolResult } from "@/lib/agent/tool-result";
@@ -163,7 +164,10 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
                   key={r.id ?? r.ticker}
                   ticker={r.ticker}
                   status={r.status}
+                  waiting={r.waiting}
+                  text={r.text}
                   price={r.price}
+                  dayPct={r.dayPct}
                   onClick={() => setOpenThesis({ thesis_id: r.id, ticker: r.ticker, direction: null } as ThesisCardData)}
                 />
               ))}
@@ -213,7 +217,19 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
 // ── Card collection ──────────────────────────────────────────────────────────
 
 type StockRead = { depth: "line" | "row" | "full"; table: StockTableData | null; rows: ReadRow[] };
-type ReadRow = { id?: string; ticker: string; status: string | null; price: number | null };
+type ReadRow = { id?: string; ticker: string; status: string | null; price: number | null; dayPct?: number | null; waiting?: string | null; text?: string | null };
+
+/**
+ * What a read row says after its status: the facts it carries, in a set order, the empty ones left out: the
+ * position, the outlook and conviction, the opinion's first sentence (a read at row or full depth carries it).
+ */
+function readText(row: StockTableData["rows"][number]): string | null {
+  const pct = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
+  const position = row.shares && row.cost != null ? `${row.shares} shares at ${formatCurrency(row.cost)}${row.gainPct != null ? `, ${pct(row.gainPct)}` : ""}` : null;
+  const view = [row.outlook ? row.outlook[0].toUpperCase() + row.outlook.slice(1).toLowerCase() : null, row.conviction ? `${row.conviction.toLowerCase()} conviction` : null].filter(Boolean).join(", ");
+  const opinion = typeof row.thesis?.outlookReason === "string" ? row.thesis.outlookReason.split(/(?<=[.!?])\s/)[0] : null;
+  return [position, view || null, opinion].filter(Boolean).join(" · ") || null;
+}
 
 const CARD_STATUS: Record<string, string> = { HOLDING: "held", WATCHING: "watch", PROMOTED: "promoted", PASSED: "passed" };
 
@@ -232,7 +248,11 @@ function readOf(p: Record<string, unknown>): StockRead | null {
   const depth = asked === "line" || asked === "row" || asked === "full" ? asked : named ? "full" : "line";
   const stocks = data.stocks as StockTableData | undefined;
   if (stocks && Array.isArray(stocks.rows)) {
-    return { depth, table: stocks, rows: stocks.rows.map((row) => ({ id: row.id, ticker: row.ticker, status: row.status || null, price: row.price })) };
+    return {
+      depth,
+      table: stocks,
+      rows: stocks.rows.map((row) => ({ id: row.id, ticker: row.ticker, status: row.status || null, price: row.price, dayPct: row.dayPct, waiting: row.waiting, text: readText(row) })),
+    };
   }
   const cards = (data.cards as ThesisCardData[] | undefined) ?? [];
   const rows = cards

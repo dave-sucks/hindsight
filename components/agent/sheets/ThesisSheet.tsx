@@ -203,7 +203,7 @@ function titleCase(v: string): string {
 }
 
 /** How tall the fold stands closed, and how much more it must hold to fold at all (a line or two shows whole). */
-const FOLD_CLOSED_PX = 384;
+const FOLD_CLOSED_PX = 480;
 const FOLD_SLACK_PX = 48;
 
 /**
@@ -252,7 +252,6 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
     setOpen((o) => !o);
   };
 
-  // The chips under the label, left aligned: beside it, a narrow sheet broke the label over two lines.
   const chips =
     state.outlook || conviction ? (
       <div className="flex items-center gap-1.5">
@@ -263,9 +262,10 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 
   return (
     <div ref={rootRef} className="scroll-mt-16 space-y-3">
-      <div className="space-y-2">
+      {/* The label left and the chips right; where they don't fit on one line, the chips wrap under the label. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionLabel>
-          <span className="tabular-nums">{opinionAt ? `Opinion as of ${opinionAt}` : "Opinion"}</span>
+          <span className="whitespace-nowrap tabular-nums">{opinionAt ? `Opinion as of ${opinionAt}` : "Opinion"}</span>
         </SectionLabel>
         {chips}
       </div>
@@ -314,12 +314,13 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
           <div
             aria-hidden
             onClick={() => setOpen(true)}
-            className="absolute inset-x-0 bottom-0 h-24 cursor-pointer bg-gradient-to-t from-background to-transparent"
+            className="absolute inset-x-0 bottom-0 h-20 cursor-pointer bg-gradient-to-t from-background from-35% to-transparent"
           />
         ) : null}
       </div>
       {folds ? (
-        <div className="flex justify-center">
+        // Closed, the button sits on the fade's foot, not under it.
+        <div className={cn("relative flex justify-center", !open && "-mt-7")}>
           <Button variant="ghost" size="xs" onClick={toggle} aria-expanded={open} aria-controls={bodyId}>
             {open ? "Show less" : "Show more"}
             <ChevronDown data-icon="inline-end" className={cn("transition-transform", open && "rotate-180")} />
