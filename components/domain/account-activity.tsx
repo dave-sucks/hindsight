@@ -10,10 +10,11 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { PriceChange } from '@/components/ui/price-change';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ThesisSheet } from '@/components/agent/sheets/ThesisSheet';
 import { TRADE_ACTION_WORD, TRADE_DONE_WORD, kindOf, tradeLook, type TradeTag } from '@/lib/trade-tag';
 import { StockRow, StockRows } from '@/components/domain/stock-row';
-import type { AccountActivityKind, AccountActivityLine, ActivityFilter } from '@/lib/thesis/account-activity';
+import type { AccountActivityKind, AccountActivityLine, ActivityFilter, ActivityView } from '@/lib/thesis/account-activity';
 
 // A dropdown filter starts on a real "All …" item, and `items` gives the
 // closed trigger the label (otherwise it shows the raw value, "all").
@@ -37,6 +38,18 @@ export function ActivityFilterSelect({ value, onChange }: { value: ActivityFilte
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+/** One row per order at where it stands now, or every step it took. */
+export function ActivityViewTabs({ value, onChange }: { value: ActivityView; onChange: (value: ActivityView) => void }) {
+  return (
+    <Tabs value={value} onValueChange={(v) => onChange(v as ActivityView)}>
+      <TabsList size="sm">
+        <TabsTrigger value="trades">Trades</TabsTrigger>
+        <TabsTrigger value="steps">Every step</TabsTrigger>
+      </TabsList>
+    </Tabs>
   );
 }
 

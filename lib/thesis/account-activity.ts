@@ -17,7 +17,7 @@ import type { AttemptLine } from "@/lib/portfolio/attempt-outcomes";
 import type { TradeTag } from "@/lib/trade-tag";
 import { inActivityFilter, type ActivityFilter } from "@/lib/thesis/activity-filter";
 
-export { ACTIVITY_FILTERS, inActivityFilter, type ActivityFilter } from "@/lib/thesis/activity-filter";
+export { ACTIVITY_FILTERS, inActivityFilter, newestPerOrder, type ActivityFilter, type ActivityView } from "@/lib/thesis/activity-filter";
 
 /** How many lines the homepage gets; the first 40 show until "Show more". */
 export const ACCOUNT_ITEMS = 150;
@@ -47,6 +47,8 @@ export interface AccountActivityLine {
   waiting: boolean;
   /** The trade the line belongs to. */
   positionId: string | null;
+  /** The order the line is a step of (proposed, answered, filled); null on any other line. */
+  orderId: string | null;
   /** The stock's thesis: the row opens its sheet. */
   thesisId: string | null;
   /** The run an attempt was made in; the row opens it. */
@@ -95,7 +97,7 @@ const ATTEMPT: Record<AttemptLine["kind"], AccountActivityKind> = { PASSED: "hel
 export function attemptActivityLine(a: Pick<AttemptLine, "id" | "kind" | "ticker" | "label" | "reason" | "at"> & { runId: string | null; action?: AttemptLine["action"]; thesisId?: string | null }): AccountActivityLine {
   // Every attempt draws its trade's badge: it never traded. A blocked or failed one is its trade's Proposal tag; one the analyst let go is "Skipped · Buy" (the owner, 2026-12-08).
   const trade: TradeTag | null = a.action ? (a.kind === "PASSED" ? { action: a.action, state: "ended", kind: "Skipped" } : { action: a.action, state: "blocked" }) : null;
-  return { id: a.id, kind: ATTEMPT[a.kind], ticker: a.ticker, timestamp: a.at.toISOString(), text: a.reason, detail: a.reason, gain: null, waiting: false, positionId: null, thesisId: a.thesisId ?? null, runId: a.runId, label: trade ? null : a.label, trade };
+  return { id: a.id, kind: ATTEMPT[a.kind], ticker: a.ticker, timestamp: a.at.toISOString(), text: a.reason, detail: a.reason, gain: null, waiting: false, positionId: null, orderId: null, thesisId: a.thesisId ?? null, runId: a.runId, label: trade ? null : a.label, trade };
 }
 
 const STEP: Record<string, AccountActivityKind> = {
@@ -178,6 +180,7 @@ export function accountActivityLine(item: FeedItem, ticker: string, thesisId: st
     gain: kind === "sold" || kind === "trimmed" ? saleGain(item) : null,
     waiting,
     positionId: trade ? item.tradeId : null,
+    orderId: typeof fc.proposal?.to?.orderId === "string" ? fc.proposal.to.orderId : null,
     thesisId,
     runId: null,
     label: proposal && !t.trade ? t.primary : null,

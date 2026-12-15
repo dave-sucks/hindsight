@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { ActivityDays, ActivityEmpty } from '@/components/domain/account-activity';
 import { getActivityPage } from '@/lib/actions/activity.actions';
-import type { AccountActivityLine, ActivityFilter } from '@/lib/thesis/account-activity';
+import { newestPerOrder, type AccountActivityLine, type ActivityFilter, type ActivityView } from '@/lib/thesis/account-activity';
 
 type State = {
   items: AccountActivityLine[];
@@ -19,7 +19,7 @@ type State = {
  * page at a time (lib/thesis/account-activity.server.ts), drawn as the
  * homepage draws it. Keyed by its filter, so a new filter starts from the top.
  */
-export function ActivityHistory({ filter }: { filter: ActivityFilter }) {
+export function ActivityHistory({ filter, view }: { filter: ActivityFilter; view: ActivityView }) {
   const [state, setState] = useState<State>({ items: [], next: null, status: 'loading' });
   // A page that lands after the list it was read for is gone (unmounted, or read again) is dropped.
   const generation = useRef(0);
@@ -72,7 +72,7 @@ export function ActivityHistory({ filter }: { filter: ActivityFilter }) {
 
   return (
     <div className="space-y-4">
-      <ActivityDays items={state.items} />
+      <ActivityDays items={view === 'trades' ? newestPerOrder(state.items) : state.items} />
       <div className="flex flex-col items-center gap-2">
         {state.status === 'error' && <p className="text-sm text-muted-foreground">The next page didn&apos;t load.</p>}
         {state.next != null ? (
