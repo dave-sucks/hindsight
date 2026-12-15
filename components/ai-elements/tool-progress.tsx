@@ -314,7 +314,7 @@ export const ToolProgressStockRow = memo(({ ticker, status, waiting, text, tone,
         <StatusDot {...rowDot(status, waiting)} />
       </span>
       <span
-        className={cn("min-w-0 flex-1 truncate text-xs text-muted-foreground", tone === "pos" && "text-positive", tone === "neg" && "text-negative", active && "shimmer-text")}
+        className={cn("min-w-0 flex-1 truncate text-sm text-muted-foreground", tone === "pos" && "text-positive", tone === "neg" && "text-negative", active && "shimmer-text")}
         title={said}
       >
         {said}
