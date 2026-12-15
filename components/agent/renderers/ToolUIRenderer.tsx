@@ -19,6 +19,7 @@
  * fallback for new tools — set `data.items` explicitly.
  */
 
+import { StockRow, StockRows } from "@/components/domain/stock-row";
 import { actedOn, itemCount, type ToolResult, type ToolUIItem } from "@/lib/agent/tool-result";
 import { getTradeStatusDisplay } from "@/lib/trade-status";
 import {
@@ -28,8 +29,6 @@ import {
   ToolProgressItem,
   ToolProgressTickerItem,
   ToolProgressTable,
-  ToolProgressStockRow,
-  ToolProgressStockRows,
 } from "@/components/ai-elements/tool-progress";
 import { ReadLineIcon, toolIcon, writes } from "@/components/agent/tool-icon";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
@@ -196,11 +195,12 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   if (stockLine) {
     const did = stockLine.detail ? `${stockLine.lead}: ${stockLine.detail}` : stockLine.lead;
     const line = (
-      <ToolProgressStockRow
+      <StockRow
         ticker={stockLine.ticker}
         status={stockLine.status}
         text={did}
         price={stockLine.price}
+        hoverPrice
         dayPct={stockLine.dayPct}
         onClick={() => router.push(`/stocks/${stockLine.ticker}`)}
       />
@@ -211,7 +211,7 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
       <ToolProgress defaultOpen>
         <ToolProgressHeader loading={false}>{`${name} · 1`}</ToolProgressHeader>
         <ToolProgressContent>
-          <ToolProgressStockRows>{line}</ToolProgressStockRows>
+          <StockRows>{line}</StockRows>
         </ToolProgressContent>
       </ToolProgress>
     );

@@ -2,9 +2,9 @@
 
 /**
  * The stock page's tabs when no thesis is live on the stock — Overview ·
- * Thesis (the empty state) · Fundamentals · Transactions · News — with the sidebar beside every tab's
+ * Thesis (the empty state) · Fundamentals · Transactions — with the sidebar beside every tab's
  * content, as on the trade page. With a live thesis the page renders the
- * thesis's own body instead (ThesisPageBody), with Fundamentals and News after
+ * thesis's own body instead (ThesisPageBody), with Fundamentals after
  * its own. Owns the open tab so Overview's "View all" can switch to
  * Transactions.
  */
@@ -19,7 +19,6 @@ const OVERVIEW = 0;
 const THESIS = 1;
 const FINANCIALS = 2;
 const TRANSACTIONS = 3;
-const NEWS = 4;
 
 export function StockPageTabs({
   overview,
@@ -28,7 +27,6 @@ export function StockPageTabs({
   held,
   thesis,
   financials,
-  news,
   sidebar,
 }: {
   overview: StockOverviewProps;
@@ -41,7 +39,6 @@ export function StockPageTabs({
   /** The Thesis tab with no thesis: the empty state and the way to ask for one. */
   thesis: ReactNode;
   financials: ReactNode;
-  news: ReactNode;
   sidebar: ReactNode;
 }) {
   const [tab, setTab] = useState<number>(OVERVIEW);
@@ -55,7 +52,6 @@ export function StockPageTabs({
         <TabsTrigger value={THESIS}>Thesis</TabsTrigger>
         <TabsTrigger value={FINANCIALS}>Fundamentals</TabsTrigger>
         <TabsTrigger value={TRANSACTIONS}>Transactions</TabsTrigger>
-        <TabsTrigger value={NEWS}>News</TabsTrigger>
       </TabsList>
 
       <TabsContent value={OVERVIEW} className="space-y-8">
@@ -84,13 +80,6 @@ export function StockPageTabs({
           <div className="min-w-0 space-y-8">
             <Transactions ticker={overview.ticker} fills={transactions} openThesis held={held} currentPrice={overview.price} />
           </div>
-          {side}
-        </div>
-      </TabsContent>
-
-      <TabsContent value={NEWS} className="space-y-8">
-        <div className={columns}>
-          <div className="min-w-0 space-y-8">{news}</div>
           {side}
         </div>
       </TabsContent>

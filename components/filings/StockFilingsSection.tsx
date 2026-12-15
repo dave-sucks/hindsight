@@ -10,28 +10,22 @@
  */
 
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { StockRow, StockRows } from "@/components/domain/stock-row";
 import { Skeleton } from "@/components/ui/skeleton";
 import { describeFilingEvent } from "@/lib/market-data/sec-events";
 import type { FilingEntry, FilingsResponse } from "@/lib/types/thesis-sheet";
 
+/** "Dec 9"; a date from another year names its year. */
 function fmtDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const d = new Date(`${iso}T00:00:00Z`);
+  const year = d.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : "numeric";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year, timeZone: "UTC" });
 }
 
-/** Serious and material filings carry a label; routine ones don't need one. */
-function TierBadge({ tier }: { tier: FilingEntry["tier"] }) {
+/** Serious and material filings say so at the row's end, in words; routine ones say nothing. */
+export function FilingTier({ tier }: { tier: FilingEntry["tier"] }) {
   if (tier === "CONTEXT") return null;
-  return (
-    <Badge variant={tier === "RED" ? "destructive" : "secondary"} className="font-normal">
-      {tier === "RED" ? "Serious" : "Material"}
-    </Badge>
-  );
+  return tier === "RED" ? <span className="text-negative">Serious</span> : <span className="text-muted-foreground">Material</span>;
 }
 
 export function StockFilingsSection({ symbol }: { symbol: string }) {
@@ -85,21 +79,18 @@ export function StockFilingsSection({ symbol }: { symbol: string }) {
       <p className="text-sm text-muted-foreground">
         What {symbol} told the SEC in the last {data.days} days. The code is the event; read the document before acting on it.
       </p>
-      <div className="rounded-lg border overflow-hidden bg-card">
+      <StockRows>
         {data.filings.map((f) => (
-          <a
+          <StockRow
             key={`${f.accession}-${f.filedDate}`}
+            lead={fmtDate(f.filedDate)}
+            text={describeFilingEvent(f)}
+            end={<FilingTier tier={f.tier} />}
             href={f.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-3 px-4 py-3 border-b last:border-b-0 hover:bg-muted/50 transition-colors"
-          >
-            <span className="text-xs text-muted-foreground tabular-nums w-24 shrink-0">{fmtDate(f.filedDate)}</span>
-            <span className="text-sm text-foreground flex-1 min-w-0 truncate">{describeFilingEvent(f)}</span>
-            <TierBadge tier={f.tier} />
-          </a>
+            external
+          />
         ))}
-      </div>
+      </StockRows>
     </div>
   );
 }

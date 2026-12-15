@@ -27,6 +27,7 @@
  * appears in both. The chat is a log of what happened.
  */
 
+import { StockRow, StockRows } from "@/components/domain/stock-row";
 import { formatCurrency } from "@/lib/format";
 import { useMemo, useState, type ReactNode } from "react";
 import { useMessage } from "@assistant-ui/react";
@@ -41,8 +42,6 @@ import {
   ToolProgress,
   ToolProgressHeader,
   ToolProgressContent,
-  ToolProgressStockRow,
-  ToolProgressStockRows,
 } from "@/components/ai-elements/tool-progress";
 import type { ThesisCardData } from "@/components/agent/sheets/ThesisSheet";
 
@@ -158,20 +157,21 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
         ) : null}
         {rows.length > 0 ? (
           <Fold label={rowsLabel} inGroup={inGroup} open>
-            <ToolProgressStockRows>
+            <StockRows>
               {rows.map((r) => (
-                <ToolProgressStockRow
+                <StockRow
                   key={r.id ?? r.ticker}
                   ticker={r.ticker}
                   status={r.status}
                   waiting={r.waiting}
                   text={r.text}
                   price={r.price}
+                  hoverPrice
                   dayPct={r.dayPct}
                   onClick={() => setOpenThesis({ thesis_id: r.id, ticker: r.ticker, direction: null } as ThesisCardData)}
                 />
               ))}
-            </ToolProgressStockRows>
+            </StockRows>
           </Fold>
         ) : null}
         {openThesis ? (

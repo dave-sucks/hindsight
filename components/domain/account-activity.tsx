@@ -7,17 +7,12 @@
  * lib/thesis/account-activity.ts. A row opens its stock's Thesis Sheet.
  */
 import { useState } from 'react';
-import Link from 'next/link';
-import { StockLogo } from '@/components/StockLogo';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { PriceChange } from '@/components/ui/price-change';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
-import { TradeBadge } from '@/components/domain/trade-badge';
 import { ThesisSheet } from '@/components/agent/sheets/ThesisSheet';
-import { TRADE_FADED, toneOf } from '@/lib/trade-tag';
+import { toneOf, tradeLook } from '@/lib/trade-tag';
+import { StockRow, StockRows } from '@/components/domain/stock-row';
 import type { AccountActivityKind, AccountActivityLine, ActivityFilter } from '@/lib/thesis/account-activity';
 
 // A dropdown filter starts on a real "All …" item, and `items` gives the
@@ -93,11 +88,11 @@ export function ActivityDays({ items }: { items: AccountActivityLine[] }) {
       {groupByDay(items).map((group) => (
         <div key={group.label}>
           <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60 px-1 pb-1.5">{group.label}</p>
-          <Card className="p-1 gap-1">
+          <StockRows>
             {group.items.map((item) => (
               <ActivityRow key={item.id} item={item} onOpen={item.thesisId ? () => setSheet({ id: item.thesisId!, ticker: item.ticker }) : undefined} />
             ))}
-          </Card>
+          </StockRows>
         </div>
       ))}
       {sheet ? <ThesisSheet open onOpenChange={(o) => { if (!o) setSheet(null); }} thesis_id={sheet.id} ticker={sheet.ticker} direction={null} /> : null}
@@ -105,7 +100,7 @@ export function ActivityDays({ items }: { items: AccountActivityLine[] }) {
   );
 }
 
-// One row per kind: its badge. A trade's line draws the trade's own label
+// One row per kind: its words and dot. A trade's line draws the trade's own label
 // and dot (lib/trade-tag.ts); any other line, its kind's. The server names
 // each line by its stored fields (lib/thesis/account-activity.ts); an old
 // proposal carries its own label ("Trade withdrawn"), an attempt its trade's
@@ -131,60 +126,27 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
 };
 
 /**
- * The row's columns: ticker, label, sentence, gain, fixed so every row lines
- * up. On a phone the label column sizes to its badge. The chat's thesis rows
- * (ToolProgressStockRow, components/ai-elements/tool-progress.tsx) use the same columns.
+ * One line as the app's one row (StockRow): the ticker with the line's dot, then what happened and the sentence, muted;
+ * the gain at the end. Words, not a badge: the dot carries the trade's state, as on the trades table.
  */
-export const ACTIVITY_ROW = 'grid w-full text-left grid-cols-[4.75rem_auto_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_9.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md p-2 hover:bg-muted/70 transition-colors';
-
 function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () => void }) {
-  const kind = { ...ACTIVITY_KIND[item.kind], label: item.label ?? ACTIVITY_KIND[item.kind].label };
-  const gain = item.gain;
-  // A trade that never traded is faded, its badge and its sentence alike.
+  const look = item.trade ? tradeLook(item.trade) : null;
+  const label = look?.label ?? item.label ?? ACTIVITY_KIND[item.kind].label;
+  const dot = { className: look?.dot ?? ACTIVITY_KIND[item.kind].dotClass, label };
+  // A trade that never traded is faded, its words and its sentence alike.
   const faded = item.trade != null && toneOf(item.trade) === 'ended';
-  const badge = item.trade ? (
-    <TradeBadge tag={item.trade} />
-  ) : (
-    <Badge variant="status">
-      <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', kind.dotClass)} />
-      {kind.label}
-    </Badge>
-  );
-  const row = ACTIVITY_ROW;
-
-  // The row opens its stock's Thesis Sheet; a line with no thesis (an attempt on a stock never written up) opens the stock's page.
-  // prefetch={false}: Next fetches every link as it scrolls into view (2026-09-29), and the early fetch saved nothing on the click.
+  const gain = item.gain;
   return (
-    <HoverCard>
-      <HoverCardTrigger
-        render={onOpen ? <button type="button" onClick={onOpen} className={row} /> : <Link prefetch={false} href={item.runId ? `/runs/${item.runId}` : `/stocks/${item.ticker}`} className={row} />}
-      >
-        <span className="flex items-center gap-1.5 min-w-0">
-          <StockLogo ticker={item.ticker} size="sm" />
-          <span className="text-sm font-semibold font-brand truncate">{item.ticker}</span>
-        </span>
-        <span className={cn('min-w-0 overflow-hidden', faded && TRADE_FADED)}>{badge}</span>
-        <span className={cn('min-w-0 text-xs text-muted-foreground tabular-nums truncate', faded && TRADE_FADED)}>
-          {item.text}
-        </span>
-        {/* The gain at the row's own text size: a fact on the line, not a headline. */}
-        <span className="justify-self-end">
-          {gain && <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="xs" />}
-        </span>
-      </HoverCardTrigger>
-      <HoverCardContent side="top" align="start" className="w-72">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <StockLogo ticker={item.ticker} size="md" />
-            <span className="text-base font-semibold font-brand">{item.ticker}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            {badge}
-            {gain && <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="sm" />}
-          </div>
-          <p className="text-sm text-muted-foreground line-clamp-6">{item.detail ?? item.text}</p>
-        </div>
-      </HoverCardContent>
-    </HoverCard>
+    <StockRow
+      ticker={item.ticker}
+      dot={dot}
+      text={`${label} · ${item.text}`}
+      active={look?.shimmer}
+      faded={faded}
+      end={gain ? <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="xs" /> : undefined}
+      onClick={onOpen}
+      // A line with no thesis (an attempt on a stock never written up) opens its run, else the stock's page.
+      href={onOpen ? undefined : item.runId ? `/runs/${item.runId}` : `/stocks/${item.ticker}`}
+    />
   );
 }
