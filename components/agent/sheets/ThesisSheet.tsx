@@ -252,7 +252,6 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
     setOpen((o) => !o);
   };
 
-  // The chips under the label, left aligned: beside it, a narrow sheet broke the label over two lines.
   const chips =
     state.outlook || conviction ? (
       <div className="flex items-center gap-1.5">
@@ -263,9 +262,10 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 
   return (
     <div ref={rootRef} className="scroll-mt-16 space-y-3">
-      <div className="space-y-2">
+      {/* The label left and the chips right; where they don't fit on one line, the chips wrap under the label. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <SectionLabel>
-          <span className="tabular-nums">{opinionAt ? `Opinion as of ${opinionAt}` : "Opinion"}</span>
+          <span className="whitespace-nowrap tabular-nums">{opinionAt ? `Opinion as of ${opinionAt}` : "Opinion"}</span>
         </SectionLabel>
         {chips}
       </div>
