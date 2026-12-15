@@ -9,4 +9,4 @@ A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the f
 
 A stock we watch. Read it as it trades now: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it? Broke the case: stop watching. Another playbook fits it now: move it onto that one. Stronger, its own buy true today: propose the buy. Otherwise move the buy to where the chart puts it, or leave it.
 
-No line touched: do nothing and say why. Done: one note on what happened, whose move it was, the line it touches and the verdict.
+No line touched: do nothing and say why. Done: one note on what happened, whose move it was, the line it touches and the verdict; with nothing new, one line.

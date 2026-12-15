@@ -10,4 +10,4 @@ A stock we hold. A KPI broke, a failure sign of its playbook happened, or its ti
 
 A stock we watch. Read it as it trades now: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it? Its own buy is true today, the case holds: propose the buy. Another playbook fits it, or the setup its reason names is starting: move it onto that one. The case broke: stop watching. No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching. Otherwise move its buy to where the chart now puts it, or leave it.
 
-A price Review that gives the same answer twice: move it to the price that would change your answer, or take it off. Done: one note, what changed and the verdict; no change is an answer.
+A price Review that gives the same answer twice: move it to the price that would change your answer, or take it off. Done: one note, what changed and the verdict; no change is an answer. With nothing new, one line.

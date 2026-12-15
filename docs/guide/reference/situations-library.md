@@ -129,7 +129,7 @@ A sale or trim trigger fired. It fired or is true now, or the owner declined its
 
 A stock we hold. Propose the sale or the trim. Hold only on that new evidence. After the owner declines the sale, the stop stays where it is: raise it, or propose the sale again with today's reasons, quoting the owner; never lower it. A lapsed sale is one the owner never answered: no proposal waits for the owner, nothing was decided, and the stock sits past its floor with nothing protecting it. Propose it again with today's reasons, or set a working floor under today's price, inside the analyst's widest stop, and say in numbers why the stock is held; standing by a sale that is not there is neither. Far under the floor in a market flush, sell as the playbook's rules say: at the floor, or the first bounce. Two sales that fired together get one decision.
 
-Done: one note. With the sale or the trim, it is that trade's reason, by "A trade's reason" in How you write; held, why we planned to sell here, what happened today and the evidence that holds it.
+Done: one note. With the sale or the trim, it is that trade's reason, by "A trade's reason" in How you write; held, why we planned to sell here, today's news and what holds it; with nothing new, one line.
 ```
 
 ## Possible buy
@@ -155,7 +155,7 @@ A buy trigger fired: one written in advance to buy this stock fired or is true n
 
 A stock we watch. Every check holds: propose the buy with its floor. Leave the buy as it is: the proposal waits on it. The market and how sure the case is decide a full or half buy, not whether to buy. A check failed: name it and leave the triggers saying what you wait for. A report is near and the playbook waits it out: put the buy after the report, or take it off and add a review after the report. Left as it is, it fires before the report. It didn't confirm: keep its price, add the missing sign. It ran too far for a floor: read what it is doing now (a base, a flag, a gap that held, a pullback) and move it onto the playbook of yours that fits. The case is weaker: take the buy off and keep a review that brings it back, or stop watching. Today's price is no reason for a new buy price.
 
-Done: one note. With the buy, it is the buy's reason, by "A trade's reason" in How you write; without it, what is new and what you wait for.
+Done: one note. With the buy, it is the buy's reason, by "A trade's reason" in How you write; without it, what is new and what you wait for; with nothing new, one line.
 ```
 
 ## Possible add
@@ -180,7 +180,7 @@ An add trigger fired: a line written in advance to buy more of this holding is t
 
 A stock we hold. The playbook adds here and the case confirms it: propose the add, with the floor the playbook's rules give the bigger position. It doesn't: leave the add, and set the floor where the playbook's rules put it. The move looks spent, far above its averages on the heaviest volume of the run: propose a trim. Not today, though the plan holds: keep the add and say what you wait for (a near report the playbook doesn't buy into: a review after it).
 
-Done: one note. With the add or the trim, it is that trade's reason, by "A trade's reason" in How you write; with the add kept, why the stock moved and what it waits for.
+Done: one note. With the add or the trim, it is that trade's reason, by "A trade's reason" in How you write; with the add kept, why the stock moved and what it waits for; with nothing new, one line.
 ```
 
 ## Report coming
@@ -286,7 +286,7 @@ A stock we hold. Proved the case wrong: propose the sale. Weakened it: set the f
 
 A stock we watch. Read it as it trades now: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it? Broke the case: stop watching. Another playbook fits it now: move it onto that one. Stronger, its own buy true today: propose the buy. Otherwise move the buy to where the chart puts it, or leave it.
 
-No line touched: do nothing and say why. Done: one note on what happened, whose move it was, the line it touches and the verdict.
+No line touched: do nothing and say why. Done: one note on what happened, whose move it was, the line it touches and the verdict; with nothing new, one line.
 ```
 
 ## Floor to fix
@@ -310,7 +310,7 @@ The floor needs fixing. This holding has no working floor, or a floor the owner 
 
 A stock we hold. A floor that fired and stayed passed is the plan saying sell: propose the sale. On a day the whole market flushes, do what the playbook's rules say: sell at the floor, or sell the first bounce where its rules name one, and say the floor you would set if it is kept. Otherwise set the floor just under that structure, with the room the playbook's rules give it, inside the analyst's widest stop; when no floor under today's price fits, propose the sale. When the floor is the owner's, move the size, not the floor. Leave both only for an event in the next few days that a tight floor would shake out, and name it. A round number is not structure, nor is the buy price by reflex. That the business is intact says whether to own the stock, not how much it can lose.
 
-Done: one note on how the stock got here and what drives it now, with the new floor and what it locks in, the trim, the sale, or the event that holds it.
+Done: one note on how the stock got here and what drives it now, with the new floor and what it locks in, the trim, the sale, or the event that holds it; with nothing new, one line.
 ```
 
 ## Review
@@ -338,7 +338,7 @@ A stock we hold. A KPI broke, a failure sign of its playbook happened, or its ti
 
 A stock we watch. Read it as it trades now: what setup is it forming (a base, a flag, a gap that held, a pullback), and which playbook from your list fits it? Its own buy is true today, the case holds: propose the buy. Another playbook fits it, or the setup its reason names is starting: move it onto that one. The case broke: stop watching. No closer to its buy than a month ago, nothing coming: say why it still earns its place, or stop watching. Otherwise move its buy to where the chart now puts it, or leave it.
 
-A price Review that gives the same answer twice: move it to the price that would change your answer, or take it off. Done: one note, what changed and the verdict; no change is an answer.
+A price Review that gives the same answer twice: move it to the price that would change your answer, or take it off. Done: one note, what changed and the verdict; no change is an answer. With nothing new, one line.
 ```
 
 ## Just sold
