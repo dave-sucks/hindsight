@@ -24,6 +24,7 @@ import {
   SuggestionPrimitive,
   ThreadPrimitive,
   useMessage,
+  getExternalStoreMessages,
   useMessagePartReasoning,
   useThread,
 } from "@assistant-ui/react";
@@ -272,8 +273,9 @@ const AssistantMessage: FC = () => {
           </div>
 
           <div className="aui-assistant-message-footer mt-1 flex min-h-7 items-center gap-2">
-            <MessageTime />
-            <div className="flex items-center opacity-0 transition-opacity group-hover:opacity-100">
+            {/* The time shows on hover, with the copy buttons. */}
+            <div className="flex items-center gap-2 opacity-0 transition-opacity group-hover:opacity-100">
+              <MessageTime />
               <BranchPicker />
               <AssistantActionBar />
             </div>
@@ -304,7 +306,9 @@ const LoadedAtProvider: FC<{ children: React.ReactNode }> = ({ children }) => {
 const MessageTime: FC<{ className?: string }> = ({ className }) => {
   const loadedAt = useContext(LoadedAtContext);
   const at = useMessage((m) => {
-    const saved = (m.metadata as { createdAt?: unknown } | undefined)?.createdAt;
+    // assistant-ui keeps only `metadata.custom` of a message it loads, so a saved time is read from the message as sent.
+    const sent = getExternalStoreMessages<{ metadata?: { createdAt?: unknown } }>(m as never)[0];
+    const saved = sent?.metadata?.createdAt ?? (m.metadata as { createdAt?: unknown } | undefined)?.createdAt;
     if (typeof saved === "string") return new Date(saved).getTime();
     const made = m.createdAt instanceof Date ? m.createdAt.getTime() : null;
     return made != null && loadedAt.current != null && made > loadedAt.current + 3_000 ? made : null;
@@ -355,7 +359,7 @@ const AssistantActionBar: FC = () => {
 const UserMessage: FC = () => {
   return (
     <MessagePrimitive.Root
-      className="aui-user-message-root fade-in slide-in-from-bottom-1 mx-auto grid w-full max-w-(--thread-max-width) animate-in auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 py-3 duration-150 [&:where(>*)]:col-start-2"
+      className="aui-user-message-root fade-in slide-in-from-bottom-1 mx-auto grid w-full max-w-(--thread-max-width) animate-in auto-rows-auto grid-cols-[minmax(72px,1fr)_auto] content-start gap-y-2 px-2 py-3 duration-150 [&:where(>*)]:col-start-2 group"
       data-role="user"
     >
       <UserMessageAttachments />
@@ -366,7 +370,7 @@ const UserMessage: FC = () => {
         </div>
       </div>
 
-      <div className="col-span-full col-start-1 row-start-3 flex items-center justify-end gap-2">
+      <div className="col-span-full col-start-1 row-start-3 flex items-center justify-end gap-2 opacity-0 transition-opacity group-hover:opacity-100">
         <BranchPicker className="aui-user-branch-picker -mr-1" />
         <MessageTime />
       </div>
