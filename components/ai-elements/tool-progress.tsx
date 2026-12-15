@@ -305,7 +305,7 @@ export const ToolProgressStockRow = memo(({ ticker, status, waiting, text, tone,
   const said = [status ? statusWord(status) : null, text].filter(Boolean).join(" · ");
   return (
     <div
-      className={cn("flex h-8 w-full items-center gap-3 rounded-md px-1 text-left hover:bg-muted/70", onClick && "cursor-pointer")}
+      className={cn("group/row flex h-8 w-full items-center gap-3 rounded-md px-1 text-left hover:bg-muted/70", onClick && "cursor-pointer")}
       {...(onClick ? opener(onClick) : {})}
     >
       <span className="flex w-24 shrink-0 items-center gap-1.5">
@@ -319,12 +319,15 @@ export const ToolProgressStockRow = memo(({ ticker, status, waiting, text, tone,
       >
         {said}
       </span>
+      {/* Shown on hover: the column opens from 0fr, so the text beside it truncates as the price slides in. */}
       {price != null || dayPct != null ? (
-        <span className="flex shrink-0 items-center gap-2 text-sm tabular-nums">
+        <span className="grid shrink-0 grid-cols-[0fr] opacity-0 transition-[grid-template-columns,opacity] duration-150 ease-out group-hover/row:grid-cols-[1fr] group-hover/row:opacity-100">
+        <span className="flex min-w-0 items-center gap-2 overflow-hidden text-sm tabular-nums">
           {price != null ? <span className="w-20 text-right">{formatCurrency(price)}</span> : null}
           {dayPct != null ? (
             <span className={cn("w-12 text-right", dayPct >= 0 ? "text-positive" : "text-negative")}>{`${dayPct >= 0 ? "+" : ""}${dayPct.toFixed(1)}%`}</span>
           ) : null}
+        </span>
         </span>
       ) : null}
     </div>
