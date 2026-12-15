@@ -165,13 +165,13 @@ describe("After the buy's H2 on AAON, Dec 11, 2026", () => {
     expect(after.join("\n")).not.toContain("90.49");
     // The floor the fill wrote is as it was.
     expect(after).toContain("Sell if below $79.48");
-    expect(now(r)).toContain("Review if below $82.31 · only on the close: $82.31, 4.6% under the price.");
+    expect(now(r)).toContain("Review if below $82.31 · only on the close: $82.31, $4.00 (4.6%) under the price.");
   });
 
   it("a thesis written Dec 10, with no line naming a gap, reads the Dec 9 gap, and the reply says the line is already true, in numbers", async () => {
     const r = await afterTheBuyAdds(new Date("2026-12-10T15:00:00Z"));
     expect(r.crashed).toBe(false);
     expect(triggerSentences(stored(r))).toContain("Review if below $90.49 · only on the close");
-    expect(now(r)).toContain("Review if below $90.49 · only on the close: $90.49, 4.8% above the price; true at today's price: it fires at the 4:20 PM check if the stock closes past it.");
+    expect(now(r)).toContain("Review if below $90.49 · only on the close: $90.49, $4.18 (4.8%) above the price; true at today's price: it fires at the 4:20 PM check if the stock closes past it.");
   });
 });

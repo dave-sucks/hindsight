@@ -34,8 +34,8 @@ describe("the reply ends with the stock's triggers against the price", () => {
     const r = await call({ edit: [{ id: "buy", rationale: "Still the October shelf." }] });
     expect(data(r).now).toEqual([
       "PANW now, $393.29:",
-      "Buy if below $350.52: $350.52, 10.9% under the price.",
-      "Stop watching if below $350.51 · only on the close: $350.51, 10.9% under the price.",
+      "Buy if below $350.52: $350.52, $42.77 (10.9%) under the price.",
+      "Stop watching if below $350.51 · only on the close: $350.51, $42.78 (10.9%) under the price.",
     ]);
   });
 

@@ -91,23 +91,34 @@ export interface TriggerLine {
   line: number;
   /** Its distance from the price, in % of the price: positive above. */
   pct: number;
-  /** "$350.52, 10.9% under the price". */
+  /** "$350.52, $42.77 (10.9%) under the price". */
   words: string;
 }
 
-/** The first price line a trigger's condition draws today, against the live price; null with no line or no price. */
-export function triggerLine(t: Pick<Trigger, "predicate">, read: LineContext): TriggerLine | null {
+/** A written line's distance from the price in dollars and percent: "$0.03 (0.3%) under the price", or "at the price". */
+function awayWords(line: number, price: number): string {
+  const pct = pctFromPrice(line, price);
+  if (Math.abs(pct) < 0.05) return "at the price";
+  return `${money(Math.abs(line - price))} (${Math.abs(pct).toFixed(1)}%) ${pct > 0 ? "above" : "under"} the price`;
+}
+
+/** Every price line a trigger's conditions draw today, against the live price; none with no line or no price. */
+export function triggerLines(t: Pick<Trigger, "predicate">, read: LineContext): TriggerLine[] {
   const price = read.latestQuote?.price;
   const w = shapeOf(t.predicate);
-  if (price == null || price <= 0 || !w) return null;
-  for (const c of conditionsOf(w)) {
+  if (price == null || price <= 0 || !w) return [];
+  return conditionsOf(w).flatMap((c) => {
     const line = lineToday(c, read);
-    if (line == null || !Number.isFinite(line) || line <= 0) continue;
+    if (line == null || !Number.isFinite(line) || line <= 0) return [];
     // A line that moves (an average, a trail) says its number is today's.
     const today = c.watch === "price" && !c.variable ? "" : " today";
-    return { line, pct: pctFromPrice(line, price), words: `$${line.toFixed(2)}${today}, ${distanceWords(line, price)}` };
-  }
-  return null;
+    return [{ line, pct: pctFromPrice(line, price), words: `$${line.toFixed(2)}${today}, ${awayWords(line, price)}` }];
+  });
+}
+
+/** The first of a trigger's price lines; null with none. */
+export function triggerLine(t: Pick<Trigger, "predicate">, read: LineContext): TriggerLine | null {
+  return triggerLines(t, read)[0] ?? null;
 }
 
 // ── A line's state on a book row ────────────────────────────────────────
