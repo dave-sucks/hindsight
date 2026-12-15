@@ -60,14 +60,9 @@ export async function sendProposalPendingPush(orderId: string): Promise<void> {
     const direction = order.position.direction as "LONG" | "SHORT";
     const isClose = intent === "CLOSE" || intent === "PARTIAL_CLOSE";
 
-    // Same canonical sentence as the email subject (proposalHeadline) —
-    // closes carry signed P&L off the live exit price, opens carry est. cost.
-    // Alpaca real-time last trade (getLiveExitPrice), NOT Finnhub /quote.c
-    // which returns a stale prior close near open — see exit-quote.ts. On
-    // null the P&L clause is simply dropped; the push never blocks or lies.
+    // Same sentence as the email subject (proposalHeadline). A sale is priced off the live exit
+    // (getLiveExitPrice, see exit-quote.ts); on null the dollars are simply dropped.
     const liveExit = isClose ? await getLiveExitPrice(order.symbol) : null;
-    const pnlKnown = isClose && liveExit != null && order.position.avgCost > 0;
-    const dirSign = direction === "LONG" ? 1 : -1;
 
     const headline = proposalHeadline({
       intent,
@@ -75,13 +70,7 @@ export async function sendProposalPendingPush(orderId: string): Promise<void> {
       environment,
       ticker: order.symbol,
       qty: order.quantity,
-      pnlPct: pnlKnown
-        ? ((liveExit - order.position.avgCost) / order.position.avgCost) * 100 * dirSign
-        : null,
-      pnlUsd: pnlKnown
-        ? (liveExit - order.position.avgCost) * order.quantity * dirSign
-        : null,
-      estimatedCost: isClose ? null : order.quantity * order.position.avgCost,
+      price: isClose ? liveExit : order.position.avgCost,
       includeLivePrefix: false, // LIVE is carried by the title
     });
 

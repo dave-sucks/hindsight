@@ -1,19 +1,15 @@
 /**
- * proposalHeadline — THE one sentence describing a pending trade proposal.
- * The email subject, the ntfy push body, and the email card headline all
- * render this same string so every channel reads identically:
+ * proposalHeadline — THE one sentence describing a pending trade proposal: the app's own label and sentence
+ * (`tradeLabel`'s kind, `tradeSentence`, lib/trade-tag.ts) with the stock named, so the email subject, the push and
+ * the email's title read as the Activity feed and the proposal card do:
  *
- *   "[LIVE] Hindsight wants to sell 181 shares of ARQT for +25.6% (+$1,025)"
- *   "Hindsight wants to buy 60 shares of SMTC (~$3,480)"
+ *   "[LIVE] Proposal · Buy 7 shares of MA, $4,554.43 cost"
+ *   "Proposal · Sell 33 shares of NVDA for $4,117.25"
  *
- * Branded "Hindsight" rather than the analyst name — which analyst staged
- * the proposal is visible in the app; the notification only needs the what,
- * how much, and at what gain. Closes carry signed P&L (% and $) when the
- * exit quote is known; opens/adds carry the estimated order cost.
- *
- * If you change the wording here, every proposal surface changes together —
- * that is the point. Do not rebuild this string at a call site.
+ * If you change the wording here, every proposal surface changes together. Do not rebuild this string at a call site.
  */
+
+import { tradeActionOf, tradeSentence } from "@/lib/trade-tag";
 
 export type ProposalIntent = "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE";
 
@@ -23,48 +19,15 @@ export interface ProposalHeadlineParts {
   environment: "PAPER" | "LIVE";
   ticker: string;
   qty: number;
-  /** CLOSE / PARTIAL_CLOSE with a known exit quote — signed. */
-  pnlPct?: number | null;
-  pnlUsd?: number | null;
-  /** OPEN / ADD — estimated order cost in dollars. */
-  estimatedCost?: number | null;
+  /** The price the trade is proposed at (a sale's live exit); without it the sentence has no dollars. */
+  price?: number | null;
   /** Subject lines want "[LIVE] "; push bodies carry LIVE in the title. */
   includeLivePrefix?: boolean;
 }
 
-export function proposalVerb(
-  intent: ProposalIntent,
-  direction: "LONG" | "SHORT",
-): string {
-  if (intent === "OPEN") return direction === "LONG" ? "buy" : "short";
-  if (intent === "ADD") return "add";
-  if (intent === "CLOSE") return direction === "LONG" ? "sell" : "cover";
-  if (intent === "PARTIAL_CLOSE") return "trim";
-  return "trade";
-}
-
-function wholeDollars(n: number): string {
-  return `$${Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-}
-
 export function proposalHeadline(p: ProposalHeadlineParts): string {
-  const prefix =
-    p.includeLivePrefix !== false && p.environment === "LIVE" ? "[LIVE] " : "";
-  const verb = proposalVerb(p.intent, p.direction);
-  const shares = p.qty === 1 ? "share" : "shares";
-  const base = `${prefix}Hindsight wants to ${verb} ${p.qty.toLocaleString()} ${shares} of ${p.ticker}`;
-
-  const isClose = p.intent === "CLOSE" || p.intent === "PARTIAL_CLOSE";
-  if (isClose && p.pnlPct != null) {
-    const pct = `${p.pnlPct >= 0 ? "+" : "-"}${Math.abs(p.pnlPct).toFixed(1)}%`;
-    const usd =
-      p.pnlUsd != null
-        ? ` (${p.pnlUsd >= 0 ? "+" : "-"}${wholeDollars(p.pnlUsd)})`
-        : "";
-    return `${base} for ${pct}${usd}`;
-  }
-  if (!isClose && p.estimatedCost != null && p.estimatedCost > 0) {
-    return `${base} (~${wholeDollars(p.estimatedCost)})`;
-  }
-  return base;
+  const prefix = p.includeLivePrefix !== false && p.environment === "LIVE" ? "[LIVE] " : "";
+  const action = tradeActionOf(p.intent, null, p.direction) ?? "BUY";
+  const sentence = tradeSentence({ action, state: "proposed", quantity: p.qty, price: p.price ?? null, ticker: p.ticker });
+  return `${prefix}Proposal · ${sentence}`;
 }

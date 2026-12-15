@@ -14,6 +14,7 @@
 import { tradeOpenedHtml } from "@/lib/emails/trade-opened";
 import { tradeClosedHtml } from "@/lib/emails/trade-closed";
 import { proposalPendingHtml } from "@/lib/emails/proposal-pending";
+import { proposalHeadline } from "@/lib/emails/proposal-headline";
 import { dailyRunDigestHtml } from "@/lib/emails/daily-run-digest";
 import { getSessionUser } from "@/lib/auth/session";
 
@@ -106,7 +107,10 @@ function renderSample(kind: PreviewKind): string {
         estimatedPrice: 102.84,
         estimatedCost: 38 * 102.84,
         currentPrice: 102.84,
+        dayPct: -1.2,
         stopLoss: 95.5,
+        orderWords: "Limit $105.93, Day",
+        title: proposalHeadline({ intent: "OPEN", direction: "LONG", environment: "LIVE", ticker: "LNTH", qty: 38, price: 102.84, includeLivePrefix: false }),
         expiresAt,
         rationale:
           "ENTER trigger validated: live $LNTH quote still holds above the $102.82 breakout level at ~$102.84, trend remains bullish above the 20/50-day SMAs, and there are no contradictory recent headlines in the feed. June 29 FDA PDUFA setup remains intact with the Goldman health thesis confirmed.",
@@ -125,6 +129,9 @@ function renderSample(kind: PreviewKind): string {
         estimatedCost: 53 * 286.07,
         entryPrice: 217.6,
         currentPrice: 286.07,
+        dayPct: 2.4,
+        orderWords: "Limit $277.49, Day",
+        title: proposalHeadline({ intent: "CLOSE", direction: "LONG", environment: "PAPER", ticker: "MRVL", qty: 53, price: 286.07, includeLivePrefix: false }),
         openedAt: nineDaysAgo,
         expiresAt,
         rationale:

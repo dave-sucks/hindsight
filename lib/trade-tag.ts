@@ -127,6 +127,8 @@ export interface TradeSentenceFacts extends TradeTag {
   moveTo?: string | null;
   /** How it ended, one word ("expired", "withdrawn", "approved" on a move): it leads the sentence. */
   outcome?: string | null;
+  /** Away from the stock (an email, a push): "Buy 7 shares of MA, $4,554.43 cost". */
+  ticker?: string | null;
 }
 
 /**
@@ -146,7 +148,7 @@ function tradeWords(t: TradeSentenceFacts): string {
   if (t.quantity == null) return verb;
   const dollars = t.price != null ? t.quantity * t.price : null;
   const money = dollars == null ? "" : BUYING.has(t.action) ? `, ${formatCurrency(dollars)} cost` : ` for ${formatCurrency(dollars)}`;
-  return `${verb} ${shares(t.quantity)}${money}`;
+  return `${verb} ${shares(t.quantity)}${t.ticker ? ` of ${t.ticker}` : ""}${money}`;
 }
 
 /** How it ended, in front: "Withdrawn — Buy 27 shares, $2,470.63 cost". No outcome, the sentence alone. */
