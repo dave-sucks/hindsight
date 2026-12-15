@@ -23,7 +23,7 @@ export type StockRowDot = { className: string; label: string };
 export type StockRowProps = {
   /** The stock. Absent on a row inside the stock's own page (a filing): `lead` takes its place. */
   ticker?: string;
-  /** In place of the ticker: a date or a label, in the same fixed column. */
+  /** A date, in the ticker's own font and column: after the ticker when both are given, alone on the stock's own page. */
   lead?: ReactNode;
   /** The company's name, first in the muted text. */
   name?: string | null;
@@ -35,6 +35,8 @@ export type StockRowProps = {
   dot?: StockRowDot | null;
   /** What the row says, muted, after the status. Truncates before the price; the whole of it is the row's hover title. */
   text?: string | null;
+  /** The text in the foreground colour: a card's header, where it names the thing (a filing's event, a report's quarter). */
+  strong?: boolean;
   tone?: "pos" | "neg";
   /** While the work runs: the text shimmers. */
   active?: boolean;
@@ -80,6 +82,7 @@ export const StockRow = memo(function StockRow({
   waiting,
   dot,
   text,
+  strong,
   tone,
   active,
   faded,
@@ -103,20 +106,20 @@ export const StockRow = memo(function StockRow({
 
   const body = (
     <>
-      <span className={cn("flex w-24 shrink-0 items-center gap-1.5", faded && TRADE_FADED)}>
+      <span className={cn("flex min-w-24 shrink-0 items-center gap-1.5", faded && TRADE_FADED)}>
         {ticker ? (
           <>
             <StockLogo ticker={ticker} size="xs" />
             <span className="truncate text-sm font-medium">${ticker}</span>
             {dot !== null ? <StatusDot {...(dot ?? statusDot(status, waiting))} /> : null}
           </>
-        ) : (
-          <span className="truncate text-sm text-muted-foreground tabular-nums">{lead}</span>
-        )}
+        ) : null}
+        {lead != null ? <span className="shrink-0 text-sm font-medium tabular-nums">{lead}</span> : null}
       </span>
       <span
         className={cn(
-          "min-w-0 flex-1 truncate text-sm text-muted-foreground",
+          "min-w-0 flex-1 truncate text-sm",
+          strong ? "text-foreground" : "text-muted-foreground",
           tone === "pos" && "text-positive",
           tone === "neg" && "text-negative",
           active && "shimmer-text",

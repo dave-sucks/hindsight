@@ -12,6 +12,7 @@
 import { useEffect, useState } from "react";
 import { StockCard, StockCards } from "@/components/domain/stock-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { describeFilingEvent } from "@/lib/market-data/sec-events";
 import type { FilingEntry, FilingsResponse } from "@/lib/types/thesis-sheet";
 
@@ -22,17 +23,29 @@ function fmtDate(iso: string): string {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year, timeZone: "UTC" });
 }
 
-/** Serious and material filings say so at the row's end, in words; routine ones say nothing. */
-/** "8-K — major agreement signed (1.01), …" as the card's two parts: the form in the header, the events under it. */
-export function filingParts(f: Parameters<typeof describeFilingEvent>[0]): { form: string; events: string | null } {
+/**
+ * A filing as the card says it: the form and its first event in the header ("8-K — officer or director leaving or
+ * joining (5.02)", "+2 more" when there are more), and every event under it when there are several.
+ */
+export function filingParts(f: Parameters<typeof describeFilingEvent>[0]): { title: string; events: string | null } {
   const [form, ...rest] = describeFilingEvent(f).split(" — ");
-  const events = rest.join(" — ");
-  return { form, events: events ? events[0].toUpperCase() + events.slice(1) : null };
+  const events = rest.join(" — ").split(/(?<=\)), /).filter(Boolean);
+  if (events.length === 0) return { title: form, events: null };
+  const more = events.length > 1 ? ` +${events.length - 1} more` : "";
+  const all = events.join(", ");
+  return { title: `${form} — ${events[0]}${more}`, events: events.length > 1 ? all[0].toUpperCase() + all.slice(1) : null };
 }
 
+/** How much a filing matters, at the header's end: a dot and the word; routine ones say nothing. */
 export function FilingTier({ tier }: { tier: FilingEntry["tier"] }) {
   if (tier === "CONTEXT") return null;
-  return tier === "RED" ? <span className="text-negative">Serious</span> : <span className="text-muted-foreground">Material</span>;
+  const serious = tier === "RED";
+  return (
+    <span className={cn("flex items-center gap-1.5", serious ? "text-negative" : "text-foreground")}>
+      <span className={cn("size-1.5 rounded-full", serious ? "bg-negative" : "bg-amber-500")} />
+      {serious ? "Serious" : "Material"}
+    </span>
+  );
 }
 
 export function StockFilingsSection({ symbol }: { symbol: string }) {
@@ -88,12 +101,12 @@ export function StockFilingsSection({ symbol }: { symbol: string }) {
       </p>
       <StockCards>
         {data.filings.map((f) => {
-          const { form, events } = filingParts(f);
+          const { title, events } = filingParts(f);
           return (
             <StockCard
               key={`${f.accession}-${f.filedDate}`}
               lead={fmtDate(f.filedDate)}
-              text={form}
+              text={title}
               end={<FilingTier tier={f.tier} />}
               href={f.url}
               external

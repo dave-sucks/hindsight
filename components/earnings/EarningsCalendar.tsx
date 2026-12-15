@@ -72,9 +72,7 @@ function Row({ row }: { row: EarningsDayRow }) {
   const reported = row.epsActual != null;
   const quarter = row.year != null && row.quarter != null ? `Q${row.quarter} ${row.year}` : null;
   const body = [
-    quarter,
-    bell(row.hour),
-    reported ? null : "Not yet reported",
+    row.companyName,
     figure("EPS", row.epsEstimate, row.epsActual, (n) => `${n < 0 ? "-" : ""}$${Math.abs(n).toFixed(2)}`),
     figure("Revenue", row.revenueEstimate, row.revenueActual, money),
   ]
@@ -83,9 +81,18 @@ function Row({ row }: { row: EarningsDayRow }) {
   return (
     <StockCard
       ticker={row.symbol}
-      name={row.companyName}
       dot={onBookDot(row.analystIds)}
-      end={<Verdict actual={row.epsActual} estimate={row.epsEstimate} />}
+      text={quarter ? `${quarter} earnings` : "Earnings"}
+      end={
+        reported && pctOf(row.epsActual, row.epsEstimate) != null ? (
+          <Verdict actual={row.epsActual} estimate={row.epsEstimate} />
+        ) : reported ? (
+          // An estimate too small to beat by a percent (a cent): the figures below say how it went.
+          <span className="text-muted-foreground">Reported</span>
+        ) : (
+          <span className="text-muted-foreground">{bell(row.hour) ?? "Not yet reported"}</span>
+        )
+      }
       price={row.price}
       dayPct={row.changePct}
       href={`/stocks/${row.symbol}`}
@@ -96,17 +103,16 @@ function Row({ row }: { row: EarningsDayRow }) {
 
 function FilingRow({ row }: { row: FilingsDayRow }) {
   const holders = row.rootForm === "SCHEDULE 13D" && row.filers.length ? `Filed by ${row.filers.join(", ")}` : null;
-  const { form, events } = filingParts(row);
+  const { title, events } = filingParts(row);
   return (
     <StockCard
       ticker={row.ticker}
-      name={row.companyName}
       dot={onBookDot(row.analystIds)}
-      text={form}
+      text={title}
       end={<FilingTier tier={row.tier} />}
       href={row.url}
       external
-      body={[events, holders].filter(Boolean).join(". ") || null}
+      body={[row.companyName, holders, events].filter(Boolean).join(" · ") || null}
     />
   );
 }

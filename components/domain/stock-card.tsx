@@ -30,7 +30,10 @@ export function StockCard({ body, ...header }: StockRowProps & { body?: ReactNod
 
   const expand =
     cut || open ? (
-      <Button variant="ghost" size="icon-xs" aria-label={open ? "Show less" : "Show more"}
+      <Button
+        variant="ghost"
+        size="icon-xs"
+        aria-label={open ? "Show less" : "Show more"}
         onClick={(e) => {
           // Inside a card that is a link, the button must not follow it.
           e.preventDefault();
@@ -43,7 +46,7 @@ export function StockCard({ body, ...header }: StockRowProps & { body?: ReactNod
 
   return (
     <div className="rounded-lg border p-1">
-      <StockRow {...header} action={expand ?? header.action} />
+      <StockRow strong {...header} action={expand ?? header.action} />
       {body ? (
         // The padding sits on the wrapper: on the clamped paragraph it would show the cut third line.
         <div className={cn("px-1 pt-1 pb-1.5", header.onClick && "cursor-pointer")} onClick={header.onClick}>
