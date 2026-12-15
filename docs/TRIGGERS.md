@@ -476,7 +476,9 @@ didn't load is not a false, and the trigger waits for the next close. A change
 to a trigger's condition or action clears both times (`freshFire` in `ops.ts`; on
 an inherited rule, every stock's `triggerState` entry for it). A change to its
 mode or its note keeps them. The pill and the card say it: "Fired Nov 18 ·
-fires again after a close back above $150" (`firesAgainWords`).
+fires again after a close back above $150" (`firesAgainWords`). An agent's
+replies and its row say it in words, with when it fired and what the fire
+starts (`firedWords` and `firesNextWords`, `evaluate.ts`, beside `shouldFire`).
 
 How each measure reads:
 
