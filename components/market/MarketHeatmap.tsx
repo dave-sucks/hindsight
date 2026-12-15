@@ -19,11 +19,10 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, Treemap, XAxis, YAxis } from "recharts";
+import { ResponsiveContainer, Tooltip, Treemap } from "recharts";
+import { StockRow, StockRows } from "@/components/domain/stock-row";
 import { Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { Heatmap, HeatSector, Ours } from "@/lib/market/heatmap";
@@ -232,52 +231,42 @@ function Legend({ view }: { view: View }) {
   );
 }
 
-const boardConfig = { vsSpy: { label: "Against the S&P, 3 months" } } satisfies ChartConfig;
-
-function BoardChart({ title, rows }: { title: string; rows: { fund: string; name: string; vsSpy: number }[] }) {
+/** One list of funds as the app's rows: the fund, its name, and its last 3 months against the S&P's at the end. */
+function BoardList({ title, rows }: { title: string; rows: { fund: string; name: string; vsSpy: number }[] }) {
   if (rows.length === 0) return null;
-  const data = rows.map((r) => ({ label: `${r.fund} ${r.name}`, vsSpy: r.vsSpy }));
   return (
     <div className="space-y-2">
       <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</div>
-      <ChartContainer config={boardConfig} style={{ aspectRatio: "auto", height: rows.length * 22 + 16, width: "100%" }}>
-        <BarChart data={data} layout="vertical" margin={{ left: 0, right: 8, top: 0, bottom: 0 }} barCategoryGap="20%">
-          <XAxis type="number" hide />
-          <YAxis type="category" dataKey="label" width={210} axisLine={false} tickLine={false} tick={{ fontSize: 11 }} interval={0} />
-          <ChartTooltip
-            cursor={{ fill: "var(--muted)" }}
-            content={<ChartTooltipContent hideIndicator formatter={(v) => <span className="tabular-nums">{pct(Number(v), 1).replace("%", " pts")} vs the S&P</span>} />}
+      <StockRows>
+        {rows.map((r) => (
+          <StockRow
+            key={r.fund}
+            ticker={r.fund}
+            dot={null}
+            text={r.name}
+            end={<span className={r.vsSpy >= 0 ? "text-positive" : "text-negative"}>{pct(r.vsSpy, 1).replace("%", " pts")}</span>}
           />
-          <Bar dataKey="vsSpy" radius={2} isAnimationActive={false}>
-            {data.map((d) => (
-              <Cell key={d.label} fill={d.vsSpy >= 0 ? "var(--positive)" : "var(--negative)"} />
-            ))}
-          </Bar>
-        </BarChart>
-      </ChartContainer>
+        ))}
+      </StockRows>
     </div>
   );
 }
 
-function FundsBoardCard({ board }: { board: Heatmap["board"] }) {
-  const asOf = board ? new Date(`${board.asOf}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" }) : null;
+/** The sectors and industries against the S&P, above the map: two lists of the app's rows, best first. */
+function FundsBoard({ board }: { board: Heatmap["board"] }) {
+  if (!board) return <p className="text-sm text-muted-foreground">The sectors against the S&P show once the 6:30 chart numbers are read.</p>;
+  const asOf = new Date(`${board.asOf}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Sectors and industries against the S&P</CardTitle>
-        <CardDescription>
-          {board ? `Each fund's last 3 months minus the S&P's, in points, as of the ${asOf} close.` : "The 6:30 chart numbers haven't been read yet."}
-        </CardDescription>
-      </CardHeader>
-      {board ? (
-        <CardContent>
-          <div className="grid gap-6 md:grid-cols-2">
-            <BoardChart title="Sectors" rows={board.rows.filter((r) => r.level === "sector")} />
-            <BoardChart title="Industries" rows={board.rows.filter((r) => r.level !== "sector")} />
-          </div>
-        </CardContent>
-      ) : null}
-    </Card>
+    <div className="space-y-3">
+      <div className="space-y-1">
+        <h2 className="text-lg font-medium">Against the S&P</h2>
+        <p className="text-sm text-muted-foreground">Each fund&apos;s last 3 months minus the S&P&apos;s, in points, as of the {asOf} close.</p>
+      </div>
+      <div className="grid gap-6 md:grid-cols-2">
+        <BoardList title="Sectors" rows={board.rows.filter((r) => r.level === "sector")} />
+        <BoardList title="Industries" rows={board.rows.filter((r) => r.level !== "sector")} />
+      </div>
+    </div>
   );
 }
 
@@ -331,7 +320,7 @@ export function MarketHeatmap() {
 
   return (
     <div className="space-y-4">
-      <FundsBoardCard board={map.board} />
+      <FundsBoard board={map.board} />
 
       <div className="flex items-center justify-between gap-2">
         <Tabs value={view} onValueChange={(v) => setView(v as View)}>

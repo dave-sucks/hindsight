@@ -10,27 +10,41 @@
  */
 
 import { useEffect, useState } from "react";
-import { Badge } from "@/components/ui/badge";
+import { StockCard, StockCards } from "@/components/domain/stock-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { describeFilingEvent } from "@/lib/market-data/sec-events";
 import type { FilingEntry, FilingsResponse } from "@/lib/types/thesis-sheet";
 
+/** "Dec 9"; a date from another year names its year. */
 function fmtDate(iso: string): string {
-  return new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
+  const d = new Date(`${iso}T00:00:00Z`);
+  const year = d.getUTCFullYear() === new Date().getUTCFullYear() ? undefined : "numeric";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year, timeZone: "UTC" });
 }
 
-/** Serious and material filings carry a label; routine ones don't need one. */
-function TierBadge({ tier }: { tier: FilingEntry["tier"] }) {
+/**
+ * A filing as the card says it: the form and its first event in the header ("8-K — officer or director leaving or
+ * joining (5.02)", "+2 more" when there are more), and every event under it when there are several.
+ */
+export function filingParts(f: Parameters<typeof describeFilingEvent>[0]): { title: string; events: string | null } {
+  const [form, ...rest] = describeFilingEvent(f).split(" — ");
+  const events = rest.join(" — ").split(/(?<=\)), /).filter(Boolean);
+  if (events.length === 0) return { title: form, events: null };
+  const more = events.length > 1 ? ` +${events.length - 1} more` : "";
+  const all = events.join(", ");
+  return { title: `${form} — ${events[0]}${more}`, events: events.length > 1 ? all[0].toUpperCase() + all.slice(1) : null };
+}
+
+/** How much a filing matters, at the header's end: a dot and the word; routine ones say nothing. */
+export function FilingTier({ tier }: { tier: FilingEntry["tier"] }) {
   if (tier === "CONTEXT") return null;
+  const serious = tier === "RED";
   return (
-    <Badge variant={tier === "RED" ? "destructive" : "secondary"} className="font-normal">
-      {tier === "RED" ? "Serious" : "Material"}
-    </Badge>
+    <span className="flex items-center gap-1.5">
+      <span className={cn("size-1.5 rounded-full", serious ? "bg-negative" : "bg-amber-500")} />
+      {serious ? "Serious" : "Material"}
+    </span>
   );
 }
 
@@ -85,21 +99,22 @@ export function StockFilingsSection({ symbol }: { symbol: string }) {
       <p className="text-sm text-muted-foreground">
         What {symbol} told the SEC in the last {data.days} days. The code is the event; read the document before acting on it.
       </p>
-      <div className="rounded-lg border overflow-hidden bg-card">
-        {data.filings.map((f) => (
-          <a
-            key={`${f.accession}-${f.filedDate}`}
-            href={f.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-3 px-4 py-3 border-b last:border-b-0 hover:bg-muted/50 transition-colors"
-          >
-            <span className="text-xs text-muted-foreground tabular-nums w-24 shrink-0">{fmtDate(f.filedDate)}</span>
-            <span className="text-sm text-foreground flex-1 min-w-0 truncate">{describeFilingEvent(f)}</span>
-            <TierBadge tier={f.tier} />
-          </a>
-        ))}
-      </div>
+      <StockCards>
+        {data.filings.map((f) => {
+          const { title, events } = filingParts(f);
+          return (
+            <StockCard
+              key={`${f.accession}-${f.filedDate}`}
+              lead={fmtDate(f.filedDate)}
+              text={title}
+              end={<FilingTier tier={f.tier} />}
+              href={f.url}
+              external
+              body={events}
+            />
+          );
+        })}
+      </StockCards>
     </div>
   );
 }

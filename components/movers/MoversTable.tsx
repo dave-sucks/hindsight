@@ -14,8 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { StockLogo } from "@/components/StockLogo";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PnlBadge } from "@/components/ui/pnl-badge";
-import { WatchlistDropdown } from "@/components/stocks/WatchlistDropdown";
+import { StatusDot } from "@/components/ui/trade-row";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { ChipTabs } from "@/components/ui/chip-tabs";
@@ -37,6 +36,12 @@ function fmtVolume(v: number | null): string {
   return String(v);
 }
 
+/** A move as the homepage table writes it: plain text in its colour, no badge. */
+function Move({ pct }: { pct: number | null }) {
+  if (pct == null) return <span className="text-muted-foreground/40">—</span>;
+  return <span className={cn("text-sm tabular-nums", pct >= 0 ? "text-positive" : "text-negative")}>{`${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`}</span>;
+}
+
 /** Each tab's natural order: gainers by biggest rise, losers by biggest fall, active by volume. */
 function defaultSort(kind: MoverKind): { key: SortKey; desc: boolean } {
   if (kind === "losers") return { key: "changePct", desc: false };
@@ -45,10 +50,8 @@ function defaultSort(kind: MoverKind): { key: SortKey; desc: boolean } {
 }
 
 export function MoversTable({
-  analysts,
   initialKind = "gainers",
 }: {
-  analysts: Array<{ id: string; name: string }>;
   initialKind?: MoverKind;
 }) {
   const [kind, setKind] = useState<MoverKind>(initialKind);
@@ -144,22 +147,21 @@ export function MoversTable({
                 <TableHead className="hidden md:table-cell w-28 text-right">
                   <button onClick={() => sortBy("volume")}>Volume{arrow("volume")}</button>
                 </TableHead>
-                <TableHead className="w-12" />
               </TableRow>
             </TableHeader>
             <TableBody>
               {rows.map((r) => (
-                <TableRow key={r.symbol}>
+                <TableRow key={r.symbol} className="group/row">
                   <TableCell>
+                    {/* The homepage table's name cell: the logo, the ticker and its dot, the name under it. */}
                     <Link href={`/stocks/${r.symbol}`} className="flex items-center gap-2 min-w-0">
                       <StockLogo ticker={r.symbol} size="md" className="rounded-md" />
                       <div className="flex flex-col min-w-0">
-                        <span className="text-sm font-medium truncate">{r.name ?? r.symbol}</span>
-                        <span className="text-xs text-muted-foreground truncate">
-                          <span className="tabular-nums">{r.symbol}</span>
-                          {r.exchange ? ` · ${r.exchange}` : ""}
-                          {r.analystIds.length > 0 ? " · On your book" : ""}
+                        <span className="flex items-center gap-1.5">
+                          <span className="text-sm font-medium">{r.symbol}</span>
+                          {r.analystIds.length > 0 ? <StatusDot className="bg-brand-blue" label="On your book" /> : null}
                         </span>
+                        <span className="text-xs text-muted-foreground truncate">{r.name ?? r.exchange ?? ""}</span>
                       </div>
                     </Link>
                   </TableCell>
@@ -167,29 +169,15 @@ export function MoversTable({
                     {r.price != null ? `$${r.price.toFixed(2)}` : "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    {r.changePct != null ? (
-                      <PnlBadge value={r.changePct} format="percent" className="text-xs" />
-                    ) : (
-                      <span className="text-muted-foreground/40">—</span>
-                    )}
+                    <Move pct={r.changePct} />
                   </TableCell>
                   {([r.move5d, r.move1m, r.move6m] as const).map((m, i) => (
                     <TableCell key={i} className="hidden lg:table-cell text-right">
-                      {m != null ? (
-                        <PnlBadge value={m} format="percent" className="text-xs" />
-                      ) : (
-                        <span className="text-muted-foreground/40">—</span>
-                      )}
+                      <Move pct={m} />
                     </TableCell>
                   ))}
                   <TableCell className="hidden md:table-cell text-right text-sm tabular-nums font-light">
                     {fmtVolume(r.volume)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <WatchlistDropdown
-                      symbol={r.symbol}
-                      analysts={analysts.map((a) => ({ ...a, isWatched: r.analystIds.includes(a.id) }))}
-                    />
                   </TableCell>
                 </TableRow>
               ))}

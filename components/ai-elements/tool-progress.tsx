@@ -15,9 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format";
 import { StockLogo } from "@/components/StockLogo";
-import { StatusDot } from "@/components/ui/trade-row";
-import { TRADE_DOT } from "@/lib/trade-tag";
-import { getTradeStatusDisplay } from "@/lib/trade-status";
+import { StockRows } from "@/components/domain/stock-row";
 import {
   Table,
   TableHeader,
@@ -206,12 +204,12 @@ function TableLine({ columns, rows, onRowClick, trailing, actionIcon, lead, note
       </ToolProgressItem>
     );
   return (
-    <ToolProgressStockRows>
+    <StockRows>
       <ToolProgressTickerItem ticker={row.ticker} actionIcon={row.actionIcon ?? actionIcon} trailing={trailing} {...open}>
         {line}
         {more}
       </ToolProgressTickerItem>
-    </ToolProgressStockRows>
+    </StockRows>
   );
 }
 
@@ -260,85 +258,6 @@ export const ToolProgressTable = memo((props: ToolProgressTableProps) => {
   );
 });
 ToolProgressTable.displayName = "ToolProgressTable";
-
-// ── Stock row ──────────────────────────────────────────────────────────────
-// Every stock that isn't a row of a table draws this one row, a read's and an action's alike (the owner, Dec 14,
-// 2026): fixed slots, never a layout per tool or per status. A click opens the stock.
-
-export type ToolProgressStockRowProps = {
-  ticker: string;
-  /** The thesis status word ("held", "watch", "passed"…), as the stock's line says it; none for a stock with no thesis. */
-  status?: string | null;
-  /** A trade on it that waits for the owner ("sell 9"): the dot breathes, as on the trades table. */
-  waiting?: string | null;
-  /** What the row says, muted, after the status: a read's facts, or what a tool did in its own words. Truncates before the price. */
-  text?: string | null;
-  tone?: "pos" | "neg";
-  /** While the call runs: the text shimmers. */
-  active?: boolean;
-  price?: number | null;
-  dayPct?: number | null;
-  onClick?: () => void;
-};
-
-/** The status as one word, first letter up ("held" → "Held", "watch" → "Watching"). */
-export function statusWord(status: string): string {
-  const word = status.split(" · ")[0].trim().toLowerCase();
-  if (word === "watch") return "Watching";
-  return word ? word[0].toUpperCase() + word.slice(1) : "";
-}
-
-/** The dot by the ticker, the trades table's: a waiting trade's breathing amber, else the stock's status. */
-function rowDot(status: string | null | undefined, waiting: string | null | undefined): { className: string; label: string } {
-  if (waiting) return { className: TRADE_DOT.open, label: `Waiting for you: ${waiting}` };
-  const word = (status ?? "").split(" · ")[0].trim().toLowerCase();
-  if (word === "held" || word === "holding" || word === "promoted") return { className: getTradeStatusDisplay("OPEN").dotClass, label: statusWord(word) };
-  if (word === "watch" || word === "watching") return { className: "bg-brand-blue", label: "Watching" };
-  return { className: "bg-muted-foreground/40", label: word ? statusWord(word) : "No thesis" };
-}
-
-/**
- * One stock as one line, the same for a read and for an action: the logo, the ticker and its dot; the status and
- * the row's text, muted, truncating; the price and the day's move at the right.
- */
-export const ToolProgressStockRow = memo(({ ticker, status, waiting, text, tone, active, price, dayPct, onClick }: ToolProgressStockRowProps) => {
-  const said = [status ? statusWord(status) : null, text].filter(Boolean).join(" · ");
-  return (
-    <div
-      className={cn("group/row flex h-8 w-full items-center gap-3 rounded-md px-1 text-left hover:bg-muted/70", onClick && "cursor-pointer")}
-      {...(onClick ? opener(onClick) : {})}
-    >
-      <span className="flex w-24 shrink-0 items-center gap-1.5">
-        <StockLogo ticker={ticker} size="xs" />
-        <span className="truncate text-sm font-medium">${ticker}</span>
-        <StatusDot {...rowDot(status, waiting)} />
-      </span>
-      <span
-        className={cn("min-w-0 flex-1 truncate text-sm text-muted-foreground", tone === "pos" && "text-positive", tone === "neg" && "text-negative", active && "shimmer-text")}
-        title={said}
-      >
-        {said}
-      </span>
-      {/* Shown on hover: the column opens from 0fr, so the text beside it truncates as the price slides in. */}
-      {price != null || dayPct != null ? (
-        <span className="grid shrink-0 grid-cols-[0fr] opacity-0 transition-[grid-template-columns,opacity] duration-150 ease-out group-hover/row:grid-cols-[1fr] group-hover/row:opacity-100">
-        <span className="flex min-w-0 items-center justify-end gap-2 overflow-hidden text-sm tabular-nums">
-          {price != null ? <span className="w-20 shrink-0 text-right">{formatCurrency(price)}</span> : null}
-          {dayPct != null ? (
-            <span className={cn("w-12 shrink-0 text-right", dayPct >= 0 ? "text-positive" : "text-negative")}>{`${dayPct >= 0 ? "+" : ""}${dayPct.toFixed(1)}%`}</span>
-          ) : null}
-        </span>
-        </span>
-      ) : null}
-    </div>
-  );
-});
-ToolProgressStockRow.displayName = "ToolProgressStockRow";
-
-/** Stock rows stacked tight, as one list in a thin frame, the way a table is (Table variant="list"). */
-export function ToolProgressStockRows({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col rounded-lg border p-1">{children}</div>;
-}
 
 // ── Content ────────────────────────────────────────────────────────────────
 

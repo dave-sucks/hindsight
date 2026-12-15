@@ -1,21 +1,39 @@
 /**
- * proposalHeadline — THE one sentence describing a pending trade proposal.
- * The email subject, the ntfy push body, and the email card headline all
- * render this same string so every channel reads identically:
+ * The one title for a trade away from the app, in one shape: its kind, the verb, the shares of the stock and their
+ * value, and on a sale its gain. The email's title, the proposal email's subject and the push all read it:
  *
- *   "[LIVE] Hindsight wants to sell 181 shares of ARQT for +25.6% (+$1,025)"
- *   "Hindsight wants to buy 60 shares of SMTC (~$3,480)"
+ *   "[LIVE] Proposal · Buy 7 shares of MA, $4,554.43 value"
+ *   "Proposal · Sell 53 shares of MRVL, $15,161.71 value, +31.5%"
+ *   "Trade · Bought 10 shares of NVDA, $8,754.00 value"
+ *   "Trade · Sold 25 shares of AAPL, $4,830.25 value, +8.4%"
  *
- * Branded "Hindsight" rather than the analyst name — which analyst staged
- * the proposal is visible in the app; the notification only needs the what,
- * how much, and at what gain. Closes carry signed P&L (% and $) when the
- * exit quote is known; opens/adds carry the estimated order cost.
- *
- * If you change the wording here, every proposal surface changes together —
- * that is the point. Do not rebuild this string at a call site.
+ * The verbs are the app's (`TRADE_ACTION_WORD`, `TRADE_DONE_WORD`, lib/trade-tag.ts). If you change the wording
+ * here, every trade email and push changes together. Do not rebuild this string at a call site.
  */
 
+import { TRADE_ACTION_WORD, TRADE_DONE_WORD, tradeActionOf, type TradeAction } from "@/lib/trade-tag";
+import { formatCurrency } from "@/lib/format";
+
 export type ProposalIntent = "OPEN" | "ADD" | "CLOSE" | "PARTIAL_CLOSE";
+
+export interface TradeHeadlineParts {
+  kind: "Proposal" | "Trade";
+  action: TradeAction;
+  ticker: string;
+  qty: number;
+  /** The price it trades at (a proposed sale's live exit); without it the title has no value. */
+  price?: number | null;
+  /** A sale's gain on the position, percent, signed. */
+  pnlPct?: number | null;
+}
+
+export function tradeHeadline(p: TradeHeadlineParts): string {
+  const verb = (p.kind === "Trade" ? TRADE_DONE_WORD : TRADE_ACTION_WORD)[p.action];
+  const shares = `${p.qty.toLocaleString()} ${p.qty === 1 ? "share" : "shares"}`;
+  const value = p.price != null ? `, ${formatCurrency(p.qty * p.price)} value` : "";
+  const gain = p.pnlPct != null ? `, ${p.pnlPct >= 0 ? "+" : "-"}${Math.abs(p.pnlPct).toFixed(1)}%` : "";
+  return `${p.kind} · ${verb} ${shares} of ${p.ticker}${value}${gain}`;
+}
 
 export interface ProposalHeadlineParts {
   intent: ProposalIntent;
@@ -23,48 +41,14 @@ export interface ProposalHeadlineParts {
   environment: "PAPER" | "LIVE";
   ticker: string;
   qty: number;
-  /** CLOSE / PARTIAL_CLOSE with a known exit quote — signed. */
+  price?: number | null;
   pnlPct?: number | null;
-  pnlUsd?: number | null;
-  /** OPEN / ADD — estimated order cost in dollars. */
-  estimatedCost?: number | null;
   /** Subject lines want "[LIVE] "; push bodies carry LIVE in the title. */
   includeLivePrefix?: boolean;
 }
 
-export function proposalVerb(
-  intent: ProposalIntent,
-  direction: "LONG" | "SHORT",
-): string {
-  if (intent === "OPEN") return direction === "LONG" ? "buy" : "short";
-  if (intent === "ADD") return "add";
-  if (intent === "CLOSE") return direction === "LONG" ? "sell" : "cover";
-  if (intent === "PARTIAL_CLOSE") return "trim";
-  return "trade";
-}
-
-function wholeDollars(n: number): string {
-  return `$${Math.abs(n).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
-}
-
 export function proposalHeadline(p: ProposalHeadlineParts): string {
-  const prefix =
-    p.includeLivePrefix !== false && p.environment === "LIVE" ? "[LIVE] " : "";
-  const verb = proposalVerb(p.intent, p.direction);
-  const shares = p.qty === 1 ? "share" : "shares";
-  const base = `${prefix}Hindsight wants to ${verb} ${p.qty.toLocaleString()} ${shares} of ${p.ticker}`;
-
-  const isClose = p.intent === "CLOSE" || p.intent === "PARTIAL_CLOSE";
-  if (isClose && p.pnlPct != null) {
-    const pct = `${p.pnlPct >= 0 ? "+" : "-"}${Math.abs(p.pnlPct).toFixed(1)}%`;
-    const usd =
-      p.pnlUsd != null
-        ? ` (${p.pnlUsd >= 0 ? "+" : "-"}${wholeDollars(p.pnlUsd)})`
-        : "";
-    return `${base} for ${pct}${usd}`;
-  }
-  if (!isClose && p.estimatedCost != null && p.estimatedCost > 0) {
-    return `${base} (~${wholeDollars(p.estimatedCost)})`;
-  }
-  return base;
+  const prefix = p.includeLivePrefix !== false && p.environment === "LIVE" ? "[LIVE] " : "";
+  const action = tradeActionOf(p.intent, null, p.direction) ?? "BUY";
+  return `${prefix}${tradeHeadline({ kind: "Proposal", action, ticker: p.ticker, qty: p.qty, price: p.price, pnlPct: p.pnlPct })}`;
 }

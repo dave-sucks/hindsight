@@ -2,9 +2,9 @@
 
 import { useState, type ReactNode } from "react";
 import { ChipTabs } from "@/components/ui/chip-tabs";
-import { ActivityFilterSelect } from "@/components/domain/account-activity";
+import { ActivityFilterSelect, ActivityDisplay } from "@/components/domain/account-activity";
 import { ActivityHistory } from "@/components/runs/ActivityHistory";
-import type { ActivityFilter } from "@/lib/thesis/account-activity";
+import type { ActivityFilter, ActivityView } from "@/lib/thesis/account-activity";
 
 export type AgentsTab = "runs" | "agents" | "activity";
 
@@ -26,6 +26,7 @@ const TABS = [
 export function AgentsTabs({ initialTab, header, runsFilters, runs, agents }: { initialTab: AgentsTab; /** The page's title row, under the chips. */ header: ReactNode; runsFilters: ReactNode; runs: ReactNode; agents: ReactNode }) {
   const [tab, setTab] = useState<AgentsTab>(initialTab);
   const [filter, setFilter] = useState<ActivityFilter>("all");
+  const [view, setView] = useState<ActivityView>("latest");
 
   const show = (value: AgentsTab) => {
     setTab(value);
@@ -39,10 +40,15 @@ export function AgentsTabs({ initialTab, header, runsFilters, runs, agents }: { 
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-4">
         <ChipTabs<AgentsTab> clearable={false} options={TABS} value={tab} onChange={(v) => v && show(v)} />
-        {tab === "runs" ? runsFilters : tab === "activity" ? <ActivityFilterSelect value={filter} onChange={setFilter} /> : null}
+        {tab === "runs" ? runsFilters : tab === "activity" ? (
+          <div className="flex items-center gap-2">
+            <ActivityDisplay value={view} onChange={setView} />
+            <ActivityFilterSelect value={filter} onChange={setFilter} />
+          </div>
+        ) : null}
       </div>
       {header}
-      {tab === "runs" ? runs : tab === "agents" ? agents : <ActivityHistory key={filter} filter={filter} />}
+      {tab === "runs" ? runs : tab === "agents" ? agents : <ActivityHistory key={filter} filter={filter} view={view} />}
     </div>
   );
 }

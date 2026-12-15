@@ -1,5 +1,6 @@
 "use client";
 
+import { StockRow, StockRows } from "@/components/domain/stock-row";
 import { toolIcon } from "@/components/agent/tool-icon";
 
 /**
@@ -26,7 +27,6 @@ import {
   ToolProgress,
   ToolProgressHeader,
   ToolProgressContent,
-  ToolProgressStockRows,
 } from "@/components/ai-elements/tool-progress";
 import {
   extractToolSources,
@@ -298,7 +298,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
             </ToolProgressHeader>
             <ToolProgressContent>
               {/* The stock rows of a group of actions sit tight, as one list; other calls keep their spacing. */}
-              {block.groupId === STOCKS ? <ToolProgressStockRows>{calls}</ToolProgressStockRows> : <div className="space-y-3">{calls}</div>}
+              {block.groupId === STOCKS ? <StockRows>{calls}</StockRows> : <div className="space-y-3">{calls}</div>}
               <SourceChips sources={groupSources} />
             </ToolProgressContent>
           </ToolProgress>

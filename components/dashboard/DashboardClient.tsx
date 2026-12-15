@@ -72,8 +72,8 @@ import {
 } from '@/lib/mock-data/trades';
 import type { DashboardData } from '@/lib/actions/portfolio.actions';
 import type { AccountActivityLine } from '@/lib/thesis/account-activity';
-import { inActivityFilter, type ActivityFilter } from '@/lib/thesis/activity-filter';
-import { ActivityDays, ActivityEmpty, ActivityFilterSelect } from '@/components/domain/account-activity';
+import { inActivityFilter, newestPerOrder, type ActivityFilter, type ActivityView } from '@/lib/thesis/activity-filter';
+import { ActivityDays, ActivityEmpty, ActivityFilterSelect, ActivityDisplay } from '@/components/domain/account-activity';
 import { useTradeRealtime, type RealtimeTrade } from '@/hooks/useTradeRealtime';
 import { toast } from 'sonner';
 import { PNL_HEX } from '@/lib/utils';
@@ -235,9 +235,11 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
   mobileDigest?: ReactNode;
 }) {
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
+  const [activityView, setActivityView] = useState<ActivityView>('latest');
   const [showAllActivity, setShowAllActivity] = useState(false);
 
-  const filteredActivity = activity.filter((a) => inActivityFilter(a.kind, activityFilter));
+  const inView = activityView === 'latest' ? newestPerOrder(activity) : activity;
+  const filteredActivity = inView.filter((a) => inActivityFilter(a.kind, activityFilter));
   const shownActivity = showAllActivity
     ? filteredActivity
     : filteredActivity.slice(0, ACTIVITY_FIRST_ROWS);
@@ -271,7 +273,10 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
       <div>
         <div className="flex items-center justify-between pb-3">
           <p className="text-sm font-medium">Activity</p>
-          <ActivityFilterSelect value={activityFilter} onChange={setActivityFilter} />
+          <div className="flex items-center gap-2">
+            <ActivityDisplay value={activityView} onChange={setActivityView} />
+            <ActivityFilterSelect value={activityFilter} onChange={setActivityFilter} />
+          </div>
         </div>
         {activity.length === 0 || filteredActivity.length === 0 ? (
           <ActivityEmpty filtered={activity.length > 0} />

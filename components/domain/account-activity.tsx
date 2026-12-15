@@ -7,18 +7,20 @@
  * lib/thesis/account-activity.ts. A row opens its stock's Thesis Sheet.
  */
 import { useState } from 'react';
-import Link from 'next/link';
-import { StockLogo } from '@/components/StockLogo';
-import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
-import { HoverCard, HoverCardContent, HoverCardTrigger } from '@/components/ui/hover-card';
 import { PriceChange } from '@/components/ui/price-change';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { cn } from '@/lib/utils';
-import { TradeBadge } from '@/components/domain/trade-badge';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Switch } from '@/components/ui/switch';
+import { HugeiconsIcon } from '@hugeicons/react';
+import { PreferenceHorizontalIcon } from '@hugeicons/core-free-icons';
 import { ThesisSheet } from '@/components/agent/sheets/ThesisSheet';
-import { TRADE_FADED, toneOf } from '@/lib/trade-tag';
-import type { AccountActivityKind, AccountActivityLine, ActivityFilter } from '@/lib/thesis/account-activity';
+import { TRADE_ACTION_WORD, TRADE_DONE_WORD, kindOf, tradeLook, type TradeTag } from '@/lib/trade-tag';
+import { StockRow, StockRows } from '@/components/domain/stock-row';
+import type { AccountActivityKind, AccountActivityLine, ActivityFilter, ActivityView } from '@/lib/thesis/account-activity';
 
 // A dropdown filter starts on a real "All …" item, and `items` gives the
 // closed trigger the label (otherwise it shows the raw value, "all").
@@ -42,6 +44,30 @@ export function ActivityFilterSelect({ value, onChange }: { value: ActivityFilte
         ))}
       </SelectContent>
     </Select>
+  );
+}
+
+/** How Activity is drawn, behind one Display button: each proposal or order once, at where it stands now, or every step. */
+export function ActivityDisplay({ value, onChange }: { value: ActivityView; onChange: (value: ActivityView) => void }) {
+  return (
+    <Popover>
+      <PopoverTrigger
+        render={
+          <Button variant="outline" size="icon-sm" aria-label="Display">
+            <HugeiconsIcon icon={PreferenceHorizontalIcon} />
+          </Button>
+        }
+      />
+      <PopoverContent align="end">
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="activity-every-step">Show every step</Label>
+          <Switch id="activity-every-step" checked={value === 'steps'} onCheckedChange={(on) => onChange(on ? 'steps' : 'latest')} />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Off: each proposal or order is one row, showing where it stands now (waiting, bought, declined, expired). On: a row for every step it took, from proposed to answered to filled.
+        </p>
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -93,11 +119,11 @@ export function ActivityDays({ items }: { items: AccountActivityLine[] }) {
       {groupByDay(items).map((group) => (
         <div key={group.label}>
           <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60 px-1 pb-1.5">{group.label}</p>
-          <Card className="p-1 gap-1">
+          <StockRows>
             {group.items.map((item) => (
               <ActivityRow key={item.id} item={item} onOpen={item.thesisId ? () => setSheet({ id: item.thesisId!, ticker: item.ticker }) : undefined} />
             ))}
-          </Card>
+          </StockRows>
         </div>
       ))}
       {sheet ? <ThesisSheet open onOpenChange={(o) => { if (!o) setSheet(null); }} thesis_id={sheet.id} ticker={sheet.ticker} direction={null} /> : null}
@@ -105,7 +131,7 @@ export function ActivityDays({ items }: { items: AccountActivityLine[] }) {
   );
 }
 
-// One row per kind: its badge. A trade's line draws the trade's own label
+// One row per kind: its words and dot. A trade's line draws the trade's own label
 // and dot (lib/trade-tag.ts); any other line, its kind's. The server names
 // each line by its stored fields (lib/thesis/account-activity.ts); an old
 // proposal carries its own label ("Trade withdrawn"), an attempt its trade's
@@ -131,60 +157,51 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
 };
 
 /**
- * The row's columns: ticker, label, sentence, gain, fixed so every row lines
- * up. On a phone the label column sizes to its badge. The chat's thesis rows
- * (ToolProgressStockRow, components/ai-elements/tool-progress.tsx) use the same columns.
+ * A trade's line in one label and its sentence, the verb said once: "Proposal · Buy 7 shares, $4,554.43 cost",
+ * "Proposal — Expired · Buy 17 shares, …", "Bought · 10 shares, …", "Skipped buy · the analyst's reason".
  */
-export const ACTIVITY_ROW = 'grid w-full text-left grid-cols-[4.75rem_auto_minmax(0,1fr)_auto] sm:grid-cols-[5.5rem_9.5rem_minmax(0,1fr)_auto] items-center gap-2 rounded-md p-2 hover:bg-muted/70 transition-colors';
+function tradeWords(tag: TradeTag, text: string): { label: string; text: string } {
+  const kind = kindOf(tag);
+  if (kind === 'Skipped') return { label: `Skipped ${TRADE_ACTION_WORD[tag.action].toLowerCase()}`, text };
+  // How it ended leads the sentence ("Expired — Buy 17 shares"): the label says what it was, then how it ended.
+  const ended = text.match(/^(\S+) — (.*)$/);
+  if (ended) return { label: `${kind} — ${ended[1]}`, text: ended[2] };
+  if (kind === 'Trade') {
+    const verb = TRADE_DONE_WORD[tag.action];
+    if (text.startsWith(`${verb} `)) return { label: verb, text: text.slice(verb.length + 1) };
+  }
+  return { label: kind, text };
+}
 
+/**
+ * One line as the app's one row (StockRow): the ticker with the line's dot, then what happened and the sentence, muted;
+ * the gain at the end. Words, not a badge: the dot carries the trade's state, as on the trades table.
+ */
 function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () => void }) {
-  const kind = { ...ACTIVITY_KIND[item.kind], label: item.label ?? ACTIVITY_KIND[item.kind].label };
+  const look = item.trade ? tradeLook(item.trade) : null;
+  const words = item.trade ? tradeWords(item.trade, item.text) : null;
+  const label = words?.label ?? item.label ?? ACTIVITY_KIND[item.kind].label;
+  const dot = { className: look?.dot ?? ACTIVITY_KIND[item.kind].dotClass, label };
   const gain = item.gain;
-  // A trade that never traded is faded, its badge and its sentence alike.
-  const faded = item.trade != null && toneOf(item.trade) === 'ended';
-  const badge = item.trade ? (
-    <TradeBadge tag={item.trade} />
-  ) : (
-    <Badge variant="status">
-      <span className={cn('h-1.5 w-1.5 rounded-full shrink-0', kind.dotClass)} />
-      {kind.label}
-    </Badge>
-  );
-  const row = ACTIVITY_ROW;
-
-  // The row opens its stock's Thesis Sheet; a line with no thesis (an attempt on a stock never written up) opens the stock's page.
-  // prefetch={false}: Next fetches every link as it scrolls into view (2026-09-29), and the early fetch saved nothing on the click.
+  // A trade that happened (it filled) carries the badge, always shown: the rows that changed the book.
+  const traded = item.trade != null && kindOf(item.trade) === 'Trade';
   return (
-    <HoverCard>
-      <HoverCardTrigger
-        render={onOpen ? <button type="button" onClick={onOpen} className={row} /> : <Link prefetch={false} href={item.runId ? `/runs/${item.runId}` : `/stocks/${item.ticker}`} className={row} />}
-      >
-        <span className="flex items-center gap-1.5 min-w-0">
-          <StockLogo ticker={item.ticker} size="sm" />
-          <span className="text-sm font-semibold font-brand truncate">{item.ticker}</span>
-        </span>
-        <span className={cn('min-w-0 overflow-hidden', faded && TRADE_FADED)}>{badge}</span>
-        <span className={cn('min-w-0 text-xs text-muted-foreground tabular-nums truncate', faded && TRADE_FADED)}>
-          {item.text}
-        </span>
-        {/* The gain at the row's own text size: a fact on the line, not a headline. */}
-        <span className="justify-self-end">
-          {gain && <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="xs" />}
-        </span>
-      </HoverCardTrigger>
-      <HoverCardContent side="top" align="start" className="w-72">
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2">
-            <StockLogo ticker={item.ticker} size="md" />
-            <span className="text-base font-semibold font-brand">{item.ticker}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            {badge}
-            {gain && <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="sm" />}
-          </div>
-          <p className="text-sm text-muted-foreground line-clamp-6">{item.detail ?? item.text}</p>
-        </div>
-      </HoverCardContent>
-    </HoverCard>
+    <StockRow
+      ticker={item.ticker}
+      dot={dot}
+      text={`${label} · ${words?.text ?? item.text}`}
+      active={look?.shimmer}
+      end={
+        gain || traded ? (
+          <span className="flex items-center gap-2">
+            {gain ? <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="xs" /> : null}
+            {traded ? <Badge variant="fact" shape="square">Trade</Badge> : null}
+          </span>
+        ) : undefined
+      }
+      onClick={onOpen}
+      // A line with no thesis (an attempt on a stock never written up) opens its run, else the stock's page.
+      href={onOpen ? undefined : item.runId ? `/runs/${item.runId}` : `/stocks/${item.ticker}`}
+    />
   );
 }

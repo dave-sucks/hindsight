@@ -14,7 +14,8 @@
  */
 
 import { prisma } from "@/lib/prisma";
-import { asFiredLine, type FiredLine } from "@/lib/proposals/staged";
+import { getLiveQuote } from "@/lib/market-data/live-quote";
+import { tradeActionOf } from "@/lib/trade-tag";
 import { sendEmail } from "@/lib/email";
 import { getEmailRecipients } from "@/lib/emails/recipients";
 import { proposalHeadline } from "@/lib/emails/proposal-headline";
@@ -48,12 +49,8 @@ export interface ProposalPendingData {
    * Defaults to true.
    */
   exitPriceKnown?: boolean;
-  /** Proposed stop on OPEN / ADD. */
-  stopLoss?: number | null;
-  /** The close the card waits until (lib/proposals/card-life.ts); null on a card staged before Dec 5, 2026. */
-  expiresAt: Date | null;
-  /** A trigger's card: the line it fired on, priced then. */
-  firedLine?: FiredLine | null;
+  /** The day's move, percent, beside the price. */
+  dayPct?: number | null;
   /** The order it sends: "Limit $236.40, Day". */
   orderWords?: string | null;
   rationale: string | null;
@@ -97,15 +94,14 @@ export function proposalPendingHtml(d: ProposalPendingData): string {
     entryPrice,
     exitPrice,
     currentPrice: d.currentPrice ?? d.estimatedPrice,
-    stopLoss: d.stopLoss ?? null,
     marketValue: d.estimatedCost,
     realizedPnl,
     realizedPnlPct,
     openedAt: d.openedAt ?? null,
     closedAt: isClose ? new Date() : null,
     reasoning: d.rationale,
-    expiresAt: d.expiresAt,
-    firedLine: d.firedLine ?? null,
+    dayPct: d.dayPct ?? null,
+    tradeAction: tradeActionOf(d.intent, null, d.direction),
     orderWords: d.orderWords ?? null,
     hindsightUrl: d.positionId ? tradeDetailUrl(d.positionId) : tradesIndexUrl(),
   });
@@ -193,25 +189,22 @@ export async function sendProposalPendingEmail(orderId: string): Promise<void> {
       ? liveExit ?? order.position.avgCost
       : order.position.avgCost;
 
-    // Subject mirrors the push body and the card headline — one canonical
-    // sentence, built by proposalHeadline. Closes carry signed P&L when the
-    // live exit quote resolved; opens/adds carry estimated cost.
-    const pnlKnown = isClose && liveExit != null && order.position.avgCost > 0;
-    const dirSign = direction === "LONG" ? 1 : -1;
-    const subject = proposalHeadline({
+    // Subject, push and the email's title are one sentence (proposalHeadline): the app's own.
+    const headline = {
       intent,
       direction,
       environment,
       ticker: order.symbol,
       qty: order.quantity,
-      pnlPct: pnlKnown
-        ? ((liveExit - order.position.avgCost) / order.position.avgCost) * 100 * dirSign
-        : null,
-      pnlUsd: pnlKnown
-        ? (liveExit - order.position.avgCost) * order.quantity * dirSign
-        : null,
-      estimatedCost: isClose ? null : order.quantity * estimatedPrice,
-    });
+      price: isClose ? liveExit : estimatedPrice,
+      pnlPct:
+        isClose && liveExit != null && order.position.avgCost > 0
+          ? ((liveExit - order.position.avgCost) / order.position.avgCost) * 100 * (direction === "LONG" ? 1 : -1)
+          : null,
+    };
+    const subject = proposalHeadline(headline);
+    // The stock row's price and day, as the app's header shows them.
+    const quote = (await getLiveQuote(order.symbol, { caller: "other" }).catch(() => null))?.quote ?? null;
 
     const html = proposalPendingHtml({
       // Branded, not the analyst — see proposal-headline.ts. The analyst
@@ -224,11 +217,10 @@ export async function sendProposalPendingEmail(orderId: string): Promise<void> {
       estimatedPrice,
       estimatedCost: order.quantity * estimatedPrice,
       entryPrice: order.position.avgCost,
-      currentPrice: isClose ? liveExit : order.position.avgCost,
+      currentPrice: quote?.c ?? (isClose ? liveExit : order.position.avgCost),
+      dayPct: quote?.dp ?? null,
       exitPriceKnown: isClose ? liveExit != null : true,
       openedAt: order.position.openedAt ?? null,
-      expiresAt: order.expiresAt,
-      firedLine: asFiredLine(order.firedLine),
       orderWords: termsWords(termsOf(order)),
       rationale: order.rationale,
       environment,

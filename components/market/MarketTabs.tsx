@@ -31,12 +31,10 @@ import type { MoverKind } from "@/lib/market-data/movers";
 import { MARKET_TABS, type MarketTab } from "@/lib/market/tabs";
 
 export function MarketTabs({
-  analysts,
   initialTab,
   initialDate,
   initialKind,
 }: {
-  analysts: Array<{ id: string; name: string }>;
   initialTab: MarketTab;
   initialDate: string;
   initialKind: MoverKind;
@@ -98,12 +96,11 @@ export function MarketTabs({
           {/* One calendar across both of its views — see the note at the top. */}
           <div hidden={!isCalendar}>
             <EarningsCalendar
-              analysts={analysts}
               initialDate={initialDate}
               mode={isCalendar ? tab : "earnings"}
             />
           </div>
-          {tab === "movers" ? <MoversTable analysts={analysts} initialKind={initialKind} /> : null}
+          {tab === "movers" ? <MoversTable initialKind={initialKind} /> : null}
           {heatmapOpened ? (
             <div hidden={tab !== "heatmap"}>
               <MarketHeatmap />

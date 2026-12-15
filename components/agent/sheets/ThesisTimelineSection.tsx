@@ -24,7 +24,7 @@
 
 import { SectionLabel } from "@/components/domain/section-label";
 import { READING_TEXT } from "@/components/domain/reading-text";
-import { TRADE_DOT, TRADE_FADED, TRADE_SHIMMER, toneOf, withOutcome } from "@/lib/trade-tag";
+import { TRADE_DOT, TRADE_SHIMMER, toneOf, withOutcome } from "@/lib/trade-tag";
 import { Fragment, type ReactNode, useEffect, useMemo, useState } from "react";
 import { Ban, ChevronsUpDown, Plus, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
@@ -465,7 +465,7 @@ function Row({
         {!isLast ? <RailLine span={span} className="mt-1" /> : null}
       </div>
 
-      <div className={cn("flex-1 min-w-0", !isLast && "pb-4", tone === "ended" && TRADE_FADED)}>
+      <div className={cn("flex-1 min-w-0", !isLast && "pb-4", )}>
         <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-3">
           <p
             className={cn(

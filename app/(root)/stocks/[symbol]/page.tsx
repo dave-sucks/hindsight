@@ -1,7 +1,4 @@
-import { Suspense } from "react";
 import { LiveRefresh } from "@/components/LiveRefresh";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { StockPageTabs } from "@/components/stocks/StockPageTabs";
 import { NoThesis } from "@/components/stocks/NoThesis";
 import { WatchlistDropdown } from "@/components/stocks/WatchlistDropdown";
@@ -19,7 +16,6 @@ import { ThesisPageBody } from "@/components/trades/ThesisPageBody";
 import { thesisSheetStateSelect } from "@/lib/agent/thesis-sheet-state";
 import { agentWatchDays } from "@/lib/agent/triggers/agent-watch";
 import {
-  getNews,
   getStockProfile,
   getStockQuote,
   getStockMetrics,
@@ -38,48 +34,11 @@ import { getAccountId } from "@/lib/auth/account";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 import type { EarningsResponse } from "@/lib/types/thesis-sheet";
 import { thesisToShow } from "@/lib/thesis-status";
-import { ExternalLink } from "lucide-react";
 import { getSessionUser } from "@/lib/auth/session";
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 /** The details-card label every sidebar and research block uses. */
-type MarketNewsArticle = { headline: string; source: string; datetime: number; url: string };
-
-async function NewsRows({ symbol }: { symbol: string }) {
-  let news: MarketNewsArticle[] = [];
-  try {
-    news = await getNews([symbol]);
-  } catch {
-    news = [];
-  }
-  if (news.length === 0) {
-    return <p className="text-sm text-muted-foreground">No recent news found for {symbol}.</p>;
-  }
-  return (
-    <Card className="p-1 gap-1">
-      {news.map((article, i) => (
-        <a
-          key={i}
-          href={article.url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="flex items-start justify-between gap-3 rounded-md p-2 hover:bg-muted/70 transition-colors"
-        >
-          <span className="min-w-0">
-            <span className="block text-sm leading-snug line-clamp-2">{article.headline}</span>
-            <span className="block text-xs text-muted-foreground mt-0.5">
-              {article.source} ·{" "}
-              {new Date(article.datetime * 1000).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-            </span>
-          </span>
-          <ExternalLink className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0 mt-1" />
-        </a>
-      ))}
-    </Card>
-  );
-}
-
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 interface Props {
@@ -187,12 +146,6 @@ export default async function StockDetailPage({ params }: Props) {
   // researched shows the company, the street and Hindsight's history.
   const thesis = thesisToShow(theses);
 
-  const news = (
-    <Suspense fallback={<Skeleton className="h-40 w-full rounded-lg" />}>
-      <NewsRows symbol={upperSymbol} />
-    </Suspense>
-  );
-
   // A stock with no thesis: the Overview's block under the company line (the
   // owner, 2026-11-05), where the price sits today and over the year. With a
   // thesis the Company tab draws the same bars from the sheet's quote.
@@ -288,7 +241,7 @@ export default async function StockDetailPage({ params }: Props) {
           // The thesis's tabs as the sheet and the trade page have them
           // (the owner, 2026-12-04: each tab the same everywhere), every
           // trade on the stock under Transactions, and the stock's own
-          // Fundamentals and News after.
+          // Fundamentals after.
           <ThesisPageBody
             thesisId={thesis.id}
             ticker={upperSymbol}
@@ -297,7 +250,6 @@ export default async function StockDetailPage({ params }: Props) {
             transactions={transactions}
             moreTabs={[
               { label: "Fundamentals", content: financials(false) },
-              { label: "News", content: news },
             ]}
           />
         ) : (
@@ -317,7 +269,6 @@ export default async function StockDetailPage({ params }: Props) {
             held={open ? { shares: Number(open.quantity), avgCost: Number(open.avgCost) } : null}
             thesis={<NoThesis ticker={upperSymbol} analysts={watchlistStatus} />}
             financials={financials(true)}
-            news={news}
             sidebar={sidebar}
           />
         )}

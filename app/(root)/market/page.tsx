@@ -9,12 +9,9 @@
  * redirect here.
  */
 
-import { prisma } from "@/lib/prisma";
-import { getAccountId } from "@/lib/auth/account";
 import { MarketTabs } from "@/components/market/MarketTabs";
 import { marketTabFromParam } from "@/lib/market/tabs";
 import type { MoverKind } from "@/lib/market-data/movers";
-import { getSessionUser } from "@/lib/auth/session";
 
 export default async function MarketPage({
   searchParams,
@@ -22,23 +19,11 @@ export default async function MarketPage({
   searchParams: Promise<{ tab?: string; kind?: string }>;
 }) {
   const { tab, kind } = await searchParams;
-  const user = await getSessionUser();
-  const accountId = user ? await getAccountId(user.id) : null;
-
-  const analysts = accountId
-    ? await prisma.agentConfig.findMany({
-        where: { accountId, enabled: true },
-        select: { id: true, name: true },
-        orderBy: { name: "asc" },
-      })
-    : [];
-
   const initialTab = marketTabFromParam(tab);
   const initialKind: MoverKind = kind === "losers" || kind === "active" ? kind : "gainers";
 
   return (
     <MarketTabs
-      analysts={analysts}
       initialTab={initialTab}
       initialDate={new Date().toISOString().slice(0, 10)}
       initialKind={initialKind}

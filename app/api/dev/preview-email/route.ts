@@ -56,7 +56,6 @@ function renderSample(kind: PreviewKind): string {
   const now = new Date();
   const twelveDaysAgo = new Date(now.getTime() - 12 * 86_400_000);
   const nineDaysAgo = new Date(now.getTime() - 9 * 86_400_000);
-  const expiresAt = new Date(now.getTime() + 24 * 60 * 60 * 1000);
 
   switch (kind) {
     case "trade-opened":
@@ -67,7 +66,6 @@ function renderSample(kind: PreviewKind): string {
         qty: 10,
         avgCost: 875.4,
         currentPrice: 881.12,
-        stopLoss: 840,
         analystName: "AI Infrastructure Analyst",
         thesisSummary:
           "AI compute demand remains structural — recent guide-raise reaffirms our long bias through the next earnings cycle.",
@@ -106,8 +104,8 @@ function renderSample(kind: PreviewKind): string {
         estimatedPrice: 102.84,
         estimatedCost: 38 * 102.84,
         currentPrice: 102.84,
-        stopLoss: 95.5,
-        expiresAt,
+        dayPct: -1.2,
+        orderWords: "Limit $105.93, Day",
         rationale:
           "ENTER trigger validated: live $LNTH quote still holds above the $102.82 breakout level at ~$102.84, trend remains bullish above the 20/50-day SMAs, and there are no contradictory recent headlines in the feed. June 29 FDA PDUFA setup remains intact with the Goldman health thesis confirmed.",
         environment: "LIVE",
@@ -125,8 +123,9 @@ function renderSample(kind: PreviewKind): string {
         estimatedCost: 53 * 286.07,
         entryPrice: 217.6,
         currentPrice: 286.07,
+        dayPct: 2.4,
+        orderWords: "Limit $277.49, Day",
         openedAt: nineDaysAgo,
-        expiresAt,
         rationale:
           "TARGET trigger fired: $MRVL is +31.5% from entry and breached the $285 level on heavy volume. Recommending exit before the upcoming earnings print to lock in the move.",
         environment: "PAPER",

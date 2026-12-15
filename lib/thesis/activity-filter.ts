@@ -19,3 +19,17 @@ const FILTER_OF: Record<AccountActivityKind, Exclude<ActivityFilter, "all">> = {
 export function inActivityFilter(kind: AccountActivityKind, filter: ActivityFilter): boolean {
   return filter === "all" || FILTER_OF[kind] === filter;
 }
+
+/** How the list is drawn: one row per proposal or order at where it stands now (its newest line), or every step it took. */
+export type ActivityView = "latest" | "steps";
+
+/** The newest line of each order, the rest as they are; `lines` newest first. */
+export function newestPerOrder<T extends { orderId: string | null }>(lines: T[]): T[] {
+  const seen = new Set<string>();
+  return lines.filter((l) => {
+    if (l.orderId == null) return true;
+    if (seen.has(l.orderId)) return false;
+    seen.add(l.orderId);
+    return true;
+  });
+}

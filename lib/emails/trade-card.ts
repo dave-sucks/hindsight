@@ -5,9 +5,10 @@
  * trade-opened, trade-closed). The visual language mirrors the in-app
  * /trades/[id] page:
  *
- *   - Header sits OUTSIDE the card: small-caps eyebrow + h1 + status badges.
- *     The h1 carries the whole "{Analyst} {verb} {qty} shares of {TICKER}
- *     [for ±X% gain]" sentence so the email's takeaway is one line.
+ *   - Header sits OUTSIDE the card: the "Hindsight Agent" eyebrow with Live
+ *     or Paper (a dot and the word) at its right, then the h1. A proposal's
+ *     h1 is the app's own sentence ("Proposal · Buy 7 shares of MA,
+ *     $4,554.43 cost", proposalHeadline), the same as its subject.
  *
  *   - Stock row: logo + ticker on the left, current price on the right
  *     (entry → current for sales). The sale gain pill sits inline next to
@@ -31,9 +32,8 @@
  * user runs the app at much tighter row density.
  */
 
-import { waitsUntilWords } from "@/lib/proposals/card-life";
-import { firedLineText } from "@/lib/agent/triggers/distance";
-import type { FiredLine } from "@/lib/proposals/staged";
+import { tradeHeadline } from "@/lib/emails/proposal-headline";
+import type { TradeAction as TradeActionWord } from "@/lib/trade-tag";
 
 // ─── Tokens ──────────────────────────────────────────────────────────────────
 // Email-safe hex equivalents of the app's CSS oklch() variables (see
@@ -94,7 +94,7 @@ export interface TradeCardData {
   /** Whose decision this is. */
   analystName: string;
 
-  /** BUY = entry/add; SELL = exit/trim. Drives Bought/Sold/Shorted/Covered verb + the Sell if below vs Exit row. */
+  /** BUY = entry/add; SELL = exit/trim. Drives the verb and a sale's gain. */
   action: TradeAction;
   /** PROPOSAL pre-fills "Est." prefixes + the yellow Proposed badge. EXECUTED uses past tense. */
   tense: TradeTense;
@@ -117,8 +117,6 @@ export interface TradeCardData {
   exitPrice?: number;
   /** Live mid quote — shown on the right of the stock row. Defaults to entry/exit when omitted. */
   currentPrice?: number | null;
-  /** For BUY only — the order's own sell price, the "Sell if below" row. */
-  stopLoss?: number | null;
 
   /** Always rendered. For BUY = qty * entry; for SELL = qty * exit. Caller computes. */
   marketValue: number;
@@ -133,11 +131,11 @@ export interface TradeCardData {
   /** Full-width body text under a "Reasoning" label. Truncated at 480 chars for email clients. */
   reasoning?: string | null;
 
-  /** The close the card waits until (lib/proposals/card-life.ts), shown in the CTA footer copy. */
-  expiresAt?: Date | null;
 
-  /** A trigger's card: the line it fired on, priced then (expert review 1.13-3). */
-  firedLine?: FiredLine | null;
+  /** The day's move, percent, beside the price in the stock row (the app's sheet header). */
+  dayPct?: number | null;
+  /** The app's action when the side alone can't say it (an add, a trim); else from action and direction. */
+  tradeAction?: TradeActionWord | null;
   /** The order it sends: "Limit $236.40, Day". */
   orderWords?: string | null;
 
@@ -214,17 +212,6 @@ function fmtDateShort(d: Date): string {
 }
 
 
-/** Bought/Shorted/Sold/Covered — past tense for executed, present for proposal. */
-function verbForHeader(data: TradeCardData): string {
-  const { action, tense, direction } = data;
-  if (tense === "PROPOSAL") {
-    if (action === "BUY") return direction === "LONG" ? "wants to buy" : "wants to short";
-    return direction === "LONG" ? "wants to sell" : "wants to cover";
-  }
-  if (action === "BUY") return direction === "LONG" ? "bought" : "shorted";
-  return direction === "LONG" ? "sold" : "covered";
-}
-
 // ─── Render ──────────────────────────────────────────────────────────────────
 
 export function renderTradeCard(d: TradeCardData): string {
@@ -233,72 +220,45 @@ export function renderTradeCard(d: TradeCardData): string {
   const isProposal = d.tense === "PROPOSAL";
   const isLive = d.environment === "LIVE";
 
-  const verb = verbForHeader(d);
+  const title = tradeHeadline({
+    kind: isProposal ? "Proposal" : "Trade",
+    action: d.tradeAction ?? (isSell ? (d.direction === "LONG" ? "SELL" : "COVER") : d.direction === "LONG" ? "BUY" : "SHORT"),
+    ticker: d.ticker,
+    qty: d.qty,
+    price: isSell ? (d.exitPrice ?? null) : d.entryPrice,
+    pnlPct: isSell ? (d.realizedPnlPct ?? null) : null,
+  });
   const pnlPct = d.realizedPnlPct;
   const pnlColor =
     pnlPct == null ? C.textMuted : pnlPct >= 0 ? C.positive : C.negative;
-  const pnlBg = pnlPct == null ? C.chipBg : pnlPct >= 0 ? C.positiveBg : C.negativeBg;
 
-  const gainPhrase =
-    isSell && pnlPct != null
-      ? ` for <span style="color:${pnlColor};font-variant-numeric:tabular-nums;">${fmtSignedPct(pnlPct)}</span>`
-      : "";
 
-  // Stock-row right side: SELL shows entry → current; BUY shows current only.
   const currentPrice = d.currentPrice ?? (isSell ? d.exitPrice : d.entryPrice) ?? d.entryPrice;
-  const rightSide = isSell
-    ? `<span style="color:${C.textFaint};font-variant-numeric:tabular-nums;">${fmtPrice(d.entryPrice)} →</span> <span style="color:${C.textPrimary};font-weight:600;font-variant-numeric:tabular-nums;">${fmtPrice(currentPrice)}</span>`
-    : `<span style="color:${C.textPrimary};font-weight:600;font-variant-numeric:tabular-nums;">${fmtPrice(currentPrice)}</span>`;
-
-  // Stock-row left side: ticker + (sale) inline gain pill.
-  const inlineGainPill =
-    isSell && pnlPct != null
-      ? `<span style="margin-left:10px;display:inline-block;padding:2px 8px;border-radius:999px;background:${pnlBg};color:${pnlColor};font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;">${fmtSignedPct(pnlPct)}</span>`
+  const dayMove =
+    d.dayPct != null
+      ? ` <span style="margin-left:6px;color:${C.textFaint};font-weight:400;font-variant-numeric:tabular-nums;">${fmtSignedPct(d.dayPct)} today</span>`
       : "";
+  const priceNow = `<span style="color:${C.textPrimary};font-weight:600;font-variant-numeric:tabular-nums;">${fmtPrice(currentPrice)}</span>${dayMove}`;
+  // The price, and the day's move in gray: a fact about the stock, not this trade's gain.
+  const rightSide = priceNow;
 
   // Logo via Parqet — same source the in-app StockLogo uses.
   const logoUrl = `https://assets.parqet.com/logos/symbol/${encodeURIComponent(d.ticker)}`;
 
-  // ── Header status badges ───────────────────────────────────────────────────
-  const envBadge = isLive
-    ? `<span style="display:inline-block;padding:3px 9px;border-radius:6px;background:${C.liveBg};color:${C.liveText};font-size:11px;font-weight:600;letter-spacing:0.04em;">LIVE</span>`
-    : `<span style="display:inline-block;padding:3px 9px;border-radius:6px;background:${C.chipBg};color:${C.chipText};font-size:11px;font-weight:600;letter-spacing:0.04em;">PAPER</span>`;
-  const proposalBadge = isProposal
-    ? `<span style="display:inline-block;padding:3px 9px;border-radius:6px;background:${C.amberBg};color:${C.amber};font-size:11px;font-weight:600;letter-spacing:0.04em;">PROPOSED</span>`
-    : "";
+  // ── The eyebrow's right side: Live or Paper, a dot and the word, as the app's nav says it ──
+  const envMark = `<span style="display:inline-block;width:6px;height:6px;border-radius:999px;background:${isLive ? C.liveText : C.textFaint};vertical-align:middle;margin-right:6px;"></span><span style="vertical-align:middle;">${isLive ? "Live" : "Paper"}</span>`;
 
   // ── Key/value rows ─────────────────────────────────────────────────────────
-  const estPrefix = isProposal ? "Est. " : "";
 
+  // The same rows on every trade email; only what a trade has is added (its order, a sale's gain). Its triggers are
+  // the stock's, all of them alike, on its page: none is picked out here.
   const rows: Array<{ label: string; value: string; color?: string }> = [];
-  rows.push({ label: "Direction", value: d.direction === "LONG" ? "Long" : "Short" });
   rows.push({ label: "Shares", value: d.qty.toLocaleString() });
-  rows.push({
-    // What we paid, or on a proposal the price the buy is estimated at.
-    label: isProposal && !isSell ? "Est. price" : "Paid",
-    value: fmtPrice(d.entryPrice),
-  });
-  if (isSell) {
-    rows.push({
-      label: isProposal ? "Est. exit" : "Exit",
-      value: d.exitPrice != null ? fmtPrice(d.exitPrice) : "—",
-    });
-  } else if (d.stopLoss != null) {
-    // The order's own sell price, said as the trigger it becomes. "Target" is Wall Street's word.
-    rows.push({ label: "Sell if below", value: fmtPrice(d.stopLoss), color: C.negative });
-  }
-  // A trigger's card: the line it fired on, as it stood then, and the price it fired at.
-  if (isProposal && d.firedLine) {
-    rows.push({ label: "Its line", value: escapeHtml(firedLineText(d.firedLine)) });
-  }
-  if (isProposal && d.orderWords) rows.push({ label: "Its order", value: escapeHtml(d.orderWords) });
-  rows.push({
-    label: `${estPrefix}Market value`,
-    value: fmtMoney(d.marketValue),
-  });
+  rows.push({ label: "Market value", value: fmtMoney(d.marketValue) });
+  if (isProposal && d.orderWords) rows.push({ label: "Order", value: escapeHtml(d.orderWords) });
   if (isSell && d.realizedPnl != null) {
     rows.push({
-      label: isProposal ? "Est. P&L" : "Realized P&L",
+      label: isProposal ? "Est. P&L" : "P&L",
       value: `${fmtSignedMoney(d.realizedPnl)}${pnlPct != null ? ` (${fmtSignedPct(pnlPct)})` : ""}`,
       color: pnlColor,
     });
@@ -313,7 +273,8 @@ export function renderTradeCard(d: TradeCardData): string {
   } else if (d.openedAt) {
     dateValue = fmtDate(d.openedAt);
   }
-  rows.push({ label: isSell ? "Dates" : "Date", value: dateValue });
+  // A proposal is today's, and its footer says how long it waits.
+  if (!isProposal) rows.push({ label: isSell ? "Dates" : "Date", value: dateValue });
 
   // ── Reasoning row (vertical key/value) ─────────────────────────────────────
   // Renders inline as the last row of the stats table — same divider rhythm
@@ -345,11 +306,7 @@ export function renderTradeCard(d: TradeCardData): string {
 
   // ── CTA banner ─────────────────────────────────────────────────────────────
   const ctaCopy = isProposal
-    ? `Open Hindsight to approve or reject this proposal${
-        d.expiresAt
-          ? `. ${waitsUntilWords(d.expiresAt)}.`
-          : "."
-      }`
+    ? "Open Hindsight to approve or reject this proposal."
     : isSell
       ? "Open Hindsight to review the closed position."
       : "Open Hindsight to review the new position.";
@@ -374,16 +331,16 @@ export function renderTradeCard(d: TradeCardData): string {
 <body style="margin:0;padding:0;background:${C.pageBg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:${C.textPrimary};">
   <div style="max-width:560px;margin:0 auto;padding:32px 20px;">
 
-    <!-- Header — eyebrow → badges → headline. The eyebrow sits ABOVE the
-         badges so the reading order is: "this is from Hindsight Agent" →
-         "here's the env + state" → "here's the sentence." -->
+    <!-- Header: who it's from and Live or Paper on one line, then the trade in the app's words. -->
     <div style="margin-bottom:18px;">
-      <p style="margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:${C.textFaint};">Hindsight Agent</p>
-      <div style="margin-bottom:10px;">
-        ${envBadge}${proposalBadge ? ` ${proposalBadge}` : ""}
-      </div>
-      <h1 style="margin:8px 0 0;font-size:20px;font-weight:700;line-height:1.3;color:${C.textPrimary};letter-spacing:-0.01em;">
-        ${escapeHtml(d.analystName)} ${escapeHtml(verb)} ${d.qty.toLocaleString()} shares of ${escapeHtml(d.ticker)}${gainPhrase}
+      <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;">
+        <tr>
+          <td style="padding:0;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:${C.textFaint};">Hindsight Agent</td>
+          <td style="padding:0;text-align:right;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:${C.textFaint};">${envMark}</td>
+        </tr>
+      </table>
+      <h1 style="margin:10px 0 0;font-size:20px;font-weight:700;line-height:1.3;color:${C.textPrimary};letter-spacing:-0.01em;">
+        ${escapeHtml(title)}
       </h1>
     </div>
 
@@ -395,8 +352,7 @@ export function renderTradeCard(d: TradeCardData): string {
             <img src="${logoUrl}" alt="" width="28" height="28" style="display:block;border-radius:6px;background:${C.logoBg};border:1px solid ${C.cardBorder};" />
           </td>
           <td style="padding:0 12px;vertical-align:middle;">
-            <span style="font-size:14px;font-weight:700;color:${C.textPrimary};letter-spacing:0.01em;">${escapeHtml(d.ticker)}</span>${inlineGainPill}
-            ${d.tickerName ? `<div style="margin-top:1px;font-size:11px;color:${C.textMuted};">${escapeHtml(d.tickerName)}</div>` : ""}
+            <span style="font-size:14px;font-weight:700;color:${C.textPrimary};letter-spacing:0.01em;">${escapeHtml(d.ticker)}</span>
           </td>
           <td style="padding:0;vertical-align:middle;text-align:right;font-size:13px;">
             ${rightSide}

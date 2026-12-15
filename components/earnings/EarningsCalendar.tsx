@@ -19,20 +19,16 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { PriceChange } from "@/components/ui/price-change";
-import { StockLogo } from "@/components/StockLogo";
-import { WatchlistDropdown } from "@/components/stocks/WatchlistDropdown";
+import { StockCard, StockCards } from "@/components/domain/stock-card";
+import { FilingTier, filingParts } from "@/components/filings/StockFilingsSection";
 import { cn } from "@/lib/utils";
 import { ChipTabs } from "@/components/ui/chip-tabs";
 import { surprisePct } from "@/lib/agent/triggers/earnings";
 import type { EarningsDayView, EarningsDayRow } from "@/lib/market-data/earnings-calendar";
 import type { FilingsDayRow, FilingsWeekView } from "@/lib/market-data/sec-filings";
-import { describeFilingEvent } from "@/lib/market-data/sec-events";
 
 const DAY_MS = 86_400_000;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
@@ -40,9 +36,11 @@ const utc = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 function money(n: number): string {
   const a = Math.abs(n);
-  if (a >= 1e9) return `$${(n / 1e9).toFixed(2)}B`;
-  if (a >= 1e6) return `$${(n / 1e6).toFixed(1)}M`;
-  return `$${n.toFixed(0)}`;
+  const sign = n < 0 ? "-" : "";
+  if (a >= 1e9) return `${sign}$${(a / 1e9).toFixed(2)}B`;
+  if (a >= 1e6) return `${sign}$${(a / 1e6).toFixed(1)}M`;
+  if (a >= 1e3) return `${sign}$${(a / 1e3).toFixed(0)}K`;
+  return `${sign}$${a.toFixed(0)}`;
 }
 
 function bell(hour: string | null): string | null {
@@ -54,167 +52,75 @@ function pctOf(actual: number | null, estimate: number | null): number | null {
   return actual == null ? null : surprisePct(actual, estimate);
 }
 
-/** One quiet line: "EPS   $0.22 est   $0.79   Beat +265.57%" */
-function FigureLine({
-  label,
-  estimate,
-  actual,
-  fmt,
-}: {
-  label: string;
-  estimate: number | null;
-  actual: number | null;
-  fmt: (n: number) => string;
-}) {
-  if (estimate == null && actual == null) return null;
+/** "EPS $2.04 vs $1.93 est" — the reported figure against the street's; the estimate alone before the report. */
+function figure(label: string, estimate: number | null, actual: number | null, fmt: (n: number) => string): string | null {
+  if (actual != null) return `${label} ${fmt(actual)}${estimate != null ? ` vs ${fmt(estimate)} est` : ""}`;
+  return estimate != null ? `${label} ${fmt(estimate)} est` : null;
+}
+
+/** "Beat 5.6%" or "Missed 2.1%" on the EPS surprise, in its colour; nothing before the report. */
+function Verdict({ actual, estimate }: { actual: number | null; estimate: number | null }) {
   const pct = pctOf(actual, estimate);
-  return (
-    <div className="flex items-baseline gap-3 text-xs tabular-nums">
-      <span className="w-9 text-muted-foreground">{label}</span>
-      <span className="text-muted-foreground">{estimate != null ? `${fmt(estimate)} est` : "—"}</span>
-      {actual != null ? (
-        <>
-          <span className="text-foreground">{fmt(actual)}</span>
-          {pct != null ? (
-            <span className={pct >= 0 ? "text-positive" : "text-negative"}>
-              {pct >= 0 ? "Beat" : "Missed"} {pct >= 0 ? "+" : "−"}
-              {Math.abs(pct).toFixed(2)}%
-            </span>
-          ) : null}
-        </>
-      ) : null}
-    </div>
-  );
+  if (pct == null) return null;
+  return <span className={pct >= 0 ? "text-positive" : "text-negative"}>{`${pct >= 0 ? "Beat" : "Missed"} ${Math.abs(pct).toFixed(1)}%`}</span>;
 }
 
-function Row({
-  row,
-  analysts,
-}: {
-  row: EarningsDayRow;
-  analysts: Array<{ id: string; name: string }>;
-}) {
-  const onBook = row.analystIds.length > 0;
+/** On a stock one of our analysts holds or watches: the dot says so; elsewhere none. */
+const onBookDot = (ids: string[]) => (ids.length > 0 ? { className: "bg-brand-blue", label: "On your book" } : null);
+
+function Row({ row }: { row: EarningsDayRow }) {
   const reported = row.epsActual != null;
-  const quarter =
-    row.year != null && row.quarter != null ? `Q${row.quarter} ${row.year}` : null;
-  const when = bell(row.hour);
+  const quarter = row.year != null && row.quarter != null ? `Q${row.quarter} ${row.year}` : null;
+  const body = [
+    row.companyName,
+    figure("EPS", row.epsEstimate, row.epsActual, (n) => `${n < 0 ? "-" : ""}$${Math.abs(n).toFixed(2)}`),
+    figure("Revenue", row.revenueEstimate, row.revenueActual, money),
+  ]
+    .filter(Boolean)
+    .join(" · ");
   return (
-    <div className="flex gap-3 px-4 py-4 border-b border-border/40 last:border-0 hover:bg-accent/30 transition-colors group">
-      <Link href={`/stocks/${row.symbol}`} className="shrink-0 pt-0.5">
-        <StockLogo ticker={row.symbol} size="md" className="rounded-md" />
-      </Link>
-      <div className="min-w-0 flex-1 space-y-2">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Link href={`/stocks/${row.symbol}`} className="block text-sm font-medium truncate hover:underline">
-              {row.companyName ?? row.symbol}
-            </Link>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="font-mono">{row.symbol}</span>
-              {onBook ? (
-                <>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span>On your book</span>
-                </>
-              ) : null}
-              {row.price != null ? (
-                <>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span className="tabular-nums">${row.price.toFixed(2)}</span>
-                  {row.changePct != null ? (
-                    <PriceChange dollarChange={0} percentChange={row.changePct} percentOnly size="sm" />
-                  ) : null}
-                </>
-              ) : null}
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <Badge variant="secondary" className="font-normal tabular-nums">
-              {[quarter, when].filter(Boolean).join(" · ") || (reported ? "Reported" : "Scheduled")}
-            </Badge>
-            <WatchlistDropdown
-              symbol={row.symbol}
-              analysts={analysts.map((a) => ({ ...a, isWatched: row.analystIds.includes(a.id) }))}
-            />
-          </div>
-        </div>
-        {reported ? (
-          <div className="space-y-1">
-            <FigureLine label="EPS" estimate={row.epsEstimate} actual={row.epsActual} fmt={(n) => `$${n.toFixed(2)}`} />
-            <FigureLine label="Rev" estimate={row.revenueEstimate} actual={row.revenueActual} fmt={money} />
-          </div>
+    <StockCard
+      ticker={row.symbol}
+      dot={onBookDot(row.analystIds)}
+      text={quarter ? `${quarter} earnings` : "Earnings"}
+      end={
+        reported && pctOf(row.epsActual, row.epsEstimate) != null ? (
+          <Verdict actual={row.epsActual} estimate={row.epsEstimate} />
+        ) : reported ? (
+          // An estimate too small to beat by a percent (a cent): the figures below say how it went.
+          <span className="text-muted-foreground">Reported</span>
         ) : (
-          <p className="text-xs text-muted-foreground tabular-nums">
-            Not yet reported
-            {row.epsEstimate != null ? ` · street expects EPS $${row.epsEstimate.toFixed(2)}` : ""}
-            {row.revenueEstimate != null ? `, revenue ${money(row.revenueEstimate)}` : ""}
-          </p>
-        )}
-      </div>
-    </div>
+          <span className="text-muted-foreground">{bell(row.hour) ?? "Not yet reported"}</span>
+        )
+      }
+      price={row.price}
+      dayPct={row.changePct}
+      href={`/stocks/${row.symbol}`}
+      body={body || null}
+    />
   );
 }
 
-const FILING_TIER: Record<FilingsDayRow["tier"], { label: string; variant: "destructive" | "secondary" } | null> = {
-  RED: { label: "Serious", variant: "destructive" },
-  MATERIAL: { label: "Material", variant: "secondary" },
-  CONTEXT: null,
-};
-
-function FilingRow({
-  row,
-  analysts,
-}: {
-  row: FilingsDayRow;
-  analysts: Array<{ id: string; name: string }>;
-}) {
-  const tier = FILING_TIER[row.tier];
-  const holders = row.rootForm === "SCHEDULE 13D" && row.filers.length ? row.filers.join(", ") : null;
+function FilingRow({ row }: { row: FilingsDayRow }) {
+  const holders = row.rootForm === "SCHEDULE 13D" && row.filers.length ? `Filed by ${row.filers.join(", ")}` : null;
+  const { title, events } = filingParts(row);
   return (
-    <div className="flex gap-3 px-4 py-4 border-b border-border/40 last:border-0 hover:bg-accent/30 transition-colors group">
-      <Link href={`/stocks/${row.ticker}`} className="shrink-0 pt-0.5">
-        <StockLogo ticker={row.ticker} size="md" className="rounded-md" />
-      </Link>
-      <div className="min-w-0 flex-1 space-y-1.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <Link href={`/stocks/${row.ticker}`} className="block text-sm font-medium truncate hover:underline">
-              {row.companyName}
-            </Link>
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <span className="tabular-nums">{row.ticker}</span>
-              {row.analystIds.length > 0 ? (
-                <>
-                  <span className="text-muted-foreground/40">·</span>
-                  <span>On your book</span>
-                </>
-              ) : null}
-            </div>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            {tier ? <Badge variant={tier.variant}>{tier.label}</Badge> : null}
-            <WatchlistDropdown
-              symbol={row.ticker}
-              analysts={analysts.map((a) => ({ ...a, isWatched: row.analystIds.includes(a.id) }))}
-            />
-          </div>
-        </div>
-        <a href={row.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-foreground hover:underline">
-          {describeFilingEvent(row)}
-          {holders ? <span className="text-muted-foreground"> · {holders}</span> : null}
-        </a>
-      </div>
-    </div>
+    <StockCard
+      ticker={row.ticker}
+      dot={onBookDot(row.analystIds)}
+      text={title}
+      end={<FilingTier tier={row.tier} />}
+      href={row.url}
+      external
+      body={[row.companyName, holders, events].filter(Boolean).join(" · ") || null}
+    />
   );
 }
 
 export function EarningsCalendar({
-  analysts,
   initialDate,
   mode: modeProp,
 }: {
-  analysts: Array<{ id: string; name: string }>;
   initialDate: string;
   /**
    * Earnings or filings, when the caller owns that choice — the Market page
@@ -339,14 +245,14 @@ export function EarningsCalendar({
                   : "border-border/40 hover:bg-accent/40",
               )}
             >
-              <div className={cn("text-[10px] uppercase tracking-wide", active ? "text-foreground" : "text-muted-foreground")}>
+              <div className={cn("text-xs uppercase tracking-wide", active ? "text-foreground" : "text-muted-foreground")}>
                 {dt.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })}
                 {isToday ? " · today" : ""}
               </div>
               <div className="text-sm font-medium tabular-nums">
                 {dt.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}
               </div>
-              <div className="text-[10px] text-muted-foreground tabular-nums">
+              <div className="text-xs text-muted-foreground tabular-nums">
                 {d.count < 0
                   ? "…"
                   : mode === "filings"
@@ -385,11 +291,11 @@ export function EarningsCalendar({
           </div>
         ) : (
           <div className="space-y-1.5">
-            <div className="rounded-lg border overflow-hidden bg-card">
+            <StockCards>
               {filingRows.map((r) => (
-                <FilingRow key={`${r.ticker}:${r.accession}`} row={r} analysts={analysts} />
+                <FilingRow key={`${r.ticker}:${r.accession}`} row={r} />
               ))}
-            </div>
+            </StockCards>
             {filings?.truncated ? (
               <p className="text-xs text-muted-foreground">
                 SEC had more filings this week than one read takes — the oldest may be missing.
@@ -419,11 +325,11 @@ export function EarningsCalendar({
           <p className="text-sm text-muted-foreground">No notable reports this day.</p>
         </div>
       ) : (
-        <div className={cn("rounded-lg border overflow-hidden bg-card", loading && "opacity-60")}>
+        <StockCards className={cn(loading && "opacity-60")}>
           {view?.rows.map((r) => (
-            <Row key={r.symbol} row={r} analysts={analysts} />
+            <Row key={r.symbol} row={r} />
           ))}
-        </div>
+        </StockCards>
       )}
     </div>
   );

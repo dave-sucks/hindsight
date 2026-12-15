@@ -20,7 +20,6 @@ import { periodLabel } from "@/components/agent/sheets/thesis-timeline-utils";
 import { formatCurrency } from "@/lib/format";
 import { fmtQty } from "@/lib/trade-statement";
 import { TradeBadge } from "@/components/domain/trade-badge";
-import { TRADE_FADED, toneOf } from "@/lib/trade-tag";
 import { fillNote, fillSummary, fillTag, type FillFacts } from "@/lib/stocks/stock-history";
 
 // Fixed-width cells so the columns line up row to row; the price and the amount
@@ -119,12 +118,11 @@ export function Transactions({
             <p className="px-1 text-xs font-medium text-muted-foreground/60">{group.label}</p>
             {group.fills.map((f) => {
               const tag = fillTag(f);
-              // The row is the order's sentence in columns (lib/trade-tag.ts): the label, the shares, the price, the dollars, and how it ended; one that never traded is faded, all of it.
-              const ended = toneOf(tag) === "ended";
+              // The row is the order's sentence in columns (lib/trade-tag.ts): the label, the shares, the price, the dollars, and how it ended.
               const amount = f.price != null ? f.price * f.quantity : null;
               const note = fillNote(f);
               return (
-                <button key={f.id} type="button" className={cn(ROW, ended && TRADE_FADED)} onClick={() => setOpenId(f.id)}>
+                <button key={f.id} type="button" className={ROW} onClick={() => setOpenId(f.id)}>
                   <span className="w-28 shrink-0">
                     <TradeBadge tag={tag} />
                   </span>

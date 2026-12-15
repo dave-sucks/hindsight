@@ -91,9 +91,6 @@ export const TRADE_DOT: Record<TradeTone, string> = {
   ended: "bg-muted-foreground/40",
 };
 
-/** A trade that never traded is drawn faded, the whole line: its label, its sentence, its words. */
-export const TRADE_FADED = "opacity-50";
-
 /** The label's text while a proposal waits: the shimmer the sheet's banner has always had (`shimmer-text`, globals.css). */
 export const TRADE_SHIMMER = "shimmer-text";
 
@@ -112,9 +109,9 @@ export function tradeLabel(tag: TradeTag): string {
 }
 
 /** Everything the review needs, from the tag alone. */
-export function tradeLook(tag: TradeTag): { tone: TradeTone; dot: string; faded: boolean; shimmer: boolean; label: string; kind: TradeKind } {
+export function tradeLook(tag: TradeTag): { tone: TradeTone; dot: string; shimmer: boolean; label: string; kind: TradeKind } {
   const tone = toneOf(tag);
-  return { tone, dot: TRADE_DOT[tone], faded: tone === "ended", shimmer: tone === "open", label: tradeLabel(tag), kind: kindOf(tag) };
+  return { tone, dot: TRADE_DOT[tone], shimmer: tone === "open", label: tradeLabel(tag), kind: kindOf(tag) };
 }
 
 const shares = (n: number) => `${Number.isInteger(n) ? n : Number(n.toFixed(4))} ${n === 1 ? "share" : "shares"}`;
