@@ -24,6 +24,7 @@ import {
   SuggestionPrimitive,
   ThreadPrimitive,
   useMessage,
+  getExternalStoreMessages,
   useMessagePartReasoning,
   useThread,
 } from "@assistant-ui/react";
@@ -305,7 +306,9 @@ const LoadedAtProvider: FC<{ children: React.ReactNode }> = ({ children }) => {
 const MessageTime: FC<{ className?: string }> = ({ className }) => {
   const loadedAt = useContext(LoadedAtContext);
   const at = useMessage((m) => {
-    const saved = (m.metadata as { createdAt?: unknown } | undefined)?.createdAt;
+    // assistant-ui keeps only `metadata.custom` of a message it loads, so a saved time is read from the message as sent.
+    const sent = getExternalStoreMessages<{ metadata?: { createdAt?: unknown } }>(m as never)[0];
+    const saved = sent?.metadata?.createdAt ?? (m.metadata as { createdAt?: unknown } | undefined)?.createdAt;
     if (typeof saved === "string") return new Date(saved).getTime();
     const made = m.createdAt instanceof Date ? m.createdAt.getTime() : null;
     return made != null && loadedAt.current != null && made > loadedAt.current + 3_000 ? made : null;
