@@ -10,6 +10,7 @@ import { useState } from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { PriceChange } from '@/components/ui/price-change';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -182,13 +183,22 @@ function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () 
   const label = words?.label ?? item.label ?? ACTIVITY_KIND[item.kind].label;
   const dot = { className: look?.dot ?? ACTIVITY_KIND[item.kind].dotClass, label };
   const gain = item.gain;
+  // A trade that happened (it filled) carries the badge, always shown: the rows that changed the book.
+  const traded = item.trade != null && kindOf(item.trade) === 'Trade';
   return (
     <StockRow
       ticker={item.ticker}
       dot={dot}
       text={`${label} · ${words?.text ?? item.text}`}
       active={look?.shimmer}
-      end={gain ? <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="xs" /> : undefined}
+      end={
+        gain || traded ? (
+          <span className="flex items-center gap-2">
+            {gain ? <PriceChange dollarChange={gain.dollar} percentChange={gain.pct} size="xs" /> : null}
+            {traded ? <Badge variant="fact" shape="square">Trade</Badge> : null}
+          </span>
+        ) : undefined
+      }
       onClick={onOpen}
       // A line with no thesis (an attempt on a stock never written up) opens its run, else the stock's page.
       href={onOpen ? undefined : item.runId ? `/runs/${item.runId}` : `/stocks/${item.ticker}`}
