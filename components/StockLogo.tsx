@@ -34,11 +34,12 @@ export function StockLogo({ ticker, size = 'md', className }: StockLogoProps) {
 
   if (err) {
     return (
-      <div className={cn(base, 'bg-muted flex items-center justify-center')}>
+      // A span, not a div: the logo sits inside a chat paragraph's ticker chip, where a div is invalid HTML.
+      <span className={cn(base, 'bg-muted inline-flex items-center justify-center')}>
         <span className={cn('font-bold text-muted-foreground', LABEL_CLS[size])}>
           {ticker.slice(0, size === 'xs' ? 1 : 2)}
         </span>
-      </div>
+      </span>
     );
   }
 
