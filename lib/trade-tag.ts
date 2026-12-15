@@ -109,9 +109,9 @@ export function tradeLabel(tag: TradeTag): string {
 }
 
 /** Everything the review needs, from the tag alone. */
-export function tradeLook(tag: TradeTag): { tone: TradeTone; dot: string; faded: boolean; shimmer: boolean; label: string; kind: TradeKind } {
+export function tradeLook(tag: TradeTag): { tone: TradeTone; dot: string; shimmer: boolean; label: string; kind: TradeKind } {
   const tone = toneOf(tag);
-  return { tone, dot: TRADE_DOT[tone], faded: tone === "ended", shimmer: tone === "open", label: tradeLabel(tag), kind: kindOf(tag) };
+  return { tone, dot: TRADE_DOT[tone], shimmer: tone === "open", label: tradeLabel(tag), kind: kindOf(tag) };
 }
 
 const shares = (n: number) => `${Number.isInteger(n) ? n : Number(n.toFixed(4))} ${n === 1 ? "share" : "shares"}`;

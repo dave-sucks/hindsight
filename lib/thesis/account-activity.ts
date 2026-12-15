@@ -93,7 +93,7 @@ const ATTEMPT: Record<AttemptLine["kind"], AccountActivityKind> = { PASSED: "hel
 
 /** An attempt as the homepage shows it: its own label, and its reason (the analyst's note, the refusal, or the failure) as written. */
 export function attemptActivityLine(a: Pick<AttemptLine, "id" | "kind" | "ticker" | "label" | "reason" | "at"> & { runId: string | null; action?: AttemptLine["action"]; thesisId?: string | null }): AccountActivityLine {
-  // Every attempt draws its trade's badge, faded: it never traded. A blocked or failed one is its trade's Proposal tag; one the analyst let go is "Skipped · Buy" (the owner, 2026-12-08).
+  // Every attempt draws its trade's badge: it never traded. A blocked or failed one is its trade's Proposal tag; one the analyst let go is "Skipped · Buy" (the owner, 2026-12-08).
   const trade: TradeTag | null = a.action ? (a.kind === "PASSED" ? { action: a.action, state: "ended", kind: "Skipped" } : { action: a.action, state: "blocked" }) : null;
   return { id: a.id, kind: ATTEMPT[a.kind], ticker: a.ticker, timestamp: a.at.toISOString(), text: a.reason, detail: a.reason, gain: null, waiting: false, positionId: null, thesisId: a.thesisId ?? null, runId: a.runId, label: trade ? null : a.label, trade };
 }
