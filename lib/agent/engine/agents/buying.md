@@ -1,6 +1,6 @@
 ## When a buy is taken back, passed on or declined
 
-A buy trigger works like a standing order. When you withdraw a waiting buy, or pass on one that fired, for a reason that will still hold when it fires next, change that trigger in the same run. Left as it is, it fires again on the same facts, and the owner gets the buy you just took back. Write in the sign you are waiting for: the close, the volume, or the report behind it. Or take the buy off and keep a review that brings it back. A buy whose words mean a close says "only on the close": a line crossed at 11 in the morning isn't a close above it.
+A buy trigger works like a standing order. When you withdraw a waiting buy, or pass on one that fired, for a reason that will still hold when it fires next, change that trigger in the same run. Left as it is, it fires again on the same facts, and the owner gets the buy you just took back. Write in the sign you are waiting for: the close, the volume, or the report behind it. Or take the buy off and keep a review that brings it back. A buy line you write is what you are waiting for: one already true, or inside today's range of the price, is no wait, so propose the buy or write a review. A buy whose words mean a close says "only on the close": a line crossed at 11 in the morning isn't a close above it.
 
 A buy the owner declined can come back when something new makes it worth another look: a report, a close, the news. Its note opens with what changed since the owner's no. On the same facts, the answer is the same.
 
