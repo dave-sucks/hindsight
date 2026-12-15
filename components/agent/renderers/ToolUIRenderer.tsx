@@ -82,7 +82,7 @@ type TableItem = Extract<ToolUIItem, { kind: "table" }>;
  * A reply that is a sentence or two and one stock's row: the row, led by the sentence's first clause with the stock's
  * own name taken out ("Note saved on GEV." → "Note saved"); the whole reply goes in the row's hover when it says more.
  */
-export function actedOnOneStock(items: readonly ToolUIItem[]): { ticker: string; lead: string; detail?: string; status?: string } | null {
+export function actedOnOneStock(items: readonly ToolUIItem[]): { ticker: string; lead: string; detail?: string; status?: string; price?: number; dayPct?: number } | null {
   const tables = items.filter((it): it is TableItem => it.kind === "table");
   const texts = items.filter((it) => it.kind === "generic" && !it.link && it.text);
   if (tables.length !== 1 || texts.length === 0 || tables.length + texts.length !== items.length) return null;
@@ -93,10 +93,16 @@ export function actedOnOneStock(items: readonly ToolUIItem[]): { ticker: string;
   const first = whole.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
   const lead = first.replace(new RegExp(`\\s+(?:on|for|to)\\s+\\$?${ticker}\\b`, "i"), "").trim();
   const rest = whole.slice(first.length).replace(/^\.\s*/, "").trim();
-  const at = table.columns.indexOf("Status");
-  const cell = at >= 0 ? table.rows[0].cells[at] : undefined;
-  const status = typeof cell === "string" ? cell : cell?.text;
-  return { ticker, lead, detail: rest || undefined, status: status || undefined };
+  const cellOf = (...names: string[]) => {
+    const at = table.columns.findIndex((c) => names.includes(c));
+    const cell = at >= 0 ? table.rows[0].cells[at] : undefined;
+    return (typeof cell === "string" ? cell : cell?.text) || undefined;
+  };
+  const num = (text?: string) => {
+    const n = text ? Number.parseFloat(text.replace(/[$,%+]/g, "")) : Number.NaN;
+    return Number.isFinite(n) ? n : undefined;
+  };
+  return { ticker, lead, detail: rest || undefined, status: cellOf("Status", "Ours"), price: num(cellOf("Price")), dayPct: num(cellOf("Day")) };
 }
 
 /** A row's text past four lines: the four, and a click for the rest. */
@@ -189,7 +195,16 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   const stockLine = loading ? null : actedOnOneStock(items);
   if (stockLine) {
     const did = stockLine.detail ? `${stockLine.lead}: ${stockLine.detail}` : stockLine.lead;
-    const line = <ToolProgressStockRow ticker={stockLine.ticker} status={stockLine.status} action={did} onClick={() => router.push(`/stocks/${stockLine.ticker}`)} />;
+    const line = (
+      <ToolProgressStockRow
+        ticker={stockLine.ticker}
+        status={stockLine.status}
+        text={did}
+        price={stockLine.price}
+        dayPct={stockLine.dayPct}
+        onClick={() => router.push(`/stocks/${stockLine.ticker}`)}
+      />
+    );
     if (inGroup) return line;
     // Alone, it has the parent a run of them has: its label and the count, the row shown (the owner, Dec 14, 2026).
     return (
