@@ -19,6 +19,8 @@ import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { applyTriggerOps } from "@/lib/agent/triggers/ops";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { LOOK_AFTER_EVENT, LOOK_AFTER_REPORT } from "@/lib/agent/thesis-research/decision";
+import { waitsForTheNextReport } from "@/lib/agent/triggers/next-report";
+import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
 import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
 
 const LIVE = ["HOLDING", "WATCHING", "PROMOTED"] as const;
@@ -90,9 +92,12 @@ export const watchStock = withReplyLines(defineTool({
       catalystDate = new Date(`${day}T00:00:00.000Z`);
       predicate = { ...LOOK_AFTER_EVENT } as Trigger["predicate"];
     }
+    // After the next report: a report the stock just traded is the one read now, so the Review waits for the next.
+    const last = report ? (await getCalendarForSymbol(T).catch(() => null))?.latest : null;
+    const look = waitsForTheNextReport({ id: randomUUID(), action: "REVIEW", predicate, rationale: args.why.trim() } as Trigger, last, new Date());
     const review = applyTriggerOps({
       stored: [],
-      ops: [{ op: "add", trigger: { id: randomUUID(), action: "REVIEW", predicate, rationale: args.why.trim() } as Trigger }],
+      ops: [{ op: "add", trigger: look }],
       direction: null,
       status: "WATCHING",
       actor: "AGENT",

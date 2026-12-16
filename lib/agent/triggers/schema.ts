@@ -370,7 +370,7 @@ export const triggerSchema = z.object({
     .array(z.string())
     .max(8)
     .optional()
-    .describe("Evaluator-stamped on an earnings heads-up: the report dates it has fired for. Do not set."),
+    .describe("Evaluator-stamped on a report trigger, before or after it: the report dates it has fired for. Do not set."),
   // No .default(): this is also the read gate, and the write paths stamp the action's default (./fire-mode).
   fireMode: z
     .enum(FIRE_MODES)

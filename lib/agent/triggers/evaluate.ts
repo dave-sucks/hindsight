@@ -105,7 +105,7 @@ export interface EvaluationContext {
   firedAt?: Date | null;
 
   /**
-   * The report dates the heads-up being evaluated has already fired for.
+   * The report dates the report trigger being evaluated has already fired for.
    * Same shape as `firedFilings`: per trigger, set by `shouldFire`.
    */
   firedReports?: readonly string[];
@@ -240,7 +240,7 @@ export function shouldFire(
     return { fires: false, reason: "stale-quote" };
   }
 
-  // A filing or a heads-up holds only on one it hasn't fired for
+  // A filing or a report holds only on one it hasn't fired for
   // (./condition/read), so one that holds is a new filing or report: it fires
   // once per event. Two filings in a day each fire, and a wrong date it fired
   // for doesn't eat the real heads-up (AIR, a phantom 2026-09-21 before the
@@ -252,7 +252,7 @@ export function shouldFire(
   return { fires: true, reason: "match" };
 }
 
-/** Fired, and held back by the rule until a close finds it false: a filing, a note or a heads-up fires once per event instead. */
+/** Fired, and held back by the rule until a close finds it false: a filing, a note or a report fires once per event instead. */
 export function waitsForAFalseClose(t: Pick<Trigger, "predicate" | "lastFiredAt" | "falseAtCloseAt">, checker: Checker = SHAPE_CHECKER): boolean {
   return firedSinceFalseClose(t) && !checker.oncePerEvent(t.predicate);
 }

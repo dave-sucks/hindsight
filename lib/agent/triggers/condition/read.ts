@@ -10,7 +10,7 @@
  */
 
 import type { Checker, EvaluationContext } from "../evaluate";
-import { daysUntilReport, reactionDay } from "../earnings";
+import { daysUntilReport, reactionDay, type EarningsReport } from "../earnings";
 import { trailFireLevel } from "../trail";
 import { snapshotLevel, variableLevel } from "../distance";
 import { movePctOverSessions, volumeRatio } from "@/lib/market-data/indicator-snapshot";
@@ -30,6 +30,8 @@ interface Reader {
   readsReport?(c: Condition): boolean;
   /** Holds only on an event it hasn't fired for (a filing, a report): each new one fires, whatever its fired state. */
   oncePerEvent?(c: Condition): boolean;
+  /** The report it holds for now, as YYYY-MM-DD: the one a fire remembers (`firedReports`). */
+  reportOf?(c: Condition, ctx: EvaluationContext): string | null;
   /** When a window before the event opens, as YYYY-MM-DD (a measure that counts days to the event). */
   opens?(c: Condition, eventDate: Date): string | null;
 }
@@ -222,16 +224,16 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
         const days = daysUntilReport(next, ctx.now);
         return days >= 0 && days <= c.value;
       }
-      // Counted in sessions from the first one that traded the report: the report day before the open, the next session after the close.
       const r = ctx.earnings;
       if (!r || r.epsActual == null) return false;
-      const first = reactionDay(r);
-      if (etDay(ctx.now) < first) return false;
-      const since = tradingDaysBetween(new Date(`${first}T17:00:00Z`), ctx.now);
-      return since <= c.value;
+      // Once per report, as the heads-up: one it remembers, or one it fired on since it traded, doesn't hold.
+      if (ctx.firedReports?.includes(r.reportDate)) return false;
+      if (ctx.firedAt && etDay(ctx.firedAt) >= reactionDay(r)) return false;
+      return withinDaysAfterReport(r, c.value, ctx.now);
     },
     readsReport: (c) => c.is === "before",
-    oncePerEvent: (c) => c.is === "before",
+    oncePerEvent: () => true,
+    reportOf: (c, ctx) => (c.is === "before" ? (ctx.upcomingEarnings?.reportDate ?? null) : ctx.earnings?.epsActual != null ? ctx.earnings.reportDate : null),
   },
 
   filing: {
@@ -296,6 +298,28 @@ export const READERS: Readonly<Record<Watch, Reader>> = {
     },
   },
 };
+
+/**
+ * "Up to `value` trading days after the report": counted in sessions from the first one that traded it, the report
+ * day before the open, the next session after the close. A report not yet out (no EPS) is none.
+ */
+export function withinDaysAfterReport(r: Pick<EarningsReport, "reportDate" | "hour" | "epsActual">, value: number, now: Date): boolean {
+  if (r.epsActual == null) return false;
+  const first = reactionDay(r);
+  if (etDay(now) < first) return false;
+  return tradingDaysBetween(new Date(`${first}T17:00:00Z`), now) <= value;
+}
+
+/** The report a fire of this condition is for, as YYYY-MM-DD: the next one for a heads-up, the last one after it. Null when it reads none. */
+export function reportFiredFor(p: When, ctx: EvaluationContext): string | null {
+  const w = shapeOf(p);
+  if (w == null) return null;
+  for (const c of conditionsOf(w)) {
+    const date = READERS[c.watch].reportOf?.(c, ctx);
+    if (date) return date;
+  }
+  return null;
+}
 
 export function whenHolds(w: When, ctx: EvaluationContext): boolean {
   if (!isGroup(w)) return READERS[w.watch].holds(w, ctx);
