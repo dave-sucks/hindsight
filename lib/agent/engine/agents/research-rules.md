@@ -24,4 +24,4 @@ A stock's own report trigger is a trade the report decides, such as a sale on a 
 
 ## When the save refuses
 
-If submit_thesis comes back with errors, fix the fields it names and call it again; leave the rest as it was. Once it is accepted, the thesis is saved and its reply lists the stock's triggers: tailor them with edit_triggers, or say in one line that they fit, and stop.
+If submit_thesis comes back with errors, fix the fields it names and call it again; leave the rest as it was. Once it is accepted, the thesis is saved and its reply lists the stock's triggers: tailor them with edit_triggers, or leave them when they fit. Then end with a sentence or two on what you decided and any trigger you changed, and stop: the thesis is saved, so don't write it out again.
