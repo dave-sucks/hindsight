@@ -52,7 +52,7 @@ function seed() {
 type Data = { stocks?: unknown; left_out?: string; sold_to_review?: unknown };
 
 async function read(args: Record<string, unknown>, ctx: Record<string, unknown> = {}) {
-  const { result } = await replayTool("get-theses", "getTheses", {
+  const { result, loaded } = await replayTool("get-theses", "getTheses", {
     seed: seed() as never,
     args,
     // The chat with no analyst: no analystId, no analyst's limits.
@@ -60,7 +60,8 @@ async function read(args: Record<string, unknown>, ctx: Record<string, unknown> 
     quotes: { NVDA: 240, MU: 105 },
   });
   const screen = result.data as unknown as Data;
-  const { thesesForModel, rowsForModel } = await import("@/lib/agent/tools/get-theses");
+  // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
+  const { thesesForModel, rowsForModel } = loaded as typeof import("@/lib/agent/tools/get-theses");
   // What the model's text is written from (thesesText): the read at its depth, and each thesis at it.
   const model = thesesForModel(result.data as Record<string, unknown>, args as never);
   const rows = rowsForModel(result.data as Record<string, unknown>, args as never);

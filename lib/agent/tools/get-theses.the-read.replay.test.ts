@@ -79,14 +79,15 @@ const ceg = () =>
   });
 
 async function read(args: Record<string, unknown>) {
-  const { result } = await replayTool("get-theses", "getTheses", {
+  const { result, loaded } = await replayTool("get-theses", "getTheses", {
     // CEG's position: what we paid is the position's, never the thesis's.
     seed: { thesis: [syk(), ceg()], thesisUpdate: updates(), position: [positionRow({ id: "p_ceg", symbol: "CEG", avgCost: 270 })] },
     ctx: { runMode: "MORNING_PLAN" },
     args,
     quotes: { SYK: 273, CEG: 280 },
   });
-  const { getTheses, thesesForModel, rowsForModel } = await import("@/lib/agent/tools/get-theses");
+  // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
+  const { getTheses, thesesForModel, rowsForModel } = loaded as typeof import("@/lib/agent/tools/get-theses");
   type ForModel = { toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: unknown } };
   // The text the model is sent, by the tool as each run builds it (its mode in the run's context).
   const as = (runMode: string) => (getTheses({ runId: "r", userId: "u", analystId: "a", runMode } as never) as unknown as ForModel).toModelOutput({ toolCallId: "c1", input: args, output: result }).value as string;

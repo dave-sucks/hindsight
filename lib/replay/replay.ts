@@ -118,6 +118,8 @@ export interface Replay {
   calls: string[];
   /** What the model reads of the result: the tool's `forModel` copy when it has one, else the result itself. */
   modelSaw: unknown;
+  /** The tool's module as this case loaded it, for its pure helpers after the case (a database read from it throws). */
+  loaded: unknown;
   /** What the call asked the owner before it ran (lib/agent/owners-yes.ts); null when it ran without asking. */
   asked: { ask: string; why?: string } | null;
   /** Whether the call ran: one that asked runs only on the owner's Approve (`approve`). */
@@ -339,9 +341,11 @@ export async function replayTool(
   let modelSaw: unknown = undefined;
   let asked: Replay["asked"] = null;
   let ran = false;
+  let loaded: unknown = {};
 
   await inCase(db, opts, sends, async () => {
     const mod = (await import(`@/lib/agent/tools/${toolModule}`)) as Record<string, unknown>;
+    loaded = mod;
     const factory = mod[exportName];
     if (typeof factory !== "function") {
       throw new Error(
@@ -389,7 +393,7 @@ export async function replayTool(
     result.ok === false &&
     typeof result.error === "string" &&
     (result as { data?: unknown }).data === undefined;
-  return { result, refused: refusal !== null, refusal, crashed, db, calls: db.calls, sends, modelSaw, asked, ran };
+  return { result, refused: refusal !== null, refusal, crashed, db, calls: db.calls, sends, modelSaw, asked, ran, loaded };
 }
 
 /**
