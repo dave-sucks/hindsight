@@ -25,13 +25,14 @@ const nvda = () => thesisRow({ id: "t_nvda", ticker: "NVDA", status: "WATCHING",
 const amd = () => thesisRow({ id: "t_amd", ticker: "AMD", status: "WATCHING", direction: "LONG", setupId: "NONE", lastReviewedAt: new Date(Date.now() - 86_400_000), triggers: [] });
 
 async function read(args: Record<string, unknown>) {
-  const { result } = await replayTool("get-theses", "getTheses", {
+  const { result, loaded } = await replayTool("get-theses", "getTheses", {
     seed: { thesis: [syk(), ceg(), nvda(), amd()], position: [positionRow({ id: "p_ceg", symbol: "CEG", avgCost: 270 })] },
     ctx: { runMode: "MORNING_PLAN" },
     args,
     quotes: { SYK: 273, CEG: 280, NVDA: 180, AMD: 150 },
   });
-  const { thesesForModel } = await import("@/lib/agent/tools/get-theses");
+  // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
+  const { thesesForModel } = loaded as typeof import("@/lib/agent/tools/get-theses");
   // What the model's text is written from (thesesText): the read at its depth.
   const model = result.ok ? thesesForModel(result.data as Record<string, unknown>, args as never) : {};
   // The stocks a list's table names, in its order.

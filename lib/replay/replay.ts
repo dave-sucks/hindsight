@@ -118,6 +118,8 @@ export interface Replay {
   calls: string[];
   /** What the model reads of the result: the tool's `forModel` copy when it has one, else the result itself. */
   modelSaw: unknown;
+  /** The tool's module as this case loaded it, for its pure helpers after the case (a database read from it throws). */
+  loaded: unknown;
   /** What the call asked the owner before it ran (lib/agent/owners-yes.ts); null when it ran without asking. */
   asked: { ask: string; why?: string } | null;
   /** Whether the call ran: one that asked runs only on the owner's Approve (`approve`). */
@@ -189,10 +191,47 @@ function snapshotStub(quotes: Record<string, number>) {
   };
 }
 
+/** Every read of an ended case's database in this test, kept so one the code under test caught still fails it. */
+const endedReads: string[] = [];
+
+const endedReadError = (reads: string) =>
+  new Error(
+    `[replay] a module loaded outside the replay read an ended case's database (${reads}): it keeps that case's ` +
+      `rows for every case after it. Load it inside the replay (replayTool, replayRead, a mocks factory) and check ` +
+      `the case's own db, calls or modelSaw after it.`,
+  );
+
+if (typeof afterEach === "function") {
+  afterEach(() => {
+    if (endedReads.length > 0) throw endedReadError([...new Set(endedReads.splice(0))].join(", "));
+  });
+}
+
+/**
+ * Registers `db` as `@/lib/prisma` behind a stand-in that throws once the case ends: Jest keeps a mock loaded outside
+ * the replay for every later case, which would read this case's rows and could pass on them. Tests keep the raw `db`.
+ */
+export function registerDatabase(db: object): { end: () => void } {
+  let ended = false;
+  const live = (key: PropertyKey) => {
+    if (!ended) return;
+    const read = `prisma.${String(key)}`;
+    endedReads.push(read);
+    throw endedReadError(read);
+  };
+  const prisma = new Proxy(db, {
+    get: (t, key, r) => (live(key), Reflect.get(t, key, r)),
+    has: (t, key) => (live(key), Reflect.has(t, key)),
+    set: (t, key, v, r) => (live(key), Reflect.set(t, key, v, r)),
+  });
+  jest.doMock("@/lib/prisma", () => ({ prisma }));
+  return { end: () => { ended = true; } };
+}
+
 /** Registers the doubled edges (the database, the price vendors, Inngest, any extra) for a module loaded after it. */
-function registerDoubles(db: PrismaDouble, opts: ReplayOptions, sends: Replay["sends"]): void {
+function registerDoubles(db: PrismaDouble, opts: ReplayOptions, sends: Replay["sends"]): { end: () => void } {
   const quotes = opts.quotes ?? {};
-    jest.doMock("@/lib/prisma", () => ({ prisma: db }));
+    const database = registerDatabase(db);
     jest.doMock("@/lib/actions/finnhub.actions", () => ({
       getStockQuote: jest.fn(async (s: string) => quoteStub(quotes)(s)),
       getCompanyProfile: jest.fn(async () => null),
@@ -266,7 +305,20 @@ function registerDoubles(db: PrismaDouble, opts: ReplayOptions, sends: Replay["s
     for (const [path, factory] of Object.entries(opts.mocks ?? {})) {
       jest.doMock(path, factory);
     }
+    return database;
+}
 
+/** Runs one replay case in its own module sandbox, and ends its database when the case ends, however it ends. */
+async function inCase(db: PrismaDouble, opts: ReplayOptions, sends: Replay["sends"], run: () => Promise<void>): Promise<void> {
+  let end: () => void = () => {};
+  try {
+    await jest.isolateModulesAsync(async () => {
+      end = registerDoubles(db, opts, sends).end;
+      await run();
+    });
+  } finally {
+    end();
+  }
 }
 
 /**
@@ -289,11 +341,11 @@ export async function replayTool(
   let modelSaw: unknown = undefined;
   let asked: Replay["asked"] = null;
   let ran = false;
+  let loaded: unknown = {};
 
-  await jest.isolateModulesAsync(async () => {
-    registerDoubles(db, opts, sends);
-
+  await inCase(db, opts, sends, async () => {
     const mod = (await import(`@/lib/agent/tools/${toolModule}`)) as Record<string, unknown>;
+    loaded = mod;
     const factory = mod[exportName];
     if (typeof factory !== "function") {
       throw new Error(
@@ -341,7 +393,7 @@ export async function replayTool(
     result.ok === false &&
     typeof result.error === "string" &&
     (result as { data?: unknown }).data === undefined;
-  return { result, refused: refusal !== null, refusal, crashed, db, calls: db.calls, sends, modelSaw, asked, ran };
+  return { result, refused: refusal !== null, refusal, crashed, db, calls: db.calls, sends, modelSaw, asked, ran, loaded };
 }
 
 /**
@@ -358,8 +410,7 @@ export async function replayRead<T>(
   const db = prismaDouble(opts.seed);
   const sends: Replay["sends"] = [];
   let result: { ok: true; data: T } | { ok: false; error: string } = { ok: false, error: "replay did not run" };
-  await jest.isolateModulesAsync(async () => {
-    registerDoubles(db, opts, sends);
+  await inCase(db, opts, sends, async () => {
     const mod = (await import(`@/lib/agent/tools/${module}`)) as Record<string, unknown>;
     const read = mod[exportName];
     if (typeof read !== "function") throw new Error(`[replay] lib/agent/tools/${module} has no export "${exportName}"`);
@@ -405,8 +456,7 @@ export async function replayWorkList(opts: Omit<ReplayOptions, "args"> = {}): Pr
   const db = prismaDouble(opts.seed);
   const sends: Replay["sends"] = [];
   let out: Omit<WorkListReplay, "db" | "calls"> = { owed: [], failed: "replay did not run", missing: null, message: null };
-  await jest.isolateModulesAsync(async () => {
-    registerDoubles(db, opts, sends);
+  await inCase(db, opts, sends, async () => {
     const wl = (await import("@/lib/agent/work-list-check")) as typeof import("@/lib/agent/work-list-check");
     const ctx = {
       runId: REPLAY_RUN_ID,

@@ -64,9 +64,10 @@ const seed = (more: { thesis?: Array<Record<string, unknown>>; order?: Array<Rec
 type Tool = typeof import("@/lib/agent/tools/get-theses");
 
 async function read(args: { limit?: number; tickers?: string[]; detail?: string } = { limit: 50, detail: "row" }, more: Parameters<typeof seed>[0] = {}) {
-  const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed(more), args, quotes: { AAA: 91, BBB: 33 } });
+  const { result, crashed, loaded } = await replayTool("get-theses", "getTheses", { seed: seed(more), args, quotes: { AAA: 91, BBB: 33 } });
   if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
-  const mod: Tool = await import("@/lib/agent/tools/get-theses");
+  // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
+  const mod = loaded as Tool;
   const tool = mod.getTheses({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID } as never) as unknown as {
     toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { type: string; value: unknown };
   };
@@ -158,8 +159,6 @@ describe("get_theses — the facts on the saved row", () => {
         { position: { ...positionRow({ id: "pos_other", symbol: "AAA", quantity: 0, avgCost: 0, analystId: "analyst_other" }), analyst: { name: "Other Analyst" } }, id: "o_other", positionId: "pos_other", userId: REPLAY_USER_ID, environment: "PAPER", symbol: "AAA", side: "BUY", quantity: 5, status: "AWAITING_APPROVAL", intent: "OPEN", thesisId: "t_other", createdAt: ago(0.2), expiresAt: new Date(Date.now() + 0.9 * DAY), proposedPrice: 92, triggerIds: [] },
       ],
     };
-    // A seed of its own: the database an earlier read doubled stays with the tool this file imported, so drop it first.
-    jest.resetModules();
     const { modelRow } = await read({ tickers: ["AAA"], detail: "full" }, other);
     // AAA's playbook, said once: on the row's first line. Its own trade's line is get_trades' without it.
     expect(String(modelRow.stock)).toMatch(/^AAA · held · long · Base breakout · /);

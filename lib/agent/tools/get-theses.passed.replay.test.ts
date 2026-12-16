@@ -41,9 +41,10 @@ function seed() {
 async function read(args: Record<string, unknown>, ctx: Record<string, unknown>) {
   jest.useFakeTimers({ now: NOW, doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
   try {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed() as never, args, ctx: { userId: REPLAY_USER_ID, analystId: undefined, ...ctx }, quotes: {} });
+    const { result, crashed, loaded } = await replayTool("get-theses", "getTheses", { seed: seed() as never, args, ctx: { userId: REPLAY_USER_ID, analystId: undefined, ...ctx }, quotes: {} });
     if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
-    const { thesesForModel } = await import("@/lib/agent/tools/get-theses");
+    // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
+    const { thesesForModel } = loaded as typeof import("@/lib/agent/tools/get-theses");
     // What the model's text is written from (thesesText): the read at its depth.
     return { summary: (result as { summary?: string }).summary, data: thesesForModel(result.data as Record<string, unknown>, args as never) };
   } finally {
