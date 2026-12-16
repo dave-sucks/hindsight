@@ -11,7 +11,7 @@
 import { generateText, stepCountIs, tool, type ToolSet } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 import type { z } from "zod";
-import { replayTool, type Replay, type ReplayOptions } from "@/lib/replay/replay";
+import { registerDatabase, replayTool, type Replay, type ReplayOptions } from "@/lib/replay/replay";
 import type { StoreSeed } from "@/lib/replay/prisma-double";
 
 export interface ToolCall {
@@ -65,11 +65,16 @@ export async function replayCalls(calls: ToolCall[], opts: ReplayOptions = {}): 
 /** A tool's real schema for a run, read without a database. */
 async function schemaOf(c: ToolCall, ctx: Record<string, unknown>): Promise<z.ZodTypeAny> {
   let schema: z.ZodTypeAny | undefined;
-  await jest.isolateModulesAsync(async () => {
-    jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    const mod = (await import(`@/lib/agent/tools/${c.module}`)) as Record<string, (x: unknown) => { inputSchema: z.ZodTypeAny }>;
-    schema = mod[c.exportName]({ runId: "r", userId: "u", accountId: "a", ...ctx }).inputSchema;
-  });
+  let end: () => void = () => {};
+  try {
+    await jest.isolateModulesAsync(async () => {
+      end = registerDatabase({}).end;
+      const mod = (await import(`@/lib/agent/tools/${c.module}`)) as Record<string, (x: unknown) => { inputSchema: z.ZodTypeAny }>;
+      schema = mod[c.exportName]({ runId: "r", userId: "u", accountId: "a", ...ctx }).inputSchema;
+    });
+  } finally {
+    end();
+  }
   return schema!;
 }
 
