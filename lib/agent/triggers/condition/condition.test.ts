@@ -102,6 +102,18 @@ describe("what people read: the form's words, direction · value", () => {
     expect(triggerText("EXIT", { watch: "repeat", value: 30 })).toBe("Sell every 30 days");
   });
 
+  it("an \"and\" whose every part waits for the close says so once, at the end; one where only some wait says it on each", () => {
+    // LUXE's buy read "· only on the close" three times.
+    const near: Condition = { watch: "move", is: "near", value: 2, variable: "sma50", settings: { close: true } };
+    const over: Condition = { watch: "price", is: "above", variable: "sma50", settings: { close: true } };
+    const luxe: When = { match: "all", conditions: [near, over, { watch: "move", is: "above", value: 1, variable: "prev_close", settings: { close: true } }] };
+    expect(triggerText("ENTER", luxe)).toBe("Buy if within 2% of the 50-day average and above the 50-day average and up 1% from yesterday's close · only on the close");
+    const some: When = { match: "all", conditions: [{ watch: "price", is: "below", variable: "sma50", settings: { close: true } }, { watch: "volume", value: 1.5 }, { watch: "move", is: "below", value: 1, variable: "prev_close" }] };
+    expect(triggerText("EXIT", some)).toBe("Sell if below the 50-day average · only on the close and on 1.5× normal volume or more and down 1% from yesterday's close");
+    const twoOfThree: When = { match: "all", conditions: [near, over, { watch: "move", is: "above", value: 1, variable: "prev_close" }] };
+    expect(triggerText("ENTER", twoOfThree)).toBe("Buy if within 2% of the 50-day average · only on the close and above the 50-day average · only on the close and up 1% from yesterday's close");
+  });
+
   it("a row of trim pills says \"Trim\": the pill's own \"50% if\" finishes the sentence", () => {
     expect(rowLabel("TRIM")).toBe("Trim");
     expect(rowLabel("EXIT")).toBe("Sell if");
