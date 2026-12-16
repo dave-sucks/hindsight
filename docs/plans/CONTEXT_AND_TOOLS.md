@@ -14,6 +14,8 @@ The agent's record lists those calls, not facts. Only three things are not tool 
 
 ## 0. The decision, in two tables
 
+The shareable version, with the PR order and the tool list changes: https://claude.ai/artifact/RHwh7iwJEkHbphaynpLubb (where the two differ, it is the newer).
+
 From four studies on Dec 16: every record, loader and tool in the code; every tool call in the 88 runs since Dec 10, 16:30 UTC; and, for each agent, which of its decisions uses each part (notes in the shared folder, `ER-189-inventory.md`, `ER-189-usage.md`, `ER-189-needs-trading.md`, `ER-189-needs-account.md`).
 
 The rule behind both tables: a context block exists only as a tool called before the run, shown as that call. It goes up front when the agent needs it on every run at step one. Otherwise it stays a tool the agent calls. Only the instructions file, the analyst's brief and the message are not calls.
