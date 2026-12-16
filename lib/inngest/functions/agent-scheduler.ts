@@ -20,7 +20,7 @@ import { getOwnerUserId } from "@/lib/auth/account";
 import { isTradingDay } from "@/lib/market-hours";
 import { tradedBooks } from "@/lib/inngest/functions/market-reviewer";
 import { runAgentAsRun, type AgentToRun, type RunFor } from "@/lib/agent/engine/run";
-import { dueAt, scheduleTriggers, type ScheduledAgent } from "@/lib/agent/engine/schedule";
+import { dueAt, firedMinute, scheduleTriggers, type ScheduledAgent } from "@/lib/agent/engine/schedule";
 import type { AgentId } from "@/lib/agent/engine/types";
 import { PORTFOLIO_MANAGER_RUN } from "@/lib/agent/portfolio-manager/run";
 import { LOOK_BACK_RUN } from "@/lib/agent/look-back/run";
@@ -87,7 +87,10 @@ export const agentScheduler = inngest.createFunction(
       console.log(`[agent-scheduler] market trigger ${fire.triggerId}: ${done.map((d) => `${d.for} ${d.status}`).join("; ") || "no book is traded"}`);
       return { done };
     }
-    const due = dueAt(String((event.data as { cron?: string })?.cron ?? ""));
+    // The same on every replay of the steps below.
+    const sent = event.ts ?? (await step.run("fired-at", () => Date.now()));
+    const at = firedMinute(String((event.data as { cron?: string })?.cron ?? ""), new Date(sent));
+    const due = dueAt(at);
     const done: Array<{ agent: string; for: string; run: string; status: string }> = [];
     for (const s of due) {
       const id = s.agent;
@@ -96,7 +99,7 @@ export const agentScheduler = inngest.createFunction(
         console.error(`[agent-scheduler] ${id} is on the schedule with no way to run it`);
         continue;
       }
-      if (s.marketDaysOnly && !isTradingDay(new Date())) {
+      if (s.marketDaysOnly && !isTradingDay(at)) {
         console.log(`[agent-scheduler] ${id}: the market is closed today`);
         continue;
       }

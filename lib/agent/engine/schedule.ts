@@ -62,10 +62,49 @@ export function scheduleTriggers(schedule: readonly ScheduledAgent[] = SCHEDULE)
   return [...new Set(schedule.filter((s) => s.on).map((s) => inNewYork(s.cron)))].map((cron) => ({ cron }));
 }
 
-/** The agents due when a trigger fires: those that are on, at that time. */
-export function dueAt(fired: string, schedule: readonly ScheduledAgent[] = SCHEDULE): ScheduledAgent[] {
-  const bare = (c: string) => c.replace(/^TZ=\S+\s+/, "").trim();
-  return schedule.filter((s) => s.on && bare(s.cron) === bare(fired));
+const NEW_YORK_MINUTE = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hourCycle: "h23", month: "numeric", day: "numeric", weekday: "short", hour: "numeric", minute: "numeric" });
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** Whether one field of a cron ("*", "5", "1-5", "1,3", "0-30/10") holds a value. */
+function holds(field: string, value: number, first: number, last: number): boolean {
+  return field.split(",").some((part) => {
+    const [span, step = "1"] = part.split("/");
+    const [lo, hi] = span === "*" ? [first, last] : span.includes("-") ? span.split("-").map(Number) : [Number(span), part.includes("/") ? last : Number(span)];
+    return value >= lo && value <= hi && (value - lo) % Number(step) === 0;
+  });
+}
+
+/** Whether a schedule's cron, in New York time, is due at that minute. */
+function cronDueAt(cron: string, at: Date): boolean {
+  const p = Object.fromEntries(NEW_YORK_MINUTE.formatToParts(at).map((x) => [x.type, x.value]));
+  const weekday = WEEKDAYS.indexOf(p.weekday);
+  const [minute, hour, dom, month, dow] = cron.trim().split(/\s+/);
+  const onDom = holds(dom, Number(p.day), 1, 31);
+  // 7 is Sunday too.
+  const onDow = holds(dow, weekday, 0, 7) || (weekday === 0 && holds(dow, 7, 0, 7));
+  // Both set runs on either one, as in Inngest (the note on `cron` above).
+  const onDay = dom === "*" || dow === "*" ? onDom && onDow : onDom || onDow;
+  return holds(minute, Number(p.minute), 0, 59) && holds(hour, Number(p.hour), 0, 23) && holds(month, Number(p.month), 1, 12) && onDay;
+}
+
+/**
+ * The minute a trigger fired: the latest, up to an hour back, at which the cron Inngest handed over is due,
+ * read from the event's time (half a minute either way); that time itself when there is none.
+ */
+export function firedMinute(fired: string, at: Date): Date {
+  const cron = fired.replace(/^TZ=\S+\s+/, "").trim();
+  const start = Math.floor((at.getTime() + 30_000) / 60_000) * 60_000;
+  if (cron.split(/\s+/).length === 5) for (let t = start; t >= start - 3_600_000; t -= 60_000) if (cronDueAt(cron, new Date(t))) return new Date(t);
+  return at;
+}
+
+/**
+ * The agents due at a minute: those that are on, whose time it is in New York.
+ * Read from the minute, never from the cron it fired with: Inngest runs a function once for its crons
+ * that fall on the same minute, and hands it only one of them.
+ */
+export function dueAt(at: Date, schedule: readonly ScheduledAgent[] = SCHEDULE): ScheduledAgent[] {
+  return schedule.filter((s) => s.on && cronDueAt(s.cron, at));
 }
 
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
