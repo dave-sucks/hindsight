@@ -42,7 +42,7 @@ A thesis has two pieces of state, and every [review](reviews.md) by its analyst 
 
 It is not how bullish we are and not whether to buy today, so high conviction in a neutral or a bearish outlook is a real view. It sizes a buy. A move in the price is not a reason for it, though what the price already reflects can be part of the belief.
 
-**The verdict** is the last word of a review's note: what the evidence since the last review did to the belief as written, not to the stock (stronger, unchanged, weaker or broken). How a review reaches it, when it moves the conviction or the outlook, when it rewrites the opinion, and the five things the save refuses are on [How a review works](reviews.md). Nothing adds verdicts up, and agents read the current outlook and conviction with their reasons, never their history. The post-trade write-up after an Auto trade is not a review: its note carries no verdict.
+**The verdict** is the last word of a review's note: what the evidence since the last review did to the belief as written, not to the stock (stronger, unchanged, weaker or broken). How a review reaches it, when it moves the conviction or the outlook, when it rewrites the opinion, and the four things the save refuses are on [How a review works](reviews.md). Nothing adds verdicts up, and agents read the current outlook and conviction with their reasons, never their history. The post-trade write-up after an Auto trade is not a review: its note carries no verdict.
 
 You change either one yourself from the chat (`set_conviction`), with no verdict.
 

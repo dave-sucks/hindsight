@@ -25,12 +25,13 @@ describe("how a review of a thesis ends", () => {
     ok({ verdict: "BROKEN" });
   });
 
-  it("conviction rises only on stronger and falls only on weaker or broken; unchanged never moves it", () => {
-    refused({ verdict: "UNCHANGED", convictionTo: "LOW" }, "falls only on a WEAKER or BROKEN");
-    refused({ verdict: "UNCHANGED", convictionTo: "HIGH" }, "rises only on a STRONGER");
-    refused({ verdict: "WEAKER", convictionTo: "HIGH" }, "rises only on a STRONGER");
+  it("conviction moves on any verdict, with its reason; which way is the analyst's judgment", () => {
+    ok({ verdict: "UNCHANGED", convictionTo: "LOW" });
+    ok({ verdict: "UNCHANGED", convictionTo: "HIGH" });
+    ok({ verdict: "WEAKER", convictionTo: "HIGH" });
     ok({ verdict: "STRONGER", convictionTo: "HIGH" });
     ok({ verdict: "WEAKER", convictionTo: "LOW" });
+    refused({ verdict: "UNCHANGED", convictionTo: "LOW", convictionReason: "" }, "Send conviction_rationale");
     // A verdict doesn't have to move it, and the same level sent again is no change.
     ok({ verdict: "STRONGER", convictionFrom: "HIGH" });
     ok({ verdict: "UNCHANGED", convictionFrom: "HIGH", convictionTo: "HIGH" });
