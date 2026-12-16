@@ -9,12 +9,12 @@
  * fails — the old behaviour, and no worse.
  */
 import { money, money0, shareOf } from "@/lib/agent/position-line";
+import { sharesFor } from "@/lib/agent/position-sizing";
 
-/** The shares a dollar add buys at the price it will actually pay. */
-export function addShareCount(notional: number, livePrice: number | null | undefined, avgCost = 0): number {
+/** The shares closest to a dollar add at the price it will actually pay, never over `room` dollars when it is set. */
+export function addShareCount(notional: number, livePrice: number | null | undefined, avgCost = 0, room?: number | null): number {
   const price = livePrice != null && livePrice > 0 ? livePrice : avgCost;
-  if (!(price > 0)) return 1;
-  return Math.max(1, Math.floor(notional / price));
+  return sharesFor(notional, price, room);
 }
 
 /** What the position is worth now, for the most-in-one-stock check. */

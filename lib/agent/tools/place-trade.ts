@@ -39,6 +39,7 @@ import { armHeldLadderOnFill } from "@/lib/proposals/thesis-flips";
 import {
   BUY_SIZES,
   autoStopPrice,
+  sharesFor,
   sizeBuy,
   sizedByOwnerLine,
 } from "@/lib/agent/position-sizing";
@@ -497,7 +498,7 @@ export const placeTrade = withReplyLines(defineTool({
         resolvedShares =
           args.shares != null && args.shares > 0 && resolvedNotional == null
             ? args.shares
-            : Math.max(1, Math.floor(principalNotional / args.entry_price));
+            : sharesFor(principalNotional, args.entry_price);
         sizingNotes.push(sizedByOwnerLine(principalNotional, sizeSettings));
       } else {
         const sized = sizeBuy({ ...sizeSettings, size: args.size ?? "full", price: args.entry_price });

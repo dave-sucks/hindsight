@@ -65,9 +65,19 @@ export interface BuySizing {
 }
 
 /**
+ * The whole shares closest to a dollar amount at a price, at least one: an approved trade is sent as shares,
+ * so always rounding down left a dear stock's buy up to a share short of the dollars it named. Never over
+ * `most` dollars when it is set.
+ */
+export function sharesFor(dollars: number, price: number, most?: number | null): number {
+  if (!(price > 0)) return 1;
+  const nearest = Math.max(1, Math.round(dollars / price));
+  return most != null && nearest * price > most ? Math.max(1, Math.floor(most / price)) : nearest;
+}
+
+/**
  * A new buy: the trade size, or half of it, never over most in one stock.
- * Shares are what the dollars buy at the price (the order itself is sent in
- * dollars).
+ * Shares are the whole number closest to the dollars at the price.
  */
 export function sizeBuy(p: SizeSettings & { size: BuySize; price: number }): BuySizing | { refused: string } {
   const trade = tradeSizeOf(p);
@@ -76,7 +86,7 @@ export function sizeBuy(p: SizeSettings & { size: BuySize; price: number }): Buy
   const most = mostInOneStock(p);
   const capped = most != null && wanted > most;
   const notional = Math.round((capped ? most : wanted) * 100) / 100;
-  const shares = p.price > 0 ? Math.max(1, Math.floor(notional / p.price)) : 1;
+  const shares = sharesFor(notional, p.price, most);
   const which = p.size === "full" ? "A full buy" : "A half buy";
   const line = capped
     ? `${which} would be ${$(wanted)}; capped at the most this analyst may hold in one stock, ${$(most)}: about ${shares} shares.`

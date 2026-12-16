@@ -8,6 +8,7 @@ import {
   NO_TRADE_SIZE,
   mostInOneStock,
   sizeAdd,
+  sharesFor,
   sizeBuy,
   sizedByOwnerLine,
   tradeSizeOf,
@@ -74,10 +75,34 @@ describe("sizeBuy: a full or half buy of the trade size", () => {
     expect(s.line).toContain("capped at the most this analyst may hold in one stock, $8,000");
   });
 
-  it("a share dearer than the buy still counts one share; the order itself is sent in dollars", () => {
+  it("a share dearer than the buy still counts one share", () => {
     const s = buy({ tradeSize: 1_000, maxPositionTotal: 2_000, size: "half", price: 900 });
     expect(s.notional).toBe(500);
     expect(s.shares).toBe(1);
+  });
+});
+
+describe("the shares: the whole number closest to the dollars", () => {
+  it("rounds to the nearest share, not always down: LLY's $5,000 half is 4 shares ($5,433), not 3 ($4,075)", () => {
+    const s = buy({ tradeSize: 10_000, maxPositionTotal: 20_000, size: "half", price: 1_358.29 });
+    expect(s.notional).toBe(5_000);
+    expect(s.shares).toBe(4);
+    expect(s.line).toBe("A half buy: $5,000, half this analyst's $10,000 trade size, about 4 shares.");
+    expect(sharesFor(5_000, 650.63)).toBe(8);
+    expect(sharesFor(5_000, 1_400)).toBe(4);
+    expect(sharesFor(5_000, 1_500)).toBe(3);
+  });
+
+  it("never rounds up past most in one stock", () => {
+    // $10,000 at $1,300 is 7.7 shares; 8 would be $10,400, over the $10,000 most, so 7.
+    expect(buy({ tradeSize: 10_000, maxPositionTotal: 10_000, size: "full", price: 1_300 }).shares).toBe(7);
+    expect(buy({ tradeSize: 10_000, maxPositionTotal: 20_000, size: "full", price: 1_300 }).shares).toBe(8);
+    expect(sharesFor(10_000, 1_300, 10_000)).toBe(7);
+  });
+
+  it("at least one share, and one when there is no price", () => {
+    expect(sharesFor(100, 900)).toBe(1);
+    expect(sharesFor(5_000, 0)).toBe(1);
   });
 });
 
