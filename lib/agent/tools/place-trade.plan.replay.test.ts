@@ -125,7 +125,7 @@ describe("ANET 08-20: the trigger run's buy", () => {
     expect(positionOf(buy)).not.toHaveProperty("stopLoss");
     expect(positionOf(buy).targetPrice ?? null).toBeNull();
     // The analyst's $10,000 trade size, whatever the distance to the sale.
-    expect((buy.result.data?.sizing as string[]).join(" ")).toContain("A full buy: $10,000, this analyst's trade size, about 53 shares.");
+    expect((buy.result.data?.sizing as string[]).join(" ")).toContain("A full buy: $10,000, this analyst's trade size, about 54 shares.");
     expect((buy.result.data?.sizing as string[]).join(" ")).not.toContain("to the stop");
   });
 

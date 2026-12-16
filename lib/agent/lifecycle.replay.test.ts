@@ -199,11 +199,11 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(position).not.toHaveProperty("stopLoss");
     expect(position.targetPrice ?? null).toBeNull();
     // A full buy of the analyst's $14,000 trade size at $52.10; the sale decides when it sells, not how much.
-    expect(position.quantity).toBe(268);
+    expect(position.quantity).toBe(269);
     // The reply opens with the position in the account's terms (expert review 4.1), then the size.
     const sizing = r.result.data?.sizing as string[];
-    expect(sizing[0]).toBe("The position: 268 shares, $14,000, 14.0% of the account. Floor $48.61, 6.7% under the buy, set by the agent, not the playbook. It loses $935 at the floor ($48.61).");
-    expect(sizing.join(" ")).toContain("A full buy: $14,000, this analyst's trade size, about 268 shares.");
+    expect(sizing[0]).toBe("The position: 269 shares, $14,000, 14.0% of the account. Floor $48.61, 6.7% under the buy, set by the agent, not the playbook. It loses $939 at the floor ($48.61).");
+    expect(sizing.join(" ")).toContain("A full buy: $14,000, this analyst's trade size, about 269 shares.");
     // The thesis is still a watch until the fill.
     expect(thesisOf().status).toBe("WATCHING");
   });
@@ -304,7 +304,7 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     expect(of(T, "watching")).toHaveLength(1);
     // 2–3. the buy's proposal with its reason, then the buy once, at its fill; and the stock becoming a holding.
     // Its label says Trade · Buy; the text after it is the trade's sentence, at the fill.
-    expect(of(T, "bought").map((l) => [l.trade, l.text])).toEqual([[{ action: "BUY", state: "filled" }, "Bought 268 shares, $13,984.24 cost"]]);
+    expect(of(T, "bought").map((l) => [l.trade, l.text])).toEqual([[{ action: "BUY", state: "filled" }, "Bought 269 shares, $14,036.42 cost"]]);
     const buy = rows("order").find((o) => o.symbol === T && o.intent === "OPEN")!;
     expect(feed.find((l) => l.id === `order:${String(buy.id)}:proposed`)?.detail).toContain("sell if below $48.61");
     expect(of(T, "proposed")).toHaveLength(proposals.filter((o) => o.symbol === T).length);
@@ -312,7 +312,7 @@ describe("HTFL's whole life, from the Writer's mint to the homepage", () => {
     // 4. the sale, once, at its fill, with its loss on the $52.18 cost.
     const sold = of(T, "sold");
     expect(sold).toHaveLength(1);
-    expect(sold[0].gain?.dollar).toBeCloseTo((48.2 - 52.18) * 268, 2);
+    expect(sold[0].gain?.dollar).toBeCloseTo((48.2 - 52.18) * 269, 2);
     // 6. the other watch, ended by its own line.
     expect(of("ANGX", "stopped-watching").map((l) => l.text)).toEqual(["Trigger: Stop watching if below $4 · only on the close"]);
     // Nothing on the page names a level of ours.

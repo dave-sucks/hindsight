@@ -81,11 +81,12 @@ describe("PLTR 2026-09-25 — the fired buy the size refusal killed", () => {
     // Not the 58 shares ($11,222) the model typed.
     expect(orders[0].quantity).not.toBe(58);
     const shares = orders[0].quantity as number;
-    expect(shares * 192.89).toBeLessThanOrEqual(10000);
+    // $10,000 at $192.89 is 51.8 shares: the nearest whole share, 52 ($10,030); no most in one stock is set.
+    expect(shares).toBe(52);
     const sizing = (result.data?.sizing as string[]).join(" ");
     expect(sizing).not.toMatch(/Sized by (you|the analyst)/);
     // A full buy of the analyst's $10,000 trade size (g-sizing-ways).
-    expect(sizing).toContain("A full buy: $10,000, this analyst's trade size, about 51 shares.");
+    expect(sizing).toContain("A full buy: $10,000, this analyst's trade size, about 52 shares.");
   });
 
   it("in the principal's chat, $11,222 is honored and the line says it is above the trade size", async () => {
