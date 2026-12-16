@@ -57,7 +57,7 @@ An agent is five things, each with one home. If a change doesn't fit one of them
 - copy a shared rule into one agent;
 - merge a change to what an agent is sent before it is scored: once per set of agent work, `--inputs-only` first, rescore only the cases whose request changed, 2 runs each (`docs/PRINCIPLES.md` §7).
 
-More context for an agent = a loader for the fact, ticked on its record. A new action = a tool. A new agent = a record, an `.md`, its ticks and a `SCHEDULE` line or event. Full version: `docs/PRINCIPLES.md`, the standard (both perspectives, where each sentence goes and how it is written), and the guide's "How an agent is built". The work is tracked on Hindsight Issues.
+More context for an agent = a loader for the fact, ticked on its record. A new action = a tool. A new agent = a record, an `.md`, its ticks and a `SCHEDULE` line or event. Full version: `docs/PRINCIPLES.md`, the standard (both perspectives, where each sentence goes and how it is written), and the guide's "How an agent is built". The work is tracked on the Expert Review tracker.
 
 ## Triggers, situations and Activity (the map)
 Read `docs/TRIGGERS.md` and the guide's concepts (`docs/guide/concepts/`: triggers, situations, theses, approvals) before touching any of these; `docs/guide/deep-dives/` walks a fire to a run and a proposal to a fill. What a change must not break:
@@ -84,7 +84,7 @@ Read `docs/TRIGGERS.md` and the guide's concepts (`docs/guide/concepts/`: trigge
 | Understand triggers (predicates, which fires on which path, fire modes) | `docs/TRIGGERS.md` |
 | The trigger conceptual model, its authority and visibility contract, and why the ladder exists | `docs/plans/TRIGGER_MODEL.md`, `docs/plans/TRIGGER_LIFECYCLE.md`, `docs/plans/THESIS_GAME_PLAN.md` |
 | Change how agents write what the user reads (notes, proposal reasons, Activity lines, a run's closing lines) | `lib/agent/engine/agents/rules.md` ("## How you write") and the field description that points at them |
-| Track open work | **Hindsight Issues** (https://claude.ai/artifact/D6GcoSUNpKJT7WQVkxFV2S): one task list for everything open, projects as milestones, small bugs and enhancements, checks. Read and write it with the `task-tracker` skill. The old Hindsight Roadmap and Task Tracker are retired; Linear is no longer used |
+| Track open work | **The Expert Review tracker** (https://claude.ai/artifact/DCARFDptxkCwyBhwDLhNbm): one task list for everything open, the reviews and their findings, projects as milestones, small bugs and enhancements, checks. Read and write it with the `task-tracker` skill. Hindsight Issues (T-n, https://claude.ai/artifact/D6GcoSUNpKJT7WQVkxFV2S) is a read-only record; the old Hindsight Roadmap and Task Tracker are retired; Linear is no longer used |
 | Note a code smell outside the rework | `docs/TECH_DEBT.md` |
 | Spec a big multi-PR plan | `docs/plans/<NAME>.md` |
 | **Review how the app is doing (the daily check, and each weekday's deep review of one area: trigger runs, morning runs, the Writer, the managers, trades, shape and cost)** | **`docs/prompts/EXPERT_REVIEW_ROUTINE.md`, started with `/review <area>`; reports and findings go on the Expert Review tracker** |
