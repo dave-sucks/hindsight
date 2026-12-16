@@ -5,15 +5,18 @@
  * conviction and the opinion are the thesis's state; they change only in
  * that note's save, and nothing adds verdicts up.
  *
- * Five things send a review's note back whole, each with what to send:
+ * Four things send a review's note back whole, each with what to send:
  * 1. no verdict;
- * 2. conviction rising without STRONGER, or falling without WEAKER or BROKEN;
- * 3. a new conviction with no reason, or a new outlook with no rewritten opinion;
- * 4. a stock with a view and no outlook yet, when the note sets none (once a
+ * 2. a new conviction with no reason, or a new outlook with no rewritten opinion;
+ * 3. a stock with a view and no outlook yet, when the note sets none (once a
  *    stock: after that it has one);
- * 5. a BROKEN verdict with no rewritten opinion: the opinion is the stock's
+ * 4. a BROKEN verdict with no rewritten opinion: the opinion is the stock's
  *    current view, the next run starts from it, and a broken case always
  *    changes it.
+ *
+ * Which way conviction may move on a verdict is the analyst's judgment
+ * (conviction.md), not checked here: in the month to Dec 16 no note moved it
+ * against its verdict.
  *
  * Otherwise an opinion sent is saved. A review sends one when its call
  * changed, whether the case or the price changed it: the analyst's judgment
@@ -72,9 +75,5 @@ export function reviewProblem(r: Review): string | null {
   const from = rank(r.convictionFrom);
   const to = rank(r.convictionTo);
   if (to != null && to !== from && !r.convictionReason?.trim()) return `Send conviction_rationale with conviction ${r.convictionTo}: a sentence or two on why you are this confident now.`;
-  if (from != null && to != null && to !== from) {
-    if (to > from && verdict !== "STRONGER") return `Conviction rises only on a STRONGER verdict, and this one is ${verdict}. Leave conviction as it is, or send the verdict the evidence supports.`;
-    if (to < from && verdict !== "WEAKER" && verdict !== "BROKEN") return `Conviction falls only on a WEAKER or BROKEN verdict, and this one is ${verdict}. Leave conviction as it is, or send the verdict the evidence supports.`;
-  }
   return null;
 }
