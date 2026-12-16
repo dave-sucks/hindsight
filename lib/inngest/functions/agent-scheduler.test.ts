@@ -9,7 +9,7 @@ import type { AgentToRun, RunFor } from "@/lib/agent/engine/run";
 import type { ScheduledAgent } from "@/lib/agent/engine/schedule";
 import type { AgentId } from "@/lib/agent/engine/types";
 
-type Handler = (ctx: { event: { data: { cron?: string } }; step: { run: (name: string, fn: () => unknown) => Promise<unknown> } }) => Promise<unknown>;
+type Handler = (ctx: { event: { data: { cron?: string }; ts?: number }; step: { run: (name: string, fn: () => unknown) => Promise<unknown> } }) => Promise<unknown>;
 
 const agentOf = (id: string): AgentToRun => ({ record: { id } as AgentToRun["record"], mode: id.toUpperCase(), args: () => Promise.reject(new Error("not run")) });
 
@@ -24,6 +24,7 @@ const ANALYSTS = [
 
 async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; standIns?: boolean; settings?: Setting[] } = {}) {
   const runs: Array<{ agent: string; target: RunFor; message?: string | null }> = [];
+  const steps: string[] = [];
   let handler: Handler | null = null;
   let triggers: unknown = null;
   let scheduled: Partial<Record<AgentId, AgentToRun>> = {};
@@ -31,7 +32,7 @@ async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; st
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, t: unknown, h: Handler) => ((triggers = t), (handler = h), {}) } }));
     jest.doMock("@/lib/agent/engine/schedule", () => {
       const real = jest.requireActual("@/lib/agent/engine/schedule");
-      return { ...real, SCHEDULE: schedule, scheduleTriggers: () => real.scheduleTriggers(schedule), dueAt: (c: string) => real.dueAt(c, schedule) };
+      return { ...real, SCHEDULE: schedule, scheduleTriggers: () => real.scheduleTriggers(schedule), dueAt: (at: Date) => real.dueAt(at, schedule) };
     });
     jest.doMock("@/lib/agent/engine/run", () => ({
       runAgentAsRun: async (agent: AgentToRun, target: RunFor, message?: string | null) => (
@@ -66,8 +67,10 @@ async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; st
     if (opts.standIns !== false) for (const line of schedule) mod.SCHEDULED_RUNS[line.agent] = agentOf(line.agent);
   });
   jest.spyOn(console, "log").mockImplementation(() => {});
-  const fire = (cron: string) => handler!({ event: { data: { cron } }, step: { run: async (_n, fn) => fn() } });
-  return { runs, triggers, fire, scheduled };
+  // Inngest hands the scheduler one cron for its crons on the same minute, and the moment it fired.
+  const fire = (at: string, cron = "TZ=America/New_York 0 10 * * 2,4") =>
+    handler!({ event: { data: { cron }, ...(at ? { ts: new Date(at).getTime() } : {}) }, step: { run: async (n, fn) => (steps.push(n), fn()) } });
+  return { runs, steps, triggers, fire, scheduled };
 }
 
 afterEach(() => jest.restoreAllMocks());
@@ -76,6 +79,7 @@ const PM: ScheduledAgent = { agent: "portfolio_manager", cron: "0 10 * * 2,4", p
 // A per-analyst agent that runs on a closed market too, stood in by an agent id the schedule doesn't use.
 const SCOUT: ScheduledAgent = { agent: "morning_run", cron: "0 10 * * 2,4", per: "analyst", marketDaysOnly: false, on: true };
 const OFF: ScheduledAgent = { agent: "morning_run", cron: "30 9 * * 0", per: "analyst", marketDaysOnly: false, on: false };
+const TUESDAY_10_AM = "2026-12-15T10:00:00-05:00";
 
 it("is triggered at each time an agent that is on runs, once, in New York, and by an account's market trigger", async () => {
   const { triggers } = await load([PM, SCOUT, OFF]);
@@ -84,7 +88,7 @@ it("is triggered at each time an agent that is on runs, once, in New York, and b
 
 it("runs each agent due once per traded book with an owner, or per enabled analyst in its own book", async () => {
   const { runs, fire } = await load([PM, SCOUT, OFF]);
-  await fire("TZ=America/New_York 0 10 * * 2,4");
+  await fire(TUESDAY_10_AM);
   expect(runs).toEqual([
     { agent: "portfolio_manager", target: { accountId: "acct_1", environment: "PAPER", userId: "user_1" } },
     { agent: "portfolio_manager", target: { accountId: "acct_1", environment: "LIVE", userId: "user_1" } },
@@ -96,25 +100,75 @@ it("runs each agent due once per traded book with an owner, or per enabled analy
 
 it("hands each run its line's kickoff, when the line writes one", async () => {
   const { runs, fire } = await load([{ ...SCOUT, message: "Find this analyst's next stocks." }]);
-  await fire("TZ=America/New_York 0 10 * * 2,4");
+  await fire(TUESDAY_10_AM);
   expect(runs.map((r) => r.message)).toEqual(Array(3).fill("Find this analyst's next stocks."));
-});
-
-it("matches the time that fired with or without its time zone", async () => {
-  const { runs, fire } = await load([PM]);
-  await fire("0 10 * * 2,4");
-  expect(runs).toHaveLength(2);
 });
 
 it("runs nothing that is off, or at another time", async () => {
   const { runs, fire } = await load([PM, OFF]);
-  await fire("TZ=America/New_York 30 9 * * 0");
+  await fire("2026-12-13T09:30:00-05:00", "TZ=America/New_York 30 9 * * 0");
+  await fire("2026-12-15T11:00:00-05:00", "TZ=America/New_York 0 11 * * 2");
+  await fire("2026-12-16T10:00:00-05:00");
   expect(runs).toEqual([]);
+});
+
+describe("agents on the same minute: Inngest runs the scheduler once and hands it one of their crons", () => {
+  const MONDAYS: ScheduledAgent = { agent: "discovery_second_look", cron: "30 18 * * 1", per: "book", marketDaysOnly: true, on: true };
+  const FRIDAYS: ScheduledAgent = { agent: "discovery_leaders", cron: "30 18 * * 5", per: "book", marketDaysOnly: true, on: true };
+
+  it("runs two agents on the same minute each on its own weekday", async () => {
+    const { runs, fire } = await load([MONDAYS, FRIDAYS]);
+    await fire("2026-12-14T18:30:00-05:00", "TZ=America/New_York 30 18 * * 1");
+    expect(runs.map((r) => r.agent)).toEqual(["discovery_second_look", "discovery_second_look"]);
+    runs.length = 0;
+    await fire("2026-12-18T18:30:00-05:00", "TZ=America/New_York 30 18 * * 5");
+    expect(runs.map((r) => r.agent)).toEqual(["discovery_leaders", "discovery_leaders"]);
+  });
+
+  describe("the schedule's discovery agents, each feeding one analyst", () => {
+    const FEEDS = ["discovery_earnings_winners", "discovery_second_look", "discovery_leaders", "discovery_fda_dates", "discovery_quality_bench"];
+    const settings: Setting[] = FEEDS.map((agent) => ({ accountId: "acct_1", agent, mode: "ON" as const, sendsPerRun: 3, analystIds: ["analyst_a"] }));
+    const ranAt = async (at: string, cron: string, tradingDay = true) => {
+      const { SCHEDULE } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
+      const { runs, fire } = await load([...SCHEDULE], { settings, tradingDay });
+      await fire(at, cron);
+      return runs.map((r) => [r.agent, r.target.analystId]);
+    };
+
+    it("runs every one due on a Monday at 6:30 PM, once each, whichever of their crons it is handed", async () => {
+      const monday = [["discovery_earnings_winners", "analyst_a"], ["discovery_second_look", "analyst_a"], ["discovery_fda_dates", "analyst_a"]];
+      expect(await ranAt("2026-12-14T18:30:00-05:00", "TZ=America/New_York 30 18 * * 1-5")).toEqual(monday);
+      expect(await ranAt("2026-12-21T18:30:00-05:00", "TZ=America/New_York 30 18 * * 1")).toEqual(monday);
+    });
+
+    it("runs Earnings winners and Leaders on a Friday, Earnings winners alone on a Tuesday", async () => {
+      expect(await ranAt("2026-12-18T18:30:00-05:00", "TZ=America/New_York 30 18 * * 1-5")).toEqual([["discovery_earnings_winners", "analyst_a"], ["discovery_leaders", "analyst_a"]]);
+      expect(await ranAt("2026-12-15T18:30:00-05:00", "TZ=America/New_York 30 18 * * 1-5")).toEqual([["discovery_earnings_winners", "analyst_a"]]);
+    });
+
+    it("reads the minute from the cron it is handed, when the event's time is a little late or early", async () => {
+      const monday = [["discovery_earnings_winners", "analyst_a"], ["discovery_second_look", "analyst_a"], ["discovery_fda_dates", "analyst_a"]];
+      expect(await ranAt("2026-12-14T18:31:02-05:00", "TZ=America/New_York 30 18 * * 1-5")).toEqual(monday);
+      expect(await ranAt("2026-12-14T18:29:59.990-05:00", "TZ=America/New_York 30 18 * * 1")).toEqual(monday);
+    });
+
+    it("runs Quality bench on a closed 1st, the Friday agents due with it skipping the holiday", async () => {
+      expect(await ranAt("2027-01-01T18:30:00-05:00", "TZ=America/New_York 30 18 * * 1-5", false)).toEqual([["discovery_quality_bench", "analyst_a"]]);
+    });
+  });
+
+  it("with no time on the event, reads the time once, in a step, and the minute from the cron it is handed", async () => {
+    const { runs, steps, fire } = await load([MONDAYS, FRIDAYS]);
+    jest.spyOn(Date, "now").mockReturnValue(new Date("2026-12-18T18:42:00-05:00").getTime());
+    await fire("", "TZ=America/New_York 30 18 * * 5");
+    expect(steps[0]).toBe("fired-at");
+    expect(runs.map((r) => r.agent)).toEqual(["discovery_leaders", "discovery_leaders"]);
+  });
 });
 
 it("on a market holiday, runs only the agents that run when the market is closed", async () => {
   const { runs, fire } = await load([PM, SCOUT], { tradingDay: false });
-  await fire("TZ=America/New_York 0 10 * * 2,4");
+  await fire(TUESDAY_10_AM);
   expect(runs.map((r) => r.agent)).toEqual(["morning_run", "morning_run", "morning_run"]);
 });
 
@@ -122,7 +176,7 @@ describe("a discovery agent: one run per enabled analyst it feeds, while the own
   const SCOUTING: ScheduledAgent = { agent: "discovery", cron: "0 9 * * 2,4", per: "feeds", marketDaysOnly: true, on: true, message: "Find this analyst's next stocks." };
   const fire = async (settings: Setting[]) => {
     const l = await load([SCOUTING], { settings });
-    await l.fire("TZ=America/New_York 0 9 * * 2,4");
+    await l.fire("2026-12-15T09:00:00-05:00", "TZ=America/New_York 0 9 * * 2,4");
     return l.runs;
   };
 
@@ -219,6 +273,38 @@ describe("the schedule", () => {
     const { READ_ONLY_RUN_MODES } = jest.requireActual("@/lib/runs/modes") as typeof import("@/lib/runs/modes");
     const MODES: Record<string, string> = { portfolio_manager: "PORTFOLIO_MANAGER", look_back: "LOOK_BACK" };
     for (const s of SCHEDULE) expect([s.agent, READ_ONLY_RUN_MODES.has(s.per === "feeds" ? "DISCOVERY" : MODES[s.agent])]).toEqual([s.agent, true]);
+  });
+
+  it("is due by the minute in New York, in winter and in summer", () => {
+    const { dueAt } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
+    const agents = (at: string) => dueAt(new Date(at)).map((s) => s.agent);
+    expect(agents("2026-12-17T10:30:00-05:00")).toEqual(["portfolio_manager"]);
+    expect(agents("2026-12-18T17:00:00-05:00")).toEqual(["look_back"]);
+    // Monday June 1, 2026, in daylight time: four on one minute and one day.
+    expect(agents("2026-06-01T18:30:00-04:00")).toEqual(["discovery_earnings_winners", "discovery_second_look", "discovery_fda_dates", "discovery_quality_bench"]);
+    expect(agents("2026-06-01T18:30:00-05:00")).toEqual([]);
+    expect(agents("2026-06-01T18:31:00-04:00")).toEqual([]);
+    expect(agents("2026-12-19T18:30:00-05:00")).toEqual([]);
+  });
+
+  it("reads a cron's lists, ranges, steps and Sunday as 0 or 7, and a day of the month and of the week as either one", () => {
+    const { dueAt } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
+    const line = (cron: string): ScheduledAgent => ({ agent: "morning_run", cron, per: "analyst", marketDaysOnly: false, on: true });
+    const due = (cron: string, at: string) => dueAt(new Date(at), [line(cron)]).length === 1;
+    const sunday = "2026-12-13T09:00:00-05:00";
+    expect(due("0 9 * * 7", sunday)).toBe(true);
+    expect(due("0 9 * * 0", sunday)).toBe(true);
+    expect(due("0 9 * * 1-5", sunday)).toBe(false);
+    expect(due("0 9 * * 5-7", sunday)).toBe(true);
+    expect(due("0 9 * * 1,3,5", "2026-12-16T09:00:00-05:00")).toBe(true);
+    expect(due("*/15 9-10 * * *", "2026-12-16T10:45:00-05:00")).toBe(true);
+    expect(due("*/15 9-10 * * *", "2026-12-16T10:50:00-05:00")).toBe(false);
+    expect(due("0 0 * * *", "2026-12-16T00:00:00-05:00")).toBe(true);
+    expect(due("30 18 1 * *", "2027-01-01T18:30:00-05:00")).toBe(true);
+    expect(due("30 18 1 6 *", "2027-01-01T18:30:00-05:00")).toBe(false);
+    expect(due("30 18 1-7 * 1", "2026-12-14T18:30:00-05:00")).toBe(true);
+    expect(due("30 18 1-7 * 1", "2026-12-03T18:30:00-05:00")).toBe(true);
+    expect(due("30 18 1-7 * 1", "2026-12-15T18:30:00-05:00")).toBe(false);
   });
 
   it("fits Inngest: one to ten distinct times", () => {
