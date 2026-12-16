@@ -67,7 +67,7 @@ export const thesisDecisionSchema = z.object({
     .boolean()
     .optional()
     .describe(
-      "True for a Review the day after the stock's event date: give that date in catalyst_date. For a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
+      "True for a Review the day after the stock's event date, with review_why: give that date in catalyst_date. For a plain date with no event (an investor day, a conference), add a review on the day after it with edit_triggers after the save, once the day has said something ({ watch: 'from_date', is: 'on', settings: { date: 'YYYY-MM-DD' } }).",
     ),
   review_why: z.string().optional().describe("What the Review is for: what you would look for then, in a sentence."),
 });
