@@ -149,8 +149,26 @@ export function conditionWhy(p: unknown): string {
   return w ? whyText(w) : "a removed condition";
 }
 
+/**
+ * "Only on the close" said once, at the end, when every part of an "and" waits for it: "within 2% of the
+ * 50-day average and up 1% from yesterday's close · only on the close". When only some parts wait, each says its own.
+ */
+function closeSaidOnce(w: When): string | null {
+  const parts = conditionsOf(w);
+  if (!isGroup(w) || parts.length < 2) return null;
+  const labels = parts.map((c) => (c.settings?.close === true ? settingDefs(c).find((s) => s.key === "close")?.options?.find((o) => o.value === true)?.label : undefined));
+  return labels.every(Boolean) ? ` · ${String(labels[0]).toLowerCase()}` : null;
+}
+
+function withoutClose(c: Condition): Condition {
+  const settings = { ...c.settings };
+  delete settings.close;
+  return { ...c, settings };
+}
+
 export function whenText(w: When): string {
-  return joined(w, conditionText);
+  const once = closeSaidOnce(w);
+  return once ? joined(w, (c) => conditionText(withoutClose(c))) + once : joined(w, conditionText);
 }
 
 /** The whole trigger: "Sell if below $868". A clock has no "if": "Review every 30 days". */
