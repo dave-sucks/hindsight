@@ -12,6 +12,74 @@ The owner's question, in his words: "why I have 1 set of code with a unique shap
 
 The agent's record lists those calls, not facts. Only three things are not tool calls: the instructions file, the analyst's brief inside it, and the run's message. A tool that is only ever called up front is still a tool, defined once. An agent that must not call it during its run doesn't get it in its tool list.
 
+## 0. The decision, in two tables
+
+From four studies on Dec 16: every record, loader and tool in the code; every tool call in the 88 runs since Dec 10, 16:30 UTC; and, for each agent, which of its decisions uses each part (notes in the shared folder, `ER-189-inventory.md`, `ER-189-usage.md`, `ER-189-needs-trading.md`, `ER-189-needs-account.md`).
+
+The rule behind both tables: a context block exists only as a tool called before the run, shown as that call. It goes up front when the agent needs it on every run at step one. Otherwise it stays a tool the agent calls. Only the instructions file, the analyst's brief and the message are not calls.
+
+### Table 1: every context block today
+
+| Context block today | Decision | Becomes | Tool change |
+|---|---|---|---|
+| `the_stock_row` | Merge | `get_theses(stock, detail: row)` | 1:1, already its code |
+| `the_stock` | Merge | `get_theses(stock, detail: full)` | Small edit: a stock with no thesis yet reads through the tool too (today a second path, `stock-part.ts`) |
+| `the_book` (one analyst) | Merge | `get_theses(analyst, line)` + `get_theses(analyst, in a situation, row)` | 1:1, already its code |
+| `the_book_lines` | Merge | `get_theses(analyst, line)` | 1:1 |
+| `the_book` (account) | Merge | `get_theses(all, line)` | Small edit: today its own query to the stock table, the same writer |
+| `situations` | Delete | nothing: `get_theses` at row and full already prints what each situation asks | none. Undoes the Nov 18 placement at the end of the instructions |
+| `this_week` | Delete for the morning run; Merge for the Market Reviewer | `get_sec_filings(our stocks, material, 7 days)` + `get_catalyst_calendar(our stocks)` | Small edit: the calendar takes "our stocks, this week" if it doesn't already |
+| `market_numbers` | Merge | `get_market_context()` | 1:1, the same loader and writer word for word |
+| `industries` | Merge into the one above | `get_market_context()` | Edit: the tool adds the industries |
+| `market_digest` | Merge | `get_writeups(Market Reviewer, latest)` | 1:1 once the digest form's stripped links and headings go |
+| `manager_writeup`, `look_back_writeup`, `reviewer_writeup` | Merge | `get_writeups(who, latest)` | 1:1 today |
+| `portfolio_digest` | Delete | — | No agent ticks it |
+| `waiting_trades` | Merge | `get_trades(waiting)` | 1:1 once the tool's 50 cap is lifted for this |
+| `portfolio` | Keep as a tool | `get_portfolio()` | New, again: the tool deleted Dec 10, with today's writer |
+| `stock_data` | Merge | `get_stocks(stock, full)` | Edit: one writer. `get_stocks` full takes today's six extra sections (financials, insiders, peers, filings, the event, returns) |
+| `playbooks` + `the_playbook` | Merge, 2 into 1 | `get_playbooks(analyst, stock?)`: the stock's own first, marked | New tool: replaces the setup topic of `read_knowledge_library` and both blocks, one writer |
+| `analyst_room` + `other_analysts` + `the_analyst` (account form) | Merge, 3 into 1 | `get_analysts(line)`: each analyst's line carries its room | New tool: merges `list_analysts` and `read_analyst_config` |
+| `the_analyst` (an analyst's own run) | Keep, not a call | the analyst's brief in the instructions | none |
+| `the_trade` | Merge | `get_positions(stock, full)` | Edit: full gains the buy's reason, the adds, the moves and the playbook at the buy |
+| `headlines` | Keep as a tool | `get_headlines()` | New tool, today's loader |
+| `discovery_picks` | Keep as a tool | `get_picks()` | New tool, today's loader |
+| `reviewer_notes` | Keep as a tool | `get_notes(by: Market Reviewer, since)` | New tool: reads what `write_note` writes |
+| message | Keep, not a call | the fire, the brief, the schedule | none |
+
+25 blocks become 11 tools: 6 exist (`get_theses`, `get_stocks`, `get_market_context`, `get_writeups`, `get_trades`, `get_positions`) and 5 are new (`get_playbooks`, `get_analysts`, `get_portfolio`, `get_headlines`, `get_picks`), plus `get_notes`. `get_sec_filings` and `get_catalyst_calendar` serve one agent's `this_week`. 3 blocks are deleted.
+
+### Table 2: each agent
+
+Columns: what it has today; what it is given up front after; what it can call but isn't given; what it loses.
+
+| Agent | Context blocks today | Up front after (calls) | Tool only after (not given) | Gone for this agent |
+|---|---|---|---|---|
+| Morning run | analyst_room, market_numbers, market_digest, portfolio, the_book, this_week, playbooks, other_analysts | get_analysts(own), get_market_context, get_writeups(Market Reviewer), get_portfolio, get_theses(book, line + situations at row), get_playbooks(analyst) | get_analysts(all): the other analysts | this_week: the rows already carry report and filing situations |
+| Trigger run | instr: playbooks, the_playbook, situations; analyst_room, market_numbers, portfolio, the_stock_row, stock_data, other_analysts | get_analysts(own), get_market_context, get_portfolio, get_theses(stock, row), get_stocks(stock, full), get_playbooks(analyst, stock) | get_analysts(all) | situations (twice today) |
+| Writer | instr: playbooks, the_playbook, situations; market_numbers, the_stock, stock_data | get_theses(stock, full), get_stocks(stock, full), get_playbooks(analyst, stock) | — | situations (a new watch has none; a rewrite gets them in its read), market_numbers (no decision uses them) |
+| Holding refresh | instr: playbooks, the_playbook; market_numbers, the_stock, stock_data, the_trade, other_analysts | get_theses(stock, full), get_stocks(stock, full), get_positions(stock, full), get_analysts(all), get_playbooks(analyst, stock) | — | market_numbers |
+| After the buy | the_stock, stock_data, the_playbook, playbooks | get_theses(stock, full), get_stocks(stock, full), get_playbooks(analyst, stock) | — | its get_stocks tool (repeats the data pulled minutes earlier) |
+| Post-trade write-up | market_numbers, the_stock, the_playbook | get_market_context, get_theses(stock, full), get_playbooks(analyst, stock), get_stocks(stock, line) (its step 1 on every run: the live price) | get_sec_filings (new to it: its .md reads the report or filing first) | — |
+| Portfolio Manager | market_numbers, industries, market_digest, portfolio, the_analyst, the_book, waiting_trades, manager_writeup, look_back_writeup | get_market_context, get_writeups(Market Reviewer), get_portfolio, get_analysts(all), get_theses(all, line), get_trades(waiting), get_writeups(itself), get_writeups(look back) | get_playbooks, get_analysts(one, full) (new to it: it names a playbook and moves a stock by strategy) | its get_writeups tool (no step reads an older one) |
+| Market Reviewer | market_numbers, industries, portfolio, the_book, this_week, headlines, reviewer_notes, reviewer_writeup | get_market_context, get_theses(all, line), get_sec_filings + get_catalyst_calendar (this week), get_headlines, get_notes(its own), get_writeups(itself) | — | portfolio (each holding's share is on its line) |
+| Portfolio digest | portfolio, the_book, waiting_trades | get_portfolio, get_theses(held, line), get_trades(waiting, line) | — | the watches' lines, the waiting trades' reasons |
+| Look back | market_numbers, industries, portfolio, the_analyst, the_book, manager_writeup, look_back_writeup, discovery_picks | get_trades(all, this week) (new up front: its first read on every run), get_market_context, get_analysts(all), get_theses(all, line), get_writeups(PM), get_writeups(itself), get_picks | get_playbooks, get_analysts(one, full) in place of read_knowledge_library and read_analyst_config | portfolio (no step reads it) |
+| Chat | instr: the_analyst; on every message: market_numbers, market_digest, portfolio, the_book | get_theses(book, line), get_portfolio | get_market_context, get_writeups (new to it, so the market stops riding on every message), get_analysts, get_playbooks in place of list_analysts, read_analyst_config, read_knowledge_library | market_numbers and market_digest on every message (about 15k characters each time) |
+| Discovery (5) | analyst_room, the_book_lines, playbooks | get_analysts(own, with its send limit), get_playbooks(analyst) | — | the_book_lines for 4 of 5 (`get_stocks` already leaves out our stocks); Quality bench keeps get_theses(analyst, line) |
+
+Tool lists change only where a row says so, plus the merges in Table 1 (`list_analysts` and `read_analyst_config` become `get_analysts`; `read_knowledge_library`'s setup topic becomes `get_playbooks`). The trigger run also loses `wait_for_thesis_refresh` and gains `set_catalyst_date`. Its `get_catalyst_calendar` stays until one replay shows it isn't needed: its code comment says removing read tools once made runs re-propose a declined sale.
+
+What the counts say about re-reads:
+- The trigger run read its own stock again in full in 22 of 42 runs (7 of 14 on Dec 16, after #1546). That is the row given as text, not as the call.
+- The morning run read stocks in full in 8 of 12 runs. That is correct use of a tool, not a re-read.
+- `read_analyst_config`, `get_market_context` and `get_writeups` were never called.
+
+Found in passing, each its own issue:
+- Chat lacks `withdraw_trade` and `propose_move`, which its instructions offer.
+- The discovery agents don't know their send limit until their first send.
+- Second look may lack the report day's low past 10 sessions.
+- `parts.ts` says `stock_data` has headlines, and it has none.
+
 ## 1. The standard: one form, one name
 
 Checked Dec 15: Claude Code's docs and the Agent SDK's docs; Anthropic's posts on context engineering, writing tools and Agent Skills; and what this review's own Claude Code session was sent.
