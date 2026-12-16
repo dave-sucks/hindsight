@@ -15,9 +15,9 @@
 import { addShareCount, addPositionValue } from "./add-sizing";
 
 describe("$5,000 added to SMMT, bought at $14.35, trading at $18.00", () => {
-  it("buys 277 shares at today's price — $4,986, the dollars asked for", () => {
-    expect(addShareCount(5000, 18.0)).toBe(277);
-    expect(277 * 18.0).toBeCloseTo(4986, 0);
+  it("buys 278 shares at today's price — $5,004, the closest to the dollars asked for", () => {
+    expect(addShareCount(5000, 18.0)).toBe(278);
+    expect(278 * 18.0).toBeCloseTo(5004, 0);
   });
 
   it("the old sizing bought 348 shares — $6,264, a quarter more than asked", () => {
@@ -38,9 +38,12 @@ describe("when the quote fails", () => {
   it("falls back to the average cost — the old behaviour, never zero shares", () => {
     expect(addShareCount(5000, null, 14.35)).toBe(348);
     expect(addShareCount(5000, 0, 14.35)).toBe(348);
-    // MU: a $10,000 add at $927.60 is 10 shares, not the 11 the old sizing bought.
-    expect(addShareCount(10000, 927.6, 895.935)).toBe(10);
     expect(addShareCount(10000, null, 895.935)).toBe(11);
+  });
+  it("rounds to the nearest share, never past the room left under most in one stock", () => {
+    // MU: $10,000 at $927.60 is 10.8 shares, so 11; with $10,000 of room, 11 ($10,204) is over it, so 10.
+    expect(addShareCount(10000, 927.6, 895.935)).toBe(11);
+    expect(addShareCount(10000, 927.6, 895.935, 10000)).toBe(10);
   });
   it("never sizes below one share", () => {
     expect(addShareCount(50, 927.6, 895.935)).toBe(1);

@@ -92,9 +92,9 @@ const orderQty = () => {
 let lastResult: unknown = null;
 
 describe("add writes the order at today's price (the principal's own $5,000, from the chat)", () => {
-  it("$5,000 into SMMT at $18.00 is 277 shares, not the 348 its $14.35 cost implies", async () => {
+  it("$5,000 into SMMT at $18.00 is 278 shares, not the 348 its $14.35 cost implies", async () => {
     lastResult = await tool().execute({ ticker: "SMMT", notional: 5000, note: "Pressing the winner on the pullback into the rising 20-day, per the seat's add rule." });
-    expect(orderQty()).toBe(277);
+    expect(orderQty()).toBe(278);
     // On the position's own book, with the run's keys.
     expect((placeMarketOrder as jest.Mock).mock.calls.at(-1)?.slice(1)).toEqual([{ keyId: "k", secretKey: "s" }, "PAPER"]);
   });
@@ -107,15 +107,15 @@ describe("add writes the order at today's price (the principal's own $5,000, fro
 });
 
 describe("inside a run, the add is half the analyst's trade size (DAV-317, g-sizing-ways)", () => {
-  it("SMMT at $18.00: half the $50,000 trade size is $25,000, 1,388 shares; the model's $5,000 is ignored and the $12 floor sizes nothing", async () => {
+  it("SMMT at $18.00: half the $50,000 trade size is $25,000, 1,389 shares; the model's $5,000 is ignored and the $12 floor sizes nothing", async () => {
     lastResult = await tool("INTRADAY_TACTICAL").execute({ ticker: "SMMT", notional: 5000, note: "Pressing the winner on the pullback into the rising 20-day, per the seat's add rule." });
-    expect(orderQty()).toBe(1388);
+    expect(orderQty()).toBe(1389);
   });
 
   it("with no equity reading, the same half: the size needs no account reading", async () => {
     mockLoadAccountRisk.mockResolvedValue(null);
     lastResult = await tool("MORNING_PLAN").execute({ ticker: "SMMT", note: "Pressing the winner on the pullback into the rising 20-day, per the seat's add rule." });
-    expect(orderQty()).toBe(1388);
+    expect(orderQty()).toBe(1389);
   });
 });
 

@@ -40,15 +40,15 @@ const AFTER_THE_FIRST = { quantity: 30, avgCost: 280.33, stopLoss: 245 };
 const TODAY = { quantity: 51, avgCost: 282.006094117647, stopLoss: 220 };
 
 describe("CEG's add", () => {
-  it("after the first buy: half the $10,000 trade size, 16 shares at $300", async () => {
+  it("after the first buy: half the $10,000 trade size, 17 shares at $300", async () => {
     const { shares, sizing } = await addAt(300, AFTER_THE_FIRST, [OPEN]);
-    expect(shares).toBe(16);
+    expect(shares).toBe(17);
     expect(sizing).toContain("Add: $5,000, half this analyst's $10,000 trade size.");
   });
 
   it("a cautious market sizes it the same: the market halves nothing", async () => {
     const { shares, sizing } = await addAt(300, AFTER_THE_FIRST, [OPEN], { indicators: [CAUTIOUS_SPY] });
-    expect(shares).toBe(16);
+    expect(shares).toBe(17);
     expect(sizing).not.toContain("cautious");
   });
 

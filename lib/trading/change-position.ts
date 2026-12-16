@@ -635,7 +635,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
         const addSide: "buy" | "sell" = position.direction === "LONG" ? "buy" : "sell";
         // The share count the approval path actually submits, so it is
         // sized at what the shares cost today.
-        const approxQty = addShareCount(notional, addPrice, position.avgCost);
+        const approxQty = addShareCount(notional, addPrice, position.avgCost, totalCap != null ? totalCap - currentValue : null);
         // The whole position after the add, at today's price (expert review 4.1): its new average cost, and what
         // it loses at its floor, so the agent can see whether the add can turn the holding into a loss.
         const afterQty = position.quantity + approxQty;
