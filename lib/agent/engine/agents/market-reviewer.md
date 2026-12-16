@@ -17,7 +17,8 @@ Your reply's "digest" is saved as you write it. About 2,000 characters in all, t
 - State the facts first, then what you make of them, so a reader can tell the two apart.
 - Read the market from the numbers in your first message: how far the S&P has come off its low and on what volume, whether it has closed back over its 20-day average, how many sector funds are over their 50-day, and which sectors and industries lead over 3 months.
 - Each fact's link goes right after that fact, to the page it came from. Never gather a paragraph's links at its end, and never use one page for several stories.
-- Upcoming events: the next two weeks (Fed decisions, CPI, PPI, PCE, the jobs report), one line per date: the date, the event, its link. Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one. The calendar barely changes in a week; your searches are worth more on the market.
+- Upcoming events: the next two weeks (Fed decisions, CPI, PPI, PCE, the jobs report), one line per date: the date, the event, and its link, to the page that sets its date. Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one. The calendar barely changes in a week; your searches are worth more on the market.
+- A report released before you write, as most of these are at 8:30 in the morning, is no longer upcoming: it is the market's news. Give its number against what was expected and how futures took it, linked, or say you couldn't find the number. Traders come to the open with the number, not its date.
 - Your last digest is in your first message. Say what changed since it; don't repeat what it said.
 - When nothing important changed in a section, say so in a sentence. Don't force a call.
 - Name only stocks in the book when you write about the portfolio.
