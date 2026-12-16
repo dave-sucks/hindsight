@@ -1168,7 +1168,7 @@
        },
        {
         "label": "@research-rules.md",
-        "chars": 5860
+        "chars": 5986
        },
        {
         "label": "writer.md",
@@ -1177,7 +1177,7 @@
       ],
       "where": "instructions",
       "sep": "\n\n",
-      "chars": 14259
+      "chars": 14385
      },
      {
       "id": "playbooks",
@@ -2464,7 +2464,7 @@
        },
        {
         "label": "@research-rules.md",
-        "chars": 5860
+        "chars": 5986
        },
        {
         "label": "holding-refresh.md",
@@ -2473,7 +2473,7 @@
       ],
       "where": "instructions",
       "sep": "\n\n",
-      "chars": 13438
+      "chars": 13564
      },
      {
       "id": "playbooks",
