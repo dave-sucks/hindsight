@@ -53,6 +53,7 @@ import {
 import { parseCitations, withoutCitationMarkers } from "@/lib/agent/thesis-research/parse-sections";
 import {
   FIX_THESE_FIELDS,
+  LOOK_AFTER_REPORT,
   lookAgainTrigger,
   notWrittenTrigger,
   submitThesisInput,
@@ -71,6 +72,9 @@ import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { isPlanLevel } from "@/lib/agent/triggers/price-levels";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
+import { samePredicate } from "@/lib/agent/triggers/condition/stored";
+import { waitsForTheNextReport } from "@/lib/agent/triggers/next-report";
+import type { EarningsReport } from "@/lib/agent/triggers/earnings";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import { TRUE_NOW, trueNowIds } from "@/lib/agent/triggers/true-now";
 import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
@@ -1515,6 +1519,7 @@ export async function saveWriterThesis(o: {
       outcome = await saveOnce(d);
     }
     thesisId = outcome.thesisId;
+    if (thesisId && d.review_after_next_report && d.direction !== "PASS") await lookAgainWaitsForTheNextReport(thesisId, o.pull?.lastReport);
     error = outcome.thesisId ? null : outcome.error ?? "unknown";
     fixable = outcome.fixable;
     notApplied = outcome.notApplied ?? null;
@@ -1550,6 +1555,34 @@ export async function saveWriterThesis(o: {
   // A watch refreshed on the same playbook had none of its playbook's triggers written: it sees the ones it lacks.
   const samePlaybook = saveExisting?.status === "WATCHING" && !!saveExisting.setupId && saveExisting.setupId === d.setup_id ? (o.playbooks?.(saveExisting.setupId) ?? null) : null;
   return { thesisId, decision: d, error, fixable, notApplied, without: [...(d.dropped ?? []), ...notWritten], notWritten, kpisNote, lastSave, levelsKept: !!saveExisting?.keep, samePlaybook };
+}
+
+/**
+ * The save's Review after the next report, on a stock whose last report still counts: it remembers that report as
+ * fired for, so it waits for the next one (waitsForTheNextReport). The thesis tools' schema carries no fired state, so
+ * it is stamped on the stored Review after the save, as the trigger check stamps a fire. Best-effort.
+ */
+async function lookAgainWaitsForTheNextReport(thesisId: string, last: EarningsReport | null | undefined): Promise<void> {
+  if (!last) return;
+  const now = new Date();
+  try {
+    await prisma.$transaction(async (tx) => {
+      const row = await tx.thesis.findUnique({ where: { id: thesisId }, select: { triggers: true } });
+      const stored = row?.triggers;
+      if (!Array.isArray(stored)) return;
+      let changed = false;
+      const next = (stored as unknown[]).map((raw) => {
+        const t = raw as Trigger;
+        if (!t || typeof t !== "object" || t.action !== "REVIEW" || !samePredicate(t.predicate, LOOK_AFTER_REPORT)) return raw;
+        const marked = waitsForTheNextReport(t, last, now);
+        if (marked !== t) changed = true;
+        return marked;
+      });
+      if (changed) await tx.thesis.update({ where: { id: thesisId }, data: { triggers: next as object[] } });
+    });
+  } catch (err) {
+    console.error(`[thesis-writer] could not mark the last report on ${thesisId}'s Review:`, err instanceof Error ? err.message : err);
+  }
 }
 
 /** The stock's triggers as saved, in words, for submit_thesis's reply (savedReply). Null when the thesis can't be read or is no longer live. */

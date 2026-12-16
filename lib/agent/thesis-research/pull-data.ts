@@ -13,6 +13,7 @@ import { describeCluster, fetchOpenMarketBuys, insiderCluster } from "@/lib/mark
 import { searchCatalystEvents } from "@/lib/market-data/catalyst-calendar";
 import { pickCatalystOnFile, type CatalystOnFile } from "./catalyst-on-file";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
+import type { EarningsReport } from "@/lib/agent/triggers/earnings";
 import {
   FILINGS_DAYS,
   formatDataBlock,
@@ -90,6 +91,8 @@ export interface ThesisPullResult {
   catalystOnFile: CatalystOnFile | null;
   /** The stock's saved GICS place and who set it (StockInfo), null when it isn't classified yet. */
   gics: StockGics | null;
+  /** The stock's last report (its EPS posted), from its reports: a Review after the next report waits past it. */
+  lastReport?: EarningsReport | null;
 }
 
 /** The stock's saved GICS place, and Finnhub's word and the SEC's industry code as hints for picking or checking it. */
@@ -250,5 +253,6 @@ export async function pullThesisData(
     pulledAt: pulledAt.toISOString(),
     catalystOnFile: catalystOnFile ?? null,
     gics: classification.gics,
+    lastReport: stockData?.reports?.latest ?? null,
   };
 }

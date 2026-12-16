@@ -91,7 +91,7 @@ evaluation, so the gate rejects it up front, with the list of measures.
 | `volume` | Today's volume so far ÷ the normal volume by this time of day: the 20-session average × the share of a day that has normally traded by now (`normalVolumeShare`, `lib/market-data/indicator-snapshot.ts`, a curve measured from the book's minute bars, held at its 30-minute share before 10:00). Outside the session and on the close pass it is the day's volume ÷ the average. | `value` (×) |
 | `strength` | Return over the window minus the S&P's, percentage points, as of the last close. A state (§6). | `value`; `settings.window` 1M / 3M / 6M |
 | `gap` | Opened ≥ `value`% over the prior close, whatever the volume — today, or the snapshot's latest session. Fires once per gap. | `value` (%) |
-| `report` | **Before** a report: "reports within N days" (the heads-up; 14-day lookahead). **After** one: "up to N trading days after the report's first trading day", counting from the first session that traded it (0): the report day for one before the open or at an unknown hour, the next session for one after the close (`reactionDay`, expert review 1.2-4) — the post-report drift window. The trigger check looks 12 days back (`TRIGGER_EARNINGS_LOOKBACK_DAYS`) so 5 sessions after a Friday after-close report still read it. Off the Finnhub calendar on the cron (`triggers/earnings.ts`), one firm-wide call per pass. A heads-up fires once per report (the report dates it fired for are remembered); the audit row carries the date, bell and estimates. | `value` (days) |
+| `report` | **Before** a report: "reports within N days" (the heads-up; 14-day lookahead). **After** one: "up to N trading days after the report's first trading day", counting from the first session that traded it (0): the report day for one before the open or at an unknown hour, the next session for one after the close (`reactionDay`, expert review 1.2-4) — the post-report drift window. The trigger check looks 12 days back (`TRIGGER_EARNINGS_LOOKBACK_DAYS`) so 5 sessions after a Friday after-close report still read it. Off the Finnhub calendar on the cron (`triggers/earnings.ts`), one firm-wide call per pass. Each side fires once per report: the report dates it fired for are remembered (`firedReports`), and after a report one it fired on since the report traded counts too. A Review "after the next report" (the Writer's `review_after_next_report`, `watch_stock`'s) written while the last report still counts is saved remembering it, so it waits for the next one (`waitsForTheNextReport`, `triggers/next-report.ts`). The audit row carries the date, bell and estimates. | `value` (days) |
 | `note` | The Market Reviewer wrote a high note on the stock (its 9:00 AM notes; medium and low start nothing). No value and no variable. It holds on a note written in the last day and after the trigger last fired, so each note fires once per stock. Checked when the notes are saved (the `app/market-notes.saved` pass, before the session) and on every pass in market hours. A review fire puts the stock in the news situation. |
 | `filing` | The company filed something with the SEC. Keyed on the 8-K item or the form, never "a 10-Q was filed": `tier:MATERIAL` / `tier:RED` ("at least" — material matches serious too), `item:8.01`, `form:S-3`. Several events are several triggers, one each. Read live off EDGAR — one search per pass for every name carrying a filing trigger, 4-day lookback. **One fire per filing** (the filing IDs are remembered on the trigger, or in `triggerState` for an inherited rule); whatever its fired state, because filings cluster. A serious filing on a HOLDING spawns a tactical run the same day; everything else goes to the next daily review. The tier table is `lib/market-data/sec-events.ts`. | `variable` |
 | `insiders` | At least N distinct insiders bought on the open market (Form 4 code P; grants and exercises excluded) within 30 or 90 days. Read from the snapshot's `insiderBuys` (Finnhub, refreshed 06:30 ET). The fire's audit row names the buyers. | `value`; `settings.days` |
@@ -408,7 +408,7 @@ stock wobbling around the line all day fires it once. A buy, a review, a sale, a
 trim, an add: the same rule. "Buy if above $35" written with the stock at $40
 fires on the next check, because it is true; a buy at or near today's price is
 how you buy now. A buy or add never fires on a stale quote; a filing fires once
-per filing and a heads-up once per report, whatever the fired state. Every fire on one
+per filing and a report trigger (before or after it) once per report, whatever the fired state. Every fire on one
 stock in one pass that asks its analyst folds into one trigger run, led by the
 fire that moves the most money; an Auto fire makes its own trade first, and Auto
 fires asking the same thing fold into one trade (`lib/agent/triggers/co-fire.ts`). The daily run's `TRIGGER_MATCHING_NOW`
@@ -491,8 +491,8 @@ How each measure reads:
   close pass reads the prior close's; ready one close later than a price.
 - **A gap:** once per gap; ready two closes after it (the next morning's
   snapshot still carries it).
-- **A report, before:** once per report; **after:** once per report (true for
-  its N trading days from the first session that traded it, ready at the close after).
+- **A report, before or after:** once per report, whatever its fired state (after: true for
+  its N trading days from the first session that traded it).
 - **A filing:** once per filing, whatever its fired state.
 - **The review clock:** fires when due; the review it asks for starts the next
   period. Unanswered it stays on the morning list (REVIEW_DUE), not fired again.

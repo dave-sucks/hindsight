@@ -79,6 +79,7 @@ import {
 import type { When } from "@/lib/agent/triggers/condition";
 import { etStamp } from "@/lib/agent/stock-context";
 import { checkMarketTriggers, MARKET_TRIGGER_FIRED } from "@/lib/agent/triggers/market";
+import { reportFiredFor } from "@/lib/agent/triggers/condition/read";
 import {
   needsEarningsData,
   needsFilings,
@@ -270,7 +271,7 @@ async function stampLastFiredAt(args: {
   firedInheritedTriggerIds: string[];
   /** filing fires: trigger id → the filing IDs it just fired on. */
   firedFilings?: Map<string, string[]>;
-  /** Heads-up fires: trigger id → the report date it just fired for. */
+  /** Report fires (a heads-up, or after a report): trigger id → the report date it just fired for. */
   firedReports?: Map<string, string>;
   now: Date;
 }): Promise<void> {
@@ -515,11 +516,12 @@ export const triggerEvaluator = inngest.createFunction(
           firedFilings: new Map(
             Array.from(filingsByTrigger, ([id, f]) => [id, f.map((x) => x.accession)] as const),
           ),
-          // A heads-up remembers the report it fired for, not just when.
+          // A report fire, before or after it, remembers the report it fired for, not just when.
           firedReports: new Map(
-            fires
-              .filter((t) => needsUpcomingEarnings(t.predicate) && ctx.upcomingEarnings != null)
-              .map((t) => [t.id, ctx.upcomingEarnings!.reportDate] as const),
+            fires.flatMap((t) => {
+              const report = reportFiredFor(t.predicate, ctx);
+              return report ? [[t.id, report] as const] : [];
+            }),
           ),
           now,
         });

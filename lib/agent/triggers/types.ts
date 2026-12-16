@@ -83,10 +83,11 @@ export type Trigger = {
   /** filing only, evaluator-stamped: the filing IDs this trigger has fired on. */
   firedFilings?: string[];
   /**
-   * before-earnings only, evaluator-stamped: the report dates this heads-up
-   * has already fired for. A heads-up is once per REPORT: it doesn't hold for
-   * a report it fired for, and one for a new date fires (DAV-293: a wrong
-   * calendar date fired the heads-up on 09-21, and the real 09-29 must still fire).
+   * A report trigger, before or after it: the report dates it has already
+   * fired for, stamped by the evaluator (and by a Review after the next report
+   * saved while the last one still counts, ./next-report). Once per REPORT: it
+   * doesn't hold for a report it fired for, and one for a new date fires (a
+   * wrong calendar date fired a heads-up on 09-21, and the real 09-29 must still fire).
    */
   firedReports?: string[];
   /** On fire: DO_IT, ASK_NOW or NEXT_MORNING (./fire-mode). Every stored trigger names one. */
