@@ -176,7 +176,8 @@ describe("the 7:30 Market Reviewer", () => {
     expect(mockOpenAI.bodies).toHaveLength(1);
     const body = mockOpenAI.bodies[0] as {
       model: string;
-      input: [{ role: string; content: string }, { role: string; content: Array<{ type: string; text: string }> }];
+      // Its instructions, its up-front read of the stock table (the call and its reply), then its first message.
+      input: [{ role: string; content: string }, { role?: string }, { role?: string }, { role: string; content: Array<{ type: string; text: string }> }];
       tools: unknown[];
       text: { format: { type: string; strict: boolean; schema: { properties: { notes: { items: { properties: { tickers: { items: { enum: string[] } } } } } } } } };
     };
@@ -199,7 +200,7 @@ describe("the 7:30 Market Reviewer", () => {
     expect(body.input[0].content).toMatch(/^Your digest is the desk's morning read of the whole market: what a trader needs to know before the open\./);
     expect(body.input[0].content).not.toMatch(/Market Intelligence Analyst|Do not make trades|My interpretation is/);
     expect(body.input[0].content).toContain("## How you write");
-    expect(body.input[0].content).toContain("The Market and portfolio part of your first message has the index, sector and industry numbers to use, and the stock table each stock's next report: search the web for what moved them, not for the numbers.");
+    expect(body.input[0].content).toContain("The Market and portfolio part of your first message has the index, sector and industry numbers to use, and the stock table, read before it, each stock's next report: search the web for what moved them, not for the numbers.");
     expect(body.input[0].content).toContain("Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one.");
     // Its first message: the date line, the market numbers (as every agent's Market and portfolio reads print
     // them), the stock table (a line a stock, ER-138), the book's headlines
