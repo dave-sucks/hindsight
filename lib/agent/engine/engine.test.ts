@@ -21,6 +21,7 @@ import { withF3ReviewerMoves, withF3ReviewerRatings, withReviewerHeadlines, with
 import { instructionText } from "./instructions";
 import { withReview25 } from "./__fixtures__/review-2-5-text";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
+import { withEr189A } from "./__fixtures__/er-189-a-text";
 import { withReview51Rules } from "./__fixtures__/review-5-1-text";
 import { withReview45Rules } from "./__fixtures__/review-4-5-text";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
@@ -204,7 +205,7 @@ describe("the Portfolio Manager", () => {
     const withRowByName = (t: string) => t.replace("Then read the stocks you are weighing in full, together in one call:", "Then read the stocks you are weighing, together in one call:");
     // ER-189 PR E: the account and the waiting trades are its up-front calls (./__fixtures__/er-189-e-text.ts).
     expect(built.calls?.map((c) => c.tool)).toEqual(["get_positions", "get_trades"]);
-    expect(built.instructions).toBe(`${withEr189EManager(withRowByName(withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`);
+    expect(built.instructions).toBe(withEr189A(`${withEr189EManager(withRowByName(withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`));
     // The stock table takes the book's place; this fixture's database has no stocks to read (its text is pinned in stock-table.test.ts and run.wire.test.ts).
     const theBook = "## The stock table\nThe stocks couldn't be read this run.";
     const marketWithoutWatching = withoutSnapshot(withOneSnapshot(market.slice(0, market.indexOf("\n\n### Watching"))));
@@ -242,7 +243,7 @@ describe("the Portfolio Manager", () => {
   });
 
   it("has the tools its old run listed, in the same order, with web search and filings after its reads (the screen is get_stocks, ER-150)", () => {
-    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_stocks", "get_stocks", "get_writeups", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
+    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_stocks", "get_writeups", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
   });
 
   it("a Market and portfolio read that can't be read prints its one line under the heading, as before", async () => {
@@ -306,7 +307,7 @@ describe("the Market Reviewer", () => {
     });
     // Expert review F1-37: it opens with its job, loses the frame, and reads how a note is written (./__fixtures__/review-f1-rules-text.ts).
     // Expert review F3: a move out of the ordinary is a note, and so is a broker's rating change (./__fixtures__/review-f3-reviewer-text.ts); a move before the open too (g-reviewer-premarket); its headlines read first, a broker's view on a case's line noted (ER-108).
-    expect(built.instructions).toBe(`${withEr187Releases(withOnceReviewer(withEr150MarketReviewer(withReviewerStockTable(withReviewerHeadlines(withReviewerPremarket(withF3ReviewerRatings(withF3ReviewerMoves(withF1ReviewerOwn(withMarketNote(withThesisFields(REVIEWER_GOLDEN.system)))))))))))}\n\n${instructionText("reading-stocks.md")}\n\n${instructionText("how-you-write.md")}`);
+    expect(built.instructions).toBe(withEr189A(`${withEr187Releases(withOnceReviewer(withEr150MarketReviewer(withReviewerStockTable(withReviewerHeadlines(withReviewerPremarket(withF3ReviewerRatings(withF3ReviewerMoves(withF1ReviewerOwn(withMarketNote(withThesisFields(REVIEWER_GOLDEN.system)))))))))))}\n\n${instructionText("reading-stocks.md")}\n\n${instructionText("how-you-write.md")}`));
     expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "Industries against the S&P", "Our stocks", "Headlines on our stocks", "The Market Reviewer's notes", "The Market Reviewer's last write-up"]);
     expect(built.message.startsWith(`${dateLine(NOW, "LIVE")}\n\n## Market and portfolio\n\n### Market numbers (as of`)).toBe(true);
     // ER-150: the industry funds sit right after the market numbers, under the one heading.

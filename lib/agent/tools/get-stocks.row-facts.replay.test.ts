@@ -73,9 +73,10 @@ async function read(args: { limit?: number; tickers?: string[]; detail?: string 
   };
   // What the model's text is written from (thesesText): the read at its depth.
   const model = mod.thesesForModel(result.data as Record<string, unknown>, args as never);
-  // What the tool sends: that read as text, rows and all; no JSON (ER-150 item 7).
+  // What the tool sends: that read as text, rows and all; no JSON (ER-150 item 7). A read in full ends with each stock's market read (ER-189).
   const sent = tool.toModelOutput({ toolCallId: "c1", input: args, output: result });
-  expect(sent).toEqual({ type: "text", value: mod.thesesText((result as { summary?: string }).summary, model) });
+  const market = (result.data as { market?: unknown }).market;
+  expect(sent).toEqual({ type: "text", value: [mod.thesesText((result as { summary?: string }).summary, model), ...(typeof market === "string" ? [market] : [])].join("\n\n") });
   const screen = result.data as Record<string, unknown>;
   // The screen's row has a ticker; the model's row opens with its stock line.
   const row = (rows: Array<Record<string, unknown>>, ticker: string) => rows.find((t) => t.ticker === ticker || String(t.stock ?? "").startsWith(`${ticker} ·`)) as Record<string, unknown>;

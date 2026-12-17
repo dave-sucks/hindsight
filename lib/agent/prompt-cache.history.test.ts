@@ -2,7 +2,7 @@
  * A chat's earlier turns reach the model through each tool's own view, and
  * the conversation is read from Anthropic's cache. The 2026-10-15 MU chat
  * re-sent every earlier tool result in full (the route's summary trim never
- * matched a v6 tool part): its first get_stocks read went out at 63,044
+ * matched a v6 tool part): its first get_theses read went out at 63,044
  * characters on every later turn against a 17,545-character model view.
  * The first two turns of that chat, words stripped, one read row kept.
  */
@@ -23,18 +23,18 @@ const resultOf = (mm: ModelMessage[], tool: string) =>
   mm.flatMap((m) => (Array.isArray(m.content) ? (m.content as Array<{ type: string; toolName?: string; output?: unknown }>) : [])).find((p) => p.type === "tool-result" && p.toolName === tool);
 
 describe("a chat's history, as the model reads it", () => {
-  it("an earlier turn's get_stocks goes through its own view: no UI cards, a smaller history", async () => {
-    const asSent = await convertToModelMessages(messages); // what the route sent until now
+  it("an earlier turn's get_theses read, recorded before get_stocks took it over (ER-189), has no tool in the set and passes through as sent", async () => {
+    const asSent = await convertToModelMessages(messages);
     const asRead = await historyForModel(messages, chatTools());
-    expect(JSON.stringify(resultOf(asSent, "get_stocks")!.output)).toContain('"cards"');
-    expect(JSON.stringify(resultOf(asRead, "get_stocks")!.output)).not.toContain('"cards"');
-    expect(JSON.stringify(asRead).length).toBeLessThan(JSON.stringify(asSent).length);
+    expect(resultOf(asSent, "get_theses")).toBeDefined();
+    expect(resultOf(asRead, "get_theses")).toEqual(resultOf(asSent, "get_theses"));
   });
 
   it("a tool missing from this chat's set passes its result through as is", async () => {
     const asSent = await convertToModelMessages(messages);
-    const asRead = await historyForModel(messages, chatTools(["get_stocks"]));
-    expect(resultOf(asRead, "get_stocks")).toEqual(resultOf(asSent, "get_stocks"));
+    const asRead = await historyForModel(messages, chatTools(["place_trade"]));
+    expect(resultOf(asSent, "place_trade")).toBeDefined();
+    expect(resultOf(asRead, "place_trade")).toEqual(resultOf(asSent, "place_trade"));
   });
 
   it("the cache mark lands on the last message only, and only on Anthropic", async () => {
