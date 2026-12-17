@@ -181,7 +181,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: −28, ER-189 PR E: the trigger run starts from the stock's trades (a get_trades call), not the portfolio snapshot.
   // 2026-12-17: −34, ER-189 PR F: the stock's row is a get_stocks call before the first message (counted here with its call line); its instructions say that read is its read of the stock.
   // 2026-12-17: +139, ER-189 H, every agent's context its up-front calls: the same, and what each situation asks is in its get_stocks read.
-  tactical: 16_398,
+  // 2026-12-17: +64, ER-189 final review: the trigger run's up-front get_trades reads at full, its get_stocks reads the stock by its id, get_playbooks takes a ticker.
+  tactical: 16_462,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -433,7 +434,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-17: −173, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes.
   // 2026-12-17: +2,228, ER-189 #1571, #1572 and H: get_analysts and get_playbooks join the list, and get_stocks says the stock table is read before the first message.
-  "research-run": 35_141,
+  // 2026-12-17: +4,668, ER-189 final review: get_positions and get_trades join the list (design §4.3); get_stocks says what a full read adds and refuses picks mixed with a screen; the FDA calendar lists every event; get_playbooks takes a ticker.
+  "research-run": 39_809,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -533,7 +535,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-17: −1,393, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes (its dates are get_stocks' events_within_days).
   // 2026-12-17: +1,029, ER-189 #1572 and H: get_playbooks joins the list, and get_stocks says the stock table is read before the first message.
-  tactical: 32_113,
+  // 2026-12-17: +421, ER-189 final review: get_stocks says what a full read adds and refuses picks mixed with a screen; the FDA calendar lists every event; get_playbooks takes a ticker and names who trades each playbook.
+  tactical: 32_534,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -659,7 +662,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-17: −1,393, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes.
   // 2026-12-17: −366, ER-189 PR E: get_positions reads the account and the sold positions, no open rows or status.
   // 2026-12-17: +957, ER-189 #1571, #1572 and H: get_analysts in place of list_analysts and read_analyst_config, get_playbooks and get_market_context join the list.
-  principal: 44_458,
+  // 2026-12-17: +450, ER-189 final review: the same get_stocks and get_playbooks words, and get_trades and get_positions name each other's part.
+  principal: 44_908,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
