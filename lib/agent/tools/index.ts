@@ -12,6 +12,7 @@ import type { SubjectKind } from "@/lib/agent/context/bundles";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
 import { getMarketContext } from "./get-market-context";
+import { getPortfolio } from "./get-portfolio";
 import { getStocks } from "./get-stocks";
 import { getTrades } from "./get-trades";
 import { getPositions } from "./get-positions";
@@ -107,6 +108,7 @@ export function createResearchTools(ctx: ToolCtx) {
 
   const toolsBase = {
     get_market_context: getMarketContext(newCtx),
+    get_portfolio: getPortfolio(newCtx),
     get_stocks: getStocks(newCtx),
     get_trades: getTrades(newCtx),
     get_positions: getPositions(newCtx),
@@ -154,6 +156,7 @@ export function createResearchTools(ctx: ToolCtx) {
 
 // ── Individual tool exports ────────────────────────────────────────────────────
 export { getMarketContext } from "./get-market-context";
+export { getPortfolio } from "./get-portfolio";
 export { getStocks } from "./get-stocks";
 export { getTrades } from "./get-trades";
 export { getPositions } from "./get-positions";

@@ -212,7 +212,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_theses",
       "read_knowledge_library",
       // ── Live market data ───────────────────────────────────────────
-      // get_market_context and get_portfolio_context are not on it: the market numbers and the portfolio on each message carry them.
+      // The account's money, as the portfolio on each message prints it. get_market_context is not on it: the market numbers on each message carry them.
+      "get_portfolio",
       // Any stock, ours or not: the screen, the movers, who reports when, one in full.
       "get_stocks",
       "get_sec_filings",

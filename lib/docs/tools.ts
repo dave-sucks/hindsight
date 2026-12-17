@@ -115,6 +115,12 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     ],
     notes: ["No economic calendar: neither vendor we pay for serves one, and the tool's description says so; Fed, jobs and inflation dates come from the web search."],
   },
+  get_portfolio: {
+    name: "Portfolio",
+    kind: "book",
+    sources: ["alpaca", "hindsight"],
+    summary: "The account's money, word for word as the Market and portfolio block prints it: value and cash, the day and since the start (on what was put in), the past week, month and year, the account's beta, the account by sector and industry with its stocks, and today's fills.",
+  },
   get_catalyst_calendar: {
     name: "FDA catalyst calendar",
     kind: "market",
