@@ -23,12 +23,12 @@
      },
      {
       "call_id": "upfront-1",
-      "output": "{\"ok\":true,\"ui\":\"tool-ui\",\"groupId\":\"Reading\",\"progressLabel\":\"Reading the account and the record\",\"summary\":\"No account in scope.\",\"data\":{\"items\":[{\"kind\":\"generic\",\"text\":\"No account in scope.\"}]},\"sources\":[],\"at\":\"2026-12-17T05:56:56.265Z\"}",
+      "output": "{\"ok\":true,\"ui\":\"tool-ui\",\"groupId\":\"Reading\",\"progressLabel\":\"Reading the account and the record\",\"summary\":\"No account in scope.\",\"data\":{\"items\":[{\"kind\":\"generic\",\"text\":\"No account in scope.\"}]},\"sources\":[],\"at\":\"2026-11-12T01:00:00.000Z\"}",
       "type": "function_call_output"
      },
      {
       "call_id": "upfront-2",
-      "output": "{\"ok\":true,\"ui\":\"tool-ui\",\"groupId\":\"Reading\",\"progressLabel\":\"Reading the trades waiting for you\",\"summary\":\"No account in scope.\",\"data\":{\"items\":[{\"kind\":\"generic\",\"text\":\"No account in scope.\"}]},\"sources\":[],\"at\":\"2026-12-17T05:56:56.265Z\"}",
+      "output": "{\"ok\":true,\"ui\":\"tool-ui\",\"groupId\":\"Reading\",\"progressLabel\":\"Reading the trades waiting for you\",\"summary\":\"No account in scope.\",\"data\":{\"items\":[{\"kind\":\"generic\",\"text\":\"No account in scope.\"}]},\"sources\":[],\"at\":\"2026-11-12T01:00:00.000Z\"}",
       "type": "function_call_output"
      },
      {
@@ -85,12 +85,12 @@
       },
       {
        "call_id": "upfront-1",
-       "output": "{\"ok\":true,\"ui\":\"tool-ui\",\"groupId\":\"Reading\",\"progressLabel\":\"Reading the account and the record\",\"summary\":\"No account in scope.\",\"data\":{\"items\":[{\"kind\":\"generic\",\"text\":\"No account in scope.\"}]},\"sources\":[],\"at\":\"2026-12-17T05:56:56.265Z\"}",
+       "output": "{\"ok\":true,\"ui\":\"tool-ui\",\"groupId\":\"Reading\",\"progressLabel\":\"Reading the account and the record\",\"summary\":\"No account in scope.\",\"data\":{\"items\":[{\"kind\":\"generic\",\"text\":\"No account in scope.\"}]},\"sources\":[],\"at\":\"2026-11-12T01:00:00.000Z\"}",
        "type": "function_call_output"
       },
       {
        "call_id": "upfront-2",
-       "output": "{\"ok\":true,\"ui\":\"tool-ui\",\"groupId\":\"Reading\",\"progressLabel\":\"Reading the trades waiting for you\",\"summary\":\"No account in scope.\",\"data\":{\"items\":[{\"kind\":\"generic\",\"text\":\"No account in scope.\"}]},\"sources\":[],\"at\":\"2026-12-17T05:56:56.265Z\"}",
+       "output": "{\"ok\":true,\"ui\":\"tool-ui\",\"groupId\":\"Reading\",\"progressLabel\":\"Reading the trades waiting for you\",\"summary\":\"No account in scope.\",\"data\":{\"items\":[{\"kind\":\"generic\",\"text\":\"No account in scope.\"}]},\"sources\":[],\"at\":\"2026-11-12T01:00:00.000Z\"}",
        "type": "function_call_output"
       },
       {

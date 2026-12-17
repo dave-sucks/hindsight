@@ -37,7 +37,7 @@ async function fire(fireMode: string) {
     // The block's market numbers, stood in, so the run never asks a vendor for real.
     jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
-    jest.doMock("ai", () => ({
+    jest.doMock("ai", () => ({ ...jest.requireActual("ai"),
       generateText: jest.fn(async (a: { system?: string; prompt?: string }) => {
         told.push(String(a.system), String(a.prompt));
         return { steps: [], response: { messages: [] }, text: "" };

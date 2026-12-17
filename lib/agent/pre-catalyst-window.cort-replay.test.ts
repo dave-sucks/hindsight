@@ -124,7 +124,7 @@ async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise
       },
     }));
     // The model is the edge: capture what it is told, answer nothing.
-    jest.doMock("ai", () => ({
+    jest.doMock("ai", () => ({ ...jest.requireActual("ai"),
       generateText: jest.fn(async (args: { prompt?: string; system?: string }) => {
         if (args.prompt) prompts.push(args.prompt);
         if (args.system) systems.push(args.system);

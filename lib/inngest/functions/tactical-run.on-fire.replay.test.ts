@@ -64,7 +64,7 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
       inngest: { createFunction: (c: { onFailure?: unknown }, _t: unknown, fn: typeof handler) => ((onFailure = c.onFailure), (handler = fn), {}), send: jest.fn(async (e: { name: string; data: unknown }) => sent.push(e)) },
     }));
     // The model writes its note the way write_note would: one row on the stock for this run.
-    jest.doMock("ai", () => ({
+    jest.doMock("ai", () => ({ ...jest.requireActual("ai"),
       generateText: jest.fn(async (a: { system: string; prompt: string; tools: Record<string, unknown> }) => {
         asked.push({ system: a.system, prompt: a.prompt, tools: Object.keys(a.tools ?? {}) });
         if (model.fails) throw new Error("the model call failed");
