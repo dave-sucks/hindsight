@@ -23,11 +23,12 @@ const resultOf = (mm: ModelMessage[], tool: string) =>
   mm.flatMap((m) => (Array.isArray(m.content) ? (m.content as Array<{ type: string; toolName?: string; output?: unknown }>) : [])).find((p) => p.type === "tool-result" && p.toolName === tool);
 
 describe("a chat's history, as the model reads it", () => {
-  it("an earlier turn's get_theses read, recorded before get_stocks took it over (ER-189), has no tool in the set and passes through as sent", async () => {
-    const asSent = await convertToModelMessages(messages);
+  it("an earlier turn's get_theses read, recorded before get_stocks took it over (ER-189), goes through get_stocks' own view: no UI cards, a smaller history", async () => {
+    const asSent = await convertToModelMessages(messages); // what the route sent until now
     const asRead = await historyForModel(messages, chatTools());
-    expect(resultOf(asSent, "get_theses")).toBeDefined();
-    expect(resultOf(asRead, "get_theses")).toEqual(resultOf(asSent, "get_theses"));
+    expect(JSON.stringify(resultOf(asSent, "get_theses")!.output)).toContain('"cards"');
+    expect(JSON.stringify(resultOf(asRead, "get_theses")!.output)).not.toContain('"cards"');
+    expect(JSON.stringify(asRead).length).toBeLessThan(JSON.stringify(asSent).length);
   });
 
   it("a tool missing from this chat's set passes its result through as is", async () => {
