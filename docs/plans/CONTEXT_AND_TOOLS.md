@@ -1,321 +1,434 @@
-# What an agent is given up front is a tool call: one tool for each job, one code for each fact
+# What each agent needs to see, and the tools that give it exactly that
 
-Expert Review ER-189, Dec 16, 2026, with the owner's decisions of the same day and the nine changes of the review of this plan (https://claude.ai/artifact/JE5MRAmLCrunoQ3v4ZX9Zk). Nothing is built. Each PR in §7 needs the owner's click.
+Expert Review ER-189, Dec 16, 2026. This replaces the plan of the same name on PR 1547. That plan got the mechanism right: what an agent is given up front is a real tool call. It moved today's reads into calls without asking which of them any decision uses. This one starts from the decisions.
 
-**Today:** agents start with 25 hand-made context blocks. Each has its own name and loader, and most are slices of a tool the agent also holds:
-- "The stock" is `get_theses` printed under another heading.
-- "The market numbers" are `get_market_context`'s text word for word.
-- "The stock's data" is a third writer, with more sections than `get_stocks`.
+Nothing is built. Each PR in §8 needs the owner's click.
 
-The agent isn't told it already holds a tool's reply, and two reads of one fact can disagree: the stock table's "Waiting for you" cell and `get_trades` apply different rules, and on Dec 16 the chat answered from the cell without calling the tool. (The trigger run's 22 of 42 reads of its own stock are a deeper read, not a repeat: only 1 was the same call. See 2.10.)
+**How it was made.**
+1. Every agent's decisions, from its action tools and its instructions file.
+2. For each decision: what an expert trader in that seat looks at, and what would distract him.
+3. The evidence: every run since Dec 10, read field by field. Each figure, date or claim a run wrote or acted on was traced back to the one field that supplied it. The method is the trigger study's. The reports are in the Expert Review sessions' shared notes (`side-session-notes/local_669a7f91…/`):
+   - `ER-189-trigger-reread.md` and `ER-189-fields-trigger.md`: the trigger run, 42 runs.
+   - `ER-189-fields-morning.md`: the morning run, 12 runs.
+   - `ER-189-fields-one-stock.md`: the Writer 9, After the buy 2 (plus 4 older), the post-trade write-up 3 (November), the Holding refresh 21 (Nov 25 to Dec 10).
+   - `ER-189-fields-account.md`: the Portfolio Manager 4, the Market Reviewer 4, the 8 PM digest 4, the look back 3.
+   - `ER-189-fields-chat-discovery.md`: the chat (31 of the owner's messages in 10 sessions), discovery 9 runs.
+4. The table (§2): every field of every read, against every agent.
+5. The tools (§3 to §6), cut only from the table.
 
-**After:** each agent's record lists tool calls. The engine makes them before the model starts and puts them in as real earlier calls with their replies. Each fact has one tool and one writer. Three things are not calls: the agent's instructions file, the analyst's own brief in it, and the message that starts the run.
+"Used" means a run's output carries something only that field holds, or an action plainly turned on it. It is a proxy: it shows where the specifics came from, not that the decision turned on them. Several samples are small, and three agents have no run since Dec 10 (the Holding refresh, the post-trade write-up, and After the buy has 2). Where that matters it is said.
 
-## 1. The standard every tool is held to
+---
 
-From Anthropic's "Writing tools for agents" and "Effective context engineering", and OpenAI's function-calling guide:
-- **A tool matches a job the agent does, not a data source.** Calls that always happen together become one call. OpenAI's guide says to combine functions that are always called in sequence.
-- **No two tools return the same fact.** When they overlap, agents call both.
-- **One `detail` argument sets how much comes back.** Never a second tool for more.
-- **Up front is only what the agent needs at step one of every run**, like Claude Code's CLAUDE.md. Everything else is fetched when needed.
-- **What goes up front is that tool's real reply, shown as the call that made it.**
+## 1. The answer in short
 
-### Who owns each fact (one writer; it shows inside the read it always goes with)
+**What the agents needed, and didn't get in one read.**
+- **To decide on one stock** (a fire, a morning situation, the owner asking about it), every agent used the same fields:
+  - the opinion, whole;
+  - the KPIs;
+  - the triggers, with their ids and reasons;
+  - what happened since the last look, and the owner's notes and last answer;
+  - the trade waiting;
+  - the chart's levels, Wall Street and the last report.
 
-| Fact | Owning tool | Shown inside |
-|---|---|---|
-| Price, moves, chart levels, the company, Wall Street, financials, peers, earnings history | `get_stocks` | `get_theses(stock_data: line \| full)` |
-| A holding's shares, cost, value, gain, share of the account | `get_positions` | `get_theses`' held line and row |
-| What waits for the owner (one query, one rule: it ends at its close) | `get_trades` | `get_theses`' "Waiting for you" cell |
-| Our record on a stock: status, triggers, opinion, the case, Activity, situations | `get_theses` | — |
-| Reports, filings, FDA decisions, news (the list) | `get_events` | — |
-| A filing's text | `get_sec_filings` | — |
-| A playbook's words and triggers | `get_playbooks` | — |
-| How each playbook's trades did | `get_positions(group: playbook)` | — |
-| The analysts, their room, their brief | `get_analysts` | — |
-| The market and the industries | `get_market_context` | — |
-| The account's money and sectors | `get_portfolio` | — |
-| Write-ups | `get_writeups` | — |
-| Discovery's picks | `get_picks` | — |
+  So, of the stock, a decision needs the chart's levels (swings, gaps, report-day levels, the pivot), Wall Street's change over the last month, the valuation and the last report. That is what the thesis read lacked, and why runs still called `get_stocks`. Of `full`, it needs only the opinion's later paragraphs and the triggers' reasons.
 
-Never a second writer, and never a fact missing from a read it always goes with, forcing a second call.
+  Today no depth gives exactly that. The middle depth (`row`) cuts the opinion to its first paragraph and the triggers to no reasons, and has no chart levels. The deep one (`full`) adds the bull and bear cases, the company and 45 days of Activity, which runs almost never used. So runs read `full` (the trigger run 18 of 33, the morning run 13 times), or called `get_stocks` full for the chart (the morning run 4 of 4 on Dec 16).
+- **To scan a book,** runs used about 15 of the stock table's 29 columns. The Triggers column has no ids, which forced deep reads only to edit a watch. The "Waiting for you" cell has no dollars, and the chat invented "$10,000".
+- **To research a stock** (the Writer, the Holding refresh), runs used the 5-year financials, insider trades, returns on capital, valuation and Wall Street. They never used the peer table (0 of 72 runs, and wrong-industry in 3 of 9). They never used the company paragraph either.
 
-### Every new argument and tool, checked against the owner's rule
+**What the evidence says goes.**
+- The portfolio snapshot for the trigger run (0 of 28), the morning run (0 of 12), the Market Reviewer (0 of 4) and the look back (0 of 2).
+- The analyst's other playbooks for the trigger run (0 of 36), After the buy (0 of 2) and discovery (9 of 9 unread). Each playbook's "Our record" (0 everywhere).
+- The other analysts (1 of 42 trigger runs, 0 of 12 morning runs) and the room line (0 of 29 trigger runs).
+- The market numbers for the Writer. 4 of 9 wrote a buy size into the thesis from them, which is not the Writer's call.
+- The watch stocks and the trades' reasons for the 8 PM digest. It is told not to repeat the reasons and did in 2 of 4.
+- The book's lines for discovery (0 of 6, and they invited 2 duplicate reads).
+- The stock table, the market and the digest on every chat message (about 40k characters a message), and the situation stocks pinned to it. On Dec 12 a situation stock led the chat to sell GEV, a stock the owner never named.
 
-No new stored field, no new kind, no new concept. Each new thing reads what is already stored.
-- **`get_theses(stock_data: line | full)`:** how much of `get_stocks`' existing reply shows inside the read. A depth, like `detail`.
-- **`get_events(types, when, stocks, detail)`:** a read of reports, filings, FDA dates and news that the app already stores and lists in four places today. Its types are those four, not new categories.
-- **`get_playbooks(analyst, stock?)`:** reads a playbook as Settings > Playbook shows it: its words and its triggers. No record, no marks, no kind.
-- **`get_analysts(detail)`:** reads the analysts as `list_analysts` and `read_analyst_config` do today; the room is a count of existing theses against an existing setting.
-- **`get_picks()`:** reads the discovery picks the look back already gets as a block.
-- **`get_portfolio()`:** the tool deleted Dec 10, with the snapshot's existing writer.
-- **`get_market_context(detail: full)`:** adds the industries board the app already computes.
+**The design, in five moves.**
+1. **One meaning for depth, in every read tool: `line` to scan, `row` to decide, `full` to research.** `get_theses` at each depth carries the stock as `get_stocks` gives it at the same depth, by `get_stocks`' own code, then our record at that depth. No `stock_data` argument, no second call on one's own stock.
+2. **The decision read (`row`) is recut to what deciding used:** the whole opinion, every trigger with its id and reason, the chart's levels, Wall Street with its last month's change, the valuation, and the last and next report. The research (bull, bear, company, 45 days) stays at `full`.
+3. **`write_note` edits the opinion the way Claude Code's Edit edits a file:** the text it changes, not the whole. Today it replaces the opinion whole, and runs that saw one paragraph wrote one back. CSCO, MU and NVDA lost 55 to 65% of theirs on Dec 16.
+4. **Up front is only what step one of every run used.** Everything else is a call the agent makes when it needs it.
+5. **The tool set is 13 reads, each one job** (11 today: 4 new, 2 deleted). 25 context blocks and the Writer's own data pull are deleted, so every fact an agent reads has one tool and one writer. About 2,350 lines net go.
 
-## 2. The decisions
+---
 
-### 2.1 `get_stocks` and `get_theses`: separate jobs, no shared facts
-- **Today:** both return a stock's price and chart levels, and the Writer has a third writer for the stock's data. Four agents get both reads on their own stock.
-- **`get_stocks`** covers the market and the company, for any stock, whether or not we hold or watch it: price, moves, chart levels, the company, Wall Street's view, financials and peers.
-- **`get_theses`** is our record:
-  - status, analyst and playbook;
-  - triggers, and how far each is from its line;
-  - opinion, conviction, KPIs, the belief, bull and bear;
-  - Activity;
-  - the position and the trade waiting;
-  - the situations, with what each asks.
+## 2. The table: every field, every agent
 
-  It has no market fields of its own.
-- **`get_theses` takes `stock_data: line | full`** (default `line`). Each stock's block then includes `get_stocks`' reply for that stock at that depth, written by `get_stocks`' own code. The list of our stocks still scans: its price columns are `get_stocks`' line columns, from the same code.
-- **The result:** nothing reads both tools for its own stock, there is one copy of the price and the chart, and every stock read is one call.
-- **A stock with no thesis yet:** `get_theses` returns `get_stocks`' reply for it and says there is no thesis yet. So a record never picks its call by the stock's state: the Writer has one call for a new stock and a covered one.
-- **One holdings read:** `get_theses`' held line and `get_positions`' open line both print shares, value, gain and share of the account. The holding's money is `get_positions`' line, written once: `get_theses` prints a held stock's position as `get_positions`' own line, by its code, as it prints `get_stocks`' reply. The chat, which needs only the money, calls `get_positions(open)`. No two writers of the same fact (§1).
-- **`get_stocks` at full** takes the Writer's sections: financials, Wall Street coverage, insider buying, peers and the returns. The Writer's save checks read that call's data.
-- **Measure before merging:** vendor calls and seconds for a 10-stock full read. Today the Writer's pull makes about 8 vendor calls a stock. If that's too slow, cut how many stocks one full read takes. Never add a second writer.
+How to read a cell:
+- **U n**: used in n runs (or answers, for the chat);
+- **0**: given and never used;
+- **H n**: harmful in n runs (a stale or second copy it answered from, two copies that disagree, a field that invited a needless call, or text telling it to do what it can't);
+- **–**: not given.
 
-### 2.2 `get_events`: one read for what happened or is coming on a stock
-- **Today there are five versions:**
-  - the `this_week` block;
-  - `get_catalyst_calendar` (FDA dates only);
-  - `get_sec_filings`' list;
-  - the reports inside the stock's data;
-  - the `headlines` block.
-- **`get_events`, a new tool.** Its arguments:
-  - `types`: report, filing, FDA decision, news;
-  - when: past or coming, with a number of days;
-  - which stocks: tickers, one analyst's, or all of ours;
-  - `detail`: line or full.
-- **It replaces:**
-  - `this_week`;
-  - `headlines` (type news);
-  - `get_catalyst_calendar`, deleted (type FDA decision);
-  - the report list inside the stock's data: the coming report dates only. The Earnings History section (each report, its beat, how the stock traded it) stays in `get_stocks` full, which the trigger run, the Writer and After the buy read up front: a fire near a report is judged on how the stock traded its last ones. PR 2 names exactly which part moves; if Earnings History ever leaves `get_stocks`, those three get `get_events(stock)` up front.
-- **`get_sec_filings` keeps one job: reading a filing** (its text, or `find` a sentence in it). Listing filings is `get_events(types: [filing])`.
-- **The trigger run** keeps its calendar read, now as `get_events`. The Oct 5 NVDA replay condition still applies to removing it.
+Counts are out of the runs that had the field.
 
-### 2.3 Situations come with the stock's read, for every agent
-- **Delete the situations instruction part** from the trigger run and the Writer. `get_theses` at row and full carries what each situation asks, for every stock, with no exception.
-- **Delete `NOT_FOR_THE_TRIGGER_RUN` and the run-type filter in `guidanceCodes`.** They are dead code: trigger runs fire only on held or watched stocks (`trigger-evaluator.ts:382`), so a trigger run never reads a sold one.
-- **This retires the one exception in PRINCIPLES "Never"** (code choosing instruction text by a stock's state). That line and CLAUDE.md's situations bullet are updated.
-- **The Nov 18 scored placement** (NVDA 6 of 6 at the end of the instructions, against 3 of 6): the live check decides, not a paid re-run.
+Agents: **Mo** morning run (12) · **Tr** trigger run (42) · **Wr** Writer (9) · **HR** Holding refresh (21, older) · **AB** After the buy (2) · **PT** post-trade write-up (3, November) · **PM** Portfolio Manager (4) · **MR** Market Reviewer (4) · **Dg** 8 PM digest (4) · **LB** look back (3) · **Ch** chat (21 answers since Dec 10) · **Di** discovery (9).
 
-### 2.4 How a call up front reaches the agent
-- **The engine makes each call itself, before the model starts.** It runs the tool from the full registry with the run's context, whether or not the tool is on the agent's list. The list only decides what the agent may call later.
-- **Each call goes in as a real earlier tool call and its result.** The agent sees its own call, and the run page draws it with the tool rows it already has; there is no new UI. First check that the model API accepts a call the model didn't make, including one for a tool not on the agent's list. Where it doesn't, fall back to the reply as text under the exact call.
-- **The exact call:** the real call with its real arguments (the thesis id, every status), never a simplified label.
+### 2.1 Our stocks, scanned: `get_theses` at `line` (the stock table)
+
+| Field (column) | Mo | Ch | PM | MR | Dg | LB | Di | After |
+|---|---|---|---|---|---|---|---|---|
+| Stock, Status | U 12 | U | U | U | U | U | 0 | keep |
+| Price, Day | U 12 | U most | U | U | U | U | 0 | keep |
+| Since close (before the open) | – | 0 | 0 | U 4 | 0 | 0 | – | keep |
+| Since, Move since, S&P same days | U 1 | 0 | 0 | 0 | 0 | U 2 (what we missed) | 0 | keep: the look back's whole "missed" section |
+| Shares | 0 | U | U | 0 | via Position | U | 0 | one cell with Position |
+| Cost (`cost`) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **goes**: in `get_positions` |
+| Gain | U 2 | U | U | 0 | U 4 | U | 0 | keep |
+| Position (value, share of the account) | U 2 | U | U | 0 | U 4 | U | 0 | keep |
+| Triggers | U 12, **H 2** (no ids: full reads to edit a watch) | U, **H 2** sessions (15–44k reads for an id; 1 mix-up between two stocks) | U | U | 0 | U | 0 | keep, **with each trigger's id** |
+| Situation | U 8, H 1 (GEV labelled below $730 at $748) | U, **H 1** (sold GEV unasked) | U | 0 | 0 | 0 | 0 | keep (the GEV label is a separate fix, §10) |
+| Waiting for you | U 11 (it set the work list) | U, **H 1** (no dollars: "$10,000" invented) | U | 0 | 0 | 0 | 0 | keep, **as `get_trades`' line** (dollars, share of the account, when it ends) |
+| Next report | U 10 | U | U | U | 0 | 0 | 0 | keep |
+| Volume | U 6 | 0 | 0 | 0 | 0 | 0 | 0 | keep |
+| 5-day | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **goes** |
+| vs S&P 1-month | U 3 | 0 | 0 | 0 | 0 | 0 | 0 | keep |
+| vs S&P 3-month | 0 | 0 | U 1 (older shape) | 0 | 0 | 0 | 0 | **goes** (the market read has the groups' 3 months) |
+| vs 21-day, vs 50-day | U 10 | U 2 | 0 | 0 | 0 | 0 | 0 | keep |
+| Off 52w high | U 4 | U 2 | U | 0 | 0 | 0 | 0 | keep |
+| Mkt cap | 0 | U 1 | 0 | 0 | 0 | 0 | 0 | **goes** (in `get_stocks`) |
+| Industry | 0 | 0 | 0 | 0 | 0 | 0 | 0 | **goes** (in `get_stocks`, and in the account's industries in `get_portfolio`) |
+| Playbook | U 12 | 0 | U | U | 0 | 0 | 0 | keep |
+| Outlook, Conviction | U 12 | U | U | 0 | 0 | 0 | 0 | keep |
+| Analyst (reads across analysts) | – | U | U | 0 | 0 | U | – | keep |
+| The columns' note above the table (1.4k) | 0 | 0 | 0 | 0 | 0 | 0 | 0 | keep, once per read, shorter |
+| A passed or dropped stock's reason | – | – | – | – | – | U (through 7–12k reads) | U 4 of 8 (through 4–79k reads) | **new in the line**: its closing note's first sentence, already stored |
+
+`get_stocks`' line has the same market columns. Its 5-day, vs S&P 3-month, Mkt cap and Industry go from its base columns too. Any column a screen filters or sorts on is added back, as today.
+
+### 2.2 One stock, to decide or to research: `get_theses` at `row` and `full`
+
+Today's depth for each field is in brackets.
+
+| Field | Tr | Mo | Ch | AB | PT | HR | PM, LB | After |
+|---|---|---|---|---|---|---|---|---|
+| Situations, with what each asks [row] | U; **H 19** (sent twice: here and in the instructions) | U | H 1 (GEV) | 0 | 0 | 0 | – | `row`; the instructions' copy goes |
+| Floor, and what it risks [row] | U (with triggers) | U | U | U | U | U | – | `row` |
+| What the buy expected (`expectation`) [row] | 0 of 12 quoted | 0 | 0 | 0 | – | – | – | `row`, kept: a fact the owner set up, small; watched |
+| Every trigger with id and distance [row] | U 16 | U | U (ids for edits) | U 2 | U 3 | U | – | `row` |
+| Each trigger's reason [full] | U 1 (GD) | U (via full) | U 3 | U 2 (a watch clock removed for its reason) | U | – | – | **moves to `row`** |
+| Inherited rules [all at full; fired only at row] | 0 | 0 | 0 of 7 (3.2k each) | U 1 (refused edit) | – | – | – | fired only, at every depth; the rest once per read |
+| The trade waiting, with its reason [row; reason's first sentence] | U 15 | U | U 3 | – | U | – | U (PM ranks on reasons) | `row`, as `get_trades`' full line |
+| Belief [first sentence at row] | 0 | 0 | U 3 | 0 | 0 | U | – | **whole at `row`** (short) |
+| Opinion, first paragraph [row] | U all | U all | U 3 | U 1 | U | U 6 | – | `row` |
+| Opinion, later paragraphs [full] | U 5 of 12 sampled | U 4 notes | U | – | – | U | U (the reasons) | **moves to `row`** |
+| — and `write_note` replacing it whole | **H 13 of 15** (no full read: one paragraph back) | **H 3 of 3** (CSCO, MU, NVDA shrank 55–65%) | – | – | – | – | – | `write_note` edits instead (§5) |
+| KPIs [row] | U 22 | U | U 4 | U 1 | U 3 | U 4 | – | `row` |
+| Conviction and its reason [first sentence at row] | U 1 | 0 (rewritten) | U | 0 | U | – | – | whole at `row` (one or two sentences) |
+| Activity since the last look, the owner's 3 newest notes, his last answer [row] | U 28 | U | U 4 (the strongest field) | **H 2** (the trade's note a second and third time) | U 1 | U 2 | U | `row` |
+| Activity, the whole 45 days [full] | U 3 of 12 | U 4 | rare | 0 | 0 | – | U (reasons) | `full` |
+| Bull case, bear case [full] | U 4 of 12, 1 only there (ANGX) | 0 only there | U 2 of 7 | 0 of 2 | 0 of 3 | U | 0 figures | `full` |
+| Company [full] | U 2 words | U 4 | U 1 of 7 | 0 | 0 | U 4 | 0 | `full` |
+| When and at what price the research was written [row] | 0 | 0 | 0 | 0 | 0 | 0 | – | `row`, one line beside the opinion |
+| Paper record, the thesis that replaced it [full] | 0 | 0 | 0 | 0 | 0 | 0 | 0 | `full` |
+| Wall Street (`street`) [row] | U 5, dup of Analyst Coverage in 33 of 33 | U | U 2 | 0 | 0 | U 6 | – | **the stock's**, said by `get_stocks` at `row` |
+| Last report (`last_report`) [row, within 10 days] | 0 of 3 | U | – | 0 | – | – | – | **the stock's**, `get_stocks` at `row`, always |
+| Chart line [row] | U 31 | U | U 3 | 0 | U | U 2 | – | **the stock's**, `get_stocks` at `row`, with the levels |
+| The price inside the thesis (`price`, the live price kept with the situations) | H (a second copy) | **H 1** (three prices for one stock at the same minute; the note quoted the deep read's) | H (a copy of the table's) | – | – | – | – | **goes**: the price is the stock's, said once |
+
+### 2.3 The stock's market facts: `get_stocks` at `full`, and the Writer's own pull (`stock_data`)
+
+| Section | Tr | Wr | HR | AB | Mo (`get_stocks` full) | PT | Di | After |
+|---|---|---|---|---|---|---|---|---|
+| Today | 0 | 0 | – | 0 | U (a fresh price) | U | 0 | the price, day and volume of the stock's line |
+| Price structure: swings, gaps, base, report-day levels, pivot | U 11 (always also elsewhere) | U 6 | U 9 | 0 (code prices the triggers) | **U 4 of 4**: why the Dec 16 runs called it | – | U (pivot) | **`row`** |
+| Wall Street: ratings, targets, EPS consensus and its change | U 6 (dup) | U 7 | U 4 | 0 | **U** (the consensus a week ago) | 0 | – | **`row`**, with the change over the last month |
+| Valuation | U 6 (LLY 38x, MA 33x, V 28x, GD 21x) | U light | **U 11** | 0 | U | – | – | **`row`** |
+| Earnings: the last report and the next | U | U | U | 0 | U | – | U | **`row`** |
+| Earnings: the 8 reports before, and how each day traded | U 4 | U 5 | U 4 | 0 | U (KEYS −7.1%) | – | – | `full` |
+| Financials, 5 years and the estimates | U 3 (dup with the opinion) | U 5 | U 6 | 0 | 0 | – | – | `full` (from the Writer's pull) |
+| Returns on capital, from the filed annual statements | 0 | U 3 (ELF's compounder miss) | U 2 of 13 | 0 | – | – | – | `full` (from the Writer's pull) |
+| Insider buying and selling | 0 | U 4 | U 5 | 0 | – | – | – | `full` (from the Writer's pull) |
+| Event date on file | U 2 of 4 (dup with the thesis's date) | U 2 of 2 | 0 | 0 | – | – | – | `full` |
+| Company paragraph | 0 | 0 (its industry copied, 9 of 9) | 0 | 0 | 0 | – | – | **goes**; the industry stays in the line |
+| Peer comparison | 0 | **0, wrong in 3 of 9** (BOX given bitcoin miners) | 0 of 21 | 0 | – | – | – | **goes** |
+| Recent SEC filings (a list) | **H 24** ("not pulled", then 23 calls); 5 of 14 later calls repeated it | U 8 (the way to the release) | 0 (no links; 20 of 21 searched anyway) | 0 | – | – | – | **goes**: listing filings is `get_sec_filings`' job |
+| "Our history with" the stock | 0, dup of Activity | – | – | – | – | – | – | goes (already gone) |
+
+### 2.4 The account and the market
+
+| Field | Mo | Tr | Wr | HR | PT | PM | MR | Dg | LB | Ch | After |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Snapshot** (`get_portfolio`): value, cash | 0 | 0 of 28 | – | – | – | U 2 | 0 | U 4 | 0 | U | keep |
+| — today, since the start on what was put in | 0 | 0 | – | – | – | 0 | 0 | U 4, U 2 | 0 | 0 | keep |
+| — the past week, month, year | 0 | 0 | – | – | – | 0 | 0 | 0 | 0 | 0 | **question for the owner** (§9) |
+| — beta against the S&P | 0 | 0 | – | – | – | 0 | 0 | 0 | 0 | 0 | **question for the owner** (§9) |
+| — the account by sector and industry | 0 | 0 | – | – | – | U 2 | 0 | U 1 | 0 | U 4 (what a trade does to the book) | keep |
+| — bought or sold today | 0 | 0 | – | – | – | 0 | 0 | U 4 | 0 | 0 | keep |
+| — (older shape) holdings and waiting trades inside it | – | – | – | – | – | **H** (two copies of MU's floor that disagreed) | 0 | – | 0 | **H 1** (answered from a Friday copy) | gone already; stays gone |
+| **Market** (`get_market_context`): the regime word | U 7 | U 13 (8 of 9 buys: half size) | **H 4** (a buy size and a conviction cut written into the thesis) | U 3 | U 1 | U 2 | U 2 | – | 0 | U | keep |
+| — S&P against its averages, its low, its high | U 1 | 0 | – | – | – | U 4 | U 4 | – | 0 | U | keep |
+| — the S&P and Nasdaq on the day | 0 | U 1 | – | – | – | 0 | U 1 | – | 0 | – | keep |
+| — sectors on the day | 0 | U 1 (ANGX) | – | U 3 (CSCO) | – | 0 | U 2 | – | 0 | – | keep |
+| — sector funds above their 50-day | 0 | 0 | – | – | – | U 1 | U 4 | – | 0 | – | keep |
+| — sectors over 3 months | U 1 | 0 | – | – | – | 0 | U 4 | – | U 2 | U | keep |
+| — VIXY | 0 | 0 | – | – | – | U 1 | U 1 | – | 0 | – | keep |
+| — industries against the S&P (`industries`) | – | – | – | – | – | U | U 4 | – | U | – | `detail: full` |
+| **Write-ups** (`get_writeups`): the Market Reviewer's 9:00 | U 6 (per-stock news, the group's move) | – | – | – | – | U light | U 4 (its own last) | – | – | U 3 | keep |
+| — the Portfolio Manager's last | – | – | – | – | – | U, **H** (copied 75 minutes later nearly whole) | – | H 1 (an agent echo, Dec 11) | 0 | – | keep (PM's own) |
+| — the look back's last | – | – | – | – | – | 0 of 4 | – | – | U (its own) | – | keep (LB's own) |
+| **Trades** (`get_trades`) waiting, the line | – | – | – | – | – | U | – | U 4 | U (first call, every run) | U 2 of 2 asks | keep, one rule (§4) |
+| — the reason | – | – | – | – | – | U (ranks on it) | – | **H 2 of 4** (told not to repeat it) | U | U | `full` |
+| **Positions** (`get_positions`) | – | – | – | – | – | – | – | (holdings via the table) | U (by analyst and playbook) | – | keep |
+
+### 2.5 Playbooks, analysts, events and news
+
+| Field | Mo | Tr | Wr | HR | AB | Di | PM, LB, Ch | After |
+|---|---|---|---|---|---|---|---|---|
+| The stock's own playbook: who belongs, the buy, the floor, its rules | U 9 | **U every buy** | U (the fit; ELF) | U (to say none fits) | U 2 (its holding triggers are the edit) | U 9 (its test) | Ch U 1 (through the library) | keep |
+| The analyst's other playbooks | 0 (none on a stock) | **0 of 36** (avg 5.8k) | 0 (the pick needs 2–3k of 12.8k) | U (none fits) | 0 of 2 | 0 of 9 (10–13k unread) | – | on call, except where filing is the run's job |
+| "Our record" on each playbook | 0 | 0 | 0 | 0 | 0 | 0 | – | **goes**; the record is `get_positions(group: playbook)`, used by the look back |
+| Each trigger marked on the stock or not | – | 0 (used only through the same price) | – | – | 0 | – | – | **goes** |
+| Trigger labels (W1, H1) | **H 1** (taken for a trigger id, ORCL) | – | – | – | – | – | – | stay as the playbook's names for them; `edit_triggers` refuses a label given as an id and names the stock's trigger (§5) |
+| **Analysts**: the room line | U 1 | 0 of 29 | – | – | – | U 2 of 9 (sends never reached it) | 0 | on call; the buy tools refuse when full and say so |
+| — the other analysts and their playbooks | 0 of 12 | U 1 of 42 (AGIO) | – | U 1 of 21 (`propose_move`) | – | – | PM U light, Ch 0 of 7 | on call (`get_analysts`) |
+| **Events**: this week's reports and filings on the book (`this_week`) | U 3 of 12; **H** (NVDA's 8-K listed 3 days, read on the third) | – | – | – | – | – | MR U 3 | the reports are the "report out" situation; filings through `get_sec_filings` |
+| — headlines since the close (`headlines`) | – | – | – | – | – | – | MR U ~4 of 22 stocks | a tool, `get_news` |
+| — the Market Reviewer's notes of 5 days | – | – | – | – | – | – | MR U (no repeat; 2 thin notes Dec 16) | goes: each is in its stock's Activity at `row`, which the reviewer reads before judging a stock |
+| — the hunters' picks (`discovery_picks`) | – | – | – | – | – | – | LB 0 (none graded) | goes (§9) |
+| `web_search` | U 7 | U 18 (the only news source) | U 9 | U | – | U 8 | U | keep |
+| `get_sec_filings` | U 8 | U 37 (30 of 52 calls were searches; 12 came back empty) | U 8 | U 20 | – | U 6 | U | keep |
+
+---
+
+## 3. What each agent needs
+
+One paragraph each: what it decides, what an expert in its seat looks at, what the evidence adds, and what it gets after. "Up front" is the calls the engine makes before the model starts (§7).
+
+**Morning run.** It walks one analyst's book at 10:00: every stock in a situation (trade or not, full or half, the floor, hold or withdraw a waiting sale), then every watch (file it, buy it, leave it), then its closing lines. A trader starts with his book on one screen, today's work flagged, his setups, the tape and the morning note. Runs used the table's work columns (Price, Triggers, Waiting for you, Situation, Next report, the averages), the situation stocks' decision fields, the regime word, the digest's per-stock news and the playbooks of the stocks in the book. They never used the snapshot, the other analysts, or the SPY, sector and VIXY lines. On Dec 16 every run called `get_stocks` full first, for the chart's levels and Wall Street's change.
+- **Up front:** `get_playbooks(analyst)`, `get_market_context()`, `get_writeups(Market Reviewer)`, `get_portfolio()`, `get_theses(analyst, line)`, `get_theses(analyst, situation: any, row)`.
+- **Gone:** the other analysts, the room, this week's events.
+- `get_portfolio` stays although no run quoted it: its instructions ask every run to act on idle cash. If two weeks of runs still never use it, that sentence or that read goes (§10).
+
+**Trigger run.** A trigger on one stock fired: carry out the plan or not (one trade at most, full or half, the floor), hold or withdraw a waiting trade, leave the triggers saying what it now waits for, write the note. A trader on a fire looks at the stock today against his plan: why he set this line, what his view is, what changed since he last looked, the chart, the tape for a buy. Runs used the row's triggers, KPIs and Activity, the stock's levels and valuation, the stock's own playbook and the regime word. 18 of 33 read deeper to get the whole opinion (`write_note` replaces it whole) and the trigger reasons. They never used the snapshot, the other playbooks, the other analysts, the room, the peers, insiders, company or returns.
+- **Up front:** `get_playbooks(stock)`, `get_market_context()`, `get_theses(stock, row)`. The new `row` carries the whole opinion, the trigger reasons and the stock's levels, which is what the deeper reads were for.
+- This answers the first plan's question 2.10 (`row` or `full`) from the evidence: neither as it stands; the recut `row`. ER-139 closes on it.
+
+**Writer.** It researches a new or watched stock: direction, the playbook it files under, the opinion, KPIs, bull and bear, the watch triggers. An analyst writing a first report reads the company's numbers, its filings, the Street and the chart, and holds his setups in mind. Runs cited Wall Street (7), financials (5), insiders (4), the chart (6), the last report (5) and returns (3, which decided ELF's playbook). They used the playbooks' "what qualifies a buy". They never used the peers, the company paragraph, valuation as a cite, or any playbook's record. The market numbers hurt: 4 of 9 wrote a buy size, and WOR cut its conviction for one day's tape.
+- **Up front:** `get_playbooks(analyst)` (filing is every run's job) and `get_theses(stock, full)`. For a stock with no thesis that is the stock at `full` and "no thesis yet".
+- **Gone:** the market, the separate data pull, the situations part of its instructions.
+
+**Holding refresh.** No run since Dec 10. Of the 21 before: would we buy it again at today's price, which playbook manages it now, is it still this analyst's, which triggers changed. Runs used the opinion, valuation (11), the chart (9), financials, insiders, Wall Street and the trade we're in (the only place that said which playbook CSCO was bought on). The other analysts were used once in 21 (one `propose_move`), the market 3 times.
+- **Up front:** `get_playbooks(analyst)`, `get_theses(stock, full)`, `get_positions(stock, full)`, `get_trades(position, stage: all)`. That last read is today's "trade we're in", with each fill's reason and playbook.
+- **On call:** `get_analysts`, `get_market_context`.
+
+**After the buy.** A buy or an add filled: put on the holding's triggers, fit them, fix the floor only for what the buy didn't know, write the trade's note if missing. Both runs edited from the fill's message, the playbook's holding triggers and the stock's own triggers with their reasons. Neither used the chart, the report date, bull, bear, the 45 days or the other playbooks; code prices the triggers from the chart. The trade's note reached it three times (the message, Activity, the opinion).
+- **Up front:** `get_playbooks(stock)`, `get_theses(stock, row)`.
+- The fill's message stops repeating the note, which is in Activity.
+- It loses `get_stocks` (never called) and the `stock_data` pull.
+
+**Post-trade write-up.** No run since Nov 30. An Auto trigger traded: back it or not, and write the owner's note. The 3 runs used the message, the triggers and KPIs, and the web search. Each called for the stock's data first; that gave one fact in 3 runs.
+- **Up front:** `get_theses(stock, row)`, which now carries the stock's price and levels.
+- **On call:** `get_market_context`, and `get_sec_filings`, which its instructions ask for on a filing fire and its list lacks.
+
+**Portfolio Manager.** Is each stock the best use of the money: buy a leading watch, sell or trim a laggard, rank the waiting trades, how much to own, what the account is missing. A PM starts from the whole book on one screen, the tape and the groups, the money by sector, and the queue with its reasons. Runs used the regime and averages, the industries, cash and sector shares, the waiting trades with reasons, its own last write-up and the table's work columns. They never used the look back's write-up. Their full reads of 8 to 14 stocks (up to 445k characters) gave reasons in words, never a figure; on Dec 10 the run copied a write-up it had made 75 minutes earlier.
+- **Up front:** `get_market_context(full)`, `get_writeups(Market Reviewer)`, `get_writeups(Portfolio Manager)`, `get_portfolio()`, `get_theses(all, line)`, `get_trades(waiting, full)`.
+- It reads the stocks it weighs at `row`, which now holds the reasons.
+- **On call:** `get_analysts`, `get_playbooks`.
+
+**Market Reviewer.** The desk's 9:00 read: what moved the market, what changed since yesterday, which of our stocks had news and whether it bears on the case, what dates are coming. Runs used the market lines and industries every day, its last digest, the headlines (about 4 of 22 stocks a day), this week's filings and a few table columns. They never used the snapshot.
+- **Up front:** `get_market_context(full)`, `get_writeups(Market Reviewer)`, `get_theses(all, line)`, `get_news(ours, since: the last close)`, `get_sec_filings(scope: coverage, tier: material, days: 7)`.
+- Its own notes are read on each stock it opens at `row` (§2.5).
+
+**8 PM digest.** The owner's end of day: the day, the fills, each waiting proposal in a sentence, the cash. It decides nothing. Runs used value, day, cash, fills and since-start, and the holdings' value and gain. They never used the ~30 watches (26k characters). They repeated the reasons they are told not to repeat in 2 of 4 runs.
+- **Up front:** `get_portfolio()`, `get_positions(open)`, `get_trades(waiting, line)`.
+
+**Look back.** Friday's review: watches that ran without us, holdings past their floor, the week's trades and answers, each analyst's and playbook's record, what ran that we don't cover, and whether a miss is a pattern. Every run called `get_trades` for the week first, a read missing from its first message. Runs used the table's since-the-watch cells, the records by analyst and playbook, the sectors' 3 months, the industries and its own last write-up. They never used the snapshot, the PM's write-up or the hunters' picks. Their full reads gave reasons only.
+- **Up front:** `get_trades(stage: all, since: Monday)`, `get_market_context(full)`, `get_theses(all, line)`, `get_writeups(look back)`.
+
+**Chat about one stock, or the whole account.** It answers, advises with what a trade does to the whole book, and acts on the owner's word. A good advisor on one stock looks at the view, the KPIs, what happened lately and the owner's own notes, the trade waiting, the triggers, the Street, the price and a few chart numbers. That is what the chat used. It used bull, bear, company or older Activity in 2 of 7 reads, and needed only trigger ids in the two edit sessions. It never called `get_stocks` once the table had the price. It answered from stale or second copies three times. On Dec 12 the pinned situation stocks led it to sell GEV.
+- **Up front, on every message, as calls with their time** (the owner's settled call): `get_portfolio()` and `get_positions(open)`. The pinned analyst's brief stays in its instructions.
+- **On call:** `get_theses` (one stock at `row` is exactly the list above), `get_trades`, `get_market_context`, `get_writeups`, `get_news`, `get_playbooks`, `get_analysts`.
+
+**Discovery (5).** Screen the analyst's universe with one playbook's test, read the top, send the best few. Each run used its own test playbook only, and the screen. It never used the book's lines (`ours: leave_out` does it), the other playbooks or any record. It read passed and dropped stocks at 4 to 79k characters for one sentence of why.
+- **Up front:** `get_playbooks(<its playbook>)`, named on its record. The send limit goes in the schedule's message.
+- The reason a stock was passed on or dropped is now in its line (§2.1).
+
+---
+
+## 4. The tools after
+
+Thirteen reads. Each has one job, takes a depth where it has one (the same three words everywhere), and is the one writer of its facts. A fact shown inside another read is that tool's text, by its code.
+
+| Tool | Its job | Arguments | Depths, and who reads each |
+|---|---|---|---|
+| `get_portfolio` | The account's money | none | One read: value and cash; the day and since the start; the account by sector and industry with its stocks; today's fills. For the chat, the PM, the digest and the morning run. Defined again (deleted Dec 10) with the snapshot's writer |
+| `get_positions` | Our holdings and sales, in money | as today | No change. `line` a holding each; `full` adds the first buy and floor; `group` gives the record by analyst or playbook |
+| `get_trades` | Trades: waiting, or the owner's answers | as today | `line`: the stock, side, shares and dollars, share of the account, analyst, when and at what price proposed, when it ends, the price now and the move since, how often proposed. `full` adds the reason. **One rule for what waits: a trade ends at its close.** The 50 cap goes. `get_theses`' "Waiting for you" is this line |
+| `get_stocks` | Any stock's market facts, ours or not | as today, `depth: line \| row \| full` | `line`: the screen's columns. **`row`, new**: the line, the chart's levels (averages, swings, gaps, base, report-day levels, pivot), Wall Street with its last month's change, the valuation, the last report and the next. `full`: the row, the 8 reports before and how each day traded, financials with the estimates, returns on capital, insider trades, an event date on file. One writer, which takes over the Writer's pull |
+| `get_theses` | Our record on our stocks | as today | Each depth carries the stock as `get_stocks` gives it at the same depth, then: `line`, the table (§2.1); **`row`, the decision read** (§2.2): situations, floor, expectation, every trigger with id, distance and reason, the trade waiting, belief, the whole opinion, KPIs, conviction and its reason, Activity since the last look with the owner's notes and last answer; `full`, add bull, bear, company, the 45 days, paper record. A stock with no thesis returns the stock and says so |
+| `get_market_context` | The market | `detail: line \| full` | `line`: today's lines. `full` adds the industries against the S&P |
+| `get_writeups` | What an account agent last wrote | as today | Replaces the four write-up blocks and the digest piece. Links and headings kept, one writer |
+| `get_sec_filings` | Find and read filings | as today | No change |
+| `get_news` | Headlines on stocks since a time | `tickers` or `ours`, `since` | **New, from the `headlines` block's loader.** The only news read besides the web search, which every agent noted it lacked |
+| `get_playbooks` | A playbook's words and triggers, as Settings > Playbook shows them | `names`, `analyst` or `stock` | **New.** Replaces the two playbook blocks and the library's playbook topic. No record, no marks, no kinds |
+| `get_analysts` | The analysts | `detail: line \| full`, `analyst?` | **New.** Replaces `list_analysts`, `read_analyst_config` and three blocks. `line`: name, on or paused, what it is for in a sentence, its playbooks by name, room, trade size. `full` adds its strategy, settings and Triggers-tab rules |
+| `get_catalyst_calendar` | FDA decisions across the market | as today | Kept for the FDA dates hunt and the chat; taken off the trigger run (1 call in 42; the stock's own date is in its read) |
+| `read_knowledge_library` | The builders' catalogs | as today, less the playbook topic | Builders and editors only; off the chat and the look back |
+
+**Every field that goes, and why** (from §2):
+- **The thesis table:** Cost, 5-day, vs S&P 3-month, Mkt cap, Industry. Never quoted; each is one call away in `get_stocks` or `get_positions`.
+- **The thesis record:** its own copy of the price, the chart line, Wall Street and the last report. They are the stock's, said once by `get_stocks`; the three prices for one stock came from these copies. The inherited rules at `full` are said once per read.
+- **The stock's facts:**
+  - the company paragraph (never used; the industry stays);
+  - the peer table (0 of 72 runs, wrong in 3 of 9);
+  - the filings list (listing is `get_sec_filings`' job, and its "not pulled" line drove 23 calls);
+  - the "Today" heading (the line's cells say it).
+- **The playbooks:** each one's record, and the marks of its triggers on the stock.
+- **The waiting trade:** the cell's own rule for when a trade ends, and the 50 cap.
+
+---
+
+## 5. The write tools
+
+**`write_note`: edit the opinion, don't replace it.**
+- **Today:** `opinion` "replaces the stored opinion whole". A run that saw one paragraph writes one back. 13 of 15 trigger runs without the deep read wrote a one-paragraph opinion. On Dec 16 the morning run cut CSCO's, MU's and NVDA's by 55 to 65%, and CSCO lost its report figures. Four runs avoided it by not writing an opinion at all.
+- **After:** `opinion` is a list of edits, as Claude Code's Edit works: `{ old_text, new_text }`, each `old_text` quoted exactly from the stored opinion and found once. Usually it is the summary paragraph, rewritten with the verdict. The reasoning with its numbers stays unless the run changes it.
+  - The reply returns the opinion as saved.
+  - A quote that isn't found once is refused (it is impossible), with the stored opinion's paragraphs so the run can quote again.
+  - The decision read now carries the whole opinion, so the run has seen what it edits, as Edit requires a Read first.
+- No new stored field: the opinion is the same text. The field contract changes from free text to an edit.
+
+**`edit_triggers`.** It already changes one trigger by id. What forced reads was finding the id. The line now carries it. One fix to its reply: a playbook's label (W1, H2) given where an id goes is refused with the id of the stock's trigger that came from that label (the ORCL run needed three calls).
+
+**`submit_thesis` (the Writer's save) is unchanged.** A refresh rewrites bull, bear and the opinion, and the Writer reads `full` up front, so it has what it replaces.
+
+**After the buy's message** stops repeating the trade's note, which is in Activity.
+
+---
+
+## 6. Every new argument and tool, checked against the owner's rule
+
+No new stored field, no kind, no "only when". Each reads what is stored today.
+- **`get_stocks(depth: row)`.** A depth over data `get_stocks` and the Writer's pull already load. The same depth word means the same job in every read.
+- **`get_theses` carrying the stock at the same depth.** It shows `get_stocks`' text, by its code. It replaces the first plan's `stock_data` argument: no argument at all.
+- **The id in the Triggers column, and the reason in a passed or dropped stock's line.** Both are stored: the trigger's id, and the closing note written when it was passed on or dropped.
+- **`write_note`'s opinion as edits.** The same stored text. The one refusal is the impossible case.
+- **`get_news`.** The `headlines` loader as a tool: Finnhub's company news, which the app already fetches.
+- **`get_playbooks`.** Reads a playbook as Settings > Playbook shows it: its words and its triggers. Nothing decides which playbook a stock may use.
+- **`get_analysts`.** Reads `AgentConfig` as the two tools it replaces do. The room is a count of theses against an existing setting.
+- **`get_portfolio`.** The snapshot's existing writer.
+
+No record lists a call by the stock's state. `get_theses(analyst, situation: any, row)` is a filter on stored facts, the same for every run.
+
+---
+
+## 7. The mechanism (PR 0, being built)
+
+- **The engine makes each call up front itself, before the model starts.** It runs the tool from the full registry with the run's context, whether or not the tool is on the agent's list. The list only decides what the agent may call later.
+- **Each call goes in as a real earlier tool call with its result:** the exact call with its real arguments, and the time of the read inside its reply (`asOf`). The run page draws it with the tool rows it already has. Where the model API refuses a call the model didn't make, the reply goes in as text under the exact call.
 - **Cache order:**
   1. the instructions;
   2. the calls that are the same on every run (the analyst's playbooks);
-  3. the date, and the calls that change;
+  3. the date and the calls that change;
   4. the message.
+- **No condition on the stock's state picks a call.** A record lists the same calls for every run of that agent.
+- **Three things are not calls:** the agent's instructions file, the analyst's own brief in it, and the message that starts the run.
 
-  The time of a read goes inside its reply (`asOf`), not in a heading ahead of the stable part.
+| Agent | Up front after | Deleted from its first message |
+|---|---|---|
+| Morning run | `get_playbooks(analyst)`, `get_market_context()`, `get_writeups(Market Reviewer)`, `get_portfolio()`, `get_theses(analyst, line)`, `get_theses(analyst, situation: any, row)` | the room, the other analysts, this week |
+| Trigger run | `get_playbooks(stock)`, `get_market_context()`, `get_theses(stock, row)` | the snapshot, the stock's data, the other playbooks, the situations part, the other analysts, the room |
+| Writer | `get_playbooks(analyst)`, `get_theses(stock, full)` | the market, the stock's data pull, the situations part |
+| Holding refresh | `get_playbooks(analyst)`, `get_theses(stock, full)`, `get_positions(stock, full)`, `get_trades(position, stage: all)` | the market, the stock's data pull, the trade we're in, the other analysts |
+| After the buy | `get_playbooks(stock)`, `get_theses(stock, row)` | the stock's data, the other playbooks, the deep record |
+| Post-trade write-up | `get_theses(stock, row)` | the market |
+| Portfolio Manager | `get_market_context(full)`, `get_writeups(Market Reviewer)`, `get_writeups(Portfolio Manager)`, `get_portfolio()`, `get_theses(all, line)`, `get_trades(waiting, full)` | the look back's write-up, the analysts |
+| Market Reviewer | `get_market_context(full)`, `get_writeups(Market Reviewer)`, `get_theses(all, line)`, `get_news(ours, since the last close)`, `get_sec_filings(coverage, material, 7 days)` | the snapshot, this week's reports, its notes as a list |
+| 8 PM digest | `get_portfolio()`, `get_positions(open)`, `get_trades(waiting, line)` | the stock table, the trades' reasons |
+| Look back | `get_trades(stage: all, since: Monday)`, `get_market_context(full)`, `get_theses(all, line)`, `get_writeups(look back)` | the snapshot, the PM's write-up, the analysts, the hunters' picks |
+| Chat | every message: `get_portfolio()`, `get_positions(open)` | every message's stock table, market, digest and situation stocks (about 40k characters a message) |
+| Discovery (5) | `get_playbooks(<its playbook>)` | the book's lines, the other playbooks, the room |
 
-### 2.5 `get_playbooks`
-- **One tool.** It replaces the two playbook blocks and `read_knowledge_library`'s playbook topic. Its reply is each playbook's words and triggers: the fields Settings > Playbook shows, nothing else.
-- **No record in it.** Today the block adds its own summary of how each playbook's trades did (`recordByPlaybook`), and `get_positions` grouped by playbook sums the same closed trades another way. One summary: `get_positions(group: playbook)`, up front where picking a playbook is the decision (the morning run, the Writer). Which triggers a stock has is the stock's own read, not a mark in this one.
-- **The order:** given a stock, the analyst's playbooks come first and the stock's own after them. That keeps the shared part cached between runs.
-- **`read_knowledge_library`** keeps only the builders' catalogs.
-- **PRINCIPLES §4** ("every run opens with its strategy, then the job, then the playbooks") is updated to the new order in the same PR.
-- **The Writer's scored placement:** the live check decides, as in 2.3.
+**Tool lists.**
+- The trigger run loses `get_catalyst_calendar`.
+- After the buy loses `get_stocks`.
+- The post-trade write-up gains `get_sec_filings`.
+- The Holding refresh gains `get_analysts` and `get_market_context`.
+- The PM gains `get_playbooks` and `get_analysts`.
+- The look back and the chat swap `read_knowledge_library`, `list_analysts` and `read_analyst_config` for `get_playbooks` and `get_analysts`.
+- The chat gains `get_portfolio`, `get_market_context` and `get_news`.
+- `get_news` goes on the trigger run, the morning run and the chat, besides the Market Reviewer.
 
-### 2.6 `get_analysts`
-- **One tool.** It replaces `list_analysts` and `read_analyst_config`, and the blocks `analyst_room`, `other_analysts` and the account's `the_analyst`.
-- **`line`** gives each analyst's room. **`full`** gives the brief.
-- **The analyst's own brief** stays in its instructions, not as a call.
-- **The room shows on every stock, held ones included.** Today it is hidden on a held stock (`the-analyst.ts:25`). This is a stated behaviour change.
+**What is deleted.** Rough line counts, from today's files:
 
-### 2.7 No `get_notes`
-- **Why not:** the Market Reviewer's notes are saved in each stock's Activity, which `get_theses` returns. A notes tool would be a second way to read the same thing.
-- **Delete the `reviewer_notes` block.** The Market Reviewer's own last write-up (`get_writeups`) says what it covered, and its note on a stock is in that stock's read.
-- **Live check:** does it repeat a note it wrote in the last 5 days? If it does, the fix is a filter on `get_theses`, not a new tool.
-
-### 2.8 The discovery send limit is in the run's message
-`sendsPerRun` is a setting of each discovery agent per account, not of the analyst. The schedule's kickoff message says it ("send up to 3 tonight"). Nothing goes on the analyst. The analyst's free slots still come from `get_analysts`.
-
-### 2.9 The rest
-- **`get_market_context`:** one read of the market. `detail: full` adds the industries, and the account agents read full.
-- **`get_writeups`:** replaces the digests and the three write-up blocks.
-- **What waits: one query, one rule.** Today the stock table's "Waiting for you" cell drops a trade at its close (`notExpired`, `work-inputs.ts:315`), and `get_trades` has no time check and lists it until the sweep, up to 30 minutes later (`get-trades.ts:106`). One query with one rule (a trade ends at its close), written once, by `get_trades`' code: `get_theses`' line shows the "Waiting for you" cell as `get_trades`' line for that stock, inside the read it always goes with, as it shows `get_stocks`' reply (2.1). An agent that gets the book's lines up front does not also get `get_trades(waiting, line)`; the Portfolio Manager gets `get_trades(waiting)` at full for the reasons, a deeper read of the same query. `get_trades(waiting)` replaces `waiting_trades`, with the 50 cap lifted.
-- **`get_portfolio`:** defined again with the snapshot's writer.
-- **The trade we're in:** `the_trade` becomes `get_positions(stock, full)` plus `get_trades` by the position's id (the buy, the adds and the trims, each with its reason). The moves are the stock's Activity. No edit to `get_positions`: full carries none of these today (`position-line.ts:251`), and adding them would be a second reader of the same orders.
-- **`get_picks`:** for the look back.
-- **`portfolio_digest`:** deleted.
-
-### 2.10 The trigger run's stock up front: row or full (the one question for the owner)
-**Question: does the trigger run get its own stock up front at row (as today, your call of Dec 10) or at full?** Recommendation: full. PR 6 builds what you pick, and ER-139 closes on PR 6 and its live check.
-
-What the 42 trigger runs from Dec 10 to Dec 16 did (`ER-189-trigger-reread.md` in the shared notes):
-- **They weren't re-reading what they had.** 33 were given the row. 18 of them read their stock again, and 17 of those 18 asked for full. Only 1 of all 22 re-reads was an exact repeat (ABBV, Dec 11, at row). The row itself points to full: its Activity ends with the `get_theses(…, detail: "full")` call, and a cut opinion ends with "…".
-- **They read deeper after reading a filing.** 14 of the 18 had just called `get_sec_filings`, and every review fire that re-read had read a filing first.
-- **What they used from full.** In a sample of 12 runs (Dec 15 and 16), 6 reused figures found only in full (MA's $16.52 and $8.76, V's $12.1 and $13.27). In 5 of the 6 the figures came from the opinion's later paragraphs. Some also used the bull and bear cases (5), older Activity (3), the company (2) and a trigger's reason (1). The other 6 showed nothing only full gives. This is matched words, not proof the decision turned on them.
-- **The opinion is rewritten whole.** `write_note` replaces the stored opinion, which averages 3.5 paragraphs (2,164 characters). Runs that didn't read full wrote 1.0 paragraph on average (705 characters, 13 runs); runs that did wrote 2.4 (1,134 characters, 15 runs). A run that hasn't read the whole opinion shortens it.
-- **Fire types:** the runs that didn't re-read split the same way as those that did (buy 7 against 8, review 8 against 9). No fire type needed less.
-- **Cost:** the row averages 8.6k characters; full is about 9k more as the model reads it, about 2.3k tokens a step. That adds about 8.5k tokens across the 15 runs that never read it. It saves a round trip and a second copy of the row on the 18 that did. Net tokens are about even.
-
-No middle depth: the deciding section is the whole opinion, which full already holds. A new depth isn't needed when the existing one costs about the same. If you pick full, PR 6 also changes `trigger-run.md`'s "read it again only for a later price".
-
-### 2.11 The chat (ER-200)
-- **The owner's call, Dec 16:** core portfolio context (his money, his holdings), and nothing the agents change under him while he talks.
-- **A correction to the Dec 16 reasoning.** The chat already rebuilds its context on every message (`buildConversation`, `app/api/agent/[mode]/route.ts:744`): only the newest message carries it (`withNewestParts`), and tool results older than 15 minutes are blanked (`hideOldLookups`). What it held on Dec 16 was current. What went wrong: the owner couldn't see the read or its time, and the chat held the waiting trades under another name than `get_trades`, so it answered without calling the tool.
-- **Up front on every message, shown as calls with their time:** `get_portfolio()` (the money, the sectors and industries) and `get_positions(status: open)` (each holding's shares, cost, price now, gain, share of the account, analyst and playbook). The same two pinned or not: what a trade does to the whole book is the account's.
-- **Up front as today:** pinned, the analyst's brief in the instructions; at the portfolio level, `get_analysts(line)`.
-- **Read when needed:** `get_theses` (stocks, watches, situations), `get_trades` (what waits), `get_market_context` (new to it), `get_writeups` (the 9:00 digest), `get_events`, `get_playbooks`.
-- **Gone from every message:** the stock table with its waiting cell, the market numbers and the digest: about 15k characters a message.
-- **Why `get_positions` and not `get_theses(held, line)`:** the chat needs the money in each holding, not each thesis, and held lines leave out the waiting buys, which sit on watches. What waits it reads fresh with `get_trades`. The digest takes the same shape.
-
-## 3. Every context block
-
-| Context block today | Decision | Becomes | Change to the tool |
-|---|---|---|---|
-| `the_stock_row` | Merge | `get_theses(stock, full or row, stock_data: full)`, the owner's pick (2.10) | `get_theses` gains `stock_data` (2.1) |
-| `the_stock` | Merge | `get_theses(stock, full, stock_data: full)`, for a new stock too | Same; with no thesis it returns `get_stocks`' reply (2.1) |
-| `stock_data` | Merge | inside the read above, as `get_stocks`' reply | `get_stocks` at full takes the one writer (2.1) |
-| `the_book` (one analyst) | Merge | `get_theses(analyst, line)` + `get_theses(analyst, the situations, row)` | None |
-| `the_book_lines` | Merge | `get_theses(analyst, line)` | None |
-| `the_book` (account) | Merge | `get_theses(all, line)` | Reads through the tool (today its own query to the stock table, same writer) |
-| `situations` | Delete | carried by `get_theses` at row and full | Run-type filter deleted (2.3) |
-| `this_week` | Merge | `get_events(stocks, past 7 days)` | New tool (2.2) |
-| `headlines` | Merge | `get_events(types: [news])` | Same |
-| `market_numbers` | Merge | `get_market_context()` | None: the same loader and writer |
-| `industries` | Merge | `get_market_context(detail: full)` | Full adds the industries |
-| `market_digest`, `manager_writeup`, `look_back_writeup`, `reviewer_writeup` | Merge | `get_writeups(who, latest)` | The digest's stripped links and headings go |
-| `portfolio_digest` | Delete | — | No agent uses it |
-| `waiting_trades` | Merge | `get_trades(waiting)` | One query and one rule for what waits; the 50 cap lifted (2.9) |
-| `portfolio` | Merge | `get_portfolio()` | Defined again (deleted Dec 10) |
-| `playbooks`, `the_playbook` | Merge, 2 into 1 | `get_playbooks(analyst, stock?)`; how each did is `get_positions(group: playbook)` | New tool, words and triggers only (2.5) |
-| `analyst_room`, `other_analysts`, `the_analyst` (account) | Merge, 3 into 1 | `get_analysts(line)` | New tool (2.6) |
-| `the_analyst` (an analyst's own run) | Keep | the brief, in the instructions | Not a call |
-| `the_trade` | Merge | `get_positions(stock, full)` + `get_trades(position)`; the moves are in the stock's Activity | None (2.9) |
-| `discovery_picks` | Merge | `get_picks()` | New tool, today's loader |
-| `reviewer_notes` | Delete | each stock's Activity, in `get_theses` | None (2.7) |
-| message | Keep | the fire, the brief, the schedule; discovery's says its send limit | Not a call (2.8) |
-
-25 blocks, 3 deleted. The rest become calls of 11 tools:
-- 7 exist: `get_stocks`, `get_theses`, `get_market_context`, `get_writeups`, `get_trades`, `get_positions`, and `get_portfolio`, defined again.
-- 4 are new: `get_events`, `get_playbooks`, `get_analysts`, `get_picks`.
-
-## 4. Tool changes
-
-| Tool | Change |
+| Goes | About |
 |---|---|
-| `get_stocks` | Full takes the one writer, with the Writer's sections. |
-| `get_theses` | No market fields, position figures or waiting cell of its own: each is the owning tool's line, by its code, inside this read (§1, who owns each fact). `stock_data: line \| full` brings in `get_stocks`' reply. A stock with no thesis returns `get_stocks`' reply. Situations on every stock at row and full. |
-| `get_events` | New: reports, filings, FDA decisions and news, past or coming, for tickers, one analyst's stocks or all of ours. |
-| `get_catalyst_calendar` | Deleted; FDA decisions are `get_events`. |
-| `get_sec_filings` | Reads one filing; listing is `get_events`. |
-| `get_playbooks` | New; replaces two blocks and the library's playbook topic. Words and triggers only. |
-| `read_knowledge_library` | Keeps only the builders' catalogs. |
-| `get_analysts` | New; replaces `list_analysts` and `read_analyst_config`. |
-| `get_market_context` | `detail: full` adds the industries. |
-| `get_writeups` | Replaces the digests and the write-up blocks. |
-| `get_trades` | What waits is one query with one rule (it ends at its close); the 50 cap is lifted. |
-| `get_portfolio` | Defined again with the snapshot's writer. |
-| `get_positions` | No change. It is the one holdings read, and `group: playbook` is the one record of how each playbook's trades did. |
-| `get_picks` | New, for the look back. |
+| 19 context loaders and their catalog: `the-stock.ts`, `stock-data.ts`, `the-book.ts`, `rows.ts`, `situations.ts`, `this-week.ts`, `market-and-portfolio.ts`, `industries.ts`, `writeups.ts`, `waiting-trades.ts` (+ test), `playbooks.ts`, `other-analysts.ts`, `the-trade.ts`, `discovery-picks.ts`, `reviewer-notes.ts`, `bundles.ts`, the bulk of `context.test.ts`; `headlines.ts` moves into `get_news` | 1,700 |
+| The Writer's own pull: `thesis-research/pull-data.ts`, the data-block writer's own sections in `format-data-block.ts` (peers, filings list, history), `stock-part.ts`, the peers loader | 650 |
+| `list_analysts`, `read_analyst_config` (`get_analysts` takes their place), the library's playbook topic | 250 |
+| The account table's own query (`stock-table-load.ts`), the waiting cell's own rule (`work-inputs.ts`), the snapshot pieces (`portfolio-block.ts`, into `get_portfolio`), the trigger-run filter in `situations.ts` (`NOT_FOR_THE_TRIGGER_RUN`) | 300 |
+| About 30 sentences in the agents' files that name a block by where it sits | — |
+| **Added back:** `get_stocks`' row, `get_playbooks`, `get_analysts`, `get_portfolio`, `get_news` (net of the move), `write_note`'s edits | +550 |
+| **Net** | **about −2,350** |
 
-## 5. Every agent
+---
 
-| Agent | Context blocks today | Calls up front after | Change to its tool list | Gone for this agent |
-|---|---|---|---|---|
-| Morning run | analyst_room, market_numbers, market_digest, portfolio, the_book, this_week, playbooks, other_analysts | `get_playbooks(analyst)`, `get_positions(group: playbook)`, `get_analysts(own, line)`, `get_market_context`, `get_writeups(Market Reviewer)`, `get_portfolio`, `get_theses(analyst, line)`, `get_theses(analyst, the situations, row)`, `get_events(analyst's stocks, past 7 days)` | — | the other analysts |
-| Trigger run | instructions: playbooks, the_playbook, situations; analyst_room, market_numbers, portfolio, the_stock_row, stock_data, other_analysts | `get_playbooks(analyst, stock)`, `get_analysts(own, line)`, `get_market_context`, `get_portfolio`, `get_theses(stock, full, stock_data: full)` (recommended; row today, the owner's pick, 2.10) | `get_events` in place of `get_catalyst_calendar` | situations as instructions (they come with the read); the other analysts |
-| Writer | instructions: playbooks, the_playbook, situations; market_numbers, the_stock, stock_data | `get_playbooks(analyst, stock)`, `get_positions(group: playbook)`, `get_theses(stock, full, stock_data: full)` (a new stock too) | — | situations as instructions; the market numbers (no decision uses them) |
-| Holding refresh | instructions: playbooks, the_playbook; market_numbers, the_stock, stock_data, the_trade, other_analysts | the Writer's, plus `get_positions(stock, full)`, `get_trades(position)`, `get_analysts(line)` | — | the market numbers |
-| After the buy | the_stock, stock_data, the_playbook, playbooks | `get_playbooks(analyst, stock)`, `get_theses(stock, full, stock_data: full)` | loses `get_stocks` | — |
-| Post-trade write-up | market_numbers, the_stock, the_playbook | `get_playbooks(stock)`, `get_market_context`, `get_theses(stock, full)` (its price comes with it) | gains `get_events`, `get_sec_filings` | — |
-| Portfolio Manager | market_numbers, industries, market_digest, portfolio, the_analyst, the_book, waiting_trades, manager_writeup, look_back_writeup | `get_market_context(full)`, `get_writeups(Market Reviewer)`, `get_portfolio`, `get_analysts(line)`, `get_theses(all, line)`, `get_trades(waiting)`, `get_writeups(itself)`, `get_writeups(look back)` | gains `get_playbooks`, `get_analysts` | — |
-| Market Reviewer | market_numbers, industries, portfolio, the_book, this_week, headlines, reviewer_notes, reviewer_writeup | `get_market_context(full)`, `get_theses(all, line)`, `get_events(ours; news since the last close; reports and filings, 7 days)`, `get_writeups(itself)` | — | the portfolio (each holding's share is on its line); its notes as a list (2.7) |
-| Portfolio digest | portfolio, the_book, waiting_trades | `get_portfolio()`, `get_positions(open)`, `get_trades(waiting, line)`: the owner's money and what waits, the chat's shape; it needs no thesis | — | the book's lines (a waiting buy sits on a watch, which held lines leave out); the waiting trades' reasons |
-| Look back | market_numbers, industries, portfolio, the_analyst, the_book, manager_writeup, look_back_writeup, discovery_picks | `get_trades(this week)`, `get_market_context(full)`, `get_analysts(line)`, `get_theses(all, line)`, `get_writeups(Portfolio Manager)`, `get_writeups(itself)`, `get_picks` | `get_playbooks`, `get_analysts` replace `read_knowledge_library`, `read_analyst_config` | the portfolio (no step reads it) |
-| Chat | instructions: the_analyst; on every message: market_numbers, market_digest, portfolio, the_book | on every message, as calls with their time: `get_portfolio()`, `get_positions(open)`; as today: pinned, the analyst's brief; at the portfolio level, `get_analysts(line)` (2.11) | gains `get_market_context`, `get_portfolio`, `get_events` | the stock table with its waiting cell, the market numbers and the digest on every message (about 15k characters a message) |
-| Discovery (5) | analyst_room, the_book_lines, playbooks | `get_playbooks(analyst)`, `get_analysts(own, line)`; the send limit in the message | `get_events` in place of `get_catalyst_calendar` | the book's lines, for 4 of 5 |
+## 8. The build, in rounds
 
-On discovery: four of the five screen with `ours: leave_out`, and each result says our status. Note that `get_stocks` keeps our stocks by default; it doesn't leave them out. Quality bench keeps `get_theses(analyst, line)`.
+PR 0 (the engine: calls up front as real tool calls) is being built in another session and is treated as done.
 
-## 6. The evidence
+Every PR:
+- its layer on its first line;
+- one job;
+- its own changes to the agents' instruction words;
+- its guide pages;
+- the free `--inputs-only` build before and after, read agent by agent;
+- no paid scoring and no local jest or tsc: CI judges;
+- the owner's click.
 
-Four studies on Dec 16. All read only; nothing was run or scored. The files are in the Expert Review sessions' shared notes folder (`side-session-notes/local_669a7f91…/`):
-- `ER-189-inventory.md`: every agent record, the 25 context ids with their loader and writer, and the 32 tools, with file:line.
-- `ER-189-usage.md`: every tool call in the 88 production runs from Dec 10, 16:30 UTC to Dec 16.
-- `ER-189-needs-trading.md` and `ER-189-needs-account.md`: for each agent, which decision uses each block and tool, quoting the sentence in its instructions.
+**Shared files** for every record PR (R): the agents' records and files in `lib/agent/engine/agents/`, `lib/agent/modes.ts`, `lib/agent/prompt-size.test.ts`, the wire goldens in `lib/agent/__fixtures__`, the engine fixtures, `docs/guide/agents/`.
 
-What the runs show:
-- **The trigger run** read its own stock again in 22 of 42 runs, 7 of 14 on Dec 16, after #1546. 21 of the 22 asked for full after being given the row: a deeper read, not a repeat (2.10).
-- **The morning run** read stocks in full in 8 of 12 runs. That is the tool used as meant, not a re-read.
-- **Never called:** `read_analyst_config`, `get_market_context`, `get_writeups`.
-- **Average input tokens a run:** morning 265k, Writer 219k, chat 199k, look back 189k, Portfolio Manager 168k, discovery 116k, trigger 115k, After the buy 81k, Market Reviewer 74k, digest 18k.
-- **Small samples:** Portfolio Manager 1 run, look back 2, After the buy 2, Holding refresh 0.
-
-## 7. The PR order, in rounds
-
-17 PRs, built by parallel sessions in rounds of at most 3:
-- **Round 1:** PR 0 (engine), PR 1 (`get_stocks` full), PR 2 (`get_events`).
-- **Round 2:** PR 3 (`get_theses`, after 1), PR 4 (`get_analysts`), PR 5 (`get_playbooks`).
-- **Round 3:** PR 6 (the stock and the book, after 0 and 3), PR 7 (`get_portfolio`), PR 9 (`get_picks`).
-- **Then one at a time:** 8, 10, 11 (the chat), 12, 13, 14, 15, 16. Each changes agents' records or words, and they all write the same shared files.
-
-No two PRs in a round write the same file, except `lib/agent/tools/index.ts`: a new tool adds two lines there, and the second PR to merge rebases them.
-
-Every PR: its layer on its first line; the sentences in the agents' files that name what it moves (about 30 in all name a part by where it sits); its guide pages; the free `--inputs-only` build before and after, read agent by agent; no paid scoring; CI judges (no local jest or tsc); the owner's click.
-
-**Shared files.** Every record PR (R) writes: the agents' records and files in `lib/agent/engine/agents/`, `lib/agent/context/index.ts` and `bundles.ts`, `lib/agent/modes.ts`, `lib/agent/prompt-size.test.ts`, the wire goldens in `lib/agent/__fixtures__`, the three-parts fixtures in `lib/agent/engine/__fixtures__`, and `docs/guide/agents/`.
-
-| Round | PR | Layer | What | Needs | Files (beyond the shared ones for R) | Closes |
+| Round | PR | Layer | What | Needs | Files | Closes |
 |---|---|---|---|---|---|---|
-| 1 | 0 | Context (engine) | A record lists calls; the engine runs them from the registry and puts them in as real earlier calls (or the exact call as text where the API refuses), in the cache order of 2.4, with no condition on the stock's state. No request changes. | — | `lib/agent/engine/` (build, engine, run, types, parts, instructions), `lib/agent/context/fact.ts`, the three-parts fixtures, CLAUDE.md, `docs/PRINCIPLES.md` (§3, §4, "Never"), `docs/guide/concepts/agents.md` | — |
-| 1 | 1 | Tool | `get_stocks` at full takes the one writer (the Writer's sections). Measure vendor calls and seconds for 10 stocks. | — | `lib/agent/tools/get-stocks.ts` and its test, `lib/agent/thesis-research/format-data-block.ts`, `pull-data.ts`, `lib/agent/run-thesis-writer.ts` | — |
-| 1 | 2 | Tool | `get_events`, new; `get_sec_filings` keeps reading. | — | new `lib/agent/tools/get-events.ts` and test, `lib/agent/tools/index.ts`, `get-sec-filings.ts` | — |
-| 2 | 3 | Tool | `get_theses`: no market fields, position figures or waiting cell of its own; `stock_data`; each owned fact by its owner's code (§1); a stock with no thesis returns `get_stocks`' reply. What waits is one query with one rule. | 1 | `lib/agent/tools/get-theses.ts` and its tests, `get-trades.ts`, `get-positions.ts`, `position-line.ts`, `lib/agent/work-inputs.ts`, `lib/agent/stock-part.ts` | — |
-| 2 | 4 | Tool | `get_analysts`, new (`line` with the room, `full` with the brief). | — | new `lib/agent/tools/get-analysts.ts` and test, `lib/agent/tools/index.ts` | — |
-| 2 | 5 | Tool | `get_playbooks`, new: words and triggers only, the analyst's first, then the stock's own; the library keeps the builders' catalogs. | — | new `lib/agent/tools/get-playbooks.ts` and test, `lib/agent/tools/index.ts`, `read-knowledge-library.ts` | — |
-| 3 | 6 | R | The stock and the book as calls, the trigger run's at the depth the owner picks (2.10); `stock_data` and the account book's own query go. | 0, 3 | `lib/agent/context/the-stock.ts`, `the-book.ts`, `stock-data.ts`, `rows.ts`, `lib/inngest/functions/tactical-run.ts`, `after-buy-run.ts` | ER-139 (with its live check) |
-| 3 | 7 | Tool | `get_portfolio`, defined again with the snapshot's writer. | — | new `lib/agent/tools/get-portfolio.ts`, `lib/agent/tools/index.ts`, `lib/agent/portfolio-block.ts` | — |
-| 3 | 9 | Tool | `get_picks`, new. | — | new `lib/agent/tools/get-picks.ts`, `lib/agent/tools/index.ts` | — |
-| then | 8 | R | Events as calls: `this_week` and `headlines` go; `get_catalyst_calendar` deleted from every list. | 2, 6 | `lib/agent/context/this-week.ts`, `headlines.ts`, `lib/agent/tools/get-catalyst-calendar.ts` | — |
-| then | 10 | R | The market, the write-ups, `get_portfolio` and what waits as calls; `industries` into `get_market_context(full)`. | 7, 8 | `lib/agent/context/market-and-portfolio.ts`, `industries.ts`, `writeups.ts`, `waiting-trades.ts`, `lib/agent/tools/get-market-context.ts`, `get-writeups.ts` | — |
-| then | 11 | R | The chat (2.11): its record, its tool list, the four sentences in `chat.md` (lines 5, 7, 13, 35). | 10 | `lib/agent/engine/agents/chat.ts`, `chat.md`, `app/api/agent/[mode]/route.ts` | ER-200 |
-| then | 12 | R | The analysts as calls; the send limit in the discovery kickoff. | 4, 11 | `lib/agent/context/the-analyst.ts`, `other-analysts.ts`, `lib/agent/engine/schedule.ts`, `list-analysts.ts` and `read-analyst-config.ts` deleted | — |
-| then | 13 | R | The playbooks as calls; `get_positions(group: playbook)` up front for the morning run and the Writer. | 5, 12 | `lib/agent/context/playbooks.ts`, `lib/performance/setup-scorecard.ts` | — |
-| then | 14 | R | Situations: the instruction part and the run-type filter deleted. | 13 | `lib/agent/context/situations.ts`, `lib/agent/situations.ts`, `docs/guide/concepts/situations.md`, CLAUDE.md's situations bullet | ER-179 |
-| then | 15 | R | The rest: `the_trade` as `get_positions(stock, full)` plus `get_trades(position)`; `get_picks` up front for the look back; `reviewer_notes` and `portfolio_digest` deleted. | 9, 14 | `lib/agent/context/the-trade.ts`, `discovery-picks.ts`, `reviewer-notes.ts` | — |
-| then | 16 | Training | The #1537 and #1546 sentences come out; `reading-stocks.md` says once that a call up front is already read. | 15 | `lib/agent/engine/agents/morning-run.md`, `trigger-run.md`, `reading-stocks.md` | ER-189 |
+| 1 | 1 | Tool | `get_stocks`: `row` new; `full` takes the Writer's pull's sections (financials, returns, insiders, event date); the company paragraph, peers and filings list go. Measure vendor calls and seconds for `row` on 5 stocks and `full` on 1 | — | `lib/agent/tools/get-stocks.ts` and test, `lib/agent/tools/get-stock-data.ts`, `lib/agent/thesis-research/format-data-block.ts`, `lib/market-data/price-structure.ts` | — |
+| 1 | 2 | Tool | `get_trades`: one rule for what waits (it ends at its close), dollars and share of the account in the line, the cap lifted | — | `lib/agent/tools/get-trades.ts` and test, `lib/agent/proposal-line.ts` | — |
+| 1 | 3 | Tool | `write_note`: the opinion as edits | — | `lib/agent/tools/write-note.ts`, `thesis-fields.ts`, `field-contract.ts`, `lib/agent/engine/agents/how-a-review-ends.md` | — |
+| 2 | 4 | Tool | `get_theses`: each depth carries the stock at the same depth; `row` recut (§2.2); the line's columns cut, trigger ids in, the waiting cell as `get_trades`' line, a passed stock's reason; its own price, chart, street and last report go | 1, 2 | `lib/agent/tools/get-theses.ts` and tests, `lib/agent/row-for-model.ts`, `lib/agent/stock-table.ts`, `stock-table-load.ts`, `work-inputs.ts`, `theses-text.ts`, `lib/agent/shapes.guard.test.ts`, `lib/agent/engine/agents/reading-stocks.md` | — |
+| 2 | 5 | Tool | `get_playbooks`, new; the library's playbook topic goes; `edit_triggers` refuses a label given as an id with the right id | — | new `lib/agent/tools/get-playbooks.ts` and test, `lib/agent/tools/index.ts`, `read-knowledge-library.ts`, `edit-triggers.ts`, `lib/agent/knowledge/playbooks.ts` | — |
+| 2 | 6 | Tool | `get_analysts`, new; `list_analysts` and `read_analyst_config` deleted from the registry | — | new `lib/agent/tools/get-analysts.ts` and test, `lib/agent/tools/index.ts`, `list-analysts.ts`, `read-analyst-config.ts` | — |
+| 3 | 7 | Tool | `get_portfolio`, defined again with the snapshot's writer | — | new `lib/agent/tools/get-portfolio.ts`, `lib/agent/tools/index.ts`, `lib/agent/portfolio-block.ts` | — |
+| 3 | 8 | Tool | `get_news`, new, from the headlines loader | — | new `lib/agent/tools/get-news.ts`, `lib/agent/tools/index.ts`, `lib/agent/context/headlines.ts` | — |
+| then | 9 | Context (R) | The trigger run, After the buy and the post-trade write-up as calls (§7); the trigger run's situations part goes; the fill's message stops repeating the note; their tool lists | 0, 4, 5 | `lib/agent/context/the-stock.ts`, `stock-data.ts`, `situations.ts`, `lib/inngest/functions/tactical-run.ts`, `after-buy-run.ts`, `trigger-run.md`, `after-buy.md`, `post-trade-writeup.md` | ER-139 |
+| then | 10 | Context (R) | The Writer and the Holding refresh as calls; the Writer's pull deleted; the Writer's situations part and the trigger-run filter go | 9 | `lib/agent/run-thesis-writer.ts`, `lib/agent/thesis-research/pull-data.ts`, `lib/agent/context/the-trade.ts`, `lib/agent/situations.ts`, `writer.md`, `holding-refresh.md`, `research-rules.md` | ER-179 |
+| then | 11 | Context (R) | The book agents as calls: morning run, PM, Market Reviewer, digest, look back; `the_book`, `this_week`, `headlines`, `reviewer_notes`, `waiting_trades`, the write-up blocks, `industries`, the market and snapshot pieces, `discovery_picks`, `other_analysts`, `analyst_room` go | 10, 6, 7, 8 | `lib/agent/context/` (those loaders), `morning-run.md`, `portfolio-manager.md`, `market-reviewer.md`, `portfolio-digest.md`, `look-back.md` | — |
+| then | 12 | Context (R) | The chat: the two calls on every message; nothing else rides on a message | 11 | `lib/agent/engine/agents/chat.ts`, `chat.md`, `app/api/agent/[mode]/route.ts` | ER-200 |
+| then | 13 | Context (R) | Discovery: its playbook as a call, the send limit in the message, the book's lines go | 12 | the five `discovery-*.ts` and `.md`, `lib/agent/engine/schedule.ts` | — |
+| then | 14 | Docs + cleanup | The context catalog and bundles deleted; PRINCIPLES (§3, §4's order, "Never"'s situations line, §8's shapes), CLAUDE.md, the guide | 13 | `lib/agent/context/index.ts`, `bundles.ts`, `fact.ts`, `docs/PRINCIPLES.md`, `CLAUDE.md`, `docs/guide/` | ER-189 |
 
-## 8. Checks
+No two PRs in a round write the same file, except `lib/agent/tools/index.ts`: a new tool adds two lines there, and the second PR to merge rebases them. PRs 9 to 14 each change records and the shared files, so they go one at a time.
 
-- **Before each merge:** the free `--inputs-only` build, before and after, read agent by agent. No paid scoring.
-- **On live runs:**
-  - exact repeats: the same tool, arguments and depth as a call made up front;
-  - input tokens and steps per run, against Dec 16 (§6);
-  - vendor calls and seconds for full reads;
-  - whether the Market Reviewer repeats a note;
-  - whether every morning-run situation is answered;
-  - whether the chat calls `get_trades` when asked what waits.
+---
 
-## 9. What it reverses
+## 9. Questions that are the owner's
 
-- The situations' scored placement (Nov 18) and the Writer's scored playbooks placement. The live check decides both.
-- PRINCIPLES "Never"'s one exception (code choosing instruction text by a stock's state), and CLAUDE.md's situations bullet.
-- PRINCIPLES §4's order: strategy, job, playbooks.
-- The room split out for a stable prefix (Dec 10, #1448), and the room hidden on a held stock. The cache order of 2.4 keeps the prefix.
-- Expert review 5.3-7, which took tool names out of headings. The agent now sees the real call.
-- ONE_SHAPE.md §13's hold on the stock's data.
-- The sentences #1537 and #1546 put in the morning and trigger runs' files.
-- The playbook block's own record of how each did (`recordByPlaybook`), and the marks of the stock's lines on its playbook.
-- The stock table's "Waiting for you" cell, and its own rule for when a trade ends.
+1. **The account's week, month and year, and its beta, in `get_portfolio`.** No agent used either in any run read (about 60 runs across 8 agents). You asked for the beta on Dec 4. Recommendation: keep both on the page, and leave them out of what agents read.
+2. **The look back stops grading the hunters' picks.** The block was never used (none graded yet), and discovery is reviewed in its own track with you. Recommendation: the section leaves the look back, and discovery's own review grades its picks. Without that, it needs a picks read of its own.
 
-## 10. Not settled, checked in its PR
+The first plan's question (the trigger run's stock at `row` or `full`) is answered by the evidence: the recut `row` (§3, trigger run).
 
-- **PR 0:** whether the model API accepts a call the model didn't make, including one for a tool not on the agent's list.
-- **PR 1:** whether `get_stocks` at full is fast enough for 10 stocks.
-- **PR 2:** which part of the reports leaves `get_stocks` (2.2).
-- **After PR 15, live:** whether the Market Reviewer repeats a note.
+---
 
-## 11. Out of this plan (each its own tracker issue)
+## 10. Checks, and what was found in passing
 
-- **Tool-list changes this plan doesn't cause:**
-  - the trigger run gaining `set_catalyst_date` and losing `wait_for_thesis_refresh`;
-  - the Portfolio Manager losing `get_writeups`.
-- **Found in passing:**
-  - the chat lacks `withdraw_trade` and `propose_move`, which its instructions offer;
-  - second look may lack the report day's low past 10 sessions;
-  - `parts.ts` says the stock's data has headlines, and it has none.
+**Live checks after the merges** (no paid scoring):
+- exact repeats of a call made up front;
+- input tokens and steps per run against Dec 16;
+- vendor calls and seconds for `get_stocks` at `row` and `full`;
+- opinions kept whole across a look (paragraph counts before and after);
+- whether the morning run ever uses `get_portfolio` for idle cash;
+- whether the Market Reviewer writes a repeat note;
+- whether the chat calls `get_trades` when asked what waits.
+
+**Found in passing** (each its own tracker issue, not built here):
+- The "Market risk-off" word lags by its own text. On Dec 16 three trigger runs said "still risk-off" with the S&P up, and 8 of 9 buys took half size on it. This is for the market read's review.
+- GEV's situation stayed "below $730" with the price at $748, and two morning notes repeated it.
+- `edit_triggers` takes `rationale` where the runs wrote `reason`, and the Writer's save needs `review_why`: four wasted steps.
+- After the buy's first call names the stock's own playbook again, a no-op in 2 of 2 runs.
+- The PM's Dec 10 trigger run copied its own write-up from 75 minutes earlier.
+- The chat lacks `withdraw_trade` and `propose_move`, which its instructions offer.
+- The 8 PM digest cites web pages for figures that came from the account.
+- The Holding refresh has not run since Dec 10.
