@@ -183,7 +183,7 @@ LONG/SHORT + PROMOTED   (held in paper, just promoted to live)
 
 PASS + ARCHIVED   [terminal at write — no transitions out]
   When the ticker is re-encountered later (next discovery cron, etc.),
-  the agent reads the prior PASS via get_theses(tickers, status: ["PASSED"]) and
+  the agent reads the prior PASS via get_stocks(tickers, status: ["PASSED"]) and
   mints a fresh thesis chained via parentThesisId. The old PASS stays
   ARCHIVED — it's history, not waking up.
 ```
@@ -315,7 +315,7 @@ These are the canonical flows. If your code path doesn't fit one of these, it's 
 3. `record_thesis({ ticker: 'AMD', direction: 'PASS', reasoning_summary: 'Extended past entry, RSI 78, no edge here', invalidation_conditions: ['Pullback to 50d MA with volume reset'] })`. Tool maps direction PASS → `status: 'ARCHIVED'` automatically.
 4. Thesis row terminal at write. ThesisUpdate `CREATED` written. **Not on the watchlist.** Visible on `/stocks/AMD` as institutional memory.
 5. Run summary bucket: **Researched, passed**.
-6. Three weeks later, $AMD hits a signal. Next discovery run calls `get_theses({ tickers: ['AMD'], status: ['PASSED'] })` → reads prior PASS reasoning. Conditions changed. Mints fresh `LONG + WATCHING` with `parent_thesis_id` chained to the ARCHIVED PASS.
+6. Three weeks later, $AMD hits a signal. Next discovery run calls `get_stocks({ tickers: ['AMD'], status: ['PASSED'] })` → reads prior PASS reasoning. Conditions changed. Mints fresh `LONG + WATCHING` with `parent_thesis_id` chained to the ARCHIVED PASS.
 
 ### Scenario C — User manually adds $TSLA to an analyst's watchlist.
 
@@ -325,7 +325,7 @@ These are the canonical flows. If your code path doesn't fit one of these, it's 
    - Mints `Thesis({ direction: 'PENDING', status: 'WATCHING', source_kind: 'USER_ADDED', nextReviewAt: now })`.
    - Writes `ThesisUpdate(type='CREATED')`.
 3. Sidebar row shows `$TSLA — Awaiting review`.
-4. Next morning's 8am daily run: `get_theses` returns the PENDING thesis with `needsAction = { kind: 'REVIEW_DUE', daysOverdue: 0, pendingFirstReview: true }`.
+4. Next morning's 8am daily run: `get_stocks` returns the PENDING thesis with `needsAction = { kind: 'REVIEW_DUE', daysOverdue: 0, pendingFirstReview: true }`.
 5. Agent researches: `get_stock_data`, etc.
 6. Calls `update_thesis(thesis_id, ...)` with one of three outcomes:
    - `direction: 'LONG', add_triggers (a buy and a floor), core_belief, …` — promotes PENDING → LONG WATCHING. Stays on watchlist.
@@ -373,7 +373,7 @@ Two stages, in different runs. Mode allowlists forbid Daily/Tactical from mintin
 
 **Stage 2 — Sunday Discovery: SHORT view emerges.**
 1. Discovery re-encounters $NVDA via a fresh signal.
-2. Calls `get_theses({ tickers: ['NVDA'], status: ['RETIRED'] })` → reads the prior INVALIDATED LONG thesis.
+2. Calls `get_stocks({ tickers: ['NVDA'], status: ['RETIRED'] })` → reads the prior INVALIDATED LONG thesis.
 3. Researches the new SHORT setup.
 4. `record_thesis({ ticker: 'NVDA', direction: 'SHORT', status: 'WATCHING', parent_thesis_id: old_nvda, … })` — new row chained.
 
@@ -385,7 +385,7 @@ Two stages, in different runs. Mode allowlists forbid Daily/Tactical from mintin
    - Creates a `BUILDER_SEED` ResearchRun.
    - Mints three `Thesis({ direction: 'PENDING', status: 'WATCHING', source_kind: 'BUILDER_SEED' })` rows under that run.
    - Writes one `ThesisUpdate(type='CREATED')` per seed.
-3. First daily run's `get_theses` returns all three PENDINGs with `needsAction = REVIEW_DUE / pendingFirstReview`. Agent researches them on Day 1.
+3. First daily run's `get_stocks` returns all three PENDINGs with `needsAction = REVIEW_DUE / pendingFirstReview`. Agent researches them on Day 1.
 
 ### Scenario J — User promotes an analyst PAPER → LIVE.
 
@@ -540,11 +540,11 @@ Gates (in order):
 
 On success: creates Position, **atomically flips paired WATCHING thesis → ACTIVE** (PR #265 — inside the same transaction), writes the holding's "Sell if below" at the order's sell price, writes `ThesisUpdate(type='STATUS_CHANGED', summary='Promoted … WATCHING → ACTIVE on place_trade')` with tradeId.
 
-**Position-thesis desync class (closed by PR #265):** before this auto-promotion was added, `place_trade` created the Position but left the thesis in WATCHING status. This caused the agent to read `get_theses` (WATCHING) and `get_portfolio_context` (position OPEN) simultaneously and treat an already-held name as a watchlist candidate needing entry. Symptoms: agent narrates "Entry executed…" in `reasoningSummary` while `status = WATCHING`, then re-evaluates an ENTER trigger on a position it already holds. Four production theses (AMD, AVGO, GOOGL, TSM) required a manual DB patch on 2026-05-13 (`mfix*` ThesisUpdate IDs). PR #265 makes this impossible for new trades by doing the flip inside the same transaction as the Alpaca order.
+**Position-thesis desync class (closed by PR #265):** before this auto-promotion was added, `place_trade` created the Position but left the thesis in WATCHING status. This caused the agent to read `get_stocks` (WATCHING) and `get_portfolio_context` (position OPEN) simultaneously and treat an already-held name as a watchlist candidate needing entry. Symptoms: agent narrates "Entry executed…" in `reasoningSummary` while `status = WATCHING`, then re-evaluates an ENTER trigger on a position it already holds. Four production theses (AMD, AVGO, GOOGL, TSM) required a manual DB patch on 2026-05-13 (`mfix*` ThesisUpdate IDs). PR #265 makes this impossible for new trades by doing the flip inside the same transaction as the Alpaca order.
 
 ### The work-list check (was `complete_run`, deleted in expert review 5.3-5)
 
-The morning run has no finish tool. When the model stops, its runner checks that every stock its read listed as work got a note or a trade from this run (`checkWorkList`, `lib/agent/work-list-check.ts`, the same facts and rule as `get_theses`). Stocks still owed get one message naming them, once; still owed after that, the run ends FAILED (`missing_output`) naming them.
+The morning run has no finish tool. When the model stops, its runner checks that every stock its read listed as work got a note or a trade from this run (`checkWorkList`, `lib/agent/work-list-check.ts`, the same facts and rule as `get_stocks`). Stocks still owed get one message naming them, once; still owed after that, the run ends FAILED (`missing_output`) naming them.
 
 ### Non-agent writers (server actions)
 
@@ -567,8 +567,8 @@ All ultimately produce Thesis rows; no parallel table.
 
 | Consumer | Reads | Contract |
 |---|---|---|
-| **Daily-run prompt** ([`system-prompt.ts`](../lib/agent/system-prompt.ts) → `dailyRunRequest`) | Identity + edge + universe + yesterday's standup + horizon glossary + needsAction walk-through. ~165 lines. | Agent reads per-thesis state through `get_theses.needsAction` and walks each row with the appropriate decision shape. **This is the only live prompt.** The legacy `buildV2SystemPrompt` (misleadingly named — it was the V1 600-line builder) is `@deprecated` with zero callers and tracked for deletion in `GAPS.md` P0-2. |
-| **`get_theses.needsAction`** ([`needs-action.ts`](../lib/agent/needs-action.ts)) | Per-thesis: `direction`, `triggers[]`, `nextReviewAt`, latest `ThesisUpdate` row, fresh quote. | Returns `TRIGGER_FIRED` / `TRIGGER_MATCHING_NOW` / `REVIEW_DUE` / null. PENDING theses surface as `REVIEW_DUE` with `pendingFirstReview: true`. Trigger-driven only — no hardcoded proximity. |
+| **Daily-run prompt** ([`system-prompt.ts`](../lib/agent/system-prompt.ts) → `dailyRunRequest`) | Identity + edge + universe + yesterday's standup + horizon glossary + needsAction walk-through. ~165 lines. | Agent reads per-thesis state through `get_stocks.needsAction` and walks each row with the appropriate decision shape. **This is the only live prompt.** The legacy `buildV2SystemPrompt` (misleadingly named — it was the V1 600-line builder) is `@deprecated` with zero callers and tracked for deletion in `GAPS.md` P0-2. |
+| **`get_stocks.needsAction`** ([`needs-action.ts`](../lib/agent/needs-action.ts)) | Per-thesis: `direction`, `triggers[]`, `nextReviewAt`, latest `ThesisUpdate` row, fresh quote. | Returns `TRIGGER_FIRED` / `TRIGGER_MATCHING_NOW` / `REVIEW_DUE` / null. PENDING theses surface as `REVIEW_DUE` with `pendingFirstReview: true`. Trigger-driven only — no hardcoded proximity. |
 | **Tactical-run prompt** ([`intraday-tactical.ts`](../lib/agent/system-prompts/intraday-tactical.ts)) | The stock's row (`ROW_FIELDS`, `lib/agent/row-for-model.ts`): the company, the **belief, the opinion and the KPIs**, the triggers as their sentences, what we paid, the Activity. Plus the firing trigger and signal payload. | Validates the trigger, checks the KPIs and the opinion against today, then acts. |
 | **Discovery, in chat** ([`agents/chat.ts`](../lib/agent/engine/agents/chat.ts), the chat's record, its Batched discovery part) | The analyst's brief and fence; the discovery tools hide stocks it already watches or holds. | New coverage goes to the Writer (`dispatch_thesis_research`); a pass or a watch is `record_thesis`. |
 | **Trigger evaluator** ([`evaluate.ts`](../lib/agent/triggers/evaluate.ts)) | `triggers[]`, `nextReviewAt`, `createdAt`. | Pure predicate matching. No belief reading. PENDING and PASS rows have empty triggers and are naturally skipped. |
@@ -612,7 +612,7 @@ The redesign considered several larger changes that were deliberately NOT pursue
   - **`ARCHIVED` status** — terminal state for tickers removed from the watchlist without a trade. Covers PASS theses at write, manual UI removes, editor removes, and explicit "walk away" decisions (`change_status: 'ARCHIVED'`). Replaces the deleted `manage_watchlist` for all removal paths.
 - **`place_trade` auto-promotes WATCHING → ACTIVE (PR #265).** Atomic; the thesis flip, the held ladder, and ThesisUpdate audit row all happen in the same DB transaction as the Alpaca order. Closes the position-thesis desync class of bugs.
 - **The work-list check (was the `complete_run` preflight, PR #266).** A morning run ends COMPLETE only when every stock its read listed as work has its note or trade. See producers §The work-list check above.
-- **Killed "PASS WATCHING" as institutional memory.** PASS is always ARCHIVED at write. Institutional-memory value preserved via stock-page visibility + `get_theses` (a named read is in full, its raw log included) + `parentThesisId` chains on re-encounter.
+- **Killed "PASS WATCHING" as institutional memory.** PASS is always ARCHIVED at write. Institutional-memory value preserved via stock-page visibility + `get_stocks` (a named read is in full, its raw log included) + `parentThesisId` chains on re-encounter.
 
 The principle: **the system was fundamentally sound, not fundamentally broken.** Triggers were the right primitive; horizon was the right discriminator; the lifecycle states worked; the audit log worked. What was missing was structural-belief discipline, the promotion enum, surfacing in the daily-run prompt, the trade evaluator reading the belief, and a single watchlist store. Those have shipped.
 

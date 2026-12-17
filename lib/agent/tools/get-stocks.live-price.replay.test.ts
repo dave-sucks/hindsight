@@ -1,12 +1,12 @@
 /**
- * get-theses.live-price.replay.test.ts — the price a morning read shows is
+ * get-stocks.live-price.replay.test.ts — the price a morning read shows is
  * the live price, from the one place it comes from (lib/market-data/live-quote).
  *
  * Production, 2026-10-06 08:00 ET: the PEAD Specialist's morning read showed
  * DOCU at $70.69. That was one 100-share trade at 07:49 ET, before the
  * open, and above the stock's tracked high of $70.145. DOCU had closed
  * $70.03 the day before, opened $69.81 and closed the session at $68.22.
- * get_theses read the tape's latest trade, pre-market prints included;
+ * get_stocks read the tape's latest trade, pre-market prints included;
  * live-quote serves the last close outside the session.
  *
  * The vendor below answers exactly as Alpaca did for that minute: the
@@ -60,7 +60,7 @@ const fakeClock = (at: Date) =>
 async function readDocu() {
   fakeClock(AT);
   try {
-    return await replayTool("get-theses", "getTheses", {
+    return await replayTool("get-stocks", "getStocks", {
       seed: {
         thesis: [
           thesisRow({

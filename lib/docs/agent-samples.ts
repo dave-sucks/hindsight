@@ -12,7 +12,6 @@
  * A record with no sample here is still drawn from its record, unsized.
  */
 
-import { proposalsText } from "@/lib/agent/proposal-line";
 import { bookReadText, stockTableText } from "@/lib/agent/context/the-book";
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
@@ -26,9 +25,8 @@ import { portfolioPieceText, type PortfolioPiece } from "@/lib/agent/portfolio-b
 import { writerRequest } from "@/lib/agent/run-thesis-writer";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { analystsText, chatNewest, chatRequest } from "@/lib/agent/system-prompts/chat";
-import { stockRowText, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
+import { triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { afterBuyMessage } from "@/lib/proposals/after-buy";
-import { stockDataText } from "@/lib/agent/context/stock-data";
 import { isTheFloorTemplate, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
@@ -77,7 +75,7 @@ const TABLE = {
 } as Parameters<typeof stockTableText>[0] & object;
 const STOCKS = stockTableText(TABLE);
 
-/** The same stocks as an analyst's get_theses read hands them to the model: the analyst's own stocks (the_book on an analyst's run, and on the chat pinned to one). */
+/** The same stocks as an analyst's get_stocks read hands them to the model: the analyst's own stocks (the_book on an analyst's run, and on the chat pinned to one). */
 const OUR_STOCKS = bookReadText({ summary: "3 stocks: 2 held, 1 watched.", data: { stocks: TABLE } });
 
 export interface AgentSample {
@@ -87,25 +85,7 @@ export interface AgentSample {
 }
 
 const triggerArgs = (c: object) => ({ ...(c as never as Parameters<typeof triggerRunRequest>[0]), portfolioPieces: PIECES });
-const writerOpts = (c: object) => c as never as Parameters<typeof writerRequest>[0];
-
-/** The stand-in book's trades waiting for the owner, as waiting_trades writes them (lib/agent/context/waiting-trades.ts): the line get_trades gives, with its reason. */
-const WAITING = `## Waiting for the owner\n${proposalsText(
-  {
-    status: "AWAITING_APPROVAL",
-    more: 0,
-    proposals: [
-      {
-        id: "ord_bbb", symbol: "BBB", intent: "CLOSE", side: "SELL", direction: "LONG", quantity: 50, analyst: "Analyst Two", analystId: "a2", moveTo: null,
-        status: "AWAITING_APPROVAL", proposed: true, createdAt: "2026-11-11T14:40:00.000Z", proposedAt: "2026-11-11T14:40:00.000Z", answeredAt: null,
-        proposedPrice: 305, closeBefore: { date: "2026-11-10", close: 310 }, now: { price: 300, close: "2026-11-11" }, spSince: 0.004,
-        rationale: "BBB closed under your sell line again, and I proposed selling all 50 shares.", rejectionMessage: null, withdrawnReason: null,
-        filledPrice: null, filledAt: null, expiresAt: "2026-11-16T21:00:00.000Z", avgCost: 400,
-      },
-    ],
-  },
-  "full",
-)}`;
+const writerOpts = (c: object) => ({ ...(c as never as Parameters<typeof writerRequest>[0]), portfolioPieces: PIECES });
 
 export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
   portfolio_manager: {
@@ -113,11 +93,10 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
+        calls: [],
         context: {
           the_analyst: analystsText([CASE_ANALYST_LINE]),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
-          the_book: STOCKS,
-          waiting_trades: WAITING,
           manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry.",
           look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
         },
@@ -129,9 +108,9 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
+        calls: [],
         context: {
           the_analyst: analystsText([CASE_ANALYST_LINE]),
-          the_book: STOCKS,
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### The ranking\nBBB first, AAA last.",
           look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
@@ -146,11 +125,12 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
+        calls: [],
         context: {
-          the_book: STOCKS,
           this_week: thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }),
           headlines: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
+          reviewer_notes: "## Your notes in the last 5 days\n- none",
           reviewer_writeup: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\nStocks slipped on rates.",
         },
       }),
@@ -161,7 +141,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        context: { the_book: STOCKS, waiting_trades: WAITING },
+        calls: [],
+        context: {},
       }),
     }),
   },
@@ -195,10 +176,9 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       return {
         request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: afterBuyMessage(fill) }, {
           pieces: PIECES,
+          calls: [],
           context: {
             the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
-            the_stock: stockRowText(held),
-            stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
             // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).
             the_playbook: thePlaybookText({ ticker: held.ticker, held: true, triggers: [] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id), (t) => (isTheFloorTemplate(t) ? fill.floor.sentence : null)),
             // The analyst's playbooks in full, the stock's own named, to file the holding under the one the buy was (g-csco-wrong-playbook).
@@ -227,6 +207,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
+          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PEAD")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -240,6 +221,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
+          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -253,6 +235,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
+          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MOMENTUM_FLAG")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -266,6 +249,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
+          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -279,6 +263,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
+          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id), null),
         },
       }),

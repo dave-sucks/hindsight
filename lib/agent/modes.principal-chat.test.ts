@@ -7,10 +7,10 @@
  * CYTK, BMRN, AGIO and PRAX — five biotechs whose theses are entirely
  * regulatory, one of them four days from a PDUFA:
  *
- *   get_theses [MIRM, CYTK, BMRN]  ·  get_stock_data ×3
+ *   get_stocks [MIRM, CYTK, BMRN]  ·  get_stock_data ×3
  *   web_search "…FOP FDA PDUFA September 26 2026 approval status"
  *   web_search "…CANOPY-HCH-3 Phase 3 results"
- *   get_theses [AGIO, PRAX]        ·  get_stock_data ×2
+ *   get_stocks [AGIO, PRAX]        ·  get_stock_data ×2
  *
  * Nine calls, no filing. It was not the model being lazy: the prompt routed
  * `get_sec_filings` off "who took a stake this month" and off the approval
@@ -62,7 +62,7 @@ describe("every tool the chat prompt names is one it can call", () => {
   ];
 
   it("routes to tools that exist", () => {
-    for (const t of ["get_sec_filings", "get_stocks", "get_theses"]) {
+    for (const t of ["get_sec_filings", "get_stocks"]) {
       expect(ALLOWLIST.has(t)).toBe(true);
     }
     expect(namedTools.length).toBeGreaterThanOrEqual(5);

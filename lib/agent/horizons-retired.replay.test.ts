@@ -120,7 +120,7 @@ describe("research age on the read: its date and days, the same for every playbo
   it("every stock's research says how many days ago it was written, and nothing about whether that is too old", async () => {
     fakeNow();
     try {
-      const { result } = await replayTool("get-theses", "getTheses", {
+      const { result } = await replayTool("get-stocks", "getStocks", {
         seed: {
           thesis: [
             stock("t_v", "V", "HOLDING", "COMPOUNDER_ACCUMULATION", 40),

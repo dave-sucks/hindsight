@@ -1,10 +1,10 @@
 /**
  * load-snapshot.ts — reads what the portfolio snapshot is made of (snapshot.ts):
  * the broker's cash, shares and average costs; the money put in; the account's
- * history, for the week, month and year; the app's prices; the day's fills
+ * deposits and withdrawals; the app's prices; the day's fills
  * and the proposals waiting, from the orders; and who holds each stock. Read
  * only. A broker read that fails throws (the history excepted: without it
- * only the periods are missing): the caller says the snapshot couldn't be read.
+ * the money put in is missing): the caller says the snapshot couldn't be read.
  */
 import { moveOf } from "@/lib/proposals/move-card";
 import { prisma } from "@/lib/prisma";
@@ -53,10 +53,9 @@ export interface BrokerHistory {
 }
 
 /**
- * Reads the broker's history of the account once, for the snapshot's week,
- * month and year and the dashboard's chart alike (periods.ts). Never throws:
- * a part that fails is empty and the snapshot says the periods couldn't be
- * read. A paper account has no transfers.
+ * Reads the broker's history of the account once, for the money put in and
+ * the dashboard's chart alike (periods.ts). Never throws: a part that fails
+ * is empty. A paper account has no transfers.
  */
 export async function loadBrokerHistory(creds: AlpacaCredentials, environment: "PAPER" | "LIVE"): Promise<BrokerHistory> {
   const read = async <T>(what: string, get: () => Promise<T>): Promise<T | null> => {
@@ -196,7 +195,6 @@ export async function loadPortfolioSnapshot(args: {
         conviction: heldThesis.get(t)?.conviction ?? null,
         outlook: heldThesis.get(t)?.outlook ?? null,
         gics: gics.get(t)?.place.subIndustry.code ?? null,
-        beta: charts.get(t)?.beta ?? null,
       };
     }),
     trades: fills
@@ -219,7 +217,6 @@ export async function loadPortfolioSnapshot(args: {
       }),
     unrecordedFills,
     waiting: proposals,
-    history: history.funding ? { daily: history.daily, intraday: history.intraday, funding: history.funding } : null,
   });
 }
 

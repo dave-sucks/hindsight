@@ -22,7 +22,7 @@
  *
  * Shared by needs-action.ts (the UNPROTECTED_GAIN attention flag) and
  * resolved-thesis.ts (surfacing the block on every HOLDING row in
- * get_theses). No I/O — pure + unit-tested.
+ * get_stocks). No I/O — pure + unit-tested.
  *
  * What counts as PROTECTION (a floor):
  *   An EXIT-action rung that deterministically fires on the losing side of

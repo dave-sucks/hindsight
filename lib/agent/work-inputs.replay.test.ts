@@ -1,5 +1,5 @@
 /**
- * work-inputs.replay.test.ts — one feed: get_theses and the runner's
+ * work-inputs.replay.test.ts — one feed: get_stocks and the runner's
  * work-list check read the same seed through the same loader, so the check owes exactly the
  * stocks the read listed: an inherited clock and an unprotected gain too.
  *
@@ -50,8 +50,8 @@ const seed = () => ({
 const QUOTES = { AAA: 91, BBB: 40, CCC: 20, DDD: 70 };
 
 describe("one feed: the read and the work-list check", () => {
-  it("get_theses leads each stock with its flag", async () => {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed(), args: BOOK_READ, quotes: QUOTES });
+  it("get_stocks leads each stock with its flag", async () => {
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed: seed(), args: BOOK_READ, quotes: QUOTES });
     expect(crashed).toBe(false);
     const rows = thesesIn(result.data) as unknown as Array<{ ticker: string; needsAction?: { kind: string } | null }>;
     const lead = Object.fromEntries(rows.map((r) => [r.ticker, r.needsAction?.kind ?? null]));
@@ -59,7 +59,7 @@ describe("one feed: the read and the work-list check", () => {
   });
 
   it("the work-list check owes every stock the read listed: the fire, both clocks and the gain", async () => {
-    const read = await replayTool("get-theses", "getTheses", { seed: seed(), args: BOOK_READ, quotes: QUOTES });
+    const read = await replayTool("get-stocks", "getStocks", { seed: seed(), args: BOOK_READ, quotes: QUOTES });
     const listed = (thesesIn(read.result.data) as unknown as Array<{ ticker: string }>).map((r) => r.ticker).sort();
     const check = await replayWorkList({ seed: seed(), quotes: QUOTES });
     expect(check.failed).toBeNull();
@@ -95,7 +95,7 @@ describe("a trigger on the day's move reads the day's change", () => {
     },
   });
   const leadOn = async (dp: number) => {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: dayMoveSeed(), args: BOOK_READ, quotes: { EEE: 100 + dp }, mocks: upOnTheDay(dp) });
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed: dayMoveSeed(), args: BOOK_READ, quotes: { EEE: 100 + dp }, mocks: upOnTheDay(dp) });
     expect(crashed).toBe(false);
     const row = (thesesIn(result.data) as unknown as Array<{ ticker: string; needsAction?: { kind: string; triggerId?: string } | null }>).find((r) => r.ticker === "EEE");
     return row?.needsAction ?? null;

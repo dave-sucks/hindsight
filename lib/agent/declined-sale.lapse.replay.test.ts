@@ -28,7 +28,6 @@ import { replayWorkList } from "@/lib/replay/replay";
 import { healCase, oldLevelFieldsAsTriggerOps, replayTool, thesisRow, positionRow, openingOrderRow, REPLAY_ACCOUNT_ID, REPLAY_RUN_ID, REPLAY_USER_ID, type Replay, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { needsActionFlag } from "@/lib/agent/needs-action-line";
-import { rowForModel } from "@/lib/agent/row-for-model";
 import type { NeedsAction } from "@/lib/agent/needs-action";
 import type { z } from "zod";
 // Its rows as the Dec 4 heal leaves them: no RSI or earnings-result trigger (expert review 1.2-6, 1.2-7); what the read said, in today's words.
@@ -129,12 +128,12 @@ const floorOp = (save: Replay) =>
 const floorValue = (save: Replay) =>
   (save.db.store.thesis[0].triggers as Array<{ id: string; predicate: { value: number } }>).find((t) => t.id === NVDA_FLOOR_ID)?.predicate.value;
 
-type ReadRow = Row & { ticker: string; needsAction?: NeedsAction | null; heldThroughFloor?: Row | null };
+type ReadRow = Row & { ticker: string; needsAction?: NeedsAction | null };
 
 /** A morning read of one stock at a production moment. */
 async function morningRead(ticker: string, e: Entry, orders: Order[] = e.orders): Promise<ReadRow> {
   return at(e.at, async () => {
-    const { result } = await replayTool("get-theses", "getTheses", {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: seedOf(ticker, e, orders),
       args: { detail: "row" },
       ctx: { runMode: "MORNING_PLAN", runEnvironment: "LIVE" },
@@ -182,15 +181,12 @@ describe("NVDA 10-13 08:01 ET: a lapse never lowers a floor", () => {
 });
 
 describe("MU 10-13 before 08:00 ET: the read says lapses, not declines", () => {
-  it("the work item and the row count two lapses and no decline, and the line says so", async () => {
+  it("the work item counts two lapses and no decline, and its flag says so", async () => {
     // The run's own read said heldThroughCount 2, declineCount 2.
     expect((fx.mu as unknown as { readThen: { needsAction: { declineCount: number } } }).readThen.needsAction.declineCount).toBe(2);
     const row = await morningRead("MU", fx.mu);
 
     expect(row.needsAction).toMatchObject({ kind: "SALE_DECLINED", declineCount: 0, lapseCount: 2, floorPrice: 1005 });
-    expect(row.heldThroughFloor).toMatchObject({ floorPrice: 1005, declined: 0, lapsed: 2 });
-    // What the model reads of the row.
-    expect((rowForModel(row) as Row).heldThroughFloor).toBe("The owner let its sale lapse 2 times.");
 
     expect(needsActionFlag(row.needsAction!)).toEqual({ name: "Sale lapsed", detail: "2×, last 2026-10-09" });
   });
@@ -242,7 +238,6 @@ describe("a real decline still reads as one", () => {
     const row = await morningRead("ASML", { ...fx.asml, thesis: { ...fx.asml.thesis, stopLoss: 1835, triggers } });
 
     expect(row.needsAction).toMatchObject({ kind: "SALE_DECLINED", declineCount: 1, lapseCount: 1, floorPrice: 1835 });
-    expect(row.heldThroughFloor).toMatchObject({ floorPrice: 1835, declined: 1, lapsed: 1 });
     expect(needsActionFlag(row.needsAction!)).toEqual({ name: "Sale declined", detail: "1 declined, 1 lapsed, last 2026-10-08" });
   });
 });

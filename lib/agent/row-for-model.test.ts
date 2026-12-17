@@ -8,12 +8,10 @@
 import { inheritedOnce, rowForModel, stripSourceTags } from "@/lib/agent/row-for-model";
 
 /** A waiting trade's line, as get_trades writes it (`proposalLine`): the row says the trade in these words. */
-const SALE_LINE = "IOT · Sell 300 sh · Earnings Winners · proposed Oct 7 at $40.75 · waiting for the owner, until Oct 8's close · now $40.51, −0.6% since; S&P +0.2% · would realize +$435.00 · id o1";
-const BUY_LINE = "IOT · Buy 20 sh · Earnings Winners · proposed Oct 6 at $42.10 · waiting for the owner, until Oct 9's close · now $40.51, −3.8% since; S&P +0.2% · id o3";
 
 type Row = Record<string, unknown>;
 
-/** A held stock whose floor fired, as get_theses saves it (dates as the saved thread holds them: ISO strings). */
+/** A held stock whose floor fired, as get_stocks saves it (dates as the saved thread holds them: ISO strings). */
 const held = (): Row => ({
   id: "t_iot",
   ticker: "IOT",
@@ -52,16 +50,15 @@ const held = (): Row => ({
   },
   setup: { id: "PEAD", name: "Post-earnings drift" },
   buyBlockedByFull: null,
-  heldThroughFloor: null,
   unapprovedExitCount: 0,
   history: [{ id: "u1", type: "REVIEWED", timestamp: "2026-10-06T13:01:00.000Z", summary: "Reviewed IOT", priceAtTime: 40.2, fieldChanges: { status: { to: "HOLDING" } } }],
   position: { quantity: 300, avgCost: 39.062, openedAt: "2026-10-01T17:28:24.000Z", peakPrice: 42.845 },
-  proposals: [{ id: "o1", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: "2026-10-08T14:40:00.000Z", line: SALE_LINE }],
+  proposals: [{ id: "o1", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: "2026-10-08T14:40:00.000Z" }],
   price: { current: 40.51, dayChangePct: -0.74, asOf: "2026-10-07T20:00:00.000Z" },
   chart: { asOf: "2026-10-07", sma20: 39.7, sma50: 39.47, sma200: 33.68, rsi14: 56, move5dPct: 2.1, move20dPct: 6.4, high20: 44.21, low20: 36.4, high52w: 47.47, low52w: 20.1, volumeAvg20: 5_696_040, atr14: 1.99, rsVsSpy1M: -0.6, rsVsSpy3M: 6.1 },
 });
 
-/** A quiet watched stock as get_theses saves it. */
+/** A quiet watched stock as get_stocks saves it. */
 const quiet = (): Row => ({
   id: "t_docu", ticker: "DOCU", status: "WATCHING", direction: "LONG", horizon: "TARGET", setupId: "PEAD", conviction: "MEDIUM", composite: 8,
   coreBelief: "A long belief that the line leaves out.", paid: null, currentPrice: 70.03,
@@ -89,7 +86,7 @@ describe("the row in full", () => {
   it("has the keys in reading order and nothing that is empty", () => {
     expect(Object.keys(row)).toEqual([
       // Expert review 2.1 (Dec 2): the numbers first, then the case, then the Activity.
-      "stock", "id", "situations", "triggers", "proposal_waiting",
+      "stock", "id", "situations", "triggers",
       "repeat", "catalyst",
       "belief", "research", "kpis", "conviction_rationale", "bull_case", "bear_case", "said",
     ]);
@@ -101,7 +98,8 @@ describe("the row in full", () => {
     expect(row.said).toMatch(/^WHAT'S BEEN SAID ON \$IOT/);
     // The position is the stock's table line's (Position), beside the row: never said twice (positions design, PR 7b).
     expect(row).not.toHaveProperty("position");
-    expect(row.proposal_waiting).toBe(SALE_LINE);
+    // A trade waiting is get_trades'; the line's Waiting cell names it.
+    expect(row).not.toHaveProperty("proposal_waiting");
     expect(row).not.toHaveProperty("price");
     // The levels are the triggers: no plan line, no protection line.
     expect(row).not.toHaveProperty("plan");
@@ -123,35 +121,6 @@ describe("the row in full", () => {
     expect(row.research).toBe("Written 2026-10-05 at $39.55, 2 days ago.");
     expect(row.catalyst).toBe("2026-10-29");
     expect(row.repeat).toBe("This sale has fired 3 days running.");
-  });
-
-  // One card per stock (lib/proposals/one-card.ts): every run on the stock reads its waiting trade whole.
-  it("a trade a trigger made says its line as get_trades gives it, the trigger behind it and its reason; one a trigger made that is gone says so", () => {
-    const card = { id: "o2", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: null, proposedPrice: 40.75, triggerIds: ["t_floor"], rationale: "The shelf broke on volume [WEB:x].", line: SALE_LINE };
-    const fromTrigger = rowForModel({ ...held(), proposals: [card] }) as Row;
-    expect(fromTrigger.proposal_waiting).toBe(`${SALE_LINE}; made by "Sell if below $40.80". Its reason: The shelf broke on volume.`);
-    const gone = rowForModel({ ...held(), proposals: [{ ...card, triggerIds: ["t_removed"], rationale: null }] }) as Row;
-    expect(gone.proposal_waiting).toBe(`${SALE_LINE}; made by a trigger no longer on the stock`);
-    // A row read before the line was kept: the same writer, from what the row holds (the S&P not priced).
-    const old = rowForModel({ ...held(), proposals: [{ ...card, line: undefined, rationale: null }] }) as Row;
-    expect(old.proposal_waiting).toBe(
-      'IOT · Sell 300 sh · this analyst · proposed Oct 7 at $40.75 · waiting for the owner · now $40.51, −0.6% since; S&P not priced · would realize +$434.40 · id o2; made by "Sell if below $40.80"',
-    );
-  });
-
-  // Expert review 1.13-4: a waiting buy says its order, its days left, and the last close against its line, limit and floor.
-  it("a waiting buy says its line, its order, and the last close against the line it fired on, its limit and its floor", () => {
-    const buy = {
-      id: "o3", side: "BUY", intent: "OPEN", quantity: 20, createdAt: "2026-10-06T14:40:00.000Z", expiresAt: "2026-10-09T20:00:00.000Z",
-      proposedPrice: 42.1, triggerIds: [],
-      firedLine: { sentence: "Buy if above", price: 42.1, lines: [{ low: 42, high: null, fires: "above" }] },
-      limitPrice: 43.36, orderWords: "Limit $43.36, Day", floor: 38, line: BUY_LINE,
-    };
-    const r = rowForModel({ ...held(), position: null, proposals: [buy], chart: { ...(held().chart as object), lastClose: 40.51 } }) as Row;
-    expect(r.proposal_waiting).toBe(
-      `${BUY_LINE}; its order Limit $43.36, Day; ` +
-        "the last close (Oct 7), $40.51: 3.5% under the line it fired on ($42.00), back on the other side · 6.6% under its limit ($43.36) · 6.6% over its floor ($38.00)",
-    );
   });
 
   it("an inherited rule carries its id only once it has fired; the stock's own rules always do", () => {
@@ -217,7 +186,6 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     // A cut text ends "…": the row says it is short of the whole.
     expect(row.belief).toBe("IOT drifts to $47 within 60 days. …");
     expect(row.opinion).toBe("Bullish at $40.51: the drift holds. …");
-    expect(String(row.proposal_waiting)).toMatch(/Its reason: The shelf broke on volume\. …$/);
     expect(row.triggers).toEqual([
       "Sell if below $40.80 · fired 10-07 10:40 ET [id t_fl]",
       "Review if above $47 · set by hand [id t_ta]",
@@ -226,10 +194,9 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     ]);
     const full = rowForModel(long) as Row;
     expect(full.belief).toBe(long.coreBelief);
-    expect(String(full.proposal_waiting)).toMatch(/A second sentence\.$/);
   });
 
-  it("ER-158: a trigger that fired says when it fires next beside when it fired, in the words get_theses gives it", () => {
+  it("ER-158: a trigger that fired says when it fires next beside when it fired, in the words get_stocks gives it", () => {
     const next = "it fires again after a close back above $40.80, then the next time it holds, as a new trigger run on the stock";
     const base = held();
     const triggers = (base.triggers as Array<Record<string, unknown>>).map((t) => (t.id === "t_floor" ? { ...t, firesNext: next } : t));
@@ -281,7 +248,7 @@ describe("stripSourceTags", () => {
 // Expert review 2.1 and 2.2 (Dec 2, 2026): the row said what a stock did, not where its lines are.
 // NDAQ's only buy was 8.8% under the price; EME had no buy at all; MU was 21.4% of the account, its price under its $804 floor.
 describe("where the lines are (expert review 2.1, 2.2)", () => {
-  // IOT as get_theses now saves it: each price line priced by the trigger check's reader, the floor, the account.
+  // IOT as get_stocks now saves it: each price line priced by the trigger check's reader, the floor, the account.
   const priced = (): Row => ({
     ...held(),
     lines: {

@@ -1,12 +1,12 @@
 /**
  * digest-writer.ts — the 8 PM Portfolio Digest: the owner's summary of the
- * account's day, from the portfolio snapshot (lib/portfolio/snapshot.ts) and,
- * on a day the Portfolio Manager ran, its write-up. Every number it uses is
- * the snapshot's; it narrates, and reports each waiting proposal's reason.
+ * account's day, from the account (get_positions, which reads the portfolio
+ * snapshot, lib/portfolio/snapshot.ts) and the trades waiting (get_trades),
+ * both read before it starts. It narrates, and reports each waiting proposal.
  *
  * Its record (lib/agent/engine/agents/portfolio-digest.ts) runs through the
  * agent runner (lib/agent/engine/run.ts): GPT-5.4 on OpenAI's Chat
- * Completions API, the snapshot in its first message, with web search. The job
+ * Completions API, the account and its trades read up front, with web search. The job
  * (lib/inngest/functions/portfolio-digest.ts) saves the digest.
  */
 import { snapshotText, type PortfolioSnapshot } from "@/lib/portfolio/snapshot";
@@ -18,13 +18,12 @@ import { createResearchTools } from "@/lib/agent/tools";
 export const DIGEST_MODEL = PORTFOLIO_DIGEST.model;
 export const DIGEST_RUN_MODE = "PORTFOLIO_DIGEST";
 
-/** What its run is given: its subject, the account, the snapshot its job saves with the digest, and the run's tools (its record lists web search). */
+/** What its run is given: its subject, the account, and the run's tools (its up-front reads, get_positions and get_trades; its record lists web search). */
 export function digestArgs(snapshot: PortfolioSnapshot, book: { userId?: string; accountId?: string; environment?: "PAPER" | "LIVE" } = {}, runId: string | null = null): Omit<RunAgentArgs, "runId"> {
   const environment = book.environment ?? "PAPER";
   return {
     input: { now: new Date(snapshot.at), environment },
     subject: { kind: "account", userId: book.userId ?? "", accountId: book.accountId ?? "", environment },
-    given: { snapshot },
     toolset: createResearchTools({ runId: runId ?? "", userId: book.userId ?? "", accountId: book.accountId ?? "", runMode: DIGEST_RUN_MODE, runEnvironment: environment }) as ToolSet,
     source: "portfolio-digest",
   };

@@ -325,13 +325,13 @@ export function AgentChat({
 
 // ── What the run was given, at the top of its page ───────────────────────────
 
-/** The book (or the one stock) a run's first message carried, drawn as get_theses's read is: no tool call, no step. */
+/** The book (or the one stock) a run's first message carried, drawn as get_stocks' read is: no tool call, no step. */
 function GivenTable({ given }: { given: unknown }) {
   if (given == null) return null;
-  const result = normalizeToolResult("get_theses", given);
+  const result = normalizeToolResult("get_stocks", given);
   if (!result.ok) return null;
-  const parts = [{ type: "tool-call", toolName: "get_theses", toolCallId: "book", result: given }];
-  return <ThesisCardRenderer toolName="get_theses" toolCallId="book" result={result} loading={false} parts={parts} given />;
+  const parts = [{ type: "tool-call", toolName: "get_stocks", toolCallId: "book", result: given }];
+  return <ThesisCardRenderer toolName="get_stocks" toolCallId="book" result={result} loading={false} parts={parts} given />;
 }
 
 // ── Inner component (inside ChatRuntime — can use thread hooks) ───────────────

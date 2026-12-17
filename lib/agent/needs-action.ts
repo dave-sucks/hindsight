@@ -1,5 +1,5 @@
 /**
- * `needsAction`: the per-thesis annotation get_theses puts on every row so the daily-run agent doesn't have to
+ * `needsAction`: the per-thesis annotation get_stocks puts on every row so the daily-run agent doesn't have to
  * cross-reference several prompt blocks to find what needs attention today.
  *
  * Kinds: three trigger-driven (TRIGGER_FIRED, TRIGGER_MATCHING_NOW, REVIEW_DUE), PROMOTED_AWAITING_RESOLUTION
@@ -346,7 +346,7 @@ export function computeNeedsAction(
           currentPrice: latestQuote?.price ?? null,
           peakPrice: thesis.peakPrice ?? null,
           triggers: thesis.triggers,
-          lastLadderEditAt: null, // not needed for the flag; surfaced via get_theses
+          lastLadderEditAt: null, // not needed for the flag; surfaced via get_stocks
           floorWidthPct: thesis.floorWidthPct ?? null,
           now,
         })

@@ -27,7 +27,7 @@ async function main() {
 
   if (process.argv.includes("--inputs-only")) {
     const args = digestArgs(snapshot, target);
-    const request = await buildAgentRequest(PORTFOLIO_DIGEST, args.input, { subject: args.subject, now: args.input.now, toolset: args.toolset, given: args.given });
+    const request = await buildAgentRequest(PORTFOLIO_DIGEST, args.input, { subject: args.subject, now: args.input.now, toolset: args.toolset });
     console.log("===== INSTRUCTIONS =====\n" + request.instructions);
     console.log("\n===== FIRST MESSAGE =====\n" + request.message);
     console.log("\n===== TOOLS =====\n" + request.tools.map((name) => `- ${name}`).join("\n"));

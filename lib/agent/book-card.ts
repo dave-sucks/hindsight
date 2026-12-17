@@ -1,11 +1,10 @@
 /**
  * The run page's table of what a run was given in its first message: an
- * analyst's book (lib/agent/context/the-book.ts), or a trigger run's one
- * stock (./context/the-stock.ts). The read is saved on the run as one event
+ * analyst's book, or a trigger run's one stock: its up-front get_stocks
+ * reads (lib/agent/engine/run.ts, tactical-run.ts). The read is saved on the run as one event
  * when the run starts, and the run page draws it at the top of the thread
  * with ThesisCardRenderer, live and on replay (components/agent/AgentChat.tsx).
- * Display only: the model reads the book as text, and no tool call is made
- * or recorded for it (expert review 5.3-7).
+ * Display only: the model reads the same read as its up-front call.
  */
 import type { UIMessage, UIMessageChunk } from "ai";
 
@@ -81,7 +80,7 @@ export function withShownFirst(stream: ReadableStream<UIMessageChunk>, onScreen:
 }
 
 /**
- * Runs saved before Dec 5 drew the book as a get_theses card in the thread
+ * Runs saved before Dec 5 drew the book as a get_stocks card in the thread
  * itself, under this call id. Those threads still replay as saved.
  */
 export const BOOK_CALL_ID = "read-the-book";

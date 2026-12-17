@@ -45,3 +45,8 @@ export const F1_PLAYBOOK_WORDS: ReadonlyArray<readonly [string, string]> = [
 /** A text that names or quotes a playbook, as it reads since expert review F1. */
 export const withF1PlaybookWords = (text: string) => F1_PLAYBOOK_WORDS.reduce((t, [was, is]) => t.split(was).join(is), text);
 
+/** A stock's situations by their names, never their codes (expert review F1-22): "SALE_FIRED — possible sell" reads "Possible sell". */
+export const withF1Situations = (text: string) =>
+  text
+    .replace(/(The situations \$[A-Z.]+ is in) \([A-Z_, ]+\)(, and what each asks:)/, "$1$2")
+    .replace(/^[A-Z_]+ — ([a-zA-Z])([^\n]*)$/gm, (_m, first: string, rest: string) => `${first.toUpperCase()}${rest}`);

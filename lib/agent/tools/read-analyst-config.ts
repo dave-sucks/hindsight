@@ -14,7 +14,7 @@ import { analystSlots } from "@/lib/agent/slots";
 
 export const readAnalystConfig = defineTool({
   description:
-    "Reads one analyst in full, as its own runs read it: its strategy, its rules (direction, trade size, the most in one stock, its position limit and room, who may move a floor, the stocks it may cover and won't trade) and its playbooks. By its id, or by its name. Use it when the owner asks what an analyst does, or before you suggest a change to one. Its stocks are get_theses's.",
+    "Reads one analyst in full, as its own runs read it: its strategy, its rules (direction, trade size, the most in one stock, its position limit and room, who may move a floor, the stocks it may cover and won't trade) and its playbooks. By its id, or by its name. Use it when the owner asks what an analyst does, or before you suggest a change to one. Its stocks are get_stocks's.",
   schema: z.object({
     analyst_id: z.string().optional().describe("The analyst's id (list_analysts)."),
     analyst_name: z

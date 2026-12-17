@@ -1,12 +1,12 @@
 /**
- * get-theses.row-facts.replay.test.ts — the facts the row lacked (step 8,
+ * get-stocks.row-facts.replay.test.ts — the facts the row lacked (step 8,
  * the first pull request): the open position, the orders awaiting approval,
  * the price with the day's change, the chart numbers the trigger check reads,
  * and the rules the stock inherits. They land on the saved full row, off the
  * one load (work-inputs.ts), and the one builder (rowForModel) writes the
  * model's lines from them.
  *
- * Through the real get_theses execute and its real model-output hook. The
+ * Through the real get_stocks execute and its real model-output hook. The
  * tool is imported after the replay has doubled the database, as the other
  * read tests do: imported before, the real client is reached.
  */
@@ -61,21 +61,22 @@ const seed = (more: { thesis?: Array<Record<string, unknown>>; order?: Array<Rec
   thesisUpdate: [thesisUpdateRow({ id: "fire", thesisId: "t_aaa", type: "TRIGGER_FIRED", triggerId: "floor-aaa", runId: null, timestamp: ago(0.05) })],
 });
 
-type Tool = typeof import("@/lib/agent/tools/get-theses");
+type Tool = typeof import("@/lib/agent/tools/get-stocks");
 
 async function read(args: { limit?: number; tickers?: string[]; detail?: string } = { limit: 50, detail: "row" }, more: Parameters<typeof seed>[0] = {}) {
-  const { result, crashed, loaded } = await replayTool("get-theses", "getTheses", { seed: seed(more), args, quotes: { AAA: 91, BBB: 33 } });
-  if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+  const { result, crashed, loaded } = await replayTool("get-stocks", "getStocks", { seed: seed(more), args, quotes: { AAA: 91, BBB: 33 } });
+  if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 2000)}`);
   // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
   const mod = loaded as Tool;
-  const tool = mod.getTheses({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID } as never) as unknown as {
+  const tool = mod.getStocks({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID } as never) as unknown as {
     toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { type: string; value: unknown };
   };
   // What the model's text is written from (thesesText): the read at its depth.
   const model = mod.thesesForModel(result.data as Record<string, unknown>, args as never);
-  // What the tool sends: that read as text, rows and all; no JSON (ER-150 item 7).
+  // What the tool sends: that read as text, rows and all; no JSON (ER-150 item 7). A read in full ends with each stock's market read (ER-189).
   const sent = tool.toModelOutput({ toolCallId: "c1", input: args, output: result });
-  expect(sent).toEqual({ type: "text", value: mod.thesesText((result as { summary?: string }).summary, model) });
+  const market = (result.data as { market?: unknown }).market;
+  expect(sent).toEqual({ type: "text", value: [mod.thesesText((result as { summary?: string }).summary, model), ...(typeof market === "string" ? [market] : [])].join("\n\n") });
   const screen = result.data as Record<string, unknown>;
   // The screen's row has a ticker; the model's row opens with its stock line.
   const row = (rows: Array<Record<string, unknown>>, ticker: string) => rows.find((t) => t.ticker === ticker || String(t.stock ?? "").startsWith(`${ticker} ·`)) as Record<string, unknown>;
@@ -88,16 +89,14 @@ async function read(args: { limit?: number; tickers?: string[]; detail?: string 
 const blockOf = (model: Record<string, unknown>, ticker: string) => ((model.stocks as string[]) ?? []).find((b) => b.startsWith(`### ${ticker}\n`)) ?? "";
 const chartIn = (block: string) => block.split("\n").filter((l) => l.startsWith("chart: "));
 
-describe("get_theses — the facts on the saved row", () => {
+describe("get_stocks — the facts on the saved row", () => {
   it("the saved full row carries the position, the proposal, the price, the chart and the inherited rules", async () => {
     const { screenRow } = await read();
     expect(screenRow.position).toEqual({ quantity: 10, avgCost: 100, openedAt: expect.any(Date), peakPrice: 112 });
     // Only the order still awaiting approval; the expired one is not a proposal.
     expect(screenRow.proposals).toEqual([
       {
-        id: "o_add", side: "BUY", intent: "ADD", direction: "LONG", quantity: 10, createdAt: expect.any(Date), expiresAt: expect.any(Date), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [], firedLine: null, limitPrice: null, orderWords: "Market, Day", floor: null,
-        // Its line, as get_trades gives it: the row says the trade in these words.
-        line: expect.stringMatching(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · /),
+        id: "o_add", side: "BUY", intent: "ADD", direction: "LONG", quantity: 10, createdAt: expect.any(Date), expiresAt: expect.any(Date), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [],
       },
     ]);
     expect(screenRow.price).toEqual({ current: 91, dayChangePct: 0, asOf: expect.any(String) });
@@ -134,8 +133,8 @@ describe("get_theses — the facts on the saved row", () => {
     expect(aaa).toMatch(/^Cost: \$100\.00$/m);
     expect(aaa).toMatch(/^Gain: -9\.0%$/m);
     expect(aaa).toMatch(/^Position: worth \$910 \(-\$90(, \+\$0 on the day)?\)(, [\d.]+% of the account)?; high since we bought \$112\.00, now 18\.8% under it$/m);
-    // The trade that waits: when and at what price, the move since, its expiry, and its reason.
-    expect(modelRow.proposal_waiting).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · .*\$91\.00.*, −4\.2% since; S&P not priced · id o_add; its order Market, Day\. Its reason: Adding on the reclaim of the 50-day\.$/);
+    // The trade that waits is get_trades' line, not the row's (ER-189 PR E); the stock table's Waiting cell names it.
+    expect(modelRow).not.toHaveProperty("proposal_waiting");
     // The price is the table's cell, for a read by name too.
     expect(blockOf(byName.model, "AAA")).toMatch(/^Price: \$91\.00$/m);
     expect(charts[0]).toMatch(/^chart: as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · ATR \$[\d.]+ \([\d.]+% of the price\) · 20d range \$80\.00–\$90\.00 · 52w range /);
@@ -149,23 +148,6 @@ describe("get_theses — the facts on the saved row", () => {
     expect(model.inherited).toEqual(["Every holding also inherits these rules from its analyst and the account: Review every 7 days."]);
     // A read in full keeps it on the row: nothing a run could name to edit or remove.
     expect((named.triggers as string[]).at(-1)).toBe("Review every 7 days · inherited");
-  });
-
-  it("the stock's own waiting trade leaves its playbook to the row's first line; one under another thesis names its own", async () => {
-    // Another analyst's buy waits on AAA under its own thesis, on another playbook.
-    const other = {
-      thesis: [thesisRow({ id: "t_other", ticker: "AAA", status: "WATCHING", setupId: "PEAD", analystId: "analyst_other" })],
-      order: [
-        { position: { ...positionRow({ id: "pos_other", symbol: "AAA", quantity: 0, avgCost: 0, analystId: "analyst_other" }), analyst: { name: "Other Analyst" } }, id: "o_other", positionId: "pos_other", userId: REPLAY_USER_ID, environment: "PAPER", symbol: "AAA", side: "BUY", quantity: 5, status: "AWAITING_APPROVAL", intent: "OPEN", thesisId: "t_other", createdAt: ago(0.2), expiresAt: new Date(Date.now() + 0.9 * DAY), proposedPrice: 92, triggerIds: [] },
-      ],
-    };
-    const { modelRow } = await read({ tickers: ["AAA"], detail: "full" }, other);
-    // AAA's playbook, said once: on the row's first line. Its own trade's line is get_trades' without it.
-    expect(String(modelRow.stock)).toMatch(/^AAA · held · long · Base breakout · /);
-    expect(String(modelRow.proposal_waiting)).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed /);
-    expect(String(modelRow.proposal_waiting)).not.toContain("playbook");
-    // The other thesis's trade is on its own playbook, and its line says which.
-    expect(String(modelRow.waiting_elsewhere)).toMatch(/^AAA · Buy 5 sh · Other Analyst · playbook Post-earnings drift · proposed /);
   });
 
   it("a stock in no situation is a line of the stock table at line, and a block like any other at row", async () => {

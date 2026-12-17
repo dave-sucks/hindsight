@@ -45,7 +45,6 @@ jest.mock("@/lib/prisma", () => ({
 }));
 jest.mock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
-jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: jest.fn() }));
 // The save, stood in: what record_thesis hands back through defineTool when it saves.
 jest.mock("@/lib/agent/tools/record-thesis", () => ({
   recordThesis: () => ({ execute: async () => saved }),
@@ -58,6 +57,7 @@ import type { ModelMessage } from "ai";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
 import { validateThesisDecision, type ThesisDecisionInput } from "@/lib/agent/thesis-research/decision";
 import { writerPersistPhase, type WriterPullPhaseOutput, type WriterResearchPhaseOutput } from "./run-thesis-writer";
+import { writerCalls } from "@/lib/agent/__fixtures__/writer-read";
 
 const fx = raw as unknown as { runId: string; ticker: string; mode: "mint"; thesisId: string; messages: ModelMessage[] };
 const assistant = fx.messages[0] as { content: Array<{ type: string; text?: string; toolName?: string; input?: unknown }> };
@@ -65,10 +65,7 @@ const submitted = assistant.content.find((p) => p.type === "tool-call" && p.tool
 const noteText = assistant.content.flatMap((p) => (p.type === "text" && p.text ? [p.text] : [])).join("\n\n");
 const PRICE = 34;
 
-const pullOutput = {
-  ok: true,
-  pull: { rawDataBlock: "", pullErrors: [], currentPrice: PRICE, chart: { atr14: null, pivot: null, brokenOut: null, sma20: null, sma50: null, daysSinceReport: null }, companyName: "Amer Sports", exchange: "NYSE", pulledAt: "2026-11-18T23:33:00.000Z", catalystOnFile: null },
-} as unknown as WriterPullPhaseOutput;
+const pullOutput: WriterPullPhaseOutput = { ok: true, calls: writerCalls("AS", { price: PRICE, text: "", company: { name: "Amer Sports", exchange: "NYSE", marketCap: null } }) };
 
 function research(): WriterResearchPhaseOutput {
   const v = validateThesisDecision(ratedNow(submitted), { mode: "mint", existingStatus: null, currentPrice: PRICE });

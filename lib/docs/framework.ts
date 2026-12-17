@@ -137,6 +137,8 @@ interface Listed {
   section: FrameworkPart["section"];
   about: string;
   source: string;
+  /** Sent only on some runs (the stock's situations). */
+  someRuns?: boolean;
 }
 
 /**
@@ -157,7 +159,7 @@ export function recordParts(r: AgentRecord): Listed[] {
     // The facts its record sends with the instructions, where they were measured: context all the same.
     ...r.instructions
       .filter((e): e is ContextId => !isFile(e))
-      .map((e): Listed => ({ id: e, title: CONTEXT[e].title, kind: "context", where: "instructions", section: "context", about: CONTEXT[e].about, source: CONTEXT[e].source })),
+      .map((e): Listed => ({ id: e, title: CONTEXT[e].title, kind: "context", where: "instructions", section: "context", about: CONTEXT[e].about, source: CONTEXT[e].source, ...(e === "situations" ? { someRuns: true } : {}) })),
     { id: "line", ...DATE_LINE, kind: "line", where: first, section: "context" },
     // Each read and the message, where the record lists it.
     ...r.context.map((id): Listed =>
@@ -178,8 +180,9 @@ export function frameworkAgent(record: AgentRecord, tools: Record<string, ToolDe
   if (foreign) console.warn(`[framework] ${record.id}'s sample sent a part its record doesn't list: ${foreign.manifest.where} ${foreign.manifest.id}`);
   const sent = new Map((foreign ? [] : (sample?.sent ?? [])).map((s) => [keyOf(s.manifest.where, s.manifest.id), s]));
 
-  const parts: FrameworkPart[] = listedParts.map((p) => ({
+  const parts: FrameworkPart[] = listedParts.map(({ someRuns, ...p }) => ({
     ...p,
+    ...(someRuns ? { someRuns } : {}),
     chars: sent.get(keyOf(p.where, p.id))?.manifest.chars ?? null,
     swatch: swatchOf(p),
   }));

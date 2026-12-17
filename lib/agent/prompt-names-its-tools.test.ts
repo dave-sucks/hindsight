@@ -4,7 +4,7 @@
  *
  * The chat's text told it to finish with `record_run_summary` and
  * `complete_run`, neither of which it has; the trigger run's named
- * `web_search` and `get_theses`, which it never called. A tool name in a
+ * `web_search` and `get_stocks`, which it never called. A tool name in a
  * text is an instruction; one that points at nothing is a dead instruction
  * the model still reads every time. Each sample prompt is scanned for every
  * name in the tool catalog, and each name found must be on that mode's list.

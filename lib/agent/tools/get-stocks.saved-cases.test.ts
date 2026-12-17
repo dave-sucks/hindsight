@@ -1,5 +1,5 @@
 /**
- * get-theses.saved-cases.test.ts — the saved cases carry the facts (step 8,
+ * get-stocks.saved-cases.test.ts — the saved cases carry the facts (step 8,
  * the first pull request), and the builder reads a recorded row the way it
  * reads the live one: the short row from the facts, the full row by rule,
  * the guidance from the rows' situations. Two recorded morning reads, through the real
@@ -10,7 +10,7 @@ jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(()
 
 import { readFileSync } from "fs";
 import { situationSaid, type SituationCode } from "@/lib/agent/situations";
-import { ROW_FACTS, rowsForModel, thesesForModel } from "@/lib/agent/tools/get-theses";
+import { ROW_FACTS, rowsForModel, thesesForModel } from "@/lib/agent/tools/get-stocks";
 
 const CASES = ["pbh-two-flags", "mu-earnings-review"];
 /** PBH's reads, kept when its case was retired (expert review F3): its situations are gone, its rows still the builder's input. */
@@ -19,7 +19,7 @@ const PBH_READS = "lib/agent/__fixtures__/pbh-get-theses-2026-09-23.json";
 type Row = Record<string, unknown>;
 interface Read { input: unknown; output: { data: { theses: Row[]; quiet_theses?: Row[]; guidance?: unknown } } }
 
-/** Every recorded get_theses result in a case, with the call that made it. */
+/** Every recorded get_theses result in a case, with the call that made it: the name the run called it by. */
 function recordedReads(name: string): Read[] {
   if (name === "pbh-two-flags") return (JSON.parse(readFileSync(PBH_READS, "utf8")) as { reads: Read[] }).reads;
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as { messages: Array<{ role: string; content: unknown }> };
@@ -45,7 +45,7 @@ const today = (input: unknown) => {
 const forModel = (read: Read) => thesesForModel(read.output.data as Record<string, unknown>, today(read.input) as never);
 const rowsOf = (read: Read) => rowsForModel(read.output.data as Record<string, unknown>, today(read.input) as never);
 
-const SHORT_KEYS = ["stock", "id", "situations", "said", "position", "proposal_waiting", "price", "floor_risk", "triggers", "belief", "assumptions", "would_prove_it_wrong", "bull_case", "bear_case", "conviction_rationale", "variant_view", "setup", "buyBlockedByFull", "heldThroughFloor", "supersededBy", "snapshot", "score", "chart", "research", "catalyst", "repeat", "note", "paper_record"];
+const SHORT_KEYS = ["stock", "id", "situations", "said", "position", "price", "floor_risk", "triggers", "belief", "assumptions", "would_prove_it_wrong", "bull_case", "bear_case", "conviction_rationale", "variant_view", "setup", "buyBlockedByFull", "supersededBy", "snapshot", "score", "chart", "research", "catalyst", "repeat", "note", "paper_record"];
 const FULL_ONLY = ["score_notes", "history"];
 
 describe.each(CASES)("the saved case %s", (name) => {

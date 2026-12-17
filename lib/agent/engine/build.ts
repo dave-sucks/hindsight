@@ -9,9 +9,10 @@ import { makeCalls } from "./calls";
 import { composeAgentRequest, composeNewest, type Loaded } from "./engine";
 import type { AgentInput, AgentRecord, BuiltNewest, BuiltRequest } from "./types";
 
-/** The record's facts read and its calls made, for the run. */
+/** The record's calls made (unless the runner made them first), then its facts read, which may read what the calls returned. */
 async function readFor(record: AgentRecord, run: ContextRun): Promise<Loaded> {
-  const [loaded, calls] = await Promise.all([loadContext(record, run), record.calls?.length ? makeCalls(record, run) : null]);
+  const calls = run.calls ?? (record.calls?.length ? await makeCalls(record, run) : null);
+  const loaded = await loadContext(record, calls ? { ...run, calls } : run);
   return calls ? { ...loaded, calls } : loaded;
 }
 

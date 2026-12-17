@@ -11,14 +11,13 @@ import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
 import { discoveryPicks } from "./discovery-picks";
-import { theTrade } from "./the-trade";
+import { otherAnalysts } from "./other-analysts";
 import { playbooks, thePlaybook } from "./playbooks";
+import { reviewerNotes } from "./reviewer-notes";
 import { lookBackWriteup, managerWriteup, reviewerWriteup } from "./writeups";
-import { stockData } from "./stock-data";
+import { situations } from "./situations";
 import { analystRoom, theAnalyst } from "./the-analyst";
-import { theBook } from "./the-book";
-import { waitingTrades } from "./waiting-trades";
-import { theStock, theStockRow } from "./the-stock";
+import { theBook, theBookLines } from "./the-book";
 import { thisWeek } from "./this-week";
 import { headlines } from "./headlines";
 import { industries } from "./industries";
@@ -35,19 +34,18 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   analyst_room: analystRoom,
   playbooks,
   the_playbook: thePlaybook,
-  the_stock: theStock,
-  the_stock_row: theStockRow,
-  stock_data: stockData,
+  situations,
   the_book: theBook,
-  waiting_trades: waitingTrades,
+  the_book_lines: theBookLines,
   this_week: thisWeek,
   headlines,
   industries,
   manager_writeup: managerWriteup,
   look_back_writeup: lookBackWriteup,
   discovery_picks: discoveryPicks,
+  reviewer_notes: reviewerNotes,
   reviewer_writeup: reviewerWriteup,
-  the_trade: theTrade,
+  other_analysts: otherAnalysts,
 };
 
 /** The facts a record reads that its subject's bundle doesn't have. */

@@ -32,7 +32,7 @@ export const QUALITY_BENCH: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-quality-bench.md"],
-  context: ["analyst_room", "playbooks", "message"],
-  tools: ["get_stocks", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
+  context: ["analyst_room", "the_book_lines", "playbooks", "message"],
+  tools: ["get_stocks", "get_sec_filings", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many stocks in the analyst's universe passed the test, each business it sent and why, and why it passed the rest near the top.",
 };

@@ -3,7 +3,7 @@
  *
  * A saved run replays what the screen saw, not what the model read. A tool
  * with `forModel` (define-tool.ts) hands the model a slimmer result than the
- * screen gets: get_theses leaves out its cards. The SDK writes the model's
+ * screen gets: get_stocks leaves out its cards. The SDK writes the model's
  * version into its messages, so saved as is, a finished run would lose the
  * cards the live chat showed. Every tool result is put back, by tool-call
  * id, from the steps' own tool results — the untouched outputs of execute().

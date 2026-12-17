@@ -39,6 +39,17 @@ async function forModel(tool: ToolLike, toolCallId: string, input: unknown, outp
   return typeof output === "string" ? { type: "text", value: output } : { type: "json", value: (output === undefined ? null : output) as never };
 }
 
+/** A call as a replay or a test has it in hand: the text its tool sent the model. */
+export function handCall(tool: string, input: unknown, text: string, i = 1): MadeCall {
+  return { toolCallId: `upfront-${i}`, tool, input, output: { ok: true, summary: text }, forModel: { type: "text", value: text }, at: "" };
+}
+
+/** The first made call of a tool, as its tool returned it; null when the run made none, or it failed. */
+export function readOf(calls: readonly MadeCall[] | null | undefined, tool: string): { ok?: boolean; data?: unknown } | null {
+  const out = calls?.find((c) => c.tool === tool)?.output as { ok?: boolean; data?: unknown } | undefined;
+  return out?.ok ? out : null;
+}
+
 /** Make the record's up-front calls for the run, in its order, each through its tool's own schema and code. */
 export async function makeCalls(record: Pick<AgentRecord, "id" | "calls">, run: ContextRun): Promise<MadeCall[]> {
   return Promise.all(

@@ -10,25 +10,27 @@
 
 import { thesesIn } from "@/lib/agent/stock-table";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { isGroup, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
-import { guidanceCodes, situationSaid, type SituationCode } from "@/lib/agent/situations";
+import { guidanceCodes, type SituationCode } from "@/lib/agent/situations";
 import { guidanceFor } from "@/lib/agent/situation-skills";
-import { thesesText } from "@/lib/agent/theses-text";
-import { rowForModel, rowTriggerId, stripSourceTags, rowText } from "@/lib/agent/row-for-model";
+import { situationsText } from "@/lib/agent/context/situations";
+import { rowForModel, rowText, rowTriggerId, stripSourceTags } from "@/lib/agent/row-for-model";
+import { handCall } from "@/lib/agent/engine/calls";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { TRIGGER_RUN } from "@/lib/agent/engine/agents/trigger-run";
 import { POST_TRADE_WRITEUP } from "@/lib/agent/engine/agents/post-trade-writeup";
-import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
+import type { AgentRecord, BuiltRequest, MadeCall } from "@/lib/agent/engine/types";
 
 interface TacticalPromptArgs {
   /** The analyst's row and the account's setup numbers (lib/agent/analyst-brief.ts). */
   analyst: BriefAnalyst;
   /**
-   * The stock as every door reads it: get_theses's short row for it with the
+   * The stock as every door reads it: get_stocks's short row for it with the
    * setup's lines (stockFromRead, lib/agent/row-for-model.ts), and the two
    * facts this prompt's own lines use. Null when the read failed.
    */
@@ -51,6 +53,8 @@ interface TacticalPromptArgs {
    * marked fired on the row's triggers lines.
    */
   fired?: { price: number | null } | null;
+  /** How full the analyst is, on a buy fire (DAV-292); the brief states it. Null = not a buy, or no limit. */
+  capacity?: AnalystCapacity | null;
   /**
    * The situations the stock is in and what each asks (lib/agent/situations.ts),
    * from the same functions as the morning read: the codes, and their
@@ -61,21 +65,23 @@ interface TacticalPromptArgs {
   autoTrade?: { line: string } | null;
   /** The Market and portfolio block's parts (lib/agent/portfolio-block.ts). Null: none. */
   portfolioPieces?: PortfolioPiece[] | null;
+  /** Its up-front calls as the replay has them (lib/agent/engine/calls.ts); none when it has none. */
+  calls?: MadeCall[];
   /** The stock's playbook, as its loader writes it (lib/agent/context/playbooks.ts, thePlaybookText). Null: none. */
   playbooks?: string | null;
   /** The analyst's playbooks in full, the stock's own named (lib/agent/context/playbooks.ts, analystPlaybooksText). Null: none. */
   analystPlaybooks?: string | null;
-  /** The stock's data and chart, as the runner's pull writes it (lib/agent/context/stock-data.ts). Null: none (a recorded case saved none). */
-  stockData?: string | null;
+  /** The other analysts in the book, as their loader writes them (lib/agent/context/other-analysts.ts, otherAnalystsText). Null: none (a recorded case saved none). */
+  otherAnalysts?: string | null;
   /** The analyst's account: paper or live. */
   environment?: "PAPER" | "LIVE";
 }
 
 /**
- * A run's stock, from its get_theses read (step 10): the row at the read's
+ * A run's stock, from its get_stocks read (step 10): the row at the read's
  * depth (lib/agent/row-for-model.ts; in full when unsaid), and the
  * situations it lists with the guidance the trigger run can answer. Read at a
- * row's depth, the rest is one get_theses call by name away. Null when the
+ * row's depth, the rest is one get_stocks call by name away. Null when the
  * read did not return the stock.
  */
 export function stockFromRead(
@@ -125,19 +131,6 @@ function trailingPeakText(args: FireArgs): string {
   if (peak == null) return `${move} is measured from the ${extreme}, ${watched}.`;
   const line = peak * (isShort ? 1 + pct / 100 : 1 - pct / 100);
   return `${move} is measured from $${peak.toFixed(2)}, the ${extreme}, ${watched}. The sale line is $${line.toFixed(2)}, ${pct}% ${isShort ? "over" : "under"} it.`;
-}
-
-/** The stock's get_theses read as the tool sent it (its text), under its heading: "the_stock", for every agent given the stock. */
-export function stockReadText(ticker: string, text: string | null): string {
-  const T = ticker.toUpperCase();
-  return `## $${T}, the stock and its thesis\n${text ?? `(not read on this pass: get_theses(tickers: ["${T}"]))`}`;
-}
-
-/** The stock's row as a replay or a test has it in hand, with what each of its situations asks, written as a read writes them (thesesText), under the same heading. */
-export function stockRowText(stock: Pick<TacticalPromptArgs["stock"], "ticker" | "row">, situations?: TacticalPromptArgs["situations"]): string {
-  const guidance = Object.fromEntries(Object.entries(situations?.guidance ?? {}).map(([code, text]) => [situationSaid(code as SituationCode), text]));
-  const read = stock.row || Object.keys(guidance).length ? thesesText(null, { detail: "row", guidance, stocks: stock.row ? [rowText(stock.row)] : [] }) : null;
-  return stockReadText(stock.ticker, read);
 }
 
 /**
@@ -197,20 +190,22 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
 export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date()): BuiltRequest {
   return composeAgentRequest(recordFor(args), { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
     pieces: args.portfolioPieces ?? null,
+    // In hand, the stock's row is its get_stocks read, as a live fire makes it.
+    calls: args.calls ?? (args.stock.row ? [handCall("get_stocks", { tickers: [args.stock.ticker.toUpperCase()], detail: stockDepth(recordFor(args)) }, rowText(args.stock.row as never))] : []),
     context: {
       the_analyst: analystBrief(args.analyst),
+      analyst_room: capacityLine(args.capacity),
       the_playbook: args.playbooks || null,
       playbooks: args.analystPlaybooks || null,
-      stock_data: args.stockData || null,
-      the_stock: stockRowText(args.stock, args.situations),
-      the_stock_row: stockRowText(args.stock, args.situations),
+      situations: situationsText(args.stock.ticker, args.situations),
+      other_analysts: args.otherAnalysts ?? null,
     },
   });
 }
 
-/** The depth an agent reads its stock at: a row's when its record ticks the_stock_row, else in full (lib/agent/context/the-stock.ts). */
+/** The depth the record reads its stock at: its get_stocks call's. */
 export function stockDepth(record: AgentRecord): "row" | "full" {
-  return record.context.includes("the_stock_row") ? "row" : "full";
+  return (record.calls?.find((c) => c.tool === "get_stocks")?.input as { detail?: string } | undefined)?.detail === "row" ? "row" : "full";
 }
 
 /** The agent a fire wakes: the post-trade write-up when an Auto trigger made its trade, else the trigger run. */

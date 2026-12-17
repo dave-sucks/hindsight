@@ -29,7 +29,6 @@ jest.mock("@/lib/inngest/client", () => ({
 jest.mock("@/lib/emails/run-lost", () => ({ sendRunLostEmail: (a: { subject: string; body: string }) => mockEmail(a) }));
 jest.mock("@/lib/agent/engine/run", () => ({ runAgentAsRun: (...a: unknown[]) => mockRunAgentAsRun(...a) }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => undefined }));
-jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: async () => null }));
 jest.mock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
 
 import { BUY_FILLED, buyLeft, tellBuy } from "./after-buy";

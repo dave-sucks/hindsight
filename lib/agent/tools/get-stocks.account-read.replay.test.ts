@@ -1,5 +1,5 @@
 /**
- * get-theses.account-read.replay.test.ts — the read with no analyst, the chat's
+ * get-stocks.account-read.replay.test.ts — the read with no analyst, the chat's
  * account-wide view since step 10 (docs/plans/AGENT_ARCHITECTURE.md §11.6).
  *
  * Before this, the read's loaders keyed everything on the reader's analyst, so
@@ -11,7 +11,7 @@
  *
  * Two analysts both hold NVDA; the PEAD one carries a trail rule its stocks
  * inherit and a buy awaiting approval on MU; the Compounder passed on NVDA
- * after the PEAD one bought it. Through the real get_theses execute.
+ * after the PEAD one bought it. Through the real get_stocks execute.
  */
 import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, REPLAY_USER_ID } from "@/lib/replay";
 import { thesesIn } from "@/lib/agent/stock-table";
@@ -52,7 +52,7 @@ function seed() {
 type Data = { stocks?: unknown; left_out?: string; sold_to_review?: unknown };
 
 async function read(args: Record<string, unknown>, ctx: Record<string, unknown> = {}) {
-  const { result, loaded } = await replayTool("get-theses", "getTheses", {
+  const { result, loaded } = await replayTool("get-stocks", "getStocks", {
     seed: seed() as never,
     args,
     // The chat with no analyst: no analystId, no analyst's limits.
@@ -61,7 +61,7 @@ async function read(args: Record<string, unknown>, ctx: Record<string, unknown> 
   });
   const screen = result.data as unknown as Data;
   // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
-  const { thesesForModel, rowsForModel } = loaded as typeof import("@/lib/agent/tools/get-theses");
+  const { thesesForModel, rowsForModel } = loaded as typeof import("@/lib/agent/tools/get-stocks");
   // What the model's text is written from (thesesText): the read at its depth, and each thesis at it.
   const model = thesesForModel(result.data as Record<string, unknown>, args as never);
   const rows = rowsForModel(result.data as Record<string, unknown>, args as never);
@@ -72,7 +72,7 @@ async function read(args: Record<string, unknown>, ctx: Record<string, unknown> 
 const all = (d: Data) => thesesIn(d);
 const byId = (d: Data, id: string) => all(d).find((t) => t.id === id)!;
 
-describe("get_theses with no analyst: each stock with its own analyst", () => {
+describe("get_stocks with no analyst: each stock with its own analyst", () => {
   it("inherits its own analyst's rules: the PEAD trail on PEAD's NVDA, not on the Compounder's", async () => {
     const { screen } = await read({ tickers: ["NVDA", "MU"] });
     const inherited = (id: string) => ((byId(screen, id).inheritedTriggers ?? []) as Array<{ id: string }>).map((t) => t.id);
@@ -133,7 +133,7 @@ describe("get_theses with no analyst: each stock with its own analyst", () => {
   });
 });
 
-describe("get_theses for one analyst: unchanged", () => {
+describe("get_stocks for one analyst: unchanged", () => {
   it("names no analyst on any row or line, and leaves nothing out at this size", async () => {
     const { model } = await read({ detail: "row" }, { analystId: PEAD, runMode: "MORNING_PLAN", maxOpenPositions: 6 });
     expect(JSON.stringify(model)).not.toMatch(/PEAD Specialist|Secular Compounder|"analyst"/);

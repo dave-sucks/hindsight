@@ -10,7 +10,7 @@
  * reason the model reads as a message. The agent has no finish tool to call
  * (complete_run is gone); the check reads the run's own rows.
  *
- * What counts is the stocks get_theses lists (loadStockFacts, listsTheStock),
+ * What counts is the stocks get_stocks lists (loadStockFacts, listsTheStock),
  * nothing of its own.
  */
 import { isNotelessEdit } from "@/lib/agent/no-note";
@@ -21,7 +21,7 @@ import { repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { prisma } from "@/lib/prisma";
 import { ordersOfRun } from "@/lib/proposals/run-orders";
 
-/** The run's own scope, the same get_theses reads the book with (stock-facts.ts). */
+/** The run's own scope, the same get_stocks reads the book with (stock-facts.ts). */
 export type WorkScope = Pick<FactsContext, "userId" | "runEnvironment" | "alpacaCreds" | "accountId" | "maxOpenPositions">;
 
 /** A stock the read listed that this run has not answered. */

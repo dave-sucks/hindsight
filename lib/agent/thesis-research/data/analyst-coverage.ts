@@ -1,6 +1,6 @@
 /**
  * The stock's Wall Street coverage, read for the Writer's data block before it
- * writes (pull-data.ts): the rating split (Finnhub recommendation trends),
+ * writes (get_stocks in full, lib/agent/tools/get-stock-data.ts): the rating split (Finnhub recommendation trends),
  * the price-target range and the EPS consensus with its revisions (Nasdaq's
  * feed, stored daily in StreetConsensus). A loader, not a tool: no agent
  * looks it up (expert review 4.4-1).

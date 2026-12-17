@@ -15,7 +15,7 @@
  */
 import { readFileSync, writeFileSync } from "fs";
 import { prisma } from "@/lib/prisma";
-import { getTheses } from "@/lib/agent/tools/get-theses";
+import { getStocks } from "@/lib/agent/tools/get-stocks";
 import { createToolContext } from "@/lib/agent/tool-context";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { NeedsActionInput } from "@/lib/agent/needs-action";
@@ -87,7 +87,7 @@ async function main() {
     const mainLead = new Map((reads[`${config.name} — book`]?.data?.theses ?? []).map((r) => [String(r.id), r.needsAction as never]));
     if (mainLead.size === 0) throw new Error(`${config.name}: not in the main dump`);
     const env = (config.tradingEnvironment as "PAPER" | "LIVE") ?? "PAPER";
-    const tool = getTheses(
+    const tool = getStocks(
       createToolContext({
         runId: "measure-situations",
         userId: config.userId,

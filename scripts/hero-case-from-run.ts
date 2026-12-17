@@ -175,7 +175,7 @@ async function main() {
     notes.push("promptArgs.runInput is the account as it is today, not on the run's day; the book the run was given is its first message, in sentFacts when the run kept it (a run from before Dec 5 read it with get_theses, and that read is in messages); the stocks it read after are in messages.");
     // The book's read as the run's loader makes it (lib/agent/context/the-book.ts), saved raw so a rebuild (--rebuilt-facts) writes it at today's depths.
     const tools = createResearchTools({ runId, userId: analyst.userId, accountId: analyst.accountId, analystId: analyst.id, runMode: "MORNING_PLAN", runEnvironment: env, alpacaCreds: creds, watchlist: watch, minConfidence: analyst.minConfidence, maxOpenPositions: analyst.maxOpenPositions } as never) as unknown as Record<string, { execute: (a: unknown, o: unknown) => Promise<{ ok: boolean; data?: Record<string, unknown> }> }>;
-    const book = await tools.get_theses.execute(BOOK_READ, { toolCallId: BOOK_CALL_ID, messages: [] });
+    const book = await tools.get_stocks.execute(BOOK_READ, { toolCallId: BOOK_CALL_ID, messages: [] });
     if (book.ok) {
       // The screen's cards are the rows again; the model never reads them.
       promptArgs.book = { ...book, data: { ...book.data, cards: [] } };
@@ -192,15 +192,16 @@ async function main() {
     const firedPrice = (() => { const u = messages[0]; const text = Array.isArray(u?.content) ? u.content.map((p) => p.text ?? "").join(" ") : String(u?.content ?? ""); const m = text.match(/fired at \$([\d.]+)/); return m ? Number(m[1]) : null; })();
     // The stock as the trigger run reads it (step 10): get_theses on the ticker, saved as the tool saves it.
     const tools = createResearchTools({ runId, userId: analyst.userId, accountId: analyst.accountId, analystId: analyst.id, runMode: "INTRADAY_TACTICAL", runEnvironment: env, minConfidence: analyst.minConfidence, maxOpenPositions: analyst.maxOpenPositions } as never) as unknown as Record<string, { execute: (a: unknown, o: unknown) => Promise<{ ok: boolean; data?: { theses?: Array<Record<string, unknown>> } }> }>;
-    const read = await tools.get_theses.execute({ tickers: [ticker] }, { toolCallId: "case", messages: [] });
+    const read = await tools.get_stocks.execute({ tickers: [ticker] }, { toolCallId: "case", messages: [] });
     const savedRow = (read.data?.theses ?? []).find((r) => r.id === thesis.id) ?? null;
-    if (!savedRow) notes.push("get_theses returned no row for the stock; fill promptArgs.savedRow by hand");
+    if (!savedRow) notes.push("get_stocks returned no row for the stock; fill promptArgs.savedRow by hand");
     promptArgs = {
       analyst: briefOf(analyst),
       savedRow,
       trigger,
       position: position ? { peakPrice: position.peakPrice != null ? Number(position.peakPrice) : null } : null,
       fired: { price: firedPrice },
+      capacity: null,
     };
     notes.push("promptArgs.savedRow is the stock as it is today: the playbook and situations are built from it; the stock's row the model reads is sentFacts.the_stock_row (the_stock before Dec 10), the run's own, when the run kept it.");
   } else if (run.mode === "PRINCIPAL_CHAT") {

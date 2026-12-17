@@ -2,8 +2,8 @@
  * system-prompt.sold-review.test.ts — the built daily-run prompt tells the
  * run that a stock just sold is on its work list, and what it owes it (DAV-240).
  *
- * A
- * block `get_theses` returns that the prompt never names is decoration. The
+ * Same shape as system-prompt.capacity.test.ts, and for the same reason: a
+ * block `get_stocks` returns that the prompt never names is decoration. The
  * run reads the book paragraph to learn what is in the response; a list it
  * was never told about is a list it walks past.
  *

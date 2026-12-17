@@ -19,7 +19,7 @@
  *   5. `prompt_cache_key` is the agent and who it works for, kept 24 hours (openaiCache), as on every run on the runner.
  *
  * Since Dec 10 (Hindsight Issues ER-138) it reads the stock table and opens
- * the stocks a headline touches with get_theses: the first reply here reads
+ * the stocks a headline touches with get_stocks: the first reply here reads
  * MU, held, on the Dec 9 headline of its buyback ("Micron Promises Strong
  * Shareholder Return Starting December 9"); the second request carries the
  * read, and the second reply is the digest and its note. What the model
@@ -50,17 +50,18 @@ jest.mock("@/lib/agent/stock-table-load", () => ({
     ],
   }),
 }));
-// Its get_theses: MU's row as the read returns it, each call kept.
+// Its get_stocks: the stock table up front (a line a stock), then MU's row as the read returns it, each call kept.
 const reads: unknown[] = [];
 jest.mock("@/lib/agent/tools", () => {
   const { tool, jsonSchema } = jest.requireActual("ai");
   return {
     createResearchTools: () => ({
-      get_theses: tool({
+      get_stocks: tool({
         description: "Read stocks we hold and watch.",
         inputSchema: jsonSchema({ type: "object", properties: { tickers: { type: "array", items: { type: "string" } }, detail: { type: "string" } } }),
         execute: async (input: unknown) => {
           reads.push(input);
+          if ((input as { detail?: string }).detail === "line") return { ok: true, summary: "## The stock table\nMU | held", data: {} };
           return { ok: true, summary: "1 stock.", data: { theses: [{ ticker: "MU", status: "HOLDING", belief: "Memory prices keep rising into 2027.", kpis: ["Contract prices rise each quarter, checked at each report"] }] } };
         },
       }),
@@ -98,14 +99,14 @@ import { writeMarketReview } from "./run";
 const GOLDEN = join(__dirname, "__fixtures__", "market-reviewer.wire.json");
 const NOW = new Date("2026-11-12T12:30:00Z");
 
-/** Its first reply: it opens MU, the held stock the headline names, with get_theses. */
+/** Its first reply: it opens MU, the held stock the headline names, with get_stocks. */
 const READ = {
   id: "resp_wire_read",
   object: "response",
   created_at: 1_763_000_000,
   status: "completed",
   model: "gpt-5.4",
-  output: [{ type: "function_call", id: "fc_wire", call_id: "call_wire_mu", name: "get_theses", arguments: JSON.stringify({ tickers: ["MU"], detail: "row" }), status: "completed" }],
+  output: [{ type: "function_call", id: "fc_wire", call_id: "call_wire_mu", name: "get_stocks", arguments: JSON.stringify({ tickers: ["MU"], detail: "row" }), status: "completed" }],
   incomplete_details: null,
   usage: { input_tokens: 10, input_tokens_details: { cached_tokens: 0 }, output_tokens: 5, output_tokens_details: { reasoning_tokens: 0 }, total_tokens: 15 },
 };
@@ -161,11 +162,11 @@ it("sends the same body and keeps the same record of it", async () => {
   expect(out.digest).toBe("### Market overview\n\nStocks fell.");
   expect(out.notes).toHaveLength(1);
   expect(out.searches).toEqual(["memory prices November 2026"]);
-  // The headline on MU, held, leads to a read of MU at a row's depth; the read is in the second request.
-  expect(reads).toEqual([{ tickers: ["MU"], detail: "row" }]);
+  // Its stock table is read up front (ER-189 PR F); the headline on MU, held, leads to a read of MU at a row's depth, in the second request.
+  expect(reads).toEqual([{ detail: "line" }, { tickers: ["MU"], detail: "row" }]);
   expect(sent).toHaveLength(2);
   expect(JSON.stringify(sent[1].body)).toContain("Memory prices keep rising into 2027.");
-  // Its first message is the stock table, not every case: MU's KPIs reach it only through the read.
+  // Its first request has the stock table, not every case: MU's KPIs reach it only through the read.
   expect(JSON.stringify(sent[0].body)).toContain("## The stock table");
   expect(JSON.stringify(sent[0].body)).not.toContain("Contract prices rise each quarter");
   const wire = { calls: sent, kept: saved.map(keptOf) };

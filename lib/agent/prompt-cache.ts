@@ -49,7 +49,16 @@ export function cachedMessages(provider: string, messages: ModelMessage[]): Mode
   return [...messages.slice(0, -1), { ...last, providerOptions: { ...last.providerOptions, ...EPHEMERAL } } as ModelMessage];
 }
 
+/** A tool merged into another: a turn saved before the merge reads its calls through the tool it became. */
+export const MERGED_TOOLS: Readonly<Record<string, string>> = { get_theses: "get_stocks" };
+
+/** The tools a saved turn's results read through: the run's own, and each merged name as the tool it became. */
+export function toolsForHistory<T>(tools: Record<string, T>): Record<string, T> {
+  const merged = Object.entries(MERGED_TOOLS).filter(([, to]) => tools[to]).map(([from, to]) => [from, tools[to]] as const);
+  return { ...Object.fromEntries(merged), ...tools };
+}
+
 /** Earlier turns as the model reads them: each tool result through its tool's own view (forModel), not the UI copy; never the book's card. */
 export function historyForModel(messages: Array<Omit<UIMessage, "id">>, tools: ToolSet): Promise<ModelMessage[]> {
-  return convertToModelMessages(withoutBookCard(messages), { tools });
+  return convertToModelMessages(withoutBookCard(messages), { tools: toolsForHistory(tools) as ToolSet });
 }

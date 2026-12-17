@@ -10,14 +10,13 @@
  * is not, and the row says the sale waits.
  *
  * The morning reads' own rows (sale-waiting-quiet-2026-10-15.json), through
- * get_theses' real entry point at the moment each run began.
+ * get_stocks' real entry point at the moment each run began.
  */
 import type { StockTable } from "@/lib/agent/stock-table";
 import { statSync } from "fs";
 import fx from "@/lib/agent/__fixtures__/sale-waiting-quiet-2026-10-15.json";
 import { healCase, replayTool, thesisRow, positionRow, openingOrderRow, thesisUpdateRow, agentConfigRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
-import { rowForModel } from "@/lib/agent/row-for-model";
 import type { Trigger } from "@/lib/agent/triggers/types";
 // Its rows as the Dec 4 heal leaves them: no RSI or earnings-result trigger (expert review 1.2-6, 1.2-7); what the read said, in today's words.
 healCase(fx);
@@ -45,13 +44,13 @@ async function morningRead(c: Case, ticker: string) {
     doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
   });
   try {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", {
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", {
       seed: seed(c, ticker),
       args: { detail: "row" },
       ctx: { runId: c.run.id, analystId: c.run.analystId, runEnvironment: "LIVE" },
       quotes: { [ticker]: c.price },
     });
-    if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+    if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 2000)}`);
     // The read's one list: the stock's table row, its thesis beside it; listed = its row names a situation.
     const stock = (result.data as { stocks?: StockTable }).stocks?.rows.find((r) => r.ticker === ticker) ?? null;
     const listed = (stock?.situations.length ?? 0) > 0;
@@ -60,18 +59,15 @@ async function morningRead(c: Case, ticker: string) {
       row,
       // A quiet stock's line of the stock table says what waits for the owner.
       line: stock && !listed ? (stock.waiting ?? "") : null,
-      waits: row ? ((rowForModel(row) as Row).proposal_waiting as string | undefined) : undefined,
+      waits: stock?.waiting ?? undefined,
     };
   } finally {
     jest.useRealTimers();
   }
 }
 
-/** The row's waiting sale: its line as get_trades gives it (the price now is the replay's), then its order. */
-const SALE_WAITS = {
-  NVDA: /^NVDA · Sell 33 sh · Replay Analyst · proposed Oct 14 at a price not saved · waiting for the owner, until Oct 15's close · .* · id \S+; its order Market, Day$/,
-  CEG: /^CEG · Sell 51 sh · Replay Analyst · proposed Oct 14 at a price not saved · waiting for the owner, until Oct 15's close · .* · id \S+; its order Market, Day$/,
-};
+/** The line's Waiting cell: the sale waiting (its line, reason and history are get_trades'). */
+const SALE_WAITS = { NVDA: /^Sell 33 sh$/, CEG: /^Sell 51 sh$/ };
 
 describe("NVDA at the 10-15 morning run, its sale waiting", () => {
   const c = fx.nvda as unknown as Case;

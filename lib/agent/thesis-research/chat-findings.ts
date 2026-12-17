@@ -7,10 +7,10 @@
  * each result as the chat read it), so the model doesn't retype them into
  * research_notes, which keeps the chat's own judgment.
  *
- * Nothing the Writer's pull already fetches by code is carried
- * (thesis-research/pull-data.ts: the news, filings, the catalyst and
- * earnings calendars, the quote, the Street, and our history with the stock,
- * our trades on it included): a second copy of an event date beside the one
+ * Nothing the Writer's up-front reads already fetch is carried
+ * (get_stocks in full and get_sec_filings: the filings, the event date on
+ * file, the reports, the quote, the Street, and the thesis with its
+ * Activity): a second copy of an event date beside the one
  * on file is how EXEL's newer date nearly lost to an older one.
  * Newest first, each labeled by its tool, about 12,000 characters at most. Pure.
  */

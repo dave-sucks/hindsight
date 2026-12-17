@@ -216,7 +216,7 @@ export async function armHeldLadderOnFill(opts: {
  * Idempotent — if no matching ACTIVE thesis is found (already flipped, or
  * the close path's tool already handled it), it no-ops. Failures are logged
  * but never re-thrown: a thesis-flip miss must not roll back a fill that
- * already happened. The next agent run recovers via get_theses.
+ * already happened. The next agent run recovers via get_stocks.
  *
  * Every sale retires the thesis as SOLD, whatever its label: the next morning
  * run's Just sold look decides whether it is watched again (watch_again) or

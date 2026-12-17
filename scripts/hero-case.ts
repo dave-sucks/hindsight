@@ -66,7 +66,8 @@ import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
 import { writtenBy } from "@/lib/agent/yardstick/written";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
-import { qualityText, stockDataText } from "@/lib/agent/context/stock-data";
+import { qualityText } from "@/lib/agent/tools/get-stock-data";
+import { firstTurn, handCall } from "@/lib/agent/engine/calls";
 import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { FIX_THESE_FIELDS, validateThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
@@ -74,7 +75,7 @@ import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { BOOK_READ, bookReadText } from "@/lib/agent/context/the-book";
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
-import { cachedSystem, cachedTools } from "@/lib/agent/prompt-cache";
+import { cachedSystem, cachedTools, toolsForHistory } from "@/lib/agent/prompt-cache";
 import { toolsForModel } from "@/lib/agent/model";
 import { prisma } from "@/lib/prisma";
 import { isMarketOpen } from "@/lib/market-hours";
@@ -174,7 +175,7 @@ function isOn(call: Call, on: NonNullable<HeroCase["scoreOn"]>): boolean {
 }
 
 /** The tools a case may run for real: each only reads. */
-const READS = new Set(["get_theses", "get_trades", "get_market_context", "get_stocks", "get_sec_filings", "read_knowledge_library"]);
+const READS = new Set(["get_stocks", "get_theses", "get_trades", "get_market_context", "get_stocks", "get_sec_filings", "read_knowledge_library"]);
 
 /**
  * What code fills in each call before the tool runs (defineTool's fromRun): a
@@ -395,7 +396,7 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
     // The stock's data as the run sent it; its returns from the statements filed by the case's day; the rest of the first message is today's.
     // Its data block as sent, each situation in it named as today's row builder names it.
     const r = writerRequest(writerArgs(c), { dataBlock: sentFactToday(dataBlockOf(c.messages[0])), quality }, now);
-    return { system: r.instructions, first: r.message };
+    return { system: r.instructions, first: withReads(r) };
   }
   if (c.mode === "research-run") {
     // Its book is in its first message (lib/agent/context/the-book.ts): the get_theses read the recorded run made first, taken out of its turn.
@@ -409,15 +410,23 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
     const { market_numbers, holding_triggers, ...context } = p.context;
     // A recording before expert review 2.5-1 had the holding's lines as their own part: they stand in for its playbook.
     if (context.the_playbook == null && holding_triggers != null) context.the_playbook = holding_triggers;
-    // A recording before 2.5-4 has the stock's data without its returns: they are added as of the fill's day.
-    if (context.stock_data != null && quality && !context.stock_data.includes("returns, from its filed annual statements")) context.stock_data = stockDataText(context.stock_data, quality);
-    const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts) }, { pieces: market_numbers ? [{ id: "market_numbers", text: market_numbers }] : null, context });
-    return { system: r.instructions, first: r.message };
+    // The stock's data it was sent is its get_stocks read today; a recording before 2.5-4 has it without its returns, added as of the fill's day.
+    const { stock_data, ...rest } = context as typeof context & { stock_data?: string | null };
+    const data = stock_data != null && quality && !stock_data.includes("returns, from its filed annual statements") ? `${stock_data}\n\n${quality}` : stock_data;
+    const calls = data ? [handCall("get_stocks", AFTER_BUY.calls![0].input, data)] : [];
+    const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts) }, { pieces: market_numbers ? [{ id: "market_numbers", text: market_numbers }] : null, context: rest, calls });
+    return { system: r.instructions, first: withReads(r) };
   }
   if (c.mode !== "tactical") return { system: systemFor(c, now) };
   const args = tacticalArgs(c);
   const r = triggerRunRequest(args, { more: moreOf(sentFactToday(factsOf(c.messages[0]) ?? ""), args.autoTrade?.line ?? null) }, now);
   return dayFacts(c, r, recordFor(args), { now, environment: args.environment ?? "PAPER" }, rebuiltFacts);
+}
+
+/** A request's first turn as text: its up-front reads, each its call and what its tool sent, then its message. */
+function withReads(r: BuiltRequest): string {
+  const reads = (r.calls ?? []).map((c) => `[${c.tool}(${JSON.stringify(c.input)})]\n${((v) => (typeof v === "string" ? v : JSON.stringify(v)))((c.forModel as { value?: unknown }).value)}`);
+  return [...reads, r.message].join("\n\n");
 }
 
 /**
@@ -428,12 +437,12 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
  */
 function dayFacts(c: HeroCase, built: BuiltRequest, record: AgentRecord, input: { now: Date; environment: "PAPER" | "LIVE" }, rebuilt: boolean): { system: string; first: string; facts: string } {
   const cutOn = "the inputs the case saved when it was cut";
-  if (rebuilt) return { system: built.instructions, first: built.message, facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
-  if (!c.sentFacts) return { system: built.instructions, first: built.message, facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
+  if (rebuilt) return { system: built.instructions, first: withReads(built), facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
+  if (!c.sentFacts) return { system: built.instructions, first: withReads(built), facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
   // The facts as sent, each situation in them named as today's row builder names it (lib/agent/yardstick/todays-words.ts).
   const r = withDayFacts(built, record, input, sentFactsToday(c.sentFacts));
   const today = r.today.length ? `; ${r.today.join(", ")} today's code wrote from ${cutOn} (the run wasn't sent ${r.today.length === 1 ? "it" : "them"})` : "";
-  return { system: r.request.instructions, first: r.request.message, facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
+  return { system: r.request.instructions, first: withReads(r.request), facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
 }
 
 /**
@@ -505,6 +514,7 @@ function tacticalArgs(c: HeroCase): any {
     trigger: p.trigger,
     position: p.position ? { peakPrice: p.position.peakPrice ?? null } : null,
     fired: { price: p.fired?.price ?? null },
+    capacity: p.capacity ?? null,
     // A case that names its situations takes their text from today's
     // table, so a recorded case prints the guidance a live run prints.
     // The post-trade write-up writes up the trade; a situation asks for a decision it doesn't make (tactical-run.ts).
@@ -581,7 +591,7 @@ function bookReadOf(c: HeroCase, now: Date): string | null {
   const whole = (p: Part & { input?: unknown }) => p.type === "tool-call" && p.toolName === "get_theses" && !named(p.input);
   const at = c.messages.findIndex((m) => m.role === "assistant" && parts(m).some(whole));
   // A run from Dec 5 on was given its book in its first message: the case saved the book's read when it was cut (scripts/hero-case-from-run.ts).
-  const shape = (describedTools(c).get_theses as { toModelOutput?: (o: { toolCallId: string; input: unknown; output: unknown }) => { value?: unknown } } | undefined)?.toModelOutput;
+  const shape = (describedTools(c).get_stocks as { toModelOutput?: (o: { toolCallId: string; input: unknown; output: unknown }) => { value?: unknown } } | undefined)?.toModelOutput;
   const asSent = (raw: { data?: Record<string, unknown> }, id: string) => {
     // Its rows' situations by today's codes, as every other recorded read (lib/agent/yardstick/todays-words.ts).
     const today = raw.data ? { ...raw, data: getThesesDataToday(raw.data) } : raw;
@@ -635,7 +645,6 @@ function savedRowFromOldCase(p: Record<string, any>): Record<string, unknown> {
     bearCase: { bullets: ((t.bearCaseBullets ?? []) as string[]).map((text) => ({ text })) },
     researchAge: t.researchAge ?? null,
     researchUpdatedAt: t.researchAge?.lastWrittenAt ?? null,
-    heldThroughFloor: p.heldThroughFloor ?? null,
     situations: p.situations?.codes ?? [],
   };
 }
@@ -672,7 +681,8 @@ async function frozenAnswer(t: { toolName: string; input?: unknown; toolCallId: 
  */
 async function frozenOf(c: HeroCase, now: Date, recorded: ModelMessage[]): Promise<FrozenState> {
   const run = c.source?.runId ? await prisma.researchRun.findUnique({ where: { id: c.source.runId }, select: { accountId: true } }).catch(() => null) : null;
-  const sent = [c.sentFacts?.the_book, c.sentFacts?.the_stock_row ?? c.sentFacts?.the_stock].map((t) => (t ? sentFactToday(t) : null));
+  const facts = c.sentFacts as Record<string, string | undefined> | undefined;
+  const sent = [facts?.the_book, facts?.the_stock_row ?? facts?.the_stock].map((t) => (t ? sentFactToday(t) : null));
   return frozenState({
     at: now,
     reads: [...readsIn(recorded), ...(c.dayReads?.replies ?? [])],
@@ -699,7 +709,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   // A trigger fire's or a morning run's first message is today's too; the recorded one is replaced.
   if (first != null) c.messages = [{ role: "user", content: first }, ...c.messages.slice(1)];
   // The recorded turns in today's words: a call to a tool that is gone is what it did in today's tools, a renamed situation has its new code and a retired one is left out (lib/agent/yardstick/todays-words.ts).
-  const argsOf = await toolArgs(describedTools(c));
+  const argsOf = await toolArgs(toolsForHistory(describedTools(c)) as ToolSet);
   c.messages = inTodaysWords(c.messages, { chat: c.mode === "principal", recorded, keysOf: (t) => argsOf.get(t) ?? null });
   // A chat's analyst book rides on its newest message.
   const book = c.mode === "principal" ? chatBookOf(c) : null;
@@ -735,7 +745,7 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
       if (m.role !== "tool" || !Array.isArray(m.content)) return m;
       const content = await Promise.all(
         m.content.map(async (p) => {
-          const hook = p.type === "tool-result" ? (tools[p.toolName] as { toModelOutput?: (o: { toolCallId: string; input: unknown; output: unknown }) => unknown })?.toModelOutput : undefined;
+          const hook = p.type === "tool-result" ? (toolsForHistory(tools)[p.toolName] as { toModelOutput?: (o: { toolCallId: string; input: unknown; output: unknown }) => unknown })?.toModelOutput : undefined;
           if (!hook || p.type !== "tool-result") return p;
           const raw = p.output && typeof p.output === "object" && "value" in p.output ? (p.output as { value: unknown }).value : p.output;
           return { ...p, output: (await hook({ toolCallId: p.toolCallId, input: inputs.get(p.toolCallId), output: raw })) as typeof p.output };
@@ -1024,14 +1034,14 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
   const rows = c.dayReads?.get_theses ?? {};
   const held = Object.values(rows).filter((r) => r.status === "HOLDING").map((r) => String(r.ticker));
   const tools = pm ? managerTools(c, record, held, Object.keys(rows)) : {};
-  const shown = `${request.instructions}\n${JSON.stringify([{ role: "user", content: request.message }])}`;
+  const shown = `${request.instructions}\n${JSON.stringify([{ role: "user", content: withReads(request) }])}`;
   if (writtenPath) {
     mkdirSync(`${dirname(writtenPath)}/inputs`, { recursive: true });
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.txt`, shown);
     const defs = await Promise.all(Object.entries(toolsForModel(record.model, record.api, tools)).map(async ([n, t]) => ({ name: n, description: (t as { description?: string }).description ?? "", schema: await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema })));
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.tools.json`, JSON.stringify(pm ? defs : [{ name: "web_search", provider: "openai.tools.webSearch" }], null, 1));
     // What the model reads, as every case writes it (scripts/request-tokens.ts counts it).
-    writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system: request.instructions, messages: [{ role: "user", content: request.message }] }, null, 1));
+    writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system: request.instructions, messages: [{ role: "user", content: withReads(request) }] }, null, 1));
   }
   console.log(`\n# ${name} — ${record.model}, ${record.name}, instructions ${request.instructions.length.toLocaleString("en-US")} characters, first message ${request.message.length.toLocaleString("en-US")}, ${pm ? `${Object.keys(tools).length} tools` : "OpenAI's web search"}${pm ? `, ${Object.keys(rows).length} stocks' rows (${Object.values(rows).filter((r) => !r.notRecorded).length} recorded)` : ""}`);
   console.log(c.what);
@@ -1055,7 +1065,9 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
     let error: string | null = null;
     if (pm) {
       // Turn by turn, as its run's steps: until its write-up, with no call.
-      const messages: ModelMessage[] = [{ role: "user", content: request.message }];
+      // Its first turn as its run sends it: its up-front reads, then its message.
+      const opening = firstTurn(request);
+      const messages: ModelMessage[] = "messages" in opening ? opening.messages : [{ role: "user", content: opening.prompt }];
       const maxTurns = c.maxTurns ?? 12;
       for (let turn = 1; turn <= maxTurns; turn++) {
         turns = turn;
@@ -1083,7 +1095,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
               toolCallId: t.toolCallId,
               toolName: t.toolName,
               output: (t.toolName === "get_theses" && !t.invalid && ((t.input as { tickers?: string[] } | undefined)?.tickers?.length ?? 0) > 0
-                ? await dayRead(c, t, (tools.get_theses as { toModelOutput?: ToModel } | undefined)?.toModelOutput)
+                ? await dayRead(c, t, (tools.get_stocks as { toModelOutput?: ToModel } | undefined)?.toModelOutput)
                 : ((t.invalid ? null : await frozenAnswer(t, frozen, tools)) ??
                   { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: REPLAY_NOT_RUN } })) as { type: "json"; value: never },
             })),
@@ -1100,7 +1112,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
         const r = await generateText({
           model,
           system: request.instructions,
-          prompt: request.message,
+          ...firstTurn(request),
           tools: toolsForModel(record.model, record.api, { web_search: openai.tools.webSearch({}) }) as ToolSet,
           output: Output.object({ schema: jsonSchema(record.reply!.schema(input)), name: record.reply!.name }),
           ...(record.maxOutputTokens ? { maxOutputTokens: record.maxOutputTokens } : {}),

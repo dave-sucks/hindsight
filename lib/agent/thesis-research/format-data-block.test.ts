@@ -15,7 +15,7 @@
 // The reports' line comes from their loader's module, which reads the database.
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-import { formatDataBlock, insiderDays } from "./format-data-block";
+import { formatStockData, insiderDays } from "./format-data-block";
 import { computePriceStructure, type DailyBar } from "@/lib/market-data/price-structure";
 
 const DAY0 = Date.UTC(2025, 0, 1);
@@ -56,13 +56,14 @@ function inputs(technicals: unknown) {
     analystCoverage: null,
     insider: null,
     reports: null,
-    peers: null,
-    filings: null,
+    returns: null,
+    insiderCluster: null,
+    catalystOnFile: undefined,
   };
 }
 
-describe("formatDataBlock — the chart, in dollars", () => {
-  const out = formatDataBlock(inputs({ ...chart, volumeFeed: "sip" }));
+describe("formatStockData — the chart, in dollars", () => {
+  const out = formatStockData(inputs({ ...chart, volumeFeed: "sip" }));
 
   it("leaves the averages, RSI, the ATR, the ranges and the price to the stock's row and chart line (ER-150 item 3)", () => {
     expect(out).not.toContain("Moving averages");
@@ -98,7 +99,7 @@ describe("formatDataBlock — the chart, in dollars", () => {
 
   it("says which feed the volume came from", () => {
     expect(out).toContain("consolidated volume");
-    expect(formatDataBlock(inputs({ ...chart, volumeFeed: "iex" }))).toContain("IEX-only volume");
+    expect(formatStockData(inputs({ ...chart, volumeFeed: "iex" }))).toContain("IEX-only volume");
   });
 
   it("tells the writer the chart numbers are where its playbook's prices come from", () => {
@@ -108,7 +109,7 @@ describe("formatDataBlock — the chart, in dollars", () => {
   });
 
   it("says the chart is unavailable when there are no bars", () => {
-    const none = formatDataBlock(inputs(null));
+    const none = formatStockData(inputs(null));
     expect(none).toContain("## Price structure");
     expect(none).toContain("(chart unavailable — no daily bars)");
     // The price is the stock's row's, never this block's (ER-150 item 3).
@@ -116,7 +117,7 @@ describe("formatDataBlock — the chart, in dollars", () => {
   });
 });
 
-describe("formatDataBlock — one reports section, get_stock_data's (Dec 10)", () => {
+describe("formatStockData — one reports section, get_stock_data's (Dec 10)", () => {
   // The Writer's block had its own Earnings History read beside the reports get_stock_data now carries: one section,
   // from one source (./data/reports.ts), its last report and day count first (HPE 2026-09-15).
   const reports = {
@@ -131,7 +132,7 @@ describe("formatDataBlock — one reports section, get_stock_data's (Dec 10)", (
     moveLine: null,
     notes: [],
   };
-  const out = formatDataBlock({ ...inputs(null), reports });
+  const out = formatStockData({ ...inputs(null), reports });
   it("prints the reports once, under Earnings History, the last report's day count first", () => {
     expect(out.match(/## Earnings History/g)).toHaveLength(1);
     expect(out).not.toContain("## Reports");
@@ -139,14 +140,14 @@ describe("formatDataBlock — one reports section, get_stock_data's (Dec 10)", (
     expect(out).toContain("EPS $0.62 vs $0.58 est (+6.9%), a beat");
   });
   it("says the reports couldn't be read when they couldn't", () => {
-    expect(formatDataBlock(inputs(null))).toContain("## Earnings History\n\n(reports unavailable)");
+    expect(formatStockData(inputs(null))).toContain("## Earnings History\n\n(reports unavailable)");
   });
 });
 
-describe("formatDataBlock — the valuation at today's price (blind test 2026-11-24)", () => {
+describe("formatStockData — the valuation at today's price (blind test 2026-11-24)", () => {
   // The block carried two unlabeled P/Es at Finnhub's price (CEG 43.1 and 22.9)
   // and no forward one; the Writer divided for itself (ACN 16.7×, really 17.0×).
-  const out = formatDataBlock({
+  const out = formatStockData({
     ...inputs(null),
     stockData: { ticker: "ACN", quote: { current: 247.7, changePercent: -1.1, marketCap: 247.7 * 590.74e6 } } as never,
     reports: { quarterlyEps: [3.29, 3.8, 2.93, 3.94], nextReport: null, latest: null, reports: [], averageMovePct: null, lastLine: "", nextLine: "", countLine: null, moveLine: null, notes: [] },
@@ -160,11 +161,11 @@ describe("formatDataBlock — the valuation at today's price (blind test 2026-11
   });
 });
 
-describe("formatDataBlock — what reads wrong left out (expert review F2-5)", () => {
+describe("formatStockData — what reads wrong left out (expert review F2-5)", () => {
   it("leaves out the event section when the filings never speak of the FDA, says none dated when they do, and keeps a failed lookup", () => {
-    expect(formatDataBlock({ ...inputs(chart), catalystOnFile: undefined })).not.toMatch(/Event date on file|FDA/);
-    expect(formatDataBlock({ ...inputs(chart), catalystOnFile: null })).toContain("## Event date on file\n\nNone dated: the company's filings of the last ~13 months speak of the FDA, and none gives a dated decision.");
-    expect(formatDataBlock({ ...inputs(chart), catalystOnFile: { failed: true } })).toContain("## Event date on file\n\nUnavailable");
+    expect(formatStockData({ ...inputs(chart), catalystOnFile: undefined })).not.toMatch(/Event date on file|FDA/);
+    expect(formatStockData({ ...inputs(chart), catalystOnFile: null })).toContain("## Event date on file\n\nNone dated: the company's filings of the last ~13 months speak of the FDA, and none gives a dated decision.");
+    expect(formatStockData({ ...inputs(chart), catalystOnFile: { failed: true } })).toContain("## Event date on file\n\nUnavailable");
   });
 
   it("reads one person's fills on one day as one line: Nvidia, Dec 4, one officer's sale was ten lines", () => {
@@ -173,7 +174,7 @@ describe("formatDataBlock — what reads wrong left out (expert review F2-5)", (
     expect(days).toHaveLength(2);
     expect(days[0]).toMatchObject({ shares: 10_000, count: 10, value: 1_845_000 });
     expect(days[0].avgPrice).toBeCloseTo(184.5);
-    const block = formatDataBlock({
+    const block = formatStockData({
       ...inputs(chart),
       insider: { windowDays: 90, netDirection: "SELLING", netValue: -1_930_000, totalTxns: 11, topInsiders: [], recentTxns: [...Array.from({ length: 10 }, (_, i) => fill(1_000, 180 + i)), { ...fill(500, 170), date: "2026-12-03" }] },
     });
@@ -183,7 +184,7 @@ describe("formatDataBlock — what reads wrong left out (expert review F2-5)", (
 
   it("says a sale under a trading plan set in advance on its line, apart from one chosen that day (g-insider-planned-sale)", () => {
     const fill = (shares: number, planned?: true) => ({ date: "2026-10-19", insider: "Flower Johanna", role: "Director", side: "SELL" as const, shares, avgPrice: 230, value: shares * 230, ...(planned ? { planned } : {}) });
-    const block = formatDataBlock({
+    const block = formatStockData({
       ...inputs(chart),
       insider: { windowDays: 90, netDirection: "SELLING", netValue: -460_000, totalTxns: 3, topInsiders: [], recentTxns: [fill(500, true), fill(500, true), fill(1_000)] },
     });
@@ -194,40 +195,15 @@ describe("formatDataBlock — what reads wrong left out (expert review F2-5)", (
   it("says on the net line how much of it was on plans set in advance (g-insider-planned-sale)", () => {
     const fill = { date: "2026-10-19", insider: "Flower Johanna", role: "Director", side: "SELL" as const, shares: 2_000, avgPrice: 230, value: 460_000 };
     const insider = { windowDays: 90, netDirection: "SELLING" as const, netValue: -460_000, totalTxns: 1, topInsiders: [], recentTxns: [fill] };
-    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, plannedValue: -230_000 } })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d; sales on plans set in advance: -$230K)");
-    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, netValue: 1_000_000, netDirection: "BUYING" as const, plannedValue: -3_000_000 } })).toContain("(+$1.00M across 1 transaction(s), 90d; sales on plans set in advance: -$3.00M)");
-    expect(formatDataBlock({ ...inputs(chart), insider: { ...insider, plannedValue: -300 } })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d)\n");
-    expect(formatDataBlock({ ...inputs(chart), insider })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d)");
+    expect(formatStockData({ ...inputs(chart), insider: { ...insider, plannedValue: -230_000 } })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d; sales on plans set in advance: -$230K)");
+    expect(formatStockData({ ...inputs(chart), insider: { ...insider, netValue: 1_000_000, netDirection: "BUYING" as const, plannedValue: -3_000_000 } })).toContain("(+$1.00M across 1 transaction(s), 90d; sales on plans set in advance: -$3.00M)");
+    expect(formatStockData({ ...inputs(chart), insider: { ...insider, plannedValue: -300 } })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d)\n");
+    expect(formatStockData({ ...inputs(chart), insider })).toContain("Net direction: SELLING (-$460K across 1 transaction(s), 90d)");
   });
 
   it("keeps one person's buy and sale on the same day as two lines", () => {
     const fill = (side: "BUY" | "SELL", shares: number, price: number) => ({ date: "2026-12-04", insider: "Jane Roe", role: "CFO", side, shares, avgPrice: price, value: shares * price });
     const days = insiderDays([fill("SELL", 1_000, 180), fill("BUY", 200, 178), fill("SELL", 1_000, 182)]);
     expect(days.map((d) => [d.side, d.shares, d.count])).toEqual([["SELL", 2_000, 2], ["BUY", 200, 1]]);
-  });
-});
-
-describe("formatDataBlock — the company's own latest words (Expert Review ER-149)", () => {
-  const row = (type: string, date: string, items: string[], url: string) => ({ type, date, description: `${type} filed`, tier: "CONTEXT", items, url });
-  const filings = {
-    filings: [
-      row("8-K", "2026-11-20", ["5.02"], "https://www.sec.gov/a"),
-      row("8-K", "2026-11-05", ["2.02", "9.01"], "https://www.sec.gov/release"),
-      row("10-Q", "2026-11-06", [], "https://www.sec.gov/q3"),
-      row("8-K", "2026-08-06", ["2.02"], "https://www.sec.gov/old-release"),
-    ],
-  };
-
-  it("names the newest earnings release and the newest 10-Q with their links, before the list", () => {
-    const block = formatDataBlock({ ...inputs(chart), filings });
-    expect(block).toContain("The latest earnings release: 2026-11-05, https://www.sec.gov/release\nThe latest quarterly report (10-Q): 2026-11-06, https://www.sec.gov/q3");
-    expect(block).not.toContain("old-release");
-    expect(block).toContain("2026-11-20 — 8-K filed");
-  });
-
-  it("names neither when the window holds neither, and keeps the list as it was", () => {
-    const block = formatDataBlock({ ...inputs(chart), filings: { filings: [filings.filings[0]] } });
-    expect(block).not.toContain("The latest");
-    expect(block).toContain("## Recent SEC Filings\n\n2026-11-20 — 8-K filed");
   });
 });

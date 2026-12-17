@@ -2,7 +2,7 @@
  * Context read one way: one loader per fact, keyed to the run's subject
  * (./bundles.ts). Every record reads inside its subject's bundle; a thesis
  * brings its own playbook only; the analyst's room comes where a buy is a
- * choice; the analyst's book is its get_theses read as the model is handed
+ * choice; the analyst's book is its get_stocks read as the model is handed
  * it, and a stock's row and situations are one read.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -80,12 +80,30 @@ describe("a thesis brings its own playbook, and its analyst's to pick from", () 
   });
 });
 
+describe("the analyst's room, where a buy is one of the choices", () => {
+  const seed = {
+    agentConfig: [analyst],
+    position: [positionRow({ id: "p1", analystId: REPLAY_ANALYST_ID, symbol: "NVDA", status: "OPEN" })],
+  };
+
+  // In the first message (docs/plans/TOOLS.md, the stable prefix): the analyst's text is the same on every run, with no room.
+  it("on a stock it doesn't hold", async () => {
+    const [room, text] = await withDb(seed, async ({ FACTS }) => Promise.all([FACTS.analyst_room.thesis!(thesisRun("WST", "t2") as never), FACTS.the_analyst.thesis!(thesisRun("WST", "t2") as never)]));
+    expect(room).toBe("Positions: 1 of 4 — 3 free. It holds $NVDA.");
+    expect(text).not.toContain("Positions:");
+  });
+
+  it("not on a stock it holds: an add takes no new slot", async () => {
+    const room = await withDb(seed, async ({ FACTS }) => FACTS.analyst_room.thesis!(thesisRun("NVDA", "t1") as never));
+    expect(room).toBeNull();
+  });
+});
 
 describe("reads through the run's own tools", () => {
-  // The stand-in get_theses: its table at a line's depth, its stocks in a situation (`inASituation` of them) at a row's.
+  // The stand-in get_stocks: its table at a line's depth, its stocks in a situation (`inASituation` of them) at a row's.
   const bookTool = (asked: unknown[], inASituation: number) =>
     ({
-      get_theses: {
+      get_stocks: {
         execute: async (input: { detail?: string }) => (asked.push(input), { ok: true, ui: "thesis-card", summary: "s", data: { count: input.detail === "line" ? 2 : inASituation } }),
         // The tool's text (lib/agent/theses-text.ts), as it hands it to the model.
         toModelOutput: ({ input }: { input: { detail?: string } }) => ({
@@ -95,10 +113,10 @@ describe("reads through the run's own tools", () => {
       },
     }) as unknown as ContextRun["toolset"];
 
-  it("the analyst's book is its get_theses reads, as the model is handed them: the table, then its stocks in a situation", async () => {
+  it("the pinned chat's book is its analyst's get_stocks reads, as the model is handed them: the table, then its stocks in a situation", async () => {
     const asked: unknown[] = [];
     const text = await withDb({}, async ({ FACTS }) =>
-      FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset: bookTool(asked, 1) } as never),
+      FACTS.the_book.chat!({ subject: { kind: "chat", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset: bookTool(asked, 1) } as never),
     );
     // Every stock a line, then the stocks in a situation at a row's depth, the analyst's (lib/agent/context/the-book.ts, BOOK_READ).
     const { BOOK_READ } = jest.requireActual<typeof import("@/lib/agent/context/the-book")>("@/lib/agent/context/the-book");
@@ -112,12 +130,24 @@ describe("reads through the run's own tools", () => {
   it("with no stock in a situation, the book is its table and no second heading", async () => {
     const asked: unknown[] = [];
     const text = await withDb({}, async ({ FACTS }) =>
-      FACTS.the_book.analyst!({ subject: { kind: "analyst", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset: bookTool(asked, 0) } as never),
+      FACTS.the_book.chat!({ subject: { kind: "chat", ...IN_BOOK, analystId: REPLAY_ANALYST_ID }, now: NOW, toolset: bookTool(asked, 0) } as never),
     );
     expect(asked).toHaveLength(2);
     expect(text).toBe("## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\nNVDA | held\nWST | watch");
   });
 
+  it("a stock's situations are its up-front get_stocks read's, read no second time", async () => {
+    let reads = 0;
+    const row = { id: "t1", ticker: "NVDA", status: "HOLDING", direction: "LONG", situations: ["SALE_FIRED"], triggers: [] };
+    // The read's one list: the stock's table row, its thesis beside it.
+    const data = { detail: "full", stocks: { asOf: null, rows: [{ id: "t1", ticker: "NVDA", status: "held", situations: ["Possible sell"], thesis: row }] } };
+    const toolset = { get_stocks: { execute: async () => (reads++, { ok: true, data }) } } as unknown as ContextRun["toolset"];
+    const calls = [{ toolCallId: "upfront-1", tool: "get_stocks", input: { ids: ["t1"], detail: "full" }, output: { ok: true, data }, forModel: { type: "text", value: "" }, at: "" }];
+    const run = { ...thesisRun("NVDA", "t1", toolset), calls };
+    const situations = await withDb({}, async ({ FACTS }) => FACTS.situations.thesis!(run as never));
+    expect(reads).toBe(0);
+    expect(situations).toContain("## Its situations\nThe situations $NVDA is in, and what each asks:\n\nPossible sell\n");
+  });
 });
 
 /** Vendor reads doubled for one test: each module is the real one with the named exports replaced, and put back after. */
@@ -352,85 +382,17 @@ describe("this_week and headlines on the account: every stock it holds and watch
   });
 });
 
-describe("stock_data: the stock's data, its returns read live unless the run hands them over", () => {
-  const year = (period: string, filed: string) => ({
-    period,
-    periodStart: null,
-    year: Number(period.slice(0, 4)),
-    quarter: null,
-    form: "10-K",
-    filed,
-    revenue: 100,
-    costOfRevenue: 40,
-    grossProfit: 60,
-    operatingIncome: 20,
-    pretaxIncome: 18,
-    interestExpense: null,
-    netIncome: 15,
-    dilutedEps: 1,
-    depreciation: null,
-    operatingCashFlow: null,
-    capex: null,
-    freeCashFlow: null,
-    cash: null,
-    totalAssets: 120,
-    currentLiabilities: 20,
-    equity: null,
-  });
-
-  it("reads the business's returns from its filed annual statements when the run hands none over", async () => {
-    const getReportedFinancials = jest.fn(async () => ({ periods: [year("2025-12-31", "2026-02-20")] }));
-    const run = thesisRun("NVDA", "t1");
-    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials } }, () =>
-      withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!({ ...run, given: { stockData: "## NVDA data block" } } as never)),
-    );
-    expect(getReportedFinancials).toHaveBeenCalledWith("NVDA", "annual", 12);
-    expect(text).toMatch(/^## NVDA data block\n\n## \$NVDA's returns, from its filed annual statements\n/);
-    expect(text).toContain("Fiscal year 2025");
-    expect(text).toContain("Return on capital");
-  });
-
-  it("leaves the returns out, and reads nothing, when the run hands over none (quality: null)", async () => {
-    const getReportedFinancials = jest.fn();
-    const run = thesisRun("NVDA", "t1");
-    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials } }, () =>
-      withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!({ ...run, given: { stockData: "## NVDA data block", quality: null } } as never)),
-    );
-    expect(getReportedFinancials).not.toHaveBeenCalled();
-    expect(text).toBe("## NVDA data block");
-  });
-
-  it("is nothing for a run that pulled no data: the stock's row and chart are the stock's (the_stock), said once", async () => {
-    const getReportedFinancials = jest.fn();
-    const run = thesisRun("NVDA", "t1");
-    const text = await withVendors({ "@/lib/market-data/finnhub-financials": { getReportedFinancials } }, () =>
-      withDb({}, async ({ FACTS }) => FACTS.stock_data.thesis!(run as never)),
-    );
-    expect(getReportedFinancials).not.toHaveBeenCalled();
-    expect(text).toBeNull();
-  });
-
-  it("a stock with no thesis yet (the Writer's first look) is its row and chart line, as get_stocks writes them", async () => {
-    const part = "## $NVDA, its row and chart\n(the stock's row and chart line)";
-    const loadStockPart = jest.fn(async () => part);
-    const run = thesisRun("NVDA", null as never);
-    const text = await withVendors({ "@/lib/agent/stock-part": { loadStockPart } }, () => withDb({}, async ({ FACTS }) => FACTS.the_stock.thesis!(run as never)));
-    expect(loadStockPart).toHaveBeenCalledWith("NVDA", expect.objectContaining({ now: NOW }));
-    expect(text).toBe(part);
-  });
-});
-
-describe("the_book in the chat: pinned, the analyst's get_theses read; at the portfolio level, the account's stock table", () => {
+describe("the_book in the chat: pinned, the analyst's get_stocks read; at the portfolio level, the account's stock table", () => {
   const chatRun = (analystId: string | null, toolset: unknown) => ({ subject: { kind: "chat" as const, ...IN_BOOK, analystId }, now: NOW, toolset });
 
-  it("pinned to an analyst, the chat gets the analyst's book, named in the read: its get_theses reads every analyst's", async () => {
+  it("pinned to an analyst, the chat gets the analyst's book, named in the read: its get_stocks reads every analyst's", async () => {
     // The reads as the model reads them (thesesForModel's shape): the table's lines, then a block a stock in a situation.
     const execute = jest.fn(async (input: { detail?: string }) =>
       input.detail === "line"
         ? { ok: true, summary: "1 thesis (1 watching)", data: { count: 1, detail: "line", stocks: ["NVDA | watch"] } }
         : { ok: true, summary: "1 thesis (1 watching)", data: { count: 1, detail: "row", stocks: ["### NVDA\nStatus: watch"] } },
     );
-    const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(REPLAY_ANALYST_ID, { get_theses: { execute } }) as never));
+    const text = await withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(REPLAY_ANALYST_ID, { get_stocks: { execute } }) as never));
     const { BOOK_READ } = jest.requireActual<typeof import("@/lib/agent/context/the-book")>("@/lib/agent/context/the-book");
     expect(execute).toHaveBeenNthCalledWith(1, { detail: "line", analyst: REPLAY_ANALYST_ID }, expect.anything());
     expect(execute).toHaveBeenNthCalledWith(2, { ...BOOK_READ, analyst: REPLAY_ANALYST_ID }, expect.anything());
@@ -444,7 +406,7 @@ describe("the_book in the chat: pinned, the analyst's get_theses read; at the po
     const loadStockTable = jest.fn(async () => table);
     const text = await withVendors(
       { "@/lib/agent/stock-table-load": { loadStockTable }, "@/lib/actions/api-keys.actions": { resolveAlpacaCredentials: async () => null } },
-      () => withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(null, { get_theses: { execute } }) as never)),
+      () => withDb({}, async ({ FACTS }) => FACTS.the_book.chat!(chatRun(null, { get_stocks: { execute } }) as never)),
     );
     const { stockTableText } = jest.requireActual<typeof import("@/lib/agent/context/the-book")>("@/lib/agent/context/the-book");
     expect(loadStockTable).toHaveBeenCalledWith(expect.objectContaining({ accountId: IN_BOOK.accountId, environment: IN_BOOK.environment }));

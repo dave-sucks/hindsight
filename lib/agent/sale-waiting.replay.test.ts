@@ -19,7 +19,7 @@
  *    sold.
  *
  * Production rows, read-only (sale-waiting-2026-10.json, with MU's row and
- * orders from sale-lapses-2026-10-13.json), through get_theses' real entry
+ * orders from sale-lapses-2026-10-13.json), through get_stocks' real entry
  * point and the runner's work-list check (which replaced complete_run).
  */
 import type { StockTable } from "@/lib/agent/stock-table";
@@ -94,13 +94,13 @@ async function at<T>(iso: string, fn: () => Promise<T>): Promise<T> {
   }
 }
 
-type Read = { row: Row | null; quiet: Row | null; modelRow: Row | null; modelLine: string | null };
+type Read = { row: Row | null; quiet: Row | null; modelRow: Row | null; modelLine: string | null; waiting: string | null };
 
 /** The morning read of one stock: its thesis, listed or in no situation, and what the model reads of it (the one row builder). */
 async function morningRead(seed: Record<string, Row[]>, when: string, ticker: string, price: number): Promise<Read> {
   return at(when, async () => {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed, args: { detail: "row" }, ctx: { runEnvironment: "LIVE" }, quotes: { [ticker]: price } });
-    if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed, args: { detail: "row" }, ctx: { runEnvironment: "LIVE" }, quotes: { [ticker]: price } });
+    if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 2000)}`);
     // The read's one list: the stock's table row, its thesis beside it; listed = its row names a situation.
     const stock = (result.data as { stocks?: StockTable }).stocks?.rows.find((r) => r.ticker === ticker) ?? null;
     const listed = (stock?.situations.length ?? 0) > 0;
@@ -111,6 +111,8 @@ async function morningRead(seed: Record<string, Row[]>, when: string, ticker: st
       quiet,
       modelRow: row ? (rowForModel(row) as Row) : null,
       modelLine: stock && !listed ? (stock.waiting ?? "") : null,
+      // The line's Waiting cell: the trade waiting (its line, reason and history are get_trades').
+      waiting: stock?.waiting ?? null,
     };
   });
 }
@@ -133,14 +135,11 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is it
 
     // The waiting sale is the lapsed sale asked again, so the lapse is not raised beside it; the floor's fire and the -4% day's review are.
     // A review woken by a % move is news, a big move (expert review 3.3, 2026-12-03): the -4% day reads as news.
-    const { row, quiet, modelRow } = await morningRead(muSeed(), fx.mu.run.startedAt, "MU", mu.price);
+    const { row, quiet, waiting } = await morningRead(muSeed(), fx.mu.run.startedAt, "MU", mu.price);
     expect(quiet).toBeNull();
     expect(row?.situations).toEqual(["NEWS", "SALE_FIRED"]);
     expect(row?.needsAction).not.toMatchObject({ kind: "SALE_DECLINED" });
-    // Its line, as get_trades gives it, says it was proposed five times since the first sale on the holding (Sep 28).
-    const waiting = String(modelRow?.proposal_waiting);
-    expect(waiting).toMatch(/^MU · Sell 13 sh · Replay Analyst · proposed Oct 12 at a price not saved · waiting for the owner, until Oct 13's close · proposed 5 times since Sep 28 · /);
-    expect(waiting).toMatch(/ · would realize \+\$[\d,.]+ · id cmv5ai923000206jkdvqzvc20; its order Market, Day$/);
+    expect(waiting).toBe("Sell 13 sh");
   });
 
   it("the work-list check owes nothing at the run's first close-out: its one note answered the review and the sale", async () => {
@@ -173,11 +172,11 @@ describe("MU 10-13 14:00:57 UTC: the 10-12 sale has expired, so the sale is back
   it("no sale waits: the lapsed sale leads again, now three lapses", async () => {
     const e = fx.mu.expired;
     const orders = mu.orders.map((o) => (o.status === "AWAITING_APPROVAL" ? { ...o, ...e.order } : o));
-    const { row, modelRow } = await morningRead(muSeed(orders, [...fx.mu.activity, ...fx.mu.runRows, ...e.activity]), e.at, "MU", e.price);
+    const { row, waiting } = await morningRead(muSeed(orders, [...fx.mu.activity, ...fx.mu.runRows, ...e.activity]), e.at, "MU", e.price);
 
     expect(row?.situations).toEqual(expect.arrayContaining(["SALE_FIRED"]));
     expect(row?.needsAction).toMatchObject({ kind: "SALE_DECLINED", declineCount: 0, lapseCount: 3, floorPrice: 1005 });
-    expect(modelRow?.proposal_waiting).toBeUndefined();
+    expect(waiting).toBeNull();
   });
 });
 
@@ -188,10 +187,10 @@ describe("NVDA 10-09 08:00 ET: the fired $236 sale is its work, with that sale w
   });
 
   it("the read: NVDA is listed for the sale, as the run's read was, and the row says the sale waits", async () => {
-    const { row, modelRow } = await morningRead(nvSeed(), nv.run.startedAt, "NVDA", nv.price);
+    const { row, waiting } = await morningRead(nvSeed(), nv.run.startedAt, "NVDA", nv.price);
     expect(row?.situations).toEqual(nv.readSituations);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", action: "EXIT" });
-    expect(String(modelRow?.proposal_waiting)).toMatch(/^NVDA · Sell 33 sh · Replay Analyst · proposed Oct 8 /);
+    expect(waiting).toBe("Sell 33 sh");
   });
 
   it("the work-list check asks for NVDA when the run wrote nothing on it", async () => {

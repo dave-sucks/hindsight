@@ -1,6 +1,6 @@
 /**
  * Hindsight Issues ER-139 (2026-12-10), context: the trigger run reads its stock at a row's depth (the_stock_row,
- * lib/agent/context/the-stock.ts): each of its own triggers as its sentence with its id and no reason. The fired
+ * lib/agent/engine/agents/trigger-run.ts): each of its own triggers as its sentence with its id and no reason. The fired
  * trigger's note moves to the fire's message (fireMessage), so it is still said once.
  */
 

@@ -1,5 +1,5 @@
 /**
- * get-theses.detail-split.test.ts — one depth for every stock in a read.
+ * get-stocks.detail-split.test.ts — one depth for every stock in a read.
  *
  * The reply is one list, `stocks`: every stock a row of the stock table, and
  * at detail row or full each row carries its thesis beside it. A list
@@ -34,7 +34,7 @@ jest.mock("@/lib/alpaca", () => ({
   // P1-39: daily bars for the HELD_THROUGH_FLOOR recent-low fetch.
   getBars: jest.fn().mockResolvedValue([]),
 }));
-// get_theses reads each price, with the time it printed, from
+// get_stocks reads each price, with the time it printed, from
 // lib/market-data/live-quote. The cases below set prices on
 // `getLatestPrices`; this hands them over printed "now".
 jest.mock("@/lib/market-data/live-quote", () => {
@@ -48,7 +48,7 @@ jest.mock("@/lib/market-data/live-quote", () => {
   };
 });
 
-import { getTheses } from "./get-theses";
+import { getStocks } from "./get-stocks";
 import { thesesIn } from "@/lib/agent/stock-table";
 import { getBars, getLatestPrices } from "@/lib/alpaca";
 import type { ToolContext } from "@/lib/agent/tool-context";
@@ -144,7 +144,7 @@ function thesisRow(over: Record<string, unknown>) {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 async function run(ctx: ToolContext, args: Record<string, unknown> = {}): Promise<any> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const tool = getTheses(ctx) as unknown as { execute: (a: any) => Promise<any> };
+  const tool = getStocks(ctx) as unknown as { execute: (a: any) => Promise<any> };
   return tool.execute(args);
 }
 
@@ -166,7 +166,7 @@ beforeEach(() => {
   mockGetBars.mockResolvedValue([]);
 });
 
-describe("get_theses — one depth for every stock (MORNING_PLAN)", () => {
+describe("get_stocks — one depth for every stock (MORNING_PLAN)", () => {
   it("a list reads as lines by default, every stock a table row and no thesis; at row every stock carries its thesis", async () => {
     mockThesisFindMany.mockResolvedValue([
       thesisRow({ id: "t_quiet", ticker: "QUIET" }),
@@ -349,15 +349,8 @@ describe("get_theses — one depth for every stock (MORNING_PLAN)", () => {
     expect(row.needsAction?.kind).toBe("SALE_DECLINED");
     expect(row.needsAction?.rejectMessage).toBe("hold, re-propose if it drops more");
 
-    // The context rides alongside so the proposal can say "1st day under your
-    // $90 floor, recent low $84.20" — informational only.
-    expect(row.heldThroughFloor).toEqual({
-      floorPrice: 90,
-      declined: 1,
-      lapsed: 0,
-      rejectMessage: "hold, re-propose if it drops more",
-      recentLow: 84.2,
-    });
+    // The owner's words are get_trades' to give (ER-189 PR E); the row carries no copy.
+    expect(row).not.toHaveProperty("heldThroughFloor");
   });
 
   it("held-through context is dropped once price recovers above the floor (review finding #1)", async () => {
@@ -416,7 +409,6 @@ describe("get_theses — one depth for every stock (MORNING_PLAN)", () => {
     expect(rowOf(res, "HELD")!.situations.length).toBeGreaterThan(0);
     const theses = thesesIn(res.data);
     expect(theses).toHaveLength(1);
-    expect(theses[0].heldThroughFloor).toBeNull();
     // unapprovedExitCount is all-time and price-independent — still counted.
     expect(theses[0].unapprovedExitCount).toBe(1);
   });
@@ -438,7 +430,7 @@ describe("get_theses — one depth for every stock (MORNING_PLAN)", () => {
   });
 });
 
-describe("get_theses — the same depth at every door (step 8)", () => {
+describe("get_stocks — the same depth at every door (step 8)", () => {
   it.each(["INTRADAY_TACTICAL", "DISCOVERY", "PRINCIPAL_CHAT", undefined])(
     "runMode=%s reads a list like the morning run: a line each by default, a thesis each at row",
     async (mode) => {
@@ -479,7 +471,7 @@ describe("get_theses — the same depth at every door (step 8)", () => {
 });
 
 // ── DAV-292 / DAV-286 — two inputs the run wasn't getting ──────────────────
-describe("get_theses — a stock with no setup named, and a buy that fired into a full analyst", () => {
+describe("get_stocks — a stock with no setup named, and a buy that fired into a full analyst", () => {
   it("PEAD 2026-09-18's held names with no setup named are quiet, with no ask (\"no setup named\" deleted 2026-11-13)", async () => {
     const held = (ticker: string, setupId: string | null) =>
       thesisRow({ id: `t_${ticker}`, ticker, status: "HOLDING", setupId, researchRun: { agentConfig: { setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"] } } });

@@ -63,7 +63,6 @@ jest.mock("@/lib/agent/triggers/load-levels", () => ({
   parseTriggerState: jest.fn().mockReturnValue({}),
   horizonFor: () => "TARGET",
 }));
-jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: jest.fn() }));
 jest.mock("@/lib/agent/gate-rejections", () => ({
   recordGateRejection: mockRecordGateRejection,
   detectGateRejection: jest.requireActual("@/lib/agent/gate-rejections").detectGateRejection,

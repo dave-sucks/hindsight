@@ -161,7 +161,7 @@ export const recordThesis = defineTool({
                   `If your conviction on this position has dropped, the correct tools are:\n` +
                   `  • write_note(thesis_id, note, verdict: "WEAKER", conviction: <a lower level>, conviction_rationale: "<why>") and edit_triggers(thesis_id, edit: [<the floor's id, a tighter value>]) — keep the position but reflect lower conviction, OR\n` +
                   `  • sell(ticker) — exit the position; the next morning run looks at it once more and decides whether to watch it again.\n` +
-                  `Find the active LONG/SHORT thesis_id via get_theses(tickers: ["${args.ticker}"]). Do NOT retry record_thesis on ${args.ticker} with direction PASS — it will reject again.`,
+                  `Find the active LONG/SHORT thesis_id via get_stocks(tickers: ["${args.ticker}"]). Do NOT retry record_thesis on ${args.ticker} with direction PASS — it will reject again.`,
               },
               sources: [],
             };

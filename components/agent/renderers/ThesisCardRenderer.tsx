@@ -61,7 +61,7 @@ interface Props {
   inGroup?: boolean;
 }
 
-const READ_TOOLS = new Set(["get_theses"]);
+const READ_TOOLS = new Set(["get_stocks", "get_theses"]);
 /** A dispatched writer is a thesis being written — its own section. */
 const DISPATCH_TOOLS = new Set(["dispatch_thesis_research"]);
 /**

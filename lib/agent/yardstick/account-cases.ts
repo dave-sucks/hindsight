@@ -6,6 +6,7 @@
  * snapshot held and had waiting; the request today's record makes from them;
  * and each agent's grade, from expert reviews 5.7, 5.8 and 12.1.
  */
+import { handCall } from "@/lib/agent/engine/calls";
 import { composeAgentRequest, PIECE_OF } from "@/lib/agent/engine/engine";
 import { CONTEXT } from "@/lib/agent/engine/parts";
 import { isFile, type AgentInput, type AgentRecord, type BuiltRequest, type ContextId } from "@/lib/agent/engine/types";
@@ -16,12 +17,12 @@ import type { DayFacts } from "./day-facts";
 export type AccountAgent = "portfolio_manager" | "market_reviewer" | "look_back";
 
 /** A fact a run was sent under a name it no longer has, and its name today. */
-const RENAMED: Readonly<Record<string, ContextId>> = { account_writeups: "manager_writeup", reviewer_last: "reviewer_writeup" };
+const RENAMED: Readonly<Record<string, ContextId>> = { account_writeups: "manager_writeup", reviewer_last: "reviewer_notes" };
 
 /** What a renamed fact held that today's fact of its name doesn't: said beside the case. */
 const FOLDED: Readonly<Record<string, string>> = {
   account_writeups: "account_writeups: the day's held the Portfolio Manager's and the look back's write-ups in one fact; sent whole as manager_writeup",
-  reviewer_last: "reviewer_last: the day's held its notes and its last digest in one fact; sent whole as reviewer_writeup, its notes inside it (today each note is in its stock's Activity)",
+  reviewer_last: "reviewer_last: the day's held its notes and its last digest in one fact; sent whole as reviewer_notes, its last digest inside it (today that is reviewer_writeup)",
 };
 
 /**
@@ -37,7 +38,7 @@ const FOLDED: Readonly<Record<string, string>> = {
  * from Dec 10 with the look back's in `account_writeups`) is today's
  * `manager_writeup` again, a fact per writer; the
  * Market Reviewer's `reviewer_last` held its notes and its last digest, and is
- * sent whole as today's `reviewer_writeup` (each note is in its stock's Activity today).
+ * sent whole as today's `reviewer_notes` (its last digest is `reviewer_writeup`).
  */
 export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>): { facts: DayFacts; notes: string[] } {
   const facts: DayFacts = {};
@@ -45,7 +46,7 @@ export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>)
   for (const [id, text] of Object.entries(sent)) {
     if (id === "last_output" && agent === "portfolio_manager") facts.manager_writeup = text;
     else if (id === "last_output") {
-      facts.reviewer_writeup = text;
+      facts.reviewer_notes = text;
       notes.push(FOLDED.reviewer_last);
     } else if (id in RENAMED) {
       facts[RENAMED[id]] = text;
@@ -155,7 +156,10 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  return { request: composeAgentRequest(record, input, { pieces, context }), missing };
+  // A case's day keeps no up-front calls but its book, sent then as text: today it is the record's get_stocks read.
+  const bookCall = record.calls?.find((c) => c.tool === "get_stocks");
+  const calls = bookCall && facts.the_book != null ? [handCall("get_stocks", bookCall.input, facts.the_book)] : [];
+  return { request: composeAgentRequest(record, input, { pieces, context, calls }), missing };
 }
 
 /** The Portfolio Manager's write-up headings, in order (portfolio-manager.md, "Your write-up"). */

@@ -1,7 +1,7 @@
 /**
  * The work-flag list (needs-action.ts) and the situations read off it
  * (situations.ts): every kind true on a stock, the lead first as today, and
- * the listing rule that replaced get_theses' isFullDetail.
+ * the listing rule that replaced get_stocks' isFullDetail.
  */
 import { readFileSync, statSync } from "fs";
 import path from "path";

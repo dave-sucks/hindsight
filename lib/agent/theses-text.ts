@@ -1,7 +1,7 @@
 /**
- * theses-text.ts — a get_theses read as the model reads it, in text: the one writer (ER-150, final review item 7).
- * The tool sends it (lib/agent/tools/get-theses.ts), and the book and the stock up front print it as the tool gives
- * it (lib/agent/context/the-book.ts, the-stock.ts). Pure, and no database: the context imports it.
+ * theses-text.ts — a get_stocks read as the model reads it, in text: the one writer (ER-150, final review item 7).
+ * The tool sends it (lib/agent/tools/our-stocks.ts), and the book and the stock up front print it as the tool gives
+ * it (lib/agent/context/the-book.ts, the agents' up-front calls). Pure, and no database: the context imports it.
  */
 
 const linesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : []);
@@ -14,7 +14,7 @@ function soldLine(x: Record<string, unknown>): string {
 }
 
 /**
- * A get_theses read as the model reads it, in text: the one writer, which the book and the stock up front print as
+ * A get_stocks read as the model reads it, in text: the one writer, which the book and the stock up front print as
  * the tool gives it. The summary and the notes every run reads once. At line, the stock table. At row and full, what
  * the columns mean, the rules every stock inherits and what each situation asks, once each, then a block a stock.
  * The stocks sold that wait for a review and what the read left out sit between the two.

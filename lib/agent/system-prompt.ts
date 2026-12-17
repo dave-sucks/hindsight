@@ -5,7 +5,7 @@
  *
  * Three-layer principle (see docs/PRINCIPLES.md):
  *   - Layer 1 (tool gates) enforce invariants. Not the prompt's job.
- *   - Layer 2 (tool result shape) pre-digests state. `get_theses`
+ *   - Layer 2 (tool result shape) pre-digests state. `get_stocks`
  *     returns `needsAction` so the agent doesn't cross-reference five
  *     priority blocks.
  *   - Layer 3 (this prompt) is judgment + identity + intent. Short.
@@ -13,14 +13,16 @@
 
 import type { RunInput } from "./run-input";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
+import { capacityLine } from "@/lib/agent/capacity";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
+import { handCall } from "@/lib/agent/engine/calls";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
-import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
 import { loadPieces } from "@/lib/agent/context/market-and-portfolio";
+import { thisWeekText } from "@/lib/agent/context/this-week";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
-import type { BuiltRequest } from "@/lib/agent/engine/types";
+import type { BuiltRequest, MadeCall } from "@/lib/agent/engine/types";
 import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
@@ -30,43 +32,55 @@ import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 // Per docs/MORNING_RUN_V2_DESIGN.md (Fix #1). Goals + identity + standup,
 // not procedural stages. Never rebuild a priority-block pre-render here —
 // per-thesis trigger fires, matching-now state, and review-due math live
-// on each thesis row via get_theses' `needsAction` field.
+// on each thesis row via get_stocks' `needsAction` field.
 
 /** The watched stocks at their buy price this morning: the kickoff names them. */
 const atBuyOf = (runInput: Pick<RunInput, "triggersMatchingNow">) => (runInput.triggersMatchingNow ?? []).filter((t) => t.action === "ENTER").map((t) => t.ticker);
 
-/** The morning run's message: the kickoff, with the watched stocks at their buy price, and the cash when the snapshot couldn't be read. */
-export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow" | "portfolio">, pieces: PortfolioPiece[] | null | undefined): string {
-  const snapshotRead = !!pieces?.length && !pieces.some((p) => p.text.includes("couldn't be read"));
-  return morningKickoff(atBuyOf(runInput), snapshotRead ? null : (runInput.portfolio?.cash ?? 0));
+/** The morning run's message: the kickoff, with the watched stocks at their buy price. */
+export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow">): string {
+  return morningKickoff(atBuyOf(runInput));
 }
 
 /**
  * The morning run's request: its record (lib/agent/engine/agents/morning-run.ts),
  * its facts read for the analyst by the engine (lib/agent/context/: the
- * analyst, the market and the portfolio, its book and its playbooks), and the
- * schedule's kickoff. The
+ * analyst, the market and the portfolio, its book, the week's earnings and
+ * filings), and the schedule's kickoff. The
  * cron and the Run button send the same request.
  */
 export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, runInput: Pick<RunInput, "triggersMatchingNow" | "portfolio">): Promise<BuiltRequest> {
   const pieces = await loadPieces(run, { portfolioDigest: MORNING_RUN.context.includes("portfolio_digest") });
-  return buildAgentRequest(MORNING_RUN, { now: run.now, environment: run.subject.environment, message: morningMessage(runInput, pieces) }, run);
+  return buildAgentRequest(MORNING_RUN, { now: run.now, environment: run.subject.environment, message: morningMessage(runInput) }, run);
 }
 
 /**
  * The morning run's request from what a replay or a test has in hand,
- * written as the loaders write it (lib/agent/context/): the analyst, the
- * recorded Market and portfolio reads, its book (the get_theses read a
- * recorded run made first) and its playbooks.
+ * written as the loaders write it (lib/agent/context/): the analyst with
+ * its room, the recorded Market and portfolio reads, its book (the
+ * get_stocks read a recorded run made first), the week, and its playbooks.
  */
-export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null): BuiltRequest {
-  return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput, runInput.portfolioPieces) }, {
+export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null, calls: MadeCall[] = []): BuiltRequest {
+  // How full this analyst is (DAV-292), counted the way place_trade counts: held positions plus buys awaiting approval.
+  const queued = runInput.pendingApprovalCount ?? 0;
+  const capacity = {
+    open: (runInput.portfolio?.positions?.length ?? 0) + queued,
+    max: analyst.maxOpenPositions ?? null,
+    held: (runInput.portfolio?.positions ?? []).map((p) => p.symbol),
+    awaitingApproval: queued,
+  };
+  return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput) }, {
     pieces: runInput.portfolioPieces ?? null,
+    // Its up-front calls as the replay has them; else its book, the get_stocks read at a line's depth it opens with.
+    calls: calls.length || !book ? calls : [handCall("get_stocks", { detail: "line" }, book)],
     context: {
       the_analyst: analystBrief(analyst),
-      the_book: book,
+      analyst_room: capacityLine(capacity),
       // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers; a replay has no record on them.
       playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id), null),
+      this_week: thisWeekText(runInput.earnings, runInput.filings),
+      // The other analysts in the book, as their loader writes them (otherAnalystsText); a recorded case saved none.
+      other_analysts: otherAnalysts,
     },
   });
 }

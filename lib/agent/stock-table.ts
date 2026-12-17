@@ -1,7 +1,7 @@
 /**
  * The stock table: one row a stock, the same for every reader. Every row
  * carries the market columns (`MARKET_COLUMNS`), one writer for any stock,
- * ours or not. A table of our stocks (get_theses, the `the_book` fact) is one
+ * ours or not. A table of our stocks (get_stocks, the `the_book` fact) is one
  * row per thesis, the same columns whatever its status (`THESIS_COLUMNS`):
  * Status is a column, and the Position, Since and Triggers cells carry what
  * the thesis has, holdings first. A table of stocks (get_stocks) names our
@@ -17,7 +17,7 @@ import type { SituationCode } from "@/lib/agent/situations";
 export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
   id?: string;
-  /** On a get_theses read at row or full, the stock's thesis and its facts at that depth (lib/agent/row-for-model.ts); not a column. */
+  /** On a get_stocks read at row or full, the stock's thesis and its facts at that depth (lib/agent/row-for-model.ts); not a column. */
   thesis?: Record<string, unknown>;
   ticker: string;
   /** Our status on it (`STATUS_WORD`, lib/agent/stock-table-load.ts): held, watch, promoted (just moved from paper to live), passed or retired; on a table of stocks, empty when we have none. */
@@ -282,7 +282,7 @@ export const endedRow = (r: Pick<StockTableRow, "status">): boolean => /^(passed
 /** Held first, then the live watches, then the theses that ended. */
 const rank = (r: StockTableRow) => (r.status === "held" ? 0 : endedRow(r) ? 2 : 1);
 
-/** The orders get_theses can sort a list by: a move the table already carries, the day's or the one since the status began (Since). */
+/** The orders get_stocks can sort a list by: a move the table already carries, the day's or the one since the status began (Since). */
 export const STOCK_SORTS = ["day", "since"] as const;
 const SORT_OF: Record<(typeof STOCK_SORTS)[number], (r: StockTableRow) => number | null | undefined> = { day: (r) => r.dayPct, since: (r) => r.since?.pct };
 
@@ -352,7 +352,7 @@ export function stockLines(table: StockTable): string[] {
   );
 }
 
-/** The theses a get_theses read carries in its one list, beside their table lines (at row or full), in the table's order. */
+/** The theses a get_stocks read carries in its one list, beside their table lines (at row or full), in the table's order. */
 export function thesesIn(data: unknown): Array<Record<string, unknown>> {
   const rows = (data as { stocks?: { rows?: StockTableRow[] } } | null | undefined)?.stocks?.rows;
   return Array.isArray(rows) ? rows.flatMap((r) => (r.thesis ? [r.thesis] : [])) : [];

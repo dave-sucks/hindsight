@@ -17,7 +17,6 @@ import { getTrades } from "./get-trades";
 import { getPositions } from "./get-positions";
 import { getWriteups } from "./get-writeups";
 import { getSecFilings } from "./get-sec-filings";
-import { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
 // See docs/plans/THESIS_RESEARCH_V2.md §3.
 // THESIS_RESEARCH_V2 — Phase 1 meta-tool + orchestrator dispatch.
@@ -35,7 +34,6 @@ import { setConviction } from "./set-conviction";
 import { setCatalystDate } from "./set-catalyst-date";
 import { stopWatching } from "./stop-watching";
 import { watchAgain } from "./watch-again";
-import { getTheses } from "./get-theses";
 import { placeTrade } from "./place-trade";
 import { sell } from "./sell";
 import { withdrawTrade } from "./withdraw-trade";
@@ -112,7 +110,6 @@ export function createResearchTools(ctx: ToolCtx) {
     get_positions: getPositions(newCtx),
     get_writeups: getWriteups(newCtx),
     get_sec_filings: getSecFilings(newCtx),
-    get_catalyst_calendar: getCatalystCalendar(newCtx),
     // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
     // THESIS_RESEARCH_V2 — Phase 1.
     dispatch_thesis_research: dispatchThesisResearch(newCtx),
@@ -129,7 +126,6 @@ export function createResearchTools(ctx: ToolCtx) {
     set_catalyst_date: setCatalystDate(newCtx),
     stop_watching: stopWatching(newCtx),
     watch_again: watchAgain(newCtx),
-    get_theses: getTheses(newCtx),
     place_trade: placeTrade(newCtx),
     sell: sell(newCtx),
     withdraw_trade: withdrawTrade(newCtx),
@@ -159,7 +155,6 @@ export { getTrades } from "./get-trades";
 export { getPositions } from "./get-positions";
 export { getWriteups } from "./get-writeups";
 export { getSecFilings } from "./get-sec-filings";
-export { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
 // THESIS_RESEARCH_V2 — Phase 1.
 export { dispatchThesisResearch } from "./dispatch-thesis-research";
@@ -175,7 +170,6 @@ export { setConviction } from "./set-conviction";
 export { setCatalystDate } from "./set-catalyst-date";
 export { stopWatching } from "./stop-watching";
 export { watchAgain } from "./watch-again";
-export { getTheses } from "./get-theses";
 export { placeTrade } from "./place-trade";
 export { sell } from "./sell";
 export { withdrawTrade } from "./withdraw-trade";

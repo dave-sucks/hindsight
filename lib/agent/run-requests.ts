@@ -112,20 +112,18 @@ export function viewOfRecord(r: RequestRecord): CallView {
   // An item with no content (a Responses tool call or its output) is shown whole.
   const said = (m: Record<string, unknown>) => (m.content !== undefined ? textOf(m.content) : JSON.stringify(m));
   const isSystem = (m: Record<string, unknown>) => m.role === "system" || m.role === "developer";
-  // The record's up-front calls ride before the first message (lib/agent/engine/calls.ts): shown as what was read, not as a conversation.
-  // Anthropic folds a call's reply into the user turn that carries the message, so it is told apart by part.
-  const upFront = (x: unknown) => JSON.stringify(x).includes('"upfront-');
-  const reads: Array<Record<string, unknown>> = [];
-  const rest: Array<Record<string, unknown>> = [];
-  for (const m of items.filter((m) => !isSystem(m))) {
-    if (Array.isArray(m.content)) {
-      const parts = m.content as unknown[];
-      reads.push(...(parts.filter(upFront) as Array<Record<string, unknown>>));
-      const kept = parts.filter((p) => !upFront(p));
-      if (kept.length) rest.push({ ...m, content: kept });
-    } else if (upFront(m)) reads.push(m);
-    else rest.push(m);
-  }
+  // A tool result rides on a user turn in Anthropic's body; the first message is the first user turn that isn't one.
+  const isToolResult = (m: Record<string, unknown>) => Array.isArray(m.content) && m.content.length > 0 && (m.content as Array<{ type?: string }>).every((p) => p?.type === "tool_result");
+  // Anthropic's body merges the up-front reads' results and the first message into one user turn: split them.
+  const split = (m: Record<string, unknown>) => {
+    const n = m.role === "user" && Array.isArray(m.content) ? (m.content as Array<{ type?: string }>).findIndex((p) => p?.type !== "tool_result") : -1;
+    return n > 0 ? [{ ...m, content: (m.content as unknown[]).slice(0, n) }, { ...m, content: (m.content as unknown[]).slice(n) }] : [m];
+  };
+  const talk = items.filter((m) => !isSystem(m)).flatMap(split);
+  // The record's up-front reads (lib/agent/engine/calls.ts) go before its first message: each call and its reply.
+  const opening = talk.findIndex((m) => m.role === "user" && !isToolResult(m));
+  const reads = opening > 0 ? talk.slice(0, opening) : [];
+  const rest = talk.slice(reads.length);
   const categories: SentCategory[] = [];
   const whole = (name: string, group: SentGroup, part: SentCategory["part"], text: string) => categories.push({ name, group, part, chars: text.length, sections: [{ label: name, chars: text.length, text }] });
   const named = (where: Where) => (r.parts ?? []).filter((p) => p.where === where);
@@ -139,13 +137,7 @@ export function viewOfRecord(r: RequestRecord): CallView {
   };
   const instructions = items.filter(isSystem).map(said).join("\n\n");
   if (instructions) show("instructions", instructions, "Instructions");
-  // Each call's reply is what answers it: a Responses output, or a tool_result part.
-  const replyOf = (m: Record<string, unknown>) => {
-    if (typeof m.output === "string") return [m.output];
-    if (m.type === "tool_result") return [textOf(m.content)];
-    return [];
-  };
-  for (const text of reads.flatMap(replyOf)) whole("Read before it started", "Message", "read", text);
+  if (reads.length) whole("Its reads before it starts", "Context", "read", reads.map(said).join("\n\n"));
   const first = FIRST_MESSAGE[r.source] ?? "First message";
   if (rest.length) {
     // A conversation's only message carries what rides on its newest one.

@@ -14,8 +14,8 @@ export interface PartDef {
   source: string;
 }
 
-/** The facts a record may send with an agent's instructions, where they were measured: the analyst and the playbooks. */
-const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook", PartDef> = {
+/** The facts a record may send with an agent's instructions, where they were measured: the analyst, the playbooks, the stock's situations. */
+const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
     about: "The analyst it works for: its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks by name; the same on each of its runs. The chat at the portfolio level, the Portfolio Manager and the look back read the analysts instead, a line each: on or paused, what it is for, its slots against its limit, its trade size, the most in one stock and its playbooks.",
@@ -30,6 +30,11 @@ const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook
     title: "The stock's playbook",
     about: "The playbook the stock is on, in its one text, its lines for where the stock is each marked on the stock or not. A stock with none is told so in a line.",
     source: "lib/agent/knowledge/playbooks.ts (playbookText, stockPlaybookText; Settings → Playbooks)",
+  },
+  situations: {
+    title: "The stock's situations",
+    about: "The situations the stock is in now, and what each asks, from the one table.",
+    source: "lib/agent/situations.ts",
   },
 };
 
@@ -81,29 +86,15 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   the_book: {
     title: "Our stocks",
-    about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, while the market is shut the move since the close, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: two of its get_theses reads, every stock a line of the table, then its stocks in a situation at a row's depth, a block each.",
-    source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
+    about: "Every stock we hold and watch, one list for whoever the run is about. The account: the stock table, one line each with the same columns (its analyst, its situation, price, the day's move and volume, while the market is shut the move since the close, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction and the next report). An analyst, or the chat pinned to one: two of its get_stocks reads, every stock a line of the table, then its stocks in a situation at a row's depth, a block each.",
+    source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_stocks)",
   },
-  waiting_trades: {
-    title: "Waiting for the owner",
-    about: "Every trade waiting for the owner on the account, a line each with its reason, in the words get_trades gives: the trade, who proposed it, when and at what price, until when it waits, the move since against the S&P's, what a sale would realize. For the account agents that work the queue without get_trades.",
-    source: "lib/agent/context/waiting-trades.ts; lib/agent/proposal-line.ts",
+  the_book_lines: {
+    title: "Our stocks",
+    about: "The analyst's stocks, held and watched, as its get_stocks read gives them at a line's depth: one line each of the stock table, and no rows, no rules every stock inherits and no situations. For an agent that needs to know which stocks the analyst covers, not to work them.",
+    source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_stocks, detail line)",
   },
-  the_stock: {
-    title: "The stock",
-    about: "The stock as every run reads it, get_theses' text as the tool sends it, by its thesis's id at any status: one block: its stock table cells a line each (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), then its row and its chart line: the belief, its triggers with ids, the last notes and the Street, and what its playbook checks before a buy. A stock with no thesis yet is its row and chart line as get_stocks writes them.",
-    source: "lib/agent/theses-text.ts (thesesText); lib/agent/stock-table.ts (stockBlocks); lib/agent/row-for-model.ts (rowLines)",
-  },
-  the_stock_row: {
-    title: "The stock",
-    about: "The stock as every run reads it, get_theses' text at a row's depth, by its thesis's id at any status: one block: its stock table cells a line each (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), then its row and its chart line: the floor and its triggers with ids (no reasons), a trade waiting, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_theses by name.",
-    source: "lib/agent/theses-text.ts (thesesText); lib/agent/stock-table.ts (stockBlocks); lib/agent/row-for-model.ts (rowLines, depth row)",
-  },
-  stock_data: {
-    title: "The stock's data",
-    about: "When the run pulls it: its dated levels (swings, the base, gaps, the report day), financials, earnings history, the Street's view, insiders, peers, filings, headlines, our history with the stock, and the business's returns over its last five filed fiscal years (return on capital, gross margin, free cash flow against net income).",
-    source: "lib/agent/thesis-research/format-data-block.ts; lib/market-data/business-quality.ts",
-  },
+
   this_week: {
     title: "Your stocks this week",
     about: "The analyst's stocks (for the account, every stock we hold and watch) that reported in the last 5 days, with their numbers, and the serious and material filings on them in the last 7 days, with what each is.",
@@ -135,10 +126,16 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "Each discovery agent's line over all its picks against the S&P (5, 20 and 60 trading days held), then each pick it made in the last 7 days and each whose grade came due in them: the stock, the analyst it was for, the day, whether it went to research, and each horizon's result or due day.",
     source: "lib/agent/context/discovery-picks.ts (lib/discovery/pick-grades-load.ts: DiscoveryPick and the stored daily prices)",
   },
-  the_trade: {
-    title: "The trade we're in",
-    about: "On a stock we hold: who bought it, when, at what and on which playbook, every move to another analyst since, and its playbook now. A held stock's playbook is how that trade is managed.",
-    source: "lib/agent/context/the-trade.ts (theTradeText)",
+
+  other_analysts: {
+    title: "The other analysts",
+    about: "The other analysts trading the same book (paper or live), a line each (what it is for, on or paused, its room, its sizes, its playbooks by name), which of them holds the stock, and the line of each playbook the ones that are on trade and this analyst doesn't: where a stock belongs when none of its own analyst's playbooks fits and one of another's does.",
+    source: "lib/agent/context/other-analysts.ts (otherAnalystsText)",
+  },
+  reviewer_notes: {
+    title: "The Market Reviewer's notes",
+    about: "The Market Reviewer's notes of the last 5 days, a line each: the day, the stocks, the impact and effect, and the note's first sentence.",
+    source: "lib/agent/market-reviewer/run.ts (reviewerNotes)",
   },
   reviewer_writeup: {
     title: "The Market Reviewer's last write-up",

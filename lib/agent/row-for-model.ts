@@ -28,9 +28,6 @@ import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
 import { expectedByWords, expectedToWords, getSetup, playbookName, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import { tradingDaysBetween } from "@/lib/market-hours";
-import { proposalLine, tradeWords, type ProposalFacts } from "@/lib/agent/proposal-line";
-import { closeAgainstWords } from "@/lib/proposals/card-close";
-import { asFiredLine } from "@/lib/proposals/staged";
 import { shortIds } from "@/lib/agent/triggers/short-id";
 import { shareOfMove } from "@/lib/agent/expectation";
 import { firstSentence } from "@/lib/portfolio/snapshot";
@@ -52,14 +49,8 @@ export const ROW_FACTS = ["position", "proposals", "price", "chart", "inheritedT
  * then leaves those words off.
  */
 export const LINE_FACTS = ["lines", "hasBuy", "floorId", "equity"] as const;
-/**
- * What the buy expected and what waits on the stock (expert review 2.4): the
- * expectation and another thesis's trade waiting on the ticker. A waiting
- * trade's history (a sale proposed again and again) is in its line
- * (`proposalLine`). A recorded case read before them has none, and its row
- * leaves those lines off.
- */
-export const BUY_FACTS = ["expectation", "waitingElsewhere"] as const;
+/** What the buy expected (expert review 2.4). A recorded case read before it has none, and its row leaves the line off. */
+export const BUY_FACTS = ["expectation"] as const;
 
 type Row = Record<string, unknown>;
 
@@ -106,7 +97,7 @@ function stance(status: unknown): string {
 }
 
 /**
- * The stock's write-up, read off the `writerRun` fact (get_theses: the newest
+ * The stock's write-up, read off the `writerRun` fact (get_stocks: the newest
  * THESIS_WRITER run on the stock): a seed with no claim has none yet, and a
  * failed run is said with its date, so the morning run dispatches again
  * (step 12, part 1). Nothing silent.
@@ -178,7 +169,7 @@ function triggerLines(row: Row, depth: Depth): string[] {
     const written = writtenNote({ rationale: t.rationale, source: t.setBy });
     return written ? `"${stripSourceTags(written)}"` : null;
   };
-  // Where each line is today and how far the price is from it (the trigger check's reader, priced in get_theses).
+  // Where each line is today and how far the price is from it (the trigger check's reader, priced in get_stocks).
   const lines = obj(row.lines) ?? {};
   const where = (t: TriggerLine) => {
     const ls = list<LineState>(t.id ? lines[t.id] : null);
@@ -267,83 +258,6 @@ function floorLine(row: Row): string | null {
   return `${money(line.low)}${who ? `, ${who}` : ""}: ${away}${atIt}.`;
 }
 
-/**
- * The trade on the stock that waits for the owner: its line, the one
- * `get_trades` gives it less the playbook the row's first line names
- * (`proposalLine`, lib/agent/proposal-line.ts; work-inputs.ts: what it
- * is, when and at what price it was proposed, until when it waits, how often
- * it was proposed before, the move and the S&P since, what a sale would
- * realize, its id), then what only the stock's row knows: the trigger that made
- * it, its order, the last close against the line it fired on, its limit and a
- * buy's floor (lib/proposals/card-close.ts, expert review 1.13-4), and its
- * reason. Any run on the stock can leave it, withdraw it or replace it
- * (lib/proposals/one-card.ts). A row read before the line was kept has its line
- * written by the same writer from what the row holds (`rowCardLine`).
- */
-function waitingTradeLine(row: Row, depth: Depth): string | null {
-  const props = list<{ id?: string; line?: unknown; side?: string; intent?: string | null; direction?: string | null; quantity?: number; moveTo?: unknown; rationale?: unknown; triggerIds?: unknown; firedLine?: unknown; orderWords?: unknown; limitPrice?: unknown; floor?: unknown }>(row.proposals);
-  if (props.length === 0) return null;
-  const chart = obj(row.chart);
-  const says = new Map([...list<TriggerLine>(row.triggers), ...list<TriggerLine>(row.inheritedTriggers)].map((t) => [t.id, t.says] as const));
-  return props
-    .map((p) => {
-      const parts = [str(p.line) ?? rowCardLine(row, p, str(row.analyst) ?? "this analyst", true)];
-      const ids = list<string>(p.triggerIds).filter((x) => typeof x === "string");
-      const fired = ids.map((id) => says.get(id)).filter((x): x is string => typeof x === "string" && x.length > 0);
-      if (fired.length) parts.push(`made by "${fired.join('" and "')}"`);
-      else if (ids.length) parts.push("made by a trigger no longer on the stock");
-      const order = str(p.orderWords);
-      if (order) parts.push(`its order ${order}`);
-      const close = closeAgainstWords({ close: num(chart?.lastClose), asOf: str(chart?.asOf), line: asFiredLine(p.firedLine), limit: num(p.limitPrice), floor: num(p.floor) });
-      if (close) parts.push(close.replace(/^The last close/, "the last close"));
-      const why = str(p.rationale);
-      const reason = why ? (depth === "row" ? sentenceCut(stripSourceTags(why)) : stripSourceTags(why)) : null;
-      return parts.join("; ") + (reason ? `. Its reason: ${reason}` : "");
-    })
-    .join("; ");
-}
-
-/**
- * A waiting card's line from what a row read before the line was kept holds: written by the trade's one writer
- * (`proposalLine`) with the price then, the price now and, on the stock's own card, the position's cost the row has; the
- * S&P not priced. A card with no date says the trade by its words (`tradeWords`).
- */
-function rowCardLine(row: Row, p: Record<string, unknown>, analyst: string | null, own: boolean): string {
-  const at = date(p.createdAt);
-  const words = { intent: str(p.intent), side: str(p.side), direction: str(p.direction) ?? str(row.direction), quantity: num(p.quantity), moveTo: str(p.moveTo) };
-  if (!at) return tradeWords(words);
-  const now = livePrice(row);
-  const facts: ProposalFacts = {
-    id: str(p.id) ?? "not recorded", symbol: String(row.ticker), intent: words.intent, side: words.side ?? "BUY", direction: words.direction, quantity: words.quantity ?? 0,
-    analyst, analystId: null, moveTo: words.moveTo, status: "AWAITING_APPROVAL", proposed: true, createdAt: at.toISOString(), proposedPrice: num(p.proposedPrice),
-    closeBefore: null, now: now != null ? { price: now, close: null } : null, spSince: null, rationale: null, rejectionMessage: null, withdrawnReason: null,
-    filledPrice: null, filledAt: null, expiresAt: date(p.expiresAt)?.toISOString() ?? null, avgCost: own ? num(obj(row.position)?.avgCost) : null,
-  };
-  return proposalLine(facts);
-}
-
-/** Another thesis's trade waiting on the ticker: its line (`proposalLine`: whose, what, when and at what price, the move since), its size against the account, a buy's floor. */
-function waitingElsewhereLine(row: Row): string | null {
-  const cards = list<Row>(row.waitingElsewhere);
-  if (!cards.length) return null;
-  const now = num(obj(row.price)?.current);
-  return cards
-    .map((c) => {
-      const qty = num(c.quantity);
-      const at = now ?? num(c.proposedPrice);
-      const equity = num(c.equity);
-      const worth = qty != null && at != null ? qty * at : null;
-      const floor = num(c.floor);
-      return [
-        str(c.line) ?? rowCardLine(row, c, str(c.analyst), false),
-        worth != null ? [money0(worth), shareOf(worth, equity)].filter(Boolean).join(", ") : null,
-        floor != null ? `its floor ${money(floor)}` : null,
-      ]
-        .filter(Boolean)
-        .join("; ");
-    })
-    .join("; ");
-}
 
 const ratio = (room: number, risk: number) => (room >= risk ? `about ${(room / risk).toFixed(1).replace(/\.0$/, "")} to 1` : `about 1 to ${(risk / room).toFixed(1).replace(/\.0$/, "")}`);
 
@@ -447,19 +361,6 @@ const paragraphAtRow = (v: unknown, depth: Depth) => {
   const first = firstParagraph(t);
   return first && t.trim().split(/\n\s*\n/).length > 1 ? `${first} …` : first;
 };
-/** A sale the owner declined or let lapse, in a line: how often, their words, the low since. The floor is its trigger's, said there. */
-function heldThroughFloorLine(r: Row): string | null {
-  const h = obj(r.heldThroughFloor);
-  if (!h) return null;
-  const times = (n: number) => (n === 1 ? "once" : `${n} times`);
-  const declined = num(h.declined) ?? 0;
-  const lapsed = num(h.lapsed) ?? 0;
-  const what =
-    declined && lapsed ? `The owner declined its sale ${times(declined)} and let it lapse ${times(lapsed)}` : declined ? `The owner declined its sale ${times(declined)}` : `The owner let its sale lapse ${times(lapsed)}`;
-  const low = num(h.recentLow);
-  const words = str(h.rejectMessage);
-  return `${[what, words ? `their words: "${words}"` : null, low != null ? `the low since ${money(low)}` : null].filter(Boolean).join("; ")}.`;
-}
 
 /** A row's live price: the quote, else the resolver's. */
 export const livePrice = (row: Row) => num(obj(row.price)?.current) ?? num(obj(row.resolved)?.currentPrice);
@@ -485,10 +386,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "expectation", from: "row", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", from: "row", what: "How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
   { key: "triggers", from: "row", atRow: "each of its own as its sentence with its id, no reason; an inherited rule only when it fired, the rest said once above the rows", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits", when: ALWAYS, read: (r, d) => triggerLines(r, d) },
-  { key: "proposal_waiting", from: "row", atRow: "its reason by its first sentence", what: "A trade on it that waits for the owner: its line as get_trades gives it, less the playbook the row names (when and at what price it was proposed, until when it waits, how often it was proposed before, the move and the S&P since, what a sale would realize), the trigger that made it, its order, the last close against the line it fired on, its limit and a buy's floor, and its reason", when: "one waits", read: (r, d) => waitingTradeLine(r, d) },
-  { key: "waiting_elsewhere", from: "row", what: "A trade on the ticker that waits for the owner under another thesis: its line as get_trades gives it (whose, what, when and at what price it was proposed, the move since), its size against the account, a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },
   { key: "buyBlockedByFull", from: "row", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },
-  { key: "heldThroughFloor", from: "row", what: "The owner declined its sale or let it lapse: how often, their words, the low since", when: "it is held, that happened in the last 7 days and the price is still past the floor", read: (r) => heldThroughFloorLine(r) },
   { key: "repeat", from: "row", what: "That the same trigger has fired again with nothing changed since", when: "it has", read: (r) => str(obj(r.needsAction)?.repeatLine) },
   { key: "catalyst", from: "row", what: "Its event date", when: "its thesis has one, or its playbook needs one and it is missing", read: (r) => { const d = date(r.catalystDate); return d ? isoDay(d) : catalystDateMissing(r) ? "date missing" : null; } },
   { key: "last_report", from: "row", what: "Its last report: what the company reported against the estimates, and how the report day (the first session that traded it) went: its move against the S&P's, its volume against normal, its low, middle and high", when: "it reported in the last 10 trading days", read: (r) => str(r.lastReport) },
@@ -531,7 +429,7 @@ function valueWords(v: unknown): string {
 /**
  * A row as text, the one way a row is printed (ER-150, final review item 7): its stock line as a heading, then
  * each field under its name: `name: the line`, a list one item a line under its name, a paragraph under its name.
- * A get_theses reply, the book and the stock up front all print it so; no row is sent as JSON.
+ * A get_stocks reply, the book and the stock up front all print it so; no row is sent as JSON.
  */
 export function rowText(row: Row): string {
   return [`### ${valueWords(row.stock ?? row.ticker)}`, ...rowLines(row)].join("\n");

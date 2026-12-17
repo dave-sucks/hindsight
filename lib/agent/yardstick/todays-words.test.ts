@@ -118,7 +118,7 @@ describe("a saved case's recorded turns, in today's words", () => {
   });
 
   it("PR 3 of TOOLS.md and ER-150: a recorded stock read is get_stocks in full on a list, so is get_earnings_data, the screen is get_stocks, a filings symbol is symbols", () => {
-    const keysOf = (t: string) => (({ get_stocks: ["tickers", "depth", "since", "filters", "reports_within_days"], get_sec_filings: ["symbols", "forms", "find"] }) as Record<string, string[]>)[t] ?? null;
+    const keysOf = (t: string) => (({ get_stocks: ["tickers", "detail", "since", "filters", "reports_within_days"], get_sec_filings: ["symbols", "forms", "find"] }) as Record<string, string[]>)[t] ?? null;
     const call = (toolCallId: string, toolName: string, input: object): ModelMessage => ({ role: "assistant", content: [{ type: "tool-call", toolCallId, toolName, input }] } as ModelMessage);
     const parts = partsOf(
       inTodaysWords(
@@ -133,8 +133,8 @@ describe("a saved case's recorded turns, in today's words", () => {
       ),
     );
     expect(calls(parts, "get_stocks").map((c) => c.input)).toEqual([
-      { tickers: ["MU"], depth: "full" },
-      { tickers: ["NVDA"], depth: "full" },
+      { tickers: ["MU"], detail: "full" },
+      { tickers: ["NVDA"], detail: "full" },
       { filters: [{ column: "move_today", min: 5 }] },
       { reports_within_days: 7 },
     ]);

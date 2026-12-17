@@ -31,15 +31,13 @@ export type ContextId =
   | "analyst_room"
   | "playbooks"
   | "the_playbook"
+  | "situations"
   | "market_numbers"
   | "market_digest"
   | "portfolio"
   | "portfolio_digest"
   | "the_book"
-  | "waiting_trades"
-  | "the_stock"
-  | "the_stock_row"
-  | "stock_data"
+  | "the_book_lines"
   | "this_week"
   | "headlines"
   | "industries"
@@ -47,7 +45,8 @@ export type ContextId =
   | "look_back_writeup"
   | "reviewer_writeup"
   | "discovery_picks"
-  | "the_trade";
+  | "reviewer_notes"
+  | "other_analysts";
 
 export type AgentId = "portfolio_manager" | "look_back" | "writer" | "holding_refresh" | "trigger_run" | "post_trade_writeup" | "after_buy" | "morning_run" | "chat" | "market_reviewer" | "portfolio_digest" | DiscoveryAgentId;
 

@@ -17,6 +17,7 @@ import { moveOf } from "@/lib/proposals/move-card";
 import { answeredAt } from "@/lib/thesis/activity-feed";
 import { priceNowOf, proposalPrices, proposedOn, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { playbookName } from "@/lib/agent/knowledge/setups";
+import { parseExpectation } from "@/lib/agent/expectation";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
 /** An order as a trade's line reads it: with its position and the analyst's name. */
@@ -26,7 +27,8 @@ export type OrderWithAnalyst = Prisma.OrderGetPayload<{ include: typeof ORDER_WI
 /**
  * The orders' facts: each stock's and SPY's stored closes from a week before the oldest (its price then, when the
  * proposal price wasn't saved, and the S&P's start), and one batched live quote for all of them: the price in the
- * session, the last close after the bell (lib/market-data/live-quote.ts). Each order's playbook is its thesis's.
+ * session, the last close after the bell (lib/market-data/live-quote.ts). A buy or add names the playbook it was
+ * made on, the one its order kept with its expectation (lib/agent/expectation.ts); any other order, its thesis's.
  */
 export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: Pick<ToolContext, "userId" | "alpacaCreds" | "runEnvironment">, nowAt: Date = new Date()): Promise<ProposalFacts[]> {
   if (orders.length === 0) return [];
@@ -76,7 +78,7 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
     avgCost: o.position.avgCost,
     history: histories.get(o.id) ?? null,
     // The stock table's word for it (`playbookName`): an order on no thesis, like a thesis filed under none, says "none".
-    playbook: playbookName(o.thesisId ? setupOf.get(o.thesisId) : null),
+    playbook: playbookName(parseExpectation(o.expectation)?.setupId ?? (o.thesisId ? setupOf.get(o.thesisId) : null)),
   }));
 }
 

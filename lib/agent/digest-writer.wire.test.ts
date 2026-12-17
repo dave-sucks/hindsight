@@ -49,7 +49,13 @@ afterAll(() => {
 beforeEach(() => {
   sent = [];
   saved.length = 0;
+  // Its up-front reads' replies carry the time they were read: the clock stops at the snapshot's, the timers run.
+  jest.useFakeTimers({
+    now: new Date(STANDIN_SNAPSHOT.at),
+    doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"],
+  });
 });
+afterEach(() => jest.useRealTimers());
 
 /** What the run keeps about the call, without the clock. */
 const keptOf = (content: string) => {

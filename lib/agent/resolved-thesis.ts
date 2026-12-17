@@ -11,7 +11,7 @@
  * future?". All derivable, but every agent has to derive it again in
  * its own context.
  *
- * This module moves the derivation once-into-tool-code. `get_theses`
+ * This module moves the derivation once-into-tool-code. `get_stocks`
  * calls `buildResolvedEnvelope` per row and includes the result inline
  * so the agent reads a resolved verdict.
  *
@@ -137,7 +137,7 @@ export interface ResolverThesisInput {
 
 /**
  * Per-ticker supersession lookup. For each ticker present in the main
- * `get_theses` result, the caller queries the newest terminal/PASS row
+ * `get_stocks` result, the caller queries the newest terminal/PASS row
  * and passes it in. Used to flag older live rows as SUPERSEDED.
  */
 export interface SupersessionEntry {

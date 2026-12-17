@@ -23,7 +23,7 @@ const resultOf = (mm: ModelMessage[], tool: string) =>
   mm.flatMap((m) => (Array.isArray(m.content) ? (m.content as Array<{ type: string; toolName?: string; output?: unknown }>) : [])).find((p) => p.type === "tool-result" && p.toolName === tool);
 
 describe("a chat's history, as the model reads it", () => {
-  it("an earlier turn's get_theses goes through its own view: no UI cards, a smaller history", async () => {
+  it("an earlier turn's get_theses read, recorded before get_stocks took it over (ER-189), goes through get_stocks' own view: no UI cards, a smaller history", async () => {
     const asSent = await convertToModelMessages(messages); // what the route sent until now
     const asRead = await historyForModel(messages, chatTools());
     expect(JSON.stringify(resultOf(asSent, "get_theses")!.output)).toContain('"cards"');
@@ -33,8 +33,9 @@ describe("a chat's history, as the model reads it", () => {
 
   it("a tool missing from this chat's set passes its result through as is", async () => {
     const asSent = await convertToModelMessages(messages);
-    const asRead = await historyForModel(messages, chatTools(["get_theses"]));
-    expect(resultOf(asRead, "get_theses")).toEqual(resultOf(asSent, "get_theses"));
+    const asRead = await historyForModel(messages, chatTools(["place_trade"]));
+    expect(resultOf(asSent, "place_trade")).toBeDefined();
+    expect(resultOf(asRead, "place_trade")).toEqual(resultOf(asSent, "place_trade"));
   });
 
   it("the cache mark lands on the last message only, and only on Anthropic", async () => {

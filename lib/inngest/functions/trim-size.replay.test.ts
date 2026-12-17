@@ -13,6 +13,9 @@ import { prismaDouble, replayTool, thesisRow, agentConfigRow, accountRow, positi
 import { endedFailed } from "@/lib/replay/ended-failed";
 import { triggerForAgent } from "@/lib/agent/triggers/format";
 
+/** The first turn as the model is sent it: the text, or its up-front reads and the message (lib/agent/engine/calls.ts). */
+const firstTurnText = (a: { prompt?: string; messages?: Array<{ content: unknown }> }) => a.prompt ?? (a.messages ?? []).map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content))).join("\n\n");
+
 const PEAD = "cmnhxpjio000004jvox6kl6c7";
 const TRIM = { id: "5fbb5cdb-e4b3-4559-8703-eaf75798ae79", action: "TRIM", source: "DEFAULT", predicate: { is: "above", value: 16.6, watch: "move", variable: "entry" }, rationale: "Up 16.6% from entry: 2R on a 8.3% stop.", trimPct: 30 };
 
@@ -32,14 +35,12 @@ async function fire(fireMode: string) {
   await jest.isolateModulesAsync(async () => {
     let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
-    // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
-    jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
     // The block's market numbers, stood in, so the run never asks a vendor for real.
     jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
-    jest.doMock("ai", () => ({
-      generateText: jest.fn(async (a: { system?: string; prompt?: string }) => {
-        told.push(String(a.system), String(a.prompt));
+    jest.doMock("ai", () => ({ ...jest.requireActual("ai"),
+      generateText: jest.fn(async (a: { system?: string; prompt?: string; messages?: Array<{ content: unknown }> }) => {
+        told.push(String(a.system), firstTurnText(a));
         return { steps: [], response: { messages: [] }, text: "" };
       }),
       stepCountIs: () => () => false,
@@ -50,7 +51,7 @@ async function fire(fireMode: string) {
       createResearchTools: (ctx: Record<string, unknown>) => {
         contexts.push(ctx);
         const tool = (name: string) => ({ execute: jest.fn(async (args: Record<string, unknown>) => (toolCalls.push({ tool: name, args }), { ok: true, summary: "Proposed" })) });
-        return { sell: tool("sell"), get_theses: { execute: async () => ({ ok: false }) } };
+        return { sell: tool("sell"), get_stocks: { execute: async () => ({ ok: false }) }, get_trades: { execute: async () => ({ ok: false }) } };
       },
     }));
     await import("@/lib/inngest/functions/tactical-run");

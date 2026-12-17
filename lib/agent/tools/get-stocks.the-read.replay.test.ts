@@ -1,5 +1,5 @@
 /**
- * get-theses.the-read.replay.test.ts — what the model reads of get_theses
+ * get-stocks.the-read.replay.test.ts — what the model reads of get_stocks
  * (docs/plans/AGENT_ARCHITECTURE.md, steps 4b, 4c and 8).
  *
  * In September, 27 of 40 morning opening reads asked for the raw history on
@@ -14,7 +14,7 @@
  * row says when its research was written and at what price. The screen gets
  * the whole result as before.
  *
- * Through the real get_theses execute and its real model-output hook.
+ * Through the real get_stocks execute and its real model-output hook.
  */
 import { replayTool, thesisRow, thesisUpdateRow, positionRow } from "@/lib/replay";
 import { situationText } from "@/lib/agent/situation-skills";
@@ -79,7 +79,7 @@ const ceg = () =>
   });
 
 async function read(args: Record<string, unknown>) {
-  const { result, loaded } = await replayTool("get-theses", "getTheses", {
+  const { result, loaded } = await replayTool("get-stocks", "getStocks", {
     // CEG's position: what we paid is the position's, never the thesis's.
     seed: { thesis: [syk(), ceg()], thesisUpdate: updates(), position: [positionRow({ id: "p_ceg", symbol: "CEG", avgCost: 270 })] },
     ctx: { runMode: "MORNING_PLAN" },
@@ -87,10 +87,10 @@ async function read(args: Record<string, unknown>) {
     quotes: { SYK: 273, CEG: 280 },
   });
   // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
-  const { getTheses, thesesForModel, rowsForModel } = loaded as typeof import("@/lib/agent/tools/get-theses");
+  const { getStocks, thesesForModel, rowsForModel } = loaded as typeof import("@/lib/agent/tools/get-stocks");
   type ForModel = { toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: unknown } };
   // The text the model is sent, by the tool as each run builds it (its mode in the run's context).
-  const as = (runMode: string) => (getTheses({ runId: "r", userId: "u", analystId: "a", runMode } as never) as unknown as ForModel).toModelOutput({ toolCallId: "c1", input: args, output: result }).value as string;
+  const as = (runMode: string) => (getStocks({ runId: "r", userId: "u", analystId: "a", runMode } as never) as unknown as ForModel).toModelOutput({ toolCallId: "c1", input: args, output: result }).value as string;
   // What that text is written from (thesesText): the read at its depth.
   const model = thesesForModel(result.data as Record<string, unknown>, args as never);
   const screen = result.data as Record<string, unknown>;
@@ -99,7 +99,7 @@ async function read(args: Record<string, unknown>) {
   return { model, screen, modelRow: row(rowsForModel(result.data as Record<string, unknown>, args as never)), screenRow: row(thesesIn(screen)), as };
 }
 
-describe("get_theses — the read", () => {
+describe("get_stocks — the read", () => {
   it("the book's read, at a row's depth: the row, no history, no long research, and a dated research line", async () => {
     const { modelRow } = await read({ detail: "row" });
     expect(modelRow).toBeDefined();

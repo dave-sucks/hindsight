@@ -13,7 +13,6 @@ import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { runAgentAsRun } from "@/lib/agent/engine/run";
 import { AFTER_BUY } from "@/lib/agent/engine/agents/after-buy";
-import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
 import { createToolContext } from "@/lib/agent/tool-context";
 import { NonRetriableError } from "inngest";
 import { BUY_FILLED, afterBuyDoneBy, afterBuyMessage, buyLeft, loadAfterBuyFacts, tellBuy } from "@/lib/proposals/after-buy";
@@ -63,11 +62,9 @@ export async function runAfterBuy(orderId: string, retry = false): Promise<{ ski
           alpacaCreds: (await resolveAlpacaCredentials(analyst.userId, facts.environment)) ?? undefined,
           runEnvironment: facts.environment,
         });
-        const pull = await pullThesisData(facts.ticker, ctx).catch(() => null);
         return {
           input: { now: new Date(), environment: facts.environment, message: afterBuyMessage(facts) },
           subject: { kind: "thesis" as const, userId: facts.userId, accountId: facts.accountId, environment: facts.environment, analystId: analyst.id, ticker: facts.ticker, thesisId: facts.thesisId },
-          given: pull ? { stockData: pull.rawDataBlock } : undefined,
           toolset: createResearchTools(ctx as never) as ToolSet,
           // write_note on every run: its instructions say when a note is worth writing (expert review 5.6).
           source: "after-buy-run",

@@ -90,7 +90,11 @@ describe("the morning run", () => {
         describeEarningsReport: () => "",
       }));
       jest.doMock("@/lib/market-data/sec-filings", () => ({ fetchBookFilings: async () => ({ byTicker: new Map() }) }));
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: tool({ description: "Read the book.", inputSchema: z.object({ tickers: z.array(z.string()).optional() }), execute: async () => ({ ok: true }) }) }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({
+        get_stocks: tool({ description: "Read the book.", inputSchema: z.object({ tickers: z.array(z.string()).optional() }), execute: async () => ({ ok: true }) }),
+        // Its up-front read (the record's calls): the analyst's trades waiting for the owner.
+        get_trades: tool({ description: "Read the trades.", inputSchema: z.object({ analyst: z.string().nullish(), detail: z.string().optional() }), execute: async () => "Nothing waits for the owner." }),
+      }) }));
       await import("@/lib/inngest/functions/morning-research");
       await handler!({ event: { name: "app/research.run", data: { agentConfigId: ANALYST } }, step }).catch(() => undefined);
       view = (await import("@/lib/agent/run-requests")).viewOfRecord;
@@ -117,13 +121,13 @@ describe("the morning run", () => {
     const firstUser = (body: string) =>
       (JSON.parse(body).input as Array<{ role: string; content: Array<{ text: string }> }>).find((m) => m.role === "user")!.content.map((c) => c.text).join("");
     expect(toModel).toHaveLength(1);
-    for (const body of toModel) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n(?:Positions: [^\n]+\n\n)?## Your book, as of [\d:]+ [AP]M ET(?:\n[\s\S]*)?\n\n## Your playbooks\n[\s\S]*\n\nIt's the start of the trading day\./);
+    for (const body of toModel) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n(?:Positions: [^\n]+\n\n)?## Your playbooks\n[\s\S]*\n\nIt's the start of the trading day\./);
     for (const body of toModel) expect(firstUser(body)).not.toContain("this week");
-    // The run page opens with its message alone (the snapshot couldn't be read here, so the kickoff says the cash): the reads are on the Context panel.
+    // The run page opens with its trades read up front, then its message: the reads are on the Context panel.
     const thread = (db.store.runMessage as Kept[]).find((m) => m.role === "thread")!;
-    expect((JSON.parse(thread.content)[0] as { content: Array<{ text: string }> }).content.map((p) => p.text).join("")).toBe(
-      "It's the start of the trading day.\n\nThe portfolio snapshot couldn't be read: cash is $0.",
-    );
+    const opening = JSON.parse(thread.content) as Array<{ role: string; content: Array<{ type: string; toolName?: string; text?: string }> }>;
+    expect(opening[0].content.map((p) => p.toolName)).toEqual(["get_stocks", "get_stocks", "get_trades"]);
+    expect(opening.find((m) => m.role === "user")!.content.map((p) => p.text).join("")).toBe("It's the start of the trading day.");
   });
 });
 
@@ -143,11 +147,8 @@ describe("a trigger run", () => {
     await jest.isolateModulesAsync(async () => {
       let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
       jest.doMock("@/lib/prisma", () => ({ prisma: db }));
-      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in: the stock's quote is a network read this test doesn't make)` }));
       jest.doMock("@/lib/inngest/client", () => inngest((h) => (handler = h)));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
-      // The stock's data (stock_data) is pulled before the call: none here, so every request counted is the model's.
-      jest.doMock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: async () => null }));
       jest.doMock("@/lib/actions/closeTrade.actions", () => ({ closeOpenPosition: jest.fn() }));
       jest.doMock("@/lib/trading/manual-order", () => ({ accountCash: async () => 50_000 }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
@@ -157,8 +158,10 @@ describe("a trigger run", () => {
         await (db as unknown as { thesisUpdate: { create: (x: unknown) => Promise<unknown> } }).thesisUpdate.create({ data: { thesisId: "v", type: "REVIEWED", summary: "Reviewed", rationale: a.note, runId: run.id, timestamp: new Date() } });
         return { ok: true };
       };
-      const read = tool({ description: "Read the stock.", inputSchema: z.object({ tickers: z.array(z.string()) }), execute: async () => ({ ok: false }) });
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: read, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: review }) }) }));
+      const read = tool({ description: "Read the stock.", inputSchema: z.object({ ids: z.array(z.string()), status: z.array(z.string()), detail: z.string() }), execute: async () => ({ ok: false }) });
+      // Its up-front read (the record's calls): the stock's trades.
+      const trades = tool({ description: "Read the trades.", inputSchema: z.object({ ticker: z.string().nullish(), stage: z.string().optional() }), execute: async () => "No trades on $V." });
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: review }) }) }));
       await import("@/lib/inngest/functions/tactical-run");
       await handler!({ event: { data: { thesisId: "v", triggerId: FLOOR.id, analystId: ANALYST, ticker: "V", action: "EXIT", firedPrice: 394.5 } }, step });
       view = (await import("@/lib/agent/run-requests")).viewOfRecord;
@@ -178,8 +181,9 @@ describe("a trigger run", () => {
     expect(names.slice(0, 2)).toEqual(["Its instructions (trigger-run.md)", "The analyst"]);
     // The stock's playbook is with the instructions (expert review 2.5-1); its first message ends with the stock and the fire.
     expect(names).toContain("The stock's playbook");
-    // The stock's own part (its row and chart, ER-150 item 3) comes with the stock's data, pulled or not.
-    expect(names.slice(-3)).toEqual(["The stock", "The message", "Tool menu"]);
+    // The stock is its get_stocks read before the first message (ER-189 PR F), so the message's last fact is the market numbers.
+    expect(names).toContain("Its reads before it starts");
+    expect(names.slice(-3)).toEqual(["Market numbers", "The message", "Tool menu"]);
     expect(categories.find((c) => c.name === "The message")!.sections.map((s) => s.text).join("")).toMatch(/^A trigger fired on \$V: /);
   });
 
@@ -198,16 +202,15 @@ describe("a trigger run", () => {
     await jest.isolateModulesAsync(async () => {
       let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
       jest.doMock("@/lib/prisma", () => ({ prisma: db }));
-      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in: the stock's quote is a network read this test doesn't make)` }));
       jest.doMock("@/lib/inngest/client", () => inngest((h) => (handler = h)));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
-      // The stock's data (stock_data) is pulled before the call: none here, so every request counted is the model's.
-      jest.doMock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: async () => null }));
       jest.doMock("@/lib/actions/closeTrade.actions", () => ({ closeOpenPosition: jest.fn(async () => ({ kind: "proposed", proposal: { orderId: "ord_v" } })) }));
       jest.doMock("@/lib/trading/manual-order", () => ({ accountCash: async () => 50_000 }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
-      const read = tool({ description: "Read the stock.", inputSchema: z.object({ tickers: z.array(z.string()) }), execute: async () => ({ ok: false }) });
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: read, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: async () => ({ ok: true }) }) }) }));
+      const read = tool({ description: "Read the stock.", inputSchema: z.object({ ids: z.array(z.string()), status: z.array(z.string()), detail: z.string() }), execute: async () => ({ ok: false }) });
+      // Its up-front read (the record's calls): the stock's trades.
+      const trades = tool({ description: "Read the trades.", inputSchema: z.object({ ticker: z.string().nullish(), stage: z.string().optional() }), execute: async () => "No trades on $V." });
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: async () => ({ ok: true }) }) }) }));
       await import("@/lib/inngest/functions/tactical-run");
       ended = await handler!({ event: { data: { thesisId: "v", triggerId: FLOOR.id, analystId: ANALYST, ticker: "V", action: "EXIT", firedPrice: 394.5 } }, step }).catch((e: Error) => e);
     });
@@ -315,7 +318,6 @@ describe("the Writer", () => {
     let view: typeof import("@/lib/agent/run-requests").viewOfRecord | undefined;
     await jest.isolateModulesAsync(async () => {
       jest.doMock("@/lib/prisma", () => ({ prisma }));
-      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in: the stock's quote is a network read this test doesn't make)` }));
       jest.doMock("@/lib/actions/finnhub.actions", () => ({ getStockQuote: async () => null }));
       jest.doMock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
@@ -324,8 +326,8 @@ describe("the Writer", () => {
       jest.doMock("@/lib/market-data/finnhub-financials", () => ({ getReportedFinancials: async () => ({ periods: [] }) }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
       const { writerResearchPhase } = await import("@/lib/agent/run-thesis-writer");
-      const pull = { rawDataBlock: "STRUCTURED DATA: $DYN", pullErrors: [], currentPrice: 16.51, chart: { atr14: null, pivot: null, brokenOut: null, sma20: null, sma50: null, daysSinceReport: null }, companyName: "Dyne Therapeutics", exchange: "NASDAQ", pulledAt: "2026-09-25T04:06:00.000Z", catalystOnFile: null };
-      await writerResearchPhase({ childRunId: "writer_child_dyn", analystId: ANALYST, ticker: "DYN", mode: "mint", reason: "PRE_CATALYST dispatch." } as never, { ok: true, pull } as never);
+      const { writerCalls } = await import("@/lib/agent/__fixtures__/writer-read");
+      await writerResearchPhase({ childRunId: "writer_child_dyn", analystId: ANALYST, ticker: "DYN", mode: "mint", reason: "PRE_CATALYST dispatch." } as never, { ok: true, calls: writerCalls("DYN", { price: 16.51, company: { name: "Dyne Therapeutics", exchange: "NASDAQ", marketCap: null } }) });
       view = (await import("@/lib/agent/run-requests")).viewOfRecord;
     });
     undo(mods);
@@ -342,9 +344,9 @@ describe("the Writer", () => {
     expect(names.slice(0, 3)).toEqual(["Its instructions (writer.md)", "The analyst", "The analyst's playbooks"]);
     // Its first message: the date line, the sender's brief, then the reads.
     expect(names.indexOf("The message")).toBe(names.indexOf("The date and account") + 1);
-    // The business's returns are a section of the stock's data (expert review 2.5-4).
-    expect(names.slice(-2)).toEqual(["The stock's data", "Tool menu"]);
-    expect(categories.find((c) => c.name === "The stock's data")!.sections.map((s) => s.text).join("")).toContain("STRUCTURED DATA: $DYN");
+    // The stock's data is its get_stocks read, made before the first message (ER-189 PR F).
+    expect(names.at(-1)).toBe("Tool menu");
+    expect(categories.find((c) => c.name === "Its reads before it starts")!.sections.map((s) => s.text).join("")).toContain("STRUCTURED DATA: $DYN");
     expect(categories[categories.length - 1].sections.map((s) => s.label)).toEqual(["web_search", "submit_thesis", "get_sec_filings", "edit_triggers"]);
   });
 });

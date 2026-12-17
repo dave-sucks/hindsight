@@ -4,7 +4,7 @@
  * principal settled why the starter was small and what would change their
  * mind. None of it reached DOCU's analyst. (The add above $74.07 agreed in the
  * same chat is a trigger, not a note.) Through
- * write_note's and get_theses's real entry points, on DOCU's stored rows
+ * write_note's and get_stocks's real entry points, on DOCU's stored rows
  * (lib/agent/__fixtures__/docu-note-2026-09-30.json).
  */
 import raw from "@/lib/agent/__fixtures__/docu-note-2026-09-30.json";
@@ -60,7 +60,7 @@ describe("DOCU: the principal's note, from an unscoped chat to the next morning 
     });
     jest.useFakeTimers({ now: new Date(fx.readAt), doNotFake: ["nextTick", "setImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
     try {
-      const { result } = await replayTool("get-theses", "getTheses", {
+      const { result } = await replayTool("get-stocks", "getStocks", {
         // The chat wrote the note at 13:05 ET, after the 12:25 approval (the double stamped it with today).
         seed: seed((written.db.store.thesisUpdate as Row[]).map((u) => ({ ...u, timestamp: u.type === "NOTE" ? new Date("2026-09-30T17:05:00Z") : u.timestamp }))) as never,
         args: { tickers: ["DOCU"], detail: "full" },

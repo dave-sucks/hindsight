@@ -231,7 +231,7 @@ export function situationTags(s: SituationSources): string[] {
 const LABELS_THAT_LIST = new Set(["ENTER_NOW", "PROMOTED_DECIDE_TODAY"]);
 
 /**
- * Whether a stock gets a full row on the morning read, as get_theses decided
+ * Whether a stock gets a full row on the morning read, as get_stocks decided
  * it before: any work flag (a floor too far is one, even under a fired sale),
  * a buy into a full analyst, the principal's word unanswered, a pinned note, a
  * reached buy level, or a promoted stock. A sale waiting for the principal
@@ -249,7 +249,7 @@ export function listsTheStock(s: SituationSources): boolean {
 
 /**
  * The measuring script's tap (scripts/measure-situations.ts): each stock's
- * work-flag input and sources, as get_theses built them. Nothing in the app
+ * work-flag input and sources, as get_stocks built them. Nothing in the app
  * sets it.
  */
 export const situationsTap: {

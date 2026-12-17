@@ -28,8 +28,7 @@ import { endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { addTokenUsage, emptyTokenUsage, recordTokenUsage, type TokenUsage } from "@/lib/agent/token-usage";
 import { saveRunThread, type RunStep } from "@/lib/agent/run-thread";
 import { saveShown } from "@/lib/agent/book-card";
-import { bookOnScreen } from "@/lib/agent/context/the-book";
-import { stockOnScreen } from "@/lib/agent/context/the-stock";
+import { bookOnScreen, shownBook, type OnScreen } from "@/lib/agent/context/the-book";
 import { putNotesOnRunProposals } from "@/lib/proposals/auto-writeup";
 import { saveWriteup, writeupText } from "@/lib/agent/writeups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
@@ -56,8 +55,8 @@ export interface RunAgentArgs {
   input: AgentInput;
   /** What the run is about: its context is read for it (lib/agent/context/). */
   subject: Subject;
-  /** What the run has already read for its own work, handed over so it isn't read twice. */
-  given?: ContextRun["given"];
+  /** The record's up-front calls, when the runner made them before the run (it read the stock first): not made again. */
+  calls?: ContextRun["calls"];
   /** The run that keeps the request; null keeps nothing (a dry run). */
   runId: string | null;
   /** Every tool, made for this run; the model is given the ones the record names. */
@@ -88,10 +87,11 @@ export interface AgentRun {
 }
 
 export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Promise<AgentRun> {
-  const run: ContextRun = { subject: args.subject, now: args.input.now, toolset: args.toolset, given: args.given };
+  const run: ContextRun = { subject: args.subject, now: args.input.now, toolset: args.toolset, calls: args.calls };
   const request = await buildAgentRequest(record, args.input, run);
-  // What its first message carried (the book, or the one stock), saved for the top of its page.
-  await saveShown(args.runId, (await bookOnScreen(run)) ?? (await stockOnScreen(run)));
+  // What it read first (the book, or the one stock), saved for the top of its page.
+  const reads = (request.calls ?? []).filter((c) => c.tool === "get_stocks" && (c.output as { ok?: boolean } | null)?.ok).map((c) => c.output as OnScreen);
+  await saveShown(args.runId, (await bookOnScreen(run)) ?? shownBook(reads[0] ?? null, reads[1] ?? null));
   // Its tools by name (lib/agent/model.ts): the model's own web search first, then ours, wrapped by the run.
   const { [WEB_SEARCH]: search, ...picked } = toolsByName(record.model, request.tools, args.toolset, record.searchesPerCall);
   const provider = providerOf(record.model);

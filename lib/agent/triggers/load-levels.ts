@@ -5,7 +5,7 @@
  *
  * Everything that decides what a thesis's ladder IS goes through here —
  * the trigger evaluator, the thesis dossier route, the agent's
- * `get_theses`. One loader means the ladder the UI draws and the ladder
+ * `get_stocks`. One loader means the ladder the UI draws and the ladder
  * the 5-minute cron fires are the same ladder, which is the entire point
  * of the cascade (see the header of ./levels).
  */

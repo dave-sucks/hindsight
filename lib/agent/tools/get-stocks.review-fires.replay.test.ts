@@ -3,7 +3,7 @@
  * fire it (2026-11-17): it holds, and it has not fired since a close last found it false. Only a sale
  * stays on the list after it fired.
  *
- * MU, Wednesday 2026-11-04 at 8:00 ET, the morning read (get_theses) with MU at Tuesday's $855.10 close,
+ * MU, Wednesday 2026-11-04 at 8:00 ET, the morning read (get_stocks) with MU at Tuesday's $855.10 close,
  * under its "Review if below $878", last fired Nov 2; no close has been above $878 since. Rows in
  * lib/agent/__fixtures__/review-fires-2026-11.json (the review, MU's Nov 2 Activity, the closes).
  */
@@ -31,7 +31,7 @@ async function morningRead(rows: Row[], falseAtCloseAt?: string) {
   const lastAnswer = rows.filter((r) => r.runId).at(-1)!;
   jest.useFakeTimers({ now: WEDNESDAY_8AM, doNotFake: [...FAKE] });
   try {
-    const { result } = await replayTool("get-theses", "getTheses", {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: {
         thesis: [
           thesisRow({

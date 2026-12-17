@@ -27,10 +27,10 @@ export const DOCS_AGENTS: readonly DocsAgent[] = [
 ];
 
 /**
- * The Writer's tools. Its mode has no allowlist: its research data is pulled
- * in code before it writes (lib/agent/thesis-research/pull-data.ts: the stock
- * lookup and the filings, then its own loaders for the financials, the
- * earnings history, insiders, rivals and Wall Street's coverage), then one
+ * The Writer's tools. Its mode has no allowlist: its research data is read
+ * by its up-front calls before it writes (get_stocks in full, with the
+ * financials, the reports, insiders and Wall Street's coverage, and
+ * get_sec_filings; lib/agent/engine/agents/writer.ts), then one
  * research call uses Claude's own web search, saves with submit_thesis and
  * tailors the triggers with edit_triggers (lib/agent/run-thesis-writer.ts).
  */
@@ -90,7 +90,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Stocks",
     kind: "market",
     sources: ["alpaca", "finnhub", "sec", "hindsight"],
-    summary: "Any US stock, ours or not, a row each in the same columns as our stocks' rows: price, the day, volume, 5-day, against the S&P over a month and three, against the 20-day and 50-day, off the 52-week high, industry, market cap, next report, and our status on it. Filters combine (industry, market cap, the moves, the numbers the triggers read, reporting in the next days, by name, ours kept or left out). Up to 10 named stocks read in full: the chart, the company's GICS place, its last eight reports with how the stock traded each, Wall Street's ratings and targets, and the valuation. The page draws the rows as the stock table.",
+    summary: "Any US stock, ours or not. With no screen filter, our stocks: the book, a part of it (by status, analyst, playbook or situation), or stocks by ticker, as a line, a row or in full, each with its situations and the guidance for them. A screen: a row each in the same columns as our stocks' rows: price, the day, volume, 5-day, against the S&P over a month and three, against the 20-day and 50-day, off the 52-week high, industry, market cap, next report, and our status on it. Filters combine (industry, market cap, the moves, the numbers the triggers read, reporting in the next days, by name, ours kept or left out). Up to 10 named stocks read in full: the chart, the company's GICS place, its last eight reports with how the stock traded each, Wall Street's ratings and targets, and the valuation. The page draws the rows as the stock table.",
     resources: [
       { source: "hindsight", title: "The screen table", description: "Every US stock's numbers as of the last close, built each trading evening at 5:30 ET from the stored daily prices, the reports and the SEC's figures (ScreenRow): the moves, volume, the averages, the 52-week high, strength against the S&P, the last report and the next. Every row and filter reads it.", endpoint: "ScreenRow", example: "ACME $41.20 · +3.1% · 2.2× volume · +9.5% vs S&P over a month · Dec 17 report" },
       { source: "alpaca", title: "Today's movers", description: "In the session, a filter or sort on the day's move reads the top gainers and losers, warrants and rights filtered out.", endpoint: "/v1beta1/screener/stocks/movers", example: "SMMT +18.4%" },
@@ -114,12 +114,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
       { source: "alpaca", title: "The morning chart numbers", description: "SPY's and the sector funds' daily snapshot (TickerIndicators, 6:30 ET): the regime, the S&P since its low, the funds over their 50-day and over 3 months.", endpoint: "TickerIndicators", example: "Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00)" },
     ],
     notes: ["No economic calendar: neither vendor we pay for serves one, and the tool's description says so; Fed, jobs and inflation dates come from the web search."],
-  },
-  get_catalyst_calendar: {
-    name: "FDA catalyst calendar",
-    kind: "market",
-    sources: ["sec"],
-    summary: "Dated FDA decisions taken from the companies' own 8-K filings, with the sentence they wrote and a link to the document.",
   },
   get_sec_filings: {
     name: "SEC filings",
@@ -145,12 +139,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
   },
 
   // ── Your book ────────────────────────────────────────────────────────
-  get_theses: {
-    name: "Your theses",
-    kind: "book",
-    sources: ["hindsight"],
-    summary: "The analyst's book: every stock it holds or watches, each with its situations and the guidance for them. Ask for one stock to get its full thesis and history.",
-  },
   get_trades: {
     name: "Trades",
     kind: "book",
@@ -161,7 +149,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Positions",
     kind: "book",
     sources: ["hindsight", "alpaca"],
-    summary: "The positions, open or sold, a row each in the same columns: the shares and what we paid, an open one's worth, gain and day in dollars and its share of the account, a sold one's buy, sale and what it made (trims included), R, the S&P over the same days and the give-back from the high. Or the totals by analyst or playbook: the open ones' worth and gain, the sold ones' record.",
+    summary: "The account, then our record: the portfolio snapshot (its value and cash, the day and since the start, its sectors and industries, the day's fills), then the positions we sold, a row each: what it made (trims included), R, the S&P over the same days, the give-back from the high, why it closed, its analyst and playbook. Or the record by analyst or playbook. A stock we hold is get_stocks' row.",
   },
   get_writeups: {
     name: "Write-ups",
