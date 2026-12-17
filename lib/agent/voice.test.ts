@@ -165,10 +165,10 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
   ];
 
   it("the voice rules state the standard: who reads it, a note's three parts, a trade's reason, one test for any word and one example (expert review F1-18)", () => {
-    // A note, in three parts (2026-11-04: two to four sentences, about 60 to 90 words): what happened and what we're doing, then why, then what would change it.
+    // A note, in three parts (2026-11-04: two to four sentences): what happened and what we're doing, then why, then what would change it.
     expect(VOICE_RULES).toContain("Write the way you would say it out loud to a friend who follows the market a little: short sentences, everyday words, the two or three numbers that matter.");
     // ER-130: the one-line case opens the rule; said after it, 0 of 6 repeat fires wrote one line.
-    expect(VOICE_RULES).toContain("With nothing new, even on a repeat fire, a note is one line: what fired and what stands. Otherwise one paragraph of two to four short sentences, 60 to 90 words in all.");
+    expect(VOICE_RULES).toContain("With nothing new, even on a repeat fire, a note is one line: what fired, the belief unchanged, and what stands. Otherwise one paragraph of two to four short sentences.");
     // 2026-12-07 (expert review F3): 0 of 16 notes fit, 95 to 160 words in 3 to 5 sentences joined by semicolons.
     expect(VOICE_RULES).toContain("One thought a sentence: a sentence that needs a semicolon is two, and a fifth means something comes out.");
     // Always look it up first; no tool name or count in a writing rule (expert review 5.1-4).
@@ -197,6 +197,7 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     // One example, the note the replay scores (voice.msft-replay.test.ts).
     expect(VOICE_RULES.split("A note, for an invented company:").length - 1).toBe(1);
     expect(instructionText("how-you-write.md").length).toBeLessThan(2_300);
+    expect(instructionText("how-a-review-ends.md")).toContain('With nothing new, the one line is the note and "unchanged" is its verdict.');
     expect(instructionText("how-a-review-ends.md")).toContain('so nobody reads "not a buy" beside a waiting buy or a hold beside a waiting sale');
     // The company line and the belief: a company page. The opinion: a buy-side analyst's view at today's price (2026-11-24).
     expect(OPINION_RULES).toContain("The company line and the belief read like a research site's company page: what the company does, and what has to stay true. Sourced, never a trade formula.");

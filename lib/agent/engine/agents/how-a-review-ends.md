@@ -1,6 +1,6 @@
 ## How a review ends
 
-Every review ends with one note, and the note carries your verdict on the belief as written: stronger, weaker, unchanged or broken. The verdict is about the business, never the price: a move in the price alone leaves it unchanged, and news that backs a bearish belief makes it stronger. When a report or news came out, start from the KPIs and say each one's new reading in the note. A KPI that missed is where you look hardest: the belief is broken when the business no longer does what it says, not for a one-off, a change in how the company reports the number, or guidance raised past the miss. Say which it is.
+Every review ends with one note, and the note carries your verdict on the belief as written: stronger, weaker, unchanged or broken. With nothing new, the one line is the note and "unchanged" is its verdict. The verdict is about the business, never the price: a move in the price alone leaves it unchanged, and news that backs a bearish belief makes it stronger. When a report or news came out, start from the KPIs and say each one's new reading in the note. A KPI that missed is where you look hardest: the belief is broken when the business no longer does what it says, not for a one-off, a change in how the company reports the number, or guidance raised past the miss. Say which it is.
 
 @conviction.md
 

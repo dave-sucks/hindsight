@@ -24,6 +24,8 @@
  * "backlog conversion", "the protection line was passed"). A note is now two
  * to four sentences, about 60 to 90 words, said the way a markets podcaster
  * would say it; the first sentence says what happened and what we're doing.
+ * The rule no longer names a word count, which read as a reason to write a
+ * paragraph when nothing was new; `noteCheck` still measures 60 to 90.
  * `noteCheck` below measures a note against that; it is a measure for the
  * tests and scripts/voice-count.ts, and nothing refuses a save on it.
  */
