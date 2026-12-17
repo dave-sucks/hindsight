@@ -17,7 +17,7 @@ describe("morning-research's step caps", () => {
   });
 
   it("the first turn gets the mode's maxSteps, the work-list turn what the first left", () => {
-    expect(source).toMatch(/turn\(\{ prompt: userPrompt \}, "Main", MODES\["research-run"\]\.maxSteps\)/);
+    expect(source).toMatch(/turn\(opening, "Main", MODES\["research-run"\]\.maxSteps\)/);
     expect(source).toMatch(/"Work list",\s*MODES\["research-run"\]\.maxSteps - steps\.length,/);
   });
 

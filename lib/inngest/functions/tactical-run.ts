@@ -35,6 +35,7 @@ import { createToolContext } from "@/lib/agent/tool-context";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { fireMessage, recordFor, stockDepth } from "@/lib/agent/system-prompts/intraday-tactical";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
+import { callsThread, firstTurn } from "@/lib/agent/engine/calls";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
 import { readStock, stockOnScreen } from "@/lib/agent/context/the-stock";
@@ -640,7 +641,6 @@ export const tacticalRun = inngest.createFunction(
       );
       const request = await buildAgentRequest(record, { now: contextRun.now, environment, message }, contextRun);
       const systemPrompt = request.instructions;
-      const userPrompt = request.message;
 
       // What this run read and wrote, every request counted, recorded on
       // the run row at the end (also on the failure path below).
@@ -655,7 +655,8 @@ export const tacticalRun = inngest.createFunction(
         const { steps, response } = await generateText({
           model: modelFor(MODES["tactical"].model, { runId: run.id, call: "Main", source: "tactical-run", parts: request.parts, agent: request.agent }),
           system: systemPrompt,
-          prompt: userPrompt,
+          // The first message, with the record's up-front calls before it as earlier calls.
+          ...firstTurn(request),
           tools: toolsForModel(MODES["tactical"].model, undefined, tools),
           providerOptions: { openai: openaiOptions },
           // The same refused call three times ends the loop (repeat-refusal.ts).
@@ -714,7 +715,7 @@ export const tacticalRun = inngest.createFunction(
         // Context panel.
         await saveRunThread(
           run.id,
-          { opening: [{ role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: responseMessages, steps },
+          { opening: [...callsThread(request), { role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: responseMessages, steps },
           "tactical-run",
         );
 

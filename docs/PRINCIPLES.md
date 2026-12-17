@@ -55,7 +55,7 @@ Every agent is built from five parts, each with exactly one home in the code. Th
 | Part | Home | What it is |
 |---|---|---|
 | Instructions | `lib/agent/engine/agents/<agent>.md` | The agent's job, the same on every run. Shared text comes in only by import: `@rules.md` (house rules, how you write) and `@research-rules.md` (the Writer, the Holding refresh). No code writes instruction text. |
-| Context | `lib/agent/context/`, ticked on `lib/agent/engine/agents/<agent>.ts` | Facts loaded up front, one loader per fact, chosen by what the run is about (a stock, an analyst, the account, the chat). Any agent can reuse any fact. Data, never rules. |
+| Context | `calls` on `lib/agent/engine/agents/<agent>.ts`; `lib/agent/engine/calls.ts` | Reads made up front as tool calls: the engine runs each through the tool's own code before the model starts, with what the run is about (a stock, an analyst, the account), and sends it as an earlier call and its reply. The agent sees the call that made it, and the run page draws it as a tool row. Data, never rules. The old catalog (`lib/agent/context/`, one loader per fact, ticked on the record) stays until each of its blocks moves over (ER-189). |
 | Tools | `lib/agent/tools/`, listed on the record | One job each, with only the fields the action needs. Code fills what it knows (`fromRun`, `schemaFor`). A tool refuses only what is impossible or what an owner's setting forbids, and says what to do instead. On a judgment call it states the consequence in its reply, in numbers, and the agent decides. |
 | Message | Whoever starts the run | You, another agent's brief, a trigger fire, a fill, or the schedule. |
 | When it runs | `SCHEDULE` in `lib/agent/engine/schedule.ts`, or an event | Plus one automatic date line on every run. |
@@ -66,7 +66,7 @@ The run page's Context panel and the Agents page (`/how-it-works/agents`) show a
 
 | You want | Do this | Not this |
 |---|---|---|
-| An agent to know more, or less | Start from its context picture on its guide page (`docs/guide/agents/`), which its record draws: what goes with its instructions, what goes in its first message, and its tools. Name the decision that needs the fact, or the one that no longer does. Then tick the fact on its record (a loader for it, or one reused) or untick it | Paste the fact into its `.md`, build it in a run-only code path, or send a fact no decision of the agent's needs |
+| An agent to know more, or less | Start from its context picture on its guide page (`docs/guide/agents/`), which its record draws: what goes with its instructions, what goes in its first message, and its tools. Name the decision that needs the fact, or the one that no longer does. Then list the tool call on its record, or take it off (until its block moves over, tick or untick the fact) | Paste the fact into its `.md`, build it in a run-only code path, or send a fact no decision of the agent's needs |
 | An agent to do something new | A tool with one job and few fields; code fills the rest | A new mode or field on an existing tool |
 | An agent to decide better | Training: the instructions, the playbook or the skill, with the reason an expert trader would give; or the fact it was missing. Scored across cases (§7) | A refusal, a code condition or a "never do X" sentence aimed at one incident |
 | Something that must never happen | A setting the owner owns, the same for every action and every trigger | An "only when" in code |

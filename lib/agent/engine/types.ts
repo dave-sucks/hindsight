@@ -18,6 +18,7 @@
  * the account.
  */
 
+import type { ToolResultPart } from "ai";
 import type { SubjectKind } from "@/lib/agent/context/bundles";
 
 /** An instruction file: one markdown file in ./agents/. */
@@ -63,6 +64,34 @@ export type FirstMessagePart = ContextId | "message";
 /** One entry of an agent's instructions: an instruction file, or a fact placed there. */
 export type InstructionEntry = InstructionFile | ContextId;
 
+/** A value an up-front call takes from what the run is about, the way a context loader does: its stock, its thesis, its analyst, its account, or paper or live. Null when the run has none (the Writer's first look has no thesis yet). */
+export interface FromRun {
+  fromRun: "ticker" | "thesisId" | "analystId" | "accountId" | "environment";
+}
+
+/** An argument of an up-front call: a value as written, or one the run fills. */
+export type CallArg = string | number | boolean | null | FromRun | readonly CallArg[] | { readonly [key: string]: CallArg };
+
+/** A read the engine makes before the model starts: a tool from the registry, called with these arguments. */
+export interface UpFrontCall {
+  tool: string;
+  input: { readonly [key: string]: CallArg };
+}
+
+/** An up-front call once the engine has made it. */
+export interface MadeCall {
+  toolCallId: string;
+  tool: string;
+  /** The arguments it ran with: the record's, the run's values filled in, as the tool's schema read them. */
+  input: unknown;
+  /** What the tool returned, as the screen gets it. */
+  output: unknown;
+  /** What the model reads of it: the AI SDK's own conversion of the result (the tool's toModelOutput when it has one). */
+  forModel: ToolResultPart["output"];
+  /** When it was made, ISO. */
+  at: string;
+}
+
 /** What a run hands the engine about itself. */
 export interface AgentInput {
   now: Date;
@@ -101,6 +130,14 @@ export interface AgentRecord {
    * message you send instead, and there is no "message": the message is yours.
    */
   context: readonly FirstMessagePart[];
+  /**
+   * Its reads up front, each a real call of a tool in the registry, made by
+   * the engine before the model starts and sent as an earlier call and its
+   * reply (./calls.ts), before the first message. A tool here need not be on
+   * `tools`, which lists what the agent may call itself. Never chosen by a
+   * stock's state.
+   */
+  calls?: readonly UpFrontCall[];
   /** A conversation (the chat): its first message is yours, and the date line and its context ride on each new one. */
   conversation?: true;
   /** The tools it may call, by name (lib/agent/tools). */
@@ -157,6 +194,8 @@ export interface BuiltRequest {
   /** Every part, in order: its instructions first, then its first message. */
   parts: SentPartManifest[];
   tools: readonly string[];
+  /** Its up-front calls, made, in the record's order; none when its record lists none. Sent with the first message (./calls.ts, firstTurn). */
+  calls?: MadeCall[];
 }
 
 /** What rides on a conversation's newest message: each text in order, and its parts named. */
