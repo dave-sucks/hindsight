@@ -311,6 +311,7 @@ describe("the Writer", () => {
     };
     const reply = { id: "msg_1", type: "message", role: "assistant", model: "claude-sonnet-4-6", stop_reason: "tool_use", content: [{ type: "text", text: "## Company\nDyne makes a drug." }, { type: "tool_use", id: "toolu_1", name: "submit_thesis", input: DYN.last.input }], usage: { input_tokens: 1, output_tokens: 1 } };
     const net = network(() => json(reply));
+    const mods = ["@/lib/prisma", "@/lib/actions/finnhub.actions", "@/lib/agent/watchlist-symbols", "@/lib/actions/api-keys.actions", "@/lib/agent/knowledge/load-setup-overrides", "@/lib/market-data/load-market-numbers", "@/lib/market-data/finnhub-financials"];
     let view: typeof import("@/lib/agent/run-requests").viewOfRecord | undefined;
     await jest.isolateModulesAsync(async () => {
       jest.doMock("@/lib/prisma", () => ({ prisma }));

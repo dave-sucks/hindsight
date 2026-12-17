@@ -27,7 +27,8 @@ function morning(day: string, opts: { digest?: boolean; rules?: string; message?
       ...(opts.digest === false ? [] : [{ id: "market_digest" as const, text: `The digest of ${day}` }]),
       { id: "portfolio_snapshot", text: `The account on ${day}` },
     ],
-    context: { the_analyst: "The analyst.", analyst_room: null, the_book: `Our stocks on ${day}`, this_week: `The week of ${day}`, playbooks: opts.rules ?? "The rules.", other_analysts: OTHERS },
+    context: { the_analyst: "The analyst.", analyst_room: null, the_book: `Our stocks on ${day}`, this_week: `The week of ${day}`, other_analysts: OTHERS },
+    calls: callsFrom(MORNING_RUN, { get_playbooks: opts.rules ?? "The rules." }),
   });
 }
 
@@ -48,7 +49,6 @@ describe("the facts a run was sent, read back by id", () => {
       portfolio: "The account on Nov 20",
       the_book: "Our stocks on Nov 20",
       this_week: "The week of Nov 20",
-      playbooks: "The rules.",
       other_analysts: OTHERS,
     });
   });
@@ -69,11 +69,11 @@ describe("a replay with the day's facts", () => {
     expect(r.today).toEqual([]);
   });
 
-  it("keeps today's instructions, message and playbooks' index", () => {
+  it("keeps today's instructions, message and playbooks", () => {
     const today = morning("Dec 4", { rules: "Today's rules.", message: "Today's ask." });
     const r = withDayFacts(today, MORNING_RUN, INPUT, sent);
     expect(r.request.instructions).toBe(today.instructions);
-    expect(r.request.message).toContain("Today's rules.");
+    expect(r.request.calls?.[0]?.output).toBe("Today's rules.");
     expect(r.request.message).toContain("Today's ask.");
     expect(r.request.message).toContain("S&P 500 on Nov 20");
     expect(r.request.message).not.toContain("Dec 4");
