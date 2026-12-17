@@ -250,7 +250,7 @@ describe("the Portfolio Manager", () => {
   it("a Market and portfolio read that can't be read prints its one line under the heading, as before", async () => {
     const built = composeAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, {
       pieces: [{ id: "unreadable", text: "The portfolio snapshot and the digest couldn't be read for this request." }],
-      calls: answered(PORTFOLIO_MANAGER, {}, { get_analysts: "The analysts" }),
+      calls: answered(PORTFOLIO_MANAGER, { environment: "LIVE" }, { get_analysts: "The analysts" }),
       context: { the_book: "## The stock table\nb", waiting_trades: "## Waiting for the owner\nw", industries: null, manager_writeup: "## Portfolio Manager's write-up\nw", look_back_writeup: "## Look back's write-up\nw" },
     });
     expect(built.message).toContain("\n\n## Market and portfolio\n\nThe portfolio snapshot and the digest couldn't be read for this request.\n\n## The stock table\n");

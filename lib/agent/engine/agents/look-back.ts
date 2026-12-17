@@ -30,7 +30,7 @@ export const LOOK_BACK: RunnableRecord = {
   instructions: ["look-back.md"],
   context: ["market_numbers", "industries", "portfolio", "the_book", "manager_writeup", "look_back_writeup", "discovery_picks", "message"],
   // The analysts, a line each, read before the model starts.
-  calls: [{ tool: "get_analysts", input: {} }],
+  calls: [{ tool: "get_analysts", input: { environment: { fromRun: "environment" } } }],
   tools: [
     "get_trades",
     "get_positions",

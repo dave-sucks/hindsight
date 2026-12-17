@@ -159,7 +159,7 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
   // The analysts, a line each, the case kept as the day's read of them; its record reads them with get_analysts.
   const analysts = facts.the_analyst ?? null;
   if (record.calls?.length && analysts == null) missing.push("the_analyst");
-  return { request: composeAgentRequest(record, input, { pieces, context, calls: answered(record, {}, { get_analysts: analysts ?? "" }) }), missing };
+  return { request: composeAgentRequest(record, input, { pieces, context, calls: answered(record, { environment: input.environment }, { get_analysts: analysts ?? "" }) }), missing };
 }
 
 /** The Portfolio Manager's write-up headings, in order (portfolio-manager.md, "Your write-up"). */

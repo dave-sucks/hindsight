@@ -114,7 +114,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        calls: answered(record, {}, { get_analysts: analystsText([CASE_ANALYST_LINE])! }),
+        calls: answered(record, { environment: "PAPER" }, { get_analysts: analystsText([CASE_ANALYST_LINE])! }),
         context: {
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           the_book: STOCKS,
@@ -130,7 +130,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        calls: answered(record, {}, { get_analysts: analystsText([CASE_ANALYST_LINE])! }),
+        calls: answered(record, { environment: "PAPER" }, { get_analysts: analystsText([CASE_ANALYST_LINE])! }),
         context: {
           the_book: STOCKS,
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),

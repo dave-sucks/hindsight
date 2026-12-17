@@ -19,6 +19,7 @@ export const getAnalysts = defineTool({
     "Names and ids come from here. Its stocks are get_stocks'.",
   schema: z.object({
     analyst: z.string().optional().describe("One analyst, by its name (any case) or id, in full. Omitted: every analyst, a line each."),
+    environment: z.enum(["PAPER", "LIVE"]).optional().describe("Only the analysts trading this account (paper or live). Omitted: both."),
   }),
   ui: "tool-ui" as const,
   groupId: "Reading",
@@ -28,7 +29,8 @@ export const getAnalysts = defineTool({
   forModel: (result) => (result.ok ? (result.data as { text: string }).text : result.error),
 
   execute: async (args, ctx) => {
-    const all = await prisma.agentConfig.findMany({ where: { accountId: ctx.accountId }, orderBy: { createdAt: "asc" } });
+    const every = await prisma.agentConfig.findMany({ where: { accountId: ctx.accountId }, orderBy: { createdAt: "asc" } });
+    const all = args.environment ? every.filter((a) => (a.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER") === args.environment) : every;
     const q = args.analyst?.trim().toLowerCase();
     const analysts = q ? all.filter((a) => a.id.toLowerCase() === q || a.name.toLowerCase() === q) : all;
     if (q && !analysts.length) {
