@@ -181,6 +181,9 @@ function asRowText(t: string): string {
 /** Positions design PR 7b: the row says no position; the stock's table line does. */
 const withoutRowPosition = (t: string) => t.replace(/\nposition: [^\n]*/g, "");
 
+/** The Market and portfolio heading, over the first of its reads. */
+const underHeading = (text: string | undefined) => (text === undefined || text.startsWith("## Market and portfolio") ? text : `## Market and portfolio\n\n${text}`);
+
 describe("the morning run", () => {
   const names = Object.keys(MORNING_CASES) as MorningCaseName[];
   const build = (name: MorningCaseName) => {
@@ -203,7 +206,8 @@ describe("the morning run", () => {
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
     // The market numbers and the digest are its up-front calls, before the first message.
     expect([now["message:market_numbers"], now["message:market_digest"]]).toEqual(withPlaybookShape([undefined, undefined]));
-    expect(now["message:portfolio"]).toBe(withPlaybookShape(old["message:portfolio_snapshot"]));
+    // The snapshot opens the Market and portfolio reads now, so it carries their heading.
+    expect(now["message:portfolio"]).toBe(withPlaybookShape(underHeading(old["message:portfolio_snapshot"])));
     // Expert review 2.5-9: the week's reports and filings are one block, what came out with no advice; a coming report is on its stock's row.
     const input = asRunInput((MORNING_CASES[name] as { runInput: unknown }).runInput);
     expect(now["message:this_week"]).toBe(withPlaybookShape(thisWeekText(input.earnings, input.filings) ?? undefined));
@@ -268,7 +272,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       // A run about a thesis reads none of the digests; the write-up no snapshot either.
       const notRead = a.autoTrade && ["market_digest", "portfolio", "portfolio_digest"].includes(is);
       // The positions design, PR 8: the trigger run reads the portfolio snapshot too, the old builder's no part of it.
-      const readNow = !a.autoTrade && is === "portfolio" ? (TRIGGER_CASES[name] as { pieces?: Array<{ id: string; text: string }> }).pieces?.find((p) => p.id === "portfolio_snapshot")?.text : undefined;
+      const readNow = !a.autoTrade && is === "portfolio" ? underHeading((TRIGGER_CASES[name] as { pieces?: Array<{ id: string; text: string }> }).pieces?.find((p) => p.id === "portfolio_snapshot")?.text) : undefined;
       // The stock's line says its outlook since 2026-11-20; these cases' stocks have none yet.
       // And its research line no longer says how to get the full row: every opened stock is the one row (2026-11-23); it reads before the KPIs (2026-12-02).
       // ER-139: the trigger run reads it at a row's depth, its triggers without their reasons (./__fixtures__/trigger-run-row-text.ts).

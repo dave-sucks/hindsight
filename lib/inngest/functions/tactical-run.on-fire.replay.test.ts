@@ -54,7 +54,7 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
   const blockArgs: unknown[] = [];
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/agent/portfolio-block", () => ({
-      loadPortfolioPieces: async (a: unknown) => (blockArgs.push(a), [{ id: "market_numbers", text: "### Market numbers\nSTAND-IN" }, { id: "portfolio_snapshot", text: "### Portfolio snapshot\nSTAND-IN" }]),
+      loadPortfolioPieces: async (a: unknown) => (blockArgs.push(a), [{ id: "portfolio_snapshot", text: "### Portfolio snapshot\nSTAND-IN" }]),
     }));
     let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
@@ -157,10 +157,11 @@ describe("a trigger run that fails", () => {
 const IOT_TRIM = { id: "7a1c2b3d-0000-4000-8000-000000000001", action: "TRIM", fireMode: "DO_IT", trimPct: 30, predicate: { watch: "price", is: "above", value: 48 }, rationale: "Take some off into strength."};
 
 describe("the trigger run's Market and portfolio block", () => {
-  it("is loaded once for the analyst's book and printed before the stock's row", async () => {
+  it("prints the run's own snapshot once, before the stock's row, after the market its call read; nothing else reads the block", async () => {
     const r = await fire({ thesisId: "iot", triggerId: IOT_FLOOR.id, analystId: PEAD, ticker: "IOT", action: "EXIT", firedPrice: 41.3 });
-    expect(r.blockArgs).toEqual([expect.objectContaining({ environment: "LIVE", accountId: expect.any(String) })]);
+    expect(r.blockArgs).toEqual([]);
     const prompt = r.asked[0].prompt;
+    expect(prompt.indexOf("The market.")).toBeLessThan(prompt.indexOf("## Market and portfolio"));
     expect(`${r.asked[0].system}${prompt}`.split("## Market and portfolio")).toHaveLength(2);
     expect(prompt.indexOf("## Market and portfolio")).toBeLessThan(prompt.indexOf("$IOT, the stock and its thesis"));
   });

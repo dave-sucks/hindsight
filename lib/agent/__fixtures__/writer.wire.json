@@ -1492,6 +1492,25 @@
        }
       },
       {
+       "name": "get_market_context",
+       "description": "The market's numbers: the S&P 500 and the Nasdaq 100, the market's one-word reading (the S&P against its 50- and 200-day averages), how the S&P has traded since its low, the sector funds on the day, over their 50-day and over 3 months, and VIXY's day move (a fund of VIX futures, not the VIX). detail \"full\" adds each industry fund by its 3-month return against the S&P's, best to worst. No plan we hold has an economic calendar: Fed, jobs and inflation dates come from the web search.",
+       "input_schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+         "detail": {
+          "description": "\"line\" (the default): the market's numbers. \"full\": then each industry fund against the S&P.",
+          "type": "string",
+          "enum": [
+           "line",
+           "full"
+          ]
+         }
+        },
+        "additionalProperties": false
+       }
+      },
+      {
        "name": "edit_triggers",
        "description": "Adds, changes or removes a stock's triggers. The reply says which changes were made and which were refused and why (a refused one leaves the rest in place), then lists every trigger on the stock against today's price: how far away each is, which are already true, and whether a watch has no buy left or a holding has no working floor. A trigger the owner set is theirs: any change to it is refused, except raising their stop while the owner's setting keeps floors from going down, and it stays theirs. When a change is refused, keep the trigger and say what you'd change in your note. In the owner's chat, a change his setting keeps for him (taking off or loosening a stop or a Stop watching line) asks him to approve it instead of being refused: make the call, never tell him to do it on the stock's sheet.",
        "input_schema": {
@@ -2092,6 +2111,25 @@
            "enum": [
             "filing",
             "press_release"
+           ]
+          }
+         },
+         "additionalProperties": false
+        }
+       },
+       {
+        "name": "get_market_context",
+        "description": "The market's numbers: the S&P 500 and the Nasdaq 100, the market's one-word reading (the S&P against its 50- and 200-day averages), how the S&P has traded since its low, the sector funds on the day, over their 50-day and over 3 months, and VIXY's day move (a fund of VIX futures, not the VIX). detail \"full\" adds each industry fund by its 3-month return against the S&P's, best to worst. No plan we hold has an economic calendar: Fed, jobs and inflation dates come from the web search.",
+        "input_schema": {
+         "$schema": "http://json-schema.org/draft-07/schema#",
+         "type": "object",
+         "properties": {
+          "detail": {
+           "description": "\"line\" (the default): the market's numbers. \"full\": then each industry fund against the S&P.",
+           "type": "string",
+           "enum": [
+            "line",
+            "full"
            ]
           }
          },
