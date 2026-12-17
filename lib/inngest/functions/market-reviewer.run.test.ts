@@ -274,9 +274,10 @@ describe("the 7:30 Market Reviewer", () => {
     expect(mockJob.sent.filter((e) => e.name === "app/market-notes.saved")).toEqual([{ name: "app/market-notes.saved", data: { runId: runs[0].id, high: 1 } }]);
   });
 
-  it("its own notes are each stock's Activity, which it reads with get_stocks; a story already noted gets a new note only when something new happened", () => {
+  it("its own notes are each stock's Activity, which it reads with get_stocks before it writes; a story already there gets a note only for what is new in it", () => {
     const md = instructionText("market-reviewer.md");
-    expect(md).toContain("a story you already noted gets a new note only when something new happened, and the note opens with what is new.");
+    expect(md).toContain("So before you write about the stocks the morning's news or a move touches, open them, together, in one call");
+    expect(md).toContain("One test decides a note: did something happen to this company that its Activity doesn't have yet, in your notes or its analyst's review? If not, there is no note.");
   });
 
   it("a note puts no stock on a run's list, and every note, the high one too, is a titled line in each stock's Activity and in what a review reads", async () => {
