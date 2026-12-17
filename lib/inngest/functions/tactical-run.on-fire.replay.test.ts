@@ -118,7 +118,7 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
   const rows = (m: string) => (db.store as Record<string, Array<Record<string, unknown>>>)[m] ?? [];
   // The run page opens with the saved thread's first message (run-thread.ts).
   const thread = rows("runMessage").find((m) => m.role === "thread");
-  const opening = thread ? (JSON.parse(String(thread.content))[0] as { content: Array<{ text: string }> }).content.map((p) => p.text).join("") : null;
+  const opening = thread ? (JSON.parse(String(thread.content)).find((m: { role: string }) => m.role === "user") as { content: Array<{ text: string }> }).content.map((p) => p.text).join("") : null;
   return { asked, closes, sent, toolCalls, blockArgs, runs: rows("researchRun"), orders: rows("order"), updates: rows("thesisUpdate"), opening, thrown, onFailure };
 }
 

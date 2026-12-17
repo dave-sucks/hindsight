@@ -121,7 +121,7 @@ describe("the morning run", () => {
     for (const body of toModel) expect(firstUser(body)).not.toContain("this week");
     // The run page opens with its message alone (the snapshot couldn't be read here, so the kickoff says the cash): the reads are on the Context panel.
     const thread = (db.store.runMessage as Kept[]).find((m) => m.role === "thread")!;
-    expect((JSON.parse(thread.content)[0] as { content: Array<{ text: string }> }).content.map((p) => p.text).join("")).toBe(
+    expect((JSON.parse(thread.content).find((m: { role: string }) => m.role === "user") as { content: Array<{ text: string }> }).content.map((p) => p.text).join("")).toBe(
       "It's the start of the trading day.\n\nThe portfolio snapshot couldn't be read: cash is $0.",
     );
   });
