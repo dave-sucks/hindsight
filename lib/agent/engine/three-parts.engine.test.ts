@@ -267,7 +267,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     const casePlaybooks = (TRIGGER_CASES[name] as { playbooks?: string }).playbooks;
     expect(now["instructions:the_playbook"]).toBe(withPlaybookShape(old["message:playbooks"] === undefined ? undefined : casePlaybooks === undefined ? undefined : withReview110Playbooks(casePlaybooks)));
     expect(now["instructions:situations"]).toBeUndefined();
-    const asks = /What each situation asks:[\s\S]*?\n\n(?=stock: )/;
+    const asks = /What each situation asks:[\s\S]*?\n\n(?=### )/;
     for (const is of ["the_stock", "the_stock_row"]) expect([is, asks.test(now[`message:${is}`] ?? "")]).toEqual([is, now[`message:${is}`] !== undefined && old["instructions:situations"] !== undefined]);
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["portfolio_digest", "portfolio_digest"], ["stock_row", a.autoTrade ? "the_stock" : "the_stock_row"]]) {
       // A run about a thesis reads the market numbers alone of the Market and portfolio reads (ER-189: the trigger run's portfolio snapshot too).

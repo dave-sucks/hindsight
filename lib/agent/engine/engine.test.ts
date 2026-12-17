@@ -308,9 +308,9 @@ describe("the Market Reviewer", () => {
     expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account", "Market numbers", "Industries against the S&P", "Our stocks", "Headlines on our stocks", "The Market Reviewer's last write-up"]);
     expect(built.message.startsWith(`${dateLine(NOW, "LIVE")}\n\n## Market and portfolio\n\n### Market numbers (as of`)).toBe(true);
     // ER-150: the industry funds sit right after the market numbers, under the one heading.
-    expect(built.message).toContain("\n\n### Industries against the S&P\ni\n\n### Portfolio snapshot\ns\n\n## The stock table\n");
+    expect(built.message).toContain("\n\n### Industries against the S&P\ni\n\n## The stock table\n");
     // Its last digest whole, links and all: it carries the dates ahead over.
-    expect(built.message.endsWith("\n\n## The stock table\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Your notes in the last 5 days\n- none\n\n## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\nd")).toBe(true);
+    expect(built.message.endsWith("\n\n## The stock table\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\nd")).toBe(true);
     expect(MARKET_REVIEWER.tools).toEqual(["get_theses", "web_search"]);
     expect(built.tools).toEqual(["get_theses", "web_search"]);
     expect(providerToolNames(MARKET_REVIEWER)).toEqual(["OpenAI's web search"]);

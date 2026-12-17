@@ -86,8 +86,6 @@ import { viewOfRecord, type RequestRecord } from "@/lib/agent/run-requests";
 import { loadActivityFeed } from "@/lib/thesis/activity-feed.server";
 import { serializeFeedItem } from "@/lib/thesis/activity-feed";
 import { titleSegments, toRow, type TimelineUpdate } from "@/components/agent/sheets/thesis-timeline-utils";
-import { loadPortfolioSnapshot } from "@/lib/portfolio/load-snapshot";
-import { snapshotText, type PortfolioSnapshot } from "@/lib/portfolio/snapshot";
 import { STANDIN_SPY_ROW } from "@/lib/agent/__fixtures__/market-numbers-standin";
 
 const ACCOUNT = "account_live";
@@ -199,10 +197,8 @@ describe("the 7:30 Market Reviewer", () => {
     expect(body.input[0].content).toContain("## How you write");
     expect(body.input[0].content).toContain("The Market and portfolio part of your first message has the index, sector and industry numbers to use, and the stock table each stock's next report: search the web for what moved them, not for the numbers.");
     expect(body.input[0].content).toContain("Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one.");
-    // Its first message: the date line, the market numbers and the portfolio snapshot's own text (as every agent's
-    // Market and portfolio reads print them), the stock table (a line a stock, ER-138), the book's headlines
-    // since the last close (no report or filing this week, so no week), its notes (none yet), then its last digest. Nothing else.
-    const snapshot = (await loadPortfolioSnapshot({ accountId: ACCOUNT, environment: "LIVE" })) as PortfolioSnapshot;
+    // Its first message: the date line, the market numbers (as every agent's Market and portfolio reads print them), the
+    // stock table (a line a stock, ER-138), the book's headlines since the last close, then its last digest. Nothing else.
     expect(firstMessage).toBe(
       [
         "Wed, Nov 11, 2026, 7:30 AM ET, the LIVE account.",
@@ -225,9 +221,6 @@ describe("the 7:30 Market Reviewer", () => {
         "- Semiconductors & Semiconductor Equipment (SMH, industry) +12.4",
         "- Biotechnology (XBI, industry) −3.2",
         "",
-        "### Portfolio snapshot",
-        snapshotText(snapshot),
-        "",
         // ER-138: the stock table, a line a stock, where the cases were; the Reviewer opens a stock's belief and KPIs with get_theses.
         "## The stock table",
         "Each thesis a line, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. Prices as of Tue, Nov 10, 4:00 PM ET; Day and Volume are that session's, Volume against its 20-day normal. Situation: why the stock is in front of its analyst now; — is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; \"met now\": the whole trigger is true at today's price; \"reached\": the price is there, and the rest isn't true or couldn't be read.",
@@ -241,9 +234,6 @@ describe("the 7:30 Market Reviewer", () => {
         "News since the close on Tue Nov 10 (4:00 PM ET) whose title names the company, up to 3 a stock, newest first.",
         "- MU: Micron (MU) raises its quarter's outlook (Wire, Wed 6:05 AM)",
         "1 stock more had none.",
-        "",
-        "## Your notes in the last 5 days",
-        "- none",
         "",
         // Its last digest whole, links and all, the read every writer's last write-up is (lib/agent/context/writeups.ts).
         "## Market Reviewer's write-up",
@@ -299,31 +289,6 @@ describe("the 7:30 Market Reviewer", () => {
       expect.objectContaining({ userId: "user_owner", author: "MARKET_REVIEWER", runId: runs[0].id, audience: "STOCKS", tickers: ["MU"], body: NOTES[1].text, impact: "low", effect: "neutral", pinnedUntil: null, prices: { MU: 650 } }),
     ]);
     expect(mockJob.sent.filter((e) => e.name === "app/market-notes.saved")).toEqual([{ name: "app/market-notes.saved", data: { runId: runs[0].id, high: 1 } }]);
-  });
-
-  it("its first message carries its own notes of the last 5 days, newest first, each in a line", async () => {
-    const reviewerNote = (id: string, daysAgo: number, over: Record<string, unknown>) => ({
-      id, userId: "user_owner", author: "MARKET_REVIEWER", runId: "run_earlier", audience: "STOCKS", analystId: null, eventDate: null, pinnedUntil: null,
-      createdAt: new Date(AT.getTime() - daysAgo * 86_400_000), ...over,
-    });
-    db.store.sharedNote = [
-      reviewerNote("n_mon", 2, { tickers: ["MU", "ASML"], impact: "high", effect: "weaker", body: `New export rules cover memory tools sold to China, ${"and the list of tools named in the rule runs long ".repeat(3)}. The rest.` }),
-      reviewerNote("n_tue", 1, { tickers: ["MU"], impact: "low", effect: "neutral", body: "A peer said memory prices held through October. More detail." }),
-      reviewerNote("n_old", 6, { tickers: ["MU"], impact: "medium", effect: "stronger", body: "Older than five days." }),
-      reviewerNote("n_owner", 1, { author: "OWNER", tickers: ["MU"], impact: null, effect: null, body: "The owner's own note." }),
-      reviewerNote("n_other", 1, { userId: "someone_else", tickers: ["MU"], impact: "high", effect: "weaker", body: "Another user's book." }),
-    ];
-    const review = await writeMarketReview({ accountId: ACCOUNT, environment: "LIVE", userId: "user_owner" }, { now: AT });
-    const first = review.run.request.message;
-    expect(first.split("## Your notes in the last 5 days\n")[1].split("\n\n## Market Reviewer's write-up")[0]).toBe(
-      [
-        "- Tue Nov 10 · MU · low · neutral · A peer said memory prices held through October.",
-        `- Mon Nov 9 · MU, ASML · high · weaker · ${`New export rules cover memory tools sold to China, ${"and the list of tools named in the rule runs long ".repeat(3)}`.slice(0, 160).trimEnd()}…`,
-      ].join("\n"),
-    );
-    expect(review.run.request.instructions).toContain(
-      "a story you already noted gets a new note only when something new happened, and the note opens with what is new.",
-    );
   });
 
   it("a note puts no stock on a run's list, and every note, the high one too, is a titled line in each stock's Activity and in what a review reads", async () => {

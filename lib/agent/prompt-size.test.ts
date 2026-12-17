@@ -95,7 +95,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-15: +136, ER-185: the morning run's work list says a situation stock's row is its read and the company's figures come in full only when the decision rests on them; a watch's read is the table's line.
   // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
-  daily: 41_716,
+  // 2026-12-16: −29, ER-189: the blocks no decision used are gone from the morning run's request (its room, its week, the other analysts).
+  daily: 41_687,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -173,7 +174,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +10, ER-130 (+2): How you write's note rule opens with the one-line case (nothing new, even on a repeat fire). +8, the sample's fired sale: with nothing new, one line.
   // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
   // 2026-12-15: +58, ER-139: the trigger run's row is its read of the stock (its thesis, its triggers, what happened since its last look), the company's figures in full in the stock's data after it, read again only for a later price; the sentence to read the stock in full when the row leaves something out is gone.
-  tactical: 16_246,
+  // 2026-12-16: −72, ER-189: the trigger run's request loses the blocks no decision used, and its instructions say the situations are in the stock's row.
+  tactical: 16_174,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.

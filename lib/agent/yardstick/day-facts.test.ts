@@ -84,7 +84,7 @@ describe("a replay with the day's facts", () => {
   it("a trigger run's stock, its data and the market numbers are the day's", () => {
     const fire = (day: string) => composeAgentRequest(TRIGGER_RUN, { ...INPUT, message: "A trigger fired." }, {
       pieces: [{ id: "market_numbers", text: `S&P 500 on ${day}` }],
-      context: { the_analyst: "The analyst.", the_playbook: "Its playbook.", the_stock_row: `## $MU, its row on ${day}`, stock_data: `## $MU's data on ${day}` },
+      context: { the_analyst: "The analyst.", playbooks: "Its playbooks.", the_playbook: "Its playbook.", the_stock_row: `## $MU, its row on ${day}`, stock_data: `## $MU's data on ${day}` },
     });
     const r = withDayFacts(fire("Dec 4"), TRIGGER_RUN, INPUT, factsSentFirst(recordOf(fire("Nov 20"), "responses"))!);
     expect(r.request.message).toBe(fire("Nov 20").message);
