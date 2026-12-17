@@ -30,7 +30,7 @@ describe("one set of market numbers", () => {
       mocks: { "@/lib/market-data/live-quote": liveQuotes },
       args: {},
     });
-    const text = result.summary;
+    const text = result.summary ?? "";
     expect(text).toBe(
       [
         "### Market numbers (as of Thu, Nov 12, 8:00 AM ET)",
