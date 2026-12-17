@@ -188,9 +188,13 @@ describe("the 7:30 Market Reviewer", () => {
     expect([...body.text.format.schema.properties.notes.items.properties.tickers.items.enum].sort()).toEqual(["ASML", "MU"]);
     expect(body.input[0].content).toContain("## Notes\nYour reply's \"notes\" are saved on the stocks they name");
     // The AI SDK's roles, and its first message as a text part.
-    expect(body.input.map((m) => m.role)).toEqual(["developer", "user"]);
-    expect(body.input[1].content.map((p) => p.type)).toEqual(["input_text"]);
-    const firstMessage = body.input[1].content[0].text;
+    // Its stock table is read before the message: a get_stocks call and its reply, a line a stock (ER-138).
+    expect(body.input.map((m) => m.role)).toEqual(["developer", undefined, undefined, "user"]);
+    expect(JSON.stringify(body.input[1])).toContain('"name":"get_stocks"');
+    expect(JSON.stringify(body.input[2])).toContain("Theses (2)");
+    expect(JSON.stringify(body.input[2])).toContain("MU | held | $650.00");
+    expect(body.input[3].content.map((p) => p.type)).toEqual(["input_text"]);
+    const firstMessage = body.input[3].content[0].text;
     // It opens with its job, has no frame and no trade tool to be told not to use (expert review F1-37).
     expect(body.input[0].content).toMatch(/^Your digest is the desk's morning read of the whole market: what a trader needs to know before the open\./);
     expect(body.input[0].content).not.toMatch(/Market Intelligence Analyst|Do not make trades|My interpretation is/);
@@ -222,14 +226,6 @@ describe("the 7:30 Market Reviewer", () => {
         "- Semiconductors & Semiconductor Equipment (SMH, industry) +12.4",
         "- Biotechnology (XBI, industry) −3.2",
         "",
-        // ER-138: the stock table, a line a stock, where the cases were; the Reviewer opens a stock's belief and KPIs with get_stocks.
-        "## The stock table",
-        "Each thesis a line, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. Prices as of Tue, Nov 10, 4:00 PM ET; Day and Volume are that session's, Volume against its 20-day normal. Situation: why the stock is in front of its analyst now; — is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; \"met now\": the whole trigger is true at today's price; \"reached\": the price is there, and the rest isn't true or couldn't be read.",
-        "Theses (2)",
-        "Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Waiting for you | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Analyst | Playbook | Industry | Outlook | Conviction",
-        "MU | held | $650.00 | +0.0% | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Nov 17 · 6d | — | Secular Compounder | Base breakout | not classified | bullish | medium",
-        "ASML | watch | $1,000.00 | +0.0% | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | — | Nov 16 · 5d | — | Secular Compounder | Base breakout | not classified | bullish | medium",
-        "",
         // Expert review 5.8-2: each stock's headlines since the prior close that name it, the stocks with none counted in one line.
         "## Headlines on our stocks since the last close",
         "News since the close on Tue Nov 10 (4:00 PM ET) whose title names the company, up to 3 a stock, newest first.",
@@ -259,10 +255,10 @@ describe("the 7:30 Market Reviewer", () => {
     const view = viewOfRecord(record!);
     expect(view.categories.map((c) => [c.group, c.name, c.part])).toEqual([
       ["Instructions", "Its instructions (market-reviewer.md)", "job"],
+      ["Context", "Its reads before it starts", "read"],
       ["Context", "The date and account", "read"],
       ["Context", "Market numbers", "portfolio"],
       ["Context", "Industries against the S&P", "portfolio"],
-      ["Context", "Our stocks", "read"],
       ["Context", "Headlines on our stocks", "read"],
       ["Context", "The Market Reviewer's notes", "read"],
       ["Context", "The Market Reviewer's last write-up", "read"],
@@ -272,7 +268,7 @@ describe("the 7:30 Market Reviewer", () => {
     // Its instructions are its own words and the one file they import, each a section (expert review F1-37).
     expect(view.categories[0].sections.map((c) => c.label)).toEqual(["market-reviewer.md", "@reading-stocks.md", "market-reviewer.md", "@how-you-write.md"]);
     expect(view.categories[0].sections.map((c) => c.text).join("")).toBe(body.input[0].content);
-    expect(sent(1, 8)).toBe(firstMessage);
+    expect(sent(2, 8)).toBe(firstMessage);
     expect(view.categories[8].sections.map((s) => s.label)).toEqual(["web_search", "get_stocks"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.

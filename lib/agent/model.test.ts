@@ -121,7 +121,7 @@ describe("the morning run", () => {
     const firstUser = (body: string) =>
       (JSON.parse(body).input as Array<{ role: string; content: Array<{ text: string }> }>).find((m) => m.role === "user")!.content.map((c) => c.text).join("");
     expect(toModel).toHaveLength(1);
-    for (const body of toModel) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n(?:Positions: [^\n]+\n\n)?## Your book, as of [\d:]+ [AP]M ET(?:\n[\s\S]*)?\n\n## Your playbooks\n[\s\S]*\n\nIt's the start of the trading day\./);
+    for (const body of toModel) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n(?:Positions: [^\n]+\n\n)?## Your playbooks\n[\s\S]*\n\nIt's the start of the trading day\./);
     for (const body of toModel) expect(firstUser(body)).not.toContain("this week");
     // The run page opens with its trades read up front, then its message: the reads are on the Context panel.
     const thread = (db.store.runMessage as Kept[]).find((m) => m.role === "thread")!;
@@ -158,7 +158,7 @@ describe("a trigger run", () => {
         await (db as unknown as { thesisUpdate: { create: (x: unknown) => Promise<unknown> } }).thesisUpdate.create({ data: { thesisId: "v", type: "REVIEWED", summary: "Reviewed", rationale: a.note, runId: run.id, timestamp: new Date() } });
         return { ok: true };
       };
-      const read = tool({ description: "Read the stock.", inputSchema: z.object({ tickers: z.array(z.string()) }), execute: async () => ({ ok: false }) });
+      const read = tool({ description: "Read the stock.", inputSchema: z.object({ ids: z.array(z.string()), status: z.array(z.string()), detail: z.string() }), execute: async () => ({ ok: false }) });
       // Its up-front read (the record's calls): the stock's trades.
       const trades = tool({ description: "Read the trades.", inputSchema: z.object({ ticker: z.string().nullish(), stage: z.string().optional() }), execute: async () => "No trades on $V." });
       jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: review }) }) }));
@@ -206,7 +206,7 @@ describe("a trigger run", () => {
       jest.doMock("@/lib/actions/closeTrade.actions", () => ({ closeOpenPosition: jest.fn(async () => ({ kind: "proposed", proposal: { orderId: "ord_v" } })) }));
       jest.doMock("@/lib/trading/manual-order", () => ({ accountCash: async () => 50_000 }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
-      const read = tool({ description: "Read the stock.", inputSchema: z.object({ tickers: z.array(z.string()) }), execute: async () => ({ ok: false }) });
+      const read = tool({ description: "Read the stock.", inputSchema: z.object({ ids: z.array(z.string()), status: z.array(z.string()), detail: z.string() }), execute: async () => ({ ok: false }) });
       // Its up-front read (the record's calls): the stock's trades.
       const trades = tool({ description: "Read the trades.", inputSchema: z.object({ ticker: z.string().nullish(), stage: z.string().optional() }), execute: async () => "No trades on $V." });
       jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: async () => ({ ok: true }) }) }) }));
@@ -343,9 +343,9 @@ describe("the Writer", () => {
     expect(names.slice(0, 3)).toEqual(["Its instructions (writer.md)", "The analyst", "The analyst's playbooks"]);
     // Its first message: the date line, the sender's brief, then the reads.
     expect(names.indexOf("The message")).toBe(names.indexOf("The date and account") + 1);
-    // The business's returns are a section of the stock's data (expert review 2.5-4).
-    expect(names.slice(-2)).toEqual(["The stock's data", "Tool menu"]);
-    expect(categories.find((c) => c.name === "The stock's data")!.sections.map((s) => s.text).join("")).toContain("STRUCTURED DATA: $DYN");
+    // The stock's data is its get_stocks read, made before the first message (ER-189 PR F).
+    expect(names.at(-1)).toBe("Tool menu");
+    expect(categories.find((c) => c.name === "Its reads before it starts")!.sections.map((s) => s.text).join("")).toContain("STRUCTURED DATA: $DYN");
     expect(categories[categories.length - 1].sections.map((s) => s.label)).toEqual(["web_search", "submit_thesis", "get_sec_filings", "edit_triggers"]);
   });
 });

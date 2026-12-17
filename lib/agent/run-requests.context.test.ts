@@ -13,6 +13,7 @@ const NOW = new Date("2026-11-18T15:00:00Z");
 it("the Writer: one instructions row, its imports marked, then every fact under Context with where it was sent", () => {
   const built = composeAgentRequest(WRITER, { now: NOW, environment: "PAPER", message: "## Why you were dispatched\nA re-scan." }, {
     pieces: [{ id: "market_numbers", text: "### Market numbers\nn" }],
+    calls: [],
     context: { the_analyst: "## Analyst: Case\n\nI buy growth.", the_playbook: null, playbooks: "## Your playbooks\np", situations: "## The stock's situations\ns" },
   });
   const record: RequestRecord = {

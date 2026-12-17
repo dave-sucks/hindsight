@@ -6,6 +6,7 @@
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
+import { handCall } from "@/lib/agent/engine/calls";
 import { MORNING_RUN } from "@/lib/agent/engine/agents/morning-run";
 import { TRIGGER_RUN } from "@/lib/agent/engine/agents/trigger-run";
 import { factsSentFirst, type RequestRecord } from "@/lib/agent/run-requests";
@@ -21,12 +22,13 @@ const OTHERS = otherAnalystsText([{ id: "tech_leaders", name: "Tech Leaders", de
 /** The morning run's request on one day, from its texts. */
 function morning(day: string, opts: { digest?: boolean; rules?: string; message?: string } = {}): BuiltRequest {
   return composeAgentRequest(MORNING_RUN, { ...INPUT, message: opts.message ?? "Your morning run." }, {
-    calls: [],
+    // Its book is its up-front get_stocks read.
+    calls: [handCall("get_stocks", { detail: "line" }, `Our stocks on ${day}`)],
     pieces: [
       { id: "market_numbers", text: `S&P 500 on ${day}` },
       ...(opts.digest === false ? [] : [{ id: "market_digest" as const, text: `The digest of ${day}` }]),
     ],
-    context: { the_analyst: "The analyst.", analyst_room: null, the_book: `Our stocks on ${day}`, this_week: `The week of ${day}`, playbooks: opts.rules ?? "The rules.", other_analysts: OTHERS },
+    context: { the_analyst: "The analyst.", analyst_room: null, this_week: `The week of ${day}`, playbooks: opts.rules ?? "The rules.", other_analysts: OTHERS },
   });
 }
 
@@ -44,7 +46,6 @@ describe("the facts a run was sent, read back by id", () => {
     expect(factsSentFirst(recordOf(morning("Nov 20"), body))).toEqual({
       market_numbers: "S&P 500 on Nov 20",
       market_digest: "The digest of Nov 20",
-      the_book: "Our stocks on Nov 20",
       this_week: "The week of Nov 20",
       playbooks: "The rules.",
       other_analysts: OTHERS,
@@ -63,8 +64,14 @@ describe("a replay with the day's facts", () => {
     const r = withDayFacts(morning("Dec 4"), MORNING_RUN, INPUT, sent);
     expect(r.request.message).toBe(morning("Nov 20").message);
     expect(r.request.parts).toEqual(morning("Nov 20").parts);
-    expect(r.day).toEqual(["market_numbers", "market_digest", "the_book", "this_week", "other_analysts"]);
+    expect(r.day).toEqual(["market_numbers", "market_digest", "this_week", "other_analysts"]);
     expect(r.today).toEqual([]);
+  });
+
+  it("a run saved when its book was text in its first message: that text is today's get_stocks read", () => {
+    const r = withDayFacts(morning("Dec 4"), MORNING_RUN, INPUT, { ...sent, the_book: "Our stocks on Nov 20, as text" });
+    expect(r.request.calls?.map((c) => (c.forModel as { value?: unknown }).value)).toEqual(["Our stocks on Nov 20, as text"]);
+    expect(r.request.message).toBe(morning("Nov 20").message);
   });
 
   it("keeps today's instructions, message and playbooks' index", () => {

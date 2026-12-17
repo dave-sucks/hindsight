@@ -278,7 +278,9 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       const read = (built.calls?.find((c) => c.tool === "get_stocks")?.forModel as { value?: string } | undefined)?.value;
       const sent = is.startsWith("the_stock") ? (read == null ? undefined : `## $${a.stock.ticker.toUpperCase()}, the stock and its thesis\n${read}`) : now[`message:${is}`];
       if (is.startsWith("the_stock")) expect(now[`message:${is}`]).toBeUndefined();
-      expect([is, sent]).toEqual(withPlaybookShape([is, (notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? withoutRowPosition(asRowText(before)) : before)]));
+      // A replay with no row recorded makes no stock call (a live run always reads it); the old request said it wasn't read.
+      const noRow = is.startsWith("the_stock") && read == null && /not read on this pass/.test(String(before));
+      expect([is, sent]).toEqual(withPlaybookShape([is, (notRead || noRow ? undefined : is.startsWith("the_stock") && typeof before === "string" ? withoutRowPosition(asRowText(before)) : before)]));
     }
     // The message: the trigger and its price once, what else the check knows, and nothing after the facts: the job is in the instructions (expert review F1-31).
     const t = a.trigger as Trigger;
@@ -294,7 +296,8 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     expect(message).toContain(withPlaybookShape(TRIGGER_KICKOFF.coFiredSuffix.trim()));
     // The trigger's note is said once in the whole request: beside its id on a row read in full, else in the message (ER-139).
     const note = writtenNote(t);
-    if (note) expect(count(built.instructions + built.message, note)).toBe(withPlaybookShape(1));
+    const reads = (built.calls ?? []).map((c) => String((c.forModel as { value?: unknown }).value ?? "")).join("\n\n");
+    if (note) expect(count(built.instructions + reads + built.message, note)).toBe(withPlaybookShape(1));
     // A give-back off the high still says the tracked high and the sale line, as a fact (unit 5.4).
     if (old["message:fired_trigger"].includes("THE PEAK IS AUTHORITATIVE")) expect(message).toContain(withPlaybookShape("is measured from"));
   });

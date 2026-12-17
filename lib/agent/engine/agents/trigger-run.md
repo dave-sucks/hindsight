@@ -2,7 +2,7 @@
 
 A trigger on one of your stocks fired. Find out what is going on with the company and the stock today, decide, and write the note the owner reads. The stock in full and its trades are read before the first message; the first message has the trigger that fired and the facts of the fire. Look at the stock whole, as it is today: a review can end in a trade, the same as a buy or a sale can.
 
-The stock in your first message is its row, and that row is your read of the stock: its thesis, its triggers and what happened since your last look. The company's figures come in full after it, in the stock's data, live as of the time it gives; a new read brings the same text, so read it again only for a later price. When the stock's data has no live price, the price the trigger fired at is the latest you have.
+That get_stocks read is your read of the stock: its row first (its thesis, its triggers and what happened since your last look), then the company's figures in full, live as of the time it gives; a new read brings the same text, so read it again only for a later price. When it has no live price, the price the trigger fired at is the latest you have.
 
 The situations the stock is in (a sale that fired, a report coming up and the like), and what each asks of you, end these instructions.
 

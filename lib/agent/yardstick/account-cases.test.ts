@@ -108,7 +108,9 @@ describe("today's request from the day's facts", () => {
     const { request, missing } = accountRequest(PORTFOLIO_MANAGER, facts, { now: NOW, environment: "LIVE", message: "" });
     expect(request.instructions).toContain("You are the Portfolio Manager");
     expect(request.message).toContain("### Market numbers (Dec 1)");
-    expect(request.message).toContain("PANW | watch");
+    // The day's stock table is today's get_stocks read, made before the first message.
+    expect(request.calls?.map((c) => c.tool)).toEqual(["get_stocks"]);
+    expect(String((request.calls![0].forModel as { value?: unknown }).value)).toContain("PANW | watch");
     expect(request.message).toContain("Written Thu Nov 26");
     expect(missing).toEqual(["industries", "market_digest", "the_analyst", "look_back_writeup"]);
   });
@@ -120,7 +122,7 @@ describe("today's request from the day's facts", () => {
 
   it("builds the Market Reviewer's with its stocks for its reply", () => {
     const { request, missing } = accountRequest(MARKET_REVIEWER, { the_book: "## The stock table" }, { now: NOW, environment: "LIVE", stocks: ["CEG"] });
-    expect(request.message).toContain("## The stock table");
+    expect((request.calls![0].forModel as { value?: unknown }).value).toBe("## The stock table");
     expect(missing).toContain("headlines");
   });
 });

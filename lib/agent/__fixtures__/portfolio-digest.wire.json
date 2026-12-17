@@ -16,10 +16,16 @@
       "type": "function_call"
      },
      {
-      "arguments": "{}",
+      "arguments": "{\"status\":[\"HOLDING\"],\"detail\":\"line\"}",
       "call_id": "upfront-2",
-      "name": "get_trades",
+      "name": "get_stocks",
       "type": "function_call"
+     },
+     {
+      "call_id": "upfront-3",
+      "type": "function_call",
+      "arguments": "{}",
+      "name": "get_trades"
      },
      {
       "call_id": "upfront-1",
@@ -28,13 +34,18 @@
      },
      {
       "call_id": "upfront-2",
+      "output": "No user in scope: no stocks to read.",
+      "type": "function_call_output"
+     },
+     {
+      "call_id": "upfront-3",
       "output": "{\"ok\":true,\"ui\":\"tool-ui\",\"groupId\":\"Reading\",\"progressLabel\":\"Reading the trades waiting for you\",\"summary\":\"No account in scope.\",\"data\":{\"items\":[{\"kind\":\"generic\",\"text\":\"No account in scope.\"}]},\"sources\":[],\"at\":\"2026-11-12T01:00:00.000Z\"}",
       "type": "function_call_output"
      },
      {
       "content": [
        {
-        "text": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## The stock table\nThe stocks couldn't be read this run.",
+        "text": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.",
         "type": "input_text"
        }
       ],
@@ -78,10 +89,16 @@
        "type": "function_call"
       },
       {
-       "arguments": "{}",
+       "arguments": "{\"status\":[\"HOLDING\"],\"detail\":\"line\"}",
        "call_id": "upfront-2",
-       "name": "get_trades",
+       "name": "get_stocks",
        "type": "function_call"
+      },
+      {
+       "call_id": "upfront-3",
+       "type": "function_call",
+       "arguments": "{}",
+       "name": "get_trades"
       },
       {
        "call_id": "upfront-1",
@@ -90,13 +107,18 @@
       },
       {
        "call_id": "upfront-2",
+       "output": "No user in scope: no stocks to read.",
+       "type": "function_call_output"
+      },
+      {
+       "call_id": "upfront-3",
        "output": "{\"ok\":true,\"ui\":\"tool-ui\",\"groupId\":\"Reading\",\"progressLabel\":\"Reading the trades waiting for you\",\"summary\":\"No account in scope.\",\"data\":{\"items\":[{\"kind\":\"generic\",\"text\":\"No account in scope.\"}]},\"sources\":[],\"at\":\"2026-11-12T01:00:00.000Z\"}",
        "type": "function_call_output"
       },
       {
        "content": [
         {
-         "text": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## The stock table\nThe stocks couldn't be read this run.",
+         "text": "Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.",
          "type": "input_text"
         }
        ],
@@ -136,15 +158,6 @@
      "where": "message",
      "sep": "",
      "chars": 49
-    },
-    {
-     "id": "the_book",
-     "title": "Our stocks",
-     "kind": "context",
-     "source": "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_stocks)",
-     "where": "message",
-     "sep": "\n\n",
-     "chars": 56
     }
    ]
   }

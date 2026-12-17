@@ -158,12 +158,12 @@ describe("a trigger run that fails", () => {
 const IOT_TRIM = { id: "7a1c2b3d-0000-4000-8000-000000000001", action: "TRIM", fireMode: "DO_IT", trimPct: 30, predicate: { watch: "price", is: "above", value: 48 }, rationale: "Take some off into strength."};
 
 describe("the trigger run's Market and portfolio block", () => {
-  it("is loaded once for the analyst's book and printed before the stock's row", async () => {
+  it("is loaded once for the analyst's book and printed in the first message, after the stock's up-front read", async () => {
     const r = await fire({ thesisId: "iot", triggerId: IOT_FLOOR.id, analystId: PEAD, ticker: "IOT", action: "EXIT", firedPrice: 41.3 });
     expect(r.blockArgs).toEqual([expect.objectContaining({ environment: "LIVE", accountId: expect.any(String) })]);
     const prompt = r.asked[0].prompt;
     expect(`${r.asked[0].system}${prompt}`.split("## Market and portfolio")).toHaveLength(2);
-    expect(prompt.indexOf("## Market and portfolio")).toBeLessThan(prompt.indexOf("$IOT, the stock and its thesis"));
+    expect(prompt.indexOf('"toolName":"get_stocks"')).toBeLessThan(prompt.indexOf("## Market and portfolio"));
   });
 });
 
@@ -242,19 +242,19 @@ describe("the trigger run, by fire mode", () => {
 // Since 2026-11-18 the first message carries the Market and portfolio block, the
 // stock's row and the fired trigger; the run page showed all of it as the opening. Its opening is the message, from the trigger check.
 describe("what the run page opens with", () => {
-  const BLOCKS = ["## Market and portfolio", "STAND-IN", "the stock and its thesis", "## Analyst:"];
+  const BLOCKS = ["## Market and portfolio", "STAND-IN", '"toolName":"get_stocks"', "## Analyst:"];
 
   it("a trigger run (V's floor, Send to Agent): the fire's facts and nothing after them (expert review F1-31), none of the blocks the model read", async () => {
     const r = await fire({ thesisId: "v", triggerId: V_FLOOR.id, analystId: SECULAR, ticker: "V", action: "EXIT", firedPrice: 394.5 });
     expect(r.opening).toBe(`A trigger fired on $V: "Sell if below $395" at $394.50 (trigger ${V_FLOOR.id}).`);
     for (const block of BLOCKS) expect([block, r.opening!.includes(block)]).toEqual([block, false]);
-    // The model still read every read: the stock's trades up front (get_trades, ER-189 PR E), then the market numbers
-    // before the stock. The account is not its read: the Portfolio Manager's.
+    // The model still read every read: the stock and its trades up front (get_stocks, ER-189 PR F; get_trades, PR E), then
+    // the market numbers in the first message. The account is not its read: the Portfolio Manager's.
     const prompt = r.asked[0].prompt;
-    for (const block of ['"toolName":"get_trades"', "## Market and portfolio", "### Market numbers", "the stock and its thesis"]) expect(prompt).toContain(block);
+    for (const block of ['"toolName":"get_stocks"', '"toolName":"get_trades"', "## Market and portfolio", "### Market numbers"]) expect(prompt).toContain(block);
     expect(prompt).not.toContain("### Portfolio snapshot");
+    expect(prompt.indexOf('"toolName":"get_stocks"')).toBeLessThan(prompt.indexOf('"toolName":"get_trades"'));
     expect(prompt.indexOf('"toolName":"get_trades"')).toBeLessThan(prompt.indexOf("### Market numbers"));
-    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("the stock and its thesis"));
   });
 
   it("the post-trade write-up (IOT's Auto-sell): the fire's facts with the trade's line, and no ask", async () => {

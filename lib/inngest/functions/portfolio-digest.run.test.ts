@@ -120,7 +120,7 @@ describe("the 8 PM Portfolio Digest's run", () => {
     // The thread opens with its up-front reads (ER-189 PR E), then the digest: its first message is all context, in the Context panel.
     const calls = (thread[0] as { role: string; content: Array<{ type: string; toolName?: string }> });
     expect(calls.role).toBe("assistant");
-    expect(calls.content.filter((p) => p.type === "tool-call").map((p) => p.toolName)).toEqual(["get_positions", "get_trades"]);
+    expect(calls.content.filter((p) => p.type === "tool-call").map((p) => p.toolName)).toEqual(["get_positions", "get_stocks", "get_trades"]);
     expect(thread.at(-1)).toEqual(expect.objectContaining({ role: "assistant", content: [expect.objectContaining({ type: "text", text: DIGEST })] }));
     expect(runUpdate).toHaveBeenCalledWith(expect.objectContaining({ where: expect.objectContaining({ id: "run_digest" }), data: expect.objectContaining({ status: "COMPLETE" }) }));
     // Its reply is its write-up, kept on its run by the runner, for the home page (lib/agent/writeups.ts).
@@ -131,24 +131,23 @@ describe("the 8 PM Portfolio Digest's run", () => {
     // The Portfolio Manager wrote on the digest's day (the snapshot's), that afternoon: the owner reads it on the home page, so it is no part of the digest's request.
     const { sent, view } = await runTheJob(says(DIGEST), { message: WRITEUP, createdAt: new Date(new Date(STANDIN_SNAPSHOT.at).getTime() - 4 * HOUR) });
     const body = sent[0] as { input: Array<{ content: string | Array<{ text: string }> }> };
-    // One row per part the agent engine built: its own text, its up-front reads (the account and the trades waiting, ER-189 PR E), then its context: the date line and our stocks. Then its tools.
+    // One row per part the agent engine built: its own text, its up-front reads (the account, our holdings and the trades waiting, ER-189 PR E and F), then its context: the date line. Then its tools.
     expect(view.categories.map((c) => [c.group, c.name, c.part])).toEqual([
       ["Instructions", "Its instructions (portfolio-digest.md)", "job"],
       ["Context", "Its reads before it starts", "read"],
       ["Context", "The date and account", "read"],
-      ["Context", "Our stocks", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
     expect(said(body, -1)).not.toContain(WRITEUP);
     expect(view.categories[0].sections[0].text).toBe(said(body, 0));
     // Its reads: each call and its reply, as sent between its instructions and its first message.
     expect(view.categories[1].sections[0].text).toBe(body.input.slice(1, -1).map((m) => JSON.stringify(m)).join("\n\n"));
-    expect([2, 3].map((i) => view.categories[i].sections[0].text).join("\n\n")).toBe(said(body, -1));
+    expect(view.categories[2].sections[0].text).toBe(said(body, -1));
     // The blank lines between the reads are sent and aren't a part. The tool menu is its own row, beside the text.
     const text = view.categories.filter((c) => c.part !== "tools");
     const sentText = said(body, 0).length + view.categories[1].chars + said(body, -1).length;
     expect(text.reduce((n, c) => n + c.chars, 0) + 2).toBe(sentText);
-    expect(view.chars - view.categories[4].chars + 2).toBe(sentText);
+    expect(view.chars - view.categories[3].chars + 2).toBe(sentText);
     expect(view.raw).toEqual(body);
     expect(view.rawChars).toBe(JSON.stringify(body).length);
   });
@@ -161,7 +160,6 @@ describe("the 8 PM Portfolio Digest's run", () => {
       ["Instructions", "Its instructions (portfolio-digest.md)", "job"],
       ["Context", "Its reads before it starts", "read"],
       ["Context", "The date and account", "read"],
-      ["Context", "Our stocks", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
     expect(said(body, -1)).not.toMatch(/Portfolio Manager/);

@@ -145,7 +145,7 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
     expect(prompt.indexOf("Possible sell\n")).toBeLessThan(prompt.indexOf("News or big move\nNews or a big move:"));
     expect(prompt).not.toMatch(/SALE_FIRED|NEWS —/);
     // The end of the instructions, before the stock's facts in the first message.
-    expect(prompt.indexOf("## Its situations")).toBeLessThan(prompt.indexOf("the stock and its thesis"));
+    expect(prompt.indexOf("## Its situations")).toBeLessThan(prompt.indexOf("[get_stocks("));
   });
 
   it("no situations: no block, and none of the old per-situation text", () => {
@@ -178,14 +178,15 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
 // analyst should do is the buy's paragraph on it.
 describe("a trigger fire's request — the analyst's room on a buy fire", () => {
   const stock = { ticker: "ETN", direction: "LONG", row: row({ ticker: "ETN", status: "WATCHING", setupId: "COMPOUNDER_ACCUMULATION", position: null }) };
-  it("a full analyst: the brief says so before the stock; what to do is the buy tool's refusal, in no skill", () => {
+  it("a full analyst: the brief says so after the stock's read; what to do is the buy tool's refusal, in no skill", () => {
     const prompt = triggerRunSent(makeArgs({
       stock,
       capacity: { open: 4, max: 4, held: ["ABT", "ASML", "CEG", "WST"] },
       situations: { codes: ["BUY_FIRED"], guidance: guidanceFor([{ code: "BUY_FIRED", held: false }]) },
     }));
     expect(prompt).toContain("Positions: 4 of 4 — this analyst is FULL. place_trade will refuse any new buy until one closes. It holds $ABT, $ASML, $CEG, $WST.");
-    expect(prompt.indexOf("this analyst is FULL")).toBeLessThan(prompt.indexOf("$ETN, the stock and its thesis"));
+    // In the first message, after the stock's up-front read.
+    expect(prompt.indexOf("this analyst is FULL")).toBeGreaterThan(prompt.indexOf("[get_stocks("));
     expect(prompt).toContain(situationText("BUY_FIRED", false));
     expect(prompt).not.toContain("If the analyst is full");
     expect(prompt).not.toContain("THE ANALYST'S ROOM");
@@ -237,7 +238,7 @@ describe("a trigger fire's request — the stock's row and the market numbers; i
     expect(prompt).not.toContain("proposal_waiting");
   });
 
-  it("prints the market numbers once, before the stock's row, and neither digest nor the snapshot (ER-189 PR E)", () => {
+  it("prints the market numbers once, after the stock's read, and neither digest nor the snapshot (ER-189 PR E)", () => {
     const portfolioPieces = [
       { id: "market_numbers", text: "### Market numbers (as of Wed, Nov 11, 10:00 AM ET)\nS&P 500 stand-in" },
       { id: "market_digest", text: "### Market digest (written Wed, Nov 11, 7:30 AM ET)\nStocks slipped." },
@@ -246,7 +247,7 @@ describe("a trigger fire's request — the stock's row and the market numbers; i
     ];
     const prompt = triggerRunSent({ ...makeArgs({ stock: { ticker: "ASML", direction: "LONG", row: row({ id: "cmqooyvy8000004l5a9njg6n5", ticker: "ASML", proposals: asml().proposals }) } }), portfolioPieces });
     expect(prompt.split("## Market and portfolio")).toHaveLength(2);
-    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("$ASML, the stock and its thesis"));
+    expect(prompt.indexOf("### Market numbers")).toBeGreaterThan(prompt.indexOf("[get_stocks("));
     for (const other of ["### Market digest", "### Portfolio digest", "No pending proposals.", "### Portfolio snapshot"]) expect([other, prompt.includes(other)]).toEqual([other, false]);
   });
 

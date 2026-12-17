@@ -538,7 +538,7 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
       },
       { dataBlock: "DATA", quality: "THE RETURNS" },
     );
-    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "playbooks", "stock_data"]));
+    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "playbooks"]));
     expect(r.parts.map((p) => p.id)).not.toContain("quality");
     // Its own playbook in its block, its lines for a holding marked; then the analyst's others, its own named once (expert review 1.16-6, F1-28).
     expect(r.instructions).toContain("## $NVDA's playbook\nPullback to a rising moving average (MA_PULLBACK): ");
@@ -549,8 +549,8 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
     expect(r.instructions).toContain("Its lines for a stock we hold:\n");
     // What a buy needs is said as a buy's (g-holding-none).
     expect(r.instructions).not.toContain("What qualifies: ");
-    // The returns are a section of the stock's data (2.5-4).
-    expect(r.message).toContain("DATA\n\nTHE RETURNS");
+    // The returns are a section of the stock's data, its get_stocks read (2.5-4).
+    expect(JSON.stringify(r.calls?.find((c) => c.tool === "get_stocks")?.forModel)).toContain("DATA\\n\\nTHE RETURNS");
   });
 
   it("the Writer reads a watch's own playbook in its block, as every run with a stock does (expert review 1.16-6)", () => {

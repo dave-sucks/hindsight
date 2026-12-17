@@ -114,7 +114,12 @@ export function viewOfRecord(r: RequestRecord): CallView {
   const isSystem = (m: Record<string, unknown>) => m.role === "system" || m.role === "developer";
   // A tool result rides on a user turn in Anthropic's body; the first message is the first user turn that isn't one.
   const isToolResult = (m: Record<string, unknown>) => Array.isArray(m.content) && m.content.length > 0 && (m.content as Array<{ type?: string }>).every((p) => p?.type === "tool_result");
-  const talk = items.filter((m) => !isSystem(m));
+  // Anthropic's body merges the up-front reads' results and the first message into one user turn: split them.
+  const split = (m: Record<string, unknown>) => {
+    const n = m.role === "user" && Array.isArray(m.content) ? (m.content as Array<{ type?: string }>).findIndex((p) => p?.type !== "tool_result") : -1;
+    return n > 0 ? [{ ...m, content: (m.content as unknown[]).slice(0, n) }, { ...m, content: (m.content as unknown[]).slice(n) }] : [m];
+  };
+  const talk = items.filter((m) => !isSystem(m)).flatMap(split);
   // The record's up-front reads (lib/agent/engine/calls.ts) go before its first message: each call and its reply.
   const opening = talk.findIndex((m) => m.role === "user" && !isToolResult(m));
   const reads = opening > 0 ? talk.slice(0, opening) : [];

@@ -1,8 +1,7 @@
 /**
- * The morning run's book is text in its first message (lib/agent/context/
- * the-book.ts): its stocks as lines, then its stocks in a situation as
- * blocks. The run page draws the table read at its top: the same lines the
- * model was sent. The read is saved on the run as one event and sent to a
+ * The morning run's book is two up-front get_stocks calls (its record): its
+ * stocks as lines, then its stocks in a situation as blocks. The run page
+ * draws the table read at its top: the same read the model was sent. The read is saved on the run as one event and sent to a
  * live page as a data part: no tool call in the thread (expert review 5.3-7).
  *
  * Through the real get_stocks result and model-output hook, the real save,
@@ -12,7 +11,7 @@ import { THESIS_STATUSES } from "@/lib/thesis-status";
 import { readUIMessageStream, type ToolSet, type UIMessage, type UIMessageChunk } from "ai";
 import { replayTool, thesisRow } from "@/lib/replay";
 // The book's second read: its stocks in a situation, at a row's depth; the first is every stock as a line.
-import { BOOK_READ } from "./context/the-book";
+import { BOOK_READ, shownBook, type OnScreen } from "./context/the-book";
 import { normalizeToolResult } from "@/lib/agent/tool-result";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
 import { historyForModel } from "@/lib/agent/prompt-cache";
@@ -95,72 +94,25 @@ async function events() {
 }
 
 describe("one read, two versions", () => {
-  it("the first message gets the table and the stocks in a situation under the time it was read; the run's event holds the table's read", async () => {
+  /** The morning run's two book reads, made as its record makes them: the table, then its stocks in a situation. */
+  async function bookCalls(get_stocks: unknown) {
+    const { makeCalls } = await import("./engine/calls");
+    const { MORNING_RUN } = await import("./engine/agents/morning-run");
+    return makeCalls({ ...MORNING_RUN, calls: MORNING_RUN.calls!.filter((c) => c.tool === "get_stocks") }, runWith(get_stocks) as never);
+  }
+  const okOf = (calls: Array<{ output: unknown }>) => calls.map((c) => c.output as OnScreen).filter((o) => (o as { ok?: boolean }).ok);
+
+  it("the model reads the table and the stocks in a situation before it starts; the run's event holds the table's read", async () => {
     const { result: lines } = await replayTool("get-stocks", "getStocks", { seed: { thesis: [ceg()] }, args: LINES_READ, quotes: { CEG: 260 } });
     const { result } = await replayTool("get-stocks", "getStocks", { seed: { thesis: [ceg()] }, args: BOOK_READ, quotes: { CEG: 260 } });
     const { asked, tool } = await getStocksOver(result, lines);
-    const run = runWith(tool);
-    const { theBook, bookOnScreen } = await import("./context/the-book");
-
-    const text = (await theBook.analyst!(run as never))!;
-    expect(text).toContain("## Your book, as of 8:00 AM ET");
-    expect(text).not.toContain("get_stocks)");
-    expect(text).toContain("CEG");
-    // CEG's buy is live: it is in a situation, so the second read comes under its own heading, its block in it.
-    expect(text).toContain("## Your stocks in a situation");
-    expect(text.split("## Your stocks in a situation")[1]).toContain("### CEG");
-    expect(text).not.toContain('"cards"');
-
-    const onScreen = await bookOnScreen(run);
-    expect(onScreen).toBe(lines);
+    const calls = await bookCalls(tool);
     expect(asked).toEqual([{ ...LINES_READ, analyst: "a" }, { ...BOOK_READ, analyst: "a" }]);
-  });
-
-  it("the table on the page is the text the model was sent, stock for stock: the table's read feeds both", async () => {
-    const rows = [
-      ceg(),
-      thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING", direction: "LONG" }),
-      thesisRow({ id: "t_now", ticker: "NOW", status: "WATCHING", direction: "LONG" }),
-    ];
-    const seed = { thesis: rows };
-    const quotes = { CEG: 260, MU: 700, NOW: 900 };
-    const { result: lines0 } = await replayTool("get-stocks", "getStocks", { seed, args: LINES_READ, quotes });
-    const { result } = await replayTool("get-stocks", "getStocks", { seed, args: BOOK_READ, quotes });
-    const { asked, tool } = await getStocksOver(result, lines0);
-    const run = runWith(tool);
-    const { theBook, bookOnScreen } = await import("./context/the-book");
-    const text = (await theBook.analyst!(run as never))!;
-    // The table is the first read's own lines, as the account's book prints it; the stocks in a situation are the
-    // second read's "### " blocks, under their own heading.
-    const [book, work = ""] = text.split("\n\n## Your stocks in a situation\n");
-    const ends = ["\n\nEvery holding also inherits", "\n\nEvery watch also inherits", "\n\nWhat each situation asks:", "\n\n### "].map((m) => book.indexOf(m)).filter((i) => i >= 0);
-    const sent = { theses: work.split("\n### ").slice(1).map((b) => ({ stock: b.split("\n")[0] })), stocks: book.slice(0, ends.length ? Math.min(...ends) : undefined).split("\n") };
-    const table = (bookOnScreen(run) as Promise<{ data: { stocks: { rows: Array<{ ticker: string; status: string; situations: string[] }> } } }>);
-    const shown = (await table).data.stocks.rows;
-
-    // Every stock the page draws is a line of the text, with the same status and the same situation, and no other.
-    const lines = new Map<string, { status: string; situation: string }>();
-    let at = false;
-    let head: string[] = [];
-    for (const l of sent.stocks) {
-      if (/^Theses \(\d+\)$/.test(l)) at = true;
-      else if (at && l.startsWith("Stock |")) head = l.split(" | ");
-      else if (at) {
-        const cells = l.split(" | ");
-        lines.set(cells[head.indexOf("Stock")], { status: cells[head.indexOf("Status")], situation: cells[head.indexOf("Situation")] });
-      }
-    }
-    expect(shown.length).toBe(3);
-    expect(shown.filter((r) => r.situations.length > 0).map((r) => r.ticker)).toEqual(["CEG"]);
-    expect([...lines.keys()].sort()).toEqual(shown.map((r) => r.ticker).sort());
-    for (const r of shown) {
-      expect(lines.get(r.ticker)?.status).toBe(r.status);
-      expect(lines.get(r.ticker)?.situation === "—").toBe(r.situations.length === 0);
-    }
-    // A stock in a situation is a block in the text too, and only it.
-    expect(sent.theses.map((t) => t.stock)).toEqual(shown.filter((x) => x.situations.length > 0).map((x) => x.ticker));
-    // Two reads: the table, then the stocks in a situation; the page draws the first.
-    expect(asked).toEqual([{ ...LINES_READ, analyst: "a" }, { ...BOOK_READ, analyst: "a" }]);
+    // The model reads each as get_stocks' own reply: CEG on the table, and its block in the second read.
+    expect(JSON.stringify(calls[0].forModel)).toContain("CEG");
+    expect(JSON.stringify(calls[1].forModel)).toContain("### CEG");
+    const [a, b] = okOf(calls);
+    expect(shownBook(a, b)).toBe(lines);
   });
 
   it("the saved thread has no get_stocks call: the replay opens with the run's own first message", async () => {
@@ -182,11 +134,8 @@ describe("one read, two versions", () => {
     const sold = { ...read.data.stocks.rows[0], id: "t_sss", ticker: "SSS", status: "sold", situations: ["Just sold"], situationCodes: ["SOLD_ONE_REVIEW"] };
     const work = { ...read, data: { ...read.data, count: 1, detail: "row", stocks: { ...read.data.stocks, rows: [sold] } } };
     const { tool } = await getStocksOver(work, lines);
-    const run = runWith(tool);
-    const { theBook, bookOnScreen } = await import("./context/the-book");
-    await theBook.analyst!(run as never);
-
-    const shown = (await bookOnScreen(run)) as { data: { count: number; stocks: { rows: Array<Record<string, unknown>> } } };
+    const [a, b] = okOf(await bookCalls(tool));
+    const shown = shownBook(a, b) as { data: { count: number; stocks: { rows: Array<Record<string, unknown>> } } };
     expect(shown.data.stocks.rows.map((r) => r.ticker)).toEqual(["CEG", "SSS"]);
     expect(shown.data.stocks.rows[1].situationCodes).toEqual(["SOLD_ONE_REVIEW"]);
     expect(shown.data.count).toBe(2);
@@ -203,10 +152,8 @@ describe("one read, two versions", () => {
 
   it("nothing saved when the read failed", async () => {
     const { tool } = await getStocksOver({ ok: false, error: "down" });
-    const run = runWith(tool);
-    const { theBook, bookOnScreen } = await import("./context/the-book");
-    expect(await theBook.analyst!(run as never)).toContain("Your book couldn't be read");
-    expect(await bookOnScreen(run)).toBeNull();
+    const [a = null, b = null] = okOf(await bookCalls(tool));
+    expect(shownBook(a, b)).toBeNull();
   });
 });
 
