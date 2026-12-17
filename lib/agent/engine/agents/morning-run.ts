@@ -6,8 +6,8 @@
  * Its instructions: morning-run.md, the same on every run (the regime's
  * rules in it; it imports the rules); the analyst it works for is sent
  * before it. Its up-front calls: its analyst, the market's numbers and the Market Reviewer's digest
- * (get_market_context, get_writeups), its book, its trades waiting for the owner, and the book's earnings
- * and filings this week. Its context: its playbooks and the other analysts. Its message
+ * (get_market_context, get_writeups), its playbooks, its book, its trades waiting for the owner, and the
+ * book's reports and filings this week. Another analyst's playbook it reads itself (get_analysts, get_playbooks). Its message
  * is the schedule's kickoff, with the watched stocks at their buy price.
  */
 import { MODES } from "@/lib/agent/modes";
@@ -25,6 +25,9 @@ export function morningKickoff(atBuy: readonly string[]): string {
   ].join("\n\n");
 }
 
+/** The book's read of its stocks in a situation, at a row's depth: the morning run's second get_stocks call. */
+export const BOOK_READ = { situation: Object.values(SITUATIONS).map((s) => s.name), detail: "row" } as const;
+
 export const MORNING_RUN: AgentRecord = {
   id: "morning_run",
   name: "Morning run",
@@ -34,11 +37,8 @@ export const MORNING_RUN: AgentRecord = {
   subject: "analyst",
   model: MODES["research-run"].model,
   maxSteps: MODES["research-run"].maxSteps,
-    instructions: ["morning-run.md"],
+  instructions: ["morning-run.md"],
   // No 8 PM portfolio digest: a day-old view of the account (expert review 2.3).
-  // The other analysts after its own playbooks: a watch whose setup is a trade on another analyst's playbook, and on none
-  // of its own, is handed to that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["other_analysts", "message"],
   // Its analyst, then its playbooks in full (a run that reads each watch as it trades today and picks the playbook that fits it
   // reads each one's buy: 0 of 247 trigger runs opened one from the index, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md); the market's numbers and the 9:00 Market Reviewer's digest; its book: every stock a line, then its stocks in a situation
   // at a row's depth; then its trades waiting for the owner, each with its reason; then what came out on its stocks: the material and
@@ -49,7 +49,7 @@ export const MORNING_RUN: AgentRecord = {
     { tool: "get_market_context", input: {} },
     { tool: "get_writeups", input: { agent: "market_reviewer" } },
     { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, detail: "line" } },
-    { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, situation: Object.values(SITUATIONS).map((s) => s.name), detail: "row" } },
+    { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, ...BOOK_READ } },
     { tool: "get_trades", input: { analyst: { fromRun: "analystId" }, detail: "full" } },
     { tool: "get_sec_filings", input: { scope: "coverage", tier: "MATERIAL", days: 7 } },
     { tool: "get_stocks", input: { ours: "only", filters: [{ column: "sessions_since_report", max: 4 }], sort_by: "eps_surprise" } },

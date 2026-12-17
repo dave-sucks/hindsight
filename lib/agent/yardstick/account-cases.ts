@@ -7,17 +7,18 @@
  * and each agent's grade, from expert reviews 5.7, 5.8 and 12.1.
  */
 import { answered } from "@/lib/agent/engine/calls";
-import { composeAgentRequest, PIECE_OF } from "@/lib/agent/engine/engine";
-import { CONTEXT } from "@/lib/agent/engine/parts";
-import { isFile, type AgentInput, type AgentRecord, type BuiltRequest, type ContextId } from "@/lib/agent/engine/types";
-import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
+import { composeAgentRequest } from "@/lib/agent/engine/engine";
+import type { AgentInput, AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
 import { score, type Call, type Expect } from "./action";
-import { CALLED_TODAY, dayReplies, type DayFacts } from "./day-facts";
+import { dayReplies, type DayFacts } from "./day-facts";
+
+/** The parts a run before ER-189 was sent that an up-front call's reply is read from (day-facts.ts, dayReply). */
+const KEPT = ["market_numbers", "market_digest", "industries", "manager_writeup", "look_back_writeup", "reviewer_writeup", "headlines", "this_week", "the_analyst", "portfolio", "the_book", "reviewer_notes"];
 
 export type AccountAgent = "portfolio_manager" | "market_reviewer" | "look_back";
 
 /** A fact a run was sent under a name it no longer has, and its name today. */
-const RENAMED: Readonly<Record<string, keyof DayFacts>> = { account_writeups: "manager_writeup", reviewer_last: "reviewer_notes" };
+const RENAMED: Readonly<Record<string, string>> = { account_writeups: "manager_writeup", reviewer_last: "reviewer_notes" };
 
 /** What a renamed fact held that today's fact of its name doesn't: said beside the case. */
 const FOLDED: Readonly<Record<string, string>> = {
@@ -57,7 +58,7 @@ export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>)
     else if (id === "the_book" && sent.stock_table == null) {
       facts.the_book = text;
       notes.push("the_book: the day's was the one-line list of the theses, before the stock table (no prices, no 52-week high, no S&P comparison)");
-    } else if (id in CONTEXT || (CALLED_TODAY as readonly string[]).includes(id)) facts[id as keyof DayFacts] = text;
+    } else if (KEPT.includes(id)) facts[id] = text;
     else notes.push(`${id}: no fact of that name today, left out`);
   }
   if (agent === "market_reviewer" && (sent.the_book != null || sent.the_cases != null)) {
@@ -105,34 +106,23 @@ export function bookTickers(theBook: string): string[] {
 
 /**
  * Today's request for an account agent, from a case's facts: today's
- * instructions, the date line as of the case, each fact the record reads,
- * its up-front calls answered from the parts the day sent, and the run's
- * message. A fact the case has no text for is left out and named in
- * `missing`.
+ * instructions, the date line as of the case, its up-front calls answered
+ * from the parts the day sent, and the run's message. A call the case has no
+ * text for is answered "Not recorded for this day." and named in `missing`.
  */
-export function accountRequest(record: AgentRecord, facts: DayFacts, input: AgentInput): { request: BuiltRequest; missing: ContextId[] } {
-  const pieces: PortfolioPiece[] = [];
-  const context: Partial<Record<ContextId, string | null>> = {};
-  const missing: ContextId[] = [];
+export function accountRequest(record: AgentRecord, facts: DayFacts, input: AgentInput): { request: BuiltRequest; missing: string[] } {
   // A case cut before a rename keeps the day's name: read it under today's.
-  const renamedFrom = (id: ContextId) => Object.entries(RENAMED).find(([, now]) => now === id)?.[0];
-  for (const e of [...record.instructions, ...record.context]) {
-    if (e === "message" || isFile(e)) continue;
-    const id = e as ContextId;
-    const was = renamedFrom(id);
-    const text = facts[id] ?? (was ? ((facts as Record<string, string | undefined>)[was] ?? null) : null);
-    if (text == null) missing.push(id);
-    const piece = PIECE_OF[id];
-    if (piece) {
-      if (text != null) pieces.push({ id: piece, text });
-    } else context[id] = text;
-  }
+  const day: DayFacts = { ...facts };
+  for (const [was, now] of Object.entries(RENAMED)) day[now] ??= facts[was];
   // Each up-front call's reply from the day's parts, by tool in call order.
-  const said = dayReplies(record.calls ?? [], facts);
+  const said = dayReplies(record.calls ?? [], day);
   const texts: Record<string, string[]> = {};
-  (record.calls ?? []).forEach((c, i) => (texts[c.tool] ??= []).push(said[i] ?? "Not recorded for this day."));
-  if (record.calls?.some((c) => c.tool === "get_analysts") && facts.the_analyst == null) missing.push("the_analyst");
-  return { request: composeAgentRequest(record, input, { pieces, context, calls: answered(record, { environment: input.environment }, texts) }), missing };
+  const missing: string[] = [];
+  (record.calls ?? []).forEach((c, i) => {
+    if (said[i] == null) missing.push(c.tool);
+    (texts[c.tool] ??= []).push(said[i] ?? "Not recorded for this day.");
+  });
+  return { request: composeAgentRequest(record, input, { calls: answered(record, { environment: input.environment }, texts) }), missing };
 }
 
 /** The Portfolio Manager's write-up headings, in order (portfolio-manager.md, "Your write-up"). */

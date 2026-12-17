@@ -22,8 +22,8 @@ export interface AgentView {
   model: string;
   /** Its one document: the file, the files it imports, and its text as the engine sends it (or why it couldn't be read). */
   instructions: { file: string; imports: string[]; text: string } | { file: string; imports: string[]; error: string } | null;
-  /** The context items it is given, by id. */
-  context: string[];
+  /** The reads it is given before it starts: its up-front calls, each the tool and its arguments. */
+  context: CatalogRow[];
   /** The tools it may call, by name. */
   tools: string[];
   /** The model provider's own tools, named (its web search). */

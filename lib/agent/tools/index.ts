@@ -8,7 +8,7 @@
  * day's movers, who reports when, and one stock in full (ER-150).
  */
 
-import type { SubjectKind } from "@/lib/agent/context/bundles";
+import type { SubjectKind } from "@/lib/agent/engine/types";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
 import { getMarketContext } from "./get-market-context";

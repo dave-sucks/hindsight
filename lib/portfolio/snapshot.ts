@@ -258,7 +258,7 @@ export function firstSentence(text: string | null | undefined): string | null {
   return flat;
 }
 
-/** The read "portfolio" (lib/agent/engine/parts.ts): the snapshot under its heading, or the line that says it couldn't be read. */
+/** The portfolio snapshot under its heading, as a recorded run kept it, or the line that says it couldn't be read. */
 export const portfolioPieceText = (s: PortfolioSnapshot | null): string =>
   `### Portfolio snapshot\n${s ? snapshotText(s) : "The portfolio snapshot couldn't be read for this request."}`;
 

@@ -7,7 +7,7 @@
  * sends the best few to the Writer with a brief. It never buys.
  *
  * Built as Earnings winners is (./earnings-winners.ts): its instructions are
- * the analyst, then its own text; its context the analyst's book and its
+ * its own text; its up-front calls: the analyst and its
  * playbooks, each in its one text (both tests it screens with: the report's and
  * the pullback's); its tools the screen, one stock's data, its SEC filings,
  * the analyst's past theses on it, the web and the Writer's dispatch. Its
@@ -30,7 +30,6 @@ export const SECOND_LOOK: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["discovery-second-look.md"],
-  context: ["the_book_lines", "message"],
   // The analyst it works for, then the playbooks its instructions are written for, in full: its test is the one it screens with.
   calls: [{ tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } }, { tool: "get_playbooks", input: { names: ["PEAD", "MA_PULLBACK"] } }],
   tools: ["get_stocks", "get_sec_filings", "web_search", "dispatch_thesis_research"],

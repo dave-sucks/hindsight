@@ -32,8 +32,8 @@ import {
 } from "@/lib/replay";
 import type { NeedsAction } from "@/lib/agent/needs-action";
 import type { FloorRisk } from "@/lib/agent/floor-risk";
-// The book's read of its stocks in a situation, at a row's depth (lib/agent/context/the-book.ts).
-import { BOOK_READ } from "@/lib/agent/context/the-book";
+// The book's read of its stocks in a situation, at a row's depth (the morning run's BOOK_READ).
+import { BOOK_READ } from "@/lib/agent/engine/agents/morning-run";
 import { thesesIn } from "@/lib/agent/stock-table";
 
 type Row = Record<string, unknown>;

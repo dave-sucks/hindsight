@@ -24,7 +24,6 @@ export const POST_TRADE_WRITEUP: AgentRecord = {
   maxSteps: MODES["tactical"].maxSteps,
   instructions: ["post-trade-writeup.md"],
   // No room: the trade is made and it can't trade (positions design, PR 9).
-  context: ["message"],
   // Its analyst, the market's numbers, the stock at a row's depth, at any status (a full sale retires it before its write-up), then its trades, each with its reason and how it ended.
   calls: [
     { tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } },

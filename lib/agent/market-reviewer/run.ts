@@ -11,17 +11,13 @@
  */
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
-import { etDateOf } from "@/lib/market-data/intraday-window";
 import { writeSharedNote } from "@/lib/agent/shared-notes.server";
 import { runAgent, type AgentRun, type AgentToRun, type RunAgentArgs, type RunFor } from "@/lib/agent/engine/run";
-import { MARKET_REVIEWER, reviewDay as day } from "@/lib/agent/engine/agents/market-reviewer";
-import { firstSentence } from "@/lib/portfolio/snapshot";
+import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
 import { createResearchTools } from "@/lib/agent/tools";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { accountCoverage } from "@/lib/agent/portfolio-manager/run";
 import type { ToolSet } from "ai";
-/** A belief is its first sentence, cut here. */
-const BELIEF_CHARS = 160;
 
 export interface ReviewBook {
   accountId: string;
@@ -46,14 +42,6 @@ const NOTES_SAVED = "app/market-notes.saved";
 
 export const REVIEWER_RUN_MODE = "MARKET_REVIEWER";
 
-/** A text's first sentence (lib/portfolio/snapshot.ts), cut at BELIEF_CHARS. */
-const firstOf = (text: string | null) => {
-  const first = firstSentence(text);
-  return !first ? "no belief written" : first.length > BELIEF_CHARS ? `${first.slice(0, BELIEF_CHARS).trimEnd()}…` : first;
-};
-/** How far back its own notes are shown to it, so it doesn't file the same story again. */
-const NOTES_SHOWN_MS = 5 * 86_400_000;
-
 /** The book's tickers: the stocks its notes may name. */
 export async function reviewTickers(book: Pick<ReviewBook, "accountId" | "environment">): Promise<string[]> {
   const theses = await prisma.thesis.findMany({
@@ -63,26 +51,8 @@ export async function reviewTickers(book: Pick<ReviewBook, "accountId" | "enviro
   return [...new Set(theses.map((t) => t.ticker.toUpperCase()))];
 }
 
-/** Its notes of the last 5 days (the context's reviewer_notes), so it writes on a story again only when something new happened. */
-export async function reviewerNotes(book: ReviewBook, now: Date): Promise<string> {
-  // A note has no book (SharedNote has no environment), so the user's PAPER and LIVE books are shown the same notes.
-  const notes = await prisma.sharedNote
-    .findMany({
-      where: { userId: book.userId, author: "MARKET_REVIEWER", createdAt: { gte: new Date(now.getTime() - NOTES_SHOWN_MS) } },
-      orderBy: { createdAt: "desc" },
-      select: { createdAt: true, tickers: true, impact: true, effect: true, body: true },
-    })
-    .catch(() => null);
-  const noteLines = !notes
-    ? ["Your notes couldn't be read this run."]
-    : notes.length
-      ? notes.map((n) => `- ${[day(etDateOf(n.createdAt)), n.tickers.join(", "), n.impact, n.effect, firstOf(n.body)].filter(Boolean).join(" · ")}`)
-      : ["- none"];
-  return `## Your notes in the last 5 days\n${noteLines.join("\n")}`;
-}
-
 /**
- * What its run is given: its subject, the account, whose facts the engine reads (lib/agent/context/), its stocks
+ * What its run is given: its subject, the account, whose up-front calls the engine makes, its stocks
  * for its reply's schema, and its one tool of ours, get_stocks, made for its run as the Portfolio Manager's is
  * (managerArgs): it opens the stocks a headline touches (Hindsight Issues ER-138).
  */

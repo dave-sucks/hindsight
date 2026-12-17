@@ -7,7 +7,7 @@
  * (./__fixtures__/requests.golden.json, hashed from ./__fixtures__/sent-requests.ts
  * at d510d495).
  *
- * Reading context by subject (lib/agent/context/) changed the requests
+ * Reading context by subject, then up-front calls (ER-189), changed the requests
  * CHANGED names, each for its reason; ./three-parts.engine.test.ts pins
  * each change part by part. Every other request is main's, once the action
  * tools' renames (2026-11-18, ./__fixtures__/tool-renames.ts) are undone.
@@ -21,7 +21,7 @@ import { sentRequests } from "./__fixtures__/sent-requests";
 import { withOldToolNames } from "./__fixtures__/tool-renames";
 import { AGENTS } from "./agents";
 import { importsOf, INSTRUCTIONS_DIR, instructionText } from "./instructions";
-import { isFile, ownFile } from "./types";
+import { ownFile } from "./types";
 import { DIGEST_CHARS } from "./agents/market-reviewer";
 import { WEB_SEARCH_MAX_USES } from "./agents/writer";
 
@@ -103,12 +103,11 @@ describe("the instruction files", () => {
   it("each agent has one of its own, and every file it names or imports exists; no file goes unused", () => {
     const named = new Set<string>();
     for (const r of AGENTS) {
-      const own = r.instructions.filter(isFile);
-      expect([r.id, own.length]).toEqual([r.id, 1]);
+      expect([r.id, r.instructions.length]).toEqual([r.id, 1]);
       expect([r.id, ownFile(r)]).toEqual([r.id, `${r.id.replace(/_/g, "-")}.md`]);
       // A file imported by an imported file counts too (how-you-write.md by the rules; opinion-rules.md by the research rules; conviction.md by how a review ends and the opinion rules).
       const deep = (f: string): string[] => [f, ...importsOf(f).flatMap(deep)];
-      for (const e of r.instructions) if (isFile(e)) for (const f of deep(e)) named.add(f);
+      for (const e of r.instructions) for (const f of deep(e)) named.add(f);
     }
     expect(readdirSync(INSTRUCTIONS_DIR).filter((f) => f.endsWith(".md")).sort()).toEqual([...named].sort());
   });

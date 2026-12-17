@@ -6,14 +6,10 @@
  * (./post-trade-writeup.ts) writes the note on it.
  *
  * Its instructions: trigger-run.md, the same on every run (it imports the
- * rules). Sent with them: the analyst it works for before and the stock's situations last, because among the facts
- * they were followed less (the NVDA declined sale went from 6 of 6 to 3 of 6,
- * docs/plans/AGENT_ENGINE.md). Its playbooks and the market's numbers are up-front calls (get_playbooks, get_market_context). Its context: the stock at a row's depth (its triggers without
- * their reasons, the belief by its first sentence, Activity since the last look: ER-139; the rest is get_stocks by
- * name, as reading-stocks.md teaches), and its
- * data and chart (the base, flag, swing, gap and report-day lines every playbook's buy is priced from).
- * Then the other analysts in the book, so a stock that is another analyst's trade can be handed to it (hub row 1.16-8).
- * Its message is the fire, from the trigger check.
+ * rules). Its up-front calls: the analyst it works for, its playbooks, the market's numbers, the stock in full
+ * (its row with its situations and what each asks, its data and chart: the base, flag, swing, gap and report-day lines
+ * every playbook's buy is priced from) and its trades. Another analyst it reads itself (get_analysts), so a stock that
+ * is another analyst's trade can be handed to it (hub row 1.16-8). Its message is the fire, from the trigger check.
  */
 import { MODES } from "@/lib/agent/modes";
 import { THESIS_STATUSES } from "@/lib/thesis-status";
@@ -31,12 +27,8 @@ export const TRIGGER_RUN: AgentRecord = {
   // The analyst's playbooks in full, then the stock's own (get_playbooks, an up-front call), so a run that asks which one fits what
   // the stock is forming today reads each one's buy (0 of 247 trigger runs since Nov 1 opened one from the index,
   // docs/plans/MISSING_PLAYBOOKS_2026-12-09.md) and judges a fire on a holding against the plan written for it (MU's add fire, Dec 1).
-  // The stock's situations end the instructions: what is the stock's goes after what is shared, so the shared part caches (docs/plans/TOOLS.md).
-  instructions: ["trigger-run.md", "situations"],
+  instructions: ["trigger-run.md"],
   // No digest, no portfolio snapshot (the account is the Portfolio Manager's, ER-189). The stock's position is on its row, the room first (it moves between two runs); code sizes a buy.
-  // The other analysts after the stock: a stock whose setup is a trade on another analyst's playbook, and on none of its
-  // own, belongs with that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["other_analysts", "message"],
   // The stock in full (its row, then its data and chart: the base, flag, swing, gap and report-day lines every playbook's buy
   // is priced from), at any status: a sale's fill retires it. Then its trades, waiting and answered, with the owner's words.
   calls: [

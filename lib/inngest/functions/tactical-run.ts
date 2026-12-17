@@ -35,8 +35,7 @@ import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { fireMessage, recordFor, stockDepth, stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
 import { callsThread, firstTurn, makeCalls, readOf } from "@/lib/agent/engine/calls";
-import type { ContextRun } from "@/lib/agent/context";
-import { saveShown } from "@/lib/agent/book-card";
+import type { UpFrontRun } from "@/lib/agent/engine/types";
 import { openingOf } from "@/lib/agent/engine/engine";
 import { conditionSentence, sentenceOf } from "@/lib/agent/triggers/condition";
 import { MODES } from "@/lib/agent/modes";
@@ -585,16 +584,16 @@ export const tacticalRun = inngest.createFunction(
       // By name (lib/agent/model.ts): `web_search` is the model's own search.
       const tools = toolsByName(MODES["tactical"].model, recordFor({ autoTrade: auto }).tools, allTools) as ToolSet;
 
-      // What the run is about: the thesis. Its context (the analyst, the
-      // stock's playbook, its row and situations, the market numbers) is read
-      // for it by the engine (lib/agent/context/). The row is read the way
+      // What the run is about: the thesis. Its up-front calls (the analyst, its
+      // playbooks, the market numbers, the stock and its trades) are made for it
+      // by the engine (lib/agent/engine/calls.ts). The row is read the way
       // every door reads it, get_stocks on this ticker, after the fire's own
       // line is written, so the fire and anything else true on the stock are
       // its situations. Fail-soft: a run that cannot read the row decides on
       // the fire.
       const record = recordFor({ autoTrade: auto });
       const environment = agentConfig.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
-      const contextRun: ContextRun = {
+      const contextRun: UpFrontRun = {
         subject: { kind: "thesis", userId: agentConfig.userId, accountId: agentConfig.accountId, environment, analystId: agentConfig.id, ticker: thesis.ticker, thesisId: thesis.id },
         now: new Date(),
         toolset: allTools as ToolSet,
@@ -604,8 +603,6 @@ export const tacticalRun = inngest.createFunction(
       contextRun.calls = await makeCalls(record, contextRun);
       const stockRead = readOf(contextRun.calls, "get_stocks");
       const read = stockRead ? stockFromRead(stockRead, thesis.id, stockDepth(record)) : null;
-      // The stock as it was read, saved for the top of the run's page.
-      await saveShown(run.id, stockRead);
 
       // The message from the trigger check, so the run (and its page) starts
       // with WHY it fired: the trigger's sentence, its price, then these.

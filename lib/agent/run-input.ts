@@ -38,7 +38,7 @@ export interface EarningsWeek {
 }
 
 export interface RunInput {
-  /** A recorded run's Market and portfolio reads (lib/agent/portfolio-block.ts), for a replay; a live run's are read for the analyst (lib/agent/context/). */
+  /** A recorded run's market and portfolio texts (lib/agent/portfolio-block.ts), for a replay: each its up-front call's reply. */
   portfolioPieces?: PortfolioPiece[];
   /** Buys awaiting approval — they have taken their slot already (place_trade counts them). */
   pendingApprovalCount?: number;

@@ -5,7 +5,7 @@
  * Now exported so defineTool() and the unified route can share the type.
  */
 
-import type { SubjectKind } from "@/lib/agent/context/bundles";
+import type { SubjectKind } from "@/lib/agent/engine/types";
 import type { FiredTrigger } from "@/lib/proposals/staged";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 

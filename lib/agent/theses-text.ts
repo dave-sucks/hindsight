@@ -1,8 +1,10 @@
 /**
  * theses-text.ts — a get_stocks read as the model reads it, in text: the one writer (ER-150, final review item 7).
  * The tool sends it (lib/agent/tools/our-stocks.ts), and the book and the stock up front print it as the tool gives
- * it (lib/agent/context/the-book.ts, the agents' up-front calls). Pure, and no database: the context imports it.
+ * it (the agents' up-front calls). Pure, and no database.
  */
+
+import { situationSaid, type SituationCode } from "@/lib/agent/situations";
 
 const linesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : []);
 
@@ -39,3 +41,13 @@ export function thesesText(summary: string | null | undefined, data: Record<stri
     .filter(Boolean)
     .join("\n\n");
 }
+
+/** One stock's read as the tool's text gives it, from a replay's row text and its situations' asks by code. */
+export function stockReadText(row: string, guidance?: Partial<Record<SituationCode, string>> | null): string {
+  const asks = Object.entries(guidance ?? {}).map(([code, text]) => [situationSaid(code as SituationCode), text]);
+  return thesesText(null, { detail: "full", ...(asks.length ? { guidance: Object.fromEntries(asks) } : {}), stocks: [row] });
+}
+
+/** A get_stocks read a recorded run kept: its text, or its summary and data, written by the one writer. */
+export const recordedReadText = (read: string | { summary?: string; data?: unknown }): string =>
+  typeof read === "string" ? read : thesesText(read.summary, (read.data && typeof read.data === "object" ? read.data : {}) as Record<string, unknown>);

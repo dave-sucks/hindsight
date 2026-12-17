@@ -27,7 +27,6 @@ export const PORTFOLIO_MANAGER: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["portfolio-manager.md"],
-  context: ["message"],
   calls: [
     { tool: "get_analysts", input: { environment: { fromRun: "environment" } } },
     { tool: "get_market_context", input: { detail: "full" } },

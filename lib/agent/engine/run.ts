@@ -27,15 +27,13 @@ import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusa
 import { endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { addTokenUsage, emptyTokenUsage, recordTokenUsage, type TokenUsage } from "@/lib/agent/token-usage";
 import { saveRunThread, type RunStep } from "@/lib/agent/run-thread";
-import { saveShown } from "@/lib/agent/book-card";
-import { bookOnScreen, shownBook, type OnScreen } from "@/lib/agent/context/the-book";
 import { putNotesOnRunProposals } from "@/lib/proposals/auto-writeup";
 import { saveWriteup, writeupText } from "@/lib/agent/writeups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { openingOf } from "./engine";
 import { buildAgentRequest } from "./build";
 import { callsThread, firstTurn } from "./calls";
-import type { ContextRun, Subject } from "@/lib/agent/context";
+import type { Subject, UpFrontRun } from "./types";
 import type { AgentInput, BuiltRequest, RunnableRecord } from "./types";
 
 type Provider = "anthropic" | "openai";
@@ -53,10 +51,10 @@ interface StepLike {
 
 export interface RunAgentArgs {
   input: AgentInput;
-  /** What the run is about: its context is read for it (lib/agent/context/). */
+  /** What the run is about: its up-front calls take their ids from it. */
   subject: Subject;
   /** The record's up-front calls, when the runner made them before the run (it read the stock first): not made again. */
-  calls?: ContextRun["calls"];
+  calls?: UpFrontRun["calls"];
   /** The run that keeps the request; null keeps nothing (a dry run). */
   runId: string | null;
   /** Every tool, made for this run; the model is given the ones the record names. */
@@ -87,11 +85,8 @@ export interface AgentRun {
 }
 
 export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Promise<AgentRun> {
-  const run: ContextRun = { subject: args.subject, now: args.input.now, toolset: args.toolset, calls: args.calls };
+  const run: UpFrontRun = { subject: args.subject, now: args.input.now, toolset: args.toolset, calls: args.calls };
   const request = await buildAgentRequest(record, args.input, run);
-  // What it read first (the book, or the one stock), saved for the top of its page.
-  const reads = (request.calls ?? []).filter((c) => c.tool === "get_stocks" && (c.output as { ok?: boolean } | null)?.ok).map((c) => c.output as OnScreen);
-  await saveShown(args.runId, (await bookOnScreen(run)) ?? shownBook(reads[0] ?? null, reads[1] ?? null));
   // Its tools by name (lib/agent/model.ts): the model's own web search first, then ours, wrapped by the run.
   const { [WEB_SEARCH]: search, ...picked } = toolsByName(record.model, request.tools, args.toolset, record.searchesPerCall);
   const provider = providerOf(record.model);

@@ -55,12 +55,12 @@ import { withDayFacts, type DayFacts } from "@/lib/agent/yardstick/day-facts";
 import { afterBuyMessage, type AfterBuyFacts } from "@/lib/proposals/after-buy";
 import { scoreAfterBuy, type AfterBuyExpect } from "@/lib/agent/yardstick/after-buy";
 import { buildPrincipalSystemPrompt } from "@/lib/agent/system-prompts/chat";
-import { bookReadText as analystStocksText } from "@/lib/agent/context/the-book";
+import { CHAT } from "@/lib/agent/engine/agents/chat";
 import { recordFor, stockDepth, stockFromRead, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
-import { firstMessages, firstTurn, handCall } from "@/lib/agent/engine/calls";
+import { firstMessages, firstTurn, handCall, withNewestCalls } from "@/lib/agent/engine/calls";
 import { withFirstMessage } from "@/lib/agent/old-lookups";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
@@ -71,7 +71,7 @@ import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { FIX_THESE_FIELDS, validateThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
-import { BOOK_READ, bookReadText } from "@/lib/agent/context/the-book";
+import { recordedReadText } from "@/lib/agent/theses-text";
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import { cachedSystem, cachedTools, toolsForHistory } from "@/lib/agent/prompt-cache";
 import { toolsForModel } from "@/lib/agent/model";
@@ -398,19 +398,18 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
     return { system: r.instructions, first: r.message, built: r };
   }
   if (c.mode === "research-run") {
-    // Its book is in its first message (lib/agent/context/the-book.ts): the get_theses read the recorded run made first, taken out of its turn.
-    const r = morningRequest(c, now, bookReadOf(c, now));
+    // Its book is its up-front get_stocks read: the get_theses read the recorded run made first, taken out of its turn.
+    const r = morningRequest(c, now, bookReadOf(c));
     const environment = (c.promptArgs.config as { tradingEnvironment?: string | null }).tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
     return dayFacts(c, r, MORNING_RUN, { now, environment }, rebuiltFacts);
   }
   if (c.mode === "after-buy") {
     // Built by today's engine from the record, with the context recorded as of the fill.
     const p = c.promptArgs as unknown as AfterBuyArgs;
-    const { market_numbers, holding_triggers, the_analyst, the_playbook, playbooks, ...context } = p.context;
+    const { holding_triggers, the_analyst, the_playbook, playbooks, stock_data } = p.context as Record<string, string | undefined>;
     // A recording before expert review 2.5-1 had the holding's lines as their own part: they stand in for its playbook.
     const ownPlaybook = the_playbook ?? holding_triggers ?? null;
     // The stock's data it was sent is its get_stocks read today; a recording before 2.5-4 has it without its returns, added as of the fill's day.
-    const { stock_data, ...rest } = context as typeof context & { stock_data?: string | null };
     const data = stock_data != null && quality && !stock_data.includes("returns, from its filed annual statements") ? `${stock_data}\n\n${quality}` : stock_data;
     // Its analyst as recorded is get_analysts' read, its playbooks get_playbooks', the stock's data its get_stocks read.
     const calls = (AFTER_BUY.calls ?? []).flatMap((c, i) =>
@@ -418,7 +417,7 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
       : c.tool === "get_playbooks" ? [handCall(c.tool, { stock: p.facts.ticker }, [playbooks, ownPlaybook].filter(Boolean).join("\n\n"), i + 1)]
       : c.tool === "get_stocks" && data ? [handCall(c.tool, c.input, data, i + 1)] : [],
     );
-    const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts) }, { pieces: market_numbers ? [{ id: "market_numbers", text: market_numbers }] : null, context: rest, calls });
+    const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts) }, { calls });
     return { system: r.instructions, first: r.message, built: r };
   }
   if (c.mode !== "tactical") return { system: systemFor(c, now) };
@@ -445,13 +444,13 @@ function dayFacts(c: HeroCase, built: BuiltRequest, record: AgentRecord, input: 
 
 /**
  * A pinned chat case's analyst stocks, from the watchlist it saved (no rows
- * were saved): under the heading its get_theses read has, riding on the
- * newest message as the chat's context does.
+ * were saved): its get_stocks read's reply, which rides before the newest
+ * message as the chat's up-front calls do. The case saved no other read's reply.
  */
 function chatBookOf(c: HeroCase): string | null {
   const a = c.promptArgs.scopedAnalyst as { watchlist?: string[]; name?: string } | null | undefined;
   if (!a?.watchlist) return null;
-  return analystStocksText({ summary: `${a.watchlist.length} stock${a.watchlist.length === 1 ? "" : "s"} watched.`, data: { watching: a.watchlist } });
+  return recordedReadText({ summary: `${a.watchlist.length} stock${a.watchlist.length === 1 ? "" : "s"} watched.`, data: { watching: a.watchlist } });
 }
 
 /** A recorded Writer message's stock data: what sits between its data heading and its closing ask. */
@@ -526,7 +525,7 @@ function systemFor(c: HeroCase, now: Date): string {
     case "market-reviewer":
       return accountRequestOf(c, now).request.instructions;
     default:
-      return buildPrincipalSystemPrompt(c.promptArgs as never);
+      return buildPrincipalSystemPrompt();
   }
 }
 
@@ -546,7 +545,10 @@ async function toolArgs(tools: ToolSet): Promise<Map<string, string[]>> {
   return out;
 }
 
-function bookReadOf(c: HeroCase, now: Date): string | null {
+/** The morning run's book read: its record's get_stocks call at a line's depth. */
+const BOOK_INPUT = (MORNING_RUN.calls ?? []).find((x) => x.tool === "get_stocks" && (x.input as { detail?: string }).detail === "line")?.input;
+
+function bookReadOf(c: HeroCase): string | null {
   type Part = { type: string; toolName?: string; toolCallId?: string; output?: { value?: unknown } };
   const parts = (m: ModelMessage) => (Array.isArray(m.content) ? (m.content as Part[]) : []);
   // The first read of the whole book: a read of named stocks is the run's own work, never its book.
@@ -558,8 +560,9 @@ function bookReadOf(c: HeroCase, now: Date): string | null {
   const asSent = (raw: { data?: Record<string, unknown> }, id: string) => {
     // Its rows' situations by today's codes, as every other recorded read (lib/agent/yardstick/todays-words.ts).
     const today = raw.data ? { ...raw, data: getThesesDataToday(raw.data) } : raw;
-    // As a live run's first message has it (lib/agent/context/the-book.ts): the read at the book's depth, in the model's shape, built by today's get_theses.
-    return bookReadText(((shape ? shape({ toolCallId: id, input: BOOK_READ, output: today }).value : today) as { summary?: string; data?: unknown }) ?? null, now);
+    // As a live run's up-front read has it: the read at the book's depth, in the model's shape, built by today's get_stocks.
+    const read = (shape ? shape({ toolCallId: id, input: BOOK_INPUT, output: today }).value : today) as string | { summary?: string; data?: unknown } | null;
+    return read == null ? null : recordedReadText(read);
   };
   // A run that recorded its book as sent is rebuilt from that book, its own day's; the book the cutter read raw is the
   // cut day's (its accounts and Activity as they were when the case was cut), used only where the run recorded none.
@@ -570,7 +573,7 @@ function bookReadOf(c: HeroCase, now: Date): string | null {
   const result = c.messages.slice(at + 1).flatMap(parts).find((p) => p.type === "tool-result" && p.toolCallId === call.toolCallId);
   c.messages = c.messages.map((m) => (Array.isArray(m.content) ? ({ ...m, content: parts(m).filter((p) => p.toolCallId !== call.toolCallId) } as ModelMessage) : m));
   const recorded = result?.output?.value as { data?: Record<string, unknown> } | undefined;
-  if (!recorded) return bookReadText(null);
+  if (!recorded) return null;
   return asSent(recorded, String(call.toolCallId));
 }
 
@@ -677,14 +680,9 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   // The recorded turns in today's words: a call to a tool that is gone is what it did in today's tools, a renamed situation has its new code and a retired one is left out (lib/agent/yardstick/todays-words.ts).
   const argsOf = await toolArgs(toolsForHistory(describedTools(c)) as ToolSet);
   c.messages = inTodaysWords(c.messages, { chat: c.mode === "principal", recorded, keysOf: (t) => argsOf.get(t) ?? null });
-  // A chat's analyst book rides on its newest message.
+  // A chat's analyst book is its get_stocks read, made before its newest message as the chat's up-front calls are.
   const book = c.mode === "principal" ? chatBookOf(c) : null;
-  const lastUser = c.messages.map((m) => m.role).lastIndexOf("user");
-  if (book && lastUser >= 0) {
-    const m = c.messages[lastUser];
-    const said = typeof m.content === "string" ? [{ type: "text" as const, text: m.content }] : m.content;
-    c.messages[lastUser] = { ...m, content: [{ type: "text", text: book }, ...said] } as ModelMessage;
-  }
+  if (book) c.messages = withNewestCalls(c.messages, (CHAT.calls ?? []).flatMap((x, i) => (x.tool === "get_stocks" ? [handCall(x.tool, { status: ["HOLDING"], detail: "line" }, book, i + 1)] : [])));
   const tools = describedTools(c);
   const fills = codeFills(c);
   // What the agent was shown, for the yardstick's grades: its instructions and the conversation it was handed.

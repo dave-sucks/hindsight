@@ -11,7 +11,7 @@
  * agents' next runs read (get_writeups, lib/agent/writeups.ts).
  */
 import type { ToolSet } from "ai";
-import type { SubjectKind } from "@/lib/agent/context/bundles";
+import type { SubjectKind } from "@/lib/agent/engine/types";
 import { createResearchTools } from "@/lib/agent/tools";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { TokenUsage } from "@/lib/agent/token-usage";
@@ -30,7 +30,7 @@ export interface ManagerBook {
 
 /** The stocks the account holds and watches in this book (`accountStocks`, the one read of the whole book): the run's coverage, as an analyst's run has its own. */
 export async function accountCoverage(book: Pick<ManagerBook, "accountId" | "environment">): Promise<{ positionTickers: string[]; watchlist: string[] }> {
-  const { accountStocks } = await import("@/lib/agent/context/rows");
+  const { accountStocks } = await import("@/lib/agent/account-stocks");
   const b = await accountStocks(book).catch(() => null);
   return { positionTickers: b?.held ?? [], watchlist: b?.theses ?? [] };
 }
@@ -49,7 +49,7 @@ export interface ManagerResult {
 
 /**
  * What its run is given, for the agent runner (lib/agent/engine/run.ts): its
- * subject, the account, whose facts the engine reads (lib/agent/context/),
+ * subject, the account, whose up-front calls the engine makes (lib/agent/engine/calls.ts),
  * and the tools made for the run, under its limits. `tools` lets a dry run swap the
  * writes for ones that save nothing. Any run across the whole account takes the
  * same (the look back, lib/agent/look-back/run.ts), under its own `mode`: its

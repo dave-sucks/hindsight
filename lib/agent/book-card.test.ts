@@ -1,8 +1,8 @@
 /**
  * The morning run's book is two up-front get_stocks calls (its record): its
- * stocks as lines, then its stocks in a situation as blocks. The run page
- * draws the table read at its top: the same read the model was sent. The read is saved on the run as one event and sent to a
- * live page as a data part: no tool call in the thread (expert review 5.3-7).
+ * stocks as lines, then its stocks in a situation as blocks. A live run's
+ * page (the Run button) draws the table read at its top: the same read the model was sent, saved on the run as one event
+ * and sent to the page as a data part. A server-side run draws its up-front calls in its thread, and saves no table.
  *
  * Through the real get_stocks result and model-output hook, the real save,
  * the real replay converter and the SDK's own UI-stream reader.
@@ -11,12 +11,12 @@ import { THESIS_STATUSES } from "@/lib/thesis-status";
 import { readUIMessageStream, type ToolSet, type UIMessage, type UIMessageChunk } from "ai";
 import { replayTool, thesisRow } from "@/lib/replay";
 // The book's second read: its stocks in a situation, at a row's depth; the first is every stock as a line.
-import { BOOK_READ, shownBook, type OnScreen } from "./context/the-book";
+import { BOOK_READ } from "./engine/agents/morning-run";
 import { normalizeToolResult } from "@/lib/agent/tool-result";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
 import { historyForModel } from "@/lib/agent/prompt-cache";
-import { BOOK_CALL_ID, SHOWN_EVENT, shownPayload, withShownFirst, withoutBookCard } from "./book-card";
-import type { ContextRun } from "./context/fact";
+import { BOOK_CALL_ID, SHOWN_EVENT, shownBook, shownPayload, withShownFirst, withoutBookCard, type OnScreen } from "./book-card";
+import type { UpFrontRun } from "./engine/types";
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
@@ -50,7 +50,7 @@ async function getStocksOver(result: unknown, lines?: unknown) {
   return { asked, tool: { ...real, execute: async (input: unknown) => (asked.push(input), answer(input)) } };
 }
 
-const runWith = (get_stocks: unknown): ContextRun => ({
+const runWith = (get_stocks: unknown): UpFrontRun => ({
   subject: { kind: "analyst", userId: "u", accountId: "acct", environment: "PAPER", analystId: "a" },
   now: NOW,
   toolset: { get_stocks } as unknown as ToolSet,
@@ -143,13 +143,6 @@ describe("one read, two versions", () => {
     expect(read.data.stocks.rows.map((r) => r.ticker)).toEqual(["CEG"]);
   });
 
-  it("nothing saved when the run's context never read the book, and asking doesn't read it", async () => {
-    const { asked, tool } = await getStocksOver({ ok: true });
-    const { bookOnScreen } = await import("./context/the-book");
-    expect(await bookOnScreen(runWith(tool))).toBeNull();
-    expect(asked).toEqual([]);
-  });
-
   it("nothing saved when the read failed", async () => {
     const { tool } = await getStocksOver({ ok: false, error: "down" });
     const [a = null, b = null] = okOf(await bookCalls(tool));
@@ -223,7 +216,7 @@ describe("a live run's stream", () => {
 });
 
 describe("a trigger run's one stock", () => {
-  const stockRun = (get_stocks: unknown): ContextRun => ({
+  const stockRun = (get_stocks: unknown): UpFrontRun => ({
     subject: { kind: "thesis", userId: "u", accountId: "acct", environment: "PAPER", analystId: "a", ticker: "CEG", thesisId: "t_ceg" },
     now: NOW,
     toolset: { get_stocks } as unknown as ToolSet,
@@ -233,7 +226,8 @@ describe("a trigger run's one stock", () => {
   const made = async (get_stocks: unknown) => {
     const { makeCalls } = await import("./engine/calls");
     const { TRIGGER_RUN } = await import("./engine/agents/trigger-run");
-    return makeCalls(TRIGGER_RUN, { ...stockRun(get_stocks), toolset: { get_stocks, get_trades: { execute: async () => ({ ok: false }) } } as unknown as ToolSet });
+    const others = Object.fromEntries((TRIGGER_RUN.calls ?? []).map((c) => [c.tool, { execute: async () => ({ ok: false }) }]));
+    return makeCalls(TRIGGER_RUN, { ...stockRun(get_stocks), toolset: { ...others, get_stocks } as unknown as ToolSet });
   };
 
   it("the page gets the stock's up-front read, made once", async () => {
@@ -262,7 +256,7 @@ describe("the saved read (the Agent work tab counts its situations, lib/performa
       }),
       thesisRow({ id: "t_mu", ticker: "MU", status: "HOLDING", direction: "LONG" }),
     ];
-    // The book's read on the screen is its table (bookOnScreen): every stock a line.
+    // The book's read on the screen is its table (shownBook): every stock a line.
     const { result } = await replayTool("get-stocks", "getStocks", { seed: { thesis: rows }, args: LINES_READ, quotes: { CEG: 260, MU: 700 } });
     const read = result as { data: Record<string, unknown> };
     const saved = shownPayload(result);

@@ -6,28 +6,18 @@
  * rules both follow are one file each imports (./research-rules.md).
  *
  * Its instructions: writer.md, which imports the rules and the research
- * rules; the analyst (before it) is context sent with them, and the analyst's
- * playbooks are an up-front call. Its message, the sender's
- * brief (why it was sent, what the sender found, whose idea it was), comes
- * right after the date line; then its context: the stock (on a refresh) and
- * the stock's data, its returns a section of it.
+ * rules. Its up-front calls: the analyst, its playbooks, the stock in full (its
+ * row with its situations, its data, its returns a section of it) and its
+ * filings. Its message, the sender's brief (why it was sent, what the sender
+ * found, whose idea it was), comes after the date line.
  */
 import { MODES } from "@/lib/agent/modes";
 
 import { FILINGS_DAYS } from "@/lib/agent/thesis-research/format-data-block";
-import type { AgentRecord, FirstMessagePart, UpFrontCall } from "../types";
+import type { AgentRecord, UpFrontCall } from "../types";
 
 /** How many web searches one research call may make (research-rules.md says the same number; a test checks it). */
 export const WEB_SEARCH_MAX_USES = 4;
-
-/**
- * The first message, the same for both Writer agents: the sender's brief right
- * after the date line, then the reads. Measured on sndk-writer-watch (10 runs
- * each): the brief before the stock's data kept the view 9 times of 10, as the
- * old message did; the brief last, 3 times. No room: neither buys, and on a
- * holding it says nothing (positions design, PR 9).
- */
-export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message"];
 
 /**
  * What both Writer agents read before they start: the stock in full (its row on a refresh, its data and chart, its
@@ -55,9 +45,8 @@ export const WRITER: AgentRecord = {
   subject: "thesis",
   model: MODES["thesis-writer"].model,
   maxSteps: MODES["thesis-writer"].maxSteps,
-  // The stock's situations end the instructions, as the trigger run's do: a promoted stock's text is its skill's, not the Writer's (expert review g-promotion-skill).
-  instructions: ["writer.md", "situations"],
-  context: WRITER_CONTEXT,
+  // A promoted stock's situation and what it asks are in its get_stocks read (expert review g-promotion-skill).
+  instructions: ["writer.md"],
   // The stock's data ends with the business's returns: the numbers a playbook's "Needs" is read against.
   calls: WRITER_CALLS,
   // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts): it saves, and its reply is the stock's triggers as saved.

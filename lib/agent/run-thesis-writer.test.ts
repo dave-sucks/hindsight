@@ -57,7 +57,6 @@ import {
   type WriterResearchPromptOpts,
 } from "./run-thesis-writer";
 import { writerSent } from "./__fixtures__/writer-sent";
-import { otherAnalystsText } from "@/lib/agent/context/other-analysts";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
 import { WRITER } from "@/lib/agent/engine/agents/writer";
 import { guidanceFor } from "@/lib/agent/situation-skills";
@@ -538,39 +537,28 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
       },
       { dataBlock: "DATA", quality: "THE RETURNS" },
     );
-    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "playbooks"]));
     expect(r.parts.map((p) => p.id)).not.toContain("quality");
-    // Its own playbook in its block, its lines for a holding marked; then the analyst's others, its own named once (expert review 1.16-6, F1-28).
-    expect(r.instructions).toContain("## $NVDA's playbook\nPullback to a rising moving average (MA_PULLBACK): ");
-    expect(r.instructions).toContain("Its lines for a stock we hold, each marked on the stock or not:");
-    expect(r.instructions).toContain("## Your other playbooks\nPullback to a rising moving average (MA_PULLBACK) is the stock's own, in its block.");
-    // The others in full, as the trigger run reads them (#1393, Dec 9).
-    expect(r.instructions).toContain("\nBase breakout (BASE_BREAKOUT): ");
-    expect(r.instructions).toContain("Its lines for a stock we hold:\n");
+    // Its playbooks are its up-front get_playbooks read: the analyst's in full, as the trigger run reads them (#1393, Dec 9), the stock's own among them.
+    const playbooks = String(r.calls?.find((c) => c.tool === "get_playbooks")?.output);
+    expect(playbooks).toContain("Pullback to a rising moving average (MA_PULLBACK): ");
+    expect(playbooks).toContain("\nBase breakout (BASE_BREAKOUT): ");
+    expect(playbooks).toContain("Its lines for a stock we hold");
     // What a buy needs is said as a buy's (g-holding-none).
-    expect(r.instructions).not.toContain("What qualifies: ");
+    expect(playbooks).not.toContain("What qualifies: ");
     // The returns are a section of the stock's data, its get_stocks read (2.5-4).
     expect(JSON.stringify(r.calls?.find((c) => c.tool === "get_stocks")?.forModel)).toContain("DATA\\n\\nTHE RETURNS");
   });
 
-  it("the Writer reads a watch's own playbook in its block, as every run with a stock does (expert review 1.16-6)", () => {
+  it("the Writer reads a watch's playbooks up front, as every run with a stock does (expert review 1.16-6)", () => {
     const r = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") }, { dataBlock: "DATA", quality: "THE RETURNS" });
-    const ids = r.parts.map((p) => p.id);
-    expect(ids).toContain("the_playbook");
+    expect(r.calls?.map((c) => c.tool)).toContain("get_playbooks");
   });
 
   // g-writer-move: CSCO, Dec 4, on the PEAD Specialist, belonged with Tech Leaders' base breakout, and no run could say so.
-  const others = [{ id: "tech_leaders", name: "Tech Leaders", enabled: true, description: "Buys the leaders of a new technology cycle.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }];
-  it("the Holding refresh reads the other analysts in the book last in its first message; the Writer doesn't", () => {
-    // The run's analyst trades PEAD alone; with none chosen it would trade the eight, Tech Leaders' two among them (ER-150 review).
-    const own = { ...baseOpts.analyst, setupIds: ["PEAD"] };
-    const held = writerRequest({ ...baseOpts, analyst: own, mode: "refresh", existingThesis: existingThesis("HOLDING"), otherAnalysts: others }, { dataBlock: "DATA" });
-    expect(held.parts.map((p) => p.id).at(-1)).toBe("other_analysts");
-    expect(held.message.trimEnd().endsWith(otherAnalystsText(others, { ticker: "NVDA", setupIds: ["PEAD"] })!)).toBe(true);
-    expect(held.message).toContain("## The other analysts in this book\n\nAnalyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\nTech Leaders (tech_leaders) | on | Buys the leaders of a new technology cycle. | not read | not set | not set | Base breakout (BASE_BREAKOUT), Momentum-leader flag (MOMENTUM_FLAG)\n\nTheir playbooks you don't trade:\n- Base breakout (BASE_BREAKOUT): ");
+  it("the Holding refresh reads every analyst in its book up front and may propose a move; the Writer does neither", () => {
+    const held = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("HOLDING") }, { dataBlock: "DATA" });
     expect(held.instructions).toContain("After the save, propose the move with propose_move");
-    const watch = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING"), otherAnalysts: others }, { dataBlock: "DATA" });
-    expect(watch.parts.map((p) => p.id)).not.toContain("other_analysts");
+    const watch = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") }, { dataBlock: "DATA" });
     expect(watch.instructions).not.toContain("propose_move");
   });
 });

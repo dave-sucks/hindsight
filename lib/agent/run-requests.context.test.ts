@@ -1,21 +1,19 @@
 /**
  * A run's Context panel lists a request as the agent is made: Instructions
- * is its one document, each file it imports marked where it starts; every
- * fact is Context, each with where it was sent.
+ * is its one document, each file it imports marked where it starts; the
+ * date line is Context, the message its own row. What it read up front is
+ * its calls, before the message.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { WRITER } from "@/lib/agent/engine/agents/writer";
+import { answered } from "@/lib/agent/engine/calls";
 import { viewOfRecord, type RequestRecord } from "@/lib/agent/run-requests";
 
 const NOW = new Date("2026-11-18T15:00:00Z");
 
-it("the Writer: one instructions row, its imports marked, then every fact under Context with where it was sent", () => {
-  const built = composeAgentRequest(WRITER, { now: NOW, environment: "PAPER", message: "## Why you were dispatched\nA re-scan." }, {
-    pieces: [{ id: "market_numbers", text: "### Market numbers\nn" }],
-    calls: [],
-    context: { the_analyst: "## Analyst: Case\n\nI buy growth.", the_playbook: null, playbooks: "## Your playbooks\np", situations: "## The stock's situations\ns" },
-  });
+it("the Writer: one instructions row, its imports marked, then the date line and the message", () => {
+  const built = composeAgentRequest(WRITER, { now: NOW, environment: "PAPER", message: "## Why you were dispatched\nA re-scan." }, { calls: answered(WRITER, {}, {}) });
   const record: RequestRecord = {
     v: 1,
     call: "Main",
@@ -30,12 +28,8 @@ it("the Writer: one instructions row, its imports marked, then every fact under 
   const rows = viewOfRecord(record).categories.map((c) => [c.group, c.name, c.sentIn ?? ""]);
   expect(rows).toEqual([
     ["Instructions", "Its instructions (writer.md)", ""],
-    ["Context", "The analyst", "instructions"],
-    ["Context", "The analyst's playbooks", "instructions"],
-    ["Context", "The stock's situations", "instructions"],
     ["Context", "The date and account", "first message"],
     ["Message", "The message", ""],
-    ["Context", "Market numbers", "first message"],
   ]);
   // Its one document, each import marked where it starts: the rules, the research rules, then its own words.
   const doc = viewOfRecord(record).categories[0];

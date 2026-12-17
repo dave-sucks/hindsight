@@ -77,11 +77,10 @@ export function hideOldLookups<M extends Omit<UIMessage, "id">>(messages: M[], n
 }
 
 /**
- * The newest owner message with what rides on it in front: the time and the
- * account's Market and portfolio block, each its own text (the chat's record,
- * `newest`, lib/agent/engine/agents/chat.ts). They ride on the newest message,
- * not the system prompt, so the system prompt and the history before it stay
- * cached between messages.
+ * The newest owner message with what rides on it in front: the date line (the
+ * chat's record, `newest`, lib/agent/engine/agents/chat.ts). It rides on the
+ * newest message, not the system prompt, so the system prompt and the history
+ * before it stay cached between messages.
  */
 export function withNewestParts(messages: ModelMessage[], texts: readonly string[]): ModelMessage[] {
   const i = messages.findLastIndex((m) => m.role === "user");

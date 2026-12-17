@@ -51,8 +51,6 @@ jest.mock("@/lib/agent/triggers/earnings", () => ({
   fetchEarningsWindow: async () => ({ reported: new Map(), upcoming: new Map() }),
 }));
 jest.mock("@/lib/agent/filings-on-book", () => ({ filingsOnBook: async () => [] }));
-const blockArgs: unknown[] = [];
-jest.mock("@/lib/agent/portfolio-block", () => ({ loadPortfolioPieces: async (a: unknown) => (blockArgs.push(a), [{ id: "portfolio_snapshot", text: "### Portfolio snapshot\nSTAND-IN" }]) }));
 
 import { buildRunInput } from "./run-input";
 
@@ -63,9 +61,7 @@ it("a fired trigger reaches the run as its sentence, not as a removed condition"
   ]);
 });
 
-it("reads none of the morning run's context: the Market and portfolio block is read for the analyst by its loader (lib/agent/context/)", async () => {
-  blockArgs.length = 0;
+it("reads none of the morning run's context: the market and the account are its up-front calls (lib/agent/engine/agents/morning-run.ts)", async () => {
   const input = await buildRunInput("analyst_1", "u");
-  expect(blockArgs).toEqual([]);
   expect(input.portfolioPieces).toBeUndefined();
 });

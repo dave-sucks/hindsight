@@ -10,7 +10,6 @@ jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(()
 
 import { providerToolNames } from "@/lib/agent/engine/types";
 import { AGENTS } from "@/lib/agent/engine/agents";
-import { CONTEXT } from "@/lib/agent/engine/parts";
 import { MODES } from "@/lib/agent/modes";
 import { viewOfRecord, type RequestRecord } from "@/lib/agent/run-requests";
 import { AGENT_SAMPLES } from "./agent-samples";
@@ -18,7 +17,7 @@ import { buildFrameworkData, openingOf, recordParts, runSizesOf, sizedOnRun } fr
 import { partsByRarity } from "./framework-content";
 import { loadGuide } from "./guide";
 import { parseDoc } from "./guide-parse";
-import { WRITER_TOOLS } from "./tools";
+import { TOOL_DOCS, WRITER_TOOLS } from "./tools";
 
 const data = buildFrameworkData();
 const byId = new Map(data.agents.map((a) => [a.id, a]));
@@ -62,14 +61,12 @@ describe("the framework page's agents", () => {
     expect(sized.sizedOn).toMatchObject({ kind: "run", gone: ["An old part"] });
   });
 
-  it.each(AGENTS.map((r) => [r.id, r] as const))("%s: its parts are its record's, in order: its instructions, its context, its message; a read's title and line are the registry's", (_, record) => {
+  it.each(AGENTS.map((r) => [r.id, r] as const))("%s: its parts are its record's, in order: its instructions, its up-front calls and date line, its message; a call is named by its tool", (_, record) => {
     const a = byId.get(record.id)!;
     expect(a.parts.map((p) => `${p.where}:${p.id}`)).toEqual(recordParts(record).map((p) => `${p.where}:${p.id}`));
     expect([...new Set(a.parts.map((p) => p.section))]).toEqual(record.conversation ? ["instructions", "context"] : ["instructions", "context", "message"]);
-    for (const p of a.parts.filter((x) => x.kind === "context")) {
-      const def = CONTEXT[p.id as keyof typeof CONTEXT];
-      expect({ title: p.title, about: p.about, source: p.source }).toEqual({ title: def.title, about: def.about, source: def.source });
-    }
+    // Each up-front call is listed under its tool's own name.
+    expect(a.parts.filter((x) => x.id.startsWith("upfront-")).map((p) => p.title)).toEqual((record.calls ?? []).map((c) => TOOL_DOCS[c.tool]?.name ?? c.tool));
     expect({ model: a.model, steps: a.maxSteps, tools: a.tools.names, provider: a.tools.provider }).toEqual({ model: record.model, steps: record.maxSteps, tools: [...record.tools], provider: providerToolNames(record) });
   });
 

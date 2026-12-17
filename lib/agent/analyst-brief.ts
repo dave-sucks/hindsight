@@ -8,7 +8,7 @@
  * The brief is the analyst's name, its strategy word for word, its rules'
  * numbers and the stocks it may cover (its fence, where it narrows them), the room it has when the
  * caller knows it, and the playbooks it trades, by name. It is the shared
- * instruction text "the_analyst" (lib/agent/engine/parts.ts). Nothing else:
+ * analyst text get_analysts replies with. Nothing else:
  * the job, the stock and the house rules are each agent's own.
  *
  * A playbook is written once, by `playbookText` (lib/agent/knowledge/playbooks.ts), and a run that

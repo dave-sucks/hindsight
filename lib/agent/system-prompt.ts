@@ -1,6 +1,6 @@
 /**
  * The morning run's request: its record (lib/agent/engine/agents/morning-run.ts)
- * with its facts read for the analyst, built by the agent engine
+ * with its up-front calls made for the analyst, built by the agent engine
  * (`morningRunRequest`; a replay's from its recorded inputs, `dailyRunRequest`).
  *
  * Three-layer principle (see docs/PRINCIPLES.md):
@@ -17,11 +17,8 @@ import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { handCall, recordedReply } from "@/lib/agent/engine/calls";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
-import type { ContextRun } from "@/lib/agent/context";
-import type { SubjectOf } from "@/lib/agent/context/bundles";
-import { loadPieces } from "@/lib/agent/context/market-and-portfolio";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
-import type { BuiltRequest, MadeCall } from "@/lib/agent/engine/types";
+import type { BuiltRequest, MadeCall, SubjectOf, UpFrontRun } from "@/lib/agent/engine/types";
 import { playbooksText, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 
@@ -42,21 +39,15 @@ export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow">):
 
 /**
  * The morning run's request: its record (lib/agent/engine/agents/morning-run.ts),
- * its facts read for the analyst by the engine (lib/agent/context/: the
- * analyst, the portfolio, its book, the week's earnings and filings), its
- * up-front calls (the market, the digest), and the schedule's kickoff. The
- * cron and the Run button send the same request.
+ * its up-front calls made for the analyst through the run's tools (the
+ * analyst, its playbooks, the market, the digest, its book, its trades, the
+ * week's filings and reports), and the schedule's kickoff. The cron and the
+ * Run button send the same request.
  */
-export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, runInput: Pick<RunInput, "triggersMatchingNow" | "portfolio">): Promise<BuiltRequest> {
-  const pieces = await loadPieces(run, { portfolioDigest: MORNING_RUN.context.includes("portfolio_digest") });
+export async function morningRunRequest(run: UpFrontRun<SubjectOf<"analyst">>, runInput: Pick<RunInput, "triggersMatchingNow" | "portfolio">): Promise<BuiltRequest> {
   return buildAgentRequest(MORNING_RUN, { now: run.now, environment: run.subject.environment, message: morningMessage(runInput) }, run);
 }
 
-/**
- * The morning run's request from what a replay or a test has in hand,
- * written as the loaders write it (lib/agent/context/), the analyst as get_analysts reads it with its room: the recorded Market and portfolio reads (its market numbers and
- * digest as its up-front calls' replies), its book (the get_stocks read a recorded run made first), the week, and its playbooks as get_playbooks says them.
- */
 /** The morning run's up-front reads a recorded run has text for, in its record's order. */
 function recordedCalls(runInput: RunInput, book: string | null, given: { analyst: string; playbooks: string }): MadeCall[] {
   const filings = (runInput.filings?.recent ?? []).map((f) => `- ${f.ticker} ${f.date}: ${f.summary} · ${f.tier}`).join("\n") || "No filings.";
@@ -73,7 +64,12 @@ function recordedCalls(runInput: RunInput, book: string | null, given: { analyst
   });
 }
 
-export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null, calls: MadeCall[] = []): BuiltRequest {
+/**
+ * The morning run's request from what a replay or a test has in hand: its up-front calls as given, or each reply as
+ * its tool writes it: the analyst as get_analysts reads it with its room, its playbooks as get_playbooks says them, the
+ * recorded market numbers and digest, its book (the get_stocks read a recorded run made first), the week.
+ */
+export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, calls: MadeCall[] = []): BuiltRequest {
   // How full this analyst is (DAV-292), counted the way place_trade counts: held positions plus buys awaiting approval.
   const queued = runInput.pendingApprovalCount ?? 0;
   const capacity = {
@@ -83,7 +79,6 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
     awaitingApproval: queued,
   };
   return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput) }, {
-    pieces: runInput.portfolioPieces ?? null,
     // Its up-front calls as the replay has them; else the reads a recorded run has text for: the analyst as get_analysts writes it, its book (the get_stocks read at a line's depth), its filings, its reports.
     calls: calls.length
       ? calls
@@ -92,9 +87,5 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
           // Its playbooks in full, as get_playbooks says them, with the seed's triggers; a replay has no record on them.
           playbooks: playbooksText({ name: analyst.name ?? "", setups: setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined) }, null, (id) => playbookTemplates(null, id)),
         }),
-    context: {
-      // The other analysts in the book, as their loader writes them (otherAnalystsText); a recorded case saved none.
-      other_analysts: otherAnalysts,
-    },
   });
 }

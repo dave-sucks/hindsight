@@ -80,7 +80,6 @@ jest.mock("@/lib/prisma", () => {
 });
 jest.mock("@/lib/actions/finnhub.actions", () => ({ getStockQuote: async () => null }));
 jest.mock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
-jest.mock("@/lib/agent/portfolio-block", () => ({ loadPortfolioPieces: async () => [] }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/agent/knowledge/load-setup-overrides", () => ({ loadSetupOverrides: async () => ({}) }));
 jest.mock("@/lib/agent/knowledge/load-playbook", () => ({

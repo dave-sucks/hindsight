@@ -72,7 +72,7 @@ describe("the morning run", () => {
     const done = () => json({ id: "r1", object: "response", created_at: 1, model: "gpt-5.4", status: "completed", output: [{ type: "message", id: "m1", role: "assistant", status: "completed", content: [{ type: "output_text", text: "Done.", annotations: [] }] }], usage: { input_tokens: 1, output_tokens: 1, total_tokens: 2 } });
     const net = network(done);
     const runInput = { portfolio: { cash: 0, buyingPower: 0, portfolioValue: 0, positions: [], exposure: { long: 0, short: 0, net: 0, utilizationPct: 0 } }, watchlist: [], activeTheses: [], triggersFiredSinceLastRun: [], triggersMatchingNow: [] };
-    const mods = ["@/lib/prisma", "@/lib/inngest/client", "@/lib/agent/watchlist-symbols", "@/lib/actions/api-keys.actions", "@/lib/agent/triggers/seed-account", "@/lib/agent/run-input", "@/lib/agent/knowledge/load-setup-overrides", "@/lib/agent/tools", "@/lib/agent/portfolio-block", "@/lib/agent/triggers/earnings", "@/lib/market-data/sec-filings"];
+    const mods = ["@/lib/prisma", "@/lib/inngest/client", "@/lib/agent/watchlist-symbols", "@/lib/actions/api-keys.actions", "@/lib/agent/triggers/seed-account", "@/lib/agent/run-input", "@/lib/agent/knowledge/load-setup-overrides", "@/lib/agent/tools", "@/lib/agent/triggers/earnings", "@/lib/market-data/sec-filings"];
     let view: typeof import("@/lib/agent/run-requests").viewOfRecord | undefined;
     await jest.isolateModulesAsync(async () => {
       let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
@@ -83,18 +83,16 @@ describe("the morning run", () => {
       jest.doMock("@/lib/agent/triggers/seed-account", () => ({ seedAccountTriggers: async () => false }));
       jest.doMock("@/lib/agent/run-input", () => ({ buildRunInput: async () => runInput }));
       jest.doMock("@/lib/agent/knowledge/load-setup-overrides", () => ({ loadSetupOverrides: async () => ({}) }));
-      // The analyst's facts, read for it (lib/agent/context/): no Market and portfolio reads here, MU reporting tomorrow, no filings.
-      jest.doMock("@/lib/agent/portfolio-block", () => ({ loadPortfolioPieces: async () => [] }));
+      // MU reporting tomorrow, no filings.
       jest.doMock("@/lib/agent/triggers/earnings", () => ({
         fetchEarningsWindow: async () => ({ reported: new Map(), upcoming: new Map([["MU", { symbol: "MU", reportDate: "2026-11-19", hour: "amc" }]]) }),
         describeEarningsReport: () => "",
       }));
       jest.doMock("@/lib/market-data/sec-filings", () => ({ fetchBookFilings: async () => ({ byTicker: new Map() }) }));
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({
-        get_stocks: tool({ description: "Read the book.", inputSchema: z.object({ tickers: z.array(z.string()).optional() }), execute: async () => ({ ok: true }) }),
-        // Its up-front read (the record's calls): the analyst's trades waiting for the owner.
-        get_trades: tool({ description: "Read the trades.", inputSchema: z.object({ analyst: z.string().nullish(), detail: z.string().optional() }), execute: async () => "Nothing waits for the owner." }),
-      }) }));
+      // Its up-front reads (the record's calls), each a tool that answers in a line.
+      const { MORNING_RUN } = await import("@/lib/agent/engine/agents/morning-run");
+      const reads = Object.fromEntries((MORNING_RUN.calls ?? []).map((c) => [c.tool, tool({ description: `Read: ${c.tool}.`, inputSchema: z.object({}).passthrough(), execute: async () => `${c.tool} read.` })]));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => reads }));
       await import("@/lib/inngest/functions/morning-research");
       await handler!({ event: { name: "app/research.run", data: { agentConfigId: ANALYST } }, step }).catch(() => undefined);
       view = (await import("@/lib/agent/run-requests")).viewOfRecord;
@@ -113,20 +111,21 @@ describe("the morning run", () => {
     expect(more).toEqual([]);
     // The agent engine built it: Context shows each part by name.
     const names = view!(main.record).categories.map((c) => c.name);
-    // Its instructions, one document, then the analyst under Context, sent with them.
-    expect(names.slice(0, 2)).toEqual(["Its instructions (morning-run.md)", "The analyst"]);
+    // Its instructions, one document, sent first.
+    expect(names[0]).toBe("Its instructions (morning-run.md)");
     expect(names.slice(-2)).toEqual(["The message", "Tool menu"]);
-    // The request opens with the first message, the book then the playbooks' rules; a coming report is on its stock's row, not in a week block (expert review 2.5-9).
+    // Its first message is the date line and the kickoff: the analyst, its playbooks and its book are its up-front calls.
     // The Responses API (ER-132): the first message is the input's first user item.
     const firstUser = (body: string) =>
       (JSON.parse(body).input as Array<{ role: string; content: Array<{ text: string }> }>).find((m) => m.role === "user")!.content.map((c) => c.text).join("");
     expect(toModel).toHaveLength(1);
-    for (const body of toModel) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\n(?:Positions: [^\n]+\n\n)?## Your playbooks\n[\s\S]*\n\nIt's the start of the trading day\./);
+    for (const body of toModel) expect(firstUser(body)).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the PAPER account\.\n\nIt's the start of the trading day\./);
     for (const body of toModel) expect(firstUser(body)).not.toContain("this week");
-    // The run page opens with its trades read up front, then its message: the reads are on the Context panel.
+    // The run page opens with its up-front reads, in its record's order, then its message.
     const thread = (db.store.runMessage as Kept[]).find((m) => m.role === "thread")!;
     const opening = JSON.parse(thread.content) as Array<{ role: string; content: Array<{ type: string; toolName?: string; text?: string }> }>;
-    expect(opening[0].content.map((p) => p.toolName)).toEqual(["get_stocks", "get_stocks", "get_trades"]);
+    const { MORNING_RUN } = await import("@/lib/agent/engine/agents/morning-run");
+    expect(opening[0].content.map((p) => p.toolName)).toEqual((MORNING_RUN.calls ?? []).map((c) => c.tool));
     expect(opening.find((m) => m.role === "user")!.content.map((p) => p.text).join("")).toBe("It's the start of the trading day.");
   });
 });

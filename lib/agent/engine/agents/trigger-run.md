@@ -4,7 +4,7 @@ A trigger on one of your stocks fired. Find out what is going on with the compan
 
 That get_stocks read is your read of the stock: its row first (its thesis, its triggers and what happened since your last look), then the company's figures in full, live as of the time it gives; a new read brings the same text, so read it again only for a later price. When it has no live price, the price the trigger fired at is the latest you have.
 
-The situations the stock is in (a sale that fired, a report coming up and the like), and what each asks of you, end these instructions.
+The situations the stock is in (a sale that fired, a report coming up and the like), and what each asks of you, are in its get_stocks read.
 
 Leave the stock's triggers saying what you now wait for. When nothing went stale, leave them as they are. The triggers that came with the buy were written when it filled, and the sale rules set for your analyst and for the whole account apply on their own.
 

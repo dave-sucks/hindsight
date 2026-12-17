@@ -21,7 +21,7 @@ import { join } from "node:path";
 import { MODES } from "./modes";
 import { buildPrincipalSystemPrompt } from "./system-prompts/chat";
 
-const PRINCIPAL_SYSTEM_PROMPT = buildPrincipalSystemPrompt({ scopedAnalyst: null });
+const PRINCIPAL_SYSTEM_PROMPT = buildPrincipalSystemPrompt();
 
 const ALLOWLIST = new Set(MODES["principal"].toolAllowlist ?? []);
 

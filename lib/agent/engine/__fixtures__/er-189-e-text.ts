@@ -25,9 +25,6 @@ export const withEr189ERefresh = (text: string) =>
     ["(the trade we're in says when)", "(its trades say when)"],
   ]);
 
-/** A Market and portfolio read without the snapshot: the account is get_positions' reply. */
-export const withoutSnapshot = (text: string) => text.replace(/\n\n### Portfolio snapshot\n[\s\S]*?(?=\n\n### |\n\n## |$)/, "");
-
 /** The snapshot's text since ER-189 PR E: no week, month or year, no swing against the S&P; the dashboard header keeps the periods. */
 export const withoutPeriods = (text: string) =>
   text.replace(/\nPast week: [^\n]*/, "").replace(/\n\nThe account moves about [^\n]*/, "");

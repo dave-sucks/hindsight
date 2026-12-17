@@ -13,8 +13,10 @@
  */
 import { prisma } from "@/lib/prisma";
 import { swatchOf, type PartId } from "@/components/docs/framework/swatch";
-import type { AgentId, ContextId, SentPartManifest, Where } from "@/lib/agent/engine/types";
-import { GROUP_HEADINGS } from "@/lib/agent/engine/parts";
+import type { AgentId, SentPartManifest, Where } from "@/lib/agent/engine/types";
+
+/** The heading a run saved before ER-189 printed above its market and portfolio facts. */
+const OLD_GROUP_HEADING = "## Market and portfolio\n\n";
 
 export const REQUEST_ROLE = "request";
 
@@ -214,7 +216,7 @@ function cutByParts(parts: SentPartManifest[], text: string): { texts: string[];
  * sends them in place of the facts as they are when it runs
  * (lib/agent/yardstick/day-facts.ts).
  */
-export function factsSentFirst(r: RequestRecord): Partial<Record<ContextId, string>> | null {
+export function factsSentFirst(r: RequestRecord): Partial<Record<string, string>> | null {
   const body = (r.requests[0] ?? null) as Record<string, unknown> | null;
   const first = [...listOf(body?.messages), ...listOf(body?.input)].find((m) => m.role !== "system" && m.role !== "developer");
   return first?.content !== undefined ? factsInMessage(r.parts ?? [], textOf(first.content)) : null;
@@ -226,15 +228,14 @@ export function factsSentFirst(r: RequestRecord): Partial<Record<ContextId, stri
  * a call today (the market numbers) too. Null when the text doesn't add up
  * to the parts.
  */
-export function factsInMessage(parts: SentPartManifest[], text: string): Partial<Record<ContextId, string>> | null {
+export function factsInMessage(parts: SentPartManifest[], text: string): Partial<Record<string, string>> | null {
   const named = parts.filter((p) => p.where === "message");
   const cut = cutByParts(named, text);
   if (!cut) return null;
-  const facts: Partial<Record<ContextId, string>> = {};
+  const facts: Partial<Record<string, string>> = {};
   named.forEach((p, i) => {
     if (p.kind !== "context") return;
-    const heading = Object.values(GROUP_HEADINGS).map((h) => `${h}\n\n`).find((h) => cut.texts[i].startsWith(h));
-    facts[p.id as ContextId] = heading ? cut.texts[i].slice(heading.length) : cut.texts[i];
+    facts[p.id] = cut.texts[i].startsWith(OLD_GROUP_HEADING) ? cut.texts[i].slice(OLD_GROUP_HEADING.length) : cut.texts[i];
   });
   return facts;
 }

@@ -14,7 +14,7 @@
  *   - `row`: every stock a block: its table cells and its thesis with the
  *     long texts by their first sentence, after what each situation in the
  *     read asks, once. A read by name defaults to it; the book reads its
- *     stocks in a situation so (lib/agent/context/the-book.ts).
+ *     stocks in a situation so (the morning run's up-front reads, lib/agent/engine/agents/morning-run.ts).
  *   - `full`: everything a row has, whole.
  *
  * Capped at 50 stocks a read; the passed and retired ones, newest ended

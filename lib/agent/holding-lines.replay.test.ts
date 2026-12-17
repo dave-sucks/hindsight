@@ -12,55 +12,9 @@
  * buy's ("What qualifies a buy"). Its instructions say a holding is judged by how a playbook manages a trade and that
  * one with no playbook is given one, and the save's setup_id says the same. Scored with the structure set (1.16-9).
  */
-import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
-import { WRITER } from "@/lib/agent/engine/agents/writer";
-import { BUNDLES } from "@/lib/agent/context/bundles";
-import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
-import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
-import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { heldDecisionSchema } from "@/lib/agent/thesis-research/decision";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-
-// Tech Leaders' four playbooks, as MU's and NVDA's requests listed them on Dec 4.
-const TECH_LEADERS = setupsForAnalyst(["BASE_BREAKOUT", "MOMENTUM_FLAG", "EPISODIC_PIVOT", "MA_PULLBACK"]);
-const templates = (id: string) => playbookTemplates(null, id);
-
-describe("what the Holding refresh reads of its analyst's playbooks", () => {
-  // Dec 9 (#1393): its playbooks in full, as the trigger run gets them, in place of the index (the analyst block names them).
-  it("the stock's own in its block, then the analyst's playbooks in full, as the Writer and the trigger run read them", () => {
-    expect(HOLDING_REFRESH.instructions).toEqual(["holding-refresh.md", "playbooks", "the_playbook"]);
-    // They are in its request in full, so the library left its tools (docs/plans/TOOLS.md §3, 2026-12-10).
-    expect(HOLDING_REFRESH.tools).not.toContain("read_knowledge_library");
-    expect(WRITER.instructions).toEqual(expect.arrayContaining(["the_playbook", "playbooks"]));
-    expect(BUNDLES.thesis).not.toContain("holding_playbooks");
-  });
-
-  it("MU's analyst: each playbook's lines for a holding, its rules and how to read it, and what a buy needs said as a buy's", () => {
-    const text = analystPlaybooksText(TECH_LEADERS, templates, null)!;
-    expect(text.startsWith("## Your playbooks\n\nBase breakout (BASE_BREAKOUT): ")).toBe(true);
-    for (const s of TECH_LEADERS) expect(text).toContain(`${s.words.name} (${s.id}): `);
-    expect(text.match(/Its lines for a stock we hold:/g)).toHaveLength(4);
-    expect(text).toContain("\n- H1 · ");
-    expect(text).toContain("How to read it: A real breakout holds above the base's high");
-    expect(text).toContain("Its rules: Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half; Adds on strength only");
-    // What MU was judged on at 7:02 PM is now said as what a buy needs, not what a holding needs.
-    expect(text).not.toContain("What qualifies:");
-    expect(text.match(/What qualifies a buy: /g)).toHaveLength(4);
-  });
-
-  it("the stock's own playbook is named with its record and left to its own block (expert review F1-28)", () => {
-    const text = analystPlaybooksText(TECH_LEADERS, templates, { BASE_BREAKOUT: "Our record: 3 closed trades." }, "BASE_BREAKOUT")!;
-    expect(text).toContain("## Your other playbooks\nBase breakout (BASE_BREAKOUT) is the stock's own, in its block. Our record: 3 closed trades.");
-    expect(text.match(/Its lines for a stock we hold:/g)).toHaveLength(3);
-  });
-
-  it("a playbook that couldn't be read says so; the record line rides along", () => {
-    expect(analystPlaybooksText(TECH_LEADERS, null, null)).toContain("The playbook couldn't be read: write no trigger from it.");
-    expect(analystPlaybooksText(TECH_LEADERS, templates, { BASE_BREAKOUT: "Our record: 3 closed trades." })).toContain("Our record: 3 closed trades.");
-    expect(analystPlaybooksText([], templates, null)).toBeNull();
-  });
-});
 
 describe("what it is told", () => {
   const md = readFileSync(join(__dirname, "engine/agents/holding-refresh.md"), "utf8");

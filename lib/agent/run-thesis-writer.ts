@@ -18,14 +18,13 @@
  */
 
 import { endRun, endingOf } from "@/lib/agent/run-end";
-import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
+import { stockReadText } from "@/lib/agent/theses-text";
 import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { callsThread, handCall, makeCalls, readOf } from "@/lib/agent/engine/calls";
 import { rowText } from "@/lib/agent/row-for-model";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
-import { otherAnalystsText, type OtherAnalyst } from "@/lib/agent/context/other-analysts";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
 import type { AgentId, AgentRecord, BuiltRequest, MadeCall, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
 import { runAgent } from "@/lib/agent/engine/run";
@@ -66,7 +65,6 @@ import {
 import { recordThesis } from "@/lib/agent/tools/record-thesis";
 import { resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
 import { updateThesis } from "@/lib/agent/tools/update-thesis";
-import { situationsText } from "@/lib/agent/context/situations";
 import type { SituationCode } from "@/lib/agent/situations";
 import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -339,8 +337,6 @@ export interface WriterResearchPromptOpts {
   ideaSource?: IdeaSource | null;
   /** Its up-front calls as the replay has them (lib/agent/engine/calls.ts): the analyst, its playbooks, the stock in full and its filings, and a holding's trades. */
   calls?: MadeCall[];
-  /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
-  otherAnalysts?: readonly OtherAnalyst[] | null;
   /** The playbooks this analyst writes on (setupsForAnalyst): what get_playbooks says of them is sent first (playbooksText). */
   setups?: Setup[];
   /** The account's playbooks (loadPlaybooks); null when they couldn't be read, and then no trigger is written from one. */
@@ -389,15 +385,11 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
  * brief).
  */
 export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock?: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
-  // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).
-  const t = writerTexts(opts);
   const setupId = opts.existingThesis?.setupId;
   const own = isNamedSetup(setupId) ? getSetup(setupId) : undefined;
   // Its playbooks as get_playbooks says them: the analyst's, then the stock's own when it is not among them.
   const playbooks = playbooksText({ name: opts.analyst.name ?? "", setups: opts.setups ?? [] }, { ticker: opts.ticker, own }, opts.playbooks ?? null);
   return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), {
-    pieces: opts.portfolioPieces ?? null,
-    context: t.context,
     calls: opts.calls ?? [
       handCall("get_analysts", { analyst: opts.analyst.id }, analystFull(opts.analyst, null, parseTriggersResilient(opts.analyst.triggers).triggers)),
       handCall("get_playbooks", { stock: opts.ticker.toUpperCase() }, playbooks, 2),
@@ -406,10 +398,10 @@ export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBloc
   });
 }
 
-/** The stock's get_stocks read from what a replay has in hand (after the analyst and its playbooks): its row on a refresh, then its data and returns. */
+/** The stock's get_stocks read from what a replay has in hand (after the analyst and its playbooks): on a refresh what its situations ask and its row, then its data and returns. */
 function writerHandCalls(opts: WriterResearchPromptOpts, first?: { dataBlock?: string; quality?: string | null }) {
   const T = opts.ticker.toUpperCase();
-  const row = opts.mode === "refresh" && opts.stockRow ? rowText(opts.stockRow as never) : null;
+  const row = opts.mode === "refresh" && opts.stockRow ? stockReadText(rowText(opts.stockRow as never), opts.existingThesis ? opts.situations?.guidance : null) : null;
   const text = [row, first?.dataBlock, first?.quality].filter((x): x is string => Boolean(x)).join("\n\n");
   return text ? [handCall("get_stocks", { tickers: [T], detail: "full" }, text, 3)] : [];
 }
@@ -417,22 +409,6 @@ function writerHandCalls(opts: WriterResearchPromptOpts, first?: { dataBlock?: s
 /** The Writer's input for its run: the date, its account, and its message (the sender's brief). */
 function writerInput(opts: WriterResearchPromptOpts, first: { chatFound?: string | null } | undefined, now: Date) {
   return { now, environment: opts.environment ?? "PAPER", message: writerMessage(opts, first?.chatFound) };
-}
-
-/**
- * The Writer's facts from what a replay or a test has in hand, each written by the same function its loader writes
- * it with (lib/agent/context/): its first message's reads.
- * Nothing here chooses what a fact says.
- */
-function writerTexts(opts: WriterResearchPromptOpts) {
-  const T = opts.ticker.toUpperCase();
-  const refreshing = opts.mode === "refresh" && opts.existingThesis != null;
-  return {
-    context: {
-      situations: refreshing ? situationsText(T, opts.situations) : null,
-      other_analysts: opts.otherAnalysts ? otherAnalystsText(opts.otherAnalysts, { ticker: T, setupIds: opts.analyst?.setupIds ?? [] }) : null,
-    },
-  };
 }
 
 /**
@@ -665,7 +641,7 @@ export async function writerResearchPhase(
     // The save's own check, run in check-only mode from the submit step; the stock's row is read through its tools.
     const saveCtx = await buildWriterToolCtx(args, analyst);
 
-    // The message is the sender's brief; the analyst, the stock's playbook, its row and record are read for the thesis (lib/agent/context/).
+    // The message is the sender's brief; the analyst, its playbooks, the stock and its filings are its up-front calls, made for the thesis (lib/agent/engine/calls.ts).
     const environment = analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
     const writerOpts: WriterResearchPromptOpts = {
       analyst,

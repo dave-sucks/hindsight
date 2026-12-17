@@ -24,7 +24,6 @@ export const PORTFOLIO_DIGEST: RunnableRecord = {
   // A reasoning model: its thinking counts against this.
   maxOutputTokens: 6000,
   instructions: ["portfolio-digest.md"],
-  context: ["message"],
   // The account and our record; the trades waiting for the owner, a line each.
   calls: [{ tool: "get_positions", input: {} }, { tool: "get_stocks", input: { status: ["HOLDING"], detail: "line" } }, { tool: "get_trades", input: {} }],
   tools: ["web_search"],

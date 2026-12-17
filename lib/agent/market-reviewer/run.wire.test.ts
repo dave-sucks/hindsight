@@ -38,7 +38,7 @@ jest.mock("@/lib/market-data/funds-board", () => ({
 jest.mock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => STANDIN_MARKET_NUMBERS }));
 jest.mock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot: async () => STANDIN_SNAPSHOT }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
-jest.mock("@/lib/agent/context/rows", () => ({ ...jest.requireActual("@/lib/agent/context/rows"), accountStocks: async () => ({ held: ["MU"], theses: ["MU", "ASML"] }) }));
+jest.mock("@/lib/agent/account-stocks", () => ({ ...jest.requireActual("@/lib/agent/account-stocks"), accountStocks: async () => ({ held: ["MU"], theses: ["MU", "ASML"] }) }));
 // The stock table: MU held, ASML watched, as the Portfolio Manager is given it.
 jest.mock("@/lib/agent/stock-table-load", () => ({
   ...jest.requireActual("@/lib/agent/stock-table-load"),

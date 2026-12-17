@@ -6,7 +6,7 @@
  * stocks. Its instructions are its own text, the same on every run. Its
  * up-front calls: the market numbers and the industry funds against the S&P,
  * its own last digest, whole, links included, the stock table (every stock a line, as the Portfolio Manager
- * reads it), and its stocks' headlines, filings and reports. Its context: its notes of the last 5 days. It opens the stocks a headline touches with get_stocks, together, at
+ * reads it), and its stocks' headlines, filings and reports. Its own notes on a stock are in the stock's Activity. It opens the stocks a headline touches with get_stocks, together, at
  * a row's depth (Hindsight Issues ER-138: a news desk scans the book as lines,
  * then opens the cases a headline touches).
  * The schedule writes it no message: the date line is its start.
@@ -16,10 +16,6 @@ import type { RunnableRecord } from "../types";
 
 /** The digest's three sections together, the links not counted (change 5.8-5). */
 export const DIGEST_CHARS = 2_000;
-
-/** "Tue Nov 17" for an ET date. */
-export const reviewDay = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" }).replace(",", "");
 
 /** Its reply: the digest and the notes, each note naming only stocks from this run's book. */
 const replySchema = (tickers: readonly string[]) => ({
@@ -61,7 +57,6 @@ export const MARKET_REVIEWER: RunnableRecord = {
   maxOutputTokens: 20_000,
   reply: { name: "market_review", schema: (input) => replySchema(input.stocks ?? []) },
   instructions: ["market-reviewer.md"],
-  context: ["reviewer_notes", "message"],
   // The market and its own last digest; the book, every stock a line; then the headlines since the last close, the week's material filings and the reports of the last 5 sessions (with their surprise against the estimates) on every stock we hold and watch.
   calls: [
     { tool: "get_market_context", input: { detail: "full" } },

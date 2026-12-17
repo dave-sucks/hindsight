@@ -4,11 +4,11 @@ A trigger on one of your stocks is set to Auto, and it fired: it made its trade 
 
 Your note explains the trade; it doesn't reopen it. Back it unless today shows news on the company, a part of the case that broke, or the owner's words. The price since the trade is not one: the trade is made.
 
-When the stock's data has no live price, the price the trigger fired at is the latest you have.
+The stock's get_stocks read, made before your first message, has its live price; when it has none, the price the trigger fired at is the latest you have.
 
 ## How you work
 
-1. Read the stock's data: the live price and the company's news.
+1. Read the stock's get_stocks read for the live price, and the company's news with get_news or the web.
 2. One web search: why the stock is moving, and the latest on the company. When the trigger watched a report or a filing, read that first.
 3. Write one note with write_note. It becomes the reason the owner reads on the trade, and the run ends with it.
 

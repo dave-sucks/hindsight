@@ -95,13 +95,13 @@ describe("the morning run — the analyst's room", () => {
   });
 });
 
-describe("the morning run — the Market and portfolio block", () => {
-  // Its market numbers; the account is the Portfolio Manager's (ER-189 PR E).
-  const block = "## Market and portfolio\n\n### Market numbers\nThe S&P, stand-in";
-  it("prints the block in the first message, after the date line and before the book's week", () => {
+describe("the morning run — the market", () => {
+  it("is its get_market_context read, made before the first message; the first message is the date line and its own words", () => {
     const now = new Date("2026-07-06T12:00:00Z");
-    const r = dailyRunRequest({ name: "PEAD Specialist", tradeSize: 14000}, { ...runInput, portfolioPieces: [{ id: "market_numbers", text: "### Market numbers\nThe S&P, stand-in" }] }, now);
-    expect(r.message.startsWith(`Mon, Jul 6, 2026, 8:00 AM ET, the PAPER account.\n\n${block}\n\n## Your stocks this week`)).toBe(true);
+    const r = dailyRunRequest({ name: "PEAD Specialist", tradeSize: 14000 }, { ...runInput, portfolioPieces: [{ id: "market_numbers", text: "### Market numbers\nThe S&P, stand-in" }] }, now);
+    expect(r.calls?.find((c) => c.tool === "get_market_context")?.output).toBe("### Market numbers\nThe S&P, stand-in");
+    expect(r.message.startsWith("Mon, Jul 6, 2026, 8:00 AM ET, the PAPER account.\n\n")).toBe(true);
+    expect(r.message).not.toContain("## Market and portfolio");
     expect(r.instructions).not.toContain("## Market and portfolio");
   });
 });

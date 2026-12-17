@@ -229,7 +229,7 @@ export const getNews = defineTool({
     let tickers = [...new Set((args.tickers ?? []).map((t) => t.trim().toUpperCase()).filter(Boolean))];
     if (args.ours) {
       if (!ctx.accountId) return said("No account in scope: name the stocks in `tickers`.");
-      const { accountStocks } = await import("@/lib/agent/context/rows");
+      const { accountStocks } = await import("@/lib/agent/account-stocks");
       tickers = (await accountStocks({ accountId: ctx.accountId, environment: ctx.runEnvironment ?? "PAPER" })).tickers;
       if (!tickers.length) return said("We hold and watch no stocks yet.");
     }

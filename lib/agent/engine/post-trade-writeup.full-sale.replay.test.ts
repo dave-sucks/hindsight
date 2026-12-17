@@ -7,7 +7,7 @@
  */
 import { replayTool, thesisRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_ANALYST_ID, REPLAY_USER_ID } from "@/lib/replay";
 import { THESIS_STATUSES } from "@/lib/thesis-status";
-import type { ContextRun } from "@/lib/agent/context";
+import type { UpFrontRun } from "./types";
 import { makeCalls } from "./calls";
 import { POST_TRADE_WRITEUP } from "./agents/post-trade-writeup";
 
@@ -49,8 +49,9 @@ describe("the Auto write-up after a full sale: its stock, retired by the fill", 
     const run = {
       subject: { kind: "thesis", userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID, environment: "PAPER", analystId: REPLAY_ANALYST_ID, ticker: "MU", thesisId: "t_mu" },
       now: NOW,
-      toolset: { get_stocks: tool, get_trades: { execute: async () => ({ ok: false }) } },
-    } as unknown as ContextRun;
+      // Its other up-front reads answer nothing here.
+      toolset: { ...Object.fromEntries((POST_TRADE_WRITEUP.calls ?? []).map((c) => [c.tool, { execute: async () => ({ ok: false }) }])), get_stocks: tool },
+    } as unknown as UpFrontRun;
     const made = await makeCalls(POST_TRADE_WRITEUP, run);
     const read = made.find((c) => c.tool === "get_stocks")!;
     const text = String((read.forModel as { value?: unknown }).value);

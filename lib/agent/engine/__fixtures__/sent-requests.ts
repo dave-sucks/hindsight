@@ -7,7 +7,6 @@
 import { MORNING_CASES, asRunInput } from "./morning-run-cases";
 import { TRIGGER_CASES, TRIGGER_KICKOFF } from "./trigger-run-cases";
 import { WRITER_CASES, WRITER_MESSAGE } from "./writer-cases";
-import { CHAT_CASES } from "./chat-cases";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { writerRequest } from "@/lib/agent/run-thesis-writer";
@@ -32,10 +31,8 @@ export function sentRequests(): Record<string, string> {
     const o = c as Parameters<typeof writerRequest>[0];
     out[`writer.${n}`] = text(writerRequest({ ...o, stockRow: o.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW));
   }
-  for (const [n, c] of Object.entries(CHAT_CASES)) {
-    const o = c as { scopedAnalyst: never; room?: never; analysts?: never };
-    out[`chat.${n}`] = text(chatRequest({ scopedAnalyst: o.scopedAnalyst, room: o.room, analysts: o.analysts }), chatNewest(NOW, null, "PAPER", { book: o.scopedAnalyst ? "## Our stocks\nb" : null }));
-  }
+  // The chat's instructions are one shape: its analyst, account and book are calls on each message (ER-189).
+  out.chat = text(chatRequest("PAPER"), chatNewest(NOW, "PAPER"));
   for (const r of AGENTS) {
     const built = AGENT_SAMPLES[r.id]!.build(r);
     out[`sample.${r.id}`] = text(built.request, built.newest);

@@ -8,8 +8,7 @@
  * The run page draws them with the tool rows it already has (callsThread).
  */
 import { asSchema, type ModelMessage, type ToolResultPart } from "ai";
-import type { ContextRun, Subject } from "@/lib/agent/context";
-import type { AgentRecord, BuiltRequest, CallArg, FromRun, MadeCall } from "./types";
+import type { AgentRecord, BuiltRequest, CallArg, FromRun, MadeCall, Subject, UpFrontRun } from "./types";
 
 type Output = ToolResultPart["output"];
 
@@ -29,7 +28,8 @@ export function filled(arg: CallArg, subject: Subject): unknown {
     if (!(arg.fromRun in subject)) throw new Error(`a run about ${subject.kind} has no ${arg.fromRun}`);
     return (subject as unknown as Record<string, unknown>)[arg.fromRun] ?? null;
   }
-  if (arg && typeof arg === "object") return Object.fromEntries(Object.entries(arg).map(([k, v]) => [k, filled(v as CallArg, subject)]));
+  // An argument the run has no value for is left out (the chat at the portfolio level has no analyst: every analyst's).
+  if (arg && typeof arg === "object") return Object.fromEntries(Object.entries(arg).flatMap(([k, v]) => ((x) => (x === null && isFromRun(v) ? [] : [[k, x]]))(filled(v as CallArg, subject))));
   return arg;
 }
 
@@ -51,7 +51,7 @@ export function readOf(calls: readonly MadeCall[] | null | undefined, tool: stri
 }
 
 /** Make the record's up-front calls for the run, in its order, each through its tool's own schema and code. */
-export async function makeCalls(record: Pick<AgentRecord, "id" | "calls">, run: ContextRun): Promise<MadeCall[]> {
+export async function makeCalls(record: Pick<AgentRecord, "id" | "calls">, run: UpFrontRun): Promise<MadeCall[]> {
   return Promise.all(
     (record.calls ?? []).map(async (c, i): Promise<MadeCall> => {
       const tool = run.toolset?.[c.tool] as unknown as ToolLike | undefined;
@@ -92,17 +92,31 @@ export function answered(record: Pick<AgentRecord, "id" | "calls">, subject: obj
   });
 }
 
+/** A part a run kept before its reads became calls (the market numbers, the market digest), as the reply a replay gives the call; a run that kept none says so. */
+export function recordedReply(pieces: readonly { id: string; text: string }[] | null | undefined, id: string): string {
+  return pieces?.find((p) => p.id === id)?.text ?? "Not recorded for this run.";
+}
+
+/** Made calls as the model is sent them: an earlier turn of calls, then their results. */
+export function callsTurn(calls: readonly MadeCall[]): ModelMessage[] {
+  return [
+    { role: "assistant", content: calls.map((c) => ({ type: "tool-call" as const, toolCallId: c.toolCallId, toolName: c.tool, input: c.input })) },
+    { role: "tool", content: calls.map((c) => ({ type: "tool-result" as const, toolCallId: c.toolCallId, toolName: c.tool, output: c.forModel })) },
+  ];
+}
+
 /** The first message as the model is sent it: the record's up-front calls as an earlier turn, then the message; with none, the text as always. */
 export function firstTurn(request: BuiltRequest): { prompt: string } | { messages: ModelMessage[] } {
   const calls = request.calls ?? [];
   if (!calls.length) return { prompt: request.message };
-  return {
-    messages: [
-      { role: "assistant", content: calls.map((c) => ({ type: "tool-call" as const, toolCallId: c.toolCallId, toolName: c.tool, input: c.input })) },
-      { role: "tool", content: calls.map((c) => ({ type: "tool-result" as const, toolCallId: c.toolCallId, toolName: c.tool, output: c.forModel })) },
-      { role: "user", content: request.message },
-    ],
-  };
+  return { messages: [...callsTurn(calls), { role: "user", content: request.message }] };
+}
+
+/** A conversation with the calls made for its newest message just before that message. */
+export function withNewestCalls(messages: ModelMessage[], calls: readonly MadeCall[] | null | undefined): ModelMessage[] {
+  const i = messages.findLastIndex((m) => m.role === "user");
+  if (i < 0 || !calls?.length) return messages;
+  return [...messages.slice(0, i), ...callsTurn(calls), ...messages.slice(i)];
 }
 
 /** The first message as messages, for a turn that goes on from it (the morning run's work-list turn). */

@@ -6,7 +6,7 @@
  * - `line`: one line of the stock table (lib/agent/stock-table.ts), at any
  *   status. A list read defaults to it.
  * - `row`: the work list's depth (the stocks a run is about, sent by the
- *   book's loader, lib/agent/context/the-book.ts): the facts a look rests on,
+ *   morning run's up-front read, lib/agent/engine/agents/morning-run.ts): the facts a look rests on,
  *   the long texts by their first sentence or paragraph, the triggers without
  *   their reasons, Activity since the last look.
  * - `full`: everything. A stock read by name comes full.

@@ -5,8 +5,6 @@ import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusa
 import { endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { checkWorkList, workListMissing, workListReminder } from "@/lib/agent/work-list-check";
 import { saveRunThread } from "@/lib/agent/run-thread";
-import { saveShown } from "@/lib/agent/book-card";
-import { bookOnScreen } from "@/lib/agent/context/the-book";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
 import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
@@ -312,18 +310,15 @@ export const morningResearch = inngest.createFunction(
         // By name (lib/agent/model.ts): `web_search` is the model's own search.
         const tools = toolsForModel(MODES["research-run"].model, undefined, toolsByName(MODES["research-run"].model, MODES["research-run"].toolAllowlist ?? [], allTools)) as ToolSet;
 
-        // 2c. The request: the analyst's facts read for it by the engine
-        // (lib/agent/context/: the analyst, the market and portfolio, its
-        // book as get_stocks reads it, the week), its
-        // book through the run's own get_stocks; the kickoff from the run input.
+        // 2c. The request: its up-front calls made by the engine through the
+        // run's own tools (the analyst, its playbooks, the market, its book,
+        // its trades, the week's filings and reports); the kickoff from the run input.
         const contextRun: Parameters<typeof morningRunRequest>[0] = {
           subject: { kind: "analyst", userId: config.userId, accountId: config.accountId, environment: runEnvironment, analystId: config.id },
           now: new Date(),
           toolset: allTools as ToolSet,
         };
         const request = await morningRunRequest(contextRun, runInput);
-        // The book its first message carries, saved for the top of the run's page.
-        await saveShown(run.id, await bookOnScreen(contextRun));
         const systemPrompt = request.instructions;
 
         // 2e. Run the agent (generateText, not streamText — no client to stream to)

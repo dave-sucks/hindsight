@@ -21,8 +21,8 @@ import { morningRunSent } from "@/lib/agent/__fixtures__/morning-run-sent";
 import type { RunInput } from "./run-input";
 import { situationText } from "./situation-skills";
 import { replayTool, thesisRow, positionRow, thesisUpdateRow } from "@/lib/replay";
-// The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
-import { BOOK_READ } from "@/lib/agent/context/the-book";
+// The work list's read, at a row's depth, as the morning run's up-front call asks it (BOOK_READ).
+import { BOOK_READ } from "@/lib/agent/engine/agents/morning-run";
 import { thesesIn } from "@/lib/agent/stock-table";
 
 const runInput = () =>

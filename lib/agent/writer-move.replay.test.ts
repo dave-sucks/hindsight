@@ -3,15 +3,14 @@
  * Dec 4, 2026: held by the PEAD Specialist on the gap playbook (EPISODIC_PIVOT), which it no longer fit; it behaved
  * like Tech Leaders' base breakout, and the refresh saw neither the other analysts nor their playbooks.
  *
- * - The fact: the other analysts in the same book, each as its line (ER-150), and the line of each playbook they trade
- *   that the run's own analyst doesn't; not the run's own analyst, not the other book's, a paused one marked.
+ * - The read: every analyst in the same book, each as its line (get_analysts with the book, an up-front call), a paused
+ *   one marked; their playbooks are get_playbooks'.
  * - The record: the refresh reads it and has propose_move after its save; the Writer has neither.
  * - The card's reason: the save's note, not a trigger edit's empty row, and the approval email waits for it.
  */
 import { prismaDouble, positionRow } from "@/lib/replay";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
 import { WRITER } from "@/lib/agent/engine/agents/writer";
-import { otherAnalystsText } from "@/lib/agent/context/other-analysts";
 
 const ACCOUNT = "34f5c589-e216-4afe-9ee8-613c13f300e7";
 const PEAD = "pead_specialist";
@@ -38,49 +37,13 @@ async function withDb<T, M>(db: ReturnType<typeof prismaDouble>, path: string, f
   return out;
 }
 
-describe("the other analysts, as CSCO's refresh for the PEAD Specialist reads them", () => {
-  const read = () =>
-    withDb(prismaDouble({ agentConfig: analysts, account: [{ id: ACCOUNT, setupOverrides: null }], position: [{ ...positionRow({ id: "pos_csco_secular", symbol: "CSCO", analystId: "secular" }), accountId: ACCOUNT, environment: "LIVE", status: "OPEN" }] }), "@/lib/agent/context/other-analysts", (m: typeof import("@/lib/agent/context/other-analysts")) =>
-      m.otherAnalysts.thesis!({ subject: { kind: "thesis", userId: "u", accountId: ACCOUNT, environment: "LIVE", analystId: PEAD, ticker: "CSCO", thesisId: "th_csco" }, now: AT }),
-    );
-
-  it("every other analyst as its line (ER-150), a paused one marked in its Status (expert review F1-30)", async () => {
-    const text = (await read())!;
-    expect(text.startsWith("## The other analysts in this book\n\nAnalyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\n")).toBe(true);
-    expect(text).toContain("\nCatalyst Event PM (catalyst_pm) | paused: no new buys · live | ");
-    expect(text).toContain("\nSecular Compounder (secular) | on · live | ");
-    expect(text).toContain("\nTech Leaders (tech_leaders) | on · live | ");
-    // Each playbook the others trade and the run's own analyst doesn't, in its one line; what a buy needs is left to that analyst's own runs.
-    expect(text).toMatch(/\nTheir playbooks you don't trade:\n- Compounder accumulation \(COMPOUNDER_ACCUMULATION\): [^\n]+\n- Base breakout \(BASE_BREAKOUT\): [^\n]+\n- Momentum-leader flag \(MOMENTUM_FLAG\): /);
-    expect(text).not.toContain("What qualifies: ");
-  });
-
-  it("a playbook it trades too is in the run's own (never a reason to move), a paused one's isn't offered; an analyst holding the stock says so (review of #1251)", async () => {
-    const text = (await read())!;
-    expect(text).toContain("\n\nAlready holds $CSCO: Secular Compounder.\n\n");
-    expect(text).not.toContain("(EPISODIC_PIVOT): ");
-    expect(text).not.toContain("(MA_PULLBACK): ");
-    expect(text).not.toContain("(PRE_CATALYST): ");
-  });
-
-  it("not its own analyst, and not the paper book's", async () => {
-    const text = (await read())!;
-    expect(text).not.toContain("PEAD Specialist");
-    expect(text).not.toContain("Mergers and Index Events Analyst");
-  });
-
-  it("none to list, no section", () => {
-    expect(otherAnalystsText([])).toBeNull();
-  });
-});
-
 describe("the record: the refresh reads them and may propose the move after its save; the Writer does neither", () => {
   it("Holding refresh", () => {
-    expect(HOLDING_REFRESH.context).toContain("other_analysts");
+    expect(HOLDING_REFRESH.calls).toContainEqual({ tool: "get_analysts", input: { environment: { fromRun: "environment" } } });
     expect(HOLDING_REFRESH.tools).toEqual(expect.arrayContaining(["edit_triggers", "propose_move"]));
   });
   it("Writer", () => {
-    expect(WRITER.context).not.toContain("other_analysts");
+    expect(WRITER.calls).not.toContainEqual(expect.objectContaining({ tool: "get_analysts", input: expect.objectContaining({ environment: expect.anything() }) }));
     expect(WRITER.tools).toContain("edit_triggers");
     expect(WRITER.tools).not.toContain("propose_move");
   });

@@ -7,7 +7,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
-import { accountRequest, bookTickers, gradeLookBack, gradeManager, gradeReviewer, inTodaysNames, snapshotOf, weekAsOf } from "./account-cases";
+import { accountRequest, bookTickers, gradeLookBack, gradeManager, gradeReviewer, inTodaysNames, snapshotOf } from "./account-cases";
 
 const NOW = new Date("2026-12-01T15:30:00Z");
 
@@ -80,39 +80,19 @@ describe("the day's snapshot and book", () => {
   });
 });
 
-describe("the week as a run at its moment could have read it", () => {
-  const WEEK = [
-    "## Your stocks this week",
-    "Reported in the last 5 days:",
-    "- ADI 2026-11-24: Reported 2026-11-24 (before open): EPS $4.06 vs $3.92 est.",
-    "- NTNX 2026-11-24: Reported 2026-11-24 (after close): EPS $0.73 vs $0.62 est.",
-    "- HPE 2026-11-23: Reported 2026-11-23 (after close): EPS $1.43 vs $1.30 est.",
-    "Serious and material filings in the last 7 days:",
-    "- NTNX 2026-11-24: 8-K — earnings results (2.02) · material",
-  ].join("\n");
-
-  it("takes out what came after a 9 AM run: the day's after-close report, the day's filings and an empty section", () => {
-    const { text, dropped } = weekAsOf(WEEK, new Date("2026-11-24T14:01:00Z"));
-    expect(text).toBe(["## Your stocks this week", "Reported in the last 5 days:", "- ADI 2026-11-24: Reported 2026-11-24 (before open): EPS $4.06 vs $3.92 est.", "- HPE 2026-11-23: Reported 2026-11-23 (after close): EPS $1.43 vs $1.30 est."].join("\n"));
-    expect(dropped).toEqual(["NTNX 2026-11-24 report", "NTNX 2026-11-24 filing"]);
-  });
-
-  it("keeps the day's after-close report for a run after the close", () => {
-    expect(weekAsOf(WEEK, new Date("2026-11-24T21:30:00Z")).text).toContain("- NTNX 2026-11-24: Reported");
-  });
-});
-
 describe("today's request from the day's facts", () => {
-  it("prints the day's facts under today's instructions and names a fact the day had none of", () => {
+  it("answers each up-front call with the day's part it replaces, and names a call the day had none for", () => {
     const facts = { market_numbers: "### Market numbers (Dec 1)", portfolio: SNAPSHOT, the_book: TABLE, manager_writeup: "Written Thu Nov 26" };
     const { request, missing } = accountRequest(PORTFOLIO_MANAGER, facts, { now: NOW, environment: "LIVE", message: "" });
     expect(request.instructions).toContain("You are the Portfolio Manager");
-    expect(request.message).toContain("### Market numbers (Dec 1)");
+    const reply = (tool: string, n = 0) => String(request.calls?.filter((c) => c.tool === tool)[n]?.output);
+    expect(reply("get_market_context")).toBe("### Market numbers (Dec 1)");
     // The day's stock table is today's get_stocks read, made before the first message.
-    expect(request.calls?.map((c) => c.tool)).toEqual(["get_stocks"]);
-    expect(String((request.calls![0].forModel as { value?: unknown }).value)).toContain("PANW | watch");
-    expect(request.message).toContain("Written Thu Nov 26");
-    expect(missing).toEqual(["industries", "market_digest", "the_analyst", "look_back_writeup"]);
+    expect(reply("get_stocks")).toContain("PANW | watch");
+    expect(reply("get_positions")).toBe(SNAPSHOT);
+    // Its own last write-up is its second get_writeups read; the market digest, its first, the day had none of.
+    expect(reply("get_writeups", 1)).toBe("Written Thu Nov 26");
+    expect(missing).toEqual(["get_analysts", "get_writeups", "get_trades"]);
   });
 
   it("carries the market trigger's line as the run's message", () => {
@@ -122,8 +102,8 @@ describe("today's request from the day's facts", () => {
 
   it("builds the Market Reviewer's with its stocks for its reply", () => {
     const { request, missing } = accountRequest(MARKET_REVIEWER, { the_book: "## The stock table" }, { now: NOW, environment: "LIVE", stocks: ["CEG"] });
-    expect((request.calls![0].forModel as { value?: unknown }).value).toBe("## The stock table");
-    expect(missing).toContain("headlines");
+    expect(request.calls?.find((c) => c.tool === "get_stocks")?.output).toBe("## The stock table");
+    expect(missing).toContain("get_news");
   });
 });
 
