@@ -27,6 +27,7 @@
  */
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
+import { gzipSync } from "zlib";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 
@@ -86,7 +87,7 @@ jest.mock("@/lib/prisma", () => ({
 
 // What came out on the book this week and its headlines since the last close: no report or filing, one headline on MU.
 jest.mock("@/lib/agent/triggers/earnings", () => ({ ...jest.requireActual("@/lib/agent/triggers/earnings"), fetchEarningsWindow: async () => ({ reported: new Map() }) }));
-jest.mock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib/market-data/sec-filings"), fetchBookFilings: async () => ({ byTicker: new Map() }) }));
+jest.mock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib/market-data/sec-filings"), fetchBookFilings: async () => ({ byTicker: new Map() }), searchFilings: async () => ({ filings: [], matched: 0, truncated: false, dropped: { amended: 0, notTheItem: 0, belowTier: 0 }, unknownTickers: [] }) }));
 jest.mock("@/lib/agent/research-helpers", () => ({
   ...jest.requireActual("@/lib/agent/research-helpers"),
   finnhub: async (path: string) =>
@@ -170,5 +171,7 @@ it("sends the same body and keeps the same record of it", async () => {
   expect(JSON.stringify(sent[0].body)).not.toContain("Contract prices rise each quarter");
   const wire = { calls: sent, kept: saved.map(keptOf) };
   if (process.env.UPDATE_WIRE) writeFileSync(GOLDEN, JSON.stringify(wire, null, 1) + "\n");
+  // Tests run on CI, not a laptop: a changed wire prints the new golden, gzipped, to write from the log.
+  else if (process.env.CI && JSON.stringify(wire) !== JSON.stringify(JSON.parse(readFileSync(GOLDEN, "utf8")))) console.log(`WIRE_GOLDEN_GZ_B64 ${gzipSync(JSON.stringify(wire, null, 1) + "\n").toString("base64")}`);
   expect(wire).toEqual(JSON.parse(readFileSync(GOLDEN, "utf8")));
 });
