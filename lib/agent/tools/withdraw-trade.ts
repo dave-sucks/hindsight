@@ -16,7 +16,7 @@ import { z } from "zod";
 import { endCard } from "@/lib/proposals/card-end";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
-import { notExpired } from "@/lib/proposals/position-lock";
+import { waitingNow } from "@/lib/proposals/position-lock";
 import { tradeWords, WITHDRAWN_BY_ANALYST, WITHDRAWN_BY_MANAGER } from "@/lib/proposals/one-card";
 import { TRADE_WITHDRAWN_EVENT } from "@/lib/proposals/run-orders";
 import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
@@ -57,10 +57,9 @@ export const withdrawTrade = withReplyLines(defineTool({
       where: {
         userId: ctx.userId,
         symbol: ticker,
-        status: "AWAITING_APPROVAL",
         environment: ctx.runEnvironment ?? "PAPER",
         ...(ctx.analystId ? { position: { analystId: ctx.analystId } } : {}),
-        ...notExpired(now),
+        AND: waitingNow(now),
       },
       orderBy: { createdAt: "asc" },
       select: { id: true, intent: true, quantity: true, positionId: true, createdAt: true, thesisId: true, triggerIds: true, position: { select: { analyst: { select: { name: true } } } } },

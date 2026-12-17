@@ -25,7 +25,7 @@ import { etDateOf, etInstant } from "@/lib/market-data/intraday-window";
 import { TRADE_ACTION_WORD, tradeActionOf } from "@/lib/trade-tag";
 import type { RowMark, ToolUIItem } from "@/lib/agent/tool-result";
 import { isMarketOpen } from "@/lib/market-hours";
-import { money, toned } from "@/lib/agent/position-line";
+import { money, money0, toned } from "@/lib/agent/position-line";
 
 /** Where an order stands: the Order model's own values (prisma/schema.prisma; APPROVED is an approved move). */
 /** The proposals table's columns, named once: the page reads a cell by its column. */
@@ -80,6 +80,8 @@ export interface ProposalFacts {
   expiresAt: string | null;
   /** The position's average cost when it was read: what a waiting sale or trim would realize at the price now. */
   avgCost?: number | null;
+  /** The account's value when it was read, for the trade's share of it; null when the broker couldn't say; absent when the line is read without it (the stock table's cell). */
+  accountValue?: number | null;
   /** Its thesis's playbook by name, "none" when it has none (`playbookName`, lib/agent/knowledge/setups.ts, the stock table's word); absent on a reply read without it. */
   playbook?: string | null;
   /**
@@ -230,6 +232,19 @@ function dollarsWords(p: ProposalFacts, then: number | null): { words: string; n
   return words ? { words, n: words.includes(" lost ") ? -1 : 1 } : null;
 }
 
+/**
+ * What the trade is worth in dollars and its share of the account, "$4,200, 3.1% of the account": its fill when filled,
+ * else the shares at the price now (what approving it commits), else at the price then. Absent when the line is read
+ * without the account (`accountValue` unset).
+ */
+function worthWords(p: ProposalFacts, then: number | null): string | null {
+  if (p.accountValue === undefined) return null;
+  const price = p.status === "FILLED" && p.filledPrice != null ? p.filledPrice : (p.now?.price ?? then);
+  if (price == null || !(p.quantity > 0)) return null;
+  const worth = p.quantity * price;
+  return `${money0(worth)}${p.accountValue ? `, ${(worth / p.accountValue * 100).toFixed(1)}% of the account` : ""}`;
+}
+
 /** The playbook on a trade's line, when it was read. */
 const playbookOf = (p: ProposalFacts): string[] => (p.playbook ? [`playbook ${p.playbook}`] : []);
 
@@ -259,7 +274,8 @@ export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"):
   const sp = `S&P ${p.spSince != null ? signed(p.spSince) : "not priced"}`;
   const dollars = dollarsWords(p, then.price)?.words;
   const history = historyWords(p);
-  const line = [p.symbol, what, p.analyst ?? "no analyst", ...playbookOf(p), `${proposed} at ${then.words}`, answerOf(p, detail), ...(history ? [history] : []), `${now}; ${sp}`, ...(dollars ? [dollars] : []), `id ${p.id}`].join(" · ");
+  const worth = worthWords(p, then.price);
+  const line = [p.symbol, what, ...(worth ? [worth] : []), p.analyst ?? "no analyst", ...playbookOf(p), `${proposed} at ${then.words}`, answerOf(p, detail), ...(history ? [history] : []), `${now}; ${sp}`, ...(dollars ? [dollars] : []), `id ${p.id}`].join(" · ");
   return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
 }
 

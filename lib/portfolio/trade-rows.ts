@@ -7,6 +7,7 @@ import { moveOf } from "@/lib/proposals/move-card";
 import { resolveAlpacaCredentials, type AlpacaEnvironment } from "@/lib/actions/api-keys.actions";
 import type { MockTrade, TradeStatus } from "@/lib/mock-data/trades";
 import { pickProposalOrder } from "@/lib/trade-status";
+import { isWaiting } from "@/lib/proposals/position-lock";
 import { termsOf, termsWords } from "@/lib/trading/order-terms";
 import { positionCosts, soldPct } from "@/lib/trading/sale-result";
 
@@ -249,7 +250,7 @@ export function toTradeRows(
   const pendingProposalPositions = effectiveOpenPositions.filter((p) =>
     p.status === "PENDING_APPROVAL" ||
     (p.orders ?? []).some(
-      (o) => o.status === "AWAITING_APPROVAL" || o.status === "PENDING",
+      (o) => isWaiting(o, new Date()) || o.status === "PENDING",
     ),
   );
   const pendingTrades: MockTrade[] = pendingProposalPositions.map(toOpenMockTrade);

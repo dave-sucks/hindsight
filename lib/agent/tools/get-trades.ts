@@ -20,6 +20,7 @@ import type { ToolUIItem } from "@/lib/agent/tool-result";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { ORDER_WITH_ANALYST, proposalFactsOf } from "@/lib/agent/proposal-facts-load";
 import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, proposalsHeader, proposalsTable, proposalsText, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
+import { waitingNow } from "@/lib/proposals/position-lock";
 import { NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD");
@@ -45,7 +46,7 @@ const schema = z.object({
   analyst: z.string().optional().describe("One analyst's trades, by its name or id."),
   playbook: z.string().optional().describe("One playbook's trades, by its name or id; none, the trades on stocks with no playbook."),
   detail: z.enum(["line", "full"]).optional().describe("line (the default): one line each. full: a proposal's reason and how it ended too."),
-  limit: z.number().int().min(1).max(100).optional().describe("Newest first: default 50."),
+  limit: z.number().int().min(1).max(100).optional().describe("Newest first: default 50; left out, what waits is never cut."),
 });
 type Args = z.infer<typeof schema>;
 
@@ -90,7 +91,10 @@ export const isReply = (x: unknown): x is Reply => !!x && typeof x === "object" 
 /** The proposals: waiting, answered or every one, a line each. */
 async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | null, setupId: string | null) {
     const status = args.stage ?? "AWAITING_APPROVAL";
-    const take = args.limit ?? 50;
+    // What waits is every trade whose close hasn't come (`waitingNow`), never cut; the answered are the newest 50.
+    const waiting = status === "AWAITING_APPROVAL";
+    const take = args.limit ?? (waiting ? undefined : 50);
+    const now = new Date();
     const since = dayBound(args.since, false);
     const until = dayBound(args.until, true);
 
@@ -108,12 +112,13 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
         accountId: ctx.accountId,
         ...(analystId ? { analystId } : {}),
       },
-      ...(status === "all" ? {} : { status }),
+      ...(status === "all" || waiting ? {} : { status }),
       ...(args.intent ? { intent: args.intent } : {}),
       ...(args.ticker ? { symbol: args.ticker.toUpperCase() } : {}),
       ...(args.position ? { positionId: args.position } : {}),
       ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
       AND: [
+        ...(waiting ? waitingNow(now) : []),
         // A cancel order is no proposal.
         { OR: [{ intent: null }, { intent: { not: "CANCEL" } }] },
         ...(range ? [{ OR: [{ proposedAt: range }, { proposedAt: null, createdAt: range }] }] : []),
@@ -130,7 +135,7 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
       prisma.order.count({ where }),
     ]);
 
-    const proposals = await proposalFactsOf(orders, ctx);
+    const proposals = await proposalFactsOf(orders, ctx, now, { account: true });
     const more = Math.max(0, total - proposals.length);
 
     const header = proposalsHeader(proposals.length, status, more);
@@ -146,7 +151,7 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
 
 export const getTrades = defineTool({
   description:
-    "The trades, a buy, add, trim or sale each, one line each. Left out, the ones waiting for the owner now: the stock, side and shares, analyst, the date and price proposed, when it ends, the price now, the move since and the S&P over the same days, and its id. " +
+    "The trades, a buy, add, trim or sale each, one line each. Left out, the ones waiting for the owner now (every one whose close hasn't come, none cut): the stock, side, shares, the dollars and their share of the account, analyst, the date and price proposed, when it ends, the price now, the move since and the S&P over the same days, how often it was proposed, and its id. detail full adds its reason. " +
     "A stage reads his answers: the fill's price, and what his answer made or lost in dollars on its shares. A position's trades, by its id; the positions themselves, open or sold, and how each did are get_positions'. " +
     "The filters combine. It reads the run's own account (PAPER unless the run is LIVE), and only reads: approving or declining a proposal is the owner's alone.",
   schema,

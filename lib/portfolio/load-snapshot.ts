@@ -6,6 +6,7 @@
  * only. A broker read that fails throws (the history excepted: without it
  * only the periods are missing): the caller says the snapshot couldn't be read.
  */
+import { waitingNow } from "@/lib/proposals/position-lock";
 import { moveOf } from "@/lib/proposals/move-card";
 import { prisma } from "@/lib/prisma";
 import { getOwnerUserId } from "@/lib/auth/account";
@@ -114,7 +115,7 @@ export async function loadPortfolioSnapshot(args: {
       orderBy: { filledAt: "asc" },
     }),
     prisma.order.findMany({
-      where: { environment, status: "AWAITING_APPROVAL", position: { accountId } },
+      where: { environment, AND: waitingNow(now), position: { accountId } },
       select: { id: true, symbol: true, side: true, intent: true, quantity: true, rationale: true, positionId: true, createdAt: true, proposedPrice: true, move: true, position: { select: { analystId: true, openedAt: true } } },
       orderBy: { createdAt: "asc" },
     }),

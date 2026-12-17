@@ -6,6 +6,7 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
+import { getAccount } from "@/lib/alpaca";
 import { getLiveQuotes } from "@/lib/market-data/live-quote";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { etDateOf } from "@/lib/market-data/intraday-window";
@@ -28,13 +29,17 @@ export type OrderWithAnalyst = Prisma.OrderGetPayload<{ include: typeof ORDER_WI
  * proposal price wasn't saved, and the S&P's start), and one batched live quote for all of them: the price in the
  * session, the last close after the bell (lib/market-data/live-quote.ts). Each order's playbook is its thesis's.
  */
-export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: Pick<ToolContext, "userId" | "alpacaCreds" | "runEnvironment">, nowAt: Date = new Date()): Promise<ProposalFacts[]> {
+export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: Pick<ToolContext, "userId" | "alpacaCreds" | "runEnvironment">, nowAt: Date = new Date(), opts: { account?: boolean } = {}): Promise<ProposalFacts[]> {
   if (orders.length === 0) return [];
   const symbols = [...new Set(orders.map((o) => o.symbol.toUpperCase()))];
   const oldest = new Date(Math.min(...orders.map((o) => proposedOn(o).getTime())));
   const from = etDateOf(new Date(oldest.getTime() - 7 * 86_400_000));
   const creds = ctx.alpacaCreds ?? (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER")) ?? undefined;
   const thesisIds = [...new Set(orders.flatMap((o) => (o.thesisId ? [o.thesisId] : [])))];
+  // The account's value, for each trade's share of it; null when the broker couldn't say.
+  const accountValue = opts.account
+    ? await getAccount(creds).then((a) => { const v = parseFloat(a.portfolio_value); return Number.isFinite(v) && v > 0 ? v : null; }, () => null)
+    : undefined;
   const [bars, quotes, theses] = await Promise.all([
     loadDailyBars([...symbols, BENCHMARK], from).catch(() => new Map<string, DayBar[]>()),
     getLiveQuotes([...symbols, BENCHMARK], { caller: "other", creds, now: nowAt }),
@@ -74,6 +79,7 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
     filledAt: o.filledAt?.toISOString() ?? null,
     expiresAt: o.expiresAt?.toISOString() ?? null,
     avgCost: o.position.avgCost,
+    ...(accountValue !== undefined ? { accountValue } : {}),
     history: histories.get(o.id) ?? null,
     // The stock table's word for it (`playbookName`): an order on no thesis, like a thesis filed under none, says "none".
     playbook: playbookName(o.thesisId ? setupOf.get(o.thesisId) : null),
