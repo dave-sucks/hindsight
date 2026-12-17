@@ -92,7 +92,7 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 
-// What came out on the book this week and its headlines since the last close: no report or filing, one headline on MU.
+// What came out on the book this week and its headlines: no report or filing, one headline on MU.
 jest.mock("@/lib/agent/triggers/earnings", () => ({ ...jest.requireActual("@/lib/agent/triggers/earnings"), fetchEarningsWindow: async () => ({ reported: new Map() }) }));
 jest.mock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib/market-data/sec-filings"), fetchBookFilings: async () => ({ byTicker: new Map() }) }));
 jest.mock("@/lib/agent/research-helpers", () => ({

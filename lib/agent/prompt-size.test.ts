@@ -433,7 +433,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-17: −173, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes.
   // 2026-12-17: +2,228, ER-189 #1571, #1572 and H: get_analysts and get_playbooks join the list, and get_stocks says the stock table is read before the first message.
-  "research-run": 35_141,
+  // 2026-12-17: +38, ER-204: get_news says its default window, the close before the last session, in its description and on `since`.
+  "research-run": 35_179,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.

@@ -6,7 +6,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
 
-import { fileHeadlines, namesIt, type Headline } from "./get-news";
+import { defaultSince, fileHeadlines, namesIt, type Headline } from "./get-news";
 
 const at = (hhmm: string) => new Date(`2026-12-03T${hhmm}:00-05:00`);
 const h = (title: string, time = "08:00"): Headline => ({ title, source: "Wire", at: at(time) });
@@ -152,5 +152,20 @@ describe("a headline is filed under each of our stocks its title names (gap g-re
     expect(titles(filed, "NDAQ")).toEqual(["Nasdaq Prices $1 Billion of Senior Notes"]);
     expect(titles(filed, "MU")).toEqual(["Nasdaq 100 Rises as Micron Soars", "MU Stock Upgraded By Goldman Sachs"]);
     expect(titles(filed, "MP")).toEqual([]);
+  });
+});
+
+describe("left without `since`, a read starts at the close before the last closed session (ER-204)", () => {
+  it.each([
+    ["9:00 Friday Dec 11: Wednesday's close", "2026-12-11T14:00:00Z", "2026-12-09T21:00:00.000Z"],
+    ["2 PM Thursday, still trading: Tuesday's close", "2026-12-17T19:00:00Z", "2026-12-15T21:00:00.000Z"],
+    ["5 PM Thursday, after the bell: Wednesday's close", "2026-12-17T22:00:00Z", "2026-12-16T21:00:00.000Z"],
+    ["9:00 Monday: Thursday's close", "2026-12-14T14:00:00Z", "2026-12-10T21:00:00.000Z"],
+    ["Saturday: Thursday's close", "2026-12-12T15:00:00Z", "2026-12-10T21:00:00.000Z"],
+    ["9:00 Monday after Thanksgiving: Wednesday's close", "2026-11-30T14:00:00Z", "2026-11-25T21:00:00.000Z"],
+    ["9:00 Tuesday after it: the half day's 1 PM close", "2026-12-01T14:00:00Z", "2026-11-27T18:00:00.000Z"],
+    ["9:00 in summer time: 4 PM is 20:00 UTC", "2026-09-15T13:00:00Z", "2026-09-11T20:00:00.000Z"],
+  ])("%s", (_when, now, since) => {
+    expect(defaultSince(new Date(now)).toISOString()).toBe(since);
   });
 });
