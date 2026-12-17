@@ -22,6 +22,7 @@ import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { stockDataText } from "@/lib/agent/context/stock-data";
 import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
+import { callsThread } from "@/lib/agent/engine/calls";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
 import { otherAnalystsText, type OtherAnalyst } from "@/lib/agent/context/other-analysts";
@@ -565,6 +566,8 @@ export interface WriterResearchPhaseOutput {
   threadMessages: unknown[];
   /** The user prompt (data block + task) for the replay thread. */
   userPrompt: string;
+  /** Its up-front calls as the thread keeps them, before the user prompt (lib/agent/engine/calls.ts, callsThread). */
+  callsThread?: unknown[];
   /** The research system prompt — the trigger tailoring continues under it. */
   systemPrompt?: string;
   /** Which part of the research request is which (the agent engine's), kept with the tailoring's request too. */
@@ -756,6 +759,7 @@ export async function writerResearchPhase(
       decision: finalDecision,
       threadMessages: capturedMessages as unknown[],
       userPrompt,
+      callsThread: callsThread(request),
       systemPrompt,
       requestParts: request.parts,
       requestAgent: request.agent,
@@ -1677,7 +1681,7 @@ export async function writerPersistPhase(
     await saveRunThread(
       args.childRunId,
       {
-        opening: [{ role: "user", content: research.userPrompt || `Write a deep-research thesis on $${T} (${args.mode}).` }],
+        opening: [...(research.callsThread ?? []), { role: "user", content: research.userPrompt || `Write a deep-research thesis on $${T} (${args.mode}).` }],
         messages: [...research.threadMessages, ...(thesisId && lastSave ? saveInThread(lastSave) : [])],
         steps: [],
       },
