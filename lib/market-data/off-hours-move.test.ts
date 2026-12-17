@@ -19,6 +19,10 @@ describe("how a stock has traded since its close (gap g-reviewer-premarket)", ()
     expect(move?.shares).toBe(516_000);
     expect(move?.pct).toBeCloseTo(((685.5 - 727.08) / 727.08) * 100, 6);
     expect(move?.since).toBe("Fri, Dec 4");
+    expect(move?.last.price).toBe(684);
+    expect(move?.last.at).toBe("2026-12-07T13:59:00.000Z");
+    expect(move?.last.change).toBeCloseTo(684 - 727.08, 4);
+    expect(move?.last.changePct).toBeCloseTo(((684 - 727.08) / 727.08) * 100, 6);
   });
 
   it("one stray print a while back doesn't stand as the move", () => {

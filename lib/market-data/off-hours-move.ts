@@ -14,7 +14,9 @@
  * which is the close, not trading after it. The price is the volume-weighted
  * price of the last 30 minutes that traded, so one stray print (SMMT's $19.81
  * at 4:00 AM, Sept 29) can't stand as the move, and the shares traded since
- * the close come with it, so a thin move reads as thin.
+ * the close come with it, so a thin move reads as thin. The last trade
+ * comes with it too: the stock's header shows it beside the close, where the
+ * owner reads the price as any broker shows it.
  */
 import { MARKET_DATA_FEED } from "@/lib/alpaca";
 import { fetchAllBarPages, type AlpacaBar } from "@/lib/market-data/alpaca-bar-pages";
@@ -26,6 +28,8 @@ export interface OffHoursMove {
   shares: number;
   /** The close's day, "Fri, Dec 4". */
   since: string;
+  /** The last trade since the close (its minute's close) and when, against the close: the price the stock's header shows beside it. */
+  last: { price: number; at: string; change: number; changePct: number };
 }
 
 /** A stock's last close and its bell, which the move is measured from. */
@@ -49,7 +53,7 @@ export function offHoursMove(bars: readonly Bar[], last: LastClose): OffHoursMov
   if (!(last.close > 0)) return null;
   const from = last.at.getTime() + AFTER_THE_BELL_MS;
   const after = bars
-    .map((b) => ({ at: new Date(b.t).getTime(), price: b.vw ?? b.c, v: b.v }))
+    .map((b) => ({ at: new Date(b.t).getTime(), price: b.vw ?? b.c, c: b.c, v: b.v }))
     .filter((b) => Number.isFinite(b.at) && b.at >= from && b.v > 0 && b.price > 0)
     .sort((a, b) => a.at - b.at);
   if (after.length === 0) return null;
@@ -57,7 +61,18 @@ export function offHoursMove(bars: readonly Bar[], last: LastClose): OffHoursMov
   const recent = after.filter((b) => b.at > end - PRICE_WINDOW_MS);
   const recentShares = recent.reduce((s, b) => s + b.v, 0);
   const price = recent.reduce((s, b) => s + b.price * b.v, 0) / recentShares;
-  return { pct: ((price - last.close) / last.close) * 100, shares: after.reduce((s, b) => s + b.v, 0), since: closeDay(last.at) };
+  const newest = after[after.length - 1];
+  return {
+    pct: ((price - last.close) / last.close) * 100,
+    shares: after.reduce((s, b) => s + b.v, 0),
+    since: closeDay(last.at),
+    last: {
+      price: newest.c,
+      at: new Date(newest.at).toISOString(),
+      change: Math.round((newest.c - last.close) * 10_000) / 10_000,
+      changePct: ((newest.c - last.close) / last.close) * 100,
+    },
+  };
 }
 
 /**

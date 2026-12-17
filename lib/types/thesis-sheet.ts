@@ -17,6 +17,7 @@ import type { When } from "@/lib/agent/triggers/condition";
 import type { FireMode } from "@/lib/agent/triggers/fire-mode";
 import type { PriceLine } from "@/lib/agent/triggers/price-levels";
 import type { FiredLine } from "@/lib/proposals/staged";
+import type { OffHoursMove } from "@/lib/market-data/off-hours-move";
 
 export interface Trigger {
   id: string;
@@ -299,6 +300,8 @@ export interface QuoteResponse {
   currentPrice: number | null;
   dayChange: number | null;
   dayChangePct: number | null;
+  /** While the market is shut, how it has traded since the close (`currentPrice`), its last trade included. Null in the session. */
+  sinceClose?: OffHoursMove | null;
   positionPnl: {
     currentPrice: number;
     marketValue: number;

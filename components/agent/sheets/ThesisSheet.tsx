@@ -15,10 +15,12 @@ import { PlaybookSheet } from "@/components/settings/PlaybookSetupsForm";
 import { toast } from "sonner";
 import { expectationLine } from "@/lib/thesis/expectation-line";
 import { getPlaybookSettings, type PlaybookSetupView } from "@/lib/actions/playbook-settings.actions";
-import { useLivePoll } from "@/hooks/useLivePoll";
+import { LIVE_POLL_MS, useLivePoll } from "@/hooks/useLivePoll";
+import { isTradingDay } from "@/lib/market-hours";
 import { EarningsCard } from "@/components/domain/earnings-card";
 import { ThesisChart } from "@/components/domain/thesis-chart";
 import { PriceChange } from "@/components/ui/price-change";
+import { StockPrice } from "@/components/stocks/StockPrice";
 import {
   Sheet,
   SheetContent,
@@ -584,6 +586,15 @@ export function useThesisSheetData(
   // The header price re-pulls on the live cadence while the sheet is open.
   const [liveTick, setLiveTick] = useState(0);
   useLivePoll(() => setLiveTick((n) => n + 1));
+  // While the market is shut on a trading day, the price beside the close still trades, so it re-pulls on the same cadence.
+  const tradingOffHours = quote?.sinceClose != null && isTradingDay(new Date());
+  useEffect(() => {
+    if (!tradingOffHours) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") setLiveTick((n) => n + 1);
+    }, LIVE_POLL_MS);
+    return () => clearInterval(id);
+  }, [tradingOffHours]);
 
   // Re-gate (show the skeletons) only when a DIFFERENT thesis opens — NOT on a
   // refreshKey bump from a trigger edit, which swaps the dossier in place. Clear
@@ -974,14 +985,7 @@ export function ThesisBody({
         {quoteLoading ? (
           <Skeleton className="h-7 w-32 sm:h-8" />
         ) : quote?.currentPrice != null ? (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
-            <span className="text-xl font-medium tabular-nums sm:text-2xl">
-              {formatCurrency(quote.currentPrice)}
-            </span>
-            {shownMove ? (
-              <PriceChange dollarChange={shownMove.dollars} percentChange={shownMove.pct} size="xl" className="sm:text-2xl sm:[&_svg]:size-6" />
-            ) : null}
-          </div>
+          <StockPrice price={quote.currentPrice} move={shownMove} sinceClose={quote.sinceClose} large />
         ) : null}
       </div>
       {tradeBanner}
