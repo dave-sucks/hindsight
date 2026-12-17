@@ -165,10 +165,10 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
   ];
 
   it("the voice rules state the standard: who reads it, a note's three parts, a trade's reason, one test for any word and one example (expert review F1-18)", () => {
-    // A note, in three parts (2026-11-04: two to four sentences): what happened and what we're doing, then why, then what would change it.
+    // A note, in three parts (2026-11-04: two to four sentences, about 60 to 90 words): what happened and what we're doing, then why, then what would change it.
     expect(VOICE_RULES).toContain("Write the way you would say it out loud to a friend who follows the market a little: short sentences, everyday words, the two or three numbers that matter.");
     // ER-130: the one-line case opens the rule; said after it, 0 of 6 repeat fires wrote one line.
-    expect(VOICE_RULES).toContain("With nothing new, even on a repeat fire, a note is one line: what fired, the belief unchanged, and what stands. Otherwise one paragraph of two to four short sentences.");
+    expect(VOICE_RULES).toContain("With nothing new, even on a repeat fire, a note is one line: what fired and what stands. Otherwise one paragraph of two to four short sentences, 60 to 90 words in all.");
     // 2026-12-07 (expert review F3): 0 of 16 notes fit, 95 to 160 words in 3 to 5 sentences joined by semicolons.
     expect(VOICE_RULES).toContain("One thought a sentence: a sentence that needs a semicolon is two, and a fifth means something comes out.");
     // Always look it up first; no tool name or count in a writing rule (expert review 5.1-4).

@@ -95,7 +95,7 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-15: +136, ER-185: the morning run's work list says a situation stock's row is its read and the company's figures come in full only when the decision rests on them; a watch's read is the table's line.
   // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
-  // 2026-12-16: +75, ER-130: How a review ends says the one line is the note when nothing is new, with "unchanged" as its verdict; How you write's word count is gone and its one-line case names the belief, the same length.
+  // 2026-12-16: +75, ER-130: How a review ends says the one line is the note when nothing is new, with "unchanged" as its verdict.
   daily: 41_791,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.

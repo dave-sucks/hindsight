@@ -28,7 +28,7 @@ An analyst answers three questions, in this order. They are separate on purpose:
 - **Weaker:** the evidence goes against it, not fatally.
 - **Broken:** the belief no longer holds.
 
-With nothing new, even on a repeat fire, the note is one line (what fired, the belief unchanged, and what stands), and "unchanged" is its verdict.
+With nothing new, even on a repeat fire, the note is one line (what fired and what stands), and "unchanged" is its verdict.
 
 After a report or news, the verdict starts at the KPIs: the note gives each one's new reading. A KPI that missed is where the analyst reviews hardest, not the verdict by itself: a one-off, a change in how the company reports the number, or guidance raised past the miss can leave the belief standing.
 
