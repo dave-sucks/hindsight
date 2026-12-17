@@ -23,7 +23,7 @@ import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { TRIGGER_RUN } from "@/lib/agent/engine/agents/trigger-run";
 import { POST_TRADE_WRITEUP } from "@/lib/agent/engine/agents/post-trade-writeup";
-import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
+import type { AgentRecord, BuiltRequest, MadeCall } from "@/lib/agent/engine/types";
 
 interface TacticalPromptArgs {
   /** The analyst's row and the account's setup numbers (lib/agent/analyst-brief.ts). */
@@ -197,7 +197,7 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
  * on an Auto trade the post-trade write-up's. Its context is the stock, its
  * playbook and the market numbers; its message the fire.
  */
-export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date()): BuiltRequest {
+export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date(), calls?: MadeCall[]): BuiltRequest {
   return composeAgentRequest(recordFor(args), { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
     pieces: args.portfolioPieces ?? null,
     context: {
@@ -211,6 +211,8 @@ export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = {
       the_stock_row: stockRowText(args.stock),
       other_analysts: args.otherAnalysts ?? null,
     },
+    // Its up-front calls, made by the replay (scripts/hero-case.ts).
+    calls,
   });
 }
 

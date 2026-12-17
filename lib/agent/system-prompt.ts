@@ -22,7 +22,7 @@ import type { SubjectOf } from "@/lib/agent/context/bundles";
 import { loadPieces } from "@/lib/agent/context/market-and-portfolio";
 import { thisWeekText } from "@/lib/agent/context/this-week";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
-import type { BuiltRequest } from "@/lib/agent/engine/types";
+import type { BuiltRequest, MadeCall } from "@/lib/agent/engine/types";
 import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
@@ -61,7 +61,7 @@ export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, r
  * its room, the recorded Market and portfolio reads, its book (the
  * get_theses read a recorded run made first), the week, and its playbooks.
  */
-export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null): BuiltRequest {
+export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null, calls?: MadeCall[]): BuiltRequest {
   // How full this analyst is (DAV-292), counted the way place_trade counts: held positions plus buys awaiting approval.
   const queued = runInput.pendingApprovalCount ?? 0;
   const capacity = {
@@ -82,5 +82,7 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
       // The other analysts in the book, as their loader writes them (otherAnalystsText); a recorded case saved none.
       other_analysts: otherAnalysts,
     },
+    // Its up-front calls, made by the replay (scripts/hero-case.ts).
+    calls,
   });
 }

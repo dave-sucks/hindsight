@@ -8,7 +8,7 @@
  */
 import { composeAgentRequest, PIECE_OF } from "@/lib/agent/engine/engine";
 import { CONTEXT } from "@/lib/agent/engine/parts";
-import { isFile, type AgentInput, type AgentRecord, type BuiltRequest, type ContextId } from "@/lib/agent/engine/types";
+import { isFile, type AgentInput, type AgentRecord, type BuiltRequest, type ContextId, type MadeCall } from "@/lib/agent/engine/types";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { score, type Call, type Expect } from "./action";
 import type { DayFacts } from "./day-facts";
@@ -138,7 +138,7 @@ export function bookTickers(theBook: string): string[] {
  * and the run's message. A fact the case has no text for is left out and
  * named in `missing`.
  */
-export function accountRequest(record: AgentRecord, facts: DayFacts, input: AgentInput): { request: BuiltRequest; missing: ContextId[] } {
+export function accountRequest(record: AgentRecord, facts: DayFacts, input: AgentInput, calls?: MadeCall[]): { request: BuiltRequest; missing: ContextId[] } {
   const pieces: PortfolioPiece[] = [];
   const context: Partial<Record<ContextId, string | null>> = {};
   const missing: ContextId[] = [];
@@ -155,7 +155,7 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  return { request: composeAgentRequest(record, input, { pieces, context }), missing };
+  return { request: composeAgentRequest(record, input, { pieces, context, calls }), missing };
 }
 
 /** The Portfolio Manager's write-up headings, in order (portfolio-manager.md, "Your write-up"). */

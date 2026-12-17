@@ -27,7 +27,7 @@ import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
 import { otherAnalystsText, type OtherAnalyst } from "@/lib/agent/context/other-analysts";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
-import type { AgentId, AgentRecord, BuiltRequest, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
+import type { AgentId, AgentRecord, BuiltRequest, MadeCall, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
 import { runAgent } from "@/lib/agent/engine/run";
 import { createResearchTools } from "@/lib/agent/tools";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
@@ -396,10 +396,10 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
  * market numbers, the stock on a refresh, the record by playbook, the data,
  * then the sender's brief).
  */
-export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
-  // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).
+export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date(), calls?: MadeCall[]): BuiltRequest {
+  // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/); its up-front calls, made by the replay (scripts/hero-case.ts).
   const t = writerTexts(opts, first);
-  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context });
+  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context, calls });
 }
 
 /** The Writer's input for its run: the date, its account, and its message (the sender's brief). */
