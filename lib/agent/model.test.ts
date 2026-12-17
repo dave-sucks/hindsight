@@ -176,8 +176,8 @@ describe("a trigger run", () => {
     const categories = view!(main.record).categories;
     const names = categories.map((c) => c.name);
     expect(names.slice(0, 2)).toEqual(["Its instructions (trigger-run.md)", "The analyst"]);
-    // The stock's playbook is with the instructions (expert review 2.5-1); its first message ends with the stock and the fire.
-    expect(names).toContain("The stock's playbook");
+    // The playbooks are read before the first message (get_playbooks); its first message ends with the stock and the fire.
+    expect(names).toContain("Up-front calls");
     // The stock's own part (its row and chart, ER-150 item 3) comes with the stock's data, pulled or not.
     expect(names.slice(-3)).toEqual(["The stock", "The message", "Tool menu"]);
     expect(categories.find((c) => c.name === "The message")!.sections.map((s) => s.text).join("")).toMatch(/^A trigger fired on \$V: /);
@@ -337,8 +337,8 @@ describe("the Writer", () => {
     expect(records[0].record.parts?.length).toBeGreaterThan(0);
     const categories = view!(records[0].record).categories;
     const names = categories.map((c) => c.name);
-    // Its instructions are one row (its document imports the rules and the research rules); the analyst and the playbooks are Context, sent with them.
-    expect(names.slice(0, 3)).toEqual(["Its instructions (writer.md)", "The analyst", "The analyst's playbooks"]);
+    // Its instructions are one row (its document imports the rules and the research rules); the analyst is Context, sent with them, and the playbooks are read before the first message.
+    expect(names.slice(0, 3)).toEqual(["Its instructions (writer.md)", "The analyst", "Up-front calls"]);
     // Its first message: the date line, the sender's brief, then the reads.
     expect(names.indexOf("The message")).toBe(names.indexOf("The date and account") + 1);
     // The business's returns are a section of the stock's data (expert review 2.5-4).

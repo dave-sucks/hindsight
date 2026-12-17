@@ -38,6 +38,7 @@ async function fire(fireMode: string) {
     jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
     jest.doMock("ai", () => ({
+      asSchema: () => ({}),
       generateText: jest.fn(async (a: { system?: string; prompt?: string }) => {
         told.push(String(a.system), String(a.prompt));
         return { steps: [], response: { messages: [] }, text: "" };
