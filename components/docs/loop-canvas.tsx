@@ -59,7 +59,7 @@ const WAKE: Record<Wake, { bar: string; label: string }> = {
 const AGENTS: Record<AgentNode, { name: string; doc: DocSlug; record: AgentId; wake: Wake; place: string; creates?: ContextId; starts?: string; blurb?: string }> = {
   discovery: { name: "Discovery", doc: "discovery", record: "discovery_earnings_winners", wake: "clock", place: "lg:col-start-1 lg:row-start-1 lg:mb-6", starts: "6:30 PM on its days" },
   "portfolio-digest": { name: "Portfolio Digest", doc: "portfolio-digest", record: "portfolio_digest", wake: "clock", place: "lg:col-start-3 lg:row-start-1 lg:mb-6", creates: "portfolio_digest" },
-  "market-reviewer": { name: "Market Reviewer", doc: "market-reviewer", record: "market_reviewer", wake: "clock", place: "lg:col-start-5 lg:row-start-1 lg:mb-6", creates: "market_digest" },
+  "market-reviewer": { name: "Market Reviewer", doc: "market-reviewer", record: "market_reviewer", wake: "clock", place: "lg:col-start-5 lg:row-start-1 lg:mb-6" },
   writer: { name: "The Writer", doc: "writer", record: "writer", wake: "asked", place: "lg:col-start-1 lg:row-start-2 lg:mb-10" },
   "holding-refresh": {
     name: "Holding refresh",

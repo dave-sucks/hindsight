@@ -350,8 +350,6 @@ export interface WriterResearchPromptOpts {
   setups?: Setup[];
   /** The account's playbooks (loadPlaybooks); null when they couldn't be read, and then no trigger is written from one. */
   playbooks?: ((setupId: string) => Template[]) | null;
-  /** The Market and portfolio reads (lib/agent/portfolio-block.ts): the Writer reads the market numbers. */
-  portfolioPieces?: PortfolioPiece[] | null;
   /** The analyst's account: paper or live. */
   environment?: "PAPER" | "LIVE";
 }
@@ -392,8 +390,8 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
  * The Writer's request, built by the agent engine from its record
  * (lib/agent/engine/agents/writer.ts, or the Holding refresh's for a stock we
  * own): its instructions, and with the stock's data its first message (the
- * market numbers, the stock on a refresh, the record by playbook, the data,
- * then the sender's brief).
+ * stock on a refresh, the record by playbook, the data, then the sender's
+ * brief).
  */
 export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock?: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
   // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).

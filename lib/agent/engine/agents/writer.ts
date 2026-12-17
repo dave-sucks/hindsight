@@ -9,9 +9,8 @@
  * rules; the analyst (before it) and the analyst's playbooks, each with its
  * record (after it), are context sent with them. Its message, the sender's
  * brief (why it was sent, what the sender found, whose idea it was), comes
- * right after the date line; then its context: the market numbers, the stock
- * (on a refresh) and the stock's data, its returns a
- * section of it.
+ * right after the date line; then its context: the stock (on a refresh) and
+ * the stock's data, its returns a section of it.
  */
 import { MODES } from "@/lib/agent/modes";
 
@@ -28,7 +27,7 @@ export const WEB_SEARCH_MAX_USES = 4;
  * old message did; the brief last, 3 times. No room: neither buys, and on a
  * holding it says nothing (positions design, PR 9).
  */
-export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "market_numbers"];
+export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message"];
 
 /**
  * What both Writer agents read before they start: the stock in full (its row on a refresh, its data and chart, its

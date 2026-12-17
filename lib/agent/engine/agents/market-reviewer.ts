@@ -4,10 +4,9 @@
  * lib/inngest/functions/market-reviewer.ts). One call with OpenAI's own web
  * search and get_stocks; its reply is the digest and its notes on our
  * stocks. Its instructions are its own text, the same on every run. Its
- * context: the market numbers and the industry funds against the S&P, the
- * stock table (every stock a line, as the Portfolio Manager
- * reads it), its stocks' headlines, filings and reports, its notes of the last 5 days
- * and its own last digest, whole, links included (`reviewer_writeup`). It opens the stocks a headline touches with get_stocks, together, at
+ * up-front calls: the market numbers and the industry funds against the S&P,
+ * its own last digest, whole, links included, the stock table (every stock a line, as the Portfolio Manager
+ * reads it), and its stocks' headlines, filings and reports. Its context: its notes of the last 5 days. It opens the stocks a headline touches with get_stocks, together, at
  * a row's depth (Hindsight Issues ER-138: a news desk scans the book as lines,
  * then opens the cases a headline touches).
  * The schedule writes it no message: the date line is its start.
@@ -62,9 +61,11 @@ export const MARKET_REVIEWER: RunnableRecord = {
   maxOutputTokens: 20_000,
   reply: { name: "market_review", schema: (input) => replySchema(input.stocks ?? []) },
   instructions: ["market-reviewer.md"],
-  context: ["market_numbers", "industries", "reviewer_notes", "reviewer_writeup", "message"],
-  // The book, every stock a line; then the headlines since the last close, the week's material filings and the reports of the last 5 sessions (with their surprise against the estimates) on every stock we hold and watch.
+  context: ["reviewer_notes", "message"],
+  // The market and its own last digest; the book, every stock a line; then the headlines since the last close, the week's material filings and the reports of the last 5 sessions (with their surprise against the estimates) on every stock we hold and watch.
   calls: [
+    { tool: "get_market_context", input: { detail: "full" } },
+    { tool: "get_writeups", input: { agent: "market_reviewer" } },
     { tool: "get_stocks", input: { detail: "line" } },
     { tool: "get_news", input: { ours: true } },
     { tool: "get_sec_filings", input: { scope: "coverage", tier: "MATERIAL", days: 7 } },

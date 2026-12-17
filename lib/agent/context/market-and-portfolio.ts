@@ -1,8 +1,9 @@
 /**
- * The Market and portfolio reads (market_numbers, market_digest, portfolio,
- * portfolio_digest): one read for the four (lib/agent/portfolio-block.ts),
- * once per run, printed under their one heading by the engine. The chat
- * waits 5 seconds at most. A run about one analyst (its morning run) reads the
+ * The Market and portfolio reads (portfolio, portfolio_digest): one read for
+ * the two (lib/agent/portfolio-block.ts),
+ * once per run, printed under their one heading by the engine. The 8 PM
+ * digest is written on the snapshot its job saves with it; the chat waits
+ * 5 seconds at most. A run about one analyst (its morning run) reads the
  * snapshot as that analyst's: its own holdings and waiting trades in full,
  * the other analysts' in a line each (expert review F1-27).
  */

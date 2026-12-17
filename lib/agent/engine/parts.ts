@@ -55,17 +55,6 @@ export const GROUP_HEADINGS = { market_and_portfolio: "## Market and portfolio" 
 /** Every fact an agent can be given, in its instructions or its first message. */
 export const CONTEXT: Record<ContextId, ContextDef> = {
   ...PLACED_IN_INSTRUCTIONS,
-  market_numbers: {
-    title: "Market numbers",
-    about: "The S&P 500 and Nasdaq 100, the regime, how the S&P has traded since its low, the 11 sectors on the day, against their 50-day and over 3 months, and VIXY, written by code for the request. A stock's next report is on its own line, not here.",
-    source: "lib/market-data/market-numbers.ts",
-    group: "market_and_portfolio",
-  },
-  market_digest: {
-    title: "Market digest",
-    about: "The 9:00 AM Market Reviewer's newest write-up of the market's day, stamped with when it was written, links taken out. The Market Reviewer reads its own whole, links included (`reviewer_writeup`).",
-    source: "lib/agent/writeups.ts (the Market Reviewer's write-up)",
-    group: "market_and_portfolio",
   },
   portfolio: {
     title: "The portfolio",
@@ -89,28 +78,6 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "The analyst's stocks, held and watched, as its get_stocks read gives them at a line's depth: one line each of the stock table, and no rows, no rules every stock inherits and no situations. For an agent that needs to know which stocks the analyst covers, not to work them.",
     source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_stocks, detail line)",
   },
-  industries: {
-    title: "Industries against the S&P",
-    about: "Each industry fund in the GICS table, by its 3-month return against the S&P's, best to worst, under the market's heading after the market numbers. The sector funds are the market numbers' line; a stock's industry is on its own line.",
-    source: "lib/agent/context/industries.ts (lib/market-data/funds-board.ts: the 06:30 chart snapshot of each fund)",
-    group: "market_and_portfolio",
-  },
-  manager_writeup: {
-    title: "The Portfolio Manager's last write-up",
-    about: "The Portfolio Manager's newest write-up, with the day it was written: its ranking, what it did and its open questions. Older ones are get_writeups'.",
-    source: "lib/agent/context/writeups.ts (newestWriteup, writeupForAgent; lib/agent/writeups.ts)",
-  },
-  look_back_writeup: {
-    title: "The look back's last write-up",
-    about: "The look back's newest write-up, with the day it was written: what to change, the week's findings and the stocks to act on. Older ones are get_writeups'.",
-    source: "lib/agent/context/writeups.ts (newestWriteup, writeupForAgent; lib/agent/writeups.ts)",
-  },
-  discovery_picks: {
-    title: "The hunters' picks",
-    about: "Each discovery agent's line over all its picks against the S&P (5, 20 and 60 trading days held), then each pick it made in the last 7 days and each whose grade came due in them: the stock, the analyst it was for, the day, whether it went to research, and each horizon's result or due day.",
-    source: "lib/agent/context/discovery-picks.ts (lib/discovery/pick-grades-load.ts: DiscoveryPick and the stored daily prices)",
-  },
-
   other_analysts: {
     title: "The other analysts",
     about: "The other analysts trading the same book (paper or live), a line each (what it is for, on or paused, its room, its sizes, its playbooks by name), which of them holds the stock, and the line of each playbook the ones that are on trade and this analyst doesn't: where a stock belongs when none of its own analyst's playbooks fits and one of another's does.",
@@ -120,10 +87,5 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     title: "The Market Reviewer's notes",
     about: "The Market Reviewer's notes of the last 5 days, a line each: the day, the stocks, the impact and effect, and the note's first sentence.",
     source: "lib/agent/market-reviewer/run.ts (reviewerNotes)",
-  },
-  reviewer_writeup: {
-    title: "The Market Reviewer's last write-up",
-    about: "The Market Reviewer's newest digest, whole, links included, with the day it was written: what it carries over and what it says changed since. Older ones are get_writeups'.",
-    source: "lib/agent/context/writeups.ts (newestWriteup, writeupForAgent; lib/agent/writeups.ts)",
   },
 };

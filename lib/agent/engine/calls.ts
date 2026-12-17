@@ -85,6 +85,11 @@ export function answered(record: Pick<AgentRecord, "id" | "calls">, subject: obj
   });
 }
 
+/** A part a run kept before its reads became calls (the market numbers, the market digest), as the reply a replay gives the call; a run that kept none says so. */
+export function recordedReply(pieces: readonly { id: string; text: string }[] | null | undefined, id: string): string {
+  return pieces?.find((p) => p.id === id)?.text ?? "Not recorded for this run.";
+}
+
 /** The first message as the model is sent it: the record's up-front calls as an earlier turn, then the message; with none, the text as always. */
 export function firstTurn(request: BuiltRequest): { prompt: string } | { messages: ModelMessage[] } {
   const calls = request.calls ?? [];

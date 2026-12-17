@@ -85,8 +85,13 @@ beforeEach(() => {
   sent = [];
   saved.length = 0;
   jest.spyOn(console, "warn").mockImplementation(() => {});
+  // The market's read says the time it was read: the clock alone is fixed.
+  jest.useFakeTimers({ now: NOW, doNotFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "nextTick", "queueMicrotask", "hrtime", "performance"] });
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 /** What the run keeps about the call, without the clock. */
 const keptOf = (content: string) => {

@@ -5,9 +5,9 @@
  *
  * Its instructions: morning-run.md, the same on every run (the regime's
  * rules in it; it imports the rules); the analyst it works for is sent
- * before it. Its context, read for the analyst: the market, its book, and
- * the book's earnings and filings this week; its trades waiting for the owner
- * are a get_trades call made before it starts. Its message
+ * before it. Its up-front calls: its analyst, the market's numbers and the Market Reviewer's digest
+ * (get_market_context, get_writeups), its book, its trades waiting for the owner, and the book's earnings
+ * and filings this week. Its context: its playbooks and the other analysts. Its message
  * is the schedule's kickoff, with the watched stocks at their buy price.
  */
 import { MODES } from "@/lib/agent/modes";
@@ -41,12 +41,14 @@ export const MORNING_RUN: AgentRecord = {
   // The analyst block already names them, so no index (the Dec 9 PEAD request had those names twice).
   // The other analysts after its own playbooks: a watch whose setup is a trade on another analyst's playbook, and on none
   // of its own, is handed to that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["market_numbers", "market_digest", "playbooks", "other_analysts", "message"],
-  // Its book: every stock a line, then its stocks in a situation at a row's depth; then its trades waiting for the owner, each with its reason;
-  // then what came out on its stocks: the material and serious filings of the last 7 days, and the reports of the last 5 sessions with their
-  // surprise against the estimates (the screen's last-report columns, the account's stocks).
+  context: ["playbooks", "other_analysts", "message"],
+  // Its analyst; the market's numbers and the 9:00 Market Reviewer's digest; its book: every stock a line, then its stocks in a situation
+  // at a row's depth; then its trades waiting for the owner, each with its reason; then what came out on its stocks: the material and
+  // serious filings of the last 7 days, and the reports of the last 5 sessions with their surprise against the estimates.
   calls: [
     { tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } },
+    { tool: "get_market_context", input: {} },
+    { tool: "get_writeups", input: { agent: "market_reviewer" } },
     { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, detail: "line" } },
     { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, situation: Object.values(SITUATIONS).map((s) => s.name), detail: "row" } },
     { tool: "get_trades", input: { analyst: { fromRun: "analystId" }, detail: "full" } },

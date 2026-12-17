@@ -15,7 +15,7 @@ import type { RunInput } from "./run-input";
 import { analystFull, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
-import { handCall } from "@/lib/agent/engine/calls";
+import { handCall, recordedReply } from "@/lib/agent/engine/calls";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
@@ -44,8 +44,8 @@ export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow">):
 /**
  * The morning run's request: its record (lib/agent/engine/agents/morning-run.ts),
  * its facts read for the analyst by the engine (lib/agent/context/: the
- * analyst, the market and the portfolio, its book, the week's earnings and
- * filings), and the schedule's kickoff. The
+ * analyst, the portfolio, its book, the week's earnings and filings), its
+ * up-front calls (the market, the digest), and the schedule's kickoff. The
  * cron and the Run button send the same request.
  */
 export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, runInput: Pick<RunInput, "triggersMatchingNow" | "portfolio">): Promise<BuiltRequest> {
@@ -55,17 +55,21 @@ export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, r
 
 /**
  * The morning run's request from what a replay or a test has in hand,
- * written as the loaders write it (lib/agent/context/), the analyst as get_analysts reads it with its room: the recorded Market and portfolio reads, its book (the
- * get_stocks read a recorded run made first), the week, and its playbooks.
+ * written as the loaders write it (lib/agent/context/), the analyst as get_analysts reads it with its room: the recorded Market and portfolio reads (its market numbers and
+ * digest as its up-front calls' replies), its book (the get_stocks read a recorded run made first), the week, and its playbooks.
  */
 /** The morning run's up-front reads a recorded run has text for, in its record's order. */
 function recordedCalls(runInput: RunInput, book: string | null, analyst: string): MadeCall[] {
   const filings = (runInput.filings?.recent ?? []).map((f) => `- ${f.ticker} ${f.date}: ${f.summary} · ${f.tier}`).join("\n") || "No filings.";
   const reports = (runInput.earnings?.justReported ?? []).map((e) => `- ${e.ticker} ${e.date}: ${e.summary}`).join("\n") || "No reports.";
-  return (MORNING_RUN.calls ?? []).flatMap((c) => {
+  return (MORNING_RUN.calls ?? []).flatMap((c, i) => {
     const input = c.input as Record<string, unknown>;
-    const text = c.tool === "get_analysts" ? analyst : c.tool === "get_sec_filings" ? filings : c.tool === "get_stocks" && input.ours === "only" ? reports : c.tool === "get_stocks" && input.detail === "line" ? book : null;
-    return text == null ? [] : [handCall(c.tool, input, text)];
+    const text =
+      c.tool === "get_analysts" ? analyst
+      : c.tool === "get_market_context" ? recordedReply(runInput.portfolioPieces, "market_numbers")
+      : c.tool === "get_writeups" ? recordedReply(runInput.portfolioPieces, "market_digest")
+      : c.tool === "get_sec_filings" ? filings : c.tool === "get_stocks" && input.ours === "only" ? reports : c.tool === "get_stocks" && input.detail === "line" ? book : null;
+    return text == null ? [] : [handCall(c.tool, input, text, i + 1)];
   });
 }
 

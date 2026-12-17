@@ -8,7 +8,7 @@
  * write acts for the stock's own analyst (lib/agent/analyst-scope.ts), and
  * every trade goes through the approval switch like any run's. Its last
  * reply is its write-up, kept on the run as a RunEvent, which the account
- * agents' next runs read (manager_writeup, lib/agent/context/writeups.ts).
+ * agents' next runs read (get_writeups, lib/agent/writeups.ts).
  */
 import type { ToolSet } from "ai";
 import type { SubjectKind } from "@/lib/agent/context/bundles";

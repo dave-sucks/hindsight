@@ -37,10 +37,11 @@ export const HOLDING_REFRESH: AgentRecord = {
   context: [...WRITER_CONTEXT, "other_analysts"],
   // The trade we're in: the stock's trades, each with its playbook, its reason and how it ended.
   calls: [...WRITER_CALLS, { tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all", detail: "full" } }],
-  // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
+  // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers;
+  // get_market_context says whether a move was the stock's or the market's.
   // In the same run (ER-149), after its save: edit_triggers where the research changed a trigger, and propose_move
   // when another analyst's playbook fits and none of its own does.
-  tools: ["web_search", "submit_thesis", "get_sec_filings", "edit_triggers", "propose_move"],
+  tools: ["web_search", "submit_thesis", "get_sec_filings", "get_market_context", "edit_triggers", "propose_move"],
   searchesPerCall: WEB_SEARCH_MAX_USES,
   output: "Research (the latest earnings release and filings first), then submit_thesis with what changed: a field left out keeps what is saved. The save writes the thesis and its reply lists the holding's triggers; edit_triggers changes one the research changed.",
 };

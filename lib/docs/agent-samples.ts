@@ -5,10 +5,11 @@
  *
  * Each agent is built on the case its engine test builds it on
  * (lib/agent/engine/__fixtures__/*-cases.ts), through the code its run calls.
- * Every agent gets the same Market and portfolio reads: the stand-in book's
- * market numbers and snapshot (lib/agent/__fixtures__), written by the code
- * that writes them on a run, and a line of each digest, which agents write;
- * and the same book.
+ * Every agent gets the same Market and portfolio reads and the same replies
+ * to its up-front calls: the stand-in book's market numbers, industry funds
+ * and snapshot (lib/agent/__fixtures__), written by the code that writes
+ * them on a run, and a line of each write-up, which agents write; and the
+ * same book.
  * A record with no sample here is still drawn from its record, unsized.
  */
 
@@ -20,6 +21,7 @@ import { CHAT_CASES } from "@/lib/agent/engine/__fixtures__/chat-cases";
 import { MORNING_CASES, asRunInput } from "@/lib/agent/engine/__fixtures__/morning-run-cases";
 import { TRIGGER_CASES, TRIGGER_KICKOFF } from "@/lib/agent/engine/__fixtures__/trigger-run-cases";
 import { WRITER_CASES, WRITER_MESSAGE } from "@/lib/agent/engine/__fixtures__/writer-cases";
+import { answered } from "@/lib/agent/engine/calls";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import type { AgentId, AgentRecord, BuiltNewest, BuiltRequest } from "@/lib/agent/engine/types";
 import { portfolioPieceText, type PortfolioPiece } from "@/lib/agent/portfolio-block";
@@ -56,10 +58,16 @@ const CASE_ANALYST_LINE = {
 /** The sample day: the stand-in book's morning, Thu Nov 12, 8 AM ET. */
 export const SAMPLE_NOW = new Date("2026-11-12T13:00:00Z");
 
-/** The Market and portfolio reads, under the headings lib/agent/portfolio-block.ts prints. A record gets the ones it lists. */
+/** The market as get_market_context says it; in full, with the industry funds against the S&P. */
+const MARKET = `### Market numbers (as of Thu, Nov 12, 10:00 AM ET)\n${marketNumbersText(STANDIN_MARKET_NUMBERS)}`;
+const MARKET_FULL = `${MARKET}\n\n${fundsBoardText(STANDIN_FUNDS_BOARD)}`;
+/** The Market Reviewer's digest as get_writeups gives it. */
+const DIGEST = "## Market Reviewer's write-up\nWritten Thu, Nov 12:\n\n### Market overview\nStocks slipped.";
+
+/** The Market and portfolio reads, under the headings lib/agent/portfolio-block.ts prints, and the market and its digest as a replay's calls read them. A record gets the ones it lists. */
 const PIECES: PortfolioPiece[] = [
-  { id: "market_numbers", text: `### Market numbers (as of Thu, Nov 12, 10:00 AM ET)\n${marketNumbersText(STANDIN_MARKET_NUMBERS)}` },
-  { id: "market_digest", text: "### Market digest (written Thu, Nov 12, 7:31 AM ET)\n#### Market overview\nStocks slipped." },
+  { id: "market_numbers", text: MARKET },
+  { id: "market_digest", text: DIGEST },
   { id: "portfolio_snapshot", text: portfolioPieceText(STANDIN_SNAPSHOT) },
   { id: "portfolio_digest", text: "### Portfolio digest (written Wed, Nov 11, 8:00 PM ET)\nA quiet day." },
 ];
@@ -85,35 +93,41 @@ export interface AgentSample {
 }
 
 const triggerArgs = (c: object) => ({ ...(c as never as Parameters<typeof triggerRunRequest>[0]), portfolioPieces: PIECES });
-const writerOpts = (c: object) => ({ ...(c as never as Parameters<typeof writerRequest>[0]), portfolioPieces: PIECES });
+const writerOpts = (c: object) => c as never as Parameters<typeof writerRequest>[0];
 
 export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
   portfolio_manager: {
-    from: "the stand-in book, with its last write-up and the look back's",
+    from: "the stand-in book, with the market's digest and its own last write-up",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        calls: [],
+        // What its calls read: the analysts, the market, the Market Reviewer's digest and its own last write-up, the account, the book, the trades waiting.
+        calls: answered(record, { environment: "PAPER" }, {
+          get_analysts: analystsText([CASE_ANALYST_LINE])!,
+          get_market_context: MARKET_FULL,
+          get_writeups: [DIGEST, "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry."],
+          get_positions: portfolioPieceText(STANDIN_SNAPSHOT),
+          get_stocks: OUR_STOCKS,
+          get_trades: "No trades waiting for the owner.",
+        }),
         context: {
-          industries: fundsBoardText(STANDIN_FUNDS_BOARD),
-          manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry.",
-          look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
         },
       }),
     }),
   },
   look_back: {
-    from: "the stand-in book, with its last write-up, the Portfolio Manager's and the hunters' picks",
+    from: "the stand-in book, with its last write-up",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        calls: [],
+        // What its calls read: the analysts, the market, its own last write-up, the book.
+        calls: answered(record, { environment: "PAPER" }, {
+          get_analysts: analystsText([CASE_ANALYST_LINE])!,
+          get_market_context: MARKET_FULL,
+          get_writeups: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
+          get_stocks: OUR_STOCKS,
+        }),
         context: {
-          industries: fundsBoardText(STANDIN_FUNDS_BOARD),
-          manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### The ranking\nBBB first, AAA last.",
-          look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
-          discovery_picks:
-            "## The hunters' picks\n\nEach pick is bought at the first open after it and held 5, 20 and 60 trading days, against the S&P held the same days. Each hunter's line is over all its picks; below it, its picks of the last 7 days and those whose grade came due in them.\n\n### Earnings winners: 4 picks against the S&P · 5 days: 2 of 3 beat it, +1.8% on average · 20 days: 1 of 1 beat it, +4.0% on average · 60 days: none graded yet\n- CCC for Case Analyst, picked Nov 9, sent to research: 5 days +2.4% vs the S&P (stock +3.1%, S&P +0.7%, to Nov 13) · 20 days due Dec 7 · 60 days due Feb 4",
         },
       }),
     }),
@@ -123,12 +137,10 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        // What its calls read: the book, the headlines on it since the last close, then its filings and reports (each in the tool's own words).
-        calls: answered(record, {}, { get_news: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)), get_sec_filings: "- CCC 2026-11-11: 8-K: entry into a material agreement · material", get_stocks: [OUR_STOCKS, "No reports in the last 5 sessions."] }),
+        // What its calls read: the market and its last digest, the book, the headlines on it since the last close, then its filings and reports (each in the tool's own words).
+        calls: answered(record, {}, { get_market_context: MARKET_FULL, get_writeups: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\nStocks slipped on rates.", get_news: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)), get_sec_filings: "- CCC 2026-11-11: 8-K: entry into a material agreement · material", get_stocks: [OUR_STOCKS, "No reports in the last 5 sessions."] }),
         context: {
-          industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           reviewer_notes: "## Your notes in the last 5 days\n- none",
-          reviewer_writeup: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\nStocks slipped on rates.",
         },
       }),
     }),

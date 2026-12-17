@@ -79,7 +79,7 @@ describe("the chat's Market and portfolio reads", () => {
       { role: "assistant", content: "answer" },
       { role: "user", content: "second" },
     ];
-    const out = withNewestParts(mm, chatNewest(NOV_4, [{ id: "market_numbers", text: "STAND-IN" }]).texts);
+    const out = withNewestParts(mm, chatNewest(NOV_4, [{ id: "portfolio_snapshot", text: "STAND-IN" }]).texts);
     expect(out[0]).toEqual(mm[0]);
     const parts = (out[2] as { content: Array<{ type: string; text: string }> }).content.map((p) => p.text);
     expect(parts[1]).toBe("## Market and portfolio\n\nSTAND-IN");

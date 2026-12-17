@@ -1,9 +1,9 @@
 /**
  * get_writeups — the write-ups the account's agents keep (lib/agent/writeups.ts,
  * the one read): whose, since when and how many, newest first, each with the
- * day it was written. The newest of the ones an agent reads on every run are
- * already in its first message (lib/agent/context/writeups.ts); this reads
- * older ones, or another agent's. It reads the run's own book, and only reads.
+ * day it was written. An agent whose record reads one on every run calls it
+ * before its first step (its record's up-front calls); it reads older ones,
+ * or another agent's, the same way. It reads the run's own book, and only reads.
  */
 
 import { z } from "zod";
@@ -29,7 +29,7 @@ const schema = z.object({
 export const getWriteups = defineTool({
   description:
     "The write-ups the account's agents keep at the end of their runs: one agent's, newest first, each with the day it was written. " +
-    "The newest of the ones you read on every run are already in your first message; this reads older ones, or another agent's. It reads the run's own book (PAPER unless the run is LIVE), and only reads.",
+    "The newest of the ones you read on every run is read for you before your first step; this reads older ones, or another agent's. It reads the run's own book (PAPER unless the run is LIVE), and only reads.",
   schema,
   ui: "tool-ui" as const,
   groupId: "Reading",

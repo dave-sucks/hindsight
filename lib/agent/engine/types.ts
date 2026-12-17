@@ -31,17 +31,10 @@ export type ContextId =
   | "playbooks"
   | "the_playbook"
   | "situations"
-  | "market_numbers"
-  | "market_digest"
   | "portfolio"
   | "portfolio_digest"
   | "the_book"
   | "the_book_lines"
-  | "industries"
-  | "manager_writeup"
-  | "look_back_writeup"
-  | "reviewer_writeup"
-  | "discovery_picks"
   | "reviewer_notes"
   | "other_analysts";
 

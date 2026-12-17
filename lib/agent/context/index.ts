@@ -10,36 +10,28 @@ import { readsOf, type AgentRecord, type ContextId } from "@/lib/agent/engine/ty
 import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
-import { discoveryPicks } from "./discovery-picks";
 import { otherAnalysts } from "./other-analysts";
 import { playbooks, thePlaybook } from "./playbooks";
 import { reviewerNotes } from "./reviewer-notes";
-import { lookBackWriteup, managerWriteup, reviewerWriteup } from "./writeups";
 import { situations } from "./situations";
 import { theAnalyst } from "./the-analyst";
 import { theBook, theBookLines } from "./the-book";
-import { industries } from "./industries";
 
 export type { ContextRun } from "./fact";
 export type { Subject, SubjectKind } from "./bundles";
 
-/** The four reads of one Market and portfolio read (./market-and-portfolio.ts). */
-export const PIECES: readonly ContextId[] = ["market_numbers", "market_digest", "portfolio", "portfolio_digest"];
+/** The two reads of one portfolio read (./market-and-portfolio.ts). */
+export const PIECES: readonly ContextId[] = ["portfolio", "portfolio_digest"];
 
 /** Every other fact's loader, for each subject whose bundle has it. */
-export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest" | "portfolio" | "portfolio_digest">, Fact> = {
+export const FACTS: Record<Exclude<ContextId, "portfolio" | "portfolio_digest">, Fact> = {
   the_analyst: theAnalyst,
   playbooks,
   the_playbook: thePlaybook,
   situations,
   the_book: theBook,
   the_book_lines: theBookLines,
-  industries,
-  manager_writeup: managerWriteup,
-  look_back_writeup: lookBackWriteup,
-  discovery_picks: discoveryPicks,
   reviewer_notes: reviewerNotes,
-  reviewer_writeup: reviewerWriteup,
   other_analysts: otherAnalysts,
 };
 

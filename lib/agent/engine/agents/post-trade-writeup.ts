@@ -6,9 +6,9 @@
  * trade.
  *
  * Its instructions: post-trade-writeup.md, the same on every run (it imports
- * the rules); the analyst is sent before it. Its context: the market
- * numbers, the stock (its table line, its chart line and its thesis's row) and its playbook. Its message is the trade, from the
- * trigger check.
+ * the rules); the analyst is sent before it. The market's numbers are an
+ * up-front call (get_market_context). Its context: the stock (its table line, its chart line and its thesis's row) and
+ * its playbook. Its message is the trade, from the trigger check.
  */
 import { MODES } from "@/lib/agent/modes";
 import { THESIS_STATUSES } from "@/lib/thesis-status";
@@ -26,10 +26,14 @@ export const POST_TRADE_WRITEUP: AgentRecord = {
   instructions: ["post-trade-writeup.md"],
   // The stock's playbook: the trade came from one of its triggers, and the note says the case for it (the Dec 9 playbook review, F11).
   // No room: the trade is made and it can't trade (positions design, PR 9).
-  context: ["market_numbers", "the_playbook", "message"],
-  // The stock's trades, each with its reason and how it ended.
-  // The stock at a row's depth, at any status (a full sale retires it before its write-up), then its trades.
-  calls: [{ tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } }, { tool: "get_stocks", input: { ids: [{ fromRun: "thesisId" }], status: [...THESIS_STATUSES], detail: "row" } }, { tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all", detail: "full" } }],
+  context: ["the_playbook", "message"],
+  // Its analyst, the market's numbers, the stock at a row's depth, at any status (a full sale retires it before its write-up), then its trades, each with its reason and how it ended.
+  calls: [
+    { tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } },
+    { tool: "get_market_context", input: {} },
+    { tool: "get_stocks", input: { ids: [{ fromRun: "thesisId" }], status: [...THESIS_STATUSES], detail: "row" } },
+    { tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all", detail: "full" } },
+  ],
   // The trade is made, and it writes up this one stock: a read of the stock and the news, and its note. The rest of the
   // trigger run's list was called 0 times in 18 runs (docs/plans/TOOLS.md §3, 2026-12-10).
   tools: ["get_stocks", "web_search", "write_note"],

@@ -108,10 +108,10 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Market context",
     kind: "market",
     sources: ["alpaca"],
-    summary: "The market's numbers, the part every agent's Market and portfolio block opens with, word for word: SPY and QQQ, the regime (SPY against its 50- and 200-day averages), how the S&P has traded since its low, the 11 sector funds on the day, over their 50-day and over 3 months, and VIXY's day move. For the analyst builder and editor, which have no such block.",
+    summary: "The market's numbers: SPY and QQQ, the regime (SPY against its 50- and 200-day averages), how the S&P has traded since its low, the 11 sector funds on the day, over their 50-day and over 3 months, and VIXY's day move; in full, each industry fund against the S&P over 3 months. The trigger run, the morning run, the post-trade write-up, the Portfolio Manager, the Market Reviewer and the look back read it before their first step.",
     resources: [
       { source: "alpaca", title: "Index and sector quotes", description: "SPY, QQQ, VIXY and the 11 sector funds in one call. VIXY is a fund of VIX futures; no plan we hold serves the VIX index itself.", endpoint: "/v2/stocks/snapshots?symbols=SPY,QQQ,VIXY,XLK,...", example: "S&P 500 (SPY) $542.31 +0.80% · Nasdaq 100 (QQQ) $480.10 +1.10%" },
-      { source: "alpaca", title: "The morning chart numbers", description: "SPY's and the sector funds' daily snapshot (TickerIndicators, 6:30 ET): the regime, the S&P since its low, the funds over their 50-day and over 3 months.", endpoint: "TickerIndicators", example: "Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00)" },
+      { source: "alpaca", title: "The morning chart numbers", description: "SPY's, the sector funds' and the industry funds' daily snapshot (TickerIndicators, 6:30 ET): the regime, the S&P since its low, the funds over their 50-day and over 3 months.", endpoint: "TickerIndicators", example: "Market risk-on: SPY $603.00 is 2.2% over its 50-day ($590.00) and 7.7% over its 200-day ($560.00)" },
     ],
     notes: ["No economic calendar: neither vendor we pay for serves one, and the tool's description says so; Fed, jobs and inflation dates come from the web search."],
   },
