@@ -118,7 +118,15 @@ describe("a stock's reports — JBL as read on 2026-10-07", () => {
     const result = await readJbl();
     expect(result.lastLine).toBe("Last report: 2026-09-30, 7 days ago.");
   });
-  it("says none, or that the calendar failed — never a failure shown as none", async () => {
+  // MU, Dec 16: the calendar had no row for its Sep 30 report, and the line said none in 100 days above that report.
+  it("is the newest report day of the list it heads, with the calendar empty or down", async () => {
+    expect((await readJbl({ earningsCalendar: [] })).lastLine).toBe("Last report: 2026-09-30, 7 days ago.");
+    doubles.calendarDown = true;
+    expect((await readJbl()).lastLine).toBe("Last report: 2026-09-30, 7 days ago.");
+  });
+  it("with no report day in the list, the calendar's latest; then none, or that the calendar failed — never a failure shown as none", async () => {
+    doubles.filings = [];
+    expect((await readJbl()).lastLine).toBe("Last report: 2026-09-30, 7 days ago.");
     expect((await readJbl({ earningsCalendar: [] })).lastLine).toBe("Last report: none on the calendar in the last 100 days.");
     doubles.calendarDown = true;
     expect((await readJbl()).lastLine).toBe("Last report: unknown — the calendar call failed, so the day count since the report is not available.");

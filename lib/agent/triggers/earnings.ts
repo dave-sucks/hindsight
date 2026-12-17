@@ -191,7 +191,7 @@ export function reactionDay(r: Pick<EarningsReport, "reportDate" | "hour">): str
   return day.toISOString().slice(0, 10);
 }
 
-export function daysUntilReport(r: EarningsReport, now: Date): number {
+export function daysUntilReport(r: Pick<EarningsReport, "reportDate">, now: Date): number {
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   const [y, m, d] = r.reportDate.split("-").map(Number);
   return Math.round((Date.UTC(y, m - 1, d) - today) / 86_400_000);

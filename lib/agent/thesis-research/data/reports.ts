@@ -173,14 +173,17 @@ export async function loadReports(ticker: string, bars: readonly DailyBar[] | nu
   if (history == null || history.errors.length) notes.push(`The earnings history was partial: ${history ? history.errors.join("; ") : "it couldn't be read"}.`);
 
   const failed = calendar.failed && !nextReport && !latest;
-  // The Writer's line until Dec 10, word for word: a drift window is read off it (HPE 2026-09-15 was written as PEAD 13 days after the print).
-  const lastLine = failed
-    ? "Last report: unknown — the calendar call failed, so the day count since the report is not available."
-    : latest
-      ? (() => {
-          const ago = -daysUntilReport(latest, now);
-          return `Last report: ${latest.reportDate}, ${ago} day${ago === 1 ? "" : "s"} ago.`;
-        })()
+  // A drift window is read off this line (HPE 2026-09-15 was written as PEAD 13 days after the print). It is the newest
+  // report day of the list printed under it, so the two can't disagree (MU, Dec 16: the calendar had no Sep 30 row).
+  // With no report day in the list (a 6-K filer, EDGAR down), the calendar's latest is the only date.
+  const lastDay = dayList[0]?.reportDate ?? latest?.reportDate ?? null;
+  const lastLine = lastDay
+    ? (() => {
+        const ago = -daysUntilReport({ reportDate: lastDay }, now);
+        return `Last report: ${lastDay}, ${ago} day${ago === 1 ? "" : "s"} ago.`;
+      })()
+    : failed
+      ? "Last report: unknown — the calendar call failed, so the day count since the report is not available."
       : "Last report: none on the calendar in the last 100 days.";
   const nextLine = failed
     ? "The earnings calendar couldn't be read: the next report date is unknown."
