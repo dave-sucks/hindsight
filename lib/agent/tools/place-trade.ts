@@ -468,7 +468,9 @@ export const placeTrade = withReplyLines(defineTool({
       let normalDay: string | null = null;
       if (setup && stop != null) {
         const bad = widestStopProblem({ entry: args.entry_price, stop, widestPct });
-        if (bad) return blocked(ticker, direction, "the sale is wider than the analyst's widest stop", `Trade blocked: ${bad}. Then call place_trade again.`);
+        // A long's floor can be left to code, which never prices it past the widest; a short has no such price.
+        const orLeaveOut = direction === "LONG" ? " Or leave sell_if_below and sell_reason out, and code prices the floor from the chart, no further than the widest." : "";
+        if (bad) return blocked(ticker, direction, "the sale is wider than the analyst's widest stop", `Trade blocked: ${bad}.${orLeaveOut} Then call place_trade again.`);
         if (floorBy === "named") {
           const atr = (await loadIndicatorSnapshots([ticker]).catch(() => null))?.get(ticker)?.atr14 ?? null;
           normalDay = normalDayLine({ setup, entry: args.entry_price, stop, atr: atr != null ? Math.round(atr * 100) / 100 : null });
@@ -476,7 +478,7 @@ export const placeTrade = withReplyLines(defineTool({
       } else if (stop != null && direction === "LONG" && stop < autoStopPrice(args.entry_price, widestPct)) {
         // No playbook: the analyst's widest stop still caps the sale.
         const lowest = autoStopPrice(args.entry_price, widestPct);
-        return blocked(ticker, direction, "the sale is wider than the analyst's widest stop", `Trade blocked: the sale $${stop.toFixed(2)} is ${(((args.entry_price - stop) / args.entry_price) * 100).toFixed(1)}% under the buy, and this analyst's widest stop is ${widestPct}% (the owner's setting): no lower than $${lowest.toFixed(2)}. Name one at or above it, or leave sell_if_below out for the widest, then call place_trade again.`);
+        return blocked(ticker, direction, "the sale is wider than the analyst's widest stop", `Trade blocked: the sale $${stop.toFixed(2)} is ${(((args.entry_price - stop) / args.entry_price) * 100).toFixed(1)}% under the buy at $${args.entry_price.toFixed(2)} (the live price at this call), and this analyst's widest stop is ${widestPct}% (the owner's setting): no lower than $${lowest.toFixed(2)}. Name one at or above it, or leave sell_if_below out for the widest, then call place_trade again.`);
       }
       // What the buy expects: its playbook's price, in its trading days, wrong under the floor, priced from today's chart and kept on the order.
       const expectation = setup?.words.expects && direction === "LONG" ? priceExpectation({ setup, from: args.entry_price, floor: stop, chart: await loadFillChart(ticker), event: sizingThesis?.catalystDate ?? null }) : null;
