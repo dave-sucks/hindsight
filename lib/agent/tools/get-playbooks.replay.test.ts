@@ -9,7 +9,7 @@ const setups = () => jest.requireActual<typeof import("@/lib/agent/knowledge/set
 const text = (id: string) => real().playbookText(setups().getSetup(id)!, real().playbookTemplates(null, id));
 
 const ANALYST = agentConfigRow({ name: "Tech Leaders", setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"] });
-const read = (args: object, theses: object[] = []) =>
+const read = (args: Record<string, unknown>, theses: Array<Record<string, unknown>> = []) =>
   replayTool("get-playbooks", "getPlaybooks", { seed: { agentConfig: [ANALYST], account: [accountRow()], thesis: theses }, args });
 
 describe("get_playbooks", () => {
