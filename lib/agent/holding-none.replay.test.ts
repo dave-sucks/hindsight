@@ -40,7 +40,7 @@ describe("who reads it, and what they are told", () => {
     expect(md).toContain("When the playbook it was bought on is one of yours, it manages the trade.");
     expect(md).toContain("What the stock's row or your last opinion says about its playbook is one more opinion, not a fact.");
     // Review of #1259: the owner's move stands; a broken case is said in the note, and the playbook stays.
-    expect(md).toContain("A stock the owner moved to you is (its trades say when): their move is final, and its playbook is the one of yours whose lines for a holding come closest.");
+    expect(md).toContain("A stock the owner moved to you is (its Activity says when): their move is final, and its playbook is the one of yours whose lines for a holding come closest.");
     expect(md).toContain("A broken case still has a playbook, and your note says the stock should be sold and why.");
     expect(readFileSync(join(__dirname, "engine/agents/rules.md"), "utf8")).toContain("a stock they move to another analyst");
   });

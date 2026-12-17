@@ -12,7 +12,7 @@ import type { ToolUIItem } from "@/lib/agent/tool-result";
 import { newestWriteups, writeupForAgent, writtenDay } from "@/lib/agent/writeups";
 import { runModeOf } from "@/lib/runs/agent-runs";
 import { etInstant } from "@/lib/market-data/intraday-window";
-import { said } from "@/lib/agent/tools/get-trades";
+import { said } from "@/lib/agent/tools/read-args";
 
 const schema = z.object({
   agent: z

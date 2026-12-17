@@ -106,7 +106,7 @@ const schema = ourSchema.omit({ tickers: true, since: true, sort_by: true, limit
     .max(365)
     .optional()
     .describe(
-      "FDA decisions a company dated in its own 8-K, landing in the next N calendar days: each row adds the event, its date and when it was announced. It leaves out what no filing dated: advisory committee meetings, and readouts given only a season.",
+      "FDA decisions a company dated in its own 8-K, landing in the next N calendar days: every one, soonest first (unless sort_by), each row adding the company, its events, their dates and when each was announced; a dated stock with no row in the screen table is named under the table. It leaves out what no filing dated: advisory committee meetings, and readouts given only a season.",
     ),
   analyst_universe: z.boolean().optional().describe("Only this analyst's universe."),
   exclude: z.array(z.string()).optional(),
@@ -241,7 +241,7 @@ export interface StocksSource {
   /** The shown stocks' market facts, each from its one source (`loadMarketFacts`). */
   market: (tickers: string[], ctx: ToolContext) => Promise<Map<string, MarketFacts>>;
   /** Named stocks in full: the text the model reads after their rows, and the facts it was written from (the Writer's save reads them). */
-  full: (tickers: string[], since: string | undefined, ctx: ToolContext) => Promise<{ text: string; stocks: InFull[] }>;
+  full: (tickers: string[], since: string | undefined, ctx: ToolContext, opts?: { streetOnRow?: boolean }) => Promise<{ text: string; stocks: InFull[] }>;
   /** Our stocks at a depth (our-stocks.ts); a past evening has none, and every read is a screen. */
   our?: (args: OurArgs, ctx: ToolContext) => ReturnType<typeof readOurStocks>;
 }
@@ -249,9 +249,13 @@ export interface StocksSource {
 /** One stock read in full: the facts its text was written from. */
 export type InFull = Omit<StockDataEntry, "text">;
 
+/** The arguments that pick among our stocks, which a screen of the market doesn't read. */
+const OUR_PICKS = ["status", "analyst", "playbook", "situation", "ids", "note_ids"] as const;
+
 /** The arguments that make a read a screen of the market rather than a read of our stocks. */
 const SCREEN_ARGS = ["filters", "trends", "sectors", "industry_groups", "industries", "reports_within_days", "events_within_days", "analyst_universe", "exclude", "ours"] as const;
-const isScreen = (args: Args) => SCREEN_ARGS.some((k) => args[k] != null) || (args.sort_by != null && !(STOCK_SORTS as readonly string[]).includes(args.sort_by));
+/** A screen of the market, by its arguments; with none, a read of our stocks. The replays route a recorded call by it too. */
+export const isScreen = (args: Record<string, unknown>) => SCREEN_ARGS.some((k) => args[k] != null) || (args.sort_by != null && !(STOCK_SORTS as readonly string[]).includes(String(args.sort_by)));
 
 /** A stock with no market facts read: every market cell empty. */
 const NO_FACTS: MarketFacts = { price: null, priceAt: null, dayPct: null, dayVolume: null, snap: null, marketCap: null, industry: null };
@@ -284,9 +288,9 @@ export const getStocksOver = (source: StocksSource) =>
       "Any US stock, ours or not, at a depth (detail): a line, a row, or full. " +
       "Our stocks: with no screen filter it reads the ones we hold and watch, a part of them (status for the ones we passed on or dropped, analyst, playbook, situation, sort_by), or stocks by ticker or thesis id, several in one call; a run that starts from the book has its stock table in the reads made before its first message. A named stock we have no thesis on is its market row. " +
       "At row a stock's block has its table line's cells (its position, the move since its status began, its triggers) and its chart line, then its situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason, the whole 45 days of Activity and, for up to " +
-      `${FULL_LIMIT} named stocks, the market whole (the chart's levels, swings, base and gaps; the company; its last eight reports and the next; the valuation). A stock sold in the last two weeks that no run has answered for is in the just sold situation, at its retired status. ` +
+      `${FULL_LIMIT} stocks named by ticker or id, the market whole (the chart's levels, swings, base and gaps; the company; its annual financials and forward estimates; its last eight reports and the next; the event date on file; the valuation; the insiders; its returns over five years). A stock sold in the last two weeks that no run has answered for is in the just sold situation, at its retired status. ` +
       "A screen: any of filters, trends, sectors, industry_groups, industries, reports_within_days, events_within_days, analyst_universe, exclude or ours searches every US stock, a row each in the market columns our stocks' rows carry, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
-      "A row in your message is as of the time it gives: read again for a later price. " +
+      "A read made before your first message is as of the time it gives: read again for a later price. " +
       "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Filters combine: different ones narrow, several values in one widen. Columns (pts = points vs the S&P):\n" +
       columnLines() +
       "\nsectors, industry_groups, industries: the saved GICS place. " +
@@ -316,32 +320,60 @@ export const getStocksOver = (source: StocksSource) =>
     },
 
     execute: async (args, ctx) => {
+      if (source.our && isScreen(args)) {
+        const picks = OUR_PICKS.filter((k) => (Array.isArray(args[k]) ? (args[k] as unknown[]).length > 0 : args[k] != null));
+        if (picks.length)
+          return said(
+            `Nothing read. ${picks.join(", ")} pick among our stocks and the screen arguments search the market: read our stocks without the screen arguments, or screen without ${picks.join(", ")} (ours: "only" screens the stocks we hold and watch).`,
+          );
+      }
       if (!source.our || isScreen(args)) return screen(source, args, ctx);
       const ours = await source.our(args as OurArgs, ctx);
       const named = tickersOf(args.tickers);
-      const rows = (ours.data as { stocks?: StockTable }).stocks?.rows ?? [];
+      const stocks = (ours.data as { stocks?: StockTable }).stocks;
+      const rows = stocks?.rows ?? [];
       const covered = new Set(rows.map((r) => r.ticker.toUpperCase()));
-      // A named stock we have no thesis on is its market row; at full, each named stock of ours adds its market whole.
+      // A named stock we have no thesis on is its market row: the market read takes only the tickers and the depth.
       const others = named.filter((t) => !covered.has(t));
-      if (named.length && others.length === named.length) return screen(source, args, ctx);
-      const whole = args.detail === "full" ? named.filter((t) => covered.has(t)).slice(0, FULL_LIMIT) : [];
+      const marketRead = (tickers: string[], tableElsewhere: boolean) => screen(source, { tickers, detail: args.detail, since: args.since }, ctx, { tableElsewhere });
+      if (!rows.length && others.length) return marketRead(others, false);
+      // At full, every stock named by ticker or by thesis id adds its market whole, up to the limit; the rest are said.
+      const byId = new Set(args.ids ?? []);
+      const asked = args.detail === "full" ? [...new Set([...named.filter((t) => covered.has(t)), ...rows.filter((r) => r.id && byId.has(r.id)).map((r) => r.ticker.toUpperCase())])] : [];
+      const whole = asked.slice(0, FULL_LIMIT);
       const [othersRead, full] = await Promise.all([
-        others.length ? screen(source, { ...args, tickers: others }, ctx).catch(() => null) : null,
-        whole.length ? source.full(whole, args.since, ctx).catch(() => null) : null,
+        others.length ? marketRead(others, true).catch(() => null) : null,
+        whole.length ? source.full(whole, args.since, ctx, { streetOnRow: true }).catch(() => null) : null,
       ]);
-      const othersData = othersRead?.data as { text?: string; inFull?: InFull[] } | undefined;
-      const market = [full?.text, othersData?.text].filter(Boolean).join("\n\n");
+      const othersData = othersRead?.data as { text?: string; inFull?: InFull[]; table?: StockTable } | undefined;
+      const failed = [...(whole.length && !full ? whole : []), ...(others.length && !othersRead ? others : [])];
+      const market = [
+        full?.text,
+        othersData?.text,
+        asked.length > FULL_LIMIT ? `Not read in full: ${asked.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null,
+        failed.length ? `The market read failed for ${failed.join(", ")}: read ${failed.length === 1 ? "it" : "them"} again.` : null,
+      ]
+        .filter(Boolean)
+        .join("\n\n");
       const inFull = [...(full?.stocks ?? []), ...(othersData?.inFull ?? [])];
-      return { ...ours, ui: "thesis-card" as const, data: { ...ours.data, ...(market ? { market } : {}), ...(inFull.length ? { inFull } : {}) } };
+      // The stocks we have no thesis on are rows of the same table, so the page draws every stock read.
+      const table = stocks && othersData?.table?.rows.length ? { ...stocks, rows: [...rows, ...othersData.table.rows] } : stocks;
+      return { ...ours, ui: "thesis-card" as const, data: { ...ours.data, ...(table ? { stocks: table } : {}), ...(market ? { market } : {}), ...(inFull.length ? { inFull } : {}) } };
     },
   });
 
-/** A screen of the market, or named stocks' market rows: the evening table's rows and each shown stock's market facts. */
-async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
+/** A read that found nothing to show: what happened, as text. */
+const said = (text: string) => ({ summary: text, data: { text, items: [{ kind: "generic" as const, text }] }, sources: [] });
+
+/**
+ * A screen of the market, or named stocks' market rows: the evening table's rows and each shown stock's market facts.
+ * With `tableElsewhere`, the rows go only in `table` (a read of our stocks puts them in its own table) and the text is
+ * the rest: the notes, the chart lines and each stock in full.
+ */
+async function screen(source: StocksSource, args: Args, ctx: ToolContext, opts: { tableElsewhere?: boolean } = {}) {
   const today = source.today();
   const named = tickersOf(args.tickers);
   const full = args.detail === "full";
-  const said = (text: string) => ({ summary: text, data: { text, items: [{ kind: "generic" as const, text }] }, sources: [] });
   if (full && named.length === 0) return said("Nothing read. A screen at full reads stocks by name: give tickers.");
   // The stocks read: every one named, or at full the first ${FULL_LIMIT} (the rest are said as not read in full).
   const asked = full ? named.slice(0, FULL_LIMIT) : named;
@@ -370,7 +402,12 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
   // FDA decisions dated in the companies' own 8-Ks: the stocks with one in the window, each with its event.
   const events = args.events_within_days != null ? await searchCatalystEvents({ now, eventWindowDays: [0, args.events_within_days] }) : null;
   if (events?.error) return said(`FDA dates unavailable: ${events.error}. This is not "nothing scheduled".`);
-  const eventOf = new Map((events?.events ?? []).map((e) => [e.ticker.toUpperCase(), e] as const));
+  // Every event of a stock, soonest first: a company can have two decisions in the window.
+  const eventOf = new Map<string, CatalystEvent[]>();
+  for (const e of [...(events?.events ?? [])].sort((a, b) => (a.eventDate ?? "9999").localeCompare(b.eventDate ?? "9999"))) {
+    const T = e.ticker.toUpperCase();
+    eventOf.set(T, [...(eventOf.get(T) ?? []), e]);
+  }
   if (events) pool = pool.filter((s) => eventOf.has(s.ticker));
 
   const sortBy = args.sort_by ?? (named.length ? "market_cap" : "strength_rank");
@@ -394,8 +431,9 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
       : null,
     exclude: args.exclude,
     sort: { by: sortBy, direction: args.sort ?? "desc" },
-    // Named stocks are each shown unless a filter leaves one out: the limit is how many were named.
-    limit: asked.length || Math.min(args.limit ?? SCREEN_LIMIT, SCREEN_LIMIT),
+    // Named stocks are each shown unless a filter leaves one out: the limit is how many were named. Every stock with an
+    // FDA date in the window is shown, soonest first, however many.
+    limit: asked.length || (events ? Math.max(pool.length, 1) : Math.min(args.limit ?? SCREEN_LIMIT, SCREEN_LIMIT)),
     today,
   });
 
@@ -408,12 +446,14 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
   ];
   // A stock asked for by name and not in the screen table (too new for a chart) is still its row, when nothing was filtered.
   const unscreened = asked.filter((t) => !all.some((s) => s.ticker === t));
-  const shownTickers = [...answer.shown.map((s) => s.ticker), ...(read.problems.length || args.filters?.length || args.trends?.length ? [] : unscreened)];
+  const firstEvent = (t: string) => eventOf.get(t)?.[0]?.eventDate ?? "9999";
+  const inOrder = events && !args.sort_by ? [...answer.shown].sort((a, b) => firstEvent(a.ticker).localeCompare(firstEvent(b.ticker))) : answer.shown;
+  const shownTickers = [...inOrder.map((s) => s.ticker), ...(read.problems.length || args.filters?.length || args.trends?.length ? [] : unscreened)];
   const market = named.length ? namedFacts : await source.market(shownTickers, ctx).catch(() => new Map<string, MarketFacts>());
   const screened = new Map(answer.shown.map((s) => [s.ticker, s]));
   const rows = shownTickers.map((t) => {
     const s = screened.get(t);
-    const extra = [...(s && (extraCols.length || quarter) ? extraCells(s) : []), ...(events ? eventCells(eventOf.get(t)) : [])];
+    const extra = [...(s && (extraCols.length || quarter) ? extraCells(s) : []), ...(events ? eventsCells(eventOf.get(t) ?? []) : [])];
     return stockRowOf(t, marketCells(market.get(t) ?? NO_FACTS, now), { ours: ours.get(t) ?? null, extra: extra.length ? extra : undefined });
   });
   const closeOf = pool[0]?.asOf ?? all[0]?.asOf ?? null;
@@ -442,13 +482,19 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
     answer.unclassified > 0 ? `Not classified yet, so no sector, group or industry to check: ${answer.unclassified} more that matched every other filter.` : null,
     answer.hidden.excluded.length ? `Left out as asked (exclude): ${answer.hidden.excluded.join(", ")}.` : null,
     answer.hidden.outsideUniverse > 0 ? `Left out: ${answer.hidden.outsideUniverse} outside this analyst's universe (its sectors, market-cap band or exclusion list).` : null,
+    events && eventOf.size > 0 && [...eventOf.keys()].some((t) => !all.some((s) => s.ticker === t))
+      ? `FDA dates for stocks with no row in the screen table (not listed, or too new for a chart): ${[...eventOf]
+          .filter(([t]) => !all.some((s) => s.ticker === t))
+          .map(([t, es]) => `${t} (${es[0].company}): ${es.map((e) => eventCells(e).slice(0, 2).join(", ")).join("; ")}`)
+          .join(" · ")}.`
+      : null,
     events?.truncated ? `EDGAR matched ${events.matched} announcements and the newest ${events.read} were read; older ones in the window weren't.` : null,
   ].filter((x): x is string => x != null);
   const facts = count ? [count, ...notes] : notes;
 
   // In full: the named stocks' rows, their chart lines, then each in full, in the rows' order; the rows say the
   // price, the moves and the market cap once, the chart lines the chart (ER-150 item 3).
-  const lines = [...facts, ...(rows.length ? stockTableLines(table) : [])].join("\n");
+  const lines = [...facts, ...(rows.length && !opts.tableElsewhere ? stockTableLines(table) : [])].join("\n");
   const charts = full
     ? chartsText(
         shownTickers.flatMap((t) => {
@@ -477,20 +523,27 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
         ...notes.map((t) => ({ kind: "generic" as const, text: t })),
       ],
     },
-    sources: [...eventOf.values()].filter((e) => shownTickers.includes(e.ticker.toUpperCase())).slice(0, 8).map((e) => ({ provider: "SEC EDGAR", title: `${e.ticker} — ${e.eventDate}`, url: e.url })),
+    sources: [...eventOf.values()].flat().filter((e) => shownTickers.includes(e.ticker.toUpperCase())).slice(0, 8).map((e) => ({ provider: "SEC EDGAR", title: `${e.ticker} — ${e.eventDate}`, url: e.url })),
   };
 }
 
-/** The columns an FDA date adds to a row: the event and its date, how far it is, and when the company announced it. */
+/** The columns an FDA date adds to a row: the company, the event and its date, how far it is, and when the company announced it. */
 const EVENT_COLUMNS = [
+  { key: "company", label: "Company" },
   { key: "event", label: "Event" },
   { key: "when", label: "When" },
   { key: "announced", label: "Announced" },
 ];
 
-/** A stock's FDA date in the event columns: the date as the filing gave it (a month when it gave no day), and how far it is. */
-function eventCells(e: CatalystEvent | undefined): string[] {
-  if (!e) return ["—", "—", "—"];
+/** A stock's FDA dates in the event columns: the company once, then each event's cells, soonest first. */
+function eventsCells(es: readonly CatalystEvent[]): string[] {
+  if (!es.length) return ["—", "—", "—", "—"];
+  const cells = es.map(eventCells);
+  return [es[0].company, ...[0, 1, 2].map((i) => cells.map((c) => c[i]).join("; "))];
+}
+
+/** One FDA date's cells: the date as the filing gave it (a month when it gave no day), how far it is, and when it was announced. */
+function eventCells(e: CatalystEvent): string[] {
   const date = !e.eventDate ? "undated" : e.datePrecision === "month" ? new Date(`${e.eventDate}T00:00:00Z`).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : e.eventDate;
   const when = e.datePrecision === "month" ? "month only" : e.daysAway == null ? "date unclear" : e.daysAway === 0 ? "today" : e.daysAway < 0 ? `${-e.daysAway} days ago` : `in ${e.daysAway} days`;
   return [`${e.kind} ${date}`, when, e.announcedDate];
@@ -526,12 +579,10 @@ export const getStocks = getStocksOver({
   now: () => new Date(),
   ours: oursOn,
   market: (tickers, ctx) => loadMarketFacts(tickers, { creds: ctx.alpacaCreds }),
-  full: async (tickers, since, ctx) => {
-    const read = await readStockData(tickers, { since, ctx });
+  full: async (tickers, since, ctx, opts) => {
+    const read = await readStockData(tickers, { since, ctx, streetOnRow: opts?.streetOnRow });
     return { text: [...read.stocks.map((s) => s.text), read.more ?? ""].filter(Boolean).join("\n\n"), stocks: read.stocks.map(({ text: _text, ...facts }) => facts) };
   },
   our: readOurStocks,
 });
 
-export { ROW_FACTS, rowsForModel, thesesForModel } from "@/lib/agent/tools/our-stocks";
-export { thesesText } from "@/lib/agent/theses-text";

@@ -55,6 +55,12 @@ describe("get_theses, cut from the frozen rows", () => {
     expect((out?.value as { data: { theses: unknown[] } }).data.theses).toEqual([{ id: "t-mu", stock: "$MU Micron", status: "HOLDING", said: ["the owner declined"] }]);
   });
 
+  it("answers today's get_stocks read of our stocks by name with the same rows, as a thesis card", async () => {
+    const state = frozenState({ at: new Date("2026-12-09T15:00:00Z"), reads: [read] });
+    const out = await answerRead("get_stocks", { tickers: ["anet"], detail: "row" }, state, echoHook, "c1");
+    expect(out?.value).toMatchObject({ output: { ui: "thesis-card", data: { theses: [{ id: "t-anet" }] } } });
+  });
+
   it("says which stocks it has no row of", async () => {
     const state = frozenState({ at: new Date("2026-12-09T15:00:00Z"), reads: [read] });
     const out = await answerRead("get_theses", { tickers: ["ANET", "ZZZ"] }, state, undefined, "c1");

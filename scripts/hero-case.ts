@@ -64,6 +64,7 @@ import { firstMessages, firstTurn, handCall, withNewestCalls } from "@/lib/agent
 import { withFirstMessage } from "@/lib/agent/old-lookups";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
+import { isScreen } from "@/lib/agent/tools/get-stocks";
 import { writtenBy } from "@/lib/agent/yardstick/written";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
 import { qualityText } from "@/lib/agent/tools/get-stock-data";
@@ -175,7 +176,7 @@ function isOn(call: Call, on: NonNullable<HeroCase["scoreOn"]>): boolean {
 }
 
 /** The tools a case may run for real: each only reads. */
-const READS = new Set(["get_stocks", "get_theses", "get_trades", "get_market_context", "get_stocks", "get_sec_filings", "read_knowledge_library"]);
+const READS = new Set(["get_stocks", "get_trades", "get_market_context", "get_sec_filings", "read_knowledge_library"]);
 
 /**
  * What code fills in each call before the tool runs (defineTool's fromRun): a
@@ -416,7 +417,7 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
     // Its analyst as recorded is get_analysts' read, its playbooks get_playbooks', the stock's data its get_stocks read.
     const calls = (AFTER_BUY.calls ?? []).flatMap((c, i) =>
       c.tool === "get_analysts" ? [handCall(c.tool, { analyst: p.facts.analystId }, the_analyst ?? "", i + 1)]
-      : c.tool === "get_playbooks" ? [handCall(c.tool, { stock: p.facts.ticker }, [playbooks, ownPlaybook].filter(Boolean).join("\n\n"), i + 1)]
+      : c.tool === "get_playbooks" ? [handCall(c.tool, { ticker: p.facts.ticker }, [playbooks, ownPlaybook].filter(Boolean).join("\n\n"), i + 1)]
       : c.tool === "get_stocks" && data ? [handCall(c.tool, c.input, data, i + 1)] : [],
     );
     const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts) }, { calls });
@@ -972,9 +973,16 @@ async function dayRead(c: HeroCase, call: { toolCallId: string; input: unknown }
     thin.length ? `${thin.map((x) => x.ticker).join(", ")}: no row was recorded for ${thin.length === 1 ? "it" : "them"} that day; the stock table's line is what there is, and the thesis id is below.` : "",
     unknown.length ? `${unknown.join(", ")}: not one of our stocks.` : "",
   ].filter(Boolean).join(" ");
-  const out = await shaped({ ok: true, ui: "tool-ui", summary, data: { count: full.length, theses: full }, sources: [] });
+  const out = await shaped({ ok: true, ui: "thesis-card", summary, data: { count: full.length, theses: full }, sources: [] });
   if (thin.length && out.type === "json") out.value = { ...out.value, data: { ...((out.value.data as object) ?? {}), notRecorded: thin } };
   return JSON.parse(JSON.stringify(out));
+}
+
+/** A read of our stocks by name, at a line or a row: the day's rows answer it (a recorded get_theses, today's get_stocks). */
+function byName(t: { toolName: string; input?: unknown }): boolean {
+  const input = (t.input ?? {}) as Record<string, unknown>;
+  if (!((input.tickers as unknown[] | undefined)?.length)) return false;
+  return t.toolName === "get_theses" || (t.toolName === "get_stocks" && !isScreen(input) && input.detail !== "full");
 }
 
 /**
@@ -1069,7 +1077,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
               type: "tool-result" as const,
               toolCallId: t.toolCallId,
               toolName: t.toolName,
-              output: (t.toolName === "get_theses" && !t.invalid && ((t.input as { tickers?: string[] } | undefined)?.tickers?.length ?? 0) > 0
+              output: (byName(t) && !t.invalid
                 ? await dayRead(c, t, (tools.get_stocks as { toModelOutput?: ToModel } | undefined)?.toModelOutput)
                 : ((t.invalid ? null : await frozenAnswer(t, frozen, tools)) ??
                   { type: "json", value: NOT_RUN.has(t.toolName) ? { ok: false, error: "Replay: this read isn't run; the case has its day's facts and stock rows only." } : { ok: true, summary: REPLAY_NOT_RUN } })) as { type: "json"; value: never },

@@ -392,7 +392,7 @@ export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBloc
   return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), {
     calls: opts.calls ?? [
       handCall("get_analysts", { analyst: opts.analyst.id }, analystFull(opts.analyst, null, parseTriggersResilient(opts.analyst.triggers).triggers)),
-      handCall("get_playbooks", { stock: opts.ticker.toUpperCase() }, playbooks, 2),
+      handCall("get_playbooks", { ticker: opts.ticker.toUpperCase() }, playbooks, 2),
       ...writerHandCalls(opts, first),
     ],
   });
@@ -532,9 +532,34 @@ export function writerReadOf(calls: readonly MadeCall[] | null | undefined, tick
 
 export interface WriterPullPhaseOutput {
   ok: boolean;
-  /** The record's up-front calls, made: the research is sent them, and the save reads the stock from them. */
-  calls: MadeCall[];
+  /** The record's up-front calls, made: the research is sent them, and the save reads the stock from them. None when the read failed: the research step makes them again. */
+  calls?: MadeCall[];
   error?: string;
+}
+
+/** The Writer's up-front calls for the stock, made through each tool's own code. */
+async function makeWriterCalls(
+  args: RunThesisWriterArgs,
+  analyst: WriterAnalyst,
+  existingThesis: WriterExistingThesis | null,
+): Promise<MadeCall[]> {
+  const ctx = await buildWriterToolCtx(args, analyst);
+  const environment = analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
+  return makeCalls(writerRecordFor({ mode: args.mode, existingThesis }), {
+    subject: { kind: "thesis", userId: analyst.userId, accountId: analyst.accountId, environment, analystId: analyst.id, ticker: args.ticker.toUpperCase(), thesisId: existingThesis?.id ?? null },
+    now: new Date(),
+    toolset: createResearchTools(ctx) as ToolSet,
+  });
+}
+
+/** The parts of the reads that came back empty or failed, in their own words: "get_sec_filings failed", "get_stocks: reports unavailable". */
+export function readGaps(calls: readonly MadeCall[]): string[] {
+  return calls.flatMap((c) => {
+    const out = c.output as { ok?: boolean } | null | undefined;
+    if (!out?.ok) return [`${c.tool} failed`];
+    const text = typeof c.forModel?.value === "string" ? c.forModel.value : "";
+    return [...new Set([...text.matchAll(/\(([^()]*unavailable[^()]*)\)/g)].map((m) => `${c.tool}: ${m[1]}`))];
+  });
 }
 
 /** Makes the record's up-front calls for the stock, before the research step: the save reads what they returned. */
@@ -542,29 +567,23 @@ export async function writerPullPhase(args: RunThesisWriterArgs): Promise<Writer
   const T = args.ticker.toUpperCase();
   try {
     const analyst = await loadWriterAnalyst(args.analystId);
-    if (!analyst) return { ok: false, calls: [], error: `Analyst ${args.analystId} not found` };
+    if (!analyst) return { ok: false, error: `Analyst ${args.analystId} not found` };
     const existingThesis = args.mode === "refresh" && args.existingThesisId ? await loadExistingThesis(args.existingThesisId) : null;
-    const ctx = await buildWriterToolCtx(args, analyst);
-    const environment = analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
-    const record = writerRecordFor({ mode: args.mode, existingThesis });
-    const calls = await makeCalls(record, {
-      subject: { kind: "thesis", userId: analyst.userId, accountId: analyst.accountId, environment, analystId: analyst.id, ticker: T, thesisId: existingThesis?.id ?? null },
-      now: new Date(),
-      toolset: createResearchTools(ctx) as ToolSet,
-    });
+    const calls = await makeWriterCalls(args, analyst, existingThesis);
     const read = writerReadOf(calls, T);
+    const gaps = readGaps(calls);
     await writePhaseEvent(
       args.childRunId,
       "Data read",
-      `${calls.map((c) => c.tool).join(", ")}. Live price: ${read?.currentPrice != null ? `$${read.currentPrice.toFixed(2)}` : "unavailable"}.`,
-      { ticker: T, tools: calls.map((c) => c.tool), currentPrice: read?.currentPrice ?? null },
+      `${calls.map((c) => c.tool).join(", ")}${gaps.length ? `; ${gaps.length} failed or empty: ${gaps.join(", ")}` : ""}. Live price: ${read?.currentPrice != null ? `$${read.currentPrice.toFixed(2)}` : "unavailable"}.`,
+      { ticker: T, tools: calls.map((c) => c.tool), gaps, currentPrice: read?.currentPrice ?? null },
     );
     return { ok: true, calls };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error(`[thesis-writer] read phase failed ticker=${T} child=${args.childRunId}: ${msg}`);
     await writePhaseEvent(args.childRunId, "Data read failed", msg, { ticker: T });
-    return { ok: false, calls: [], error: `Data read failed: ${msg}` };
+    return { ok: false, error: `Data read failed: ${msg}` };
   }
 }
 
@@ -581,6 +600,8 @@ export interface WriterResearchPhaseOutput {
   userPrompt: string;
   /** Its up-front calls as the thread keeps them, before the user prompt (lib/agent/engine/calls.ts, callsThread). */
   callsThread?: unknown[];
+  /** The up-front calls, when this step made them (the read step failed). */
+  calls?: MadeCall[];
   /** The research system prompt — the trigger tailoring continues under it. */
   systemPrompt?: string;
   /** Which part of the research request is which (the agent engine's), kept with the tailoring's request too. */
@@ -629,8 +650,10 @@ export async function writerResearchPhase(
       return { ...empty, error: `Existing thesis ${args.existingThesisId} not found` };
     }
 
+    // The reads the model is sent; when the read step failed, made again here (a second failure ends the run with its error).
+    const calls = pullOutput.calls ?? (await makeWriterCalls(args, analyst, existingThesis));
     // What the save reads of the stock, from the same read the model is sent.
-    const pull = writerReadOf(pullOutput.calls, T);
+    const pull = writerReadOf(calls, T);
     const currentPrice = pull?.currentPrice ?? null;
 
 
@@ -735,7 +758,7 @@ export async function writerResearchPhase(
       input: writerInput(writerOpts, first, new Date()),
       subject: { kind: "thesis", userId: analyst.userId, accountId: analyst.accountId, environment, analystId: analyst.id, ticker: T, thesisId: existingThesis?.id ?? null },
       // Its up-front reads, made before the research step: the save reads the stock from the same calls.
-      calls: pullOutput.calls,
+      calls,
       runId: args.childRunId,
       toolset,
       source: "thesis-writer",
@@ -772,6 +795,8 @@ export async function writerResearchPhase(
       threadMessages: capturedMessages as unknown[],
       userPrompt,
       callsThread: callsThread(request),
+      // The reads made here, when the read step's failed: the save reads the stock from them.
+      ...(pullOutput.calls ? {} : { calls }),
       systemPrompt,
       requestParts: request.parts,
       requestAgent: request.agent,
@@ -1662,7 +1687,7 @@ export async function writerPersistPhase(
     if (!thesisId && research.ok && research.decision) {
       const analyst = await loadWriterAnalyst(args.analystId);
       if (analyst) {
-        const saved = await saveWriterThesis({ args, pull: writerReadOf(pullOutput.calls, args.ticker), decision: research.decision, ctx: await buildWriterToolCtx(args, analyst), playbooks: await loadPlaybooks(analyst.accountId), t0, firstSave: true });
+        const saved = await saveWriterThesis({ args, pull: writerReadOf(research.calls ?? pullOutput.calls, args.ticker), decision: research.decision, ctx: await buildWriterToolCtx(args, analyst), playbooks: await loadPlaybooks(analyst.accountId), t0, firstSave: true });
         thesisId = saved.thesisId;
         persistError = saved.error;
         lastSave = saved.lastSave;

@@ -8,7 +8,7 @@ import { readdirSync } from "fs";
 import { MODES } from "@/lib/agent/modes";
 import { ROW_FIELDS } from "@/lib/agent/row-for-model";
 import { SITUATIONS, type SituationCode } from "./situations";
-import { guidanceFor, situationText, skillIndex, skillSource, SKILLS_DIR } from "./situation-skills";
+import { guidanceFor, situationText, skillSource, SKILLS_DIR } from "./situation-skills";
 import { instructionText } from "@/lib/agent/engine/instructions";
 
 const SKILLS = Object.keys(SITUATIONS) as SituationCode[];
@@ -18,7 +18,6 @@ describe("eleven skills, one file each", () => {
   it("every situation has a skill, and every file in the folder is one of them", () => {
     expect(SKILLS).toEqual(["PROMOTED_AWAITING", "SALE_FIRED", "BUY_FIRED", "ADD_FIRED", "REPORT_AHEAD", "REPORT", "FILING", "NEWS", "PROTECTION", "REVIEW_DUE", "SOLD_ONE_REVIEW"]);
     expect(readdirSync(SKILLS_DIR).sort()).toEqual(SKILLS.map((c) => SITUATIONS[c].skill).sort());
-    expect(skillIndex().map((x) => x.id)).toEqual(SKILLS);
   });
   // 2026-12-09: 1,500 to 1,650: a watch's question, what setup it is forming and which playbook fits it, in full sentences (#1393).
   it("none is over 1,650 characters", () => {

@@ -48,8 +48,3 @@ export function guidanceFor(stocks: Iterable<{ code: SituationCode; held: boolea
   }
   return out;
 }
-
-/** Every skill by its situation's name, for the knowledge library. */
-export function skillIndex(): Array<{ id: SituationCode; name: string }> {
-  return (Object.keys(SITUATIONS) as SituationCode[]).map((id) => ({ id, name: SITUATIONS[id].name }));
-}

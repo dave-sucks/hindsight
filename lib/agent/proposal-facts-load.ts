@@ -17,7 +17,8 @@ import { moveOf } from "@/lib/proposals/move-card";
 import { answeredAt } from "@/lib/thesis/activity-feed";
 import { priceNowOf, proposalPrices, proposedOn, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { playbookName } from "@/lib/agent/knowledge/setups";
-import { parseExpectation } from "@/lib/agent/expectation";
+import { playbooksOfOrders } from "@/lib/trading/trade-playbook";
+import { MANUAL_RATIONALE } from "@/lib/trading/manual-order-rules";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
 /** An order as a trade's line reads it: with its position and the analyst's name. */
@@ -27,8 +28,8 @@ export type OrderWithAnalyst = Prisma.OrderGetPayload<{ include: typeof ORDER_WI
 /**
  * The orders' facts: each stock's and SPY's stored closes from a week before the oldest (its price then, when the
  * proposal price wasn't saved, and the S&P's start), and one batched live quote for all of them: the price in the
- * session, the last close after the bell (lib/market-data/live-quote.ts). A buy or add names the playbook it was
- * made on, the one its order kept with its expectation (lib/agent/expectation.ts); any other order, its thesis's.
+ * session, the last close after the bell (lib/market-data/live-quote.ts). Each names the playbook it was made on
+ * (`playbooksOfOrders`, lib/trading/trade-playbook.ts), and a buy its floor.
  */
 export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: Pick<ToolContext, "userId" | "alpacaCreds" | "runEnvironment">, nowAt: Date = new Date()): Promise<ProposalFacts[]> {
   if (orders.length === 0) return [];
@@ -36,13 +37,11 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
   const oldest = new Date(Math.min(...orders.map((o) => proposedOn(o).getTime())));
   const from = etDateOf(new Date(oldest.getTime() - 7 * 86_400_000));
   const creds = ctx.alpacaCreds ?? (await resolveAlpacaCredentials(ctx.userId, ctx.runEnvironment ?? "PAPER")) ?? undefined;
-  const thesisIds = [...new Set(orders.flatMap((o) => (o.thesisId ? [o.thesisId] : [])))];
-  const [bars, quotes, theses] = await Promise.all([
+  const [bars, quotes, playbooks] = await Promise.all([
     loadDailyBars([...symbols, BENCHMARK], from).catch(() => new Map<string, DayBar[]>()),
     getLiveQuotes([...symbols, BENCHMARK], { caller: "other", creds, now: nowAt }),
-    thesisIds.length ? prisma.thesis.findMany({ where: { id: { in: thesisIds } }, select: { id: true, setupId: true } }) : Promise.resolve([]),
+    playbooksOfOrders(orders),
   ]);
-  const setupOf = new Map(theses.map((t) => [t.id, t.setupId] as const));
   /** The price now: the quote (live in the session, else its session's close), or the last stored close. */
   const priceNow = (symbol: string): PriceNow | null => priceNowOf(quotes[symbol]?.quote, bars.get(symbol) ?? [], nowAt);
   const spy = bars.get(BENCHMARK) ?? [];
@@ -69,7 +68,8 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
     proposedPrice: o.proposedPrice,
     // The S&P over the same days as the move: from the fill once filled.
     ...proposalPrices(proposedOn(o), bars.get(o.symbol.toUpperCase()) ?? [], spy, priceNow(o.symbol.toUpperCase()), spyNow, (o.status === "FILLED" && o.filledPrice != null ? o.filledAt : null) ?? proposedOn(o)),
-    rationale: o.rationale,
+    // The Trade button's own words say "you", the owner: to an agent "you" is the agent.
+    rationale: o.rationale?.trim() === MANUAL_RATIONALE ? "Placed by the owner from the Trade button." : o.rationale,
     rejectionMessage: o.rejectionMessage,
     withdrawnReason: o.withdrawnReason,
     filledPrice: o.filledPrice,
@@ -78,7 +78,8 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
     avgCost: o.position.avgCost,
     history: histories.get(o.id) ?? null,
     // The stock table's word for it (`playbookName`): an order on no thesis, like a thesis filed under none, says "none".
-    playbook: playbookName(parseExpectation(o.expectation)?.setupId ?? (o.thesisId ? setupOf.get(o.thesisId) : null)),
+    playbook: playbookName(playbooks.get(o.id) ?? null),
+    floor: o.floor,
   }));
 }
 

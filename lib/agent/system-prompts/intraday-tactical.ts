@@ -190,11 +190,18 @@ export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = {
     // In hand: the analyst as get_analysts writes it, its playbooks as get_playbooks does, the market's numbers as the run kept them, then the stock's row as its get_stocks read, as a live fire makes them.
     calls: args.calls ?? [
       handCall("get_analysts", { analyst: args.analyst.id }, analystFull(args.analyst, args.capacity, parseTriggersResilient(args.analyst.triggers).triggers)),
-      handCall("get_playbooks", { stock: args.stock.ticker.toUpperCase() }, args.playbooks ?? "", 2),
+      handCall("get_playbooks", { ticker: args.stock.ticker.toUpperCase() }, args.playbooks ?? "", 2),
       handCall("get_market_context", {}, recordedReply(args.portfolioPieces, "market_numbers"), 3),
-      ...(args.stock.row ? [handCall("get_stocks", { tickers: [args.stock.ticker.toUpperCase()], detail: stockDepth(recordFor(args)) }, stockText(args), 4)] : []),
+      ...(args.stock.row ? [handCall("get_stocks", stockInput(record, args.stock), stockText(args), 4)] : []),
     ].filter((c) => record.calls?.some((x) => x.tool === c.tool)),
   });
+}
+
+/** The record's own get_stocks input, its thesis id the stock's; a stock with no saved id is asked for by ticker. */
+function stockInput(record: AgentRecord, stock: TacticalPromptArgs["stock"]): Record<string, unknown> {
+  const own = record.calls?.find((c) => c.tool === "get_stocks")?.input as Record<string, unknown> | undefined;
+  const id = typeof stock.row?.id === "string" ? stock.row.id : null;
+  return own && id ? { ...own, ids: [id] } : { tickers: [stock.ticker.toUpperCase()], detail: stockDepth(record) };
 }
 
 /** The stock as get_stocks' text gives it: what each of its situations asks, then its row. */

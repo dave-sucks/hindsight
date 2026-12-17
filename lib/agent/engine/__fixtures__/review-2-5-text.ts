@@ -20,18 +20,3 @@ export const REVIEW_2_5_TEXT: ReadonlyArray<readonly [string, string]> = [
 export function withReview25(text: string): string {
   return REVIEW_2_5_TEXT.reduce((t, [was, is]) => t.split(was).join(is), text);
 }
-
-const OLD_BANNER = "\n═══════════════════════════════════════════════════════════════════\nYOUR PLAYBOOKS — the ones you write a stock's triggers from\n═══════════════════════════════════════════════════════════════════\n";
-
-/**
- * The analyst's playbooks (2.5-3): under a plain heading, each playbook
- * ending with our record on it, by its id ("no closed trades yet" when it has
- * none; no line when it wasn't read), where the record was unlabelled lines of its own.
- */
-export function withReview25Playbooks(text: string, record: Record<string, string> | null | undefined, noRecord: string): string {
-  if (!text.startsWith(OLD_BANNER)) return text;
-  const body = text.slice(OLD_BANNER.length).replace(/\n+$/, "");
-  // A record that wasn't read (null) puts no line on any playbook.
-  const each = body.split("\n\n").map((p) => (record ? `${p}\n  ${record[p.slice(0, p.indexOf(" — "))] ?? noRecord}` : p));
-  return `## Your playbooks: the ones you write a stock's triggers from\n${each.join("\n\n")}`;
-}

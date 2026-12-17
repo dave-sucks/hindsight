@@ -102,6 +102,7 @@ const WRITER: ReadonlyArray<readonly [string, string]> = [
 ];
 
 const HOLDING_REFRESH: ReadonlyArray<readonly [string, string]> = [
+  ["A stock the owner moved to you is (its trades say when):", "A stock the owner moved to you is (its Activity says when):"],
   ["one of another analyst's does (the other analysts are listed, each with", "one of another analyst's does (every analyst in the book is in the get_analysts read made before your first message, each with"],
 ];
 

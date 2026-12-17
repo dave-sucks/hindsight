@@ -10,7 +10,8 @@ jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(()
 
 import { readFileSync } from "fs";
 import { situationSaid, type SituationCode } from "@/lib/agent/situations";
-import { ROW_FACTS, rowsForModel, thesesForModel } from "@/lib/agent/tools/get-stocks";
+import { ROW_FACTS } from "@/lib/agent/row-for-model";
+import { rowsForModel, thesesForModel } from "@/lib/agent/tools/our-stocks";
 
 const CASES = ["pbh-two-flags", "mu-earnings-review"];
 /** PBH's reads, kept when its case was retired (expert review F3): its situations are gone, its rows still the builder's input. */

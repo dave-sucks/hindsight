@@ -9,6 +9,7 @@
 import fx from "@/lib/agent/__fixtures__/levels-gone-htfl-mu-2026-11-16.json";
 import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow } from "@/lib/replay";
 import type { StockTableRow } from "@/lib/agent/stock-table";
+import { stockReaders } from "./__fixtures__/stock-readers";
 
 type Fx = { id: string; ticker: string; status: string; direction: string; horizon: string; setupId: string; analystId: string; oldColumns: Record<string, number | null>; triggers: unknown[] };
 const htfl = fx.htfl as unknown as Fx;
@@ -44,7 +45,7 @@ async function read(t: Fx) {
   // The screen's one list: the stock's table row, with its thesis beside it (a read by name is full).
   const stock = ((result.data as { stocks?: { rows: StockTableRow[] } }).stocks?.rows ?? []).find((r) => r.ticker === t.ticker)!;
   // What the model's text is written from (thesesText): the read at its depth.
-  const model = mod.thesesForModel(result.data as Record<string, unknown>, args as never);
+  const model = (await stockReaders()).thesesForModel(result.data as Record<string, unknown>, args as never);
   return { stock, model, screen: result.data };
 }
 

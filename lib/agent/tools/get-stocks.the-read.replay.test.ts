@@ -20,6 +20,7 @@ import { replayTool, thesisRow, thesisUpdateRow, positionRow } from "@/lib/repla
 import { situationText } from "@/lib/agent/situation-skills";
 import { situationSaid, type SituationCode } from "@/lib/agent/situations";
 import { thesesIn } from "@/lib/agent/stock-table";
+import { stockReaders } from "./__fixtures__/stock-readers";
 
 const snapshot = { text: "Nuclear baseload under long contracts; a clean uptrend, score 8.", citations: [] };
 const bull = { bullets: [{ text: "Hyperscaler power deals reprice the fleet." }] };
@@ -87,7 +88,8 @@ async function read(args: Record<string, unknown>) {
     quotes: { SYK: 273, CEG: 280 },
   });
   // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
-  const { getStocks, thesesForModel, rowsForModel } = loaded as typeof import("@/lib/agent/tools/get-stocks");
+  const { getStocks } = loaded as typeof import("@/lib/agent/tools/get-stocks");
+  const { thesesForModel, rowsForModel } = await stockReaders();
   type ForModel = { toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { value: unknown } };
   // The text the model is sent, by the tool as each run builds it (its mode in the run's context).
   const as = (runMode: string) => (getStocks({ runId: "r", userId: "u", analystId: "a", runMode } as never) as unknown as ForModel).toModelOutput({ toolCallId: "c1", input: args, output: result }).value as string;

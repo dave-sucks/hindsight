@@ -41,7 +41,7 @@ const schema = z.object({
     "Which catalog to query: 'archetype' for trading styles, 'source' for research sources, 'signal' for signal types, 'podcast-format' for podcast structural formats.",
   ),
   id: z.string().optional().describe(
-    "The entry ID (e.g. 'PEAD', 'SEC_EDGAR', 'INSIDER_BUYING', 'DAILY_NEWS_BRIEF'). Leave empty to list the index.",
+    "The entry ID (e.g. 'SEC_EDGAR', 'INSIDER_BUYING', 'DAILY_NEWS_BRIEF'). Leave empty to list the index.",
   ),
 });
 
@@ -84,8 +84,8 @@ export const readKnowledgeLibrary = defineTool({
         .join(" ");
     if (args.topic === "archetype") {
       return args.id
-        ? `Reading the ${humanize(args.id)} playbook`
-        : "Reading the playbooks";
+        ? `Reading the ${humanize(args.id)} trading style`
+        : "Reading the trading styles";
     }
     if (args.topic === "signal") {
       return args.id
@@ -123,7 +123,7 @@ async function readLibrary(args: z.infer<typeof schema>, ctx: ToolContext) {
       if (!id) {
         const index = archetypeIndex();
         return {
-          summary: `${index.length} playbooks: ${previewNames(index.map((a) => a.name))}`,
+          summary: `${index.length} trading styles: ${previewNames(index.map((a) => a.name))}`,
           data: {
             topic: "archetype" as const,
             mode: "index" as const,
@@ -132,26 +132,26 @@ async function readLibrary(args: z.infer<typeof schema>, ctx: ToolContext) {
           },
           // No sources on index views — browsing the catalog isn't a
           // citable claim. Entry loads still emit a source for the
-          // specific playbook the agent actually read.
+          // specific trading style the agent actually read.
           sources: [],
         };
       }
       const entry = getArchetype(id);
       if (!entry) {
         return {
-          summary: `Unknown playbook: ${id}`,
+          summary: `Unknown trading style: ${id}`,
           data: {
             topic: "archetype" as const,
             mode: "entry" as const,
             found: false,
             id,
-            hint: `Available playbooks: ${archetypeIndex().map((a) => a.name).join(", ")}`,
+            hint: `Available trading styles: ${archetypeIndex().map((a) => a.name).join(", ")}`,
           },
           sources: [],
         };
       }
       return {
-        summary: `Loaded the ${entry.name} playbook`,
+        summary: `Loaded the ${entry.name} trading style`,
         data: {
           topic: "archetype" as const,
           mode: "entry" as const,
@@ -162,7 +162,7 @@ async function readLibrary(args: z.infer<typeof schema>, ctx: ToolContext) {
           // tool row — same pattern Claude/Notion use. No custom card.
           content: formatArchetypeMarkdown(entry, await loadSetupOverrides(ctx.accountId)),
         },
-        // No source emission — the playbook IS the tool row itself,
+        // No source emission — the trading style IS the tool row itself,
         // expandable to show the full content. A citation chip would
         // imply an external reference, which this isn't.
         sources: [],

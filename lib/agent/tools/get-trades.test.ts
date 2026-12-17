@@ -4,7 +4,8 @@ jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn() }));
 jest.mock("@/lib/agent/proposal-facts-load", () => ({ ORDER_WITH_ANALYST: { position: true }, proposalFactsOf: jest.fn(async () => []) }));
 
 import { prisma } from "@/lib/prisma";
-import { getTrades, isPlaybook, playbookOf } from "./get-trades";
+import { getTrades } from "./get-trades";
+import { isPlaybook, playbookOf } from "./read-args";
 
 describe("get_trades' playbook filter", () => {
   it("reads a playbook by its name or id, and none for a stock never filed under one or filed under none fits", () => {

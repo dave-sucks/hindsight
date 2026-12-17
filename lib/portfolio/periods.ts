@@ -1,10 +1,8 @@
 /**
- * periods.ts — the account's day, week, month, year and whole life, worked out
- * one way for every reader: the dashboard header (components/dashboard/
- * DashboardClient.tsx) and the portfolio snapshot every agent reads
- * (snapshot.ts) both call `periodChange` on the curves `accountCurves` builds.
- * Before, the header worked the week, month and year out in the page and the
- * snapshot had none of them.
+ * periods.ts — the account's day, week, month, year and whole life for the
+ * dashboard header (components/dashboard/DashboardClient.tsx), which calls
+ * `periodChange` on the curves `accountCurves` builds. The snapshot every agent
+ * reads (snapshot.ts) gives the day and the whole life only.
  *
  * The P&L is net of deposits (contributions.ts): a window's dollars are the
  * deposit-adjusted curve's last point less its first, so money put in or taken

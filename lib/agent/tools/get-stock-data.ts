@@ -104,6 +104,8 @@ interface Shared {
   since: { ymd: string; at: Date; bars: Map<string, DayBar[]>; spyNow: number | null } | null;
   /** Each stock's market cap from the day's listing (`marketCaps`): the one the stock's row says. */
   caps: Map<string, number>;
+  /** The stocks are ours, each read after its row, which says Wall Street's view. */
+  streetOnRow: boolean;
 }
 
 async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promise<StockDataEntry> {
@@ -233,6 +235,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     insider,
     insiderCluster: buys ? describeCluster(insiderCluster(buys, 30)) : null,
     catalystOnFile: onFile,
+    streetOnRow: shared.streetOnRow,
   });
 
   return {
@@ -260,7 +263,7 @@ export interface StockDataRead {
  * Up to MAX_TICKERS stocks in full. `since`: each stock's move since that New York date against the S&P's.
  * The stock's row and chart line are said beside each text (get_stocks), never in it (ER-150 item 3).
  */
-export async function readStockData(tickers: string[], opts: { since?: string; ctx: ToolContext }): Promise<StockDataRead> {
+export async function readStockData(tickers: string[], opts: { since?: string; ctx: ToolContext; streetOnRow?: boolean }): Promise<StockDataRead> {
   const { since, ctx } = opts;
     const asked = [...new Set(tickers.map((t) => t.trim().toUpperCase().replace(/^\$/, "")).filter(Boolean))];
     const shown = asked.slice(0, MAX_TICKERS);
@@ -288,6 +291,7 @@ export async function readStockData(tickers: string[], opts: { since?: string; c
       gics,
       spy,
       caps,
+      streetOnRow: opts.streetOnRow ?? false,
       since:
         sinceAt && since && sinceBars
           ? { ymd: since, at: sinceAt, bars: sinceBars, spyNow: priceNowOf(quotes[BENCHMARK]?.quote, sinceBars.get(BENCHMARK) ?? [], now)?.price ?? null }

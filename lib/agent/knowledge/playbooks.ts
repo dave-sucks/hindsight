@@ -213,9 +213,10 @@ export function onStockBySlot(triggers: unknown): LineOnStock {
 }
 
 /**
- * The stock's playbook, one block (expert review 2.5-1): its one text (`playbookText`), its lines for where the stock
- * is (a holding's or a watch's) each marked on the stock or not (`onStockBySlot`; a replay whose recording kept only
- * sentences hands its own match). The stock's own line is said only where it reads differently from the playbook's (a
+ * A write's reply on the stock's playbook (a switch, a watch's move): its one text (`playbookText`), its lines for
+ * where the stock is (a holding's or a watch's) each marked on the stock or not (`onStockBySlot`; a replay whose
+ * recording kept only sentences hands its own match), under a heading of its own: a read of the stock's playbook is
+ * get_playbooks' (`playbookSections`). The stock's own line is said only where it reads differently from the playbook's (a
  * priced key): the same sentence twice told the run nothing (expert review F1-28). A stock with no playbook says so
  * under the same heading, in the one word (`NO_PLAYBOOK`, ER-150).
  */
@@ -226,7 +227,7 @@ export function stockPlaybookText(
   onStock: LineOnStock = onStockBySlot(stock.triggers),
 ): string {
   const T = stock.ticker.toUpperCase();
-  return [`## $${T}'s playbook`, setup ? playbookText(setup, templates, { stock: { held: stock.held, mark: onStock } }) : NO_PLAYBOOK].join("\n");
+  return [`## $${T}'s playbook lines, on the stock or not`, setup ? playbookText(setup, templates, { stock: { held: stock.held, mark: onStock } }) : NO_PLAYBOOK].join("\n");
 }
 
 /**

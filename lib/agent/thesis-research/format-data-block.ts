@@ -74,7 +74,7 @@ export interface FinancialsInput {
   errors?: string[];
 }
 
-export interface AnalystCoverageInput {
+interface AnalystCoverageInput {
   consensus: {
     rating: string;
     bullish: number;
@@ -98,7 +98,7 @@ export interface AnalystCoverageInput {
   errors?: string[];
 }
 
-export interface InsiderInput {
+interface InsiderInput {
   windowDays: number;
   netDirection: "BUYING" | "SELLING" | "MIXED" | "FLAT";
   netValue: number;
@@ -512,9 +512,6 @@ function buildInsider(i: InsiderInput | null): string {
   return lines.join("\n");
 }
 
-/** The stock's own numbers, the ones the rest of the block gives: its row in the peer table reads them, so each fact has one number. */
-/** How far back the Writer's filings call reads: past one quarter's gap between two earnings releases. */
-export const FILINGS_DAYS = 120;
 
 // ── Main exporter ───────────────────────────────────────────────────────────
 
@@ -548,6 +545,8 @@ export interface StockDataReplyInputs {
   /** Open-market insider buying over 30 days, one sentence (describeCluster); null: "unavailable". */
   insiderCluster: string | null;
   catalystOnFile: CatalystOnFileInput;
+  /** The stock's row says Wall Street's view (one of ours, read in full after its row): no coverage section. */
+  streetOnRow?: boolean;
 }
 
 /** One report in a line: "2026-11-23 before the open (quarter ended …): EPS $0.34 vs $0.32 est (+7.1%) · revenue $1.58B vs $1.56B est · traded 2026-11-23: gap +4.1%, close +2.0%, volume 2.8× normal". */
@@ -595,7 +594,7 @@ export function formatStockData(inputs: StockDataReplyInputs): string {
   sections.push(`## Earnings History\n\n${buildReports(inputs.reports)}`);
   const eventOnFile = buildEventOnFile(inputs.catalystOnFile);
   if (eventOnFile) sections.push(`## Event date on file\n\n${eventOnFile}`);
-  sections.push(`## Analyst Coverage\n\n${buildAnalystCoverage(inputs.analystCoverage)}`);
+  if (!inputs.streetOnRow) sections.push(`## Analyst Coverage\n\n${buildAnalystCoverage(inputs.analystCoverage)}`);
   const annual = inputs.financials?.annual ?? [];
   const last = annual.length ? annual[annual.length - 1] : null;
   const valuation = buildValuation({

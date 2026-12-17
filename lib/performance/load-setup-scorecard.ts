@@ -17,11 +17,13 @@ import { prisma } from "@/lib/prisma";
 import { thesisOfPositions } from "@/lib/trading/position-thesis";
 import { positionCosts } from "@/lib/trading/sale-result";
 import { parseStopFromDecision, type ClosedTrade } from "@/lib/performance/setup-scorecard";
+import { playbookAt, playbooksOfTheses } from "@/lib/trading/trade-playbook";
+import { parseExpectation } from "@/lib/agent/expectation";
 
 export const SCORECARD_SINCE = new Date("2026-05-27T00:00:00Z");
 
 async function thesisByPosition(positionIds: string[]) {
-  const [thesisOf, decisions] = await Promise.all([
+  const [thesisOf, decisions, openings] = await Promise.all([
     thesisOfPositions(positionIds),
     positionIds.length
       ? prisma.tradeDecision.findMany({
@@ -30,18 +32,26 @@ async function thesisByPosition(positionIds: string[]) {
           select: { positionId: true, reasoning: true },
         })
       : Promise.resolve([]),
+    // Each position's opening buy: the playbook it was made on is the trade's (lib/trading/trade-playbook.ts).
+    positionIds.length
+      ? prisma.order.findMany({
+          where: { positionId: { in: positionIds }, intent: "OPEN", status: "FILLED" },
+          orderBy: { createdAt: "asc" },
+          select: { positionId: true, expectation: true, createdAt: true, proposedAt: true },
+        })
+      : Promise.resolve([]),
   ]);
+  const opening = new Map<string, (typeof openings)[number]>();
+  for (const o of openings) if (o.positionId && !opening.has(o.positionId)) opening.set(o.positionId, o);
   const first = new Map<string, string | null>();
   for (const d of decisions) if (d.positionId && !first.has(d.positionId)) first.set(d.positionId, d.reasoning);
-  const thesisIds = Array.from(new Set(thesisOf.values()));
-  const theses = thesisIds.length
-    ? await prisma.thesis.findMany({ where: { id: { in: thesisIds } }, select: { id: true, setupId: true } })
-    : [];
-  const thesis = new Map(theses.map((t) => [t.id, t]));
-  return (positionId: string) => {
+  const playbooks = await playbooksOfTheses(Array.from(new Set(thesisOf.values())));
+  return (positionId: string, openedAt: Date) => {
     const thesisId = thesisOf.get(positionId) ?? null;
-    const t = thesisId ? thesis.get(thesisId) : undefined;
-    return { thesisId, setupId: t?.setupId ?? null, decisionText: first.get(positionId) ?? null };
+    const stock = thesisId ? playbooks.get(thesisId) : undefined;
+    const buy = opening.get(positionId);
+    const setupId = playbookAt(buy ? (buy.proposedAt ?? buy.createdAt) : openedAt, parseExpectation(buy?.expectation)?.setupId ?? null, stock?.changes ?? [], stock?.now ?? null);
+    return { thesisId, setupId, decisionText: first.get(positionId) ?? null };
   };
 }
 
@@ -69,7 +79,7 @@ export async function loadClosedTrades(opts: {
   const [lookup, paid] = await Promise.all([thesisByPosition(ids), positionCosts(prisma, ids).catch(() => new Map<string, number>())]);
   // Position.realizedPnl is every sale's dollars, trims included (lib/trading/sale-result.ts).
   return positions.map((p) => {
-    const t = lookup(p.id);
+    const t = lookup(p.id, p.openedAt);
     return {
       id: p.id,
       analystId: p.analystId,

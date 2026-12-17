@@ -36,6 +36,7 @@ import { etDateOf } from "@/lib/market-data/intraday-window";
 import { dayBound, proposalPrices, proposalsHeader, proposedOn, type PriceNow, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { getThesesDataToday, listProposalsToday, proposalsToday } from "./todays-words";
 import { rowText } from "@/lib/agent/row-for-model";
+import { isScreen } from "@/lib/agent/tools/get-stocks";
 import type { PositionRowFacts } from "@/lib/agent/position-line";
 import { reasonName } from "@/lib/performance/setup-scorecard";
 
@@ -200,9 +201,12 @@ export async function answerRead(toolName: string, input: Record<string, unknown
       return theses(input, state, hook, toolCallId);
     case "get_stock_data":
       return stockData(input, state, hook, toolCallId);
-    // A recorded read of a stock's data is kept as its run read it: today's hook writes get_stocks' text, not that.
+    // A read of our stocks by name is their rows, as get_theses was. In full, a stock's data is kept as its run read
+    // it: today's hook writes get_stocks' text, not that. A screen is the run's own reply.
     case "get_stocks":
-      return tickersOf(input).length ? stockData(input, state, undefined, toolCallId) : sameCall(toolName, input, state, hook, toolCallId);
+      if (isScreen(input)) return sameCall(toolName, input, state, hook, toolCallId);
+      if (input.detail === "full" && tickersOf(input).length) return stockData(input, state, undefined, toolCallId);
+      return tickersOf(input).length || listOf(input.ids).length ? theses(input, state, hook, toolCallId) : sameCall(toolName, input, state, hook, toolCallId);
     case "web_search":
       return search(input, state, hook, toolCallId);
     // ER-150: list_proposals is get_trades; a case recorded under it still answers it.
@@ -210,7 +214,7 @@ export async function answerRead(toolName: string, input: Record<string, unknown
       return proposals(input, state, hook, toolCallId);
     // Positions design, PR 4: the closed trades (read_trade_results, get_trades at CLOSED) are get_positions' sold ones.
     case "get_positions":
-      return (await sameCall(toolName, input, state, hook, toolCallId)) ?? (input.status === "open" || input.group ? null : soldPositions(input, state, hook, toolCallId));
+      return (await sameCall(toolName, input, state, hook, toolCallId)) ?? (input.group ? null : soldPositions(input, state, hook, toolCallId));
     default:
       return sameCall(toolName, input, state, hook, toolCallId);
   }
