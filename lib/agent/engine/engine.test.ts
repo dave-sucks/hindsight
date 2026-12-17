@@ -186,7 +186,8 @@ describe("the Portfolio Manager", () => {
     // ER-189: the analysts, the market, the write-ups, the account, the stock table and the waiting trades are its up-front calls.
     expect(built.calls?.map((c) => c.tool)).toEqual(["get_analysts", "get_market_context", "get_writeups", "get_writeups", "get_positions", "get_stocks", "get_trades"]);
     // ER-189 H: each sentence names the read made before its first message (./__fixtures__/er-189-h-text.ts).
-    expect(built.instructions).toBe(withEr189HManager(withEr189FManager(withEr189A(`${withEr189EManager(withRowByName(withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`))));
+    // ER-208: it weighs a buy whose stop doesn't fit as the two runs that trade do, from their own file, before the rules.
+    expect(built.instructions).toBe(withEr189HManager(withEr189FManager(withEr189A(`${withEr189EManager(withRowByName(withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))))}${instructionText("stop-doesnt-fit.md")}\n\n${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`))));
     expect(built.message).toBe(dateLine(NOW, "LIVE"));
   });
 
@@ -196,8 +197,8 @@ describe("the Portfolio Manager", () => {
     const cut = (where: "instructions" | "message", text: string) => byParts(built.parts.filter((p) => p.where === where), text)!;
     const rows = [...cut("instructions", built.instructions).parts, ...cut("message", built.message).parts];
     expect(rows.map((r) => r.group)).toEqual(["Instructions", "Context"]);
-    // Its one document, the rules it imports marked where they start.
-    expect(rows[0].sections.map((s) => s.label)).toEqual(["portfolio-manager.md", "@rules.md", "portfolio-manager.md", "@reading-stocks.md"]);
+    // Its one document, the files it imports marked where they start.
+    expect(rows[0].sections.map((s) => s.label)).toEqual(["portfolio-manager.md", "@stop-doesnt-fit.md", "portfolio-manager.md", "@rules.md", "portfolio-manager.md", "@reading-stocks.md"]);
     expect(built.message).not.toContain("## Market and portfolio");
   });
 

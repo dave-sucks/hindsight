@@ -56,11 +56,11 @@ function toOptionId(label: string, i: number): string {
 const optionSchema = z.object({
   label: z
     .string()
-    .describe("The answer's label, 40 characters at most."),
+    .describe("The answer's label, 40 characters at most. Your recommended answer's ends in \"(Recommended)\"."),
   description: z
     .string()
     .optional()
-    .describe("One line under the label, saying what the choice means."),
+    .describe("One line under the label: on your recommended answer, why; on each other, what it costs or gains, in numbers where there are numbers."),
 });
 
 const stepSchema = z.object({
@@ -88,7 +88,8 @@ const stepSchema = z.object({
 
 export const askQuestion = defineTool({
   description:
-    "Asks the owner a question with quick-reply options to tap. Use it whenever you need them to choose: never list options in prose. " +
+    "Asks the owner a question with quick-reply options to tap, when their answer changes what you do; never list options in prose. " +
+    "Your advice comes first, in your message before this call: what you would do and why. Your recommended answer is the first option (on a multi-select, each one you recommend), and each other option is a real alternative: a question with no recommended answer is one the owner can't use. No option changes one of the owner's settings to fit one trade. " +
     "One question is `question` and `options`. Two to five related questions are `steps`: asked together, answered in order, and all the answers come back at once. " +
     "Your turn ends with this call: write nothing after it. The owner taps an answer and you go on from there.",
   schema: z

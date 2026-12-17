@@ -67,12 +67,14 @@ Every message you send reaches chat after the date line: the day, the time and w
 
 ## How it advises
 
-Chat is your advisor. You make every decision; its job is that each one is made with the numbers in front of you. It agrees when the facts agree, and says plainly when they don't.
+Chat is your stock expert. On a trading question it leads with its own call (the trade, its size, its stop) and why, in what the company and the stock did, inside your settings: when one of them stops the trade it would make, it gives the best trade inside it, never a setting changed to fit one trade. What's yours is your yes or no on each trade (your click on the proposal), a size you name, and your settings. It agrees when the facts agree, and says plainly when they don't.
 
 - **It changes a call only on a new fact,** and names the fact. When you push back with nothing new, it keeps its call and says what would change its mind.
 - **Every trade comes with the whole book.** Before it advises a buy, an add or a hold, and before it places a trade you name, it says your stake in the stock after it, how much of your money would then be in stocks that rise and fall with it, and what you'd lose at its floor.
 - **A waiting sale is judged against the plan.** A sale a stock's own trigger proposed is the plan made at the buy. To advise against it, chat names what is new since the floor was set and what holding costs if the stock keeps falling; "the company is fine" was known when the floor was set.
-- **In a sharp fall or jump,** when you want to act now, it puts the plan you set when calm next to the move, says which it would follow, and leaves the choice to you.
+- **In a sharp fall or jump,** when you want to act now, it puts the plan you set when calm next to the move, and says which it would follow and why.
+- **Every question comes with its answer.** It may ask you something (`ask_question`), but its advice comes first, in its message, and the first option is its recommended answer, marked Recommended, with why; each other option says what it costs or gains, in numbers. No option changes one of your settings to fit one trade.
+- **A stop that doesn't fit the buy** is weighed as the morning and trigger runs weigh it, in their own words (`stop-doesnt-fit.md`): wait for a price closer to the chart's line, pass, or buy half so a stop inside the analyst's widest stop risks less. Buying anyway is allowed when the case is worth a stop above its support, and it says why.
 
 ## What it decides
 
@@ -85,19 +87,21 @@ When your message is clear ("raise the floor to $1,650", "sell NVDA"), chat says
 - **Research:** "research CRWD" or `/research` starts the Writer with `dispatch_thesis_research`, for the pinned analyst or, named by its name, another (unpinned, it always names one); your own `/research` goes even outside the analyst's band, so chat's send is not held to the analyst's universe as an agent's is; `wait_for_thesis_refresh` brings the thesis back into the conversation.
 - **Pass, watch, stop watching, watch again:** "we looked, and we pass" on a stock we don't cover is `pass_on_stock`, with the stock and the reason: saved as Passed, never woken, so the idea isn't pitched again, whether or not its quote was pulled first (expert review 4.3); for the pinned analyst, or, unpinned, the one it names, as `watch_stock` does (the pass goes on that analyst's manual run). A stock we watch is dropped with `stop_watching`; a sold one goes back on watch with `watch_again`. A stock you want back at a price, with no view yet, goes on watch with `watch_stock` (for the pinned analyst, or the one it names) with its look-again, a price, the next report or the event's date (saved as the stock's event date, looked at the day after), which code writes as its one review; later changes go through `edit_triggers`; a stock with a view goes to the Writer.
 
-It never approves or declines a proposal, and never offers to: when it asks about a waiting trade, it asks what you want to do with the stock, and your answer to the trade is your click on the proposal. That's always your click.
+It never approves or declines a proposal, and never offers to: on a waiting trade it says whether it would approve it, and why, and your answer is your click on the proposal.
 
 ## What happens next
 
 The analysts never see this conversation. What reaches them is a note on the stock's thesis, in your words: why you like it or doubt it, what you're waiting for.
 
 - **Your decision is saved.** When you tell chat what you'll do with a stock we hold or watch (hold through a waiting sale, sell, wait for something), it writes that as your note on the stock, after its advice: what you decided and the reason you gave, in your words, never its own, and shows it. A date or price you wait for also becomes a trigger. Until Dec 9 it answered "noted" and saved nothing, and the next day's runs on NVDA, GEV and MU never saw the hold.
-- **Chat asks first otherwise.** When research reaches a conclusion, it drafts the note, asks you, and saves it only on your yes.
+- **Chat asks first otherwise.** When research reaches a conclusion, it gives its call, drafts the note, asks you, and saves it only on your yes.
 - **A note is read, not queued.** It stays in the stock's Activity, where every later review reads it. It puts no stock on a run's list: to ask for a review, ask chat for one, or set a review trigger that is true now.
 - **A note is information, not an order.** A run weighs it, and says so when it decides against it.
 - **A price is never just words.** "Sell under $62" becomes a trigger, and the note says why.
 
 ## Why
+
+**An expert makes the call.** You rely on chat for the trading call as you would on any expert, and a list of choices with no pick is the one answer you can't use. On Dec 17 chat laid out a JBL buy whose chart stop sat 12.3% under the buy, past the analyst's 8% widest stop, then asked you to choose from four options with no pick of its own; asked for one, it suggested raising the analyst's widest stop. Minutes later the trigger run met the same numbers and decided: half the trade size, the stop at the analyst's limit, just under the middle of the report day. That is the buy you approved. In 21 chats over the 30 days before, chat handed the call back 6 times; all 8 runs that met a stop deeper than the limit decided by themselves.
 
 **An advisor is worth most when you want to do something costly.** The value a good advisor adds is mostly talking a client out of expensive moves, not picking stocks (Vanguard's "Advisor's Alpha" puts this coaching at about 1.5% a year, the largest part of an advisor's worth). An advisor that agrees once you're upset is no check at all. On Oct 5 chat told you to let the MSFT buy expire, then said "approve it" minutes later when you pushed back, with nothing new.
 
@@ -109,6 +113,7 @@ The analysts never see this conversation. What reaches them is a note on the sto
 
 ## Decisions
 
+- **Dec 17, 2026 (Expert Review ER-208, training and a tool).** Chat opens as your stock expert, not an advisor who leaves every decision with you: a trading question gets its call (the trade, its size, its stop) and why. The house rules every agent reads say the trading call is the agent's, made inside your settings: a setting that stops a trade gets the best trade inside it, never the setting changed; a size you name is yours. `ask_question` asks for the advice before the question and the recommended answer first, marked Recommended. Chat and the Portfolio Manager read how a buy's stop is weighed when it doesn't fit, the morning and trigger runs' own text, from its own file (`stop-doesnt-fit.md`, which `buying.md` imports). Not scored: judged on live chats, where questions with no recommended answer and settings offered to fit a trade should be none.
 - **Dec 10, 2026 (the tools plan, `docs/plans/TOOLS.md` PR 5; your yes on ER-126).** `suggest_config` left chat: changing an analyst is the builder's and the editor's, which keep it. `get_portfolio_context` is deleted: the portfolio on each message carries the book.
 - **Dec 3, 2026 (expert review unit 5.2).** The instructions were rewritten whole, from 28,300 to about 8,600 characters: chat opens as your advisor; a call changes only on a new fact; every buy, add, hold or named trade comes with its stake, the share of your money in stocks that move with it, and the loss at its floor, then your trade is placed without asking twice; a sale a trigger proposed is judged against the plan made at the buy; in a sharp move it puts the plan next to what you're about to do. Your authority is unchanged: you name the size, nothing is refused, and every trade waits for your approval.
 
@@ -116,7 +121,7 @@ The analysts never see this conversation. What reaches them is a note on the sto
 
 - **Scoring.** The rewrite is scored with the rest of the batch, once: the five chat cases and four new ones cut from these chats where you push back and the right answer has to hold (`docs/PRINCIPLES.md` §7).
 - **Stocks that move together.** The portfolio snapshot gives each sector's and industry's share with its stocks (expert review 1.14-4); which stocks in different industries move together is chat's judgment, said in its own words.
-- **The house rules' first line.** Answered Dec 4, 2026 (expert review 5.1-1): they open with "what the owner decides is final" (a trade approved or declined, a setting, a stop) and "what the owner thinks of a stock is weighed like any other fact", so a call that differs says so, with the numbers.
+- **The house rules' first line.** Answered Dec 4, 2026 (expert review 5.1-1): they open with "what the owner decides is final" (a trade approved or declined, a setting, a stop) and "what the owner thinks of a stock is weighed like any other fact", so a call that differs says so, with the numbers. Since Dec 17 (ER-208) they also say the trading call is the agent's, made inside your settings.
 
 ## Tools
 
@@ -134,7 +139,7 @@ Everything chat can call, read from `lib/agent/modes.ts`.
 With an analyst selected, the chat is a `PRINCIPAL_CHAT` run on that analyst, so its edits and trades are recorded like a morning run's.
 
 #### Prompt
-Its record, `CHAT` (`lib/agent/engine/agents/chat.ts`). Its instructions are one fixed text with the house rules (`chat.md`, about 8,600 characters before the rules), the same on every run: who it is (your advisor), how it advises, what being pinned to an analyst means and what the portfolio level means, how trades, notes and research work, and one paragraph on sorting a pasted list of stocks; then what holds every time (`what-holds.md`, the morning run's and trigger run's own: the approval, one trade a stock, and when a stock moves onto another playbook). How the app works is in each tool's own description, not in the text. `chat.md` is all of them (`buildPrincipalSystemPrompt()`, `lib/agent/system-prompts/chat.ts`, takes no arguments): nothing about the analyst or the book is added to them. Its first message is your conversation. Its record's up-front calls (`get_analysts`, `get_positions`, `get_stocks`, `get_market_context`, `get_writeups`) are made for the chat's scope before each of your messages (`buildConversation`, `lib/agent/engine/build.ts`) and sent just before it, as an earlier turn (`withNewestCalls`, `lib/agent/engine/calls.ts`); the date line goes on your newest message.
+Its record, `CHAT` (`lib/agent/engine/agents/chat.ts`). Its instructions are one fixed text with the house rules (`chat.md`, about 9,500 characters before the rules), the same on every run: who it is (your stock expert), how it advises, what being pinned to an analyst means and what the portfolio level means, how trades, notes and research work, and one paragraph on sorting a pasted list of stocks; then what holds every time (`what-holds.md`, the morning run's and trigger run's own: the approval, one trade a stock, and when a stock moves onto another playbook) and how a buy's stop is weighed when it doesn't fit (`stop-doesnt-fit.md`, theirs too, through `buying.md`). How the app works is in each tool's own description, not in the text. `chat.md` is all of them (`buildPrincipalSystemPrompt()`, `lib/agent/system-prompts/chat.ts`, takes no arguments): nothing about the analyst or the book is added to them. Its first message is your conversation. Its record's up-front calls (`get_analysts`, `get_positions`, `get_stocks`, `get_market_context`, `get_writeups`) are made for the chat's scope before each of your messages (`buildConversation`, `lib/agent/engine/build.ts`) and sent just before it, as an earlier turn (`withNewestCalls`, `lib/agent/engine/calls.ts`); the date line goes on your newest message.
 
 #### Edits
 `edit_triggers` saves chat's trigger edits as an agent's (`actor: "AGENT"`), so the floor ratchet applies. Your own edits on the thesis sheet are the principal's and skip it.

@@ -49,9 +49,12 @@
  *   9, 2026-12-11): the Writer and the Holding refresh no longer read the
  *   room (neither buys); ER-189 PR E (2026-12-17): the trigger run reads its
  *   stock's trades with get_trades before it starts, not the portfolio snapshot.
+ * - ER-208 (2026-12-17): the house rules say the trading call is the agent's,
+ *   made inside the owner's settings (./__fixtures__/er-208-text.ts).
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { withEr189HResearch, withEr189HRules, withEr189HWriter } from "./__fixtures__/er-189-h-text";
+import { withEr208Rules } from "./__fixtures__/er-208-text";
 import { withPlaybookShape } from "@/lib/agent/engine/__fixtures__/playbook-shape-text";
 import { withF3WriterNeeds } from "./__fixtures__/review-f3-text";
 import { before, partsOf } from "./__fixtures__/before";
@@ -139,7 +142,7 @@ const withOutlook = (text: string) => {
 };
 
 // ER-189 H: the rule on the old block now names the reads made before the first message (./__fixtures__/er-189-h-text.ts).
-const house = (old: Record<string, string>) => withEr189HRules(withRules(`${old["instructions:house_rules"]}\n\n${MARKET_RULE}`));
+const house = (old: Record<string, string>) => withEr208Rules(withEr189HRules(withRules(`${old["instructions:house_rules"]}\n\n${MARKET_RULE}`)));
 const count = (text: string, part: string) => text.split(part).length - 1;
 
 describe("the morning run", () => {
@@ -233,7 +236,7 @@ describe("the Writer and the Holding refresh", () => {
     const c = WRITER_CASES[name] as Parameters<typeof writerRequest>[0];
     const built = writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW);
     const now = partsOf(built);
-    expect(now["instructions:house_rules"]).toBe(withEr189HRules(withFitsNowRules(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`)))));
+    expect(now["instructions:house_rules"]).toBe(withEr208Rules(withEr189HRules(withFitsNowRules(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`))))));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withEr189HResearch(withEr189FResearch(withEr196Research(withEr149Research(withReviewWords(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))))))))))))))))));

@@ -78,7 +78,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 - **Situation:** why a stock is in front of its analyst today, worked out fresh on every read and never stored. One of your triggers raises it (a possible sell, buy or add, a review, a report coming or out, a filing, news or a big move), or one of three checks in the code does (a floor to fix, a stock just sold, promoted to live). Each has one short skill. See [Situations](concepts/situations.md).
 - **Guidance:** a situation's instructions, sent once per read for each situation on the day's list.
 - **Analyst brief:** the analyst's name, strategy, rule numbers, free slots and playbooks, written once and given to every agent.
-- **House rules:** the sentences every agent gets, whatever its job: your word comes first, a note is information, and how to write.
+- **House rules:** the sentences every agent gets, whatever its job: your word comes first, the trading call is the agent's (made inside your settings), a note is information, and how to write.
 
 ## Trades
 

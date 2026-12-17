@@ -99,7 +99,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: −198, ER-189 PR E: the run's trades waiting are a get_trades call before it starts (not in this sample, which is the instructions and the first message); the snapshot block and the idle-cash sentence go, and its section is The market.
   // 2026-12-17: +43, ER-189 PR F: the book is the run's get_stocks reads before it starts (not in this sample); its instructions and the research rules say the stock's data is that read.
   // 2026-12-17: +259, ER-189 H, every agent's context its up-front calls: its sentences name the reads made before the first message, and the house rule on them names no block.
-  daily: 41_895,
+  // 2026-12-17: +370, ER-208: the house rules say the trading call (whether, when, how much, where the stop goes) is the agent's, made and said why, inside the owner's settings: a setting that stops a trade gets the best trade inside it, never the setting changed; a size the owner names is theirs.
+  daily: 42_265,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -181,7 +182,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: −28, ER-189 PR E: the trigger run starts from the stock's trades (a get_trades call), not the portfolio snapshot.
   // 2026-12-17: −34, ER-189 PR F: the stock's row is a get_stocks call before the first message (counted here with its call line); its instructions say that read is its read of the stock.
   // 2026-12-17: +139, ER-189 H, every agent's context its up-front calls: the same, and what each situation asks is in its get_stocks read.
-  tactical: 16_398,
+  // 2026-12-17: +370, ER-208: the same house rules.
+  tactical: 16_768,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -241,7 +243,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-16: +126, ER-196: after the save and its triggers, the run ends with a sentence or two, not the thesis written out again.
   // 2026-12-17: +31, ER-189 PR F: the research rules say the stock's data is the get_stocks read made before the first message.
   // 2026-12-17: +167, ER-189 H, every agent's context its up-front calls: the same, its analyst and playbooks are its reads.
-  writer: 15_423,
+  // 2026-12-17: +370, ER-208: the same house rules.
+  writer: 15_793,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -301,7 +304,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-17: +47, ER-189 PR E: get_positions is the account and the sold positions; a stock we hold is its get_stocks row.
   // 2026-12-17: −696, ER-189 H, every agent's context its up-front calls: the chat's analysts are its get_analysts read before each message, not its text.
-  chat: 19_216,
+  // 2026-12-17: +1,841, ER-208: the same house rules (+370); the chat imports how a buy's stop is weighed when it doesn't fit, the trigger run's own text (+1,453); its opening is the owner's stock expert, who leads a trading question with its call, and the hand-backs ("leave the decision with them", "leave the choice to them", ask what they want with a waiting trade) go (+18).
+  chat: 21_057,
 };
 
 /**
@@ -659,7 +663,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-17: −1,393, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes.
   // 2026-12-17: −366, ER-189 PR E: get_positions reads the account and the sold positions, no open rows or status.
   // 2026-12-17: +957, ER-189 #1571, #1572 and H: get_analysts in place of list_analysts and read_analyst_config, get_playbooks and get_market_context join the list.
-  principal: 44_458,
+  // 2026-12-17: +610, ER-208: ask_question says the advice comes first, in the message before it, the recommended answer is the first option, marked "(Recommended)" with why, each other option says what it costs or gains, and no option changes a setting to fit one trade.
+  principal: 45_068,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

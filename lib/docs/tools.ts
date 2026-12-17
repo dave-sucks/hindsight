@@ -310,7 +310,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Ask you",
     kind: "run",
     sources: ["hindsight"],
-    summary: "A question with two to five answers to tap.",
+    summary: "A question with two to five answers to tap, after its advice, its recommended answer first.",
   },
   suggest_config: {
     name: "Propose settings",
