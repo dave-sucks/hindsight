@@ -419,7 +419,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +131, get_stocks' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
   // 2026-12-14: +59, get_stocks says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
-  "research-run": 33_086,
+  // 2026-12-17: −173, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes.
+  "research-run": 32_913,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.

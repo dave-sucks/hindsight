@@ -3,7 +3,7 @@
  * (status RETIRED, retiredReason SOLD, lib/proposals/thesis-flips.ts) and can land before the write-up's context
  * is read. The stock up front is get_stocks on the thesis's id at any status (lib/agent/context/the-stock.ts), so the
  * write-up still gets the stock's table line, its price and its row; a read by ticker among the live stocks finds
- * nothing.
+ * only its market row.
  */
 import { replayTool, thesisRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_ANALYST_ID, REPLAY_USER_ID } from "@/lib/replay";
 import { THESIS_STATUSES } from "@/lib/thesis-status";
@@ -65,8 +65,9 @@ describe("the Auto write-up after a full sale: its stock, retired by the fill", 
     expect(text).toContain("Sell if below $655");
   });
 
-  it("is not found by its ticker among the live stocks, the read the stock up front made before", async () => {
+  it("is not found by its ticker among the live stocks, the read the stock up front made before: that read is MU's market row alone (ER-189)", async () => {
     const { result } = await replayTool("get-stocks", "getStocks", { seed: seed(), args: { tickers: ["MU"], detail: "full" }, quotes: { MU: 650 } });
-    expect((result as { summary?: string }).summary).toBe("No theses match those filters.");
+    expect((result as { summary?: string }).summary).toBe("1 stock.");
+    expect(JSON.stringify((result as { data?: unknown }).data)).not.toContain("t_mu");
   });
 });

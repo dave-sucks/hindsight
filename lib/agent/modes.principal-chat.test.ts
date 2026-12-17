@@ -62,7 +62,7 @@ describe("every tool the chat prompt names is one it can call", () => {
   ];
 
   it("routes to tools that exist", () => {
-    for (const t of ["get_sec_filings", "get_stocks", "get_stocks"]) {
+    for (const t of ["get_sec_filings", "get_stocks"]) {
       expect(ALLOWLIST.has(t)).toBe(true);
     }
     expect(namedTools.length).toBeGreaterThanOrEqual(5);

@@ -106,7 +106,7 @@
      "id": "the_book",
      "title": "Our stocks",
      "kind": "context",
-     "source": "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_theses)",
+     "source": "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_stocks)",
      "where": "message",
      "sep": "\n\n",
      "chars": 56

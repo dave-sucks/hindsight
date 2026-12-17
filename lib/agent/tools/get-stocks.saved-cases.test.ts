@@ -19,7 +19,7 @@ const PBH_READS = "lib/agent/__fixtures__/pbh-get-theses-2026-09-23.json";
 type Row = Record<string, unknown>;
 interface Read { input: unknown; output: { data: { theses: Row[]; quiet_theses?: Row[]; guidance?: unknown } } }
 
-/** Every recorded get_stocks result in a case, with the call that made it. */
+/** Every recorded get_theses result in a case, with the call that made it: the name the run called it by. */
 function recordedReads(name: string): Read[] {
   if (name === "pbh-two-flags") return (JSON.parse(readFileSync(PBH_READS, "utf8")) as { reads: Read[] }).reads;
   const c = JSON.parse(readFileSync(`scripts/hero-cases/${name}.json`, "utf8")) as { messages: Array<{ role: string; content: unknown }> };
@@ -29,7 +29,7 @@ function recordedReads(name: string): Read[] {
     if (!Array.isArray(m.content)) continue;
     for (const p of m.content as Array<{ type: string; toolCallId: string; toolName?: string; input?: unknown; output?: { value?: Read["output"] } }>) {
       if (p.type === "tool-call") inputs.set(p.toolCallId, p.input);
-      if (p.type === "tool-result" && p.toolName === "get_stocks" && p.output?.value) out.push({ input: inputs.get(p.toolCallId), output: p.output.value });
+      if (p.type === "tool-result" && p.toolName === "get_theses" && p.output?.value) out.push({ input: inputs.get(p.toolCallId), output: p.output.value });
     }
   }
   return out;
