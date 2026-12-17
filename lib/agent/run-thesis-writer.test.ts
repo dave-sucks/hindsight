@@ -535,7 +535,7 @@ describe("buildWriterResearchPrompt — #1003 fixed forward (2026-11-17)", () =>
 });
 
 describe("the Holding refresh's context (expert review 5.5)", () => {
-  it("reads its stock's playbook with its lines marked, its analyst's playbooks in full, and the business's returns in the stock's data (expert review 2.5)", () => {
+  it("reads its analyst's playbooks in full up front, and the business's returns in the stock's data (expert review 2.5)", () => {
     const r = writerRequest(
       {
         ...baseOpts,
@@ -546,25 +546,17 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
       },
       { dataBlock: "DATA", quality: "THE RETURNS" },
     );
-    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "playbooks", "stock_data"]));
+    expect(r.parts.map((p) => p.id)).toContain("stock_data");
     expect(r.parts.map((p) => p.id)).not.toContain("quality");
-    // Its own playbook in its block, its lines for a holding marked; then the analyst's others, its own named once (expert review 1.16-6, F1-28).
-    expect(r.instructions).toContain("## $NVDA's playbook\nPullback to a rising moving average (MA_PULLBACK): ");
-    expect(r.instructions).toContain("Its lines for a stock we hold, each marked on the stock or not:");
-    expect(r.instructions).toContain("## Your other playbooks\nPullback to a rising moving average (MA_PULLBACK) is the stock's own, in its block.");
-    // The others in full, as the trigger run reads them (#1393, Dec 9).
-    expect(r.instructions).toContain("\nBase breakout (BASE_BREAKOUT): ");
-    expect(r.instructions).toContain("Its lines for a stock we hold:\n");
+    // Each of the analyst's playbooks in full, as get_playbooks says them (expert review 1.16-6).
+    const said = String(r.calls?.[0]?.output);
+    expect(said).toContain("Pullback to a rising moving average (MA_PULLBACK): ");
+    expect(said).toContain("\nBase breakout (BASE_BREAKOUT): ");
+    expect(said).toContain("Its lines for a stock we hold:\n");
     // What a buy needs is said as a buy's (g-holding-none).
-    expect(r.instructions).not.toContain("What qualifies: ");
+    expect(said).not.toContain("What qualifies: ");
     // The returns are a section of the stock's data (2.5-4).
     expect(r.message).toContain("DATA\n\nTHE RETURNS");
-  });
-
-  it("the Writer reads a watch's own playbook in its block, as every run with a stock does (expert review 1.16-6)", () => {
-    const r = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") }, { dataBlock: "DATA", quality: "THE RETURNS" });
-    const ids = r.parts.map((p) => p.id);
-    expect(ids).toContain("the_playbook");
   });
 
   // g-writer-move: CSCO, Dec 4, on the PEAD Specialist, belonged with Tech Leaders' base breakout, and no run could say so.

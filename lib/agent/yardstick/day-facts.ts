@@ -18,9 +18,6 @@ import { factsInMessage } from "@/lib/agent/run-requests";
 /** The facts a run was sent in its first message, by id, as `factsSentFirst` reads them. */
 export type DayFacts = Partial<Record<ContextId, string>>;
 
-/** Sent in a first message but training, not a fact of the day: the playbooks are written by today's code. */
-const TRAINING: ReadonlySet<ContextId> = new Set(["playbooks"]);
-
 export interface WithDayFacts {
   request: BuiltRequest;
   /** The facts taken from the day. */
@@ -45,16 +42,16 @@ export function withDayFacts(built: BuiltRequest, record: AgentRecord, input: { 
   for (const e of [...record.instructions, ...record.context]) {
     if (e === "message" || isFile(e)) continue;
     const id = e as ContextId;
-    const fromDay = !TRAINING.has(id) && sent[id] != null;
+    const fromDay = sent[id] != null;
     const text = fromDay ? sent[id]! : (written[id] ?? null);
     if (fromDay) day.push(id);
-    else if (text != null && !TRAINING.has(id) && built.parts.some((p) => p.id === id && p.where === "message")) today.push(id);
+    else if (text != null && built.parts.some((p) => p.id === id && p.where === "message")) today.push(id);
     const piece = PIECE_OF[id];
     if (piece) {
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  const re = composeAgentRequest(record, { now: input.now, environment: input.environment, message: openingOf(built) }, { pieces, context });
+  const re = composeAgentRequest(record, { now: input.now, environment: input.environment, message: openingOf(built) }, { pieces, context, calls: built.calls });
   return {
     request: { ...built, message: re.message, parts: [...built.parts.filter((p) => p.where === "instructions"), ...re.parts.filter((p) => p.where === "message")] },
     day,

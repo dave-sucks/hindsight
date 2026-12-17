@@ -19,7 +19,8 @@ import { LEADERS } from "@/lib/agent/engine/agents/leaders";
 import { FDA_DATES } from "@/lib/agent/engine/agents/fda-dates";
 import { QUALITY_BENCH } from "@/lib/agent/engine/agents/quality-bench";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
-import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
+import { callsFrom } from "@/lib/agent/engine/calls";
+import { namedPlaybooksText } from "@/lib/agent/tools/get-playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { eventWindowOf, getSetup } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
@@ -30,11 +31,12 @@ const NOW = new Date("2026-11-18T23:30:00Z");
 const KICKOFF = SCHEDULE.find((s) => s.agent === "discovery_earnings_winners")!.message!;
 const BOOK = "## The book\nHolding (1):\n- IOT · PEAD Specialist · Samsara keeps winning fleets.\nWatching (0):\n- none";
 const TPL = (id: string) => playbookTemplates(null, id);
-const RULES = analystPlaybooksText([getSetup("PEAD")!], TPL, null)!;
+const RULES = namedPlaybooksText([getSetup("PEAD")!], TPL);
 
 describe("Earnings winners: its request", () => {
   const built = composeAgentRequest(EARNINGS_WINNERS, { now: NOW, environment: "PAPER", message: KICKOFF }, {
-    context: { the_analyst: "## Analyst: PEAD Specialist\n\nI buy the drift.", analyst_room: null, the_book_lines: BOOK, playbooks: RULES },
+    context: { the_analyst: "## Analyst: PEAD Specialist\n\nI buy the drift.", analyst_room: null, the_book_lines: BOOK },
+    calls: callsFrom(EARNINGS_WINNERS, { get_playbooks: RULES }),
   });
 
   it("opens its instructions with the analyst, then its own text, with how to write imported", () => {
@@ -46,7 +48,7 @@ describe("Earnings winners: its request", () => {
   it("starts with the date line, its book and its playbooks (the test it screens with), then the schedule's kickoff", () => {
     expect(KICKOFF).toBe("Work today's earnings reports for this analyst.");
     expect(RULES).toContain("What qualifies a buy:");
-    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, RULES, KICKOFF].join("\n\n"));
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, KICKOFF].join("\n\n"));
   });
 
   it("has every stock (the screen, the calendar, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
@@ -62,16 +64,17 @@ describe("Earnings winners: its request", () => {
 
 describe("Second review: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_second_look")!.message!;
-  const rules = analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], TPL, null)!;
+  const rules = namedPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], TPL);
   const built = composeAgentRequest(SECOND_LOOK, { now: NOW, environment: "PAPER", message: kickoff }, {
-    context: { the_analyst: "## Analyst: PEAD Specialist\n\nI buy the drift.", analyst_room: null, the_book_lines: BOOK, playbooks: rules },
+    context: { the_analyst: "## Analyst: PEAD Specialist\n\nI buy the drift.", analyst_room: null, the_book_lines: BOOK },
+    calls: callsFrom(SECOND_LOOK, { get_playbooks: rules }),
   });
 
   it("opens with the analyst, then its own text; starts with the date line, its book and both playbooks (the report's test and the pullback's), then the kickoff", () => {
     expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-second-look.md"]);
     expect(built.instructions).toContain("## How you write");
     expect(kickoff).toBe("Take a second look at this analyst's recent earnings reports.");
-    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, rules, kickoff].join("\n\n"));
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, kickoff].join("\n\n"));
   });
 
   it("has every stock (the screen, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
@@ -87,16 +90,17 @@ describe("Second review: its request", () => {
 
 describe("Leaders: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_leaders")!.message!;
-  const rules = analystPlaybooksText(["BASE_BREAKOUT", "MOMENTUM_FLAG", "EPISODIC_PIVOT", "MA_PULLBACK", "SECTOR_SELLOFF_LEADER"].map((id) => getSetup(id)!), TPL, null)!;
+  const rules = namedPlaybooksText(["BASE_BREAKOUT", "MOMENTUM_FLAG", "MA_PULLBACK"].map((id) => getSetup(id)!), TPL);
   const built = composeAgentRequest(LEADERS, { now: NOW, environment: "PAPER", message: kickoff }, {
-    context: { the_analyst: "## Analyst: Tech Leaders\n\nI buy the leaders of a new technology cycle.", analyst_room: null, the_book_lines: BOOK, playbooks: rules },
+    context: { the_analyst: "## Analyst: Tech Leaders\n\nI buy the leaders of a new technology cycle.", analyst_room: null, the_book_lines: BOOK },
+    calls: callsFrom(LEADERS, { get_playbooks: rules }),
   });
 
   it("opens with the analyst, then its own text; starts with the date line, its book and its playbooks (the uptrend test is theirs), then the kickoff", () => {
     expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-leaders.md"]);
     expect(built.instructions).toContain("## How you write");
     expect(kickoff).toBe("Find this analyst's leaders this week.");
-    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, rules, kickoff].join("\n\n"));
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, kickoff].join("\n\n"));
   });
 
   it("has every stock (the screen, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
@@ -113,9 +117,10 @@ describe("Leaders: its request", () => {
 describe("FDA dates: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_fda_dates")!.message!;
   // Its playbooks in their one text (expert review 1.16-6): the run-up's buy line says the buying window.
-  const playbooks = analystPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id), null)!;
+  const playbooks = namedPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id));
   const built = composeAgentRequest(FDA_DATES, { now: NOW, environment: "PAPER", message: kickoff }, {
-    context: { the_analyst: "## Analyst: Catalyst Event PM\n\nI trade dated FDA decisions.", analyst_room: null, the_book_lines: BOOK, playbooks },
+    context: { the_analyst: "## Analyst: Catalyst Event PM\n\nI trade dated FDA decisions.", analyst_room: null, the_book_lines: BOOK },
+    calls: callsFrom(FDA_DATES, { get_playbooks: playbooks }),
   });
 
   it("opens with the analyst, then its own text; starts with the date line, its book and its playbooks, each in its one text (the buying window is the buy's), then the kickoff", () => {
@@ -124,7 +129,7 @@ describe("FDA dates: its request", () => {
     expect(kickoff).toBe("Find the FDA decisions coming up for this analyst.");
     const [closes, opens] = eventWindowOf(PLAYBOOK_TEMPLATES.PRE_CATALYST)!;
     expect(playbooks).toContain(`within ${opens} to ${closes} days before the event date`);
-    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, playbooks, kickoff].join("\n\n"));
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, kickoff].join("\n\n"));
   });
 
   it("has the FDA calendar, every stock, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
@@ -141,9 +146,10 @@ describe("FDA dates: its request", () => {
 describe("Quality bench: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_quality_bench")!.message!;
   // Its playbooks in their one text (expert review 1.16-6): the test of the business and where the price must be.
-  const playbooks = analystPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id), null)!;
+  const playbooks = namedPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id));
   const built = composeAgentRequest(QUALITY_BENCH, { now: NOW, environment: "PAPER", message: kickoff }, {
-    context: { the_analyst: "## Analyst: Secular Compounder\n\nI own great businesses riding long themes.", analyst_room: null, the_book_lines: BOOK, playbooks },
+    context: { the_analyst: "## Analyst: Secular Compounder\n\nI own great businesses riding long themes.", analyst_room: null, the_book_lines: BOOK },
+    calls: callsFrom(QUALITY_BENCH, { get_playbooks: playbooks }),
   });
 
   it("opens with the analyst, then its own text; starts with the date line, its book and its playbooks, each in its one text (the test of the business and where the price must be), then the kickoff", () => {
@@ -152,7 +158,7 @@ describe("Quality bench: its request", () => {
     expect(kickoff).toBe("Refresh this analyst's bench of quality businesses.");
     expect(playbooks).toContain("Return on capital");
     expect(playbooks).toContain("above the 200-day average");
-    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, playbooks, kickoff].join("\n\n"));
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, kickoff].join("\n\n"));
   });
 
   it("has every stock (the screen, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {

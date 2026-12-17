@@ -6,8 +6,8 @@
  * rules both follow are one file each imports (./research-rules.md).
  *
  * Its instructions: writer.md, which imports the rules and the research
- * rules; the analyst (before it) and the analyst's playbooks, each with its
- * record (after it), are context sent with them. Its message, the sender's
+ * rules; the analyst (before it) is context sent with them, and the analyst's
+ * playbooks are an up-front call. Its message, the sender's
  * brief (why it was sent, what the sender found, whose idea it was), comes
  * right after the date line; then its context: the market numbers, the stock
  * (on a refresh) and the stock's data, its returns a
@@ -41,9 +41,10 @@ export const WRITER: AgentRecord = {
   subject: "thesis",
   model: MODES["thesis-writer"].model,
   maxSteps: MODES["thesis-writer"].maxSteps,
-  // The analyst's playbooks follow its document, as the trigger run's playbook does (moved there when the rules became its import; scored in PR 2).
   // The stock's situations end the instructions, as the trigger run's do: a promoted stock's text is its skill's, not the Writer's (expert review g-promotion-skill).
-  instructions: ["the_analyst", "writer.md", "playbooks", "the_playbook", "situations"],
+  instructions: ["the_analyst", "writer.md", "situations"],
+  // The analyst's playbooks, each in full: the one the thesis is written on is picked from them.
+  calls: [{ tool: "get_playbooks", input: { analyst: { fromRun: "analystId" } } }],
   // The stock's data ends with the business's returns: the numbers a playbook's "Needs" is read against.
   context: WRITER_CONTEXT,
   // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts): it saves, and its reply is the stock's triggers as saved.

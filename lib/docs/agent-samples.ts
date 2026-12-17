@@ -29,9 +29,10 @@ import { analystsText, chatNewest, chatRequest } from "@/lib/agent/system-prompt
 import { stockRowText, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { afterBuyMessage } from "@/lib/proposals/after-buy";
 import { stockDataText } from "@/lib/agent/context/stock-data";
-import { isTheFloorTemplate, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
+import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
-import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { callsFrom } from "@/lib/agent/engine/calls";
+import { namedPlaybooksText, playbooksText } from "@/lib/agent/tools/get-playbooks";
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
@@ -178,10 +179,9 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "a buy trigger firing on a watched stock",
     build: () => {
       const c = TRIGGER_CASES.buy_on_watch;
-      // The watch's playbook, each of its watch lines marked on the stock or not (expert review 2.5-1).
-      const playbooks = thePlaybookText({ ticker: c.stock.ticker, held: false, triggers: [c.trigger] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id));
-      const analystPlaybooks = analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null, "BASE_BREAKOUT");
-      return { request: triggerRunRequest({ ...triggerArgs(c), playbooks, analystPlaybooks }, { more: "" }, SAMPLE_NOW) };
+      // The analyst's playbooks and the watch's own, as get_playbooks says them.
+      const playbooks = playbooksText({ name: "Tech Leaders", setups: [getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!] }, { ticker: c.stock.ticker, own: getSetup("BASE_BREAKOUT")! }, (id) => playbookTemplates(null, id));
+      return { request: triggerRunRequest({ ...triggerArgs(c), playbooks }, { more: "" }, SAMPLE_NOW) };
     },
   },
   post_trade_writeup: {
@@ -200,11 +200,9 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
             the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
             the_stock: stockRowText(held),
             stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
-            // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).
-            the_playbook: thePlaybookText({ ticker: held.ticker, held: true, triggers: [] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id), (t) => (isTheFloorTemplate(t) ? fill.floor.sentence : null)),
-            // The analyst's playbooks in full, the stock's own named, to file the holding under the one the buy was (g-csco-wrong-playbook).
-            playbooks: analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null, "BASE_BREAKOUT"),
           },
+          // The analyst's playbooks in full, the stock's own named, to file the holding under the one the buy was (g-csco-wrong-playbook).
+          calls: callsFrom(record, { get_playbooks: playbooksText({ name: "Tech Leaders", setups: [getSetup("BASE_BREAKOUT")!, getSetup("MA_PULLBACK")!] }, { ticker: held.ticker, own: getSetup("BASE_BREAKOUT")! }, (id) => playbookTemplates(null, id)) }),
         }),
       };
     },
@@ -229,8 +227,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
           the_book_lines: OUR_STOCKS,
-          playbooks: analystPlaybooksText([getSetup("PEAD")!], (id) => playbookTemplates(null, id), null),
         },
+        calls: callsFrom(record, { get_playbooks: namedPlaybooksText([getSetup("PEAD")!], (id) => playbookTemplates(null, id)) }),
       }),
     }),
   },
@@ -243,8 +241,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
           the_book_lines: OUR_STOCKS,
-          playbooks: analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
+        calls: callsFrom(record, { get_playbooks: namedPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id)) }),
       }),
     }),
   },
@@ -257,8 +255,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
           the_book_lines: OUR_STOCKS,
-          playbooks: analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MOMENTUM_FLAG")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
+        calls: callsFrom(record, { get_playbooks: namedPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MOMENTUM_FLAG")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id)) }),
       }),
     }),
   },
@@ -271,8 +269,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
           the_book_lines: OUR_STOCKS,
-          playbooks: analystPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id), null),
         },
+        calls: callsFrom(record, { get_playbooks: namedPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id)) }),
       }),
     }),
   },
@@ -285,8 +283,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
           the_book_lines: OUR_STOCKS,
-          playbooks: analystPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id), null),
         },
+        calls: callsFrom(record, { get_playbooks: namedPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id)) }),
       }),
     }),
   },

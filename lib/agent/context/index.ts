@@ -13,7 +13,6 @@ import { loadPieces } from "./market-and-portfolio";
 import { discoveryPicks } from "./discovery-picks";
 import { otherAnalysts } from "./other-analysts";
 import { theTrade } from "./the-trade";
-import { playbooks, thePlaybook } from "./playbooks";
 import { reviewerNotes } from "./reviewer-notes";
 import { lookBackWriteup, managerWriteup, reviewerWriteup } from "./writeups";
 import { situations } from "./situations";
@@ -36,8 +35,6 @@ export const PIECES: readonly ContextId[] = ["market_numbers", "market_digest", 
 export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest" | "portfolio" | "portfolio_digest">, Fact> = {
   the_analyst: theAnalyst,
   analyst_room: analystRoom,
-  playbooks,
-  the_playbook: thePlaybook,
   situations,
   the_stock: theStock,
   the_stock_row: theStockRow,

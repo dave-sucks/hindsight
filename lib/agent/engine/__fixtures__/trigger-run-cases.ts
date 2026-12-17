@@ -12,7 +12,7 @@ import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
-import { thePlaybookText } from "@/lib/agent/context/playbooks";
+import { playbooksText } from "@/lib/agent/tools/get-playbooks";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 const trail: Trigger = { id: "trg_trail", predicate: { watch: "move", is: "below", value: 12, variable: "peak" }, action: "EXIT", rationale: "Protect the gain." } as Trigger;
@@ -67,8 +67,8 @@ export const TRIGGER_CASES = {
     trigger: review,
     position: null,
     fired: { price: null },
-    // The stock's own playbook, its watch lines marked on the stock or not (expert review 2.5-1).
-    playbooks: thePlaybookText({ ticker: "CASE", held: false, triggers: [review] }, getSetup("BASE_BREAKOUT")!, (id: string) => playbookTemplates(null, id)),
+    // The analyst's playbooks and the stock's own, as get_playbooks says them.
+    playbooks: playbooksText({ name: "Case Analyst", setups: [getSetup("BASE_BREAKOUT")!] }, { ticker: "CASE", own: getSetup("BASE_BREAKOUT")! }, (id: string) => playbookTemplates(null, id)),
   },
   auto_sale: { analyst, stock: stock("HOLDING", sale, {}, "full"), trigger: sale, position: { peakPrice: 162.7 }, fired: { price: 100.6 }, autoTrade: { line: "The sale of 60 shares is waiting for your approval." }, pieces: TRIGGER_PIECES },
   trim_principal_note: { analyst, stock: stock("HOLDING", trim), trigger: trim, position: { peakPrice: 151 }, fired: { price: 150.2 } },

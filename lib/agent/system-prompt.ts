@@ -23,7 +23,8 @@ import { loadPieces } from "@/lib/agent/context/market-and-portfolio";
 import { thisWeekText } from "@/lib/agent/context/this-week";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
 import type { BuiltRequest } from "@/lib/agent/engine/types";
-import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
+import { callsFrom } from "@/lib/agent/engine/calls";
+import { playbooksText } from "@/lib/agent/tools/get-playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 
@@ -59,7 +60,7 @@ export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, r
  * The morning run's request from what a replay or a test has in hand,
  * written as the loaders write it (lib/agent/context/): the analyst with
  * its room, the recorded Market and portfolio reads, its book (the
- * get_theses read a recorded run made first), the week, and its playbooks.
+ * get_theses read a recorded run made first) and the week, and its playbooks as get_playbooks says them.
  */
 export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null): BuiltRequest {
   // How full this analyst is (DAV-292), counted the way place_trade counts: held positions plus buys awaiting approval.
@@ -72,12 +73,12 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
   };
   return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput, runInput.portfolioPieces) }, {
     pieces: runInput.portfolioPieces ?? null,
+    // Its playbooks in full, as get_playbooks says them, with the seed's triggers.
+    calls: callsFrom(MORNING_RUN, { get_playbooks: playbooksText({ name: analyst.name ?? "", setups: setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined) }, null, (id) => playbookTemplates(null, id)) }),
     context: {
       the_analyst: analystBrief(analyst),
       analyst_room: capacityLine(capacity),
       the_book: book,
-      // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers; a replay has no record on them.
-      playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id), null),
       this_week: thisWeekText(runInput.earnings, runInput.filings),
       // The other analysts in the book, as their loader writes them (otherAnalystsText); a recorded case saved none.
       other_analysts: otherAnalysts,

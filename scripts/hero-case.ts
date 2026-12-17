@@ -56,8 +56,6 @@ import { afterBuyMessage, type AfterBuyFacts } from "@/lib/proposals/after-buy";
 import { scoreAfterBuy, type AfterBuyExpect } from "@/lib/agent/yardstick/after-buy";
 import { buildPrincipalSystemPrompt } from "@/lib/agent/system-prompts/chat";
 import { bookReadText as analystStocksText } from "@/lib/agent/context/the-book";
-import { recordLine } from "@/lib/performance/setup-scorecard";
-import { SETUPS } from "@/lib/agent/knowledge/setups";
 import { recordFor, stockDepth, stockFromRead, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -67,11 +65,11 @@ import { createResearchTools } from "@/lib/agent/tools";
 import { writtenBy } from "@/lib/agent/yardstick/written";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
 import { qualityText, stockDataText } from "@/lib/agent/context/stock-data";
-import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { callsFrom } from "@/lib/agent/engine/calls";
+import { playbooksText } from "@/lib/agent/tools/get-playbooks";
 import { FIX_THESE_FIELDS, validateThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
-import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { BOOK_READ, bookReadText } from "@/lib/agent/context/the-book";
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import { cachedSystem, cachedTools } from "@/lib/agent/prompt-cache";
@@ -384,6 +382,9 @@ async function caseNow(c: HeroCase): Promise<Date> {
   return stamps.length ? new Date(stamps.sort().at(-1)!) : new Date();
 }
 
+/** The first message with its up-front calls' replies ahead of it: the replay sends one user turn, the model reads the same words. */
+const withCalls = (r: BuiltRequest) => [...(r.calls ?? []).map((c) => String(c.output)), r.message].join("\n\n");
+
 /**
  * The request for a case, built by TODAY'S code: its instructions, and for a
  * Writer, trigger fire or a morning run its first message too (the date line,
@@ -395,7 +396,7 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
     // The stock's data as the run sent it; its returns from the statements filed by the case's day; the rest of the first message is today's.
     // Its data block as sent, each situation in it named as today's row builder names it.
     const r = writerRequest(writerArgs(c), { dataBlock: sentFactToday(dataBlockOf(c.messages[0])), quality }, now);
-    return { system: r.instructions, first: r.message };
+    return { system: r.instructions, first: withCalls(r) };
   }
   if (c.mode === "research-run") {
     // Its book is in its first message (lib/agent/context/the-book.ts): the get_theses read the recorded run made first, taken out of its turn.
@@ -406,13 +407,11 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
   if (c.mode === "after-buy") {
     // Built by today's engine from the record, with the context recorded as of the fill.
     const p = c.promptArgs as unknown as AfterBuyArgs;
-    const { market_numbers, holding_triggers, ...context } = p.context;
-    // A recording before expert review 2.5-1 had the holding's lines as their own part: they stand in for its playbook.
-    if (context.the_playbook == null && holding_triggers != null) context.the_playbook = holding_triggers;
+    const { market_numbers, holding_triggers: _lines, the_playbook, playbooks, ...context } = p.context;
     // A recording before 2.5-4 has the stock's data without its returns: they are added as of the fill's day.
     if (context.stock_data != null && quality && !context.stock_data.includes("returns, from its filed annual statements")) context.stock_data = stockDataText(context.stock_data, quality);
-    const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts) }, { pieces: market_numbers ? [{ id: "market_numbers", text: market_numbers }] : null, context });
-    return { system: r.instructions, first: r.message };
+    const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts) }, { pieces: market_numbers ? [{ id: "market_numbers", text: market_numbers }] : null, context, calls: callsFrom(AFTER_BUY, { get_playbooks: [playbooks, the_playbook].filter(Boolean).join("\n\n") }) });
+    return { system: r.instructions, first: withCalls(r) };
   }
   if (c.mode !== "tactical") return { system: systemFor(c, now) };
   const args = tacticalArgs(c);
@@ -428,12 +427,12 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
  */
 function dayFacts(c: HeroCase, built: BuiltRequest, record: AgentRecord, input: { now: Date; environment: "PAPER" | "LIVE" }, rebuilt: boolean): { system: string; first: string; facts: string } {
   const cutOn = "the inputs the case saved when it was cut";
-  if (rebuilt) return { system: built.instructions, first: built.message, facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
-  if (!c.sentFacts) return { system: built.instructions, first: built.message, facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
+  if (rebuilt) return { system: built.instructions, first: withCalls(built), facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
+  if (!c.sentFacts) return { system: built.instructions, first: withCalls(built), facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
   // The facts as sent, each situation in them named as today's row builder names it (lib/agent/yardstick/todays-words.ts).
   const r = withDayFacts(built, record, input, sentFactsToday(c.sentFacts));
   const today = r.today.length ? `; ${r.today.join(", ")} today's code wrote from ${cutOn} (the run wasn't sent ${r.today.length === 1 ? "it" : "them"})` : "";
-  return { system: r.request.instructions, first: r.request.message, facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
+  return { system: r.request.instructions, first: withCalls(r.request), facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
 }
 
 /**
@@ -445,21 +444,6 @@ function chatBookOf(c: HeroCase): string | null {
   const a = c.promptArgs.scopedAnalyst as { watchlist?: string[]; name?: string } | null | undefined;
   if (!a?.watchlist) return null;
   return analystStocksText({ summary: `${a.watchlist.length} stock${a.watchlist.length === 1 ? "" : "s"} watched.`, data: { watching: a.watchlist } });
-}
-
-/** A Writer case's record by playbook: a recording made before 2.5-3 kept lines by name ("Base breakout: 4 trades, 50% win, +0.4R, 21d held, …"), put in today's words by playbook id. */
-function recordOf(saved: unknown): Record<string, string> | null {
-  if (saved && typeof saved === "object" && !Array.isArray(saved)) return saved as Record<string, string>;
-  if (!Array.isArray(saved)) return null;
-  const out: Record<string, string> = {};
-  for (const line of saved as string[]) {
-    const m = /^(.+?): (\d+) trades?, (\d+)% win(?:, ([+-]?[\d.]+)R)?, (\d+)d held/.exec(line);
-    const setup = m && SETUPS.find((s) => s.words.name === m[1]);
-    if (!m || !setup) continue;
-    const trades = Number(m[2]);
-    out[setup.id] = recordLine({ trades, wins: Math.round((trades * Number(m[3])) / 100), avgR: m[4] != null ? Number(m[4]) : null, avgHoldDays: Number(m[5]) });
-  }
-  return out;
 }
 
 /** A recorded Writer message's stock data: what sits between its data heading and its closing ask. */
@@ -484,7 +468,7 @@ function writerArgs(c: HeroCase): any {
   const stockRow = saved ? (stockFromRead({ ok: true, data: { theses: [saved] } }, e!.id)?.row ?? null) : null;
   // The playbooks with the account's numbers the case saved (none on older cases), and the catalog's seed templates.
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return { ...p, analyst, stockRow, setupRecord: recordOf(p.setupRecord), setups: setupsForAnalyst(analyst.setupIds as string[], (analyst as any).setupOverrides ?? undefined), playbooks: (id: string) => playbookTemplates(null, id) };
+  return { ...p, analyst, stockRow, setups: setupsForAnalyst(analyst.setupIds as string[], (analyst as any).setupOverrides ?? undefined), playbooks: (id: string) => playbookTemplates(null, id) };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -514,34 +498,14 @@ function tacticalArgs(c: HeroCase): any {
     // The day's market numbers and account, as the run was sent them, when the case saved them.
     portfolioPieces: p.portfolioPieces ?? null,
     environment: p.environment ?? undefined,
-    // The stock's playbook, as its loader writes it (lib/agent/context/playbooks.ts); the write-up reads none.
-    playbooks: p.autoTrade ? null : stockPlaybook(saved),
-    // The analyst's playbooks in full, the stock's own named; a replay has no record on them.
-    analystPlaybooks: p.autoTrade ? null : analystPlaybooksText(setupsForAnalyst((a.setupIds as string[] | undefined) ?? []), (id) => playbookTemplates(null, id), null, rowSetupId(saved)),
+    // The analyst's playbooks and the stock's own as get_playbooks says them, with the account's seed; the write-up reads none.
+    playbooks: p.autoTrade ? null : playbooksText({ name: String(a.name ?? ""), setups: setupsForAnalyst((a.setupIds as string[] | undefined) ?? []) }, { ticker: String(saved.ticker), own: rowSetupId(saved) ? getSetup(rowSetupId(saved)!) : undefined }, (id) => playbookTemplates(null, id)),
   };
 }
 
 /** The setup the saved row names, in any of the shapes a case was saved in. */
 function rowSetupId(row: Record<string, unknown>): string | null {
   return (row.setup as { id?: string } | undefined)?.id ?? (typeof row.setup === "string" ? row.setup : null) ?? (row.setupId as string | undefined) ?? null;
-}
-
-/**
- * The saved row's playbook, as the account's seed has it, written by its
- * loader's own text (thePlaybookText). The row kept its triggers as
- * sentences, not conditions, so a line is on the stock when a saved sentence
- * reads as the line does with every number and chart key taken out ("Sell if
- * below $94.80" for "Sell if below {sellPrice}", "Review every 21 days" for
- * "Review every 30 days"): the same kind of line, as triggerSlot matches it
- * on a live run.
- */
-function stockPlaybook(row: Record<string, unknown>): string {
-  const id = rowSetupId(row);
-  const says = (Array.isArray(row.triggers) ? (row.triggers as Array<{ says?: string }>) : []).map((t) => t.says).filter((x): x is string => typeof x === "string");
-  const held = String(row.status ?? row.stance ?? "").toUpperCase().startsWith("HOLD") || row.stance === "held";
-  const shape = (x: string) => x.replace(/\{[A-Za-z0-9]+\}|\$?[\d,]*\d(?:\.\d+)?%?/g, "#");
-  const onStock = (t: Template) => says.find((x) => shape(x) === shape(sentenceOf(t as unknown as Trigger))) ?? null;
-  return thePlaybookText({ ticker: String(row.ticker), held, triggers: [] }, id ? (getSetup(id) ?? null) : null, (sid) => playbookTemplates(null, sid), onStock);
 }
 
 function systemFor(c: HeroCase, now: Date): string {

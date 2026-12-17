@@ -92,3 +92,8 @@ export function callsThread(request: Pick<BuiltRequest, "calls">): unknown[] {
     { role: "tool", content: calls.map((c) => ({ type: "tool-result", toolCallId: c.toolCallId, toolName: c.tool, output: { type: "json", value: c.output } })), metadata: { createdAt: at } },
   ];
 }
+
+/** The record's calls as a replay or a test has them: each tool's reply in hand as text, in the record's order, the arguments as the record wrote them. */
+export function callsFrom(record: Pick<AgentRecord, "calls">, replies: Record<string, string | null | undefined>): MadeCall[] {
+  return (record.calls ?? []).map((c, i) => ({ toolCallId: `upfront-${i + 1}`, tool: c.tool, input: c.input, output: replies[c.tool] ?? "", forModel: { type: "text", value: replies[c.tool] ?? "" }, at: "" }));
+}

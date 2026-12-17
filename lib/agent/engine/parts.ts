@@ -14,22 +14,12 @@ export interface PartDef {
   source: string;
 }
 
-/** The facts a record may send with an agent's instructions, where they were measured: the analyst, the playbooks, the stock's situations. */
-const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook" | "situations", PartDef> = {
+/** The facts a record may send with an agent's instructions, where they were measured: the analyst, the stock's situations. */
+const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
     about: "The analyst it works for: its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks by name; the same on each of its runs. The chat at the portfolio level, the Portfolio Manager and the look back read the analysts instead, a line each: on or paused, what it is for, its slots against its limit, its trade size, the most in one stock and its playbooks.",
     source: "lib/agent/analyst-brief.ts",
-  },
-  playbooks: {
-    title: "The analyst's playbooks",
-    about: "Each of the analyst's playbooks in its one text, the same in every run: what it is and what a buy expects, what qualifies, how to read it, its rules, and its lines for a stock we watch and for a stock we hold; with this analyst's record on each. On a stock, its own is named: it is the stock's playbook block.",
-    source: "lib/agent/knowledge/playbooks.ts (playbookText, playbooksBlock; Settings → Playbooks)",
-  },
-  the_playbook: {
-    title: "The stock's playbook",
-    about: "The playbook the stock is on, in its one text, its lines for where the stock is each marked on the stock or not. A stock with none is told so in a line.",
-    source: "lib/agent/knowledge/playbooks.ts (playbookText, stockPlaybookText; Settings → Playbooks)",
   },
   situations: {
     title: "The stock's situations",

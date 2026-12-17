@@ -68,13 +68,13 @@ const wordsShape = {
 // The style: the builder takes these from the playbook; the editor changes them on the owner's word.
 const styleShape = {
   // The playbook patterns this analyst writes plans on (DAV-280). Read them
-  // with read_knowledge_library(topic:"setup"). The FIRST is the analyst's
+  // with get_playbooks. The FIRST is the analyst's
   // signature setup, the one its strategy leads with.
   setupIds: z
     .array(z.enum(SETUP_IDS))
     .optional()
     .describe(
-      "The setups (buy patterns) this analyst runs, from read_knowledge_library(topic:'setup'). One to four ids. Omit = the whole playbook.",
+      "The setups (buy patterns) this analyst runs, from get_playbooks. One to four ids. Omit = the whole playbook.",
     ),
   // Session A: sectors are enumerated against the canonical GICS Title Case
   // list. The agent literally cannot propose an unknown value — no more

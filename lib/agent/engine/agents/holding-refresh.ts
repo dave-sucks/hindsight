@@ -7,9 +7,8 @@
  * (./research-rules.md).
  *
  * Its instructions: holding-refresh.md, which imports the rules and the
- * research rules; the analyst is sent before it, and the stock's playbook in
- * full and the analyst's playbooks in full after it, as the trigger run gets them, so it can say whether the holding
- * still fits and which playbook fits better (expert reviews 5.5, 2.5). Its
+ * research rules; the analyst is sent before it, and the analyst's playbooks in
+ * full are an up-front call, so it can say whether the holding still fits and which playbook fits better (expert reviews 5.5, 2.5). Its
  * message is the Writer's; its context is the Writer's and the other
  * analysts in the book, and after its save, in the same run, it may propose moving the stock to
  * one of them (g-writer-move: CSCO, Dec 4, on the PEAD Specialist, belonged
@@ -28,11 +27,10 @@ export const HOLDING_REFRESH: AgentRecord = {
   subject: "thesis",
   model: MODES["thesis-writer"].model,
   maxSteps: MODES["thesis-writer"].maxSteps,
-  // The stock's playbook in full, its lines for a holding each marked on the stock or not, which it can put back by reference;
-  // then the analyst's playbooks in full, the stock's own named, as the trigger run gets them (the analyst block already
-  // names them, so no index). Shown each playbook's buy checklist as a holding's, MU, NVDA and CSCO were filed under none
-  // on Dec 4 (g-holding-none): each one's text now has its lines for a stock we hold apart from its buy.
-  instructions: ["the_analyst", "holding-refresh.md", "playbooks", "the_playbook"],
+  // The analyst's playbooks in full: shown each playbook's buy checklist as a holding's, MU, NVDA and CSCO were filed under none
+  // on Dec 4 (g-holding-none): each one's text has its lines for a stock we hold apart from its buy.
+  instructions: ["the_analyst", "holding-refresh.md"],
+  calls: [{ tool: "get_playbooks", input: { analyst: { fromRun: "analystId" } } }],
   // The other analysts last: where the stock belongs when none of its own analyst's playbooks fits (g-writer-move).
   context: [...WRITER_CONTEXT, "the_trade", "other_analysts"],
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.

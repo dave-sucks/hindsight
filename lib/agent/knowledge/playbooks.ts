@@ -23,7 +23,6 @@ import { autoStopPrice } from "@/lib/agent/position-sizing";
 import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPricesOf } from "@/lib/agent/triggers/price-levels";
 import { etDay } from "@/lib/agent/triggers/condition/read";
-import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
 
 /** A template: a stored trigger's own fields, a condition that may name a chart level, and when it is written. */
 const floorSchema = z.object({
@@ -172,27 +171,6 @@ export function playbookText(setup: Setup, templates: Template[] | null, read: P
 /** How a playbook is read: for one stock, its lines for where the stock is each marked on it or not. */
 export interface PlaybookRead {
   stock?: { held: boolean; mark: LineOnStock };
-}
-
-/**
- * The analyst's playbooks, each in its one text (`playbookText`), with this analyst's record on each (expert review
- * 2.5-3): `record` is each playbook's record line by id, null when it couldn't be read, and then none is shown. `own`
- * is the stock's playbook when the run reads it in its own block (the_playbook): here it is named, with its record,
- * so it is read once (expert review F1-28).
- */
-export function playbooksBlock(
-  setups: readonly Setup[],
-  playbooks: ((setupId: string) => Template[]) | null,
-  record: Record<string, string> | null = null,
-  own: string | null = null,
-): string {
-  if (!setups.length) return "";
-  const recordLine = (s: Setup) => (record ? [record[s.id] ?? NO_RECORD_LINE] : []);
-  const mine = own ? setups.find((s) => s.id === own.toUpperCase()) : undefined;
-  const others = setups.filter((s) => s !== mine);
-  const one = (s: Setup) => [playbookText(s, playbooks ? playbooks(s.id) : null), ...recordLine(s)].join("\n");
-  const head = mine ? [`## Your other playbooks\n${[`${playbookTitle(mine)} is the stock's own, in its block.`, ...recordLine(mine)].join(" ")}`] : ["## Your playbooks"];
-  return [...head, ...others.map(one)].join("\n\n");
 }
 
 /** The stock, as its playbook's lines are marked against it. */

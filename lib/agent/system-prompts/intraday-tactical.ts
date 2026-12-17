@@ -20,6 +20,7 @@ import { situationsText } from "@/lib/agent/context/situations";
 import { rowForModel, rowTriggerId, stripSourceTags, rowText } from "@/lib/agent/row-for-model";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
+import { callsFrom } from "@/lib/agent/engine/calls";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { TRIGGER_RUN } from "@/lib/agent/engine/agents/trigger-run";
 import { POST_TRADE_WRITEUP } from "@/lib/agent/engine/agents/post-trade-writeup";
@@ -64,10 +65,8 @@ interface TacticalPromptArgs {
   autoTrade?: { line: string } | null;
   /** The Market and portfolio block's parts (lib/agent/portfolio-block.ts). Null: none. */
   portfolioPieces?: PortfolioPiece[] | null;
-  /** The stock's playbook, as its loader writes it (lib/agent/context/playbooks.ts, thePlaybookText). Null: none. */
+  /** The analyst's playbooks in full, then the stock's own, as get_playbooks says them (playbooksText). Null: none. */
   playbooks?: string | null;
-  /** The analyst's playbooks in full, the stock's own named (lib/agent/context/playbooks.ts, analystPlaybooksText). Null: none. */
-  analystPlaybooks?: string | null;
   /** The stock's data and chart, as the runner's pull writes it (lib/agent/context/stock-data.ts). Null: none (a recorded case saved none). */
   stockData?: string | null;
   /** The other analysts in the book, as their loader writes them (lib/agent/context/other-analysts.ts, otherAnalystsText). Null: none (a recorded case saved none). */
@@ -195,16 +194,16 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
  * hand, written as the loaders write it (lib/agent/context/; a live fire's
  * are read for its thesis in tactical-run.ts): the trigger run's record, or
  * on an Auto trade the post-trade write-up's. Its context is the stock, its
- * playbook and the market numbers; its message the fire.
+ * market numbers; its message the fire.
  */
 export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date()): BuiltRequest {
-  return composeAgentRequest(recordFor(args), { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
+  const record = recordFor(args);
+  return composeAgentRequest(record, { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
     pieces: args.portfolioPieces ?? null,
+    calls: callsFrom(record, { get_playbooks: args.playbooks }),
     context: {
       the_analyst: analystBrief(args.analyst),
       analyst_room: capacityLine(args.capacity),
-      the_playbook: args.playbooks || null,
-      playbooks: args.analystPlaybooks || null,
       stock_data: args.stockData || null,
       situations: situationsText(args.stock.ticker, args.situations),
       the_stock: stockRowText(args.stock),

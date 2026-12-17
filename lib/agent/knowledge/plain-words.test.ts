@@ -13,9 +13,8 @@ jest.mock("@/lib/agent/knowledge/load-playbook", () => {
   return { loadPlaybook: async (_a: string, id: string) => playbookTemplates(null, id), loadPlaybooks: async () => (id: string) => playbookTemplates(null, id) };
 });
 import { SETUPS } from "./setups";
-import { playbooksBlock, playbookText, playbookTemplates } from "./playbooks";
-import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
-import { createToolContext } from "@/lib/agent/tool-context";
+import { playbookText, playbookTemplates } from "./playbooks";
+import { namedPlaybooksText } from "@/lib/agent/tools/get-playbooks";
 
 const NOT_PLAIN = [/\b(chart|Thesis|Position|setup)\.[a-z]/, /DAV-\d+/, /\bPart [A-Z]\d?\b/, /\bruling \d\b/];
 // A trigger's line, by its reference; the keys' line.
@@ -28,19 +27,11 @@ const problems = (text: string) =>
   ]);
 
 describe("a playbook in plain words, everywhere an agent reads one", () => {
-  it("the playbooks block the Writer and a trigger run read", () => {
-    expect(problems(playbooksBlock(SETUPS, (id) => playbookTemplates(null, id)))).toEqual([]);
+  it("the playbooks the Writer and a trigger run read up front", () => {
+    expect(problems(namedPlaybooksText(SETUPS, (id) => playbookTemplates(null, id)))).toEqual([]);
   });
 
   it("each playbook's one text", () => {
     for (const s of SETUPS) expect(problems(playbookText(s, playbookTemplates(null, s.id)))).toEqual([]);
-  });
-
-  it("read_knowledge_library's playbook, every one", async () => {
-    const tool = readKnowledgeLibrary(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as { execute: (a: unknown, o: unknown) => Promise<{ data: { content: string } }> };
-    for (const s of SETUPS) {
-      const r = await tool.execute({ topic: "setup", id: s.id }, { toolCallId: "t", messages: [] });
-      expect([s.id, problems(r.data.content)]).toEqual([s.id, []]);
-    }
   });
 });

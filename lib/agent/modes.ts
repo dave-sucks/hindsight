@@ -81,10 +81,11 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     maxSteps: 65,
     // The Daily Run manages the existing book; minting new coverage is Discovery's job, so record_thesis is excluded.
     toolAllowlist: [
-      // Read. The account and market numbers are in its first message and the playbooks are up front in full, so it
-      // needs no portfolio, market or knowledge-library read.
+      // Read. The account and market numbers are in its first message and its analyst's playbooks are up front in full,
+      // so it needs no portfolio, market or knowledge-library read; another analyst's playbook it reads by name.
       "get_theses",
       "get_stocks",
+      "get_playbooks",
       "web_search",
       "get_sec_filings",
       // Write: manage the existing book only, one job a tool
@@ -118,6 +119,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // Interview + knowledge grounding
       "ask_question",
       "read_knowledge_library",
+      // The playbooks an analyst is built on, each as Settings → Playbook shows it.
+      "get_playbooks",
       // Live market validation, and where the fence's seed tickers come from.
       "get_stocks",
       "get_market_context",
@@ -139,6 +142,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // Interview + knowledge grounding
       "ask_question",
       "read_knowledge_library",
+      // The playbooks an analyst is built on, each as Settings → Playbook shows it.
+      "get_playbooks",
       // Live market validation, and where a proposed fence gets checked against real names.
       "get_stocks",
       "get_market_context",
@@ -159,9 +164,10 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     maxSteps: 15,
     toolAllowlist: [
       // Read-only intel for validation. get_catalyst_calendar, web_search, get_theses and the two writer tools stay on the
-      // list because their presence changes the answer: taking them off made runs re-propose a declined sale. The
-      // playbooks are up front, so there is no knowledge-library read.
+      // list because their presence changes the answer: taking them off made runs re-propose a declined sale. Its
+      // playbooks are up front; another stock's or analyst's it reads by name.
       "get_stocks",
+      "get_playbooks",
       // get_market_context is not on it: the market numbers block carries the same numbers.
       "get_sec_filings",
       "get_catalyst_calendar",
@@ -211,6 +217,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // ── Analyst-scoped reads ────────────────────────────────────────
       "get_theses",
       "read_knowledge_library",
+      // A playbook as Settings → Playbook shows it: its words and its triggers.
+      "get_playbooks",
       // ── Live market data ───────────────────────────────────────────
       // get_market_context and get_portfolio_context are not on it: the market numbers and the portfolio on each message carry them.
       // Any stock, ours or not: the screen, the movers, who reports when, one in full.

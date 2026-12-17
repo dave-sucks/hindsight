@@ -9,7 +9,7 @@
  * - Context: the facts it is given, each one named read (./parts.ts), from
  *   the bundle its run's subject brings (lib/agent/context/bundles.ts); the
  *   record says which it reads and where each is sent: with the
- *   instructions (the analyst, the playbooks, the stock's situations, where
+ *   instructions (the analyst, the stock's situations, where
  *   they were measured) or in the first message.
  * - Tools: the tools it may call.
  * The run's task is the message, written by whoever starts the run; the
@@ -29,8 +29,6 @@ export type InstructionFile = `${string}.md`;
 export type ContextId =
   | "the_analyst"
   | "analyst_room"
-  | "playbooks"
-  | "the_playbook"
   | "situations"
   | "market_numbers"
   | "market_digest"

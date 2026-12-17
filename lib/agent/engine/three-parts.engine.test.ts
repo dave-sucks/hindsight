@@ -52,12 +52,11 @@ import { atRowDepth } from "./__fixtures__/trigger-run-row-text";
 import { withPlaybookShape } from "@/lib/agent/engine/__fixtures__/playbook-shape-text";
 import { withPlaybookNames } from "./__fixtures__/playbook-names-text";
 import { linesLeftBehind, rulesBlockThen } from "./__fixtures__/one-playbook-text";
-import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
+import { playbooksText } from "@/lib/agent/tools/get-playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { playbookTitle, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { withF3WriterNeeds } from "./__fixtures__/review-f3-text";
 import { withReview25Playbooks } from "./__fixtures__/review-2-5-text";
-import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
 import { thisWeekText } from "@/lib/agent/context/this-week";
 import { before, partsOf } from "./__fixtures__/before";
 import { MORNING_CASES, asRunInput, type MorningCaseName } from "./__fixtures__/morning-run-cases";
@@ -190,7 +189,8 @@ describe("the morning run", () => {
 
   it.each(names)("%s: every part is the old one's, moved as the plan says", (name) => {
     const old = before(`morning.${name}`);
-    const now = partsOf(build(name));
+    const request = build(name);
+    const now = partsOf(request);
     const c = MORNING_CASES[name] as { analyst: UniverseAnalyst; runInput: { triggersMatchingNow?: Array<{ action: string; ticker: string }> } };
     // Gap g-sizing-ways: the brief's band is the trade size and most in one stock (./__fixtures__/sizing-text.ts).
     // The room line moves after every older move (TOOLS.md, the stable prefix).
@@ -219,14 +219,14 @@ describe("the morning run", () => {
       `${withReview53Morning(withReview45Morning(old["message:kickoff"]))}${cash ? `\n\nThe portfolio snapshot couldn't be read: cash is ${cash}.` : ""}${atBuy.length ? `\n\nWatched stocks at their buy price this morning: ${atBuy.join(", ")}.` : ""}`,
     ));
     expect(now["message:line"]).toBe(withPlaybookShape(dateLine(NOW, "PAPER")));
-    // Each playbook's Needs and rules come in the first message (gap g-style-rules-shared).
     expect(Object.keys(now).filter((k) => k.startsWith("instructions:"))).toEqual(withPlaybookShape(["instructions:the_analyst", "instructions:own", "instructions:house_rules", "instructions:how_you_write"]));
     // Expert review 1.16-6: each playbook in its one text, where every old line is. Dec 9 (#1393): in full, as the trigger
-    // run gets them, in place of the index (the analyst block already names them).
+    // run gets them, in place of the index; ER-189: read up front, by get_playbooks.
     expect(now["message:playbook_rules"]).toBeUndefined();
     const setups = setupsForAnalyst((c.analyst as { setupIds?: string[] }).setupIds ?? []);
-    expect(now["message:playbooks"]).toBe(analystPlaybooksText(setups, (id) => playbookTemplates(null, id), null) ?? undefined);
-    expect(linesLeftBehind(rulesBlockThen(setups), now["message:playbooks"])).toEqual([]);
+    const said = String(request.calls?.[0]?.output);
+    expect(said).toBe(playbooksText({ name: (c.analyst as { name?: string }).name ?? "", setups }, null, (id) => playbookTemplates(null, id)));
+    expect(linesLeftBehind(rulesBlockThen(setups), said)).toEqual([]);
   });
 });
 
@@ -257,10 +257,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     expect(now["instructions:own"]).toBe(withPlaybookShape(a.autoTrade ? WRITEUP_OWN : TRIGGER_RUN_OWN));
     expect(now["instructions:house_rules"]).toBe(withPlaybookShape(house(old)));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
-    // The stock's playbook is sent with the instructions; the situations still end them. Expert review 2.5-1: the stock's own playbook, not each of its analyst's, its lines marked on the stock or not.
-    // Expert review 1.10: the base breakout's market need and the momentum flag's buy on the turn (./__fixtures__/review-1-10-text.ts).
-    const casePlaybooks = (TRIGGER_CASES[name] as { playbooks?: string }).playbooks;
-    expect(now["instructions:the_playbook"]).toBe(withPlaybookShape(old["message:playbooks"] === undefined ? undefined : casePlaybooks === undefined ? undefined : withReview110Playbooks(casePlaybooks)));
+    // The situations end the instructions.
     expect(now["instructions:situations"]).toBe(withPlaybookShape(old["instructions:situations"] === undefined ? undefined : withF1Situations(withThesisFields(withNewToolNames(old["instructions:situations"], "INTRADAY_TACTICAL")))));
     for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["portfolio_digest", "portfolio_digest"], ["stock_row", a.autoTrade ? "the_stock" : "the_stock_row"]]) {
       // A run about a thesis reads the market numbers alone of the Market and portfolio reads: the write-up too.
@@ -323,13 +320,6 @@ describe("the Writer and the Holding refresh", () => {
     expect(now["message:analyst_room"]).toBeUndefined();
     expect(now["instructions:house_rules"]).toBe(withFitsNowRules(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`))));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
-    // Expert review 2.5-3: a plain heading, and each playbook ends with our record on it (./__fixtures__/review-2-5-text.ts).
-    const was = withPlaybookShape(old["instructions:playbooks"] === undefined ? undefined : withF1PlaybookWords(withReview110Playbooks(withReview25Playbooks(withStyleRules(withNewToolNames(old["instructions:playbooks"])), c.setupRecord, NO_RECORD_LINE))));
-    // Expert review 1.16-6: each playbook in its one text, as every run reads it; every line of the old block came along,
-    // and a watch's own is named among them (it is in its own block).
-    // On a refresh the stock's own is in its block (the_playbook): the old lines are looked for in both.
-    expect(linesLeftBehind(was, was === undefined ? undefined : [now["instructions:the_playbook"], now["instructions:playbooks"]].filter(Boolean).join("\n"))).toEqual([]);
-    expect(now["instructions:playbooks"]).toBe(was === undefined ? undefined : analystPlaybooksText(c.setups ?? [], c.playbooks ?? null, c.setupRecord ?? null, c.existingThesis?.setupId ?? null) ?? undefined);
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withEr196Research(withEr149Research(withReviewWords(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))))))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
