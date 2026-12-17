@@ -4,13 +4,18 @@
  * The app's one row (the owner, Dec 14–15, 2026): the chat's reads and actions, the Activity feed, filings, earnings,
  * the funds against the S&P. Fixed slots, never a layout per page or per kind of line:
  *
- *   [logo $TICKER ●  or a lead (a date)]  [muted text, truncating]  [end]  [price  day %]  [action on hover]
+ *   [logo $TICKER ●  or a lead (a date)]  [muted text, truncating]  [end]  [price  day %]  [action on hover]  [note on hover]
+ *
+ * A row with a note (an Activity line's paragraph) opens it under itself, as an Agent insights row does.
  *
  * The rows stack in `StockRows`, a thin frame, as a table's do (Table variant="list").
  */
 
-import { memo, type ReactNode } from "react";
+import { memo, useState, type ReactNode } from "react";
 import Link from "next/link";
+import { ChevronsUpDown } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { READING_TEXT } from "@/components/domain/reading-text";
 import { StockLogo } from "@/components/StockLogo";
 import { StatusDot } from "@/components/ui/trade-row";
 import { cn } from "@/lib/utils";
@@ -48,6 +53,11 @@ export type StockRowProps = {
   hoverPrice?: boolean;
   /** A control that shows on hover, at the very end (send to an analyst). Its clicks don't open the row. */
   action?: ReactNode;
+  /**
+   * The line's note: the expand control on hover opens it under the row. Null when this line has none, and the
+   * control shows disabled; absent where the list has no notes, and there is no control.
+   */
+  note?: string | null;
   onClick?: () => void;
   /** A link instead of a click; `external` opens it in a new tab. */
   href?: string;
@@ -88,10 +98,13 @@ export const StockRow = memo(function StockRow({
   dayPct,
   hoverPrice,
   action,
+  note,
   onClick,
   href,
   external,
 }: StockRowProps) {
+  const [noteOpen, setNoteOpen] = useState(false);
+  const hasNote = note != null && note.trim() !== "";
   const said = [name, status ? statusWord(status) : null, text].filter(Boolean).join(" · ");
   const prices =
     price != null || dayPct != null ? (
@@ -144,6 +157,28 @@ export const StockRow = memo(function StockRow({
           {action}
         </span>
       ) : null}
+      {note !== undefined ? (
+        // Its clicks open the note, never the row; it stays shown while the note is open, the one way to close it from the row.
+        <span
+          className={cn("flex shrink-0 items-center opacity-0 transition-opacity group-hover/row:opacity-100 focus-within:opacity-100", noteOpen && "opacity-100")}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
+          onKeyDown={(e) => e.stopPropagation()}
+        >
+          <Button
+            size="icon-xs"
+            variant="ghost"
+            disabled={!hasNote}
+            onClick={() => setNoteOpen((o) => !o)}
+            aria-expanded={noteOpen}
+            title={!hasNote ? "No note" : noteOpen ? "Hide the note" : "Show the note"}
+          >
+            <ChevronsUpDown />
+          </Button>
+        </span>
+      ) : null}
     </>
   );
 
@@ -151,8 +186,9 @@ export const StockRow = memo(function StockRow({
     "group/row flex h-8 w-full items-center gap-3 rounded-md px-1 text-left transition-colors hover:bg-muted/70",
     (onClick || href) && "cursor-pointer",
   );
+  let row: ReactNode;
   if (href) {
-    return external ? (
+    row = external ? (
       <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
         {body}
       </a>
@@ -161,9 +197,8 @@ export const StockRow = memo(function StockRow({
         {body}
       </Link>
     );
-  }
-  if (onClick) {
-    return (
+  } else if (onClick) {
+    row = (
       <div
         role="button"
         tabIndex={0}
@@ -179,8 +214,19 @@ export const StockRow = memo(function StockRow({
         {body}
       </div>
     );
+  } else {
+    row = <div className={className}>{body}</div>;
   }
-  return <div className={className}>{body}</div>;
+  if (!noteOpen || !hasNote) return row;
+  return (
+    <div>
+      {row}
+      {/* Under the ticker, in the Activity notes' style; a click on it closes it. */}
+      <p className={cn(READING_TEXT.body, "cursor-pointer pb-2 pl-6.5 pr-1 pt-0.5")} onClick={() => setNoteOpen(false)}>
+        {note}
+      </p>
+    </div>
+  );
 });
 
 /** Rows stacked tight, as one list in a thin frame. */

@@ -199,6 +199,7 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
         ticker={stockLine.ticker}
         status={stockLine.status}
         text={did}
+        note={stockLine.detail ?? null}
         price={stockLine.price}
         hoverPrice
         dayPct={stockLine.dayPct}
