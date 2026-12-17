@@ -191,7 +191,7 @@ describe("the 7:30 Market Reviewer", () => {
     expect(body.input[0].content).toContain("## Notes\nYour reply's \"notes\" are saved on the stocks they name");
     // The AI SDK's roles, and its first message as a text part.
     // Its three calls come before its message: each a call and its reply.
-    const message = body.input[body.input.length - 1];
+    const message = body.input[body.input.length - 1] as { content: Array<{ type: string; text: string }> };
     expect(body.input.map((m) => m.role)).toEqual(["developer", undefined, undefined, undefined, undefined, undefined, undefined, "user"]);
     expect(message.content.map((p) => p.type)).toEqual(["input_text"]);
     const firstMessage = message.content[0].text;

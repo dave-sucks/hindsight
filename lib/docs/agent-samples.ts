@@ -148,7 +148,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
         // What its calls read: the headlines on the book since the last close, then its filings and reports (each in the tool's own words).
-        calls: answered(record, {}, { get_news: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)), get_sec_filings: [thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }), "No 2.02 reports in the last 5 days."] }),
+        calls: answered(record, {}, { get_news: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)), get_sec_filings: [thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] })!, "No 2.02 reports in the last 5 days."] }),
         context: {
           the_book: STOCKS,
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
