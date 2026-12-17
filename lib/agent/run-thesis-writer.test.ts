@@ -83,26 +83,26 @@ function existingThesis(status: string) {
   };
 }
 
+/** An up-front call's reply as the model reads it. */
+const replyOf = (r: { calls?: Array<{ tool: string; forModel: unknown }> }, tool: string) => String((r.calls?.find((c) => c.tool === tool)?.forModel as { value?: unknown } | undefined)?.value ?? "");
+
 describe("buildWriterResearchPrompt — status branching", () => {
   describe("PROMOTED refresh", () => {
     const promoted = guidanceFor([{ code: "PROMOTED_AWAITING", held: false }]);
-    const prompt = writerSent({
-      ...baseOpts,
-      mode: "refresh",
-      existingThesis: existingThesis("PROMOTED"),
-      situations: { codes: ["PROMOTED_AWAITING"], guidance: promoted },
-    });
+    const opts = { ...baseOpts, mode: "refresh" as const, existingThesis: existingThesis("PROMOTED"), stockRow: { stock: "NVDA" }, situations: { codes: ["PROMOTED_AWAITING" as const], guidance: promoted } };
+    const prompt = writerSent(opts);
 
     it("is the Writer's, and its own text carries no promotion paragraph: the stock's situation does (g-promotion-skill)", () => {
       expect(writerRecordFor({ mode: "refresh", existingThesis: existingThesis("PROMOTED") }).id).toBe("writer");
       expect(writerSent({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") })).not.toContain("paper position");
-      expect(prompt).toContain("\n\nPromoted to live\n");
+      expect(prompt).toContain("What each situation asks:");
       expect(prompt).toContain(promoted.PROMOTED_AWAITING!);
     });
 
-    it("the situations end its instructions, after its playbooks", () => {
-      const { instructions } = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("PROMOTED"), situations: { codes: ["PROMOTED_AWAITING"], guidance: promoted } });
-      expect(instructions.trimEnd().endsWith(promoted.PROMOTED_AWAITING!.trimEnd())).toBe(true);
+    it("what the situations ask is in its get_stocks read, made before its first message, not in its instructions", () => {
+      const r = writerRequest(opts as never);
+      expect(replyOf(r, "get_stocks")).toContain(promoted.PROMOTED_AWAITING!.trimEnd());
+      expect(r.instructions).not.toContain(promoted.PROMOTED_AWAITING!.trimEnd());
     });
 
     it("does NOT include the holding's triggers", () => {
@@ -406,8 +406,7 @@ describe("buildWriterResearchPrompt — setup first (DAV-249)", () => {
     setups: setupsForAnalyst(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]),
   });
 
-  it("lists the analyst's playbooks, each in its one text (expert review 1.16-6)", () => {
-    expect(prompt).toContain("## Your playbooks\n\n");
+  it("lists the analyst's playbooks, each in its one text, in its get_playbooks read (expert review 1.16-6)", () => {
     expect(prompt).not.toContain("YOUR SETUPS");
     expect(prompt).toMatch(/^Post-earnings drift \(PEAD\): /m);
     expect(prompt).toMatch(/^Pullback to a rising moving average \(MA_PULLBACK\): /m);
@@ -539,7 +538,7 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
     );
     expect(r.parts.map((p) => p.id)).not.toContain("quality");
     // Its playbooks are its up-front get_playbooks read: the analyst's in full, as the trigger run reads them (#1393, Dec 9), the stock's own among them.
-    const playbooks = String(r.calls?.find((c) => c.tool === "get_playbooks")?.output);
+    const playbooks = replyOf(r, "get_playbooks");
     expect(playbooks).toContain("Pullback to a rising moving average (MA_PULLBACK): ");
     expect(playbooks).toContain("\nBase breakout (BASE_BREAKOUT): ");
     expect(playbooks).toContain("Its lines for a stock we hold");

@@ -61,17 +61,23 @@ const CHANGED: Record<string, string> = {
   "trigger.add_held": NOT_RATED,
   "sample.trigger_run": NOT_RATED,
   "trigger.row_unread": HOW_A_LOOK_ENDS,
-  "chat.unscoped": HOW_A_LOOK_ENDS,
-  "chat.unscoped_rooms": HOW_A_LOOK_ENDS,
-  "chat.pinned": HOW_A_LOOK_ENDS,
-  "chat.pinned_bare": HOW_A_LOOK_ENDS,
   "sample.chat": HOW_A_LOOK_ENDS,
   "sample.portfolio_manager": HOW_A_LOOK_ENDS,
   "sample.portfolio_digest": "the evening summary reports each proposal's reason with no view of its own, is given the Portfolio Manager's write-up, and may search the web (2026-11-23)",
 };
 
 /** Agents main never had, so nothing of theirs was hashed. */
+/** Cases main was hashed on that no longer exist, each with why. */
+const ONE_CHAT = "the chat is one request (ER-189 H): which analysts there are, and the one a chat is pinned to, are its get_analysts read before each message";
+const RETIRED: Record<string, string> = {
+  "chat.unscoped": ONE_CHAT,
+  "chat.unscoped_rooms": ONE_CHAT,
+  "chat.pinned": ONE_CHAT,
+  "chat.pinned_bare": ONE_CHAT,
+};
+
 const NEW: Record<string, string> = {
+  chat: "the chat's one case (ER-189 H), in place of its four",
   "sample.after_buy": "After the buy is a new agent (2026-11-19): main never sent it",
   "sample.discovery_earnings_winners": "Earnings winners is a new agent (review 5.9-4, 2026-12-08), in place of the draft Discovery agent: main never sent it",
   "sample.discovery_second_look": "Second look is a new agent (review 5.9-5, 2026-12-09): main never sent it",
@@ -85,13 +91,13 @@ describe("instructions are markdown files: a move, not an edit", () => {
   const sent = sentRequests();
 
   it("covers every case main was hashed on, and every other case is a new agent's", () => {
-    expect(Object.keys(sent).filter((n) => !NEW[n]).sort()).toEqual(Object.keys(GOLDEN.hashes).sort());
+    expect(Object.keys(sent).filter((n) => !NEW[n]).sort()).toEqual(Object.keys(GOLDEN.hashes).filter((n) => !RETIRED[n]).sort());
     expect(Object.keys(NEW).every((n) => n in sent && !(n in GOLDEN.hashes))).toBe(true);
   });
 
   // Since the breakout's review (2026-12-03) every case has changed; one left unchanged must still be main's.
   it("every case not named in CHANGED is sent what main sent, character for character", () => {
-    for (const name of Object.keys(GOLDEN.hashes).filter((n) => !CHANGED[n])) expect([name, hash(withOldToolNames(sent[name]))]).toEqual([name, (GOLDEN.hashes as Record<string, string>)[name]]);
+    for (const name of Object.keys(GOLDEN.hashes).filter((n) => !CHANGED[n] && !RETIRED[n])) expect([name, hash(withOldToolNames(sent[name]))]).toEqual([name, (GOLDEN.hashes as Record<string, string>)[name]]);
   });
 
   it.each(Object.entries(CHANGED))("%s changed: %s", (name) => {

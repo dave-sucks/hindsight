@@ -185,9 +185,10 @@ describe("the trigger run, by fire mode", () => {
     expect(r.asked[0].tools).not.toEqual(expect.arrayContaining(["place_trade"]));
     expect(r.asked[0].tools.some((t) => ["place_trade", "sell", "add"].includes(t))).toBe(false);
     // The post-trade write-up's own instructions, the same on every run.
-    // The analyst it works for, then its own fixed text.
-    expect(r.asked[0].system.startsWith("## Analyst:")).toBe(true);
+    // Its own fixed text; the analyst it works for is its get_analysts read, made before its first message.
+    expect(r.asked[0].system.startsWith(instructionText(ownFile(POST_TRADE_WRITEUP)!).slice(0, 40))).toBe(true);
     expect(r.asked[0].system).toContain(instructionText(ownFile(POST_TRADE_WRITEUP)!));
+    expect(r.asked[0].system).not.toContain("## Analyst:");
     expect(r.asked[0].system).not.toContain("## Decision framework");
     expect(r.asked[0].prompt).not.toContain("AUTO_TRADE");
     expect(r.asked[0].prompt).toContain("The sale of all 300 shares is proposed and waits for the owner's approval.");

@@ -12,14 +12,19 @@ Saves: a write-up, notes on stocks, research requests, suggested chats
 
 ## When it runs
 
-Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The schedule writes it no message: the date line is its start. Friday after the close is when the week is whole and the next one hasn't started. The Portfolio Manager runs Thursday; its write-up and the look back's own last one come near the end of the look back's first message, before the hunters' picks.
+Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The schedule writes it no message: the date line is its start. Friday after the close is when the week is whole and the next one hasn't started. The Portfolio Manager runs Thursday; the look back reads its own last write-up before it starts, and the Portfolio Manager's with `get_writeups` when it wants it.
 
 ## What it's given
 
 <!-- asset: context look_back -->
 
 - **Its instructions:** one document, `look-back.md`: its job, then the rules it imports (the house rules and how it writes).
-- **Its context**, in its first message after the date line: the market numbers, the industries against the S&P right after them (`industries`, the industry funds alone, the board the Portfolio Manager gets); the account is `get_positions`' to read when it needs it; the analysts, a line each with its room (the lines the Portfolio Manager gets); the stock table, every stock you hold and watch with its analyst, playbook, price, its moves against the S&P, a watch's buy line and the move since the watch began; the Portfolio Manager's last write-up and its own last Friday's, each with the day it was written (`manager_writeup`, `look_back_writeup`, the same reads the Portfolio Manager gets; older ones, any agent's, are `get_writeups`'); and the hunters' picks (`discovery_picks`): each discovery agent's line over all its picks against the S&P (how many beat it at 5, 20 and 60 trading days, and by how much on average, the line its sheet on the Agents page shows), then each pick it made in the last 7 days and each whose grade came due in them, a line each: the stock, the analyst it was for, the day, whether it went to research or was a Trial pick, and each horizon's result against the S&P or its due day.
+- **What it reads before it starts** (its record's up-front calls, in this order):
+  1. **The analysts** (`get_analysts`): every analyst in the book, a line each with its room, sizes and playbooks (the lines the Portfolio Manager gets).
+  2. **The market** (`get_market_context`, in full): the market numbers, then the industries against the S&P (the funds board the Portfolio Manager gets).
+  3. **Its own last write-up** (`get_writeups` for the look back), with the day it was written. The Portfolio Manager's, and older ones of any agent's, are `get_writeups`' to read when it wants them.
+  4. **The stock table** (`get_stocks`, a line each): every stock you hold and watch with its analyst, playbook, price, its moves against the S&P, a watch's buy line and the move since the watch began.
+- **Its first message:** the date line. The schedule writes it no message. The account is `get_positions`' to read when it needs it.
 
 ## What it reads for itself
 
@@ -27,7 +32,7 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 - The account and our record (`get_positions`): the portfolio snapshot, then each position we sold: its result, the gain in multiples of the risk and how much it gave back from its high, with the S&P over the same days; one row each or the totals by analyst or by playbook (how many won, made or lost), between any two dates.
 - A stock's thesis and its Activity, by ticker (`get_stocks`), a row each as every agent reads a stock by name, in full when it asks: what each look said, the triggers, the position, any proposal waiting. Any stock we own or watch. The theses passed on or retired (`status`, `since`), newest ended first, a line each of the same stock table: its Status says how it ended and why, its Since the move since that day's close against the S&P, and a sold one's Position what the sale made.
 - Every US stock (`get_stocks`), a row each in the same columns as our stocks' rows, with our status on each: by its numbers and by GICS sector, industry group or industry (the stock's saved place), for the leaders nothing of ours covers, or up to ten by name in full. The reply says how many matched, how many matched every other filter but have no industry yet, and what it left out (a match on its exclude list, by name).
-- An analyst in full, with its strategy, settings and Triggers-tab rules (`get_analysts`, detail full; the analysts, a line each, are in its first message), a playbook in full (`read_knowledge_library`) and the web (`web_search`).
+- An analyst in full, with its strategy, settings and Triggers-tab rules (`get_analysts`, detail full; the analysts, a line each, are read before it starts), a playbook in full (`get_playbooks`) and the web (`web_search`).
 
 ## How it judges
 
@@ -35,7 +40,7 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 - **What we didn't do counts as much as what we did.** Most lost return is in sales left too late and buys never made, and neither is a sold position.
 - **Every move is measured against the S&P over the same days.**
 - **One week is never the reason for a change.** A change needs a pattern across many weeks, or across the whole market; it says for each finding whether it is a pattern yet. Its own last write-up is last week's findings: a miss it named then that shows again is on its way to a pattern. A pattern names the weeks it showed in; another agent calling something a pattern does not make it one.
-- **What ran that nothing of ours covers** it finds with `get_stocks`, filtered by industry, in the groups leading the market, and in the hunters' picks: what discovery found and how each did against the S&P since, the ones never sent to research included (the tools plan, PR 7).
+- **What ran that nothing of ours covers** it finds with `get_stocks`, filtered by industry, in the groups leading the market. The hunters' picks (what discovery found and how each did against the S&P since) were sent to it from the tools plan's PR 7 until Dec 17, 2026 (ER-189); no tool reads them now.
 
 ## What it may do
 
@@ -60,7 +65,7 @@ The desk proposes, you answer, and until now nothing looked back at both. Most o
 Its line in the schedule (`SCHEDULE`, `lib/agent/engine/schedule.ts`): `0 17 * * 5`, one run per traded book, market days only. The one scheduler (`agent-scheduler`, `lib/inngest/functions/agent-scheduler.ts`) runs it through the runner (`runAgentAsRun`, `lib/agent/engine/run.ts`) as `LOOK_BACK_RUN` (`lib/agent/look-back/run.ts`), mode `LOOK_BACK`. The run takes no messages afterwards (`READ_ONLY_RUN_MODES`, `lib/runs/modes.ts`).
 
 #### Its record
-`LOOK_BACK` (`lib/agent/engine/agents/look-back.ts`): the Portfolio Manager's model, 40 steps, 770 seconds; subject the account; instructions `look-back.md`; reads `get_analysts` (every analyst, a line each) before the model starts; context `market_numbers`, `industries`, `manager_writeup`, `look_back_writeup`, `discovery_picks`, `message`; up-front call `get_stocks` at a line's depth (the book: every stock we hold and watch, a line each); tools `get_trades`, `get_positions`, `get_stocks`, `get_writeups`, `read_knowledge_library`, `web_search`, `dispatch_thesis_research`, `write_note`, `suggest_chat`. No trade tool, no `withdraw_trade`, no `propose_move`, no `edit_triggers`.
+`LOOK_BACK` (`lib/agent/engine/agents/look-back.ts`): the Portfolio Manager's model, 40 steps, 770 seconds; subject the account; instructions `look-back.md`; up-front calls `get_analysts` (every analyst, a line each), `get_market_context` in full, `get_writeups` for its own last one, and `get_stocks` at a line's depth (the book: every stock we hold and watch, a line each); tools `get_trades`, `get_positions`, `get_stocks`, `get_writeups`, `get_analysts`, `get_playbooks`, `web_search`, `dispatch_thesis_research`, `write_note`, `suggest_chat`. No trade tool, no `withdraw_trade`, no `propose_move`, no `edit_triggers`.
 
 #### Its tools are made as the Portfolio Manager's
 It has no analyst of its own, so its tools are made the way the Portfolio Manager's are (`managerArgs`, `lib/agent/portfolio-manager/run.ts`): `write_note` takes the stock by ticker and names the analyst when two have it, and leaves the review clock; `dispatch_thesis_research` sends a stock to its own analyst, or a new one to the analyst it names, three new stocks a run (`lib/agent/portfolio-manager/limits.ts`); `get_stocks` reads any stock, held or watched, as every agent does. Its tools run in its own mode, `LOOK_BACK` (`managerArgs`' `mode`), with the account as their subject. Its Activity lines read "the look back" (`lib/thesis/writers.ts`).
@@ -69,9 +74,6 @@ It has no analyst of its own, so its tools are made the way the Portfolio Manage
 `lib/agent/tools/suggest-chat.ts`: `message` and `why`. It saves nothing of its own; the call is kept with the run's messages. It returns one `generic` row whose `link` (`lib/agent/tool-result.ts`) the generic renderer (`ToolUIRenderer`) draws as a button: `/chat?message=…`, which the chat page puts in the composer of a fresh chat, unsent (`useComposerDraft`, `hooks/useAutoSend.ts`).
 
 #### Its write-up
-Its last reply, in the run's thread, and kept by the agent runner as its write-up (its record's `writeup`; `saveWriteup`, `lib/agent/writeups.ts`), a `RunEvent` of type `writeup` on the run, as every agent's write-up is. The account agents' next runs read the newest (`look_back_writeup`, `lib/agent/context/writeups.ts`, over `newestWriteup`): the Portfolio Manager's Thursday run reads this one, and its own next Friday's reads it beside the Portfolio Manager's. `get_writeups` reads older ones. Until Dec 10, 2026 it was kept only in the thread, so the first one read is the first written after.
-
-#### The hunters' picks
-`discovery_picks` (`lib/agent/context/discovery-picks.ts`) reads each discovery agent's picks with their grades as of the run's moment (`loadPickGrades`, `lib/discovery/pick-grades-load.ts`: the picks made by then, graded on the sessions closed by then, from `DiscoveryPick` and the stored daily prices; no vendor call), the line over each agent's picks from `summaryLine` (`lib/discovery/pick-grades.ts`), the same line its sheet shows.
+Its last reply, in the run's thread, and kept by the agent runner as its write-up (its record's `writeup`; `saveWriteup`, `lib/agent/writeups.ts`), a `RunEvent` of type `writeup` on the run, as every agent's write-up is. Its own next Friday's run reads the newest before it starts (`get_writeups` for the look back, over `newestWriteups`); the Portfolio Manager's Thursday run reads it with `get_writeups`, as its instructions ask. `get_writeups` reads older ones. Until Dec 10, 2026 it was kept only in the thread, so the first one read is the first written after.
 
 </details>

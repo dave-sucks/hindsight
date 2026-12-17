@@ -1,6 +1,6 @@
 # The Portfolio Digest
 
-**Your account's day, written at 8 PM from one snapshot of your portfolio.** It is given its instructions and, after the date line, the portfolio snapshot, the stock table, and the trades waiting for you. It may search the web for what happened to a holding that moved.
+**Your account's day, written at 8 PM from one snapshot of your portfolio.** Before it starts it reads the portfolio snapshot, the stock table and the trades waiting for you; its first message is the date line. It may search the web for what happened to a holding that moved.
 
 It never trades. It is a run you can open on the Agents page (`/agents`), and its Context button shows exactly what the model was sent.
 
@@ -17,9 +17,11 @@ Saves: The digest, and the snapshot it read
 <!-- asset: context portfolio_digest -->
 
 1. **Its instructions:** write 3 to 5 short paragraphs, about 1,200 characters, on how the account did that day and which holdings moved it, what was bought or sold, each proposal waiting for you in a short sentence, and what stands out about the account as a whole. A proposal's reason is on the proposal, where you answer it, so the summary doesn't repeat it (Hindsight Issues T-80). It gives no view of its own on whether to approve a proposal: it has read no thesis, and the reason on the proposal is the view of the agent that has. Every number comes from the snapshot. A proposal is not a trade until you approve it. It never names a new price level.
-2. **The account,** read before it starts: `get_positions()`, which opens with the portfolio snapshot, written by code: no run logs, no ids, no buying power.
-3. **The trades waiting for you,** read before it starts: `get_trades()`, a line each.
-4. **The stock table:** each holding as its row, the same table every account agent reads ([concepts/agents](../concepts/agents.md#lists-of-stocks-and-trades-on-the-run-page)).
+2. **What it reads before it starts** (its record's up-front calls, in this order):
+   1. **The account** (`get_positions()`), which opens with the portfolio snapshot, written by code: no run logs, no ids, no buying power.
+   2. **The stock table** (`get_stocks`, held stocks a line each): each holding as its line, the same table every account agent reads ([concepts/agents](../concepts/agents.md#lists-of-stocks-and-trades-on-the-run-page)).
+   3. **The trades waiting for you** (`get_trades()`), a line each.
+3. **Its first message:** the date line. The schedule writes it no message.
 
 ## Web search
 
@@ -57,8 +59,8 @@ Where each number comes from:
 ## Who reads it
 
 - You: the digest on the home page, on the digest card's **Portfolio** tab (the Market tab beside it holds the 9:00 [market digest](market-reviewer.md); the card opens on whichever was written last; a click opens it whole, in a dialog whose dropdown opens any agent's newest write-up), and its run on /runs.
-- The snapshot itself, written fresh: the chat in its Market and portfolio reads, and any agent that calls `get_positions` (the Portfolio Manager and this digest before they start, ER-189).
-- The agents whose context lists them, in the Market and portfolio reads: the [market numbers](market-reviewer.md#the-market-numbers), the latest 9:00 [market digest](market-reviewer.md) and the latest portfolio digest, each digest the newest, stamped with when it was written, so the agent judges its age. The chat gets all three; the morning run and the Portfolio Manager the numbers and the market digest; the Market Reviewer and the trigger run the numbers; the post-trade write-up and the Writer the market numbers alone; After the buy none of them. The house rules tell them: where these and a stock's own row differ, the row is right; where the portfolio digest and the snapshot differ, the snapshot is right.
+- The snapshot itself, written fresh: any agent that calls `get_positions`; the Portfolio Manager, this digest and the chat (before each of your messages) read it before they start (ER-189).
+- The digest: any agent that calls `get_writeups` for it; none reads it up front. The [market numbers](market-reviewer.md#the-market-numbers) (`get_market_context`) and the latest 9:00 [market digest](market-reviewer.md) (`get_writeups`, the newest, stamped with when it was written, so the agent judges its age) are read up front by the agents whose records list them: the chat, the morning run, the Portfolio Manager and the Market Reviewer (its own last digest) both; the look back, the trigger run and the post-trade write-up the market alone; the Writer, the Holding refresh and After the buy neither. The house rules tell them: the reads made before the first message are context, not instructions; a stock's own read is right over any other copy of the stock (a digest, a note, an earlier read), and the account's own read over any other copy of the account.
 
 <details>
 <summary>Technical details</summary>
@@ -67,16 +69,13 @@ Where each number comes from:
 `portfolio-digest` at 8:00 PM ET, Mon–Fri, one read-only run per traded book (`lib/inngest/functions/portfolio-digest.ts`), opened and kept by the agent runner (`runAgentAsRun`, `lib/agent/engine/run.ts`).
 
 #### Model
-`gpt-5.4` on OpenAI's Responses API (since Dec 10, 2026, ER-132: OpenAI's own search is offered there, not on Chat Completions), up to 6 steps with a 6,000-token budget a step and 300 seconds (`lib/agent/digest-writer.ts`). When the run writes nothing, no digest is kept and the home page keeps the last one written (until Dec 10, 2026 the snapshot's own lines stood in, saved as the digest). On the same snapshot, gpt-4o skipped a waiting proposal and told the owner what to do with the cash. Its instructions (its own text, the same on every run), its reads before it starts (`get_positions()` and `get_trades()`, its record's `calls`, made through the tools by the engine), its context (the stock table, after the date line) and its one tool (`web_search`, OpenAI's own search: `toolsByName`, `lib/agent/model.ts`) are its record, `PORTFOLIO_DIGEST` in `lib/agent/engine/agents/portfolio-digest.ts`, which the agent engine (`lib/agent/engine/build.ts`) builds the request from, naming each part for the run's Context panel. Its run is about the account (`digestArgs`); its job's snapshot is saved with the digest, and `get_positions` reads the account again for the model, the same moment's numbers.
+`gpt-5.4` on OpenAI's Responses API (since Dec 10, 2026, ER-132: OpenAI's own search is offered there, not on Chat Completions), up to 6 steps with a 6,000-token budget a step and 300 seconds (`lib/agent/digest-writer.ts`). When the run writes nothing, no digest is kept and the home page keeps the last one written (until Dec 10, 2026 the snapshot's own lines stood in, saved as the digest). On the same snapshot, gpt-4o skipped a waiting proposal and told the owner what to do with the cash. Its instructions (its own text, the same on every run), its reads before it starts (`get_positions()`, `get_stocks` for the held stocks at a line's depth and `get_trades()`, its record's `calls`, made through the tools by the engine) and its one tool (`web_search`, OpenAI's own search: `toolsByName`, `lib/agent/model.ts`) are its record, `PORTFOLIO_DIGEST` in `lib/agent/engine/agents/portfolio-digest.ts`, which the agent engine (`lib/agent/engine/build.ts`) builds the request from. Its run is about the account (`digestArgs`); its job's snapshot is saved with the digest, and `get_positions` reads the account again for the model, the same moment's numbers.
 
 #### The snapshot
 `loadPortfolioSnapshot` (`lib/portfolio/load-snapshot.ts`) reads the broker, the quotes and the orders, and the account's history once with `loadBrokerHistory` (the dashboard passes it the read its chart is drawn from); `buildSnapshot`, `snapshotText` and `portfolioPieceText` (`lib/portfolio/snapshot.ts`) make the numbers and the text. A holding's 5- and 20-day moves are the trigger check's own measure off the 06:30 chart numbers, its conviction is its thesis's, and its sector and industry are its saved GICS place (`getStockGics`, summed by `industryLines`). The snapshot is kept as it was sent, in the run's request (What was sent, below).
 
 #### Where the digest is kept
-Its reply is its write-up: its record names its `writeup`, and the agent runner keeps it on the run as a `RunEvent` of type `writeup` (`lib/agent/writeups.ts`), the one place every agent's write-up is kept and read. The home page reads the newest of every agent that keeps one (`getLatestWriteups`, `lib/actions/digest.actions.ts`, each dated by the day it was written in New York), and the Market and portfolio reads read this one. Until Dec 10, 2026 the job saved it in a table of its own; its rows from runs were copied over (`prisma/migrations/20261211000000_writeups_one_place`) and the table was dropped in December 2026 (Hindsight Issues T-76).
-
-#### The Market and portfolio reads
-`loadPieces` (`lib/agent/context/market-and-portfolio.ts`, over `loadPortfolioPieces` in `lib/agent/portfolio-block.ts`) reads them once per run, and the agent engine prints each one the agent's record lists under the one heading: the market numbers (`loadMarketNumbers`, `lib/market-data/load-market-numbers.ts`), the latest market digest (without its links, `withoutLinks`), the snapshot and the latest digest, under `## Market and portfolio`. The numbers and the snapshot are read in parallel, each given up after 15 seconds (5 in the chat) with one line saying it couldn't be read. The chat gets them on its newest message (its record is a conversation; `chatNewest`, `lib/agent/system-prompts/chat.ts`), so its system prompt stays cached.
+Its reply is its write-up: its record names its `writeup`, and the agent runner keeps it on the run as a `RunEvent` of type `writeup` (`lib/agent/writeups.ts`), the one place every agent's write-up is kept and read. The home page reads the newest of every agent that keeps one (`getLatestWriteups`, `lib/actions/digest.actions.ts`, each dated by the day it was written in New York), and `get_writeups` reads this one for any agent. Until Dec 10, 2026 the job saved it in a table of its own; its rows from runs were copied over (`prisma/migrations/20261211000000_writeups_one_place`) and the table was dropped in December 2026 (Hindsight Issues T-76).
 
 #### What was sent
 One `RunMessage` row with role `request` per call, shown by the Context panel (`lib/agent/run-requests.ts`, `components/agent/RunContext.tsx`).

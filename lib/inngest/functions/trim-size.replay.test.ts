@@ -51,7 +51,7 @@ async function fire(fireMode: string) {
       createResearchTools: (ctx: Record<string, unknown>) => {
         contexts.push(ctx);
         const tool = (name: string) => ({ execute: jest.fn(async (args: Record<string, unknown>) => (toolCalls.push({ tool: name, args }), { ok: true, summary: "Proposed" })) });
-        return { sell: tool("sell"), get_stocks: { execute: async () => ({ ok: false }) }, get_trades: { execute: async () => ({ ok: false }) } };
+        return { sell: tool("sell"), ...jest.requireActual("@/lib/agent/__fixtures__/up-front-stubs").UP_FRONT_STUBS, get_stocks: { execute: async () => ({ ok: false }) }, get_trades: { execute: async () => ({ ok: false }) } };
       },
     }));
     await import("@/lib/inngest/functions/tactical-run");

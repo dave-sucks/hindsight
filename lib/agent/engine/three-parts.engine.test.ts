@@ -51,6 +51,7 @@
  *   stock's trades with get_trades before it starts, not the portfolio snapshot.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+import { withEr189HRules } from "./__fixtures__/er-189-h-text";
 import { withPlaybookShape } from "@/lib/agent/engine/__fixtures__/playbook-shape-text";
 import { withF3WriterNeeds } from "./__fixtures__/review-f3-text";
 import { before, partsOf } from "./__fixtures__/before";
@@ -137,7 +138,8 @@ const withOutlook = (text: string) => {
   }, text);
 };
 
-const house = (old: Record<string, string>) => withRules(`${old["instructions:house_rules"]}\n\n${MARKET_RULE}`);
+// ER-189 H: the rule on the old block now names the reads made before the first message (./__fixtures__/er-189-h-text.ts).
+const house = (old: Record<string, string>) => withEr189HRules(withRules(`${old["instructions:house_rules"]}\n\n${MARKET_RULE}`));
 const count = (text: string, part: string) => text.split(part).length - 1;
 
 describe("the morning run", () => {

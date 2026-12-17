@@ -18,9 +18,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 describe("who reads it, and what they are told", () => {
-  it("the Holding refresh reads the stock's trades with get_trades before it starts, after the Writer's reads; the Writer, on a stock we don't own, has no trades to read", () => {
-    expect(HOLDING_REFRESH.calls).toEqual([...WRITER.calls!, { tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all", detail: "full" } }]);
-    expect(WRITER.calls!.map((c) => c.tool)).toEqual(["get_stocks", "get_sec_filings"]);
+  it("the Holding refresh reads every analyst in the book and the stock's trades before it starts, after the Writer's reads; the Writer, on a stock we don't own, has no trades to read", () => {
+    expect(HOLDING_REFRESH.calls).toEqual([...WRITER.calls!, { tool: "get_analysts", input: { environment: { fromRun: "environment" } } }, { tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all", detail: "full" } }]);
+    expect(WRITER.calls!.map((c) => c.tool)).not.toContain("get_trades");
   });
 
   it("its instructions: one test for the playbook (expert review F1-36): what kind of trade are we in now, judged by its exits; a weak chart is what its sell lines are for", () => {

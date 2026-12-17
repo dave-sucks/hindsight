@@ -1,5 +1,7 @@
-/** get_market_context and get_writeups as a replay's toolset has them: one line each, taking any arguments. */
-export const MARKET_STUBS = {
+/** The shared reads an agent makes up front, as a replay's toolset has them: one line each, taking any arguments. */
+export const UP_FRONT_STUBS = {
+  get_analysts: { execute: async () => "## Analyst: stand-in" },
+  get_playbooks: { execute: async () => "The playbooks." },
   get_market_context: { execute: async () => "The market." },
   get_writeups: { execute: async () => "The write-up." },
 };

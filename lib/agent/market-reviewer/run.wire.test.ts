@@ -54,14 +54,21 @@ jest.mock("@/lib/agent/stock-table-load", () => ({
 const reads: unknown[] = [];
 jest.mock("@/lib/agent/tools", () => {
   const { tool, jsonSchema } = jest.requireActual("ai");
+  // Its other up-front reads, each a stand-in line: the market, its last digest, the headlines, the filings.
+  const read = (name: string, text: string) => tool({ description: `Read: ${name}.`, inputSchema: jsonSchema({ type: "object", additionalProperties: true }), execute: async () => text });
   return {
     createResearchTools: () => ({
+      get_market_context: read("get_market_context", "### Market numbers\nThe S&P, stand-in."),
+      get_writeups: read("get_writeups", "### Market overview\n\nStocks rose."),
+      get_news: read("get_news", "MU: Micron Promises Strong Shareholder Return Starting December 9 (Yahoo)"),
+      get_sec_filings: read("get_sec_filings", "No filings."),
       get_stocks: tool({
         description: "Read stocks we hold and watch.",
         inputSchema: jsonSchema({ type: "object", properties: { tickers: { type: "array", items: { type: "string" } }, detail: { type: "string" } } }),
         execute: async (input: unknown) => {
           reads.push(input);
           if ((input as { detail?: string }).detail === "line") return { ok: true, summary: "## The stock table\nMU | held", data: {} };
+          if ((input as { ours?: string }).ours === "only") return { ok: true, summary: "None of our stocks reported in the last 5 sessions.", data: {} };
           return { ok: true, summary: "1 stock.", data: { theses: [{ ticker: "MU", status: "HOLDING", belief: "Memory prices keep rising into 2027.", kpis: ["Contract prices rise each quarter, checked at each report"] }] } };
         },
       }),
@@ -162,8 +169,8 @@ it("sends the same body and keeps the same record of it", async () => {
   expect(out.digest).toBe("### Market overview\n\nStocks fell.");
   expect(out.notes).toHaveLength(1);
   expect(out.searches).toEqual(["memory prices November 2026"]);
-  // Its stock table is read up front (ER-189 PR F); the headline on MU, held, leads to a read of MU at a row's depth, in the second request.
-  expect(reads).toEqual([{ detail: "line" }, { tickers: ["MU"], detail: "row" }]);
+  // Its stock table and the week's reports are read up front (ER-189 PR F, H); the headline on MU, held, leads to a read of MU at a row's depth, in the second request.
+  expect(reads).toEqual([{ detail: "line" }, { ours: "only", filters: [{ column: "sessions_since_report", max: 4 }], sort_by: "eps_surprise" }, { tickers: ["MU"], detail: "row" }]);
   expect(sent).toHaveLength(2);
   expect(JSON.stringify(sent[1].body)).toContain("Memory prices keep rising into 2027.");
   // Its first request has the stock table, not every case: MU's KPIs reach it only through the read.

@@ -99,7 +99,7 @@ describe("mode tool allowlists", () => {
     expect(DELETED_READS.filter((n) => REGISTERED.has(n))).toEqual([]);
     for (const mode of MODE_NAMES) expect([mode, allowlistOf(mode).filter((n) => DELETED_READS.includes(n))]).toEqual([mode, []]);
     expect(allowlistOf("principal")).toContain("get_stocks");
-    expect(allowlistOf("principal")).toContain("list_analysts");
+    expect(allowlistOf("principal")).toContain("get_analysts");
     const unscoped = buildPrincipalSystemPrompt();
     for (const n of DELETED_READS) expect(unscoped).not.toContain(n);
     expect(unscoped).toContain("what the analysts think of a stock (\`get_stocks\`, one row per analyst that holds or watches it)");

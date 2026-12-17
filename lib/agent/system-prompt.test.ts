@@ -55,8 +55,7 @@ describe("the morning run — the daily run as a portfolio manager", () => {
     expect(prompt).not.toContain("halves the suggested size");
     expect(prompt).not.toContain("25% of equity");
   });
-  it("filings on the book this week are listed, and a held name's review runs its setup's checklist", () => {
-    expect(prompt).toContain("## Your stocks this week\nSerious and material filings in the last 7 days:");
+  it("filings on the book this week are its get_sec_filings read, and a held name's review runs its setup's checklist", () => {
     expect(prompt).toContain("- PRAX 2026-07-02: 8-K — auditor change (4.01) · serious");
     // The playbook's checklist is the review skill's, and the filing's reading is the filing skill's.
     expect(situationText("REVIEW_DUE", true)).toContain("4. On a holding: how much of its expected move came in the days used?");
@@ -99,7 +98,7 @@ describe("the morning run — the market", () => {
   it("is its get_market_context read, made before the first message; the first message is the date line and its own words", () => {
     const now = new Date("2026-07-06T12:00:00Z");
     const r = dailyRunRequest({ name: "PEAD Specialist", tradeSize: 14000 }, { ...runInput, portfolioPieces: [{ id: "market_numbers", text: "### Market numbers\nThe S&P, stand-in" }] }, now);
-    expect(r.calls?.find((c) => c.tool === "get_market_context")?.output).toBe("### Market numbers\nThe S&P, stand-in");
+    expect((r.calls?.find((c) => c.tool === "get_market_context")?.forModel as { value?: unknown } | undefined)?.value).toBe("### Market numbers\nThe S&P, stand-in");
     expect(r.message.startsWith("Mon, Jul 6, 2026, 8:00 AM ET, the PAPER account.\n\n")).toBe(true);
     expect(r.message).not.toContain("## Market and portfolio");
     expect(r.instructions).not.toContain("## Market and portfolio");

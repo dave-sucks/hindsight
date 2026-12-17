@@ -33,6 +33,8 @@ const asSent = (r: RequestRecord) => r.requests.map((b) => JSON.stringify(b));
 const step = { run: async (_n: string, fn: () => Promise<unknown>) => JSON.parse(JSON.stringify((await fn()) ?? null)), sendEvent: jest.fn() };
 const inngest = (set: (h: (ctx: unknown) => Promise<unknown>) => void) => ({ inngest: { createFunction: (_c: unknown, _t: unknown, h: (ctx: unknown) => Promise<unknown>) => (set(h), {}), send: async () => {} } });
 const undo = (mods: string[]) => mods.forEach((m) => jest.dontMock(m));
+/** Up-front reads as tools that answer in a line, taking any arguments. */
+const readTools = (names: readonly string[]) => Object.fromEntries(names.map((n) => [n, tool({ description: `Read: ${n}.`, inputSchema: z.object({}).passthrough(), execute: async () => `${n} read.` })]));
 afterEach(() => jest.restoreAllMocks());
 
 describe("modelFor", () => {
@@ -160,7 +162,7 @@ describe("a trigger run", () => {
       const read = tool({ description: "Read the stock.", inputSchema: z.object({ ids: z.array(z.string()), status: z.array(z.string()), detail: z.string() }), execute: async () => ({ ok: false }) });
       // Its up-front read (the record's calls): the stock's trades.
       const trades = tool({ description: "Read the trades.", inputSchema: z.object({ ticker: z.string().nullish(), stage: z.string().optional() }), execute: async () => "No trades on $V." });
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: review }) }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ ...readTools(["get_analysts", "get_playbooks", "get_market_context"]), get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: review }) }) }));
       await import("@/lib/inngest/functions/tactical-run");
       await handler!({ event: { data: { thesisId: "v", triggerId: FLOOR.id, analystId: ANALYST, ticker: "V", action: "EXIT", firedPrice: 394.5 } }, step });
       view = (await import("@/lib/agent/run-requests")).viewOfRecord;
@@ -209,7 +211,7 @@ describe("a trigger run", () => {
       const read = tool({ description: "Read the stock.", inputSchema: z.object({ ids: z.array(z.string()), status: z.array(z.string()), detail: z.string() }), execute: async () => ({ ok: false }) });
       // Its up-front read (the record's calls): the stock's trades.
       const trades = tool({ description: "Read the trades.", inputSchema: z.object({ ticker: z.string().nullish(), stage: z.string().optional() }), execute: async () => "No trades on $V." });
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: async () => ({ ok: true }) }) }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ ...readTools(["get_analysts", "get_playbooks", "get_market_context"]), get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: async () => ({ ok: true }) }) }) }));
       await import("@/lib/inngest/functions/tactical-run");
       ended = await handler!({ event: { data: { thesisId: "v", triggerId: FLOOR.id, analystId: ANALYST, ticker: "V", action: "EXIT", firedPrice: 394.5 } }, step }).catch((e: Error) => e);
     });
@@ -247,7 +249,8 @@ describe("the chat", () => {
         jest.doMock("@/lib/auth/account", () => ({ getAccountId: async () => "acct_1", getUserRole: async () => "OWNER" }));
         jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
         jest.doMock("@vercel/functions", () => ({ waitUntil: (p: Promise<unknown>) => pending.push(p) }));
-        jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({}) }));
+        // The chat's up-front reads (its record's calls), each a line.
+        jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => readTools(["get_analysts", "get_positions", "get_stocks", "get_market_context", "get_writeups"]) }));
         jest.doMock("@/lib/actions/environment.actions", () => ({ getCurrentEnvironment: async () => "LIVE" }));
         jest.doMock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot: async () => null }));
         // At the portfolio level the chat reads the account's stock table (the_book): none here, so every request counted is the model's.
@@ -274,25 +277,16 @@ describe("the chat", () => {
     expect(only.record).toMatchObject({ call: "Message", agent: "chat", source: "agent/principal", model: "claude-sonnet-4-6" });
     expect(asSent(only.record)).toEqual([net.sent[1]]);
     const categories = view!(only.record).categories;
-    // Its instructions one row per part of its record, the conversation as it was, then the newest message: what rides on it, each part named, then your words.
-    // Its tool menu is the model's own web search alone: the research tools are stubbed out, and suggest_config left the chat on 2026-12-10 (docs/plans/TOOLS.md §9 Q1).
-    expect(categories.map((c) => c.name)).toEqual([
-      "Its instructions (chat.md)",
-      "First message",
-      "The conversation so far",
-      "The date and account",
-      "Market numbers",
-      "Market digest",
-      "The portfolio",
-      // At the portfolio level every message carries the account's stock table, as the Portfolio Manager reads it (ER-150 review).
-      "Our stocks",
-      "Newest message",
-      "Tool menu",
-    ]);
-    expect(categories.map((c) => c.group)).toEqual(["Instructions", "Message", "Conversation", "Context", "Context", "Context", "Context", "Context", "Message", "Tools"]);
-    const row = (name: string) => categories.find((c) => c.name === name)!.sections[0].text;
+    // Its instructions are its file; the conversation as it was, with the reads made before each message (its record's calls) as tool rows; then the newest message: the date line, then your words.
+    const names = categories.map((c) => c.name);
+    expect(names[0]).toBe("Its instructions (chat.md)");
+    expect(names.slice(-2)).toEqual(["Newest message", "Tool menu"]);
+    expect(names).not.toContain("Market numbers");
+    // The newest row by that name.
+    const row = (name: string) => categories.filter((c) => c.name === name).map((c) => c.sections.map((s) => s.text).join("")).at(-1) ?? "";
+    // Before the newest message, the five reads of its record, each answered.
+    for (const read of ["get_analysts", "get_positions", "get_stocks", "get_market_context", "get_writeups"]) expect(row("The conversation so far")).toContain(`${read} read.`);
     expect(row("The date and account")).toMatch(/^\w{3}, \w{3} \d+, \d{4}, [\d:]+ [AP]M ET, the LIVE account\.$/);
-    expect(row("Market numbers")).toMatch(/^## Market and portfolio\n\n### Market numbers \(as of .+\)/);
     expect(row("Newest message")).toBe("Why hold it?");
   });
 });
@@ -339,8 +333,8 @@ describe("the Writer", () => {
     expect(records[0].record.parts?.length).toBeGreaterThan(0);
     const categories = view!(records[0].record).categories;
     const names = categories.map((c) => c.name);
-    // Its instructions are one row (its document imports the rules and the research rules); the analyst and the playbooks are Context, sent with them.
-    expect(names.slice(0, 3)).toEqual(["Its instructions (writer.md)", "The analyst", "The analyst's playbooks"]);
+    // Its instructions are one row (its document imports the rules and the research rules); the analyst, its playbooks and the stock are its reads before it starts.
+    expect(names.slice(0, 2)).toEqual(["Its instructions (writer.md)", "Its reads before it starts"]);
     // Its first message: the date line, the sender's brief, then the reads.
     expect(names.indexOf("The message")).toBe(names.indexOf("The date and account") + 1);
     // The stock's data is its get_stocks read, made before the first message (ER-189 PR F).

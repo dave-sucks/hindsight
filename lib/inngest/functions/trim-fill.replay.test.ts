@@ -57,7 +57,7 @@ async function triggerRun(db: PrismaDouble, data: Record<string, unknown>) {
     jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
     jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
     jest.doMock("@/lib/agent/tools", () => ({
-      createResearchTools: () => ({ get_stocks: { execute: async () => ({ ok: false }) }, get_trades: { execute: async () => ({ ok: false }) }, sell: { execute: async (args: unknown) => (calls.push({ tool: "sell", args }), { ok: true, summary: "Partial close proposed: MU (-30%)" }) } }),
+      createResearchTools: () => ({ ...jest.requireActual("@/lib/agent/__fixtures__/up-front-stubs").UP_FRONT_STUBS, get_stocks: { execute: async () => ({ ok: false }) }, get_trades: { execute: async () => ({ ok: false }) }, sell: { execute: async (args: unknown) => (calls.push({ tool: "sell", args }), { ok: true, summary: "Partial close proposed: MU (-30%)" }) } }),
     }));
     await import("@/lib/inngest/functions/tactical-run");
     await handler!({ event: { data }, step: { run: async (_n: string, fn: () => Promise<unknown>) => JSON.parse(JSON.stringify((await fn()) ?? null)), sendEvent: jest.fn() } }).catch(endedFailed);

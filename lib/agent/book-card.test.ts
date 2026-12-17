@@ -98,7 +98,7 @@ describe("one read, two versions", () => {
   async function bookCalls(get_stocks: unknown) {
     const { makeCalls } = await import("./engine/calls");
     const { MORNING_RUN } = await import("./engine/agents/morning-run");
-    return makeCalls({ ...MORNING_RUN, calls: MORNING_RUN.calls!.filter((c) => c.tool === "get_stocks") }, runWith(get_stocks) as never);
+    return makeCalls({ ...MORNING_RUN, calls: MORNING_RUN.calls!.filter((c) => c.tool === "get_stocks" && "analyst" in (c.input as object)) }, runWith(get_stocks) as never);
   }
   const okOf = (calls: Array<{ output: unknown }>) => calls.map((c) => c.output as OnScreen).filter((o) => (o as { ok?: boolean }).ok);
 
