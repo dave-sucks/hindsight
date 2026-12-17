@@ -124,6 +124,20 @@ export function thesisFields() {
         "Your opinion of the stock at today's price: two or three sentences that stand alone, matching the outlook, then the reasoning with its numbers and dates. " +
           "It replaces the stored opinion whole.",
       ),
+    // A review's (write_note): edits to the stored opinion, as Claude Code's Edit edits a file (lib/agent/opinion-edits.ts).
+    opinion_edits: z
+      .array(
+        z.object({
+          old_text: z.string().describe("Text copied exactly from the stored opinion, enough of it to be found there once. Empty only on a stock with no opinion yet."),
+          new_text: z.string().describe("What replaces it. Empty deletes it."),
+        }),
+      )
+      .min(1)
+      .describe(
+        "Edits to your opinion of the stock at today's price, each { old_text, new_text }, applied in order. " +
+          "Usually the opening two or three sentences, rewritten so they stand alone and match the outlook, and any reasoning this review changed, with its numbers and dates. " +
+          "What you don't quote stays as it is. The reply gives the opinion as saved.",
+      ),
     conviction: z
       .enum(["HIGH", "MEDIUM", "LOW"])
       .describe(

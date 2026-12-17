@@ -216,7 +216,7 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("conviction", "CHOSEN", { note: "Any move sends its reason (conviction_rationale); which way it moves on a verdict is the analyst's judgment (conviction.md)." }),
     f("conviction_rationale", "TEXT"),
     f("outlook", "CHOSEN", { note: "May change on any verdict; BROKEN can't leave it BULLISH." }),
-    f("opinion", "TEXT", { note: "The rewritten opinion. Required with a BROKEN verdict and with a changed outlook (lib/agent/thesis-review.ts); otherwise sent when the review changed the analyst's call." }),
+    f("opinion", "TEXT", { note: "Edits to the stored opinion, as Claude Code's Edit: each { old_text, new_text }, old_text quoted from the stored text and found there once, or the call comes back whole with the stored opinion to quote from (lib/agent/opinion-edits.ts); what no edit quotes stays. Required with a BROKEN verdict and with a changed outlook (lib/agent/thesis-review.ts); otherwise sent when the review changed the analyst's call." }),
     f("answers_update_id", "IDENTITY", { note: "A line on this stock; a wrong id comes back by name and the note lands." }),
     f("trigger_id", "IDENTITY"),
     f("tickers", "IDENTITY"),

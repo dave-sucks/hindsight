@@ -25,14 +25,14 @@ const SHOWN: Record<string, string[]> = Object.fromEntries(
 /** The trigger lists a call carries; each item's reason (rationale, as the save stores it) is written for the owner. */
 const TRIGGER_LISTS = ["add", "edit", "remove", "triggers", "add_triggers", "edit_triggers"];
 
-/** Each line of a field's value: a string, a list of strings, or a list of items with their own text (a struck KPI and why). */
+/** Each line of a field's value: a string, a list of strings, or a list of items with their own text (a struck KPI and why; an opinion edit's new text, not the stored text it quotes). */
 function linesOf(v: unknown): Array<{ at: string; text: string }> {
   if (typeof v === "string") return v.trim() ? [{ at: "", text: v }] : [];
   if (!Array.isArray(v)) return [];
   return v.flatMap((x) => {
     if (typeof x === "string") return x.trim() ? [{ at: "[]", text: x }] : [];
     if (x && typeof x === "object") {
-      return Object.entries(x as Record<string, unknown>).flatMap(([k, y]) => (typeof y === "string" && y.trim() && /text|kpi|reason/.test(k) ? [{ at: `[].${k}`, text: y }] : []));
+      return Object.entries(x as Record<string, unknown>).flatMap(([k, y]) => (typeof y === "string" && y.trim() && /text|kpi|reason/.test(k) && k !== "old_text" ? [{ at: `[].${k}`, text: y }] : []));
     }
     return [];
   });

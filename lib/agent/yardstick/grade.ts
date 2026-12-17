@@ -165,6 +165,11 @@ export function writtenText(calls: GradedCall[], narration: string): string {
   for (const c of calls) {
     const a = input(c);
     for (const k of ["rationale", "entry_rationale", "sell_reason", "notes", "reason", "core_belief", "conviction_rationale", "company", "opinion"]) if (typeof a[k] === "string") parts.push(a[k] as string);
+    // write_note's opinion is edits: what the run wrote is each one's new text.
+    for (const e of list(a.opinion)) {
+      const t = e?.new_text;
+      if (typeof t === "string") parts.push(t);
+    }
     for (const t of [...list(a.triggers), ...list(a.add_triggers), ...list(a.edit_triggers)]) if (typeof t.rationale === "string") parts.push(t.rationale);
   }
   return parts.join("\n");

@@ -33,7 +33,7 @@ const NOTE = {
   note: "Hyperscaler capex guides were trimmed for next year, and the stock fell with the group; the data-center case is weaker though not broken.",
   verdict: "WEAKER",
   outlook: "NEUTRAL",
-  opinion: "Neutral until the next guide shows whether the capex trim reaches GPU orders.",
+  opinion: [{ old_text: "Data-center demand keeps the estimates rising.", new_text: "Neutral until the next guide shows whether the capex trim reaches GPU orders." }],
 };
 const morning = { runMode: "MORNING_PLAN", analystId: REPLAY_ANALYST_ID };
 

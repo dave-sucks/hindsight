@@ -17,7 +17,7 @@ When the code, a prompt or a doc uses one of these words, it means this.
 
 - **Thesis:** one analyst's view of one stock, and its triggers. Every stock on the book has one. See [Theses](concepts/theses.md).
 - **Belief:** one sentence we can be wrong about, with an outcome, a timeframe and the reason.
-- **Opinion:** the analyst's full view of the stock at today's price, with the outlook. Rewritten when a review changes the call. See [How a review works](concepts/reviews.md).
+- **Opinion:** the analyst's full view of the stock at today's price, with the outlook. Edited when a review changes the call: the review quotes the sentences it changes, and the rest stays. See [How a review works](concepts/reviews.md).
 - **KPIs:** two to four readings, each a number the company reports or a named event, that would prove the belief right or wrong, written before the buy.
 - **Playbook:** the kind of trade, one of eight (post-earnings drift, a pullback to a rising average, a run-up into a dated event…). Each has what must be true first and how a buy is confirmed, and its triggers: its watch triggers, written when the Writer names it, and its holding triggers, put on after the buy (Settings → Playbook). The code calls it a setup (`setupId`).
 - **Conviction:** how sure the analyst is of the belief as written (High, Medium or Low), not how bullish it is. It moves with the KPIs, never with the price. It sizes nothing.

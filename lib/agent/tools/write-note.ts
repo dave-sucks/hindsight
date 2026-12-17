@@ -20,6 +20,7 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { withTriggersNow, withoutCard } from "@/lib/agent/tools/thesis-reply";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
 import { reviewProblem } from "@/lib/agent/thesis-review";
+import { applyOpinionEdits } from "@/lib/agent/opinion-edits";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { SHARED_NOTE_CHARS, type NoteAudience } from "@/lib/agent/shared-notes";
 import { writeSharedNote } from "@/lib/agent/shared-notes.server";
@@ -54,7 +55,7 @@ const schema = z.object({
   conviction: F.conviction.optional(),
   conviction_rationale: F.conviction_rationale.optional(),
   outlook: F.outlook.optional(),
-  opinion: F.opinion.optional(),
+  opinion: F.opinion_edits.optional(),
   answers_update_id: F.answers_update_id.optional(),
   trigger_id: z.string().optional().describe("The fired trigger this note answers, by id, when more than one fired."),
   // The chat's: the owner's note to several stocks, one analyst or the account.
@@ -122,6 +123,14 @@ export async function thesisOfTicker(
   return { refused: `${T} is on ${open.length} analysts' books (${whose}), so the note isn't written. Name whose (analyst).` };
 }
 
+/** A save's answer with the opinion as it now stands, read back after the save (`data.opinion`). A refused save is left as it is. */
+async function withOpinionSaved<T extends { data: unknown }>(saved: T, thesisId: string, userId: string): Promise<T> {
+  const data = saved.data as Record<string, unknown> | null;
+  if (!data || data.ok === false) return saved;
+  const row = await prisma.thesis.findFirst({ where: { id: thesisId, userId }, select: { outlookReason: true } }).catch(() => null);
+  return row ? { ...saved, data: { ...data, opinion: row.outlookReason ?? "" } } : saved;
+}
+
 export const writeNoteTool = withReplyLines(defineTool({
   description: "Writes your note on a stock: one line in its Activity that the owner and the next run on it read, ending a review with your verdict.",
   descriptionFor: (ctx) =>
@@ -150,21 +159,30 @@ export const writeNoteTool = withReplyLines(defineTool({
         if ("refused" in found) return { summary: `Nothing written. ${found.refused}`, data: { ok: false, error: "no_thesis", fix: found.refused }, sources: [] };
         thesisId = found.id;
       }
-      if (isLook(ctx)) {
-        const row = await prisma.thesis.findFirst({ where: { id: thesisId, userId: ctx.userId }, select: { ticker: true, direction: true, conviction: true, outlook: true } });
-        if (row) {
-          const problem = reviewProblem({
-            verdict: args.verdict,
-            convictionFrom: row.conviction,
-            convictionTo: args.conviction,
-            convictionReason: args.conviction_rationale,
-            outlookFrom: row.outlook,
-            outlookTo: args.outlook,
-            outlookReason: args.opinion,
-            hasView: row.direction === "LONG" || row.direction === "SHORT",
-          });
-          if (problem) return { summary: `Nothing written on $${row.ticker}. ${problem}`, data: { ok: false, error: "review_not_ended", fix: problem }, sources: [] };
-        }
+      const edits = args.opinion?.length ? args.opinion : undefined;
+      const row =
+        isLook(ctx) || edits
+          ? await prisma.thesis.findFirst({ where: { id: thesisId, userId: ctx.userId }, select: { ticker: true, direction: true, conviction: true, outlook: true, outlookReason: true } })
+          : null;
+      // The opinion is edited, never sent whole: each edit quotes the stored text (lib/agent/opinion-edits.ts).
+      let opinion: string | undefined;
+      if (row && edits) {
+        const edited = applyOpinionEdits(row.outlookReason, edits);
+        if (!edited.ok) return { summary: `Nothing written on $${row.ticker}. ${edited.why} ${edited.toQuote}`, data: { ok: false, error: "opinion_not_quoted", fix: edited.why }, sources: [] };
+        opinion = edited.text;
+      }
+      if (row && isLook(ctx)) {
+        const problem = reviewProblem({
+          verdict: args.verdict,
+          convictionFrom: row.conviction,
+          convictionTo: args.conviction,
+          convictionReason: args.conviction_rationale,
+          outlookFrom: row.outlook,
+          outlookTo: args.outlook,
+          outlookReason: opinion,
+          hasView: row.direction === "LONG" || row.direction === "SHORT",
+        });
+        if (problem) return { summary: `Nothing written on $${row.ticker}. ${problem}`, data: { ok: false, error: "review_not_ended", fix: problem }, sources: [] };
       }
       const saved = await saveThesis(
         {
@@ -174,14 +192,14 @@ export const writeNoteTool = withReplyLines(defineTool({
           conviction: args.conviction,
           conviction_rationale: args.conviction_rationale,
           outlook: args.outlook,
-          opinion: args.opinion,
+          opinion,
           answers_update_id: args.answers_update_id,
           trigger_id: args.trigger_id,
         },
         ctx,
         { noteAnswer: true },
       );
-      return withTriggersNow(saved, thesisId, ctx);
+      return withTriggersNow(edits ? await withOpinionSaved(saved, thesisId, ctx.userId) : saved, thesisId, ctx);
     }
     const tickers = [...new Set((args.tickers ?? []).map((t) => t.trim().toUpperCase()).filter(Boolean))];
 
