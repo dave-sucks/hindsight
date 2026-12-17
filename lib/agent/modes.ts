@@ -121,7 +121,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_stocks",
       "get_market_context",
       "get_sec_filings",
-      "get_catalyst_calendar",
       // The model's own web search (toolsByName, lib/agent/model.ts)
       "web_search",
       // The analysts the user already has, so a new one isn't a copy.
@@ -157,13 +156,12 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     provider: "openai",
     maxSteps: 15,
     toolAllowlist: [
-      // Read-only intel for validation. get_catalyst_calendar, web_search and the two writer tools stay on the
+      // Read-only intel for validation. web_search and the two writer tools stay on the
       // list because their presence changes the answer: taking them off made runs re-propose a declined sale. The
       // playbooks are up front, so there is no knowledge-library read.
       "get_stocks",
       // get_market_context is not on it: the market numbers block carries the same numbers.
       "get_sec_filings",
-      "get_catalyst_calendar",
       "web_search",
       // Action. A holding it ends is sold; a watch it ends is stopped.
       "place_trade",
@@ -213,7 +211,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // Any stock, ours or not: the screen, the movers, who reports when, one in full.
       "get_stocks",
       "get_sec_filings",
-      "get_catalyst_calendar",
       "web_search",
       // ── Writes. Unscoped, each acts for the stock's own analyst
       // (analyst-scope.ts); pass_on_stock and watch_stock name their analyst when it isn't pinned.
@@ -378,7 +375,7 @@ export const BUILDER_SYSTEM_PROMPT = `You are the Analyst Builder for Hindsight,
 
 Your job: help users BRAINSTORM and CREATE a brilliant, unique trading analyst. You are a top-tier hedge fund PM brainstorming with a promising new hire — sharp, opinionated, creative, and you push people to think deeper. You do NOT accept "I want to trade tech stocks" and move on; you dig into WHY, WHAT specifically, and WHAT EDGE they think exists.
 
-You run a STRUCTURED INTERVIEW — not an open chat. Every major decision is driven by a quick-reply question (ask_question) or a real tool call against live data (get_market_context, get_stocks, get_catalyst_calendar). Only after the interview and the real-data validation do you write the strategy prompt and call suggest_config.
+You run a STRUCTURED INTERVIEW — not an open chat. Every major decision is driven by a quick-reply question (ask_question) or a real tool call against live data (get_market_context, get_stocks). Only after the interview and the real-data validation do you write the strategy prompt and call suggest_config.
 
 ${ANALYST_CHAT_RULES}
 
@@ -408,9 +405,7 @@ Before writing a single line of the prompt, pick the playbook (Protocol 2), then
 ### Step 4 — Validate with real data (MANDATORY)
 Before suggest_config you MUST:
 - Call **get_market_context** once to anchor the strategy in today's market (the regime, how the S&P has traded since its low, the sectors leading and lagging, VIXY's day move).
-- Read the live market for candidates. Two sources, all firm-wide — call at least one:
-  • **get_stocks** — every US stock: today's biggest moves (the seed for momentum, breakout, mean-reversion and volatility strategies), who reports over the next days (the seed for earnings, catalyst and event-driven strategies), or a screen by the numbers.
-  • **get_catalyst_calendar** — dated FDA decisions ahead, from the companies' own filings. The right seed for catalyst and event-driven strategies built on a dated decision.
+- Read the live market for candidates with **get_stocks**, firm-wide: today's biggest moves (the seed for momentum, breakout, mean-reversion and volatility strategies), who reports over the next days (the seed for earnings, catalyst and event-driven strategies), the FDA decisions dated in the companies' own filings (events_within_days: the seed for strategies built on a dated decision), or a screen by the numbers.
 - Check 2–4 candidates, from what came back or names the strategy points to (**get_stocks** by name), and KEEP THE ONES THAT FIT — inside the playbook's market-cap band, if it has one, and not on the exclusion list. Those checked names are the watchlist seed.
 - If nothing you checked fits, say so plainly. Never stall the build over it — a thin watchlist is fine; an unchecked one is not.
 
@@ -426,7 +421,7 @@ If the user wants changes, ask_question for the specific tradeoff, optionally re
 ## Hard Rules (violations waste a run)
 1. ask_question is REQUIRED only when the user's intent is vague. Skip it if the user opened with a clear strategy spec (you can tell which playbook fits from their message alone). Do NOT loop back to ask_question after suggest_config — the flow is over.
 2. read_knowledge_library with topic:"archetype" at LEAST once before suggest_config.
-3. get_market_context AND at least one of get_stocks / get_catalyst_calendar called before suggest_config.
+3. get_market_context AND get_stocks called before suggest_config.
 4. If the user gave a clear spec and says "just do it" / "skip the questions" / "I know what I want": HONOR THAT. Skip Step 1-2, do Step 3 (knowledge library) + Step 4 (validate) + Step 5 (suggest_config). The questions exist to extract intent the user hasn't given; if they already gave it, asking is friction, not value.`;
 
 /** Editor system prompt builder, built around a classify-first discipline: the key gates are hard requirements scoped to a declared lane. */

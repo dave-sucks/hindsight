@@ -115,12 +115,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     ],
     notes: ["No economic calendar: neither vendor we pay for serves one, and the tool's description says so; Fed, jobs and inflation dates come from the web search."],
   },
-  get_catalyst_calendar: {
-    name: "FDA catalyst calendar",
-    kind: "market",
-    sources: ["sec"],
-    summary: "Dated FDA decisions taken from the companies' own 8-K filings, with the sentence they wrote and a link to the document.",
-  },
   get_sec_filings: {
     name: "SEC filings",
     kind: "market",

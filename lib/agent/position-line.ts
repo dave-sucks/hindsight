@@ -1,7 +1,7 @@
 /**
  * A position in words, written once: every place an agent reads a position's numbers reads them here.
  *
- * - Open (`openPositionWords`, `openPositionCells`): get_stocks' history (context-bundle.ts) says it as a sentence, the
+ * - Open (`openPositionWords`, `openPositionCells`): a sentence where a position is said in words, the
  *   stock table (stock-table-load.ts) as its Shares, Cost, Gain and Position cells, from the same parts: the shares and
  *   what we paid (or sold short at), the price now and the move, what it is worth, the gain and the day's move in
  *   dollars, its share of the account, how far it is over its analyst's most in one stock when it is, when we bought

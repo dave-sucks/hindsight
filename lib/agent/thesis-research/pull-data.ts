@@ -203,7 +203,6 @@ export async function pullThesisData(
   const clusterLine = buys ? describeCluster(insiderCluster(buys, 30)) : null;
 
   const rawDataBlock = formatDataBlock({
-    history: sd?.priorCoverage ?? null,
     insiderCluster: clusterLine,
     catalystOnFile: catalystLookupFailed ? { failed: true } : catalystOnFile,
     ticker: T,

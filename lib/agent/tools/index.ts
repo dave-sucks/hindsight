@@ -17,7 +17,6 @@ import { getTrades } from "./get-trades";
 import { getPositions } from "./get-positions";
 import { getWriteups } from "./get-writeups";
 import { getSecFilings } from "./get-sec-filings";
-import { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
 // See docs/plans/THESIS_RESEARCH_V2.md §3.
 // THESIS_RESEARCH_V2 — Phase 1 meta-tool + orchestrator dispatch.
@@ -111,7 +110,6 @@ export function createResearchTools(ctx: ToolCtx) {
     get_positions: getPositions(newCtx),
     get_writeups: getWriteups(newCtx),
     get_sec_filings: getSecFilings(newCtx),
-    get_catalyst_calendar: getCatalystCalendar(newCtx),
     // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
     // THESIS_RESEARCH_V2 — Phase 1.
     dispatch_thesis_research: dispatchThesisResearch(newCtx),
@@ -157,7 +155,6 @@ export { getTrades } from "./get-trades";
 export { getPositions } from "./get-positions";
 export { getWriteups } from "./get-writeups";
 export { getSecFilings } from "./get-sec-filings";
-export { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
 // THESIS_RESEARCH_V2 — Phase 1.
 export { dispatchThesisResearch } from "./dispatch-thesis-research";

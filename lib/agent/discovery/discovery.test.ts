@@ -128,7 +128,7 @@ describe("FDA dates: its request", () => {
   });
 
   it("has the FDA calendar, every stock, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_catalyst_calendar", "get_sec_filings", "get_stocks", "get_stocks", "web_search"]);
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "web_search"]);
   });
 
   it("names no number of its own and names no tool as a rule", () => {

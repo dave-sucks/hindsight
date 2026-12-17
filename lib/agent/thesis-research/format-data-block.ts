@@ -147,12 +147,6 @@ interface FilingsInput {
 export interface DataBlockInputs {
   ticker: string;
   pulledAt: Date;
-  /**
-     * Our history with the stock, as get_stocks writes it for every agent (formatTickerHistory): what we hold, our closed
-     * trades on it with their result, the last thesis and what it believed, other seats' coverage and trades. Null when
-     * there is none or the lookup failed: nothing is printed, never "no history".
-     */
-  history?: string | null;
   stockData: StockDataInput;
   financials: FinancialsInput | null;
   analystCoverage: AnalystCoverageInput | null;
@@ -641,11 +635,6 @@ function heading(T: string, company: string, pulledAt: Date): string {
   return `# $${T} (${company})\n\nThe stock's data, live as of ${at}.`;
 }
 
-/** Our own record leads, read before the price. */
-function historySection(T: string, history: string | null | undefined): string | null {
-  return history?.trim() ? `## Our history with $${T}\n\n${history.trim()}` : null;
-}
-
 export function formatDataBlock(inputs: DataBlockInputs): string {
   const { ticker, pulledAt, stockData } = inputs;
   const T = ticker.toUpperCase();
@@ -654,9 +643,6 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
   const sections: string[] = [];
 
   sections.push(heading(T, company, pulledAt));
-
-  const history = historySection(T, inputs.history);
-  if (history) sections.push(history);
 
   const today = buildToday(stockData);
   if (today) sections.push(`## Today\n\n${today}`);
@@ -711,8 +697,6 @@ export function formatDataBlock(inputs: DataBlockInputs): string {
 export interface StockDataReplyInputs {
   ticker: string;
   pulledAt: Date;
-  /** Our history with the stock (formatTickerHistory); null when there is none. */
-  history?: string | null;
   stockData: StockDataInput;
   /** The reports (./data/reports.ts); null when they couldn't be read. */
   reports: Reports | null;
@@ -762,8 +746,6 @@ export function formatStockData(inputs: StockDataReplyInputs): string {
   const { ticker, pulledAt, stockData } = inputs;
   const T = ticker.toUpperCase();
   const sections: string[] = [heading(T, stockData.companyName ?? T, pulledAt)];
-  const history = historySection(T, inputs.history);
-  if (history) sections.push(history);
   if (inputs.outsideUniverse) sections.push(`Outside the analyst's universe: ${inputs.outsideUniverse}.`);
   const today = [buildToday(stockData), inputs.since ?? ""].filter(Boolean).join("\n");
   if (today) sections.push(`## Today\n\n${today}`);

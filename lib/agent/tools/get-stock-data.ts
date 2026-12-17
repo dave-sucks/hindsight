@@ -21,8 +21,8 @@
  * the stored Street row has no rating split); Alpaca's daily bars (1); EDGAR's
  * filing index (1, the results 8-Ks); Nasdaq's Street row when the stored one
  * is a day old. Per reply: one batched Alpaca quote (the S&P's in it), one
- * batched read of today's session, SPY's and the group funds' bars from their
- * cache, and our history with all the stocks in one database query per kind.
+ * batched read of today's session, and SPY's and the group funds' bars from
+ * their cache.
  */
 
 import { streetFor } from "@/lib/market-data/street-consensus-store";
@@ -38,7 +38,6 @@ import { chartOnSnapshot, type IndicatorSnapshot } from "@/lib/market-data/indic
 import { checkUniverse, type UniverseCheck } from "@/lib/agent/universe";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { gicsFundFor } from "@/lib/universe/gics";
-import { getTickerHistories, formatTickerHistory, type TickerHistory } from "@/lib/agent/context-bundle";
 import { loadReports, REPORT_SESSIONS, type Reports } from "@/lib/agent/thesis-research/data/reports";
 import { coverageFrom, streetHasSplit } from "@/lib/agent/thesis-research/data/analyst-coverage";
 import { formatStockData } from "@/lib/agent/thesis-research/format-data-block";
@@ -69,8 +68,6 @@ export function sinceLine(since: string, at: Date, bars: readonly DayBar[], spy:
 export interface StockDataEntry {
   ticker: string;
   text: string;
-  /** Our history with the stock (formatTickerHistory), for the Writer's data block. */
-  priorCoverage?: string;
   priceWarning?: string;
   quote: { price: number; changePct: number; high: number | null; low: number | null; open: number | null } | null;
   company: { name: string; marketCap: number | null; exchange: string } | null;
@@ -86,8 +83,6 @@ interface Shared {
   snapshots: Map<string, IndicatorSnapshot>;
   gics: Map<string, StockGics>;
   spy: DailyBar[] | undefined;
-  /** Our history with each stock, one batched read for the call (getTickerHistories); empty outside an analyst's run. */
-  histories: Map<string, TickerHistory>;
   since: { ymd: string; at: Date; bars: Map<string, DayBar[]>; spyNow: number | null } | null;
   /** Each stock's market cap from the day's listing (`marketCaps`): the one the stock's row says. */
   caps: Map<string, number>;
@@ -100,10 +95,6 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
   const quote = quoteResult.quote;
   const place = shared.gics.get(T)?.place ?? null;
   const fund = gicsFundFor(place?.subIndustry.code);
-
-  // Our history with this stock, attached to every read of it (the 2026-08-25 triage graded 13 names on a
-  // scout's record instead of ours). Account-wide (2026-08-27): another seat's trade is labelled with the seat.
-  const history = shared.histories.get(T) ?? null;
 
   const [profileResult, street, own, sector] = await Promise.all([
     finnhub(`/stock/profile2?symbol=${T}`, 2),
@@ -189,12 +180,10 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     ? sinceLine(shared.since.ymd, shared.since.at, shared.since.bars.get(T) ?? [], shared.since.bars.get(BENCHMARK) ?? [], priceNowOf(quote, shared.since.bars.get(T) ?? [], now), shared.since.spyNow)
     : null;
 
-  const priorCoverage = history ? formatTickerHistory(history) : null;
   const marketCap = company?.marketCap ?? null;
   const text = formatStockData({
     ticker: T,
     pulledAt: now,
-    history: priorCoverage,
     stockData: {
       ticker: T,
       companyName: company?.name ?? null,
@@ -216,7 +205,6 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
   return {
     ticker: T,
     text,
-    ...(priorCoverage ? { priorCoverage } : {}),
     ...(priceReading.warning ? { priceWarning: priceReading.warning } : {}),
     quote: quoteData,
     company,
@@ -257,10 +245,6 @@ export async function readStockData(tickers: string[], opts: { since?: string; c
         ? loadDailyBars([...shown, BENCHMARK], new Date(Date.parse(`${since}T12:00:00Z`) - 10 * 86_400_000).toISOString().slice(0, 10)).catch(() => new Map<string, DayBar[]>())
         : Promise.resolve(null),
     ]);
-    // Our history with every stock asked, one query per kind for all of them.
-    const histories = ctx.analystId
-      ? await getTickerHistories({ analystId: ctx.analystId, accountId: ctx.accountId, tickers: shown, quotes }).catch(() => new Map<string, TickerHistory>())
-      : new Map<string, TickerHistory>();
     const shared: Shared = {
       now,
       quotes,
@@ -268,7 +252,6 @@ export async function readStockData(tickers: string[], opts: { since?: string; c
       snapshots,
       gics,
       spy,
-      histories,
       caps,
       since:
         sinceAt && since && sinceBars

@@ -28,6 +28,7 @@ import { nyDate } from "@/lib/market-data/market-prices";
 import { groupsOf, STOCK_SORTS, stockTableLines, tableOf, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
 import { loadMarketFacts, marketCaps, marketCells, STATUS_WORD, type MarketCells, type MarketFacts } from "@/lib/agent/stock-table-load";
 import { readStockData } from "@/lib/agent/tools/get-stock-data";
+import { searchCatalystEvents, type CatalystEvent } from "@/lib/market-data/catalyst-calendar";
 import { MAX_STOCKS, ourSchema, ourStocksText, readOurStocks, type OurArgs } from "@/lib/agent/tools/our-stocks";
 import { DEPTHS } from "@/lib/agent/row-for-model";
 import type { ToolContext } from "@/lib/agent/tool-context";
@@ -98,6 +99,15 @@ const schema = ourSchema.omit({ tickers: true, since: true, sort_by: true, limit
   industry_groups: z.array(z.string()).optional().describe("Any of, GICS industry group names (Semiconductors & Semiconductor Equipment, Software & Services, Banks)."),
   industries: z.array(z.string()).optional().describe("Any of, GICS industry names (Software, Biotechnology, Aerospace & Defense)."),
   reports_within_days: z.number().int().min(0).max(100).optional().describe("Reports in the next N calendar days (0 = today)."),
+  events_within_days: z
+    .number()
+    .int()
+    .min(1)
+    .max(365)
+    .optional()
+    .describe(
+      "FDA decisions a company dated in its own 8-K, landing in the next N calendar days: each row adds the event, its date and when it was announced. It leaves out what no filing dated: advisory committee meetings, and readouts given only a season.",
+    ),
   analyst_universe: z.boolean().optional().describe("Only this analyst's universe."),
   exclude: z.array(z.string()).optional(),
   detail: z
@@ -203,6 +213,7 @@ function filtersSaid(args: Args, read: ReturnType<typeof readFilters>): string {
   if (args.industry_groups?.length) parts.push(args.industry_groups.join(", "));
   if (args.industries?.length) parts.push(args.industries.join(", "));
   if (args.reports_within_days != null) parts.push(`reports within ${args.reports_within_days} days`);
+  if (args.events_within_days != null) parts.push(`an FDA decision dated within ${args.events_within_days} days`);
   if (args.analyst_universe) parts.push("in this analyst's universe");
   if (args.ours === "leave_out") parts.push("not ours");
   return parts.join("; ");
@@ -235,7 +246,7 @@ export interface StocksSource {
 }
 
 /** The arguments that make a read a screen of the market rather than a read of our stocks. */
-const SCREEN_ARGS = ["filters", "trends", "sectors", "industry_groups", "industries", "reports_within_days", "analyst_universe", "exclude", "ours"] as const;
+const SCREEN_ARGS = ["filters", "trends", "sectors", "industry_groups", "industries", "reports_within_days", "events_within_days", "analyst_universe", "exclude", "ours"] as const;
 const isScreen = (args: Args) => SCREEN_ARGS.some((k) => args[k] != null) || (args.sort_by != null && !(STOCK_SORTS as readonly string[]).includes(args.sort_by));
 
 /** A stock with no market facts read: every market cell empty. */
@@ -270,7 +281,7 @@ export const getStocksOver = (source: StocksSource) =>
       "Our stocks: with no screen filter it reads the ones we hold and watch, a part of them (status for the ones we passed on or dropped, analyst, playbook, situation, sort_by), or stocks by ticker or thesis id, several in one call; the stock table is already in the first message of any run given the book. A named stock we have no thesis on is its market row. " +
       "At row a stock's block has its table line's cells (its position, the move since its status began, its triggers) and its chart line, then its situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason, the whole 45 days of Activity and, for up to " +
       `${FULL_LIMIT} named stocks, the market whole (the chart's levels, swings, base and gaps; the company; its last eight reports and the next; the valuation). A stock sold in the last two weeks that no run has answered for is in the just sold situation, at its retired status. ` +
-      "A screen: any of filters, trends, sectors, industry_groups, industries, reports_within_days, analyst_universe, exclude or ours searches every US stock, a row each in the market columns our stocks' rows carry, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
+      "A screen: any of filters, trends, sectors, industry_groups, industries, reports_within_days, events_within_days, analyst_universe, exclude or ours searches every US stock, a row each in the market columns our stocks' rows carry, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
       "A row in your message is as of the time it gives: read again for a later price. " +
       "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Filters combine: different ones narrow, several values in one widen. Columns (pts = points vs the S&P):\n" +
       columnLines() +
@@ -349,6 +360,11 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
   });
   const live = new Set([...ours].filter(([, o]) => LIVE_WORDS.has(o.status)).map(([t]) => t));
   if (args.ours === "leave_out") pool = pool.filter((s) => !live.has(s.ticker));
+  // FDA decisions dated in the companies' own 8-Ks: the stocks with one in the window, each with its event.
+  const events = args.events_within_days != null ? await searchCatalystEvents({ now, eventWindowDays: [0, args.events_within_days] }) : null;
+  if (events?.error) return said(`FDA dates unavailable: ${events.error}. This is not "nothing scheduled".`);
+  const eventOf = new Map((events?.events ?? []).map((e) => [e.ticker.toUpperCase(), e] as const));
+  if (events) pool = pool.filter((s) => eventOf.has(s.ticker));
 
   const sortBy = args.sort_by ?? (named.length ? "market_cap" : "strength_rank");
   const answer = runStockScreen(pool, {
@@ -390,7 +406,8 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
   const screened = new Map(answer.shown.map((s) => [s.ticker, s]));
   const rows = shownTickers.map((t) => {
     const s = screened.get(t);
-    return stockRowOf(t, marketCells(market.get(t) ?? NO_FACTS, now), { ours: ours.get(t) ?? null, extra: s && (extraCols.length || quarter) ? extraCells(s) : undefined });
+    const extra = [...(s && (extraCols.length || quarter) ? extraCells(s) : []), ...(events ? eventCells(eventOf.get(t)) : [])];
+    return stockRowOf(t, marketCells(market.get(t) ?? NO_FACTS, now), { ours: ours.get(t) ?? null, extra: extra.length ? extra : undefined });
   });
   const closeOf = pool[0]?.asOf ?? all[0]?.asOf ?? null;
   const liveAt = [...market.values()].map((m) => m.priceAt).filter((t): t is string => t != null).sort().at(-1) ?? null;
@@ -399,7 +416,9 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
     asOf: liveAt,
     closeOf,
     rows,
-    ...(extraCols.length || quarter ? { extraColumns: [...extraCols.map((c) => ({ key: c.key, label: c.label })), ...(quarter ? [{ key: "quarter", label: "Quarter" }] : [])] } : {}),
+    ...(extraCols.length || quarter || events
+      ? { extraColumns: [...extraCols.map((c) => ({ key: c.key, label: c.label })), ...(quarter ? [{ key: "quarter", label: "Quarter" }] : []), ...(events ? EVENT_COLUMNS : [])] }
+      : {}),
   };
 
   // What the read found, as data: how many matched, which are shown, what was left out and why.
@@ -416,6 +435,7 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
     answer.unclassified > 0 ? `Not classified yet, so no sector, group or industry to check: ${answer.unclassified} more that matched every other filter.` : null,
     answer.hidden.excluded.length ? `Left out as asked (exclude): ${answer.hidden.excluded.join(", ")}.` : null,
     answer.hidden.outsideUniverse > 0 ? `Left out: ${answer.hidden.outsideUniverse} outside this analyst's universe (its sectors, market-cap band or exclusion list).` : null,
+    events?.truncated ? `EDGAR matched ${events.matched} announcements and the newest ${events.read} were read; older ones in the window weren't.` : null,
   ].filter((x): x is string => x != null);
   const facts = count ? [count, ...notes] : notes;
 
@@ -448,8 +468,23 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
         ...notes.map((t) => ({ kind: "generic" as const, text: t })),
       ],
     },
-    sources: [],
+    sources: [...eventOf.values()].filter((e) => shownTickers.includes(e.ticker.toUpperCase())).slice(0, 8).map((e) => ({ provider: "SEC EDGAR", title: `${e.ticker} — ${e.eventDate}`, url: e.url })),
   };
+}
+
+/** The columns an FDA date adds to a row: the event and its date, how far it is, and when the company announced it. */
+const EVENT_COLUMNS = [
+  { key: "event", label: "Event" },
+  { key: "when", label: "When" },
+  { key: "announced", label: "Announced" },
+];
+
+/** A stock's FDA date in the event columns: the date as the filing gave it (a month when it gave no day), and how far it is. */
+function eventCells(e: CatalystEvent | undefined): string[] {
+  if (!e) return ["—", "—", "—"];
+  const date = !e.eventDate ? "undated" : e.datePrecision === "month" ? new Date(`${e.eventDate}T00:00:00Z`).toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" }) : e.eventDate;
+  const when = e.datePrecision === "month" ? "month only" : e.daysAway == null ? "date unclear" : e.daysAway === 0 ? "today" : e.daysAway < 0 ? `${-e.daysAway} days ago` : `in ${e.daysAway} days`;
+  return [`${e.kind} ${date}`, when, e.announcedDate];
 }
 
 /** Our stake in every stock the account has a thesis on: the live thesis's status and analyst, else the newest's. */
