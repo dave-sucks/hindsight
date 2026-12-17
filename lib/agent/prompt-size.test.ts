@@ -95,7 +95,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-15: +136, ER-185: the morning run's work list says a situation stock's row is its read and the company's figures come in full only when the decision rests on them; a watch's read is the table's line.
   // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
-  daily: 41_716,
+  // 2026-12-17: +54, ER-189 PR 3: the morning run says its settings and room are read for it, in place of the analyst in its instructions.
+  daily: 41_770,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -641,7 +642,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-16: −347, ER-189 PR 6: get_analysts replaces list_analysts and read_analyst_config.
-  principal: 44_913,
+  // 2026-12-17: −187, ER-189 PR 3: get_analysts takes no detail, an analyst by name is in full.
+  principal: 44_726,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

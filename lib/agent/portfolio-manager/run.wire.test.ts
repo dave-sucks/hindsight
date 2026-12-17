@@ -21,6 +21,7 @@ jest.mock("@/lib/agent/stock-table-load", () => ({
  */
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
+import { gzipSync } from "zlib";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 
@@ -99,5 +100,7 @@ it("sends the same body and keeps the same record of it", async () => {
   expect(result.writeup).toBe("### Where the money is\nThe write-up.");
   const wire = { calls: sent, kept: saved.map(keptOf) };
   if (process.env.UPDATE_WIRE) writeFileSync(GOLDEN, JSON.stringify(wire, null, 1) + "\n");
+  // Tests run on CI, not a laptop: a changed wire prints the new golden, gzipped, to write from the log.
+  else if (process.env.CI && JSON.stringify(wire) !== JSON.stringify(JSON.parse(readFileSync(GOLDEN, "utf8")))) console.log(`WIRE_GOLDEN_GZ_B64 ${gzipSync(JSON.stringify(wire, null, 1) + "\n").toString("base64")}`);
   expect(wire).toEqual(JSON.parse(readFileSync(GOLDEN, "utf8")));
 });
