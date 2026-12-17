@@ -17,6 +17,7 @@
 import { replayTool, thesisRow, agentConfigRow, accountRow, type Replay } from "@/lib/replay";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { normalDayLine, playbookFloor, widestStopProblem } from "@/lib/agent/knowledge/playbooks";
+import { autoStopPrice } from "@/lib/agent/position-sizing";
 
 const AT = new Date("2026-09-09T15:37:00Z");
 const SNAPSHOT = {
@@ -68,7 +69,8 @@ describe("DOCU 2026-09-09: PEAD's sale rules, read on the sale", () => {
   it("a 10% sale is past the analyst's 8% widest stop on every horizon; an analyst at 10% lets it through (expert review 1.12-1)", async () => {
     for (const horizon of ["TRADE", "TARGET"]) {
       const wide = await buy(56.25, { horizon });
-      expect([horizon, wide.refusal?.message]).toEqual([horizon, expect.stringContaining("the sale $56.25 is 10.0% from the buy, and this analyst's widest stop is 8% (the owner's setting): no lower than $57.50")]);
+      expect([horizon, wide.refusal?.message]).toEqual([horizon, expect.stringContaining("the sale $56.25 is 10.0% from the buy at $62.50 (the live price at this call), and this analyst's widest stop is 8% (the owner's setting): no lower than $57.50")]);
+      expect(wide.refusal?.message).toContain("Or leave sell_if_below and sell_reason out, and code prices the floor from the chart, no further than the widest. Then call place_trade again.");
     }
     const widened = await buy(56.25, { horizon: "TARGET", widestPct: 10 });
     expect(widened.refused).toBe(false);
@@ -83,6 +85,38 @@ describe("widestStopProblem: the one refusal, the owner's widest stop", () => {
   });
   it("a sale at exactly the widest keeps it: $377.20 under a $410 buy at 8%", () => {
     expect(widestStopProblem({ entry: 410, stop: 377.2, widestPct: 8 })).toBeNull();
+  });
+  it("the floor it names is one it accepts: 8% under $20.07 rounds to $18.46, which is 8.02% under", () => {
+    expect(widestStopProblem({ entry: 20.07, stop: 18.46, widestPct: 8 })).toBeNull();
+    expect(widestStopProblem({ entry: 20.07, stop: 18.45, widestPct: 8 })).toContain("no lower than $18.46");
+    const refused: number[] = [];
+    for (const widestPct of [8, 10]) {
+      for (let cents = 500; cents <= 20_000; cents++) {
+        const entry = cents / 100;
+        if (widestStopProblem({ entry, stop: autoStopPrice(entry, widestPct), widestPct })) refused.push(entry);
+      }
+    }
+    expect(refused).toEqual([]);
+  });
+  it("so a buy that names no floor goes through at such a price, with its floor at the widest", async () => {
+    jest.useFakeTimers({ now: AT, doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
+    try {
+      const r = await replayTool("place-trade", "placeTrade", {
+        seed: {
+          thesis: [thesisRow({ id: "thesis_DOCU", ticker: "DOCU", status: "WATCHING", direction: "LONG", horizon: "TARGET", setupId: "PEAD", conviction: "MEDIUM" })],
+          agentConfig: [agentConfigRow({ tradeSize: 8000, maxPositionTotal: 16000 })],
+          account: [accountRow({ ...APPROVALS, setupOverrides: {} })],
+          tickerIndicators: [SNAPSHOT],
+        },
+        args: { ticker: "DOCU", direction: "LONG", entry_price: 20.07, thesis_id: "thesis_DOCU" },
+        ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "PAPER", tradeSize: 8000, maxOpenPositions: 6 },
+        quotes: { DOCU: 20.07 },
+      });
+      expect(r.refused).toBe(false);
+      expect((r.db.store.order as Array<Record<string, unknown>>)[0]).toMatchObject({ floor: 18.46 });
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
 

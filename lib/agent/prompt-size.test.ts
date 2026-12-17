@@ -95,10 +95,11 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-15: +136, ER-185: the morning run's work list says a situation stock's row is its read and the company's figures come in full only when the decision rests on them; a watch's read is the table's line.
   // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
+  // 2026-12-16: +75, ER-130: How a review ends says the one line is the note when nothing is new, with "unchanged" as its verdict.
   // 2026-12-17: −198, ER-189 PR E: the run's trades waiting are a get_trades call before it starts (not in this sample, which is the instructions and the first message); the snapshot block and the idle-cash sentence go, and its section is The market.
   // 2026-12-17: +43, ER-189 PR F: the book is the run's get_stocks reads before it starts (not in this sample); its instructions and the research rules say the stock's data is that read.
   // 2026-12-17: +259, ER-189 H, every agent's context its up-front calls: its sentences name the reads made before the first message, and the house rule on them names no block.
-  daily: 41_820,
+  daily: 41_895,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -176,10 +177,11 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +10, ER-130 (+2): How you write's note rule opens with the one-line case (nothing new, even on a repeat fire). +8, the sample's fired sale: with nothing new, one line.
   // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
   // 2026-12-15: +58, ER-139: the trigger run's row is its read of the stock (its thesis, its triggers, what happened since its last look), the company's figures in full in the stock's data after it, read again only for a later price; the sentence to read the stock in full when the row leaves something out is gone.
+  // 2026-12-16: +75, ER-130: the same How a review ends.
   // 2026-12-17: −28, ER-189 PR E: the trigger run starts from the stock's trades (a get_trades call), not the portfolio snapshot.
   // 2026-12-17: −34, ER-189 PR F: the stock's row is a get_stocks call before the first message (counted here with its call line); its instructions say that read is its read of the stock.
   // 2026-12-17: +139, ER-189 H, every agent's context its up-front calls: the same, and what each situation asks is in its get_stocks read.
-  tactical: 16_323,
+  tactical: 16_398,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.

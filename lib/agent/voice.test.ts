@@ -197,6 +197,7 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     // One example, the note the replay scores (voice.msft-replay.test.ts).
     expect(VOICE_RULES.split("A note, for an invented company:").length - 1).toBe(1);
     expect(instructionText("how-you-write.md").length).toBeLessThan(2_300);
+    expect(instructionText("how-a-review-ends.md")).toContain('With nothing new, the one line is the note and "unchanged" is its verdict.');
     expect(instructionText("how-a-review-ends.md")).toContain('so nobody reads "not a buy" beside a waiting buy or a hold beside a waiting sale');
     // The company line and the belief: a company page. The opinion: a buy-side analyst's view at today's price (2026-11-24).
     expect(OPINION_RULES).toContain("The company line and the belief read like a research site's company page: what the company does, and what has to stay true. Sourced, never a trade formula.");
