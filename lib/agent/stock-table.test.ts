@@ -177,12 +177,14 @@ describe("the stock table", () => {
   it("draws a table of stocks as one group: the stock, our status, the market columns, then the columns it was screened on", () => {
     const acme = row({ ticker: "ACME", status: "", price: 41.2, dayPct: 3.1, volume: 2.2, move5dPct: 6.4, vsSpy1M: 9.5, vsSpy3M: 21, vs21dPct: 7.7, vs50dPct: 14.2, offHighPct: -2.4, marketCap: 8.4e9, nextReport: "2026-12-17", reportDays: 7, extra: ["92"] });
     const beta = row({ ticker: "BETA", status: "watching", price: 12, dayPct: -0.4, volume: null, marketCap: 950e6, extra: ["88"] });
-    const lines = stockTableLines({ of: "stocks", asOf: null, closeOf: "2026-12-09", extraColumns: [{ key: "strength_rank", label: "Strength rank" }], rows: [acme, beta] });
+    const lines = stockTableLines({ of: "stocks", asOf: null, closeOf: "2026-12-09", screenedOn: ["industry", "move5dPct", "vsSpy3M", "marketCap"], extraColumns: [{ key: "strength_rank", label: "Strength rank" }], rows: [acme, beta] });
     expect(lines[0]).toBe("Prices as of the Dec 9 close; Day and Volume are that session's, Volume against its 20-day normal.");
     expect(lines[1]).toBe("Stocks (2)");
     expect(lines[2]).toBe("Stock | Ours | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | strength_rank");
     expect(lines[3]).toBe("ACME | — | not classified | $41.20 | +3.1% | 2.2x | +6.4% | +9.5% | +21.0% | +7.7% | +14.2% | -2.4% | $8.4B | Dec 17 · 7d | 92");
     expect(lines[4]).toBe("BETA | watching | not classified | $12.00 | -0.4% | — | — | — | — | — | — | — | $950M | — | 88");
+    // Not screened on them, a line leaves out the industry, the 5-day, the 3-month strength and the market cap (ER-189).
+    expect(stockTableLines({ of: "stocks", asOf: null, closeOf: "2026-12-09", rows: [acme] })[2]).toBe("Stock | Ours | Price | Day | Volume | vs S&P, 1-month | vs 21-day | vs 50-day | Off 52w high | Next report");
     expect(stockTableNote({ of: "stocks", asOf: "2026-12-10T16:02:00.000Z", closeOf: "2026-12-09", rows: [] })).toBe("Prices as of Thu, Dec 10, 11:02 AM ET, 92 minutes into the 390-minute session; Day and Volume are so far today, Volume against the normal volume by this time of day.");
   });
 });

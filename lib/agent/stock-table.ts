@@ -205,6 +205,8 @@ const OURS: StockColumn = { key: "status", label: "Ours", kind: "text" };
 
 /** The market columns a line of any stock shows only when the screen filtered or sorted on them: no decision quoted them (ER-189). */
 const SCREENED_ONLY: readonly StockColumn[] = [INDUSTRY, MOVE_5D, VS_SPY_3M, MKT_CAP];
+/** Every one of them: a stock's own row (stock-part.ts) is a stock read alone, not a scan's line. */
+export const ALL_SCREENED_ONLY = SCREENED_ONLY.map((c) => c.key);
 
 /** Any stock's columns (get_stocks): the stock, our status, the market columns, then any column it was filtered or sorted on. */
 export function stockColumns(table: StockTable): StockColumn[] {
