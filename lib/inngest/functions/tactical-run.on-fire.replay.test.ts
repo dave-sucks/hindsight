@@ -250,12 +250,13 @@ describe("what the run page opens with", () => {
     const r = await fire({ thesisId: "v", triggerId: V_FLOOR.id, analystId: SECULAR, ticker: "V", action: "EXIT", firedPrice: 394.5 });
     expect(r.opening).toBe(`A trigger fired on $V: "Sell if below $395" at $394.50 (trigger ${V_FLOOR.id}).`);
     for (const block of BLOCKS) expect([block, r.opening!.includes(block)]).toEqual([block, false]);
-    // The model still read every read: of the Market and portfolio reads, the market numbers and the portfolio snapshot,
-    // its cash and industries before a buy or an add (the positions design, PR 8), in that order, before the stock.
+    // The model still read every read: the stock's trades up front (get_trades, ER-189 PR E), then the market numbers
+    // before the stock. The account is not its read: the Portfolio Manager's.
     const prompt = r.asked[0].prompt;
-    for (const block of ["## Market and portfolio", "### Market numbers", "### Portfolio snapshot", "the stock and its thesis"]) expect(prompt).toContain(block);
-    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("### Portfolio snapshot"));
-    expect(prompt.indexOf("### Portfolio snapshot")).toBeLessThan(prompt.indexOf("the stock and its thesis"));
+    for (const block of ['"toolName":"get_trades"', "## Market and portfolio", "### Market numbers", "the stock and its thesis"]) expect(prompt).toContain(block);
+    expect(prompt).not.toContain("### Portfolio snapshot");
+    expect(prompt.indexOf('"toolName":"get_trades"')).toBeLessThan(prompt.indexOf("### Market numbers"));
+    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("the stock and its thesis"));
   });
 
   it("the post-trade write-up (IOT's Auto-sell): the fire's facts with the trade's line, and no ask", async () => {
