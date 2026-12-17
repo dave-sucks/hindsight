@@ -156,14 +156,13 @@ describe("a trigger run that fails", () => {
 
 const IOT_TRIM = { id: "7a1c2b3d-0000-4000-8000-000000000001", action: "TRIM", fireMode: "DO_IT", trimPct: 30, predicate: { watch: "price", is: "above", value: 48 }, rationale: "Take some off into strength."};
 
-describe("the trigger run's Market and portfolio block", () => {
-  it("prints the run's own snapshot once, before the stock's row, after the market its call read; nothing else reads the block", async () => {
+describe("the post-trade write-up's reads", () => {
+  it("the Auto-sell's write-up reads the market through its call, and no Market and portfolio read", async () => {
     const r = await fire({ thesisId: "iot", triggerId: IOT_FLOOR.id, analystId: PEAD, ticker: "IOT", action: "EXIT", firedPrice: 41.3 });
     expect(r.blockArgs).toEqual([]);
     const prompt = r.asked[0].prompt;
-    expect(prompt.indexOf("The market.")).toBeLessThan(prompt.indexOf("## Market and portfolio"));
-    expect(`${r.asked[0].system}${prompt}`.split("## Market and portfolio")).toHaveLength(2);
-    expect(prompt.indexOf("## Market and portfolio")).toBeLessThan(prompt.indexOf("$IOT, the stock and its thesis"));
+    expect(prompt.indexOf("The market.")).toBeLessThan(prompt.indexOf("$IOT, the stock and its thesis"));
+    expect(`${r.asked[0].system}${prompt}`).not.toContain("## Market and portfolio");
   });
 });
 
