@@ -118,10 +118,11 @@ describe("the instruction files", () => {
     expect(readdirSync(INSTRUCTIONS_DIR).filter((f) => f.endsWith(".md")).sort()).toEqual([...named].sort());
   });
 
-  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, the two runs that trade what holds every time, a stock on the watching playbook and how a buy's stop is weighed, the agents that read stocks how to read them, and the Market Reviewer how you write", () => {
+  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, the two runs that trade what holds every time, a stock on the watching playbook and buying, the chat and the Portfolio Manager how a buy's stop is weighed when it doesn't fit (which buying imports), the agents that read stocks how to read them, and the Market Reviewer how you write", () => {
     const imports = Object.fromEntries(AGENTS.map((r) => [r.id, importsOf(ownFile(r)!)]));
     expect(imports).toEqual({
-      portfolio_manager: ["rules.md", "reading-stocks.md"],
+      // It proposes buys, so it weighs a stop that doesn't fit as the two runs that trade do (ER-208); the triggers are the analyst's, so not the rest of buying.md.
+      portfolio_manager: ["stop-doesnt-fit.md", "rules.md", "reading-stocks.md"],
       writer: ["rules.md", "research-rules.md"],
       holding_refresh: ["rules.md", "research-rules.md"],
       trigger_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md", "reading-stocks.md"],
@@ -130,7 +131,8 @@ describe("the instruction files", () => {
       morning_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md", "reading-stocks.md"],
       // Chat can write an opinion (set_conviction), so it reads how one is written (the lead, Dec 4).
       // It moves a stock onto another playbook in the same words the two runs that trade read (the Dec 9 playbook reviews).
-      chat: ["what-holds.md", "rules.md", "reading-stocks.md", "opinion-rules.md"],
+      // It proposes buys too, and weighs a stop that doesn't fit the same way (ER-208).
+      chat: ["what-holds.md", "stop-doesnt-fit.md", "rules.md", "reading-stocks.md", "opinion-rules.md"],
       // Its notes land on a stock's Activity, so it reads how a note is written, and none of the rules for a run that decides (expert review F1-37).
       market_reviewer: ["reading-stocks.md", "how-you-write.md"],
       portfolio_digest: [],
@@ -146,6 +148,9 @@ describe("the instruction files", () => {
     });
     expect(instructionText("writer.md").startsWith(`${instructionText("rules.md")}\n\n${instructionText("research-rules.md")}\n\n## Your job`)).toBe(true);
     expect(instructionText("trigger-run.md").endsWith(`\n\n${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`)).toBe(true);
+    // Only how the stop is weighed is shared: what to do then names withdraw_trade, which the chat lacks, so it stays in buying.md.
+    expect(instructionText("buying.md")).toContain(`\n\n${instructionText("stop-doesnt-fit.md")}\n\nWhen the reply to a buy says either, decide again`);
+    expect(instructionText("stop-doesnt-fit.md")).not.toContain("withdraw_trade");
   });
 
   it("is plain text: no ${…} left from a template, and each ends in one newline", () => {

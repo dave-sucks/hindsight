@@ -192,7 +192,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     maxDuration: 800,
   },
   // ── Principal Chat (operator co-pilot) ──
-  // The owner's advisor (chat.md): the same operational map as the daily-run agent, at the portfolio level by default.
+  // The owner's stock expert (chat.md): the same operational map as the daily-run agent, at the portfolio level by default.
   // Scoped to an analyst (/chat?analyst=<id> → body.analystId), the route creates a
   // ResearchRun(mode="PRINCIPAL_CHAT", agentConfigId=<id>) so every write tool's FK into runId works as in the daily
   // run. Unscoped, it is the Master Chat: each write acts for the stock's own analyst.
