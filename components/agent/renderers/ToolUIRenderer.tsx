@@ -343,7 +343,7 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
  * Tool-specific header labels — shown when a tool doesn't supply its own
  * progressLabel. Keep these short; the per-tool progressLabel is preferred.
  */
-/** "read_analyst_config" → "Read analyst config" — the last-resort header. */
+/** "get_analysts" → "Get analysts" — the last-resort header. */
 function humanizeToolName(toolName: string): string {
   const words = toolName.replace(/[_-]+/g, " ").trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : "Working";

@@ -25,7 +25,7 @@ export const passOnStock = defineTool({
   schema: z.object({
     ticker: z.string().describe("The stock we pass on."),
     reason: z.string().min(20).describe("Why we pass, in your own words by How you write: what you found and why it doesn't fit."),
-    analyst_id: z.string().describe("The analyst the pass is for, by its id (list_analysts)."),
+    analyst_id: z.string().describe("The analyst the pass is for, by its id (get_analysts)."),
   }),
   // Pinned, it is the pinned analyst's; the chat with no analyst pinned names one.
   schemaFor: (ctx, schema) => (namesAnalyst(ctx) ? schema : schema.omit({ analyst_id: true })),
@@ -38,7 +38,7 @@ export const passOnStock = defineTool({
     if (namesAnalyst(ctx)) {
       const analyst = await prisma.agentConfig.findFirst({ where: { id: args.analyst_id ?? "", accountId: ctx.accountId }, select: { id: true } });
       if (!analyst) {
-        return { summary: `Not passed: no analyst ${args.analyst_id ?? ""} on this account.`, data: { status: "FAILED" as const, note: "Name the analyst the pass is for by its id (list_analysts)." }, sources: [] };
+        return { summary: `Not passed: no analyst ${args.analyst_id ?? ""} on this account.`, data: { status: "FAILED" as const, note: "Name the analyst the pass is for by its id (get_analysts)." }, sources: [] };
       }
       const runId = await getOrCreateManualRun({ analystId: analyst.id, userId: ctx.userId, accountId: ctx.accountId ?? "" });
       saveCtx = { ...(await forTheStock(ctx, analyst.id)), runId };
