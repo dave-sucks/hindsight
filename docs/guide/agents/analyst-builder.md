@@ -43,7 +43,7 @@ When you start one. The builder runs at **New analyst**; the editor runs from **
 - **Your answers.** `ask_question` asks one question at a time, with two to five choices, so you pick rather than type.
 - **The playbook.** `read_knowledge_library` gives the strategy archetypes: each one's strategy and what it comes with, its [playbooks](../reference/setups.md), slots and any market-cap band its edge needs.
 - **Today's market.** `get_market_context` first, then real candidates from `get_stocks` (the last session's movers, or who reports soon), each row with its industry and market cap. `get_catalyst_calendar`, `get_sec_filings` and `web_search` fill in the rest.
-- **Your other analysts.** `list_analysts`, so the builder can say how the new one differs from each analyst you already have.
+- **Your other analysts.** `get_analysts` (detail line), so the builder can say how the new one differs from each analyst you already have.
 - **The analyst itself,** for the editor: its whole current configuration comes with every request.
 
 ## What it decides
@@ -83,7 +83,7 @@ Everything the builder and the editor can call, read from `lib/agent/modes.ts`.
 <summary>Technical details</summary>
 
 #### Modes
-`builder` and `editor` in `lib/agent/modes.ts`: `gpt-4o`, up to 25 and 20 steps. Both add `suggest_config`. Only the builder has `list_analysts`; the editor has no `get_sec_filings` or `get_catalyst_calendar`.
+`builder` and `editor` in `lib/agent/modes.ts`: `gpt-4o`, up to 25 and 20 steps. Both add `suggest_config`. Only the builder has `get_analysts`; the editor has no `get_sec_filings` or `get_catalyst_calendar`.
 
 #### Prompts
 `BUILDER_SYSTEM_PROMPT` and `buildEditorSystemPrompt` in `lib/agent/modes.ts`. Both print one shared block, `ANALYST_CHAT_RULES`: how to ask, how to pick a playbook, the fence, the watchlist, the seven-part strategy and the formatting. Each adds only its own steps.

@@ -279,7 +279,7 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-11: +27, ER-150 PR 3: the chat's instructions name get_trades for the queue and, at stage CLOSED, the record; the queue's line says what a waiting sale would realize, its reason at full.
   // 2026-12-11: +6, ER-150 PR 3: the chat's instructions name get_trades for the queue and, at stage CLOSED, the record.
   // 2026-12-11: +11, ER-150 PR 1 final review: chat.md says the last session's movers, what get_stocks now reads.
-  // 2026-12-10: +50, ER-150 review: at the portfolio level the chat's text says the analysts end its instructions and the stock table rides on each message, where it said to start with list_analysts.
+  // 2026-12-10: +50, ER-150 review: at the portfolio level the chat's text says the analysts end its instructions and the stock table rides on each message, where it said to start with the analysts tool.
   // 2026-12-11: +75, held positions: chat.md finds what we own, and each holding's shares, value and gain, in the Held rows on each message (the snapshot lists no holding since ER-150 PR 5).
   // 2026-12-11: +97, held positions review: pinned, the Held rows are the analyst's; the portfolio snapshot names every holding by its industry.
   // 2026-12-11: +142, positions design PR 4: the record is get_positions (open or sold, totals by analyst or playbook), a position's own trades get_trades by its id.
@@ -618,7 +618,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +35, the same.
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: the same group_move line.
-  // 2026-12-10: +239, ER-150: list_analysts and read_analyst_config say what their one line and full text hold.
+  // 2026-12-10: +239, ER-150: get_analysts says what their one line and full text hold.
   // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
   // 2026-12-10: −1,838, ER-150 PR 1: get_stocks replaces get_stock_data, screen_stocks, get_market_movers and get_earnings_calendar.
   // 2026-12-11: +892, ER-150 PR 2: get_theses reads a part of the list (playbook, situation, sort_by and sort).

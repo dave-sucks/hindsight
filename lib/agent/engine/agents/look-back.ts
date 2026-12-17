@@ -35,7 +35,7 @@ export const LOOK_BACK: RunnableRecord = {
     "get_theses",
     "get_stocks",
     "get_writeups",
-    "read_analyst_config",
+    "get_analysts",
     "read_knowledge_library",
     "web_search",
     "dispatch_thesis_research",

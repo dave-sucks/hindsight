@@ -49,7 +49,7 @@ import { createAnalystFromBuilder, updateAnalystFromBuilder } from "@/lib/action
 import { toApplyInput, toCreateInput } from "@/components/analysts/builder-config";
 import { builderConfigSchema as configSchema, suggestConfigFor } from "@/lib/agent/tools/suggest-config";
 const suggestConfigTool = suggestConfigFor("builder");
-import { listAnalysts } from "@/lib/agent/tools/list-analysts";
+import { getAnalysts } from "@/lib/agent/tools/get-analysts";
 import { BUILDER_SYSTEM_PROMPT, MODES } from "@/lib/agent/modes";
 import type { AgentConfigData } from "@/components/domain/agent-config-card";
 
@@ -62,10 +62,10 @@ beforeEach(() => {
 });
 
 it("the builder lists the analysts already there, with their playbooks, as its line each (ER-150)", async () => {
-  expect(MODES.builder.toolAllowlist).toContain("list_analysts");
+  expect(MODES.builder.toolAllowlist).toContain("get_analysts");
   expect(BUILDER_SYSTEM_PROMPT).toContain("how the new analyst differs from each one the user already has");
-  const tool = (listAnalysts as unknown as (c: unknown) => { execute: (a: unknown) => Promise<{ data: { text: string } }> })({ accountId: "acct-1", groupId: (p: string) => p });
-  const { data } = await tool.execute({});
+  const tool = (getAnalysts as unknown as (c: unknown) => { execute: (a: unknown) => Promise<{ data: { text: string } }> })({ accountId: "acct-1", groupId: (p: string) => p });
+  const { data } = await tool.execute({ detail: "line" });
   const lines = data.text.split("\n");
   expect(lines[0]).toBe("Analyst | Status | For | Positions | Trade size | Most in one stock | Playbooks");
   expect(lines.slice(1).map((l) => [l.split(" | ")[0], l.split(" | ")[6].split(", ")[0]])).toEqual([

@@ -169,17 +169,11 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     sources: ["hindsight"],
     summary: "The write-ups the account's agents keep at the end of their runs (the Market Reviewer's digest, the evening summary, the Portfolio Manager's, the look back's): one agent's, newest first, each with the day it was written, from a date or the last few.",
   },
-  list_analysts: {
+  get_analysts: {
     name: "Analysts",
     kind: "book",
     sources: ["hindsight"],
-    summary: "Every analyst, a line each: on or paused, what it is for, its positions against its limit, its sizes and its playbooks.",
-  },
-  read_analyst_config: {
-    name: "Analyst settings",
-    kind: "book",
-    sources: ["hindsight"],
-    summary: "One analyst in full, as its own runs read it: its strategy, its rules and its playbooks.",
+    summary: "The analysts: a line each (on or paused, what it is for, its positions against its limit, its sizes and its playbooks), or one in full with its strategy, its settings and its Triggers-tab rules.",
   },
   read_knowledge_library: {
     name: "Strategy library",
