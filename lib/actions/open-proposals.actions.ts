@@ -17,7 +17,7 @@ export async function getOpenProposalTags(thesisIds: string[]): Promise<Record<s
   const ids = Array.from(new Set(thesisIds.filter((id) => typeof id === "string" && id.length > 0))).slice(0, 100);
   if (ids.length === 0) return {};
   const orders = await prisma.order.findMany({
-    where: { userId: user.id, thesisId: { in: ids }, AND: waitingNow(new Date()) },
+    where: { userId: user.id, thesisId: { in: ids }, ...waitingNow(new Date()) },
     orderBy: { createdAt: "asc" },
     select: { thesisId: true, intent: true, side: true, position: { select: { direction: true } } },
   });

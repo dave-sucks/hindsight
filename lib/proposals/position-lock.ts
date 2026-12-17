@@ -17,9 +17,9 @@ export const notExpired = (now: Date) => ({ OR: [{ expiresAt: null }, { expiresA
 
 /**
  * What waits for the owner: a trade awaiting his answer whose close hasn't come. The one rule every reader of what
- * waits uses (`get_trades`, the stock table's cell, the approvals screen, the one-trade-per-stock check): an `AND` list.
+ * waits uses (`get_trades`, the stock table's cell, the approvals screen, the one-trade-per-stock check): a `where` to spread (its `AND` holds the close, so a caller's own `AND` joins it).
  */
-export const waitingNow = (now: Date) => [{ status: "AWAITING_APPROVAL" as const }, notExpired(now)];
+export const waitingNow = (now: Date) => ({ status: "AWAITING_APPROVAL" as const, AND: [notExpired(now)] });
 
 /** The same rule on an order already read. */
 export const isWaiting = (o: { status: string; expiresAt?: Date | string | null }, now: Date): boolean =>

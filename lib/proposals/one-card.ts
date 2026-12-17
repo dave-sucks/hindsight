@@ -109,7 +109,7 @@ export async function makeRoomFor(
   const rows = await tx.order.findMany({
     where: {
       OR: onStock,
-      AND: waitingNow(now),
+      ...waitingNow(now),
       ...(args.exceptOrderId ? { id: { not: args.exceptOrderId } } : {}),
     },
     orderBy: { createdAt: "asc" },

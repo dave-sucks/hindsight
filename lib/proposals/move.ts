@@ -143,7 +143,7 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
     const waiting = await tx.order.findMany({
       where: {
         OR: [{ thesisId: thesis.id }, { positionId: position.id }, { symbol: T, userId: position.userId, environment: position.environment }],
-        AND: waitingNow(now),
+        ...waitingNow(now),
       },
       orderBy: { createdAt: "asc" },
       select: { id: true, intent: true, quantity: true, position: { select: { analyst: { select: { name: true } } } } },

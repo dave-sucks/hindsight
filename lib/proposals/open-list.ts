@@ -17,7 +17,7 @@ export interface OpenProposal {
 
 export async function openProposals(userId: string, environment: string): Promise<OpenProposal[]> {
   const orders = await prisma.order.findMany({
-    where: { userId, environment, AND: waitingNow(new Date()) },
+    where: { userId, environment, ...waitingNow(new Date()) },
     orderBy: { createdAt: "asc" },
     take: 50,
     select: { id: true, symbol: true, positionId: true, intent: true, side: true, position: { select: { direction: true } } },

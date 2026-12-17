@@ -115,7 +115,7 @@ export async function loadPortfolioSnapshot(args: {
       orderBy: { filledAt: "asc" },
     }),
     prisma.order.findMany({
-      where: { environment, AND: waitingNow(now), position: { accountId } },
+      where: { environment, ...waitingNow(now), position: { accountId } },
       select: { id: true, symbol: true, side: true, intent: true, quantity: true, rationale: true, positionId: true, createdAt: true, proposedPrice: true, move: true, position: { select: { analystId: true, openedAt: true } } },
       orderBy: { createdAt: "asc" },
     }),

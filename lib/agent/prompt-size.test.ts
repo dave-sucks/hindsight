@@ -640,7 +640,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +131, get_theses' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
   // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
-  principal: 45_260,
+  principal: 45_438,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

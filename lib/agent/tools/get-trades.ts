@@ -112,13 +112,13 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
         accountId: ctx.accountId,
         ...(analystId ? { analystId } : {}),
       },
-      ...(status === "all" || waiting ? {} : { status }),
+      ...(status === "all" ? {} : waiting ? { status: waitingNow(now).status } : { status }),
       ...(args.intent ? { intent: args.intent } : {}),
       ...(args.ticker ? { symbol: args.ticker.toUpperCase() } : {}),
       ...(args.position ? { positionId: args.position } : {}),
       ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
       AND: [
-        ...(waiting ? waitingNow(now) : []),
+        ...(waiting ? waitingNow(now).AND : []),
         // A cancel order is no proposal.
         { OR: [{ intent: null }, { intent: { not: "CANCEL" } }] },
         ...(range ? [{ OR: [{ proposedAt: range }, { proposedAt: null, createdAt: range }] }] : []),

@@ -59,7 +59,7 @@ export const withdrawTrade = withReplyLines(defineTool({
         symbol: ticker,
         environment: ctx.runEnvironment ?? "PAPER",
         ...(ctx.analystId ? { position: { analystId: ctx.analystId } } : {}),
-        AND: waitingNow(now),
+        ...waitingNow(now),
       },
       orderBy: { createdAt: "asc" },
       select: { id: true, intent: true, quantity: true, positionId: true, createdAt: true, thesisId: true, triggerIds: true, position: { select: { analyst: { select: { name: true } } } } },

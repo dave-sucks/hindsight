@@ -312,7 +312,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       const awaiting = await prisma.order.findMany({
         where: {
           userId: ctx.userId, thesisId: { in: live.map((t) => t.id) },
-          AND: waitingNow(now),
+          ...waitingNow(now),
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },
@@ -339,7 +339,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       const others = await prisma.order.findMany({
         where: {
           userId: ctx.userId, symbol: { in: Array.from(new Set(live.map((t) => t.ticker))) },
-          AND: waitingNow(now),
+          ...waitingNow(now),
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },
