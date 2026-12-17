@@ -618,7 +618,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +35, the same.
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: the same group_move line.
-  // 2026-12-10: +239, ER-150: get_analysts says what their one line and full text hold.
+  // 2026-12-10: +239, ER-150: list_analysts and read_analyst_config say what their one line and full text hold.
   // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
   // 2026-12-10: −1,838, ER-150 PR 1: get_stocks replaces get_stock_data, screen_stocks, get_market_movers and get_earnings_calendar.
   // 2026-12-11: +892, ER-150 PR 2: get_theses reads a part of the list (playbook, situation, sort_by and sort).
@@ -640,7 +640,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +131, get_theses' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
   // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
-  principal: 45_260,
+  // 2026-12-16: −347, ER-189 PR 6: get_analysts replaces list_analysts and read_analyst_config.
+  principal: 44_913,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
