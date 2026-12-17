@@ -3,6 +3,9 @@
  * are the Dec 1 and Dec 3, 2026 mornings' feeds as the reviewer was sent them (Fable's read of Dec 3, expert
  * review F3): a feed carries roundups and other companies' news, and a story on one of ours can come in another's.
  */
+jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
+
 import { fileHeadlines, namesIt, type Headline } from "./get-news";
 
 const at = (hhmm: string) => new Date(`2026-12-03T${hhmm}:00-05:00`);

@@ -57,6 +57,17 @@ jest.mock("@/lib/agent/tools", () => {
   const { tool, jsonSchema } = jest.requireActual("ai");
   return {
     createResearchTools: () => ({
+      // Its calls, read before the model starts: the headlines on MU, and no filing or report on the book.
+      get_news: tool({
+        description: "Headlines.",
+        inputSchema: jsonSchema({ type: "object", properties: { ours: { type: "boolean" } } }),
+        execute: async () => "News since Tue Nov 10 (4:00 PM ET) whose title names the company, up to 3 a stock, newest first.\n- MU: Micron Promises Strong Shareholder Return Starting December 9 (Yahoo, Thu 6:05 AM)\n1 stock more had none.",
+      }),
+      get_sec_filings: tool({
+        description: "Filings.",
+        inputSchema: jsonSchema({ type: "object", properties: { scope: { type: "string" }, tier: { type: "string" }, items: { type: "array", items: { type: "string" } }, days: { type: "number" } } }),
+        execute: async () => "No filings.",
+      }),
       get_theses: tool({
         description: "Read stocks we hold and watch.",
         inputSchema: jsonSchema({ type: "object", properties: { tickers: { type: "array", items: { type: "string" } }, detail: { type: "string" } } }),
