@@ -6,7 +6,7 @@
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { getAccount } from "@/lib/alpaca";
+import { loadAccountValue } from "@/lib/portfolio/load-account-value";
 import { getLiveQuotes } from "@/lib/market-data/live-quote";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { etDateOf } from "@/lib/market-data/intraday-window";
@@ -38,7 +38,7 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
   const thesisIds = [...new Set(orders.flatMap((o) => (o.thesisId ? [o.thesisId] : [])))];
   // The account's value, for each trade's share of it; null when the broker couldn't say.
   const accountValue = opts.account
-    ? await getAccount(creds).then((a) => { const v = parseFloat(a.portfolio_value); return Number.isFinite(v) && v > 0 ? v : null; }, () => null)
+    ? await loadAccountValue(creds, nowAt).catch(() => null)
     : undefined;
   const [bars, quotes, theses] = await Promise.all([
     loadDailyBars([...symbols, BENCHMARK], from).catch(() => new Map<string, DayBar[]>()),
