@@ -23,7 +23,7 @@
 import type { PortfolioPiece, PortfolioPieceId } from "@/lib/agent/portfolio-block";
 import { instructionSections } from "./instructions";
 import { CONTEXT, DATE_LINE, GROUP_HEADINGS } from "./parts";
-import { isFile, type AgentInput, type AgentRecord, type BuiltNewest, type BuiltRequest, type ContextId, type SentPartManifest, type Where } from "./types";
+import { isFile, type AgentInput, type AgentRecord, type BuiltNewest, type BuiltRequest, type ContextId, type MadeCall, type SentPartManifest, type Where } from "./types";
 
 /** Every text for one request, already read. */
 export interface Loaded {
@@ -31,6 +31,8 @@ export interface Loaded {
   pieces?: PortfolioPiece[] | null;
   /** Every other fact: its text for this run (null: none this run). */
   context?: Partial<Record<ContextId, string | null>>;
+  /** The record's up-front calls, made for this run (./calls.ts, makeCalls). */
+  calls?: MadeCall[];
 }
 
 /** Between two parts: a blank line. */
@@ -69,11 +71,20 @@ export function composeAgentRequest(record: AgentRecord, input: AgentInput, load
     if (text === undefined) throw new Error(`${record.id} reads ${e} but it wasn't read`);
     if (text != null) instructions.push({ id: e, title: CONTEXT[e].title, kind: "context", source: CONTEXT[e].source }, text);
   }
+  const calls = callsOf(record, loaded);
   if (record.conversation) return { agent: record.id, instructions: instructions.text, message: "", parts: instructions.parts, tools: record.tools };
 
   const message = new Printer("message");
   printFirst(record, input, loaded, (m, text) => message.push(m, text));
-  return { agent: record.id, instructions: instructions.text, message: message.text, parts: [...instructions.parts, ...message.parts], tools: record.tools };
+  return { agent: record.id, instructions: instructions.text, message: message.text, parts: [...instructions.parts, ...message.parts], tools: record.tools, ...(calls ? { calls } : {}) };
+}
+
+/** The record's up-front calls as made for the run; none when it lists none. A record that lists calls is never sent without them. */
+function callsOf(record: AgentRecord, loaded: Loaded): MadeCall[] | null {
+  if (!record.calls?.length) return null;
+  if (record.conversation) throw new Error(`${record.id} is a conversation: its up-front calls aren't sent yet`);
+  if (!loaded.calls) throw new Error(`${record.id} makes up-front calls but they weren't made`);
+  return loaded.calls;
 }
 
 /**
