@@ -43,7 +43,7 @@ async function fire(direction: string | null) {
     jest.doMock("ai", () => ({ generateText: jest.fn(async () => ((modelCalls += 1), { steps: [], response: { messages: [] }, text: "" })), stepCountIs: () => () => false }));
     jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
     jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
-    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: { execute: async () => ({ ok: false }) } }) }));
+    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_stocks: { execute: async () => ({ ok: false }) } }) }));
     await import("@/lib/inngest/functions/tactical-run");
     returned = await handler!({
       event: { data: { thesisId: MA_ID, triggerId: WAKE.id, analystId: ANALYST, ticker: "MA", action: "REVIEW", firedPrice: 575.85 } },

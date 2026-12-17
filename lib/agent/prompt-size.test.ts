@@ -30,7 +30,7 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-11-18: +168, an agent is instructions, context and tools: the date line opens the first message, the house rules carry the line on weighing the Market and portfolio context again, the analyst carries its fence, and the regime's rules are its own text (no cash line that changes by run).
   // 2026-11-18: +59, the cash comes back in the kickoff when the snapshot couldn't be read (the sample has no snapshot).
   // 2026-11-18: −61, the analyst's fence prints only where it narrows (the three lines for an unfenced analyst changed three of six morning decisions).
-  // 2026-11-18: +45, context read by subject: the book is in the first message (the analyst's get_theses read), so the first step reads it there and calls get_portfolio_context alone.
+  // 2026-11-18: +45, context read by subject: the book is in the first message (the analyst's get_stocks read), so the first step reads it there and calls get_portfolio_context alone.
   // 2026-11-18: −3, the action tools one job each: the instructions name write_note where they named update_thesis.
   // 2026-11-19: +712, situations are skills: what an analyst may do on a holding, a watch and a stock just sold is said once, in the morning run's own instructions.
   // 2026-11-20: +1,313 each, how a review ends: the verdict, and when conviction and outlook change, imported by the morning run and the trigger run.
@@ -82,7 +82,7 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
   // 2026-12-10: −1, the tools plan PR 2 (the stable prefix): the analyst's room line leaves the analyst's text for the first message.
   // 2026-12-10: +635, the tools plan PR 7 (training): the rules say how a stock comes (a line, a row, in full) and to read every stock you need in one call (+315); How you write's one line when nothing changed since your last note (ER-90, +103); the morning run reads what its work list needs before its first decision and its watches together in one call, replacing "read down" (+217).
-  // 2026-12-10: −10, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
+  // 2026-12-10: −10, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_stocks; what counts as nothing new; the trigger run's stock is in full.
   // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
   // 2026-12-12: +111, How you write: say what the app's names mean (a half buy's dollars, what they are half of and why; the floor's price and what it is), traders' slang fails the neighbor test, and say what a company, deal or drug you name is; the opening and the nothing-changed lines shorter (ABBV's waiting buy, Dec 10).
   // 2026-12-11: +594, ER-158: buying.md says a buy taken back or passed on for a reason that lasts has its trigger changed in the same run, to the sign it waits for (AAON re-proposed an hour after its withdrawal).
@@ -155,7 +155,7 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
   // 2026-12-09: +209, hub row 1.16-8 (change of owner): what-holds says a stock whose setup is a trade on a playbook another analyst runs, and none of yours, belongs with that analyst; a holding moves by a move you propose, a watch is sent to that analyst's Writer by its name and then stopped.
   // 2026-12-10: +577, the tools plan PR 7 (training): the rules' reads (+315) and How you write's one line (+103), as the morning run; the trigger run's stock data is live as of its time, read again only for a later price (+159).
-  // 2026-12-10: +206, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
+  // 2026-12-10: +206, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_stocks; what counts as nothing new; the trigger run's stock is in full.
   // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
   // 2026-12-11: -7, ER-150 PR 2: a stock with no playbook says "none" on its line, as the stock table's Playbook column does.
   // 2026-12-11: -69, ER-150 item 7: the stock's row is text (rowText), its fields as lines, where it was pretty-printed JSON.
@@ -223,7 +223,7 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-09: +64, the shared rules say a stock may carry several buys, sales and Reviews at once, and a Review trigger is the line for a setup you are waiting to see (moved from the Writer's own text, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md) (+200 in the rules, −136 out of the Writer's text).
   // 2026-12-09: −20, the analyst's Hold Duration setting is gone (Dave's yes): its "Hold style" line leaves the analyst's rules.
   // 2026-12-10: +418, the tools plan PR 7 (training): the rules' reads (+315) and How you write's one line (+103).
-  // 2026-12-10: −272, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full (the Writer no longer gets it).
+  // 2026-12-10: −272, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_stocks; what counts as nothing new; the trigger run's stock is in full (the Writer no longer gets it).
   // 2026-12-10: +140, ER-149 (one loop): a refresh sends what changed; the save's reply lists the triggers, tailored in the same run.
   // 2026-12-10: −9, ER-149 change 5 (training): the ask is "Research the stock, then call submit_thesis." (no research note).
   // 2026-12-10: +377, ER-150 review: the sample analyst chose no playbooks, and its brief names the eight it trades (setupsForAnalyst), where it said nothing.
@@ -273,7 +273,7 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-10: +12, the tools plan PR 3: chat reads a stock's reports in get_stock_data (get_earnings_data is folded in).
   // 2026-12-10: +14, the tools plan PR 5: chat.md says what we own is in Market and portfolio, on each message (get_portfolio_context is deleted).
   // 2026-12-10: +418, the tools plan PR 7 (training): the same.
-  // 2026-12-10: +185, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_theses; what counts as nothing new; the trigger run's stock is in full.
+  // 2026-12-10: +185, the PR 7 review: the new paragraph moves to its own file (How a stock comes to you), imported only by the five agents with get_stocks; what counts as nothing new; the trigger run's stock is in full.
   // 2026-12-10: +314, ER-150 review: the pinned analyst's brief names the eight playbooks it trades (+377) and its id in its heading, where the chat's own scope heading stood (−63).
   // 2026-12-10: −52, ER-150 PR 1: chat names get_stocks for a price, a stock's reports, today's movers, the screen and the calendar (four tools become one).
   // 2026-12-11: +27, ER-150 PR 3: the chat's instructions name get_trades for the queue and, at stage CLOSED, the record; the queue's line says what a waiting sale would realize, its reason at full.
@@ -299,11 +299,11 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
  * by accident just as easily.
  */
 const RECORDED_TOOLS: Record<string, number> = {
-  // 2026-11-03, on main + #909 + #911 + #912: +100 each from #911's get_theses text, +513 from update_thesis's verdict fields.
+  // 2026-11-03, on main + #909 + #911 + #912: +100 each from #911's get_stocks text, +513 from update_thesis's verdict fields.
   // 2026-11-04: −107 / −96 / −480, the first-sentence rule restated in five note fields now lives in the voice rules alone.
   // 2026-11-05: +136 / +136 / +450, stop_basis says what a close below the floor means for the belief, and a PASS is not a view you'd look at again (thesis-fields.ts; the chat also has dispatch's setup line).
   // 2026-11-05: +1,078 each for dispatch's research_notes and idea_source; the chat's net −493 also drops twitter_search (−1,571), which never returned anything.
-  // 2026-11-06: +77 on the chat, the same clause on record_thesis's status field; +214 each, get_theses says the row's fields follow the situation.
+  // 2026-11-06: +77 on the chat, the same clause on record_thesis's status field; +214 each, get_stocks says the row's fields follow the situation.
   // 2026-11-12: −23 each, get_portfolio_context no longer carries the digest (the Market and portfolio block does).
   // 2026-11-12: +34 each, get_market_context names the Nasdaq 100 (QQQ) beside the S&P 500 (lib/market-data/market-numbers.ts).
   // 2026-11-14: +87 each, get_portfolio_context names the day's move, the value, day and lifetime, and that they are the portfolio snapshot's.
@@ -317,7 +317,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-11-17: +239 / +224, triggers_with_buy takes a trim's size and a wait, and the field and library texts say playbook.
   // 2026-11-17: −114 each, triggers_with_buy takes no wait: there are no waits.
   // 2026-11-17: +14 each, an edit's "close" is for a typed price or an average.
-  // 2026-11-18: −377 each, get_theses no longer offers include_research (the read stopped sending the research sections).
+  // 2026-11-18: −377 each, get_stocks no longer offers include_research (the read stopped sending the research sections).
   // 2026-11-18: −432 each, place_trade takes no company, exchange or price: the tool reads the live quote, and the other two it never read.
   // 2026-11-18: −5,706 each, place_trade takes no triggers_with_buy: the fill writes the playbook's triggers that come with the buy, from the chart and the buy.
   // 2026-11-18: −869, the action tools one job each: update_thesis, manage_position and close_position become write_note, edit_triggers, set_conviction, set_catalyst_date, stop_watching, watch_again, sell and add; the trigger shape is sent once, on edit_triggers, each removal with its reason; a note has no length cap.
@@ -325,19 +325,19 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-11-19: +78 each, T2: place_trade's sell price is optional; left out, code prices the playbook's floor from the chart.
   // 2026-11-19: −2,157 each, send to the Writer takes the stock, a brief and a source link: code finds the thesis by the stock, and the Writer picks the playbook (−2,231 on the trigger run, whose stock is code's).
   // 2026-11-19: +1,230 each, edit_triggers says what each direction of `is` fires on, from the measure catalog.
-  // 2026-11-19: +72 each, get_theses says the morning run's own list carries the situations' texts and every other read their names.
+  // 2026-11-19: +72 each, get_stocks says the morning run's own list carries the situations' texts and every other read their names.
   // 2026-11-19: +168 each, edit_triggers takes the news note measure (watch "note": the Market Reviewer's high note on the stock).
-  // 2026-11-20: −5 each, get_theses says a row's `said` is the last 3 reviews, 3 news notes, 3 of the owner's notes and the last decline.
-  // 2026-11-20: +61 on each, get_theses says every stock is a line of the `stocks` table.
-  // 2026-11-23: -151 on each, get_theses's description says one row, with include_research for the bull and bear cases.
-  // 2026-11-24: +86, write_note and set_conviction take the opinion with a verdict, the KPIs' words, and get_theses names the row's opinion and KPIs.
+  // 2026-11-20: −5 each, get_stocks says a row's `said` is the last 3 reviews, 3 news notes, 3 of the owner's notes and the last decline.
+  // 2026-11-20: +61 on each, get_stocks says every stock is a line of the `stocks` table.
+  // 2026-11-23: -151 on each, get_stocks's description says one row, with include_research for the bull and bear cases.
+  // 2026-11-24: +86, write_note and set_conviction take the opinion with a verdict, the KPIs' words, and get_stocks names the row's opinion and KPIs.
   // 2026-11-24: +72, the verdict's BROKEN: a missed KPI breaks the belief only when the business no longer does what it says.
   // 2026-11-30: −100, write_note's opinion says what the save takes, get_portfolio_context sends no thesis text, and wait_for_thesis_refresh returns the new fields.
   // 2026-12-01: −293, verdict_line goes from write_note, and its opinion no longer says what the save keeps out.
   // 2026-12-01: +343, withdraw_trade (one card per stock).
   // 2026-12-02: +945, review 4.2: edit_triggers prices from the chart on every agent run (its keys and the edit's `price`), says its reply ends with the stock's triggers against the price, and the reason, fire-mode and add words.
   // 2026-12-02: +269, the same text in plain words (the fire-mode, reason and add descriptions, the tool description).
-  // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
+  // 2026-12-02: +421, review 2.1: get_stocks says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
   // 2026-12-03: −212, sell has no belief_survived: every sale gets the Just sold look.
   // 2026-12-03: +560, expert review 4.1: place_trade says it buys a stock we don't own (long or short from its research, no direction field) and points to add; the trigger action field says what each action does and which stock it is for.
   // 2026-12-03: +29 each, expert review 2.4: get_stock_data says its market cap and P/E are the live price's, and it gives no chart verdict.
@@ -346,7 +346,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +6 each, expert review 1.3: the chart keys edit_triggers lists name {pivotExpected} (20% above the pivot) and no longer {riskPct}.
   // 2026-12-03: −66, expert review 1.9c–f: four playbooks deleted, so the playbook ids the tools take are eight.
   // 2026-12-03: +17 each, expert review 1.9a: the chart keys edit_triggers lists name {flagHighChase} (5% above the flag's high).
-  // 2026-12-03: +76 each, get_theses' limit says every stock in a situation is returned and the limit cuts only the quiet ones.
+  // 2026-12-03: +76 each, get_stocks' limit says every stock in a situation is returned and the limit cuts only the quiet ones.
   // 2026-12-03: +128, expert review 1.11-4 and 1.12-5: the % move can be read at the high since we bought (`at`), and a price can be our entry.
   // 2026-12-03: +69, expert review 1.12-1: place_trade's sell_if_below says leave it out for the playbook's line or the widest stop.
   // 2026-12-03: +567, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
@@ -358,17 +358,17 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04: +648 / +266 / +517, expert review 4.3: an event date is never the next report (the field and set_catalyst_date, which also names its answer), a note's line id is never a trigger's, stop_watching's reason is the closing note, watch_again takes off every line that needs a position.
   // 2026-12-04: −505, expert review 1.2: the RSI and earnings-result measures leave the conditions; a % move can wait for the close; days after the buy are trading days with a far end; the words a trader says.
   // 2026-12-04: −45 each, expert review 5.1-5: the opinion field no longer points at a section of the instructions.
-  // 2026-12-04: +969, expert review 4.4: get_earnings_data gives each report's move; get_stock_data (a fresh quote before a trade, or a stock with no row) and get_theses say what the row already carries; the market context and the catalyst calendar say what they lack.
+  // 2026-12-04: +969, expert review 4.4: get_earnings_data gives each report's move; get_stock_data (a fresh quote before a trade, or a stock with no row) and get_stocks say what the row already carries; the market context and the catalyst calendar say what they lack.
   // 2026-12-04: −2,748, expert review 4.5: record_run_summary is deleted; complete_run says it checks the work list; the wait tool says "still working" and how a Writer ended.
   // 2026-12-04: +1,363, g-who-moves: propose_move (a move to another analyst, a card for the owner); dispatch_thesis_research's brief may ask for a new playbook; edit_triggers' playbook switches a holding's lines.
   // 2026-12-04: +64, review of #1246: propose_move says a move never replaces a trade.
   // 2026-12-04: +247 each, g-look-on-a-day: the date-count measure's On (a named day, settings.date) in edit_triggers.
   // 2026-12-04, review of g-look-on-a-day: +55, the On choice says to name the day after an investor day or a conference.
-  // 2026-12-04: −153, g-horizons: get_theses loses its horizon filter.
+  // 2026-12-04: −153, g-horizons: get_stocks loses its horizon filter.
   // 2026-12-05: +163, review of #1259: the house rules add a stock the owner moves (+38); edit_triggers' playbook says what a holding's means, and when NONE (+125).
   // 2026-12-04: −255, expert review 5.3-5: complete_run is deleted (its check is the runner's).
-  // 2026-12-05: −2,671, expert review 5.3-9: get_theses and get_sec_filings say what they do in a few lines; edit_triggers names the owner's stop setting as Settings does. get_portfolio_context and get_market_context leave the morning run (5.3-6).
-  // 2026-12-05: +179, expert review 5.3-8: get_theses reads an Activity line whole by its id (note_ids).
+  // 2026-12-05: −2,671, expert review 5.3-9: get_stocks and get_sec_filings say what they do in a few lines; edit_triggers names the owner's stop setting as Settings does. get_portfolio_context and get_market_context leave the morning run (5.3-6).
+  // 2026-12-05: +179, expert review 5.3-8: get_stocks reads an Activity line whole by its id (note_ids).
   // 2026-12-05: +174, a trigger the owner set stays his (#1277): edit_triggers says an agent may only tighten his stop.
   // 2026-12-05: +189, expert review 1.15 (g-group-turn-measure): edit_triggers can watch a higher low ("higher_low").
   // 2026-12-05: +567, expert review 1.15 (g-group-turn-measure): edit_triggers can watch the group's fund against its average ("fund").
@@ -396,29 +396,29 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: −47, Dec 9's two expert reviews (the owner's yes): the trigger add field says triggers stack, one floor, one sale on the close and one upside sale, and an exact twin changes the one there.
   // 2026-12-09: +65, the reviewers' fixes (#1393): propose_move says a playbook switch within the same analyst is the run that sees the stock, not the Writer.
   // 2026-12-09: +212, hub row 1.16-8 (change of owner): dispatch_thesis_research takes the analyst on every run, by its name as the other analysts in the book list it, to hand a stock to the analyst whose trade it is (it was the unpinned chat's and the Portfolio Manager's only).
-  // 2026-12-10: −17, the tools plan PR 2: get_theses has one schema for every agent (tickers, ids, status, analyst, since, detail as line, row or full, note_ids, limit); include_research, include_history, history_limit and actionable | book are gone.
+  // 2026-12-10: −17, the tools plan PR 2: get_stocks has one schema for every agent (tickers, ids, status, analyst, since, detail as line, row or full, note_ids, limit); include_research, include_history, history_limit and actionable | book are gone.
   // 2026-12-10: +291, the tools plan PR 3: get_stock_data reads up to 10 stocks (tickers, since) with their reports, get_earnings_data is gone, get_sec_filings takes symbols only and finds a phrase in each stock's newest filing of a form.
   // 2026-12-10: −1,353, the tools plan PR 5: read_knowledge_library leaves the list (its playbooks are up front in full); edit_triggers' schema is anyOf only, its chart keys said once and the line list on variable left to each measure.
   // 2026-12-10: −61, the tools plan PR 7 (training): write_note's note field points at How you write and no longer lists a note's parts (ER-90).
-  // 2026-12-10: +35, the PR 7 review: get_theses reads several stocks in full a call; get_stock_data names a later price, not a fresh quote.
+  // 2026-12-10: +35, the PR 7 review: get_stocks reads several stocks in full a call; get_stock_data names a later price, not a fresh quote.
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: edit_triggers' condition takes the day's move against its group (group_move), one line.
-  // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
+  // 2026-12-11: −23, ER-150 PR 1's review: get_stocks' full depth no longer names the playbook's checks, which PR 1 deleted.
   // 2026-12-10: +4,112, ER-150 PR 1: get_stock_data is get_stocks, any stock a row each with the screen's filters (their column list), or up to 10 in full.
-  // 2026-12-11: +892, ER-150 PR 2: get_theses reads a part of the list (playbook, situation, sort_by and sort).
+  // 2026-12-11: +892, ER-150 PR 2: get_stocks reads a part of the list (playbook, situation, sort_by and sort).
   // 2026-12-11: −9, ER-150 PR 4: wait_for_thesis_refresh's run id is the one dispatch_thesis_research's reply gave, not a data field.
-  // 2026-12-11: −35, ER-150 PR 5 review: get_theses' detail and description no longer name the raw log, which full no longer has.
+  // 2026-12-11: −35, ER-150 PR 5 review: get_stocks' detail and description no longer name the raw log, which full no longer has.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  // 2026-12-11: +34, ER-150 item 7: get_theses says each row comes beside its stock table line and chart line, which it no longer carries.
-  // 2026-12-11: −15, positions design PR 7: get_theses sorts by the day's move or the one since the status began (since), one Since in the table.
-  // 2026-12-11: +67, positions design PR 7b: get_theses says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
-  // 2026-12-12: +103, positions design PR 7c: get_theses says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
+  // 2026-12-11: +34, ER-150 item 7: get_stocks says each row comes beside its stock table line and chart line, which it no longer carries.
+  // 2026-12-11: −15, positions design PR 7: get_stocks sorts by the day's move or the one since the status began (since), one Since in the table.
+  // 2026-12-11: +67, positions design PR 7b: get_stocks says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
+  // 2026-12-12: +103, positions design PR 7c: get_stocks says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
   // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
   // 2026-12-12: +4, one vocabulary: a trade that waits for the owner is a proposal, never a card (propose_move).
-  // 2026-12-14: +70, one list per read: get_theses says detail is every stock's depth, a row read is a block a stock, and what each situation in the read asks comes once.
-  // 2026-12-14: +131, get_theses' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
-  // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
-  // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
+  // 2026-12-14: +70, one list per read: get_stocks says detail is every stock's depth, a row read is a block a stock, and what each situation in the read asks comes once.
+  // 2026-12-14: +131, get_stocks' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
+  // 2026-12-14: +59, get_stocks says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
+  // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
   "research-run": 33_086,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
@@ -427,7 +427,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-11-19: +78, the same place_trade.
   // 2026-11-19: −2,231, the same send, its stock code's.
   // 2026-11-19: +1,230, the same `is` words.
-  // 2026-11-19: +72, the same get_theses.
+  // 2026-11-19: +72, the same get_stocks.
   // 2026-11-19: +168, the same measure.
   // 2026-11-19: +508, stop_watching (its reason; code fills the stock).
   // 2026-11-24: +86, the same.
@@ -437,7 +437,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-01: +343, the same withdraw_trade.
   // 2026-12-02: +945, the same.
   // 2026-12-02: +269, the same.
-  // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
+  // 2026-12-02: +421, review 2.1: get_stocks says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
   // 2026-12-03: −212, the same.
   // 2026-12-03: +547, the same.
   // 2026-12-03: +29 each, expert review 2.4: get_stock_data says its market cap and P/E are the live price's, and it gives no chart verdict.
@@ -447,7 +447,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-03: +6, expert review 1.3: the same.
   // 2026-12-03: −66, expert review 1.9c–f: four playbooks deleted, so the playbook ids the tools take are eight.
   // 2026-12-03: +17, expert review 1.9a: the same.
-  // 2026-12-03: +76, the same get_theses limit text.
+  // 2026-12-03: +76, the same get_stocks limit text.
   // 2026-12-03: +128, expert review 1.11-4 and 1.12-5: the % move can be read at the high since we bought (`at`), and a price can be our entry.
   // 2026-12-03: +69, expert review 1.12-1: place_trade's sell_if_below says leave it out for the playbook's line or the widest stop.
   // 2026-12-03: +567, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
@@ -465,8 +465,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04, review of g-look-on-a-day: +55, the On choice says to name the day after an investor day or a conference.
   // 2026-12-04: −160, g-horizons: the same.
   // 2026-12-05: +163, review of #1259: the house rules add a stock the owner moves (+38); edit_triggers' playbook says what a holding's means, and when NONE (+125).
-  // 2026-12-05: −1,631, expert review 5.3-9: get_theses and get_sec_filings say what they do in a few lines; edit_triggers names the owner's stop setting as Settings does.
-  // 2026-12-05: +179, expert review 5.3-8: get_theses reads an Activity line whole by its id (note_ids).
+  // 2026-12-05: −1,631, expert review 5.3-9: get_stocks and get_sec_filings say what they do in a few lines; edit_triggers names the owner's stop setting as Settings does.
+  // 2026-12-05: +179, expert review 5.3-8: get_stocks reads an Activity line whole by its id (note_ids).
   // 2026-12-05: +174, a trigger the owner set stays his (#1277): edit_triggers says an agent may only tighten his stop.
   // 2026-12-05: +189, expert review 1.15 (g-group-turn-measure): edit_triggers can watch a higher low ("higher_low").
   // 2026-12-05: +567, expert review 1.15 (g-group-turn-measure): edit_triggers can watch the group's fund against its average ("fund").
@@ -501,22 +501,22 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: +35, the same.
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: the same group_move line.
-  // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
+  // 2026-12-11: −23, ER-150 PR 1's review: get_stocks' full depth no longer names the playbook's checks, which PR 1 deleted.
   // 2026-12-10: +4,112, ER-150 PR 1: the same get_stocks.
-  // 2026-12-11: +892, ER-150 PR 2: get_theses reads a part of the list (playbook, situation, sort_by and sort).
+  // 2026-12-11: +892, ER-150 PR 2: get_stocks reads a part of the list (playbook, situation, sort_by and sort).
   // 2026-12-11: −9, ER-150 PR 4: wait_for_thesis_refresh's run id is the one dispatch_thesis_research's reply gave, not a data field.
-  // 2026-12-11: −35, ER-150 PR 5 review: get_theses' detail and description no longer name the raw log, which full no longer has.
+  // 2026-12-11: −35, ER-150 PR 5 review: get_stocks' detail and description no longer name the raw log, which full no longer has.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  // 2026-12-11: +34, ER-150 item 7: get_theses says each row comes beside its stock table line and chart line, which it no longer carries.
-  // 2026-12-11: −15, positions design PR 7: get_theses sorts by the day's move or the one since the status began (since), one Since in the table.
-  // 2026-12-11: +67, positions design PR 7b: get_theses says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
-  // 2026-12-12: +103, positions design PR 7c: get_theses says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
+  // 2026-12-11: +34, ER-150 item 7: get_stocks says each row comes beside its stock table line and chart line, which it no longer carries.
+  // 2026-12-11: −15, positions design PR 7: get_stocks sorts by the day's move or the one since the status began (since), one Since in the table.
+  // 2026-12-11: +67, positions design PR 7b: get_stocks says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
+  // 2026-12-12: +103, positions design PR 7c: get_stocks says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
   // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
   // 2026-12-12: +4, one vocabulary: a trade that waits for the owner is a proposal, never a card (propose_move).
-  // 2026-12-14: +70, one list per read: get_theses says detail is every stock's depth, a row read is a block a stock, and what each situation in the read asks comes once.
-  // 2026-12-14: +131, get_theses' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
-  // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
-  // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
+  // 2026-12-14: +70, one list per read: get_stocks says detail is every stock's depth, a row read is a block a stock, and what each situation in the read asks comes once.
+  // 2026-12-14: +131, get_stocks' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
+  // 2026-12-14: +59, get_stocks says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
+  // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
   tactical: 32_477,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
@@ -531,7 +531,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-11-17: +258, the same.
   // 2026-11-17: −114, the same.
   // 2026-11-17: +14, the same.
-  // 2026-11-18: −377, the same get_theses description and fields.
+  // 2026-11-18: −377, the same get_stocks description and fields.
   // 2026-11-18: −432, the same place_trade fields.
   // 2026-11-18: −5,706, the same place_trade field.
   // 2026-11-18: −4,946, the same tools, pass_on_stock on and read_database off; the belief, direction and horizon leave the chat's thesis edit.
@@ -543,21 +543,21 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-11-19: −11,010, record_thesis (and its copy of the trigger shape) off the chat, watch_stock (the stock, the reason, a look-again price or day) on it.
   // 2026-11-19: +1,230, the same `is` words.
   // 2026-11-19: +283, watch_stock's look-again is a price, the next report or the event's date.
-  // 2026-11-19: +310, the same get_theses, and read_knowledge_library lists the situations (topic "situation").
+  // 2026-11-19: +310, the same get_stocks, and read_knowledge_library lists the situations (topic "situation").
   // 2026-11-19: +147, the same measure (+168), and write_note's pinned_until says a pinned note is read above the Activity lines, not that it lists the stock (−21).
   // 2026-11-24: +127, the same, and record_thesis's KPIs and opinion.
   // 2026-11-30: −216, get_portfolio_context sends no thesis text (include_thesis is gone) and wait_for_thesis_refresh returns the new fields; write_note's opinion says what the save takes.
   // 2026-12-01: +31, list_proposals says how long a proposal has waited, not its 24-hour clock (a proposal has no deadline).
   // 2026-12-02: +535, review 4.2's edit_triggers description and field words (the chat still types the owner's prices).
   // 2026-12-02: +269, the same.
-  // 2026-12-02: +421, review 2.1: get_theses says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
+  // 2026-12-02: +421, review 2.1: get_stocks says a trigger with a price gets its price today and its distance, when a watch began, and the plain company and inherited-rules sentence.
   // 2026-12-03: −212, the same.
   // 2026-12-03: +371, the same, and place_trade's entry_rationale in plain words.
   // 2026-12-03: +29 each, expert review 2.4: get_stock_data says its market cap and P/E are the live price's, and it gives no chart verdict.
   // 2026-12-03: +244, expert review 1.8: edit_triggers' date measure takes a window's near end (settings.until), with its description.
   // 2026-12-03: −122, expert review 1.8: get_catalyst_calendar leaves the sizing and the exit to the pre-catalyst playbook instead of repeating them.
   // 2026-12-03: −66, expert review 1.9c–f: four playbooks deleted, so the playbook ids the tools take are eight.
-  // 2026-12-03: +76, the same get_theses limit text.
+  // 2026-12-03: +76, the same get_stocks limit text.
   // 2026-12-03: +128, expert review 1.11-4 and 1.12-5: the % move can be read at the high since we bought (`at`), and a price can be our entry.
   // 2026-12-03: +69, expert review 1.12-1: place_trade's sell_if_below says leave it out for the playbook's line or the widest stop.
   // 2026-12-03: +533, g-edit-condition: edit_triggers' edit takes a new condition (the add's Condition, by reference).
@@ -575,14 +575,14 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-04, review of g-look-on-a-day: +55, the On choice says to name the day after an investor day or a conference.
   // 2026-12-04: −153, g-horizons: the same.
   // 2026-12-05: +163, review of #1259: the house rules add a stock the owner moves (+38); edit_triggers' playbook says what a holding's means, and when NONE (+125).
-  // 2026-12-05: −1,631, expert review 5.3-9: get_theses and get_sec_filings say what they do in a few lines; edit_triggers names the owner's stop setting as Settings does.
-  // 2026-12-05: +179, expert review 5.3-8: get_theses reads an Activity line whole by its id (note_ids).
+  // 2026-12-05: −1,631, expert review 5.3-9: get_stocks and get_sec_filings say what they do in a few lines; edit_triggers names the owner's stop setting as Settings does.
+  // 2026-12-05: +179, expert review 5.3-8: get_stocks reads an Activity line whole by its id (note_ids).
   // 2026-12-05: +174, a trigger the owner set stays his (#1277): edit_triggers says an agent may only tighten his stop.
   // 2026-12-05: +164, expert review 1.15 (g-group-turn-measure): edit_triggers can watch a higher low ("higher_low").
   // 2026-12-05: +567, expert review 1.15 (g-group-turn-measure): edit_triggers can watch the group's fund against its average ("fund").
   // 2026-12-05: expert review 1.15: the playbook list in the tools' fields names SECTOR_SELLOFF_LEADER.
   // 2026-12-06: −70, expert review F1-1: edit_triggers' news-note measure takes no value (its branch said `value` of an empty list, which no agent could write).
-  // 2026-12-06: −1,060, expert review F1 (the facts that read wrong): list_proposals says a card waits the owner's days then expires; get_market_context no longer says the reading sizes buys; get_theses names why a stock was retired as it is now; read_knowledge_library drops the deleted signal and podcast topics from chat; six chat tools say what they do in today's words.
+  // 2026-12-06: −1,060, expert review F1 (the facts that read wrong): list_proposals says a card waits the owner's days then expires; get_market_context no longer says the reading sizes buys; get_stocks names why a stock was retired as it is now; read_knowledge_library drops the deleted signal and podcast topics from chat; six chat tools say what they do in today's words.
   // 2026-12-06: expert review F1, −2,222 (the tools' words): edit_triggers says what each measure with no directions watches and its unit (F1-2), its refusals in two sentences, and what an action and On fire mean once, on the trigger added; write_note's verdict and conviction point at How a review ends for what it already says; web_search, wait_for_thesis_refresh and set_catalyst_date lose a vendor's name, database words and a 400-character date pattern; ask_question says its two forms once; get_market_context leaves chat, whose every message carries the market numbers.
   // 2026-12-06: +78, the same, expert review F1 (each fact once): edit_triggers says when the higher low and the review clock hold; its example names a playbook as the tools take it.
   // 2026-12-06: +108, the same, and a situation is looked up by its name on the row (+2): second review of expert review F1-29: edit_triggers says a holding's playbook switch replies with the new playbook (its rules and its lines for a holding).
@@ -611,7 +611,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-09: +107, ER-107: write_note's chat description lists the owner's decision on a stock among the yeses to a note.
   // 2026-12-10: +236, the tools plan PR 1 (T-30): list_proposals says its line (the price then, the answer, the price now, the moves since against the S&P) and takes since, until and detail, its status and intent the Order's own values (moves too), the run's own account; read_trade_results says each trade comes with the S&P over its days.
   // 2026-12-10: +123, the tools plan PR 1b: list_proposals' description says each line has when it was answered, a fill's price and what the answer made or lost.
-  // 2026-12-10: −17, the tools plan PR 2 (the one get_theses).
+  // 2026-12-10: −17, the tools plan PR 2 (the one get_stocks).
   // 2026-12-10: +287, the tools plan PR 3: get_stock_data reads up to 10 stocks with their reports, get_earnings_data is gone, get_sec_filings takes symbols only and finds a phrase.
   // 2026-12-10: +464, the tools plan PR 4: screen_stocks filters by GICS industry group and industry (two fields) and says the place filters are the stock's saved GICS place.
   // 2026-12-10: −693, the tools plan PR 5: get_portfolio_context is deleted; edit_triggers' schema as the morning run's.
@@ -619,27 +619,27 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-10: −643, ER-132 (Dave's call): web_search is the model's own search, no longer our Perplexity tool's definition.
   // 2026-12-10: +125, ER-89: the same group_move line.
   // 2026-12-10: +239, ER-150: list_analysts and read_analyst_config say what their one line and full text hold.
-  // 2026-12-11: −23, ER-150 PR 1's review: get_theses' full depth no longer names the playbook's checks, which PR 1 deleted.
+  // 2026-12-11: −23, ER-150 PR 1's review: get_stocks' full depth no longer names the playbook's checks, which PR 1 deleted.
   // 2026-12-10: −1,838, ER-150 PR 1: get_stocks replaces get_stock_data, screen_stocks, get_market_movers and get_earnings_calendar.
-  // 2026-12-11: +892, ER-150 PR 2: get_theses reads a part of the list (playbook, situation, sort_by and sort).
+  // 2026-12-11: +892, ER-150 PR 2: get_stocks reads a part of the list (playbook, situation, sort_by and sort).
   // 2026-12-11: −627, ER-150 PR 3: get_trades replaces list_proposals and read_trade_results.
   // 2026-12-11: +45, the same: get_trades' playbook takes none.
   // 2026-12-11: −9, ER-150 PR 4: wait_for_thesis_refresh's run id is the one dispatch_thesis_research's reply gave, not a data field.
-  // 2026-12-11: −35, ER-150 PR 5 review: get_theses' detail and description no longer name the raw log, which full no longer has.
+  // 2026-12-11: −35, ER-150 PR 5 review: get_stocks' detail and description no longer name the raw log, which full no longer has.
   // 2026-12-11: −18, ER-150 PR 1 review: get_stocks no longer searches today's movers in the session.
-  // 2026-12-11: +34, ER-150 item 7: get_theses says each row comes beside its stock table line and chart line, which it no longer carries.
+  // 2026-12-11: +34, ER-150 item 7: get_stocks says each row comes beside its stock table line and chart line, which it no longer carries.
   // 2026-12-11: +1,983, positions design PR 4: get_positions reads the positions, open or sold, a row each or the totals by analyst or playbook; get_trades is orders only, with a position filter.
-  // 2026-12-11: −15, positions design PR 7: get_theses sorts by the day's move or the one since the status began (since), one Since in the table.
-  // 2026-12-11: +67, positions design PR 7b: get_theses says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
-  // 2026-12-12: +103, positions design PR 7c: get_theses says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
+  // 2026-12-11: −15, positions design PR 7: get_stocks sorts by the day's move or the one since the status began (since), one Since in the table.
+  // 2026-12-11: +67, positions design PR 7b: get_stocks says a row comes beside its table line, which carries the position, the move since its status began and the triggers; the row says the floor and what it risks.
+  // 2026-12-12: +103, positions design PR 7c: get_stocks says a passed or retired thesis is a line of the one table (its Status how and why it ended, its Since the move since, a sold one's Position its sale), newest ended first.
   // 2026-12-12: +223 each, edit_triggers says that in the owner's chat a change his setting keeps for him asks him to approve it: make the call (a chat that had seen the old refusal told him to use the sheet).
   // 2026-12-12: +912, write-ups T-77: get_writeups reads any agent's write-ups.
   // 2026-12-12: +46, get_writeups with since and no limit reads every one since then, up to 10.
   // 2026-12-12: +3, one vocabulary: a trade that waits for the owner is a proposal, never a card (get_trades, write_note).
-  // 2026-12-14: +70, one list per read: get_theses says detail is every stock's depth, a row read is a block a stock, and what each situation in the read asks comes once.
-  // 2026-12-14: +131, get_theses' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
-  // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
-  // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
+  // 2026-12-14: +70, one list per read: get_stocks says detail is every stock's depth, a row read is a block a stock, and what each situation in the read asks comes once.
+  // 2026-12-14: +131, get_stocks' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
+  // 2026-12-14: +59, get_stocks says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
+  // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
   principal: 45_260,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };

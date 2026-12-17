@@ -1,16 +1,16 @@
 /**
  * trigger-run-reads-the-row.replay.test.ts — the trigger run reads its stock
  * the way every door reads it (step 10, docs/plans/AGENT_ARCHITECTURE.md
- * §11.6): get_theses on the ticker, at a row's depth since Dec 10 (ER-139,
+ * §11.6): get_stocks on the ticker, at a row's depth since Dec 10 (ER-139,
  * docs/plans/TOOLS.md §2): no trigger reasons, no bull or bear case, no raw
- * log; the rest is get_theses by name. The fire is the lead situation. Before
+ * log; the rest is get_stocks by name. The fire is the lead situation. Before
  * step 10 it read the stock a second way, through its own THESIS, THE SETUP
  * and DEEP-RESEARCH EXCERPT blocks and a ladder of its own.
  *
  * Two production fires (lib/agent/__fixtures__/trigger-run-reads-2026-10.json):
  * DOCU 2026-09-28, the pullback buy at $67 on a watched stock; NVDA
  * 2026-10-08, the $236 floor on a held stock. Each goes through the real
- * get_theses execute at the moment of the fire, then the trigger run's own
+ * get_stocks execute at the moment of the fire, then the trigger run's own
  * `stockFromRead` and its prompt builder.
  */
 import raw from "@/lib/agent/__fixtures__/trigger-run-reads-2026-10.json";
@@ -55,7 +55,7 @@ async function triggerRun(c: Fire) {
     doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
   });
   try {
-    const { result } = await replayTool("get-theses", "getTheses", {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: {
         agentConfig: [agentConfigRow({ name: fx.analyst.name, setupIds: fx.analyst.setupIds, maxOpenPositions: fx.analyst.maxOpenPositions })],
         thesis: [
@@ -99,7 +99,7 @@ async function triggerRun(c: Fire) {
   }
 }
 
-describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
+describe("DOCU 2026-09-28: the pullback buy, read through get_stocks", () => {
   it("the row leads with the fire, carries the fired buy with its id and its situation's fields, leaves the playbook's checks to the read in full, and nothing of the review clock's", async () => {
     const { stock, prompt, saved } = await triggerRun(fx.docu);
     expect(stock).not.toBeNull();
@@ -121,7 +121,7 @@ describe("DOCU 2026-09-28: the pullback buy, read through get_theses", () => {
   });
 });
 
-describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_theses", () => {
+describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_stocks", () => {
   it("the row leads with the sale, carries the fired floor with its id beside the table line's position, its situation's fields, leaves the PEAD lines to the read in full, and nothing of the review clock's", async () => {
     const { stock, prompt, saved, read } = await triggerRun(fx.nvda);
     expect(stock).not.toBeNull();

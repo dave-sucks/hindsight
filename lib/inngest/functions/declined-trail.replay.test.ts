@@ -8,7 +8,7 @@
  * triggers as stored; its $409 floor fired 10-28 and V closed back above it, which the first close pass
  * after the deploy writes as `falseAtCloseAt`. The trail's fire and its decline are staged: V hasn't broken it.
  *
- * The evaluator's cron handler and get_theses, on one database; doubled: the database, Alpaca, the clock.
+ * The evaluator's cron handler and get_stocks, on one database; doubled: the database, Alpaca, the clock.
  */
 import { prismaDouble, replayTool, thesisRow, agentConfigRow, accountRow, positionRow, openingOrderRow, type PrismaDouble } from "@/lib/replay";
 
@@ -78,7 +78,7 @@ async function pass(db: PrismaDouble, at: string, vendor: Record<string, unknown
 async function morning(db: PrismaDouble, at: string, price: number) {
   jest.useFakeTimers({ now: new Date(at), doNotFake: [...FAKE] });
   try {
-    const read = await replayTool("get-theses", "getTheses", { seed: db.store, args: { tickers: ["V"] }, ctx: { userId: ACCOUNT, accountId: ACCOUNT, analystId: SECULAR, runEnvironment: "LIVE", runMode: "MORNING_PLAN" }, quotes: { V: price } });
+    const read = await replayTool("get-stocks", "getStocks", { seed: db.store, args: { tickers: ["V"] }, ctx: { userId: ACCOUNT, accountId: ACCOUNT, analystId: SECULAR, runEnvironment: "LIVE", runMode: "MORNING_PLAN" }, quotes: { V: price } });
     // V's thesis, beside its line in the read's one list.
     return (read.result.data as { stocks: { rows: Array<{ thesis?: { situations?: string[] } }> } }).stocks.rows[0].thesis?.situations ?? [];
   } finally {

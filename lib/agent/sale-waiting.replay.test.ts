@@ -19,7 +19,7 @@
  *    sold.
  *
  * Production rows, read-only (sale-waiting-2026-10.json, with MU's row and
- * orders from sale-lapses-2026-10-13.json), through get_theses' real entry
+ * orders from sale-lapses-2026-10-13.json), through get_stocks' real entry
  * point and the runner's work-list check (which replaced complete_run).
  */
 import type { StockTable } from "@/lib/agent/stock-table";
@@ -99,8 +99,8 @@ type Read = { row: Row | null; quiet: Row | null; modelRow: Row | null; modelLin
 /** The morning read of one stock: its thesis, listed or in no situation, and what the model reads of it (the one row builder). */
 async function morningRead(seed: Record<string, Row[]>, when: string, ticker: string, price: number): Promise<Read> {
   return at(when, async () => {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed, args: { detail: "row" }, ctx: { runEnvironment: "LIVE" }, quotes: { [ticker]: price } });
-    if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed, args: { detail: "row" }, ctx: { runEnvironment: "LIVE" }, quotes: { [ticker]: price } });
+    if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 2000)}`);
     // The read's one list: the stock's table row, its thesis beside it; listed = its row names a situation.
     const stock = (result.data as { stocks?: StockTable }).stocks?.rows.find((r) => r.ticker === ticker) ?? null;
     const listed = (stock?.situations.length ?? 0) > 0;

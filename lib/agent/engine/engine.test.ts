@@ -241,7 +241,7 @@ describe("the Portfolio Manager", () => {
   });
 
   it("has the tools its old run listed, in the same order, with web search and filings after its reads (the screen is get_stocks, ER-150)", () => {
-    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_theses", "get_stocks", "get_writeups", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
+    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_stocks", "get_stocks", "get_writeups", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
   });
 
   it("a Market and portfolio read that can't be read prints its one line under the heading, as before", async () => {
@@ -288,7 +288,7 @@ describe("the portfolio digest", () => {
 });
 
 describe("the Market Reviewer", () => {
-  it("is sent its old instructions; its context is the market numbers, the portfolio, the stock table, its notes and its last digest whole; it opens a stock with get_theses (ER-138)", async () => {
+  it("is sent its old instructions; its context is the market numbers, the portfolio, the stock table, its notes and its last digest whole; it opens a stock with get_stocks (ER-138)", async () => {
     const built = composeAgentRequest(MARKET_REVIEWER, { now: NOW, environment: "LIVE" }, {
       pieces: [
         { id: "market_numbers", text: "### Market numbers (as of 9:30 AM ET)\nn" },
@@ -312,8 +312,8 @@ describe("the Market Reviewer", () => {
     expect(built.message).toContain("\n\n### Industries against the S&P\ni\n\n### Portfolio snapshot\ns\n\n## The stock table\n");
     // Its last digest whole, links and all: it carries the dates ahead over.
     expect(built.message.endsWith("\n\n## The stock table\nc\n\n## Headlines on our stocks since the last close\nh\n\n## Your notes in the last 5 days\n- none\n\n## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\nd")).toBe(true);
-    expect(MARKET_REVIEWER.tools).toEqual(["get_theses", "web_search"]);
-    expect(built.tools).toEqual(["get_theses", "web_search"]);
+    expect(MARKET_REVIEWER.tools).toEqual(["get_stocks", "web_search"]);
+    expect(built.tools).toEqual(["get_stocks", "web_search"]);
     expect(providerToolNames(MARKET_REVIEWER)).toEqual(["OpenAI's web search"]);
   });
 });

@@ -60,7 +60,7 @@ jest.mock("ai", () => ({
 jest.mock("@/lib/agent/tools", () => ({
   createResearchTools: (ctx: Record<string, unknown>) => {
     const { sell } = jest.requireActual("@/lib/agent/tools/sell");
-    return { get_theses: { execute: async () => ({ ok: false }) }, sell: sell({ ...ctx, groupId: (p: string) => p }) };
+    return { get_stocks: { execute: async () => ({ ok: false }) }, sell: sell({ ...ctx, groupId: (p: string) => p }) };
   },
 }));
 
@@ -127,7 +127,7 @@ async function month(ticker: "NVDA" | "CEG" | "PLTR", extra: Ev[] = []) {
   const { proposalExpiry } = await handler("@/lib/inngest/functions/proposal-expiry");
   const { tacticalRun } = await handler("@/lib/inngest/functions/tactical-run");
   const { POST: decline } = (await import("@/app/api/proposals/[orderId]/reject/route")) as { POST: (r: Request, c: unknown) => Promise<Response> };
-  const { getTheses } = await import("@/lib/agent/tools/get-theses");
+  const { getStocks } = await import("@/lib/agent/tools/get-stocks");
   const { sell } = await import("@/lib/agent/tools/sell");
 
   const mornings: Array<{ at: string; ok: boolean; situations: string[] | null }> = [];
@@ -162,7 +162,7 @@ async function month(ticker: "NVDA" | "CEG" | "PLTR", extra: Ev[] = []) {
       } else if (kind === "morning") {
         // A morning run proposed the sale again here. It reads the stock; it sells if the read hands it a sale signal.
         const ctx = { runId: `morning-${at}`, userId: ACCOUNT, accountId: ACCOUNT, analystId: stock.analyst, runMode: "MORNING_PLAN", runEnvironment: "LIVE", groupId: (p: string) => p };
-        const read = (await getTheses(ctx as never).execute!({ tickers: [ticker] } as never, { toolCallId: "read", messages: [] })) as { ok?: boolean; data?: { stocks?: { rows?: Array<{ thesis?: { situations?: string[] } }> } } };
+        const read = (await getStocks(ctx as never).execute!({ tickers: [ticker] } as never, { toolCallId: "read", messages: [] })) as { ok?: boolean; data?: { stocks?: { rows?: Array<{ thesis?: { situations?: string[] } }> } } };
         // The stock's thesis, beside its line in the read's one list.
         const thesis = read.data?.stocks?.rows?.[0]?.thesis;
         mornings.push({ at, ok: read.ok === true, situations: thesis?.situations ?? null });

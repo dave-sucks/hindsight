@@ -15,7 +15,7 @@ import { capacityFrom, slotRows, type Book, type SlotRow } from "@/lib/agent/slo
 
 export const listAnalysts = defineTool({
   description:
-    "Lists every analyst on the account, a line each: its name and id, whether it is on and its book (paper or live), what it is for, its positions against its limit, its trade size, the most it holds in one stock, and its playbooks. Call it before you talk about one analyst: names and ids come from here. Its stocks are get_theses's; its strategy and rules in full, read_analyst_config's.",
+    "Lists every analyst on the account, a line each: its name and id, whether it is on and its book (paper or live), what it is for, its positions against its limit, its trade size, the most it holds in one stock, and its playbooks. Call it before you talk about one analyst: names and ids come from here. Its stocks are get_stocks's; its strategy and rules in full, read_analyst_config's.",
   schema: z.object({
     enabled_only: z
       .boolean()

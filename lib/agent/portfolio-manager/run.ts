@@ -3,7 +3,7 @@
  * 10:30 AM ET (its line in lib/agent/engine/schedule.ts). Its record
  * (lib/agent/engine/agents/portfolio-manager.ts) holds its job, the blocks it
  * is given and its tools; the agent engine builds its request from it, and
- * the run keeps which part is which. It asks get_theses for the stocks it
+ * the run keeps which part is which. It asks get_stocks for the stocks it
  * weighs. It has no analyst: each
  * write acts for the stock's own analyst (lib/agent/analyst-scope.ts), and
  * every trade goes through the approval switch like any run's. Its last

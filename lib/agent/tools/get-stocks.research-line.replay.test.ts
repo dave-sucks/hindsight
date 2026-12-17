@@ -1,5 +1,5 @@
 /**
- * get-theses.research-line.replay.test.ts — the research line's date and
+ * get-stocks.research-line.replay.test.ts — the research line's date and
  * price come from the same row.
  *
  * Production, SYK on 2026-10-08: the writer wrote the research on 2026-08-12
@@ -15,7 +15,7 @@ async function rowForModel(row: Record<string, unknown>, named: boolean): Promis
   let out: Record<string, unknown> = {};
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    out = (await import("./get-theses")).rowForModel(row, { depth: named ? "full" : "row" }) as Record<string, unknown>;
+    out = (await import("./get-stocks")).rowForModel(row, { depth: named ? "full" : "row" }) as Record<string, unknown>;
   });
   return out;
 }
@@ -33,7 +33,7 @@ const syk = () =>
 it("SYK: written on the writer's date at the writer's price, and the later edit said as an edit", async () => {
   jest.useFakeTimers({ now: new Date("2026-10-08T13:00:00Z"), doNotFake: ["nextTick", "setImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
   try {
-    const { result } = await replayTool("get-theses", "getTheses", {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: {
         thesis: [syk()],
         researchRun: [

@@ -55,7 +55,7 @@ import { ACTIVITY_SELECT, stockContextFor } from "@/lib/agent/stock-context-for"
 import type { ActivityRow } from "@/lib/agent/stock-context";
 import { declinedSaleWhere, declinedSaleWork, foldDeclines, isSystemicRejection, type DeclineRow } from "@/lib/agent/declined-sale";
 import { computeLadderHealth } from "@/lib/agent/ladder-health";
-import { LINE_FACTS, ROW_FACTS } from "@/lib/agent/tools/get-theses";
+import { LINE_FACTS, ROW_FACTS } from "@/lib/agent/tools/our-stocks";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { lineStates } from "@/lib/agent/triggers/distance";
 import { shapeOf } from "@/lib/agent/triggers/condition";

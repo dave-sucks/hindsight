@@ -3,7 +3,7 @@
  * and an upside rule are trigger sentences on the row, so the row carries no
  * separate `plan` line, no `protection` line, and the quiet one-line row
  * names no target or floor. Fixtures: V's and MU's real held rows as
- * get_theses read them on 2026-11-04 (activity text and history left out).
+ * get_stocks read them on 2026-11-04 (activity text and history left out).
  */
 import v from "@/lib/agent/__fixtures__/row-v-2026-11-04.json";
 import mu from "@/lib/agent/__fixtures__/row-mu-2026-11-04.json";

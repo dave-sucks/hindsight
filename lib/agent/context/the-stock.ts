@@ -1,8 +1,8 @@
 /**
- * the_stock and the_stock_row: the stock as every run reads it, get_theses on
+ * the_stock and the_stock_row: the stock as every run reads it, get_stocks on
  * its thesis's id at any status through the run's own tool (a thesis a full
  * sale retired is still the write-up's stock), printed as the tool sends it (its
- * text, lib/agent/tools/get-theses.ts: the stock's table line, its chart line,
+ * text, lib/agent/tools/our-stocks.ts: the stock's table line, its chart line,
  * then its row), at a depth (docs/plans/TOOLS.md §2): `the_stock` in full, for
  * an agent that rewrites the stock's case; `the_stock_row` at a row's depth
  * (the triggers without their reasons, the belief by its first sentence,
@@ -33,15 +33,15 @@ const readKey = (depth: StockDepth) => `the-stock-read:${depth}`;
 /** The run's stock by its thesis's id, whatever its status: a full sale's fill retires it before its write-up reads it. */
 const readInput = (thesisId: string, depth: StockDepth) => ({ ids: [thesisId], status: [...THESIS_STATUSES], detail: depth });
 
-/** The stock's get_theses read at a depth, as the tool returned it, once per run. Null when it fails or the run has no thesis. */
+/** The stock's get_stocks read at a depth, as the tool returned it, once per run. Null when it fails or the run has no thesis. */
 function readOut(run: ContextRun<SubjectOf<"thesis">>, depth: StockDepth): Promise<Out | null> {
   const { ticker, thesisId } = run.subject;
   return once(run, readKey(depth), async () => {
-    const getTheses = run.toolset?.get_theses as Tool | undefined;
+    const getStocks = run.toolset?.get_stocks as Tool | undefined;
     if (!thesisId) return null;
     try {
-      if (!getTheses?.execute) throw new Error("the run has no get_theses to read it with");
-      return (await getTheses.execute(readInput(thesisId, depth), { toolCallId: "read-the-stock", messages: [] })) as Out;
+      if (!getStocks?.execute) throw new Error("the run has no get_stocks to read it with");
+      return (await getStocks.execute(readInput(thesisId, depth), { toolCallId: "read-the-stock", messages: [] })) as Out;
     } catch (err) {
       console.warn(`[context] the read of ${ticker} failed:`, err);
       return null;
@@ -55,7 +55,7 @@ function depthReadSoFar(run: ContextRun): StockDepth | null {
 }
 
 /**
- * The stock's get_theses read, once per run: its row and its situations. Null
+ * The stock's get_stocks read, once per run: its row and its situations. Null
  * when the read fails. With no depth, the read the run already made (its
  * situations are the same at either depth), else in full.
  */
@@ -80,9 +80,9 @@ export async function stockOnScreen(run: ContextRun): Promise<unknown> {
 function readText(run: ContextRun<SubjectOf<"thesis">>, depth: StockDepth): Promise<string | null> {
   return once(run, `the-stock-text:${depth}`, async () => {
     const output = await readOut(run, depth);
-    const getTheses = run.toolset?.get_theses as Tool | undefined;
-    if (!output?.ok || !getTheses?.toModelOutput || !run.subject.thesisId) return null;
-    const value = getTheses.toModelOutput({ output, input: readInput(run.subject.thesisId, depth), toolCallId: "read-the-stock" }).value;
+    const getStocks = run.toolset?.get_stocks as Tool | undefined;
+    if (!output?.ok || !getStocks?.toModelOutput || !run.subject.thesisId) return null;
+    const value = getStocks.toModelOutput({ output, input: readInput(run.subject.thesisId, depth), toolCallId: "read-the-stock" }).value;
     return typeof value === "string" ? value : null;
   });
 }

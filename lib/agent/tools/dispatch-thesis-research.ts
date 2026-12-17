@@ -336,7 +336,7 @@ export const dispatchThesisResearch = defineTool({
           writtenBy: inFlightWriter.id,
           note:
             `$${T} was just written up for this analyst (run ${inFlightWriter.id}, started ${ageMin}m ago), and what it wrote is on the stock. ` +
-            `Read it with get_theses(tickers: ["${T}"]) and answer from it: a second Writer this soon repeats the same research.`,
+            `Read it with get_stocks(tickers: ["${T}"]) and answer from it: a second Writer this soon repeats the same research.`,
         },
         sources: [],
       };

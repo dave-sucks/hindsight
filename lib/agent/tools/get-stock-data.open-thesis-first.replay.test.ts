@@ -45,6 +45,6 @@ describe("NVDA: our history names the open thesis over a newer ended one", () =>
     const text = await history([retired]);
     // Its Status cell, as the stock table says it (no closes stored in the replay, so no Since).
     expect(text).toContain("Our last thesis on it: dropped · no reason kept (id thesis_nvda_retired).");
-    expect(text).not.toContain("get_theses");
+    expect(text).not.toContain("get_stocks");
   });
 });

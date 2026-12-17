@@ -1,7 +1,7 @@
 /**
  * The Auto write-up after a full sale reads its stock (ER-150 item 7 review). The fill retires the thesis
  * (status RETIRED, retiredReason SOLD, lib/proposals/thesis-flips.ts) and can land before the write-up's context
- * is read. The stock up front is get_theses on the thesis's id at any status (lib/agent/context/the-stock.ts), so the
+ * is read. The stock up front is get_stocks on the thesis's id at any status (lib/agent/context/the-stock.ts), so the
  * write-up still gets the stock's table line, its price and its row; a read by ticker among the live stocks finds
  * nothing.
  */
@@ -26,14 +26,14 @@ const seed = () => ({
   position: [positionRow({ id: "pos_mu", symbol: "MU", status: "CLOSED", quantity: 0, initialQty: 20, avgCost: 600, closedAt: new Date("2026-11-20T15:31:00Z"), closePrice: 650, realizedPnl: 1000 })],
 });
 
-/** The run's get_theses: the tool as it is made, answering with the replay's read. */
-async function getThesesOver(result: unknown) {
-  let mod: typeof import("@/lib/agent/tools/get-theses") | undefined;
+/** The run's get_stocks: the tool as it is made, answering with the replay's read. */
+async function getStocksOver(result: unknown) {
+  let mod: typeof import("@/lib/agent/tools/get-stocks") | undefined;
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    mod = await import("@/lib/agent/tools/get-theses");
+    mod = await import("@/lib/agent/tools/get-stocks");
   });
-  const real = mod!.getTheses({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "POST_TRADE_WRITEUP" } as never) as object;
+  const real = mod!.getStocks({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "POST_TRADE_WRITEUP" } as never) as object;
   const asked: unknown[] = [];
   return { asked, tool: { ...real, execute: async (input: unknown) => (asked.push(input), result) } };
 }
@@ -41,13 +41,13 @@ async function getThesesOver(result: unknown) {
 describe("the Auto write-up after a full sale: its stock, retired by the fill", () => {
   it("is read by its thesis's id at any status, and comes with its table line, its price and its row", async () => {
     const asked = { ids: ["t_mu"], status: [...THESIS_STATUSES], detail: "full" };
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed(), args: asked, quotes: { MU: 650 } });
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed: seed(), args: asked, quotes: { MU: 650 } });
     expect(crashed).toBe(false);
-    const { asked: calls, tool } = await getThesesOver(result);
+    const { asked: calls, tool } = await getStocksOver(result);
     const run = {
       subject: { kind: "thesis", userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID, environment: "PAPER", analystId: REPLAY_ANALYST_ID, ticker: "MU", thesisId: "t_mu" },
       now: NOW,
-      toolset: { get_theses: tool },
+      toolset: { get_stocks: tool },
     } as unknown as ContextRun;
     const { theStock } = await import("./the-stock");
     const text = (await theStock.thesis!(run as never))!;
@@ -66,7 +66,7 @@ describe("the Auto write-up after a full sale: its stock, retired by the fill", 
   });
 
   it("is not found by its ticker among the live stocks, the read the stock up front made before", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", { seed: seed(), args: { tickers: ["MU"], detail: "full" }, quotes: { MU: 650 } });
+    const { result } = await replayTool("get-stocks", "getStocks", { seed: seed(), args: { tickers: ["MU"], detail: "full" }, quotes: { MU: 650 } });
     expect((result as { summary?: string }).summary).toBe("No theses match those filters.");
   });
 });

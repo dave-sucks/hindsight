@@ -230,7 +230,7 @@ export const tacticalRun = inngest.createFunction(
 
       return {
         // What this run's own lines use; the stock itself is read below
-        // through get_theses, the same row every door reads.
+        // through get_stocks, the same row every door reads.
         thesis: {
           id: thesis.id,
           ticker: thesis.ticker,
@@ -590,7 +590,7 @@ export const tacticalRun = inngest.createFunction(
       // What the run is about: the thesis. Its context (the analyst, the
       // stock's playbook, its row and situations, the market numbers) is read
       // for it by the engine (lib/agent/context/). The row is read the way
-      // every door reads it, get_theses on this ticker, after the fire's own
+      // every door reads it, get_stocks on this ticker, after the fire's own
       // line is written, so the fire and anything else true on the stock are
       // its situations. Fail-soft: a run that cannot read the row decides on
       // the fire.

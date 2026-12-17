@@ -110,19 +110,19 @@ it("opens the run, saves its thread, token use and notes, and marks it COMPLETE 
   expect(run).toEqual(expect.objectContaining({ runId: "run_1", status: "COMPLETE", text: "Done." }));
 });
 
-it("a run whose first message carries the book saves the same read on the run for its page; its thread has no get_theses call", async () => {
+it("a run whose first message carries the book saves the same read on the run for its page; its thread has no get_stocks call", async () => {
   // The book's table (every stock a line), and its stocks in a situation: none here.
   const onScreen = { ok: true, ui: "thesis-card", summary: "1 thesis (0 active, 1 watching).", data: { count: 1, detail: "line", stocks: { asOf: null, rows: [{ ticker: "CEG", status: "watch", situations: [] }] } }, sources: [] };
   const noWork = { ok: true, ui: "thesis-card", summary: "No theses match those filters.", data: { count: 0, detail: "row" }, sources: [] };
   const reads: unknown[] = [];
-  const get_theses = {
+  const get_stocks = {
     execute: async (input: { detail?: string }) => (reads.push(input), input.detail === "line" ? onScreen : noWork),
     toModelOutput: ({ output }: { output: { summary: string } }) => ({ type: "json", value: { summary: output.summary, data: {} } }),
   };
   // Discovery's shape: an analyst's run whose context reads its book.
   const record: RunnableRecord = { ...RECORD, id: "discovery_earnings_winners", subject: "analyst", instructions: ["discovery-earnings-winners.md"], context: ["the_book", "message"] };
   const subject = { kind: "analyst" as const, userId: FOR.userId, accountId: FOR.accountId, environment: FOR.environment, analystId: FOR.analystId };
-  await runAgentAsRun(agent({ record, args: () => ({ ...args(), subject, toolset: { get_theses } as never }) }), FOR);
+  await runAgentAsRun(agent({ record, args: () => ({ ...args(), subject, toolset: { get_stocks } as never }) }), FOR);
   // The book reads the analyst's stocks as lines, then its stocks in a situation (lib/agent/context/the-book.ts, BOOK_READ).
   expect(reads).toEqual([{ detail: "line", analyst: FOR.analystId }, { ...BOOK_READ, analyst: FOR.analystId }]);
   expect(String(calls[0].prompt)).not.toContain("## Your stocks in a situation");

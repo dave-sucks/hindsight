@@ -113,8 +113,8 @@ const cardSays = (result: unknown) =>
   (result as { data?: { card?: { triggers?: string[] } } }).data?.card?.triggers ?? [];
 
 describe("DAV-315 — a declined sale becomes the next run's job", () => {
-  it("1. get_theses puts the declined sale on the work list, with the note", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", {
+  it("1. get_stocks puts the declined sale on the work list, with the note", async () => {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: {
         thesis: [iotThesis()],
         position: [iotPosition()],
@@ -132,7 +132,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
   });
 
   it("5. a declined TARGET sale is not work — that one means 'let it run'", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: {
         thesis: [iotThesis()],
         position: [iotPosition()],

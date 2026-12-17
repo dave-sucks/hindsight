@@ -1,12 +1,12 @@
 /**
- * get-theses.row-facts.replay.test.ts — the facts the row lacked (step 8,
+ * get-stocks.row-facts.replay.test.ts — the facts the row lacked (step 8,
  * the first pull request): the open position, the orders awaiting approval,
  * the price with the day's change, the chart numbers the trigger check reads,
  * and the rules the stock inherits. They land on the saved full row, off the
  * one load (work-inputs.ts), and the one builder (rowForModel) writes the
  * model's lines from them.
  *
- * Through the real get_theses execute and its real model-output hook. The
+ * Through the real get_stocks execute and its real model-output hook. The
  * tool is imported after the replay has doubled the database, as the other
  * read tests do: imported before, the real client is reached.
  */
@@ -61,14 +61,14 @@ const seed = (more: { thesis?: Array<Record<string, unknown>>; order?: Array<Rec
   thesisUpdate: [thesisUpdateRow({ id: "fire", thesisId: "t_aaa", type: "TRIGGER_FIRED", triggerId: "floor-aaa", runId: null, timestamp: ago(0.05) })],
 });
 
-type Tool = typeof import("@/lib/agent/tools/get-theses");
+type Tool = typeof import("@/lib/agent/tools/get-stocks");
 
 async function read(args: { limit?: number; tickers?: string[]; detail?: string } = { limit: 50, detail: "row" }, more: Parameters<typeof seed>[0] = {}) {
-  const { result, crashed, loaded } = await replayTool("get-theses", "getTheses", { seed: seed(more), args, quotes: { AAA: 91, BBB: 33 } });
-  if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+  const { result, crashed, loaded } = await replayTool("get-stocks", "getStocks", { seed: seed(more), args, quotes: { AAA: 91, BBB: 33 } });
+  if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 2000)}`);
   // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
   const mod = loaded as Tool;
-  const tool = mod.getTheses({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID } as never) as unknown as {
+  const tool = mod.getStocks({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID } as never) as unknown as {
     toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { type: string; value: unknown };
   };
   // What the model's text is written from (thesesText): the read at its depth.
@@ -88,7 +88,7 @@ async function read(args: { limit?: number; tickers?: string[]; detail?: string 
 const blockOf = (model: Record<string, unknown>, ticker: string) => ((model.stocks as string[]) ?? []).find((b) => b.startsWith(`### ${ticker}\n`)) ?? "";
 const chartIn = (block: string) => block.split("\n").filter((l) => l.startsWith("chart: "));
 
-describe("get_theses — the facts on the saved row", () => {
+describe("get_stocks — the facts on the saved row", () => {
   it("the saved full row carries the position, the proposal, the price, the chart and the inherited rules", async () => {
     const { screenRow } = await read();
     expect(screenRow.position).toEqual({ quantity: 10, avgCost: 100, openedAt: expect.any(Date), peakPrice: 112 });

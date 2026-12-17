@@ -32,6 +32,6 @@ export const LEADERS: RunnableRecord = {
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-leaders.md"],
   context: ["analyst_room", "the_book_lines", "playbooks", "message"],
-  tools: ["get_stocks", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
+  tools: ["get_stocks", "get_sec_filings", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many stocks in the analyst's sectors passed the uptrend test, each leader it sent and why, and why it passed the rest near the top.",
 };

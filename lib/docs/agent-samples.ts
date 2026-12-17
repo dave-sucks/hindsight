@@ -77,7 +77,7 @@ const TABLE = {
 } as Parameters<typeof stockTableText>[0] & object;
 const STOCKS = stockTableText(TABLE);
 
-/** The same stocks as an analyst's get_theses read hands them to the model: the analyst's own stocks (the_book on an analyst's run, and on the chat pinned to one). */
+/** The same stocks as an analyst's get_stocks read hands them to the model: the analyst's own stocks (the_book on an analyst's run, and on the chat pinned to one). */
 const OUR_STOCKS = bookReadText({ summary: "3 stocks: 2 held, 1 watched.", data: { stocks: TABLE } });
 
 export interface AgentSample {

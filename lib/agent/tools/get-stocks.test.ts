@@ -142,11 +142,11 @@ describe("get_stocks", () => {
     const filtered = await screen({ tickers: ["MU", "ZZZZ"], filters: [{ column: "volume", min: 0.9 }] });
     expect(filtered.data.text).toContain("Named, and not matching: MU.");
     expect(filtered.data.text).toContain("No row in the screen table: ZZZZ (not listed, or too new for a chart).");
-    const full = await screen({ tickers: ["MU"], depth: "full" });
+    const full = await screen({ tickers: ["MU"], detail: "full" });
     expect(full.data.text.endsWith("\n\n# $MU (full)")).toBe(true);
     expect(full.data.text).toMatch(/^Prices as of /);
     expect(rowsOf(full).map((s) => s.ticker)).toEqual(["MU"]);
-    expect((await screen({ depth: "full" })).summary).toBe("Nothing read. depth full reads stocks by name: give tickers.");
+    expect((await screen({ detail: "full" })).summary).toBe("Nothing read. A screen at full reads stocks by name: give tickers.");
   });
 
   it("shows every stock named, however many, and calls one not matching only when a filter left it out; at full the rows and the full text are the same stocks", async () => {
@@ -157,7 +157,7 @@ describe("get_stocks", () => {
     expect(line.data.text).not.toContain("not matching");
     // 12 named in full, the smallest first: the first 10 asked are the rows and the full text, in the rows' order; the other 2 are said.
     const asked = many.map((s) => s.ticker).reverse().slice(0, 12);
-    const full = await named({ tickers: asked, depth: "full" });
+    const full = await named({ tickers: asked, detail: "full" });
     const shown = rowsOf(full).map((s) => s.ticker as string);
     expect([...shown].sort()).toEqual(asked.slice(0, 10).sort());
     expect(full.data.text).toContain(shown.map((t) => `# $${t} (full)`).join("\n\n"));

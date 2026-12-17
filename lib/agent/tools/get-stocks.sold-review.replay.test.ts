@@ -1,5 +1,5 @@
 /**
- * get-theses.sold-review.replay.test.ts — a stock just sold reaches the run once, in the one list (DAV-240, ER-150).
+ * get-stocks.sold-review.replay.test.ts — a stock just sold reaches the run once, in the one list (DAV-240, ER-150).
  *
  * A sale retires its thesis; until a run answers it, the stock is in the "just sold" situation at its retired status.
  * A read of that situation finds it, a block like any other: Status sold, the day it was sold and the move since,
@@ -7,7 +7,7 @@
  * of the book's held and watched stocks leaves it out. What counts as a run's answer to a sale is sold-review.ts's
  * (`saleAnswered`, sold-review.test.ts). Stand-in stock and numbers.
  *
- * Through the real get_theses execute and its real model-output hook.
+ * Through the real get_stocks execute and its real model-output hook.
  */
 import { openingOrderRow, positionRow, replayTool, thesisRow, thesisUpdateRow, REPLAY_ANALYST_ID, REPLAY_USER_ID } from "@/lib/replay";
 
@@ -40,8 +40,8 @@ function seed(updates: unknown[] = []) {
 async function read(args: Record<string, unknown>, updates: unknown[] = []) {
   jest.useFakeTimers({ now: NOW, doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
   try {
-    const { result, crashed, modelSaw } = await replayTool("get-theses", "getTheses", { seed: seed(updates) as never, args, ctx: { userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "MORNING_PLAN" }, quotes: {} });
-    if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
+    const { result, crashed, modelSaw } = await replayTool("get-stocks", "getStocks", { seed: seed(updates) as never, args, ctx: { userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "MORNING_PLAN" }, quotes: {} });
+    if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 1500)}`);
     return { data: result.data as Record<string, unknown>, text: String(modelSaw) };
   } finally {
     jest.useRealTimers();

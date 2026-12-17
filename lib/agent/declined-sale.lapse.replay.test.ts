@@ -134,7 +134,7 @@ type ReadRow = Row & { ticker: string; needsAction?: NeedsAction | null; heldThr
 /** A morning read of one stock at a production moment. */
 async function morningRead(ticker: string, e: Entry, orders: Order[] = e.orders): Promise<ReadRow> {
   return at(e.at, async () => {
-    const { result } = await replayTool("get-theses", "getTheses", {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: seedOf(ticker, e, orders),
       args: { detail: "row" },
       ctx: { runMode: "MORNING_PLAN", runEnvironment: "LIVE" },

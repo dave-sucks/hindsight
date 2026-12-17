@@ -5,7 +5,7 @@
  *
  * Three-layer principle (see docs/PRINCIPLES.md):
  *   - Layer 1 (tool gates) enforce invariants. Not the prompt's job.
- *   - Layer 2 (tool result shape) pre-digests state. `get_theses`
+ *   - Layer 2 (tool result shape) pre-digests state. `get_stocks`
  *     returns `needsAction` so the agent doesn't cross-reference five
  *     priority blocks.
  *   - Layer 3 (this prompt) is judgment + identity + intent. Short.
@@ -32,7 +32,7 @@ import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 // Per docs/MORNING_RUN_V2_DESIGN.md (Fix #1). Goals + identity + standup,
 // not procedural stages. Never rebuild a priority-block pre-render here —
 // per-thesis trigger fires, matching-now state, and review-due math live
-// on each thesis row via get_theses' `needsAction` field.
+// on each thesis row via get_stocks' `needsAction` field.
 
 /** The watched stocks at their buy price this morning: the kickoff names them. */
 const atBuyOf = (runInput: Pick<RunInput, "triggersMatchingNow">) => (runInput.triggersMatchingNow ?? []).filter((t) => t.action === "ENTER").map((t) => t.ticker);
@@ -59,7 +59,7 @@ export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, r
  * The morning run's request from what a replay or a test has in hand,
  * written as the loaders write it (lib/agent/context/): the analyst with
  * its room, the recorded Market and portfolio reads, its book (the
- * get_theses read a recorded run made first), the week, and its playbooks.
+ * get_stocks read a recorded run made first), the week, and its playbooks.
  */
 export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null): BuiltRequest {
   // How full this analyst is (DAV-292), counted the way place_trade counts: held positions plus buys awaiting approval.

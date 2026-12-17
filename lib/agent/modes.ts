@@ -83,7 +83,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     toolAllowlist: [
       // Read. The account and market numbers are in its first message and the playbooks are up front in full, so it
       // needs no portfolio, market or knowledge-library read.
-      "get_theses",
       "get_stocks",
       "web_search",
       "get_sec_filings",
@@ -158,7 +157,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     provider: "openai",
     maxSteps: 15,
     toolAllowlist: [
-      // Read-only intel for validation. get_catalyst_calendar, web_search, get_theses and the two writer tools stay on the
+      // Read-only intel for validation. get_catalyst_calendar, web_search and the two writer tools stay on the
       // list because their presence changes the answer: taking them off made runs re-propose a declined sale. The
       // playbooks are up front, so there is no knowledge-library read.
       "get_stocks",
@@ -166,7 +165,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_sec_filings",
       "get_catalyst_calendar",
       "web_search",
-      "get_theses",
       // Action. A holding it ends is sold; a watch it ends is stopped.
       "place_trade",
       "sell",
@@ -209,7 +207,6 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // The account agents' write-ups, any agent's, the newest or several.
       "get_writeups",
       // ── Analyst-scoped reads ────────────────────────────────────────
-      "get_theses",
       "read_knowledge_library",
       // ── Live market data ───────────────────────────────────────────
       // get_market_context and get_portfolio_context are not on it: the market numbers and the portfolio on each message carry them.

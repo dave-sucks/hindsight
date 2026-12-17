@@ -81,7 +81,7 @@ describe("one shape each (ER-150)", () => {
  * One list per read (ER-150): a read tool's reply carries its stocks in one list, `stocks`, one row a stock at the one
  * depth the read asked for. A second list beside it, a list of records under another name (`cards`, `theses`,
  * `quiet_theses`, `passed`, `sold_to_review`, `items`) or a new one, is a second shape of the same stocks. Through the
- * real get_theses on stand-in stocks, at every depth and every way a read picks its stocks.
+ * real get_stocks on stand-in stocks, at every depth and every way a read picks its stocks.
  */
 const SECOND_LISTS = ["cards", "theses", "quiet_theses", "passed", "sold_to_review", "items"] as const;
 
@@ -119,10 +119,10 @@ describe("one list per read (ER-150)", () => {
     ["the stocks passed on and retired", { status: ["PASSED", "RETIRED"] }],
     ["the stocks sold", { status: ["SOLD"], detail: "row" }],
     ["the stocks in a situation", { situation: ["just sold"], detail: "row" }],
-  ])("get_theses, %s: its stocks in one list", async (_what, args) => {
+  ])("get_stocks, %s: its stocks in one list", async (_what, args) => {
     jest.useFakeTimers({ now: NOW, doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
     try {
-      const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed() as never, args, ctx: { userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "MORNING_PLAN" }, quotes: {} });
+      const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed: seed() as never, args, ctx: { userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID, runMode: "MORNING_PLAN" }, quotes: {} });
       expect(crashed).toBe(false);
       const data = result.data as Record<string, unknown>;
       expect(listsIn(data)).toEqual(["stocks"]);

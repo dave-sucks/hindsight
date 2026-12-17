@@ -30,7 +30,7 @@ const trailTrigger: Trigger = {
   rationale: "Protect the gain.",
 };
 
-/** A saved get_theses row for HPE, the way the tool saves it; `row` renders it as the trigger run does (step 10): the short row with the setup's lines. */
+/** A saved get_stocks row for HPE, the way the tool saves it; `row` renders it as the trigger run does (step 10): the short row with the setup's lines. */
 function savedRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: "thesis_1", ticker: "HPE", status: "HOLDING", direction: "LONG", horizon: "TARGET", setupId: null,

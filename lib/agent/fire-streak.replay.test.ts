@@ -10,7 +10,7 @@
  * indistinguishable from the first.
  *
  * Three parts:
- *   1–2. the count reaches the run as words                  (get_theses)
+ *   1–2. the count reaches the run as words                  (get_stocks)
  *   3–7. the wait saved on the trigger is the wait            (shouldFire)
  *  8–10. nothing new refuses: the answers the runs really
  *        wrote still finish the run                 (the work-list check)
@@ -138,8 +138,8 @@ type ThesisOut = {
 const rowsFrom = (result: unknown): ThesisOut[] => thesesIn((result as { data?: unknown }).data) as unknown as ThesisOut[];
 
 describe("DAV-323 — the run is told how long this has been asking", () => {
-  it("1. get_theses carries the repeat count and the date nothing changed since", async () => {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", {
+  it("1. get_stocks carries the repeat count and the date nothing changed since", async () => {
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", {
       seed: {
         thesis: [abtThesis()],
         position: [abtPosition()],
@@ -159,7 +159,7 @@ describe("DAV-323 — the run is told how long this has been asking", () => {
   });
 
   it("2. a first ask gets no repeat line — there is no history to report", async () => {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", {
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", {
       seed: {
         thesis: [abtThesis()],
         position: [abtPosition()],

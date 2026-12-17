@@ -50,7 +50,7 @@ describe("Earnings winners: its request", () => {
   });
 
   it("has every stock (the screen, the calendar, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_theses", "web_search"]);
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_stocks", "web_search"]);
   });
 
   it("names no number of its own: the test's numbers are the playbook's, the limit the owner's, and it names no tool as a rule", () => {
@@ -75,7 +75,7 @@ describe("Second review: its request", () => {
   });
 
   it("has every stock (the screen, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_theses", "web_search"]);
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_stocks", "web_search"]);
   });
 
   it("names no number of its own and names no tool as a rule", () => {
@@ -100,7 +100,7 @@ describe("Leaders: its request", () => {
   });
 
   it("has every stock (the screen, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_theses", "web_search"]);
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_stocks", "web_search"]);
   });
 
   it("names no number of its own and names no tool as a rule", () => {
@@ -128,7 +128,7 @@ describe("FDA dates: its request", () => {
   });
 
   it("has the FDA calendar, every stock, its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_catalyst_calendar", "get_sec_filings", "get_stocks", "get_theses", "web_search"]);
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_catalyst_calendar", "get_sec_filings", "get_stocks", "get_stocks", "web_search"]);
   });
 
   it("names no number of its own and names no tool as a rule", () => {
@@ -156,7 +156,7 @@ describe("Quality bench: its request", () => {
   });
 
   it("has every stock (the screen, one in full), its filings, the analyst's past theses, the web and the Writer's dispatch, and no trade tool", () => {
-    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_theses", "web_search"]);
+    expect([...built.tools].sort()).toEqual(["dispatch_thesis_research", "get_sec_filings", "get_stocks", "get_stocks", "web_search"]);
   });
 
   it("names no number of its own and names no tool as a rule", () => {

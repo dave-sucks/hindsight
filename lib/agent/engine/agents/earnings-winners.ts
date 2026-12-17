@@ -30,6 +30,6 @@ export const EARNINGS_WINNERS: RunnableRecord = {
   timeoutMs: 770_000,
   instructions: ["the_analyst", "discovery-earnings-winners.md"],
   context: ["analyst_room", "the_book_lines", "playbooks", "message"],
-  tools: ["get_stocks", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
+  tools: ["get_stocks", "get_sec_filings", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many of the day's reports passed the screen, each stock it sent and why, and why it passed the rest near the top.",
 };

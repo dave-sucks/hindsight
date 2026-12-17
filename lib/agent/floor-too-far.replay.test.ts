@@ -10,7 +10,7 @@
  * "below $256.42") and every run answered "hold, business intact"; the floor
  * never moved. At 12:07 ET on 09-30 the principal moved it to $248 by hand.
  *
- * Through get_theses's real entry point, on CEG's rows as the day found them
+ * Through get_stocks's real entry point, on CEG's rows as the day found them
  * (lib/agent/__fixtures__/ceg-floor-too-far-2026-09-30.json): the stored row
  * with that one edit reversed, the position, the analyst's and account's
  * rules, the 09-29 snapshot, and the LIVE account's equity from the 09-29
@@ -115,7 +115,7 @@ const fakeClock = (at: Date) =>
 async function read(seed: ReturnType<typeof seed0930> | Row, opts: { at: Date; price: number; equity: number }) {
   fakeClock(opts.at);
   try {
-    return await replayTool("get-theses", "getTheses", {
+    return await replayTool("get-stocks", "getStocks", {
       seed: seed as never,
       args: BOOK_READ,
       ctx: { runEnvironment: "LIVE", runMode: "MORNING_PLAN" },
@@ -141,7 +141,7 @@ describe("the fixture is the production case", () => {
   });
 });
 
-describe("CEG 2026-09-30 through get_theses", () => {
+describe("CEG 2026-09-30 through get_stocks", () => {
   it("the floor that sells first is the analyst's 25% trail, the owner's rule: not flagged, the review is the work", async () => {
     const { result } = await read(seed0930(220), { at: AT_0930, price: fx.price0930.price, equity: fx.equity["2026-09-29"] });
     const row = cegRow(result);

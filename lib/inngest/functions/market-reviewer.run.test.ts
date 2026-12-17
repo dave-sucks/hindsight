@@ -4,7 +4,7 @@
  * the digest and its notes on the book's stocks, and the job saves both.
  * Through the job's own handler on the agent runner, with the doubled
  * database; OpenAI's Responses endpoint is stood in. The notes it saves are then read by the
- * real readers: get_theses (a run's list and what it reads) and the Activity
+ * real readers: get_stocks (a run's list and what it reads) and the Activity
  * tab's loader. Made-up book, stand-in amounts.
  */
 import { prismaDouble, replayTool, thesisRow, REPLAY_USER_ID, type PrismaDouble } from "@/lib/replay";
@@ -22,7 +22,7 @@ jest.mock("@/lib/inngest/client", () => ({
     send: async (e: { name: string; data: Record<string, unknown> }) => void mockJob.sent.push(e),
   },
 }));
-// The owner's account, for the Alpaca keys its get_theses reads with (ER-138).
+// The owner's account, for the Alpaca keys its get_stocks reads with (ER-138).
 jest.mock("@/lib/auth/account", () => ({ getOwnerUserId: async () => "user_owner", getAccountId: async () => "account_live" }));
 // The one portfolio snapshot, stood in: made-up numbers, one holding.
 jest.mock("@/lib/portfolio/load-snapshot", () => {
@@ -183,8 +183,8 @@ describe("the 7:30 Market Reviewer", () => {
       text: { format: { type: string; strict: boolean; schema: { properties: { notes: { items: { properties: { tickers: { items: { enum: string[] } } } } } } } } };
     };
     expect(body.model).toBe("gpt-5.4");
-    // ER-138: its web search, and get_theses to open a stock a headline touches.
-    expect(body.tools).toEqual([{ type: "web_search" }, expect.objectContaining({ type: "function", name: "get_theses" })]);
+    // ER-138: its web search, and get_stocks to open a stock a headline touches.
+    expect(body.tools).toEqual([{ type: "web_search" }, expect.objectContaining({ type: "function", name: "get_stocks" })]);
     // Its reply is one JSON object, and a note may name only the stocks in its first message.
     expect(body.text.format).toMatchObject({ type: "json_schema", name: "market_review", strict: true });
     expect([...body.text.format.schema.properties.notes.items.properties.tickers.items.enum].sort()).toEqual(["ASML", "MU"]);
@@ -228,7 +228,7 @@ describe("the 7:30 Market Reviewer", () => {
         "### Portfolio snapshot",
         snapshotText(snapshot),
         "",
-        // ER-138: the stock table, a line a stock, where the cases were; the Reviewer opens a stock's belief and KPIs with get_theses.
+        // ER-138: the stock table, a line a stock, where the cases were; the Reviewer opens a stock's belief and KPIs with get_stocks.
         "## The stock table",
         "Each thesis a line, the same columns whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. Prices as of Tue, Nov 10, 4:00 PM ET; Day and Volume are that session's, Volume against its 20-day normal. Situation: why the stock is in front of its analyst now; — is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; \"met now\": the whole trigger is true at today's price; \"reached\": the price is there, and the rest isn't true or couldn't be read.",
         "Theses (2)",
@@ -280,7 +280,7 @@ describe("the 7:30 Market Reviewer", () => {
     expect(view.categories[0].sections.map((c) => c.label)).toEqual(["market-reviewer.md", "@reading-stocks.md", "market-reviewer.md", "@how-you-write.md"]);
     expect(view.categories[0].sections.map((c) => c.text).join("")).toBe(body.input[0].content);
     expect(sent(1, 9)).toBe(firstMessage);
-    expect(view.categories[9].sections.map((s) => s.label)).toEqual(["web_search", "get_theses"]);
+    expect(view.categories[9].sections.map((s) => s.label)).toEqual(["web_search", "get_stocks"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.
     expect(thread).toContain("Searched the web 2 times: “why stocks rose Nov 11 2026” · “economic calendar November 2026 CPI PPI”. Tokens: 41,230 in, 3,118 out.");
@@ -346,7 +346,7 @@ describe("the 7:30 Market Reviewer", () => {
     // As the tab draws them: the flame after the title on the high one only.
     expect(lines.map((i) => toRow({ kind: "event", row: serializeFeedItem(i) as unknown as TimelineUpdate })).map((r) => r.hot)).toEqual([false, true]);
 
-    // The next run's read (get_theses), on the same two stocks as quiet watches.
+    // The next run's read (get_stocks), on the same two stocks as quiet watches.
     jest.useFakeTimers({ now: new Date(AT.getTime() + 60_000), doNotFake: ["nextTick", "setImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
     const watch = (id: string, ticker: string) =>
       thesisRow({
@@ -358,7 +358,7 @@ describe("the 7:30 Market Reviewer", () => {
     const seed = { thesis: [watch("t_mu", "MU"), watch("t_asml", "ASML")], sharedNote: notes.map((n) => ({ ...n, userId: REPLAY_USER_ID })) };
     // This file's own database mock (for the job) answers before the replay's, so it holds the replay's seed.
     db = prismaDouble(seed as never);
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed as never, args: { tickers: ["MU", "ASML"] }, ctx: { runMode: "MORNING_PLAN" }, quotes: { MU: 650, ASML: 1000 } });
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed: seed as never, args: { tickers: ["MU", "ASML"] }, ctx: { runMode: "MORNING_PLAN" }, quotes: { MU: 650, ASML: 1000 } });
     expect(crashed).toBe(false);
     // Each stock's thesis, beside its line in the read's one list.
     type Read = { thesis?: { id: string; situations: string[]; context: string } };

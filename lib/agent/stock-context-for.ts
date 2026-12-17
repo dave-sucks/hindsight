@@ -2,7 +2,7 @@
  * stock-context-for.ts — one stock's Activity as an agent reads it, built
  * from its feed (lib/thesis/activity-feed.ts): the stock's saved Activity
  * lines plus its proposals' steps from their orders. Every agent's read of a
- * stock goes through this (get_theses, and the trigger run through it).
+ * stock goes through this (get_stocks, and the trigger run through it).
  */
 import { activityFeed, type ProposalOrder, type StoredLine } from "@/lib/thesis/activity-feed";
 import { buildStockContext, type StockContext } from "@/lib/agent/stock-context";
@@ -42,7 +42,7 @@ export function stockContextFor(args: {
   notes?: readonly SharedNoteRow[];
   shares?: ReadonlyMap<string, NoteShare>;
   now?: Date;
-  /** Activity lines a read asked for by id, read whole (get_theses' note_ids). */
+  /** Activity lines a read asked for by id, read whole (get_stocks' note_ids). */
   full?: ReadonlySet<string>;
   /** A row's depth: Activity since the last look (stock-context.ts). */
   sinceLastLook?: boolean;

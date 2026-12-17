@@ -1,6 +1,6 @@
 /**
  * shared-notes.replay.test.ts: a shared note through the real entry points.
- * The owner writes one note to two stocks with write_note; get_theses then
+ * The owner writes one note to two stocks with write_note; get_stocks then
  * reads it on both stocks, and reads a note to the account once per read.
  * Against the doubled database.
  */
@@ -67,19 +67,19 @@ describe("write_note to two stocks at once", () => {
   });
 });
 
-describe("get_theses reads the notes", () => {
+describe("get_stocks reads the notes", () => {
   beforeAll(() => jest.useFakeTimers(FAKE));
   afterAll(() => jest.useRealTimers());
 
   type Read = { data: { stocks?: { rows: Array<{ ticker: string; situations: string[]; thesis?: Record<string, unknown> }> }; notes?: string[] } };
   async function read(seed: Record<string, unknown[]>, args: Record<string, unknown> = { limit: 50 }) {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", {
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", {
       seed: { thesis: [watch("t_mu", "MU"), watch("t_gev", "GEV"), watch("t_v", "V")], ...seed } as never,
       args,
       ctx: { runMode: "MORNING_PLAN" },
       quotes: { MU: 850, GEV: 900, V: 420 },
     });
-    if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
+    if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 1500)}`);
     return (result as unknown as Read).data;
   }
   // Each stock's thesis in the read's one list (at row or full).

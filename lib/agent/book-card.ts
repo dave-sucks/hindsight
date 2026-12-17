@@ -81,7 +81,7 @@ export function withShownFirst(stream: ReadableStream<UIMessageChunk>, onScreen:
 }
 
 /**
- * Runs saved before Dec 5 drew the book as a get_theses card in the thread
+ * Runs saved before Dec 5 drew the book as a get_stocks card in the thread
  * itself, under this call id. Those threads still replay as saved.
  */
 export const BOOK_CALL_ID = "read-the-book";

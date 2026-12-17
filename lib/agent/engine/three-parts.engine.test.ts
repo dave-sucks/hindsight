@@ -16,7 +16,7 @@
  * - the chat's book and each analyst's room ride on your newest message; the
  *   pinned analyst's name and id open its analyst text;
  * - context read by subject (lib/agent/context/): the morning run's book is
- *   in its first message, its get_theses read, so its first step no longer
+ *   in its first message, its get_stocks read, so its first step no longer
  *   asks for it; the post-trade write-up reads the market numbers alone of
  *   the Market and portfolio reads, as every run about a thesis does;
  * - the action tools, one job each (2026-11-18): every sentence that named
@@ -169,7 +169,7 @@ const roomMoved = (brief: string): [string, string | undefined] => {
 
 /** ER-150 item 7: the stock's row is text (rowText), under "the stock and its thesis"; a row the old part sent as JSON, the same row so. */
 function asRowText(t: string): string {
-  const m = /^## \$(\S+), its row \(get_theses\)\n([\s\S]*)$/.exec(t);
+  const m = /^## \$(\S+), its row \(get_stocks\)\n([\s\S]*)$/.exec(t);
   if (!m) return t;
   try {
     return `## $${m[1]}, the stock and its thesis\n${rowText(JSON.parse(m[2]) as Record<string, unknown>)}`;
@@ -271,7 +271,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       // And its research line no longer says how to get the full row: every opened stock is the one row (2026-11-23); it reads before the KPIs (2026-12-02).
       // ER-139: the trigger run reads it at a row's depth, its triggers without their reasons (./__fixtures__/trigger-run-row-text.ts).
       const rowDepth = is === "the_stock_row" ? atRowDepth : (t: string) => t;
-      const before = is.startsWith("the_stock") && old[`message:${was}`] !== undefined ? rowDepth(withShortIds(withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "")))) : old[`message:${was}`];
+      const before = is.startsWith("the_stock") && old[`message:${was}`] !== undefined ? rowDepth(withShortIds(withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_stocks\(tickers: \[\\"[A-Z]+\\"\]\)\./, "")))) : old[`message:${was}`];
       // ER-150 item 7: the stock is the read's text, its row written by rowText; no JSON.
       expect([is, now[`message:${is}`]]).toEqual(withPlaybookShape([is, readNow ?? (notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? withoutRowPosition(asRowText(before)) : before)]));
     }

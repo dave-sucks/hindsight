@@ -10,7 +10,7 @@
  * is not, and the row says the sale waits.
  *
  * The morning reads' own rows (sale-waiting-quiet-2026-10-15.json), through
- * get_theses' real entry point at the moment each run began.
+ * get_stocks' real entry point at the moment each run began.
  */
 import type { StockTable } from "@/lib/agent/stock-table";
 import { statSync } from "fs";
@@ -45,13 +45,13 @@ async function morningRead(c: Case, ticker: string) {
     doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
   });
   try {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", {
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", {
       seed: seed(c, ticker),
       args: { detail: "row" },
       ctx: { runId: c.run.id, analystId: c.run.analystId, runEnvironment: "LIVE" },
       quotes: { [ticker]: c.price },
     });
-    if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+    if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 2000)}`);
     // The read's one list: the stock's table row, its thesis beside it; listed = its row names a situation.
     const stock = (result.data as { stocks?: StockTable }).stocks?.rows.find((r) => r.ticker === ticker) ?? null;
     const listed = (stock?.situations.length ?? 0) > 0;

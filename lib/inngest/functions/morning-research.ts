@@ -306,15 +306,15 @@ export const morningResearch = inngest.createFunction(
           alpacaCreds,
           runEnvironment,
         });
-        // The run's scope, the one get_theses reads the book with: the work-list check reads the same.
+        // The run's scope, the one get_stocks reads the book with: the work-list check reads the same.
         const work = { userId: config.userId, runEnvironment, alpacaCreds, accountId: config.accountId, maxOpenPositions: config.maxOpenPositions };
         // By name (lib/agent/model.ts): `web_search` is the model's own search.
         const tools = toolsForModel(MODES["research-run"].model, undefined, toolsByName(MODES["research-run"].model, MODES["research-run"].toolAllowlist ?? [], allTools)) as ToolSet;
 
         // 2c. The request: the analyst's facts read for it by the engine
         // (lib/agent/context/: the analyst, the market and portfolio, its
-        // book as get_theses reads it, the week), its
-        // book through the run's own get_theses; the kickoff from the run input.
+        // book as get_stocks reads it, the week), its
+        // book through the run's own get_stocks; the kickoff from the run input.
         const contextRun: Parameters<typeof morningRunRequest>[0] = {
           subject: { kind: "analyst", userId: config.userId, accountId: config.accountId, environment: runEnvironment, analystId: config.id },
           now: new Date(),

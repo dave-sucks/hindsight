@@ -1,10 +1,10 @@
 /**
- * get-theses.writer-run.replay.test.ts — the newest writer run on a stock
+ * get-stocks.writer-run.replay.test.ts — the newest writer run on a stock
  * reaches the row, and the row's words say a missing or failed write-up
  * (step 12, part 1). Nothing silent: in the 30 days to 2026-10-09, 42 writer
  * runs started and 31 completed, and a failed one left no mark on its stock.
  *
- * Through the real get_theses execute against the doubled database, then the
+ * Through the real get_stocks execute against the doubled database, then the
  * one row builder, as the research-line test does. At a row's depth every
  * stock carries its thesis beside its table line, whether its row names a
  * situation or none; the fact rides on both.
@@ -16,7 +16,7 @@ async function rowForModel(row: Record<string, unknown>, size: "row" | "full"): 
   let out: string | Record<string, unknown> = "";
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    out = (await import("./get-theses")).rowForModel(row, { depth: size });
+    out = (await import("./get-stocks")).rowForModel(row, { depth: size });
   });
   return out;
 }
@@ -45,13 +45,13 @@ const writerRun = (id: string, status: string, startedAt: Date, parameters: Reco
 type Read = { data: { stocks?: { rows?: Array<{ id?: string; situations: string[]; thesis?: Record<string, unknown> }> } } };
 
 async function read(createdAgo: number, researchRun: Row[]): Promise<{ row: Record<string, unknown>; listed: boolean }> {
-  const { result, crashed } = await replayTool("get-theses", "getTheses", {
+  const { result, crashed } = await replayTool("get-stocks", "getStocks", {
     seed: { thesis: [seed(createdAgo)], researchRun } as never,
     args: { limit: 50, detail: "row" },
     ctx: { runMode: "MORNING_PLAN" },
     quotes: { MA: 560 },
   });
-  if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
+  if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 1500)}`);
   const data = (result as unknown as Read).data;
   // The read's one list: the seed's table row, with its thesis beside it; on the list = its row names a situation.
   const line = (data.stocks?.rows ?? []).find((r) => r.id === SEED_ID);

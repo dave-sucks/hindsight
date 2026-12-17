@@ -328,7 +328,7 @@ export interface WriterResearchPromptOpts {
   mode: "mint" | "refresh";
   /** On a refresh, the thesis as it stands: its status picks the agent (writerRecordFor); a holding's playbook and triggers are read for the Holding refresh. */
   existingThesis: (Pick<WriterExistingThesis, "status"> & Partial<Pick<WriterExistingThesis, "setupId" | "direction" | "triggers">>) | null;
-  /** On a refresh, the stock as every run reads it (get_theses's short row); null when it couldn't be read. */
+  /** On a refresh, the stock as every run reads it (get_stocks's short row); null when it couldn't be read. */
   stockRow?: Record<string, unknown> | null;
   /** On a refresh, the stock's situations and what each asks, as the read gives them (stockFromRead); none when absent. */
   situations?: { codes: SituationCode[]; guidance: Partial<Record<SituationCode, string>> } | null;

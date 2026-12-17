@@ -1,11 +1,11 @@
 /**
- * get-theses.seed-fire.replay.test.ts — a fired review on a watch with no
+ * get-stocks.seed-fire.replay.test.ts — a fired review on a watch with no
  * view is no situation: the stock has no case to review, so code sends it to
  * the Writer and no run is asked to. With a view, the same fire is a review.
  *
  * MA, 2026-10-09 13:30:17 UTC: its strength wake fired. MA had no view and no
  * claim, with a 45-day review clock of its own. MA's row and the fire's audit
- * row, as stored, through the real get_theses and its real model-output hook.
+ * row, as stored, through the real get_stocks and its real model-output hook.
  */
 import { replayTool, thesisRow, thesisUpdateRow } from "@/lib/replay";
 import { situationText } from "@/lib/agent/situation-skills";
@@ -38,14 +38,14 @@ async function read(
   row = ma(),
   args: Record<string, unknown> = { limit: 50, detail: "row" },
 ): Promise<{ screen: Array<Record<string, unknown>>; table: TableRow[]; model: Model; rows: Array<Record<string, unknown>> }> {
-  const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: { thesis: [row], thesisUpdate: [fire] } as never, args, ctx: { runMode }, quotes: { MA: 575.85 } });
-  if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
+  const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed: { thesis: [row], thesisUpdate: [fire] } as never, args, ctx: { runMode }, quotes: { MA: 575.85 } });
+  if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 1500)}`);
   const data = (result.data ?? {}) as Record<string, unknown>;
   let model: Model | undefined;
   let rows: Array<Record<string, unknown>> = [];
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    const mod = await import("./get-theses");
+    const mod = await import("./get-stocks");
     // What the model's text is written from (thesesText): the read at its depth, and each thesis at it.
     model = mod.thesesForModel(data, args as never) as Model;
     rows = mod.rowsForModel(data, args as never);

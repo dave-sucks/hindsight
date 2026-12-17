@@ -106,7 +106,7 @@ function stance(status: unknown): string {
 }
 
 /**
- * The stock's write-up, read off the `writerRun` fact (get_theses: the newest
+ * The stock's write-up, read off the `writerRun` fact (get_stocks: the newest
  * THESIS_WRITER run on the stock): a seed with no claim has none yet, and a
  * failed run is said with its date, so the morning run dispatches again
  * (step 12, part 1). Nothing silent.
@@ -178,7 +178,7 @@ function triggerLines(row: Row, depth: Depth): string[] {
     const written = writtenNote({ rationale: t.rationale, source: t.setBy });
     return written ? `"${stripSourceTags(written)}"` : null;
   };
-  // Where each line is today and how far the price is from it (the trigger check's reader, priced in get_theses).
+  // Where each line is today and how far the price is from it (the trigger check's reader, priced in get_stocks).
   const lines = obj(row.lines) ?? {};
   const where = (t: TriggerLine) => {
     const ls = list<LineState>(t.id ? lines[t.id] : null);
@@ -531,7 +531,7 @@ function valueWords(v: unknown): string {
 /**
  * A row as text, the one way a row is printed (ER-150, final review item 7): its stock line as a heading, then
  * each field under its name: `name: the line`, a list one item a line under its name, a paragraph under its name.
- * A get_theses reply, the book and the stock up front all print it so; no row is sent as JSON.
+ * A get_stocks reply, the book and the stock up front all print it so; no row is sent as JSON.
  */
 export function rowText(row: Row): string {
   return [`### ${valueWords(row.stock ?? row.ticker)}`, ...rowLines(row)].join("\n");

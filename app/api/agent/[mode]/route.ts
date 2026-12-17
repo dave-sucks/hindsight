@@ -162,7 +162,7 @@ export async function POST(
     let savedMode: string | null = null;
     // What the chat is about, once its scope is known: its context is read for it when the newest message is built (lib/agent/context/).
     let chatSubject: SubjectOf<"chat"> | null = null;
-    // A morning run's analyst and run input: its request is built once the run's tools are made, since its book is their get_theses read.
+    // A morning run's analyst and run input: its request is built once the run's tools are made, since its book is their get_stocks read.
     let morning: { subject: SubjectOf<"analyst">; runInput: RunInput } | null = null;
     if (runId) {
       // This account's own run: another account's run id reads as not found.
@@ -319,7 +319,7 @@ export async function POST(
         // read that fails says so in one line and nothing else.
         //
         // 2026-08-25: a Catalyst triage run in this exact scope graded 13
-        // candidates without ever calling get_theses or
+        // candidates without ever calling get_stocks or
         // reading the portfolio, scored them on the scout's approval record
         // instead of our P&L, and wrote 20 PASS rows. A tool the agent MAY
         // call is not context — hand it over.
@@ -643,7 +643,7 @@ export async function POST(
             ? "PODCAST_SEGMENT_RUN"
             : undefined;
 
-    // The run's scope, the one get_theses reads the book with: the work-list check reads the same.
+    // The run's scope, the one get_stocks reads the book with: the work-list check reads the same.
     const work: WorkScope = { userId: user.id, runEnvironment, alpacaCreds, accountId, maxOpenPositions: (agentConfig.maxOpenPositions as number) ?? undefined };
     const workAnalystId = resolvedAnalystId;
     if (morning && runId && workAnalystId) owes = async () => workListMissing(await checkWorkList(runId!, workAnalystId, work));
@@ -694,7 +694,7 @@ export async function POST(
 
     // The book a morning run's first turn carries, saved for the top of its page and sent to the live page first.
     let bookShown: unknown = null;
-    // A morning run's request: its facts read for the analyst, its book through this run's own get_theses.
+    // A morning run's request: its facts read for the analyst, its book through this run's own get_stocks.
     if (morning) {
       const contextRun: Parameters<typeof morningRunRequest>[0] = { subject: morning.subject, now: new Date(), toolset: allTools as ToolSet };
       const daily = await morningRunRequest(contextRun, morning.runInput);
@@ -740,7 +740,7 @@ export async function POST(
     const askedAt = new Date();
     let modelMessages: ModelMessage[];
     if (agentMode === "principal" && chatSubject) {
-      // The chat's facts, read for its scope: the analyst in its instructions; the date line and the rest ride on the newest message, each part named with the instructions'. Pinned, its stocks are read through its own get_theses, as its morning run reads them.
+      // The chat's facts, read for its scope: the analyst in its instructions; the date line and the rest ride on the newest message, each part named with the instructions'. Pinned, its stocks are read through its own get_stocks, as its morning run reads them.
       const { request: chat, newest } = await buildConversation(CHAT, { now: askedAt, environment: runEnvironment }, { subject: chatSubject, now: askedAt, toolset: allTools as ToolSet });
       systemPrompt = chat.instructions;
       systemAgent = chat.agent;

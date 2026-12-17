@@ -3,7 +3,7 @@
  * of its own, so the reward/risk floor had nothing of ours to measure: the
  * stored plan the 2:1 rule was written for is legal, and the row's Street
  * line is Wall Street's numbers alone (its room ratio went 2026-11-16). Fixtures: ETN's and PLTR's real rows as
- * get_theses read them on 2026-11-04 (activity text and history left out).
+ * get_stocks read them on 2026-11-04 (activity text and history left out).
  */
 import type { z } from "zod";
 import { ratedNow, writtenNow } from "@/lib/replay/rated";

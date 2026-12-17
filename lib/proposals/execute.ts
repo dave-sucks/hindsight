@@ -642,7 +642,7 @@ export async function rejectProposal(
     });
   });
 
-  // The agent reads thesis history via get_theses(tickers: [...]) in full
+  // The agent reads thesis history via get_stocks(tickers: [...]) in full
   // — the rationale text below is the durable signal it sees on its next
   // run. Verbatim user wording is preserved; structural metadata lives in
   // fieldChanges.
@@ -658,7 +658,7 @@ export async function rejectProposal(
     const { quote } = await getLiveQuote(order.symbol, { caller: "other", now: rejectedAt });
     // P1-29: a reject WITH a written comment reaches the agent through the
     // PROPOSAL_REJECTED audit row written below. Until a run answers it,
-    // get_theses puts the row on the full work list, and for 30 days the
+    // get_stocks puts the row on the full work list, and for 30 days the
     // note travels verbatim in the row's `context` block (stock-context.ts),
     // whatever lands after it. The agent responds with judgment — no forcing
     // needsAction kind. A no-comment reject doesn't flag a review; the

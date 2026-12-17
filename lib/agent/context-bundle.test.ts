@@ -72,12 +72,12 @@ describe("formatTickerHistory", () => {
       },
     }, NOW)!;
     expect(out).toContain("We traded it before, 2 closed positions");
-    // Each in the position writer's words (lib/agent/position-line.ts), as get_theses says a sale.
+    // Each in the position writer's words (lib/agent/position-line.ts), as get_stocks says a sale.
     expect(out).toContain("75 sh, bought Jun 17 at $53.36, sold Jul 16 at $66.24, made +$966 (+24.1%), held 29 days");
     expect(out).toContain("100 sh, bought Jul 17 at $68.84, sold Aug 10 at $62.98, lost $586 (-8.5%), held 24 days");
     // The ended thesis is the stock table's Status cell and Since words (TOOLS.md §2: one fact, one writer), why it ended, and the id the tools take.
     expect(out).toContain('Our last thesis on it: sold · "The trial read out; the trade is done.", -10.0% since sold Aug 4 at $61.10, 129d (S&P +2.0%) (id th_1).');
-    expect(out).not.toContain("get_theses");
+    expect(out).not.toContain("get_stocks");
     // Plain sentences (expert review F2-5): no capitals.
     expect(out).not.toMatch(/WE |LAST THESIS/);
     // Who sold it, in the app's words: the floor's sale says so, and a sale the record calls MANUAL says nothing (an agent's own is saved so).
@@ -110,7 +110,7 @@ describe("formatTickerHistory", () => {
     })!;
     // The pass's reason, day, price and move since are its table cells, said here, not pointed at.
     expect(out).toContain('Our last thesis on it: passed · "No entry: the base hasn\'t formed.", +10.0% since passed Nov 12 at $90.00, 29d (S&P -1.0%) (id th_2).');
-    expect(out).not.toContain("get_theses");
+    expect(out).not.toContain("get_stocks");
     expect(out).not.toContain("Say what is different now");
   });
 
@@ -124,7 +124,7 @@ describe("formatTickerHistory", () => {
       },
     })!;
     expect(out).toContain("Our last thesis on it: stopped watching (id th_n).");
-    expect(out).not.toMatch(/\$\d|Dec 3|as written then|get_theses/);
+    expect(out).not.toMatch(/\$\d|Dec 3|as written then|get_stocks/);
   });
 
   it("surfaces other seats on the account — a name is a name", () => {

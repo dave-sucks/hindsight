@@ -35,7 +35,6 @@ import { setConviction } from "./set-conviction";
 import { setCatalystDate } from "./set-catalyst-date";
 import { stopWatching } from "./stop-watching";
 import { watchAgain } from "./watch-again";
-import { getTheses } from "./get-theses";
 import { placeTrade } from "./place-trade";
 import { sell } from "./sell";
 import { withdrawTrade } from "./withdraw-trade";
@@ -129,7 +128,6 @@ export function createResearchTools(ctx: ToolCtx) {
     set_catalyst_date: setCatalystDate(newCtx),
     stop_watching: stopWatching(newCtx),
     watch_again: watchAgain(newCtx),
-    get_theses: getTheses(newCtx),
     place_trade: placeTrade(newCtx),
     sell: sell(newCtx),
     withdraw_trade: withdrawTrade(newCtx),
@@ -175,7 +173,6 @@ export { setConviction } from "./set-conviction";
 export { setCatalystDate } from "./set-catalyst-date";
 export { stopWatching } from "./stop-watching";
 export { watchAgain } from "./watch-again";
-export { getTheses } from "./get-theses";
 export { placeTrade } from "./place-trade";
 export { sell } from "./sell";
 export { withdrawTrade } from "./withdraw-trade";

@@ -2,7 +2,7 @@
  * trigger-notes.replay.test.ts — a rule's note reaches an agent only when a
  * person or an analyst wrote it (lib/agent/triggers/note.ts, `writtenNote`).
  *
- * CEG, Secular Compounder, from its stored rows, read through get_theses:
+ * CEG, Secular Compounder, from its stored rows, read through get_stocks:
  *  - 09-30 (ceg-floor-too-far-2026-09-30.json): every note on the row was
  *    code's. Its own rules carried template notes ("Hard stop at $248. If we
  *    hit it the thesis is broken…", "Look at this every 30 days, counting from
@@ -47,14 +47,14 @@ const TEMPLATE_PHRASES = [
 
 const ARGS = { tickers: ["CEG"], detail: "full" };
 
-/** CEG's rule lines as the model reads them, from a get_theses read of CEG at `at`. */
+/** CEG's rule lines as the model reads them, from a get_stocks read of CEG at `at`. */
 async function triggerLines(thesis: Row, position: Row, at: string, price: number): Promise<string[]> {
   jest.useFakeTimers({
     now: new Date(at),
     doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
   });
   try {
-    const { result } = await replayTool("get-theses", "getTheses", {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: {
         agentConfig: [agentConfigRow({ name: fl.analyst.name, setupIds: fl.analyst.setupIds, triggers: fl.analyst.triggers, enabled: true })],
         account: [accountRow({ triggers: fl.account.triggers, triggersSeededAt: new Date(fl.account.triggersSeededAt) })],
@@ -71,7 +71,7 @@ async function triggerLines(thesis: Row, position: Row, at: string, price: numbe
     // What the model reads: the tool's own toModelOutput over its result, imported in its own module scope so the next replay loads the tool fresh.
     let rows: Row[] = [];
     await jest.isolateModulesAsync(async () => {
-      const mod = await import("@/lib/agent/tools/get-theses");
+      const mod = await import("@/lib/agent/tools/get-stocks");
       rows = mod.rowsForModel((result as { data: Record<string, unknown> }).data, ARGS as never);
     });
     return (rows.find((r) => String(r.stock ?? "").startsWith("CEG ·"))?.triggers as string[] | undefined) ?? [];
@@ -87,7 +87,7 @@ describe("the fixtures are the production rows", () => {
   });
 });
 
-describe("CEG's 09-30 morning read, through get_theses", () => {
+describe("CEG's 09-30 morning read, through get_stocks", () => {
   it("every rule keeps its sentence and id, and no note code wrote is quoted", async () => {
     const lines = await triggerLines(
       {
@@ -110,7 +110,7 @@ describe("CEG's 09-30 morning read, through get_theses", () => {
   });
 });
 
-describe("CEG's 10-08 row, through get_theses", () => {
+describe("CEG's 10-08 row, through get_stocks", () => {
   it("the analyst's own notes on the floor and the target travel word for word; the template's do not", async () => {
     const lines = await triggerLines(co.thesis, { avgCost: co.position.avgCost, quantity: co.position.quantity }, "2026-10-08T18:00:00Z", co.price);
     const written = co.thesis.triggers.filter((t) => t.source === "AGENT");

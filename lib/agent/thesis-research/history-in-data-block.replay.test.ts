@@ -138,7 +138,7 @@ describe("PRAX: our history with the stock reaches the Writer's data block", () 
     // The ended thesis is the stock table's Status and Since cells (TOOLS.md §2: one fact, one writer): how it ended and
     // why, the last close it knew the day it was dropped, the move since and the S&P since. No tool to call.
     expect(history).toContain('Our last thesis on it: dropped · "Praxis closed at $252.96 on Oct. 23, and the underlying regulatory picture remains constructive: the relutrigine extension was tied to a major amendment rather than a new clinical problem, the ulixacaltamide review is still on track for Jan. 29, and the company has reported clean FDA inspection feedback.", +47.7% since dropped Oct 26 at $252.96, 44d (S&P -4.6%) (id cmrof7ayc000s04juomotwdmh).');
-    expect(history).not.toContain("get_theses");
+    expect(history).not.toContain("get_stocks");
     // The record only (expert review 2.4): no belief and no orders.
     expect(history).not.toContain("What we believed");
     // One text for every agent: no branch on the run's mode (TOOLS.md PR 3).

@@ -90,7 +90,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Stocks",
     kind: "market",
     sources: ["alpaca", "finnhub", "sec", "hindsight"],
-    summary: "Any US stock, ours or not, a row each in the same columns as our stocks' rows: price, the day, volume, 5-day, against the S&P over a month and three, against the 20-day and 50-day, off the 52-week high, industry, market cap, next report, and our status on it. Filters combine (industry, market cap, the moves, the numbers the triggers read, reporting in the next days, by name, ours kept or left out). Up to 10 named stocks read in full: the chart, the company's GICS place, its last eight reports with how the stock traded each, Wall Street's ratings and targets, and the valuation. The page draws the rows as the stock table.",
+    summary: "Any US stock, ours or not. With no screen filter, our stocks: the book, a part of it (by status, analyst, playbook or situation), or stocks by ticker, as a line, a row or in full, each with its situations and the guidance for them. A screen: a row each in the same columns as our stocks' rows: price, the day, volume, 5-day, against the S&P over a month and three, against the 20-day and 50-day, off the 52-week high, industry, market cap, next report, and our status on it. Filters combine (industry, market cap, the moves, the numbers the triggers read, reporting in the next days, by name, ours kept or left out). Up to 10 named stocks read in full: the chart, the company's GICS place, its last eight reports with how the stock traded each, Wall Street's ratings and targets, and the valuation. The page draws the rows as the stock table.",
     resources: [
       { source: "hindsight", title: "The screen table", description: "Every US stock's numbers as of the last close, built each trading evening at 5:30 ET from the stored daily prices, the reports and the SEC's figures (ScreenRow): the moves, volume, the averages, the 52-week high, strength against the S&P, the last report and the next. Every row and filter reads it.", endpoint: "ScreenRow", example: "ACME $41.20 · +3.1% · 2.2× volume · +9.5% vs S&P over a month · Dec 17 report" },
       { source: "alpaca", title: "Today's movers", description: "In the session, a filter or sort on the day's move reads the top gainers and losers, warrants and rights filtered out.", endpoint: "/v1beta1/screener/stocks/movers", example: "SMMT +18.4%" },
@@ -145,12 +145,6 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
   },
 
   // ── Your book ────────────────────────────────────────────────────────
-  get_theses: {
-    name: "Your theses",
-    kind: "book",
-    sources: ["hindsight"],
-    summary: "The analyst's book: every stock it holds or watches, each with its situations and the guidance for them. Ask for one stock to get its full thesis and history.",
-  },
   get_trades: {
     name: "Trades",
     kind: "book",

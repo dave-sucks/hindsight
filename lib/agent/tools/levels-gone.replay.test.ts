@@ -2,7 +2,7 @@
  * levels-gone.replay.test.ts — a stock has triggers and nothing else
  * (2026-11-16). HTFL (a watch) and MU (a holding), as production held them,
  * still carrying the three old level columns the drop migration removes:
- * get_theses' stock on the screen (its table row and its thesis) and the
+ * get_stocks' stock on the screen (its table row and its thesis) and the
  * text the model reads, and update_thesis' card, show the triggers'
  * sentences and what we paid, and never entry / target / stop.
  */
@@ -33,13 +33,13 @@ const OLD_KEYS = /entry_?price|target_?price|stop_?loss/i;
 
 async function read(t: Fx) {
   const args = { tickers: [t.ticker] };
-  const { result, crashed } = await replayTool("get-theses", "getTheses", { seed: seed(t.analystId), args, ctx: { analystId: t.analystId, runEnvironment: "LIVE" }, quotes: fx.quotes });
+  const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed: seed(t.analystId), args, ctx: { analystId: t.analystId, runEnvironment: "LIVE" }, quotes: fx.quotes });
   if (crashed) throw new Error(JSON.stringify(result).slice(0, 2000));
   // Imported in a registry of its own: a plain import here would leak into the next replay's modules.
-  let mod!: typeof import("@/lib/agent/tools/get-theses");
+  let mod!: typeof import("@/lib/agent/tools/get-stocks");
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    mod = await import("@/lib/agent/tools/get-theses");
+    mod = await import("@/lib/agent/tools/get-stocks");
   });
   // The screen's one list: the stock's table row, with its thesis beside it (a read by name is full).
   const stock = ((result.data as { stocks?: { rows: StockTableRow[] } }).stocks?.rows ?? []).find((r) => r.ticker === t.ticker)!;
@@ -65,7 +65,7 @@ async function save(t: Fx) {
 }
 
 describe("HTFL, a watch: its triggers as their sentences, and no level of ours", () => {
-  it("the get_theses stock on the screen", async () => {
+  it("the get_stocks stock on the screen", async () => {
     const { stock } = await read(htfl);
     expect(saysOf(stock)).toEqual([
       "Buy if above $51.94 · only on the close",
@@ -76,7 +76,7 @@ describe("HTFL, a watch: its triggers as their sentences, and no level of ours",
     expect(oldKeysOn(stock)).toEqual([]);
   });
 
-  it("the get_theses row the model reads, and the screen's row", async () => {
+  it("the get_stocks row the model reads, and the screen's row", async () => {
     const { model, screen } = await read(htfl);
     expect(JSON.stringify(model)).not.toMatch(OLD_KEYS);
     expect(JSON.stringify(model)).toContain("Buy if above $51.94 · only on the close");
@@ -96,14 +96,14 @@ describe("HTFL, a watch: its triggers as their sentences, and no level of ours",
 });
 
 describe("MU, a holding: its triggers as their sentences, and what we paid", () => {
-  it("the get_theses stock on the screen", async () => {
+  it("the get_stocks stock on the screen", async () => {
     const { stock } = await read(mu);
     expect(saysOf(stock)).toEqual(expect.arrayContaining(["Sell if below $804", "Review if below $878", "Review every 30 days"]));
     expect(paidOf(stock)).toBe(911.415);
     expect(oldKeysOn(stock)).toEqual([]);
   });
 
-  it("the get_theses row the model reads says what we paid off the position, never a cached entry", async () => {
+  it("the get_stocks row the model reads says what we paid off the position, never a cached entry", async () => {
     const { model, screen } = await read(mu);
     const text = JSON.stringify(model);
     expect(text).not.toMatch(OLD_KEYS);

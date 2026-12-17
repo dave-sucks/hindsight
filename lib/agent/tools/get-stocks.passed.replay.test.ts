@@ -1,12 +1,12 @@
 /**
- * get-theses.passed.replay.test.ts — a thesis passed on or retired, read by
+ * get-stocks.passed.replay.test.ts — a thesis passed on or retired, read by
  * every agent the same way (docs/plans/TOOLS.md §2, T-31): a line of the one
  * stock table (positions design, PR 7c), its Status how and why it ended, its
  * Since the move since that day's close against the S&P. The Portfolio Manager and the look back read it
  * through the one schema, on the account; until PR 2 their read had no
  * status. Stand-in stocks and prices.
  *
- * Through the real get_theses execute and its real model-output hook.
+ * Through the real get_stocks execute and its real model-output hook.
  */
 import { replayTool, thesisRow, thesisUpdateRow, REPLAY_USER_ID } from "@/lib/replay";
 
@@ -41,10 +41,10 @@ function seed() {
 async function read(args: Record<string, unknown>, ctx: Record<string, unknown>) {
   jest.useFakeTimers({ now: NOW, doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"] });
   try {
-    const { result, crashed, loaded } = await replayTool("get-theses", "getTheses", { seed: seed() as never, args, ctx: { userId: REPLAY_USER_ID, analystId: undefined, ...ctx }, quotes: {} });
-    if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 1500)}`);
+    const { result, crashed, loaded } = await replayTool("get-stocks", "getStocks", { seed: seed() as never, args, ctx: { userId: REPLAY_USER_ID, analystId: undefined, ...ctx }, quotes: {} });
+    if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 1500)}`);
     // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
-    const { thesesForModel } = loaded as typeof import("@/lib/agent/tools/get-theses");
+    const { thesesForModel } = loaded as typeof import("@/lib/agent/tools/get-stocks");
     // What the model's text is written from (thesesText): the read at its depth.
     return { summary: (result as { summary?: string }).summary, data: thesesForModel(result.data as Record<string, unknown>, args as never) };
   } finally {

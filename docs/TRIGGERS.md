@@ -367,7 +367,7 @@ its measure; volume and a date go neither way).
 **A sale's label is what fired.** The sell tool has no reason field: a sale
 from a run woken by a protective trigger is that trigger's STOP or TARGET, and
 any other sale is MANUAL (`sell.ts`). The label is a record: the
-held-through-floor context in `get_theses` counts `closeReason=STOP` declines,
+held-through-floor context in `get_stocks` counts `closeReason=STOP` declines,
 and the email and the trade page show it. It decides nothing about the stock:
 every sale retires the thesis as SOLD, and the next morning run's Just sold
 look decides whether it is watched again (`closeThesisForPosition`,

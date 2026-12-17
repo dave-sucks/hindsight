@@ -28,7 +28,7 @@ import { join } from "path";
 import { gzipSync } from "zlib";
 
 const saved: string[] = [];
-// The replay's database (lib/replay) while muRead reads MU through the real get_theses, this stand-in otherwise. Jest
+// The replay's database (lib/replay) while muRead reads MU through the real get_stocks, this stand-in otherwise. Jest
 // keeps the mock this file made, so the replay's own database mock never reaches a module loaded here.
 let mockDb: object | null = null;
 jest.mock("@/lib/prisma", () => {
@@ -104,7 +104,7 @@ jest.mock("@/lib/agent/stock-part", () => {
   };
   return { ...real, loadStockPart: async (t: string, o: { now: Date }) => real.stockPartText(t, facts[t] ?? null, null, o.now) };
 });
-// A refresh's stock is its get_theses read, the tool's own text (ER-150 item 7). The run's get_theses hands back MU's
+// A refresh's stock is its get_stocks read, the tool's own text (ER-150 item 7). The run's get_stocks hands back MU's
 // read as the real tool made it from MU's holding (muRead, below), since this file's database has no thesis rows.
 let mockMuRead: unknown = null;
 jest.mock("@/lib/agent/tools", () => {
@@ -113,7 +113,7 @@ jest.mock("@/lib/agent/tools", () => {
     ...real,
     createResearchTools: (ctx: unknown) => {
       const tools = real.createResearchTools(ctx);
-      return mockMuRead ? { ...tools, get_theses: { ...tools.get_theses, execute: async () => mockMuRead } } : tools;
+      return mockMuRead ? { ...tools, get_stocks: { ...tools.get_stocks, execute: async () => mockMuRead } } : tools;
     },
   };
 });
@@ -150,7 +150,7 @@ const pullOutput = (ticker: string, price: number) =>
     },
   }) as never;
 
-/** MU held: 20 shares at $560, its floor below $600, sixty closes climbing to $649, read at $650 by the real get_theses over the replay's database. */
+/** MU held: 20 shares at $560, its floor below $600, sixty closes climbing to $649, read at $650 by the real get_stocks over the replay's database. */
 async function muRead(): Promise<unknown> {
   const analyst = { agentConfigId: "analyst_pead", agentConfig: { name: "PEAD Specialist", setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"] } };
   const snapshot = {
@@ -180,8 +180,8 @@ async function muRead(): Promise<unknown> {
   };
   mockDb = prismaDouble(seed);
   try {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed, args: { tickers: ["MU"], detail: "full" }, quotes: { MU: 650 }, ctx: { analystId: "analyst_pead" } });
-    if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed, args: { tickers: ["MU"], detail: "full" }, quotes: { MU: 650 }, ctx: { analystId: "analyst_pead" } });
+    if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 2000)}`);
     return result;
   } finally {
     mockDb = null;

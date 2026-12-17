@@ -13,7 +13,7 @@ const BUY_LINE = "IOT · Buy 20 sh · Earnings Winners · proposed Oct 6 at $42.
 
 type Row = Record<string, unknown>;
 
-/** A held stock whose floor fired, as get_theses saves it (dates as the saved thread holds them: ISO strings). */
+/** A held stock whose floor fired, as get_stocks saves it (dates as the saved thread holds them: ISO strings). */
 const held = (): Row => ({
   id: "t_iot",
   ticker: "IOT",
@@ -61,7 +61,7 @@ const held = (): Row => ({
   chart: { asOf: "2026-10-07", sma20: 39.7, sma50: 39.47, sma200: 33.68, rsi14: 56, move5dPct: 2.1, move20dPct: 6.4, high20: 44.21, low20: 36.4, high52w: 47.47, low52w: 20.1, volumeAvg20: 5_696_040, atr14: 1.99, rsVsSpy1M: -0.6, rsVsSpy3M: 6.1 },
 });
 
-/** A quiet watched stock as get_theses saves it. */
+/** A quiet watched stock as get_stocks saves it. */
 const quiet = (): Row => ({
   id: "t_docu", ticker: "DOCU", status: "WATCHING", direction: "LONG", horizon: "TARGET", setupId: "PEAD", conviction: "MEDIUM", composite: 8,
   coreBelief: "A long belief that the line leaves out.", paid: null, currentPrice: 70.03,
@@ -229,7 +229,7 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     expect(String(full.proposal_waiting)).toMatch(/A second sentence\.$/);
   });
 
-  it("ER-158: a trigger that fired says when it fires next beside when it fired, in the words get_theses gives it", () => {
+  it("ER-158: a trigger that fired says when it fires next beside when it fired, in the words get_stocks gives it", () => {
     const next = "it fires again after a close back above $40.80, then the next time it holds, as a new trigger run on the stock";
     const base = held();
     const triggers = (base.triggers as Array<Record<string, unknown>>).map((t) => (t.id === "t_floor" ? { ...t, firesNext: next } : t));
@@ -281,7 +281,7 @@ describe("stripSourceTags", () => {
 // Expert review 2.1 and 2.2 (Dec 2, 2026): the row said what a stock did, not where its lines are.
 // NDAQ's only buy was 8.8% under the price; EME had no buy at all; MU was 21.4% of the account, its price under its $804 floor.
 describe("where the lines are (expert review 2.1, 2.2)", () => {
-  // IOT as get_theses now saves it: each price line priced by the trigger check's reader, the floor, the account.
+  // IOT as get_stocks now saves it: each price line priced by the trigger check's reader, the floor, the account.
   const priced = (): Row => ({
     ...held(),
     lines: {

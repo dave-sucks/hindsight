@@ -2,8 +2,8 @@
  * A stock's facts, for one stock or the whole book: the work-flag list and
  * what's been said on it, the resolved envelope (the price-dependent plan
  * facts), a buy into a full analyst, and the situation sources.
- * get_theses and the thesis sheet's quote route both call it, so the sheet
- * shows what the read shows. Moved from get_theses, which assembled it this
+ * get_stocks and the thesis sheet's quote route both call it, so the sheet
+ * shows what the read shows. Moved from get_stocks, which assembled it this
  * way; the price and the work-flag inputs come from work-inputs.ts.
  */
 import { capacityFrom, slotRows, slotsWhere } from "@/lib/agent/slots";
@@ -45,7 +45,7 @@ export interface FactsContext extends WorkContext {
    * filtered to some tickers, whose held list is partial, skips the check).
    */
   slots: "rows" | "positions" | null;
-  /** Activity lines a read asked for by id, read whole (get_theses' note_ids). */
+  /** Activity lines a read asked for by id, read whole (get_stocks' note_ids). */
   fullNotes?: readonly string[];
   /** A read at a row's depth: each stock's Activity since the last look (lib/agent/stock-context.ts). */
   sinceLastLook?: boolean;

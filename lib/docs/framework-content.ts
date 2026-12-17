@@ -183,7 +183,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     id: "full",
     chip: "Opened by name",
     title: "An agent opens the stock by its ticker",
-    body: "get_theses with a ticker: a trigger run's stock, the Writer's, a run that looks again at one stock.",
+    body: "get_stocks with a ticker: a trigger run's stock, the Writer's, a run that looks again at one stock.",
     points: [
       "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does, the bull case and the bear case.",
       "Its Activity from the last 45 days.",

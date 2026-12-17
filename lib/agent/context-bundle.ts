@@ -22,7 +22,7 @@ import type { LiveQuoteResult } from "@/lib/market-data/live-quote";
  * without ever trading, appears in it nowhere. NUVL, JAZZ, ZYME and RARE
  * are all invisible to it.
  *
- * More importantly, "the agent can call get_theses for the rest" is the
+ * More importantly, "the agent can call get_stocks for the rest" is the
  * same shape as the bug this whole change exists to fix: a tool the agent
  * MAY call is not context. So the history attaches to the tool that
  * actually runs on every candidate at research time — get_stocks —
@@ -285,7 +285,7 @@ export function formatTickerHistory(h: TickerHistory, now: Date = new Date()): s
   const parts: string[] = [];
 
   // A position in the position writer's words (lib/agent/position-line.ts): the same words as the stock table's and
-  // get_theses'. The price and the account's value are the stock's own read's, so the shares, what we paid and when.
+  // get_stocks'. The price and the account's value are the stock's own read's, so the shares, what we paid and when.
   if (h.openPosition) {
     parts.push(`We hold ${openPositionWords({ ...h.openPosition, peakPrice: null }, { price: null, equity: null, now })}.`);
   }
@@ -312,7 +312,7 @@ export function formatTickerHistory(h: TickerHistory, now: Date = new Date()): s
     // A thesis still open is ours now; one that ended, the stock table's cells and the id watch_again, write_note and edit_triggers take.
     if (LIVE.has(String(t.status))) {
       parts.push(`Our thesis on it is ${statusWords(String(t.status), t.retiredReason)}${facts.length ? `: ${facts.join(", ")}` : ""}.`);
-      parts.push(`The full thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_theses(tickers: ["${h.ticker}"], detail: "full").`);
+      parts.push(`The full thesis (${t.id}), with its opinion, KPIs, triggers and Activity, is one call away: get_stocks(tickers: ["${h.ticker}"], detail: "full").`);
     } else {
       // How it ended and, from its status change, why: the Status cell is the word alone, so the reason is said here.
       const ended = t.ended ? `${t.ended.status}${t.ended.why ? ` · "${t.ended.why}"` : " · no reason kept"}` : statusWords(String(t.status), t.retiredReason);

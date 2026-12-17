@@ -83,7 +83,7 @@ export async function reviewerNotes(book: ReviewBook, now: Date): Promise<string
 
 /**
  * What its run is given: its subject, the account, whose facts the engine reads (lib/agent/context/), its stocks
- * for its reply's schema, and its one tool of ours, get_theses, made for its run as the Portfolio Manager's is
+ * for its reply's schema, and its one tool of ours, get_stocks, made for its run as the Portfolio Manager's is
  * (managerArgs): it opens the stocks a headline touches (Hindsight Issues ER-138).
  */
 export async function reviewerArgs(book: Pick<RunFor, "accountId" | "environment" | "userId">, now: Date = new Date(), runId: string | null = null): Promise<Omit<RunAgentArgs, "runId">> {

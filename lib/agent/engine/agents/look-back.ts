@@ -32,7 +32,6 @@ export const LOOK_BACK: RunnableRecord = {
   tools: [
     "get_trades",
     "get_positions",
-    "get_theses",
     "get_stocks",
     "get_writeups",
     "read_analyst_config",

@@ -136,7 +136,7 @@ describe("the instruction files", () => {
       discovery_fda_dates: ["how-you-write.md"],
       discovery_quality_bench: ["how-you-write.md"],
       // It writes notes on stocks and suggests changes to the owner, so it reads the house rules and how to write (review 12.1).
-      // The five agents with get_theses read how a stock comes to them and when to read it in full (TOOLS.md PR 7, Dec 10).
+      // The five agents with get_stocks read how a stock comes to them and when to read it in full (TOOLS.md PR 7, Dec 10).
       look_back: ["rules.md", "reading-stocks.md"],
     });
     expect(instructionText("writer.md").startsWith(`${instructionText("rules.md")}\n\n${instructionText("research-rules.md")}\n\n## Your job`)).toBe(true);

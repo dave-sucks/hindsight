@@ -16,7 +16,7 @@
  * again or argue it; every other situation on the stock still lists it, and
  * the row says the card waits (`proposal_waiting`).
  *
- * The rows are production's, through get_theses' real entry point and the
+ * The rows are production's, through get_stocks' real entry point and the
  * runner's work-list check (which replaced complete_run), with every price and count replaced by a round stand-in and no text
  * kept (lib/agent/__fixtures__/sale-card-pinned-note-2026-11-16.json).
  */
@@ -94,9 +94,9 @@ const ctxOf = (c: Case, extra: Row = {}) => ({ analystId: c.analyst.id, runMode:
 async function morningRead(rows: Record<string, Row[]>, c: Case) {
   const ticker = c.thesis.ticker;
   const { result, crashed } = await at(fx.at, () =>
-    replayTool("get-theses", "getTheses", { seed: rows, args: { detail: "row" }, ctx: ctxOf(c), quotes: { [ticker]: c.price } }),
+    replayTool("get-stocks", "getStocks", { seed: rows, args: { detail: "row" }, ctx: ctxOf(c), quotes: { [ticker]: c.price } }),
   );
-  if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+  if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 2000)}`);
   // The read's one list: the stock's table row, its thesis beside it; listed = its row names a situation.
   const line = (result.data as { stocks?: StockTable }).stocks?.rows.find((r) => r.ticker === ticker) ?? null;
   const listed = (line?.situations.length ?? 0) > 0;

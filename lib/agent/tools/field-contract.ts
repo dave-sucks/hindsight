@@ -262,21 +262,6 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD." }),
     f("limit", "JUDGED", { note: "1 to 10, default 1." }),
   ],
-  /** One schema for every agent (docs/plans/TOOLS.md §3). */
-  get_theses: [
-    f("tickers", "IDENTITY"),
-    f("ids", "IDENTITY"),
-    f("status", "CHOSEN", { note: "The thesis statuses, any of them (T-31); left out, the stocks we hold and watch." }),
-    f("analyst", "IDENTITY", { note: "By name or id; on an analyst's run, its own only." }),
-    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD, for the stocks passed on or dropped; the schema refuses any other shape." }),
-    f("detail", "CHOSEN", { note: "line, row or full (DEPTHS, lib/agent/row-for-model.ts); left out, full by name and line for a list." }),
-    f("playbook", "IDENTITY", { note: "A playbook by its name or id, or none: a name that matches none is refused with the playbooks there are (ER-150, PR 2)." }),
-    f("situation", "IDENTITY", { note: "Situations by the name a row gives them; a name that is no situation is refused with the names there are." }),
-    f("sort_by", "CHOSEN", { note: "day or since (STOCK_SORTS); left out, the table's own order." }),
-    f("sort", "CHOSEN", { note: "desc or asc; left out, desc." }),
-    f("note_ids", "IDENTITY"),
-    f("limit", "JUDGED", { note: "1 to 50; on a list it cuts only the quiet stocks and the passed lines, with how many more." }),
-  ],
   /** One list of companies (#771: no symbol beside symbols, no string-or-array union). */
   get_sec_filings: [
     f("symbols", "IDENTITY"),
@@ -290,10 +275,16 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("find", "TEXT", { note: "A phrase to find in each stock's newest filing of the form." }),
     f("part", "CHOSEN"),
   ],
-  /** Any stock, ours or not (ER-150): the screen, the movers, who reports when, and named stocks in full. */
+  /** Any stock, ours or not: our stocks at a depth, a screen of the market, and named stocks in full. */
   get_stocks: [
-    f("tickers", "IDENTITY", { note: "A list, never one value or a union (#771); at depth full up to FULL_LIMIT, the rest named in the reply." }),
-    f("depth", "CHOSEN", { note: "line (a row a stock) or full (the named stocks in full)." }),
+    f("tickers", "IDENTITY", { note: "A list, never one value or a union (#771); at full up to FULL_LIMIT read whole, the rest named in the reply." }),
+    f("ids", "IDENTITY"),
+    f("status", "CHOSEN", { note: "The thesis statuses, any of them (T-31); left out, the stocks we hold and watch." }),
+    f("analyst", "IDENTITY", { note: "By name or id; on an analyst's run, its own only." }),
+    f("playbook", "IDENTITY", { note: "A playbook by its name or id, or none: a name that matches none is refused with the playbooks there are (ER-150, PR 2)." }),
+    f("situation", "IDENTITY", { note: "Situations by the name a row gives them; a name that is no situation is refused with the names there are." }),
+    f("note_ids", "IDENTITY"),
+    f("detail", "CHOSEN", { note: "line, row or full (DEPTHS, lib/agent/row-for-model.ts); left out, row by name and line for a list or a screen." }),
     f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD; the schema refuses any other shape." }),
     f("ours", "CHOSEN", { note: "The stocks we hold or watch kept (the default) or left out." }),
     f("filters", "JUDGED", { note: "{column, min, max} or {column, is}; a column not in the catalog, or a range on a yes/no column, is refused with the fix." }),
@@ -304,9 +295,9 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("reports_within_days", "JUDGED", { note: "0 to 100 calendar days." }),
     f("analyst_universe", "CHOSEN"),
     f("exclude", "IDENTITY", { note: "Tickers; a match it leaves out is named in the reply." }),
-    f("sort_by", "IDENTITY", { note: "A number column or market_cap; another is refused with the fix." }),
+    f("sort_by", "IDENTITY", { note: "day or since on our stocks (STOCK_SORTS); on a screen a number column or market_cap; another is refused with the fix." }),
     f("sort", "CHOSEN"),
-    f("limit", "JUDGED", { note: "1 to 25; the reply says how many matched." }),
+    f("limit", "JUDGED", { note: "1 to 50, a screen up to 25; the reply says how many matched." }),
   ],
   /** The builder's and the editor's proposal (suggest-config.ts), one schema per mode. */
   suggest_config: [
