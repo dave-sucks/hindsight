@@ -134,11 +134,10 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
     const more = Math.max(0, total - proposals.length);
 
     const header = proposalsHeader(proposals.length, status, more);
-    const items: ToolUIItem[] = [
-      { kind: "generic", text: header },
-      // The run page's one table, from the same facts and in the same words as the model's lines.
-      ...(proposals.length ? [{ kind: "table" as const, ...proposalsTable(proposals) }] : []),
-    ];
+    // The run page's one table, from the same facts and in the same words as the model's lines; how many is its label.
+    const items: ToolUIItem[] = proposals.length
+      ? [{ kind: "table" as const, ...proposalsTable(proposals) }, ...(more > 0 ? [{ kind: "generic" as const, text: `${more} more not shown.` }] : [])]
+      : [{ kind: "generic", text: header }];
 
     const data: ProposalsData = { items, status, proposals, more };
     return { summary: header, data, sources: [] as [] };

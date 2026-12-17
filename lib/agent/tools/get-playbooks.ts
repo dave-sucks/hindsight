@@ -16,10 +16,9 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 import { defineTool } from "@/lib/agent/define-tool";
 import type { ToolContext } from "@/lib/agent/tool-context";
-import type { ToolUIItem } from "@/lib/agent/tool-result";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
-import { playbookLine, playbookSections, playbooksHeading, playbooksReply, type PlaybooksReply } from "@/lib/agent/knowledge/playbooks";
+import { playbookLine, playbookSections, playbooksHeading, playbooksReply, playbooksTable, type PlaybooksReply } from "@/lib/agent/knowledge/playbooks";
 import { SETUPS, getSetup, isNamedSetup, playbookTitle, setupsForAnalyst, type Setup } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 
@@ -88,8 +87,7 @@ async function readPlaybooks(args: z.infer<typeof schema>, ctx: ToolContext): Pr
   if (!sections.length) {
     const lines = SETUPS.map((s) => `- ${playbookLine(s)}`);
     const text = ["## The playbooks", ...lines].join("\n");
-    const table: ToolUIItem = { kind: "table", columns: ["Playbook", "What it is"], rows: SETUPS.map((s) => ({ cells: [s.words.name, s.words.about] })) };
-    return { summary: text, data: { items: [table] }, sources: [] };
+    return { summary: text, data: { items: [playbooksTable(SETUPS)] }, sources: [] };
   }
   return playbooksReply(sections, templates);
 }
