@@ -60,7 +60,7 @@ jest.mock("ai", () => ({
 jest.mock("@/lib/agent/tools", () => ({
   createResearchTools: (ctx: Record<string, unknown>) => {
     const { sell } = jest.requireActual("@/lib/agent/tools/sell");
-    return { get_stocks: { execute: async () => ({ ok: false }) }, sell: sell({ ...ctx, groupId: (p: string) => p }) };
+    return { get_stocks: { execute: async () => ({ ok: false }) }, get_trades: { execute: async () => ({ ok: false }) }, sell: sell({ ...ctx, groupId: (p: string) => p }) };
   },
 }));
 

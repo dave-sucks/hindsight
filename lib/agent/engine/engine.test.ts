@@ -14,7 +14,7 @@ import { withToolsPr7Manager } from "./__fixtures__/tools-pr7-text";
 import { withNoWatchCapManager } from "./__fixtures__/no-watch-cap-text";
 import { withAnalystsTableManager } from "./__fixtures__/analysts-table-text";
 import { withOneSnapshot, withOnceDigest, withOnceManager, withOnceReviewer } from "./__fixtures__/er-150-once-text";
-import { withEr189EDigest, withEr189EManager, withoutSnapshot } from "./__fixtures__/er-189-e-text";
+import { withEr189EDigest, withEr189EManager, withoutPeriods, withoutSnapshot } from "./__fixtures__/er-189-e-text";
 import { withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withF1ManagerOwn, withF1ReviewerOwn } from "./__fixtures__/review-f1-rules-text";
 import { withF3ReviewerMoves, withF3ReviewerRatings, withReviewerHeadlines, withReviewerPremarket, withReviewerStockTable } from "./__fixtures__/review-f3-reviewer-text";
@@ -259,7 +259,7 @@ describe("the Portfolio Manager", () => {
 describe("the portfolio digest", () => {
   it("is its old request with only the documented moves: the date line, the snapshot under its heading, and its text's corrections", async () => {
     const built = await buildAgentRequest(PORTFOLIO_DIGEST, { now: NOW, environment: "PAPER" }, accountRun());
-    expect(portfolioPieceText(STANDIN_SNAPSHOT)).toBe(`### Portfolio snapshot\n${withOneSnapshot(withWaitingFirstSentence(withSectorNames(withReview25(DIGEST_GOLDEN.message))))}`);
+    expect(portfolioPieceText(STANDIN_SNAPSHOT)).toBe(`### Portfolio snapshot\n${withoutPeriods(withOneSnapshot(withWaitingFirstSentence(withSectorNames(withReview25(DIGEST_GOLDEN.message)))))}`);
     const ownText = DIGEST_GOLDEN.system
       // It may search the web.
       .replace(

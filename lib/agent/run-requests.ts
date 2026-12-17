@@ -112,7 +112,13 @@ export function viewOfRecord(r: RequestRecord): CallView {
   // An item with no content (a Responses tool call or its output) is shown whole.
   const said = (m: Record<string, unknown>) => (m.content !== undefined ? textOf(m.content) : JSON.stringify(m));
   const isSystem = (m: Record<string, unknown>) => m.role === "system" || m.role === "developer";
-  const rest = items.filter((m) => !isSystem(m));
+  // A tool result rides on a user turn in Anthropic's body; the first message is the first user turn that isn't one.
+  const isToolResult = (m: Record<string, unknown>) => Array.isArray(m.content) && m.content.length > 0 && (m.content as Array<{ type?: string }>).every((p) => p?.type === "tool_result");
+  const talk = items.filter((m) => !isSystem(m));
+  // The record's up-front reads (lib/agent/engine/calls.ts) go before its first message: each call and its reply.
+  const opening = talk.findIndex((m) => m.role === "user" && !isToolResult(m));
+  const reads = opening > 0 ? talk.slice(0, opening) : [];
+  const rest = talk.slice(reads.length);
   const categories: SentCategory[] = [];
   const whole = (name: string, group: SentGroup, part: SentCategory["part"], text: string) => categories.push({ name, group, part, chars: text.length, sections: [{ label: name, chars: text.length, text }] });
   const named = (where: Where) => (r.parts ?? []).filter((p) => p.where === where);
@@ -126,6 +132,7 @@ export function viewOfRecord(r: RequestRecord): CallView {
   };
   const instructions = items.filter(isSystem).map(said).join("\n\n");
   if (instructions) show("instructions", instructions, "Instructions");
+  if (reads.length) whole("Its reads before it starts", "Context", "read", reads.map(said).join("\n\n"));
   const first = FIRST_MESSAGE[r.source] ?? "First message";
   if (rest.length) {
     // A conversation's only message carries what rides on its newest one.

@@ -96,10 +96,11 @@ describe("the morning run — the analyst's room", () => {
 });
 
 describe("the morning run — the Market and portfolio block", () => {
-  const block = "## Market and portfolio\n\n### Portfolio snapshot\nThe account, stand-in";
+  // Its market numbers; the account is the Portfolio Manager's (ER-189 PR E).
+  const block = "## Market and portfolio\n\n### Market numbers\nThe S&P, stand-in";
   it("prints the block in the first message, after the date line and before the book's week", () => {
     const now = new Date("2026-07-06T12:00:00Z");
-    const r = dailyRunRequest({ name: "PEAD Specialist", tradeSize: 14000}, { ...runInput, portfolioPieces: [{ id: "portfolio_snapshot", text: "### Portfolio snapshot\nThe account, stand-in" }] }, now);
+    const r = dailyRunRequest({ name: "PEAD Specialist", tradeSize: 14000}, { ...runInput, portfolioPieces: [{ id: "market_numbers", text: "### Market numbers\nThe S&P, stand-in" }] }, now);
     expect(r.message.startsWith(`Mon, Jul 6, 2026, 8:00 AM ET, the PAPER account.\n\n${block}\n\n## Your stocks this week`)).toBe(true);
     expect(r.instructions).not.toContain("## Market and portfolio");
   });

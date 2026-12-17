@@ -45,7 +45,7 @@ async function fire(trigger: Record<string, unknown>, firedPrice: number, seed =
     jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
     jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
     jest.doMock("@/lib/actions/closeTrade.actions", () => ({ closeOpenPosition: jest.fn(async (...a: unknown[]) => (closes.push(a), { kind: "proposed", proposal: { orderId: "o1" } })) }));
-    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_stocks: { execute: async () => ({ ok: false }) } }) }));
+    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_stocks: { execute: async () => ({ ok: false }) }, get_trades: { execute: async () => ({ ok: false }) } }) }));
     await import("@/lib/inngest/functions/tactical-run");
     returned = await handler!({
       event: { data: { thesisId: "cmqeiw4pa000504l849bdj8n7", triggerId: trigger.id, analystId: MOMENTUM, ticker: "MRVL", action: trigger.action, firedPrice } },

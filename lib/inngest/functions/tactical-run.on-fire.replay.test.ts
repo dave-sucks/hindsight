@@ -102,7 +102,7 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
             return { ok: true, summary: name === "place_trade" ? "Proposed: LONG 27 $TRV" : "Partial close proposed: IOT (-30%)" };
           }),
         });
-        return { place_trade: tool("place_trade"), add: tool("add"), sell: tool("sell"), get_stocks: { execute: async () => ({ ok: false }) } };
+        return { place_trade: tool("place_trade"), add: tool("add"), sell: tool("sell"), get_stocks: { execute: async () => ({ ok: false }) }, get_trades: { execute: async () => ({ ok: false }) } };
       },
     }));
     await import("@/lib/inngest/functions/tactical-run");
