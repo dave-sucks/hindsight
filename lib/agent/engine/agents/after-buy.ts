@@ -27,11 +27,11 @@ export const AFTER_BUY: RunnableRecord = {
   instructions: ["after-buy.md"],
   // How the playbook adds and what it does with the floor are its rules (gap g-style-rules-shared). The analyst's playbooks
   // in full, the stock's own named, as the trigger run gets them, so it can file the holding under the playbook the buy
-  // actually was (g-csco-wrong-playbook). Then the stock at a row's depth: its triggers with their reasons, its opinion,
-  // its KPIs and its price. No room: a holding's says nothing.
-  calls: [{ tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } }, { tool: "get_playbooks", input: { stock: { fromRun: "ticker" } } }, { tool: "get_stocks", input: { ids: [{ fromRun: "thesisId" }], status: [...THESIS_STATUSES], detail: "row" } }],
+  // actually was (g-csco-wrong-playbook). Then the stock at a row's depth: its position and price, its triggers with their ids (their reasons are
+  // at full), the opinion and the KPIs by their first sentence, and its Activity since the last look. No room: a holding's says nothing.
+  calls: [{ tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } }, { tool: "get_playbooks", input: { ticker: { fromRun: "ticker" } } }, { tool: "get_stocks", input: { ids: [{ fromRun: "thesisId" }], status: [...THESIS_STATUSES], detail: "row" } }],
   // The reads it called, and its two writes (docs/plans/TOOLS.md §3): the filings, the catalyst calendar, the theses and the
-  // library went on 2026-12-10, with the stock, its data and its playbooks already up front.
+  // library went on 2026-12-10, with the stock's row and its playbooks already up front.
   tools: ["get_stocks", "get_playbooks", "web_search", "edit_triggers", "write_note"],
   output: "The holding's triggers, through edit_triggers; the trade's note when it had none, or a note to the owner when the holding needs them; then one closing line.",
 };

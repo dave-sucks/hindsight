@@ -7,14 +7,16 @@
  *
  * Its instructions: writer.md, which imports the rules and the research
  * rules. Its up-front calls: the analyst, its playbooks, the stock in full (its
- * row with its situations, its data, its returns a section of it) and its
- * filings. Its message, the sender's brief (why it was sent, what the sender
+ * row with its situations, then its market whole: the chart, the company, the financials, the reports, the valuation,
+ * the insiders and its returns) and its filings. Its message, the sender's brief (why it was sent, what the sender
  * found, whose idea it was), comes after the date line.
  */
 import { MODES } from "@/lib/agent/modes";
 
-import { FILINGS_DAYS } from "@/lib/agent/thesis-research/format-data-block";
 import type { AgentRecord, UpFrontCall } from "../types";
+
+/** How far back the filings call reads: past one quarter's gap between two earnings releases. */
+const FILINGS_DAYS = 120;
 
 /** How many web searches one research call may make (research-rules.md says the same number; a test checks it). */
 export const WEB_SEARCH_MAX_USES = 4;
@@ -28,7 +30,7 @@ export const WEB_SEARCH_MAX_USES = 4;
 export const WRITER_CALLS: readonly UpFrontCall[] = [
   { tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } },
   // The analyst's playbooks, each in full, then the stock's own when it is not among them: the one the thesis is written on is picked from them.
-  { tool: "get_playbooks", input: { stock: { fromRun: "ticker" } } },
+  { tool: "get_playbooks", input: { ticker: { fromRun: "ticker" } } },
   { tool: "get_stocks", input: { tickers: [{ fromRun: "ticker" }], detail: "full" } },
   { tool: "get_sec_filings", input: { symbols: [{ fromRun: "ticker" }], days: FILINGS_DAYS } },
 ];

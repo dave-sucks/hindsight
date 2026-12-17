@@ -66,13 +66,26 @@ export const defaultStats: ApiCallStats = { finnhub: 0, fmp: 0, errors: 0 };
 
 // ── Finnhub fetch with cache, throttle, retries ─────────────────────────────
 
-export async function finnhub(
+export function finnhub(
   path: string,
   retries = 2,
   stats: ApiCallStats = defaultStats,
   /** Who is asking for a `/quote`. Everyone but the trigger check yields when the minute runs low. */
   caller: QuoteCaller = "other",
 ): Promise<{ data: unknown; error?: string }> {
+  // Two readers asking for the same path at once (a stock's profile, its filed statements) share one request.
+  if (isLiveQuote(path)) return finnhubOnce(path, retries, stats, caller);
+  const pending = finnhubPending.get(path);
+  if (pending) return pending;
+  const read = finnhubOnce(path, retries, stats, caller).finally(() => finnhubPending.delete(path));
+  finnhubPending.set(path, read);
+  return read;
+}
+
+/** The Finnhub reads under way, by path. */
+const finnhubPending = new Map<string, Promise<{ data: unknown; error?: string }>>();
+
+async function finnhubOnce(path: string, retries: number, stats: ApiCallStats, caller: QuoteCaller): Promise<{ data: unknown; error?: string }> {
   // Check cache first. Live quotes use the short TTL; everything else keeps
   // the 5-minute one.
   const liveQuote = isLiveQuote(path);

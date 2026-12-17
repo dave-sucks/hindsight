@@ -95,7 +95,7 @@ describe("the stock's playbook, as the run after the buy reads it (expert review
     const onStock = (t: (typeof templates)[number]) => (t === floor ? "Sell if below $868" : null);
     const text = stockPlaybookText({ ticker: "gev", held: true, triggers: [] }, getSetup("COMPOUNDER_ACCUMULATION")!, templates, onStock);
     expect(text).toMatchSnapshot();
-    expect(text.split("\n")[0]).toBe("## $GEV's playbook");
+    expect(text.split("\n")[0]).toBe("## $GEV's playbook lines, on the stock or not");
     expect(text).toContain("On the stock: Sell if below $868.");
     expect(text).toContain("Not on it.");
     // The playbook whole, as every run reads it (expert review 1.16-6): its lines for a watch too, unmarked on a holding.
@@ -114,6 +114,6 @@ describe("the stock's playbook, as the run after the buy reads it (expert review
   });
 
   it("says a stock with no playbook has none", () => {
-    expect(stockPlaybookText({ ticker: "NVDA", held: false, triggers: [] }, null, null)).toBe("## $NVDA's playbook\nnone");
+    expect(stockPlaybookText({ ticker: "NVDA", held: false, triggers: [] }, null, null)).toBe("## $NVDA's playbook lines, on the stock or not\nnone");
   });
 });

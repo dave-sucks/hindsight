@@ -9,7 +9,7 @@
  * - Sold (`soldPositionWords`, `soldPositionRow`): what the sale made, every sale's dollars with the trims'
  *   (lib/trading/sale-result.ts), for get_stocks' recent sale and history and the snapshot's sales (`saleMadeWords`).
  * - A buy's size (`buySizeWords`): place_trade's reply; a share of the account (`shareOf`) in an add's reply too.
- * - get_positions' rows (`positionColumns`, `positionLine`): open or sold, the same columns either way, in full with
+ * - get_positions' rows (`positionColumns`, `positionLine`): the positions sold (a stock we hold is get_stocks'), in full with
  *   more cells (never its trades: they are get_trades'), or totals by analyst or playbook (`POSITION_GROUP_COLUMNS`).
  *
  * A position's trades are found by the position (lib/trading/position-thesis.ts), never by its stock. Pure: no

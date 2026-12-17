@@ -80,6 +80,8 @@ export interface ProposalFacts {
   expiresAt: string | null;
   /** The position's average cost when it was read: what a waiting sale or trim would realize at the price now. */
   avgCost?: number | null;
+  /** A buy's floor, the Sell if below its proposal named (`Order.floor`); absent on any other trade and on a reply saved before Dec 17. */
+  floor?: number | null;
   /** Its thesis's playbook by name, "none" when it has none (`playbookName`, lib/agent/knowledge/setups.ts, the stock table's word); absent on a reply read without it. */
   playbook?: string | null;
   /**
@@ -229,6 +231,10 @@ function dollarsWords(p: ProposalFacts, then: number | null): { words: string; n
   return words ? { words, n: words.includes(" lost ") ? -1 : 1 } : null;
 }
 
+/** The trade, and a buy's floor: "buy 20 shares, sell if below $41.20". */
+const tradeAndFloor = (p: ProposalFacts): string =>
+  [tradeWords(p), ...(p.floor != null && String(p.side).toUpperCase() === "BUY" ? [`sell if below ${money(p.floor)}`] : [])].join(", ");
+
 /** The playbook on a trade's line, when it was read. */
 const playbookOf = (p: ProposalFacts): string[] => (p.playbook ? [`playbook ${p.playbook}`] : []);
 
@@ -247,7 +253,7 @@ export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"):
     const line = [p.symbol, tradeWords(p), p.analyst ?? "no analyst", ...playbookOf(p), proposed, answerOf(p, detail), `id ${p.id}`].join(" · ");
     return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
   }
-  const what = tradeWords(p);
+  const what = tradeAndFloor(p);
   const then = priceThen(p);
   // Once filled, the move is from the fill.
   const filled = p.status === "FILLED" && p.filledPrice != null;
@@ -287,7 +293,7 @@ export function proposalsTable(proposals: readonly ProposalFacts[]): Omit<Extrac
         ticker: p.symbol,
         actionIcon: markOf(p),
         cells: [
-          tradeWords(p),
+          tradeAndFloor(p),
           day(proposedOn(p)),
           then.price != null ? `${money(then.price)}${p.proposedPrice == null && p.closeBefore ? ` (${day(p.closeBefore.date)}'s close)` : ""}` : "not saved",
           answer,

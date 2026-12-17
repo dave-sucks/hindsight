@@ -13,7 +13,7 @@ import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import type { TableRow, ToolUIItem } from "@/lib/agent/tool-result";
 import { etInstant } from "@/lib/market-data/intraday-window";
-import { said } from "@/lib/agent/tools/get-trades";
+import { said } from "@/lib/agent/tools/read-args";
 
 /** The headlines shown per stock: the newest. */
 export const HEADLINES_A_STOCK = 3;
@@ -187,7 +187,7 @@ export const NEWS_STOCKS = 30;
 
 const schema = z.object({
   tickers: z.array(z.string()).max(NEWS_STOCKS).optional().describe('The stocks to read, e.g. ["MU", "PANW"]. Any stock, ours or not.'),
-  ours: z.boolean().optional().describe("True for every stock we hold and watch, instead of naming them."),
+  ours: z.enum(["only"]).optional().describe('"only": every stock we hold and watch, instead of naming them, as get_stocks says it.'),
   since: z
     .string()
     .optional()
@@ -233,7 +233,7 @@ export const getNews = defineTool({
       tickers = (await accountStocks({ accountId: ctx.accountId, environment: ctx.runEnvironment ?? "PAPER" })).tickers;
       if (!tickers.length) return said("We hold and watch no stocks yet.");
     }
-    if (!tickers.length) return said("Name the stocks in `tickers`, or pass `ours` for every stock we hold and watch.");
+    if (!tickers.length) return said('Name the stocks in `tickers`, or pass `ours: "only"` for every stock we hold and watch.');
 
     const limit = args.limit ?? HEADLINES_A_STOCK;
     const { filed, failed } = await readNews(tickers, since, now, limit);

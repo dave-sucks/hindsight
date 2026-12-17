@@ -119,7 +119,7 @@ describe("a holding switched to the playbook it fits", () => {
     // holding each marked on the stock. The agent just picked it and needs its rules and triggers (ER-150).
     const playbook = String(result.data.playbook);
     const breakout = getSetup("BASE_BREAKOUT")!;
-    expect(playbook.split("\n").slice(0, 3)).toEqual(["## $CSCO's playbook", `Base breakout (BASE_BREAKOUT): ${breakout.words.about}`, `What it expects: a buy expects ${expectsWords(breakout.words.expects)}`]);
+    expect(playbook.split("\n").slice(0, 3)).toEqual(["## $CSCO's playbook lines, on the stock or not", `Base breakout (BASE_BREAKOUT): ${breakout.words.about}`, `What it expects: a buy expects ${expectsWords(breakout.words.expects)}`]);
     expect(playbook).toContain(`Its rules: ${breakout.words.rules.join("; ")}`);
     expect(playbook).toContain("Its lines for a stock we hold");
     expect(playbook).toMatch(/- H\d · .*On the stock/);

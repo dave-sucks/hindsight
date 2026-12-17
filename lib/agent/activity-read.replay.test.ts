@@ -57,7 +57,7 @@ describe("IOT's Activity as every agent reads it", () => {
   });
 
   it("the fires, the proposals' own steps and the reviews before the last three are not sent", () => {
-    expect(READ).toEqual({ review: 3, news: 3, note: 3, answer: 1 });
+    expect(READ).toEqual({ review: 3, news: 3, note: 3, answer: 1, move: 1 });
     expect(list).toHaveLength(4);
     expect(text).not.toContain("Sell if below");
     expect(text).not.toContain("Proposed");
@@ -119,8 +119,8 @@ describe("every kind has a number", () => {
     expect(list.filter((l) => l.startsWith("  Note by the owner")).map((l) => l.slice(l.indexOf(": ") + 2))).toEqual(["Mine m4.", "Mine m3.", "Mine m2."]);
     expect(list.filter((l) => l.startsWith("  Declined"))).toHaveLength(1);
     expect(list.join("\n")).not.toContain("Not yet.");
-    // 3 reviews + 3 news + 3 notes + 1 decline is the most any stock can carry.
-    expect(Object.values(READ).reduce((a, b) => a + b, 0)).toBe(10);
+    // 3 reviews + 3 news + 3 notes + 1 decline + 1 move to another analyst is the most any stock can carry.
+    expect(Object.values(READ).reduce((a, b) => a + b, 0)).toBe(11);
   });
 });
 

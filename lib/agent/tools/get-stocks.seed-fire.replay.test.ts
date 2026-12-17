@@ -45,7 +45,7 @@ async function read(
   let rows: Array<Record<string, unknown>> = [];
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    const mod = await import("./get-stocks");
+    const mod = await import("./our-stocks");
     // What the model's text is written from (thesesText): the read at its depth, and each thesis at it.
     model = mod.thesesForModel(data, args as never) as Model;
     rows = mod.rowsForModel(data, args as never);

@@ -61,6 +61,8 @@ const seed = (more: { thesis?: Array<Record<string, unknown>>; order?: Array<Rec
   thesisUpdate: [thesisUpdateRow({ id: "fire", thesisId: "t_aaa", type: "TRIGGER_FIRED", triggerId: "floor-aaa", runId: null, timestamp: ago(0.05) })],
 });
 
+import { stockReaders } from "./__fixtures__/stock-readers";
+
 type Tool = typeof import("@/lib/agent/tools/get-stocks");
 
 async function read(args: { limit?: number; tickers?: string[]; detail?: string } = { limit: 50, detail: "row" }, more: Parameters<typeof seed>[0] = {}) {
@@ -72,16 +74,17 @@ async function read(args: { limit?: number; tickers?: string[]; detail?: string 
     toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { type: string; value: unknown };
   };
   // What the model's text is written from (thesesText): the read at its depth.
-  const model = mod.thesesForModel(result.data as Record<string, unknown>, args as never);
+  const writers = await stockReaders();
+  const model = writers.thesesForModel(result.data as Record<string, unknown>, args as never);
   // What the tool sends: that read as text, rows and all; no JSON (ER-150 item 7). A read in full ends with each stock's market read (ER-189).
   const sent = tool.toModelOutput({ toolCallId: "c1", input: args, output: result });
   const market = (result.data as { market?: unknown }).market;
-  expect(sent).toEqual({ type: "text", value: [mod.thesesText((result as { summary?: string }).summary, model), ...(typeof market === "string" ? [market] : [])].join("\n\n") });
+  expect(sent).toEqual({ type: "text", value: [writers.thesesText((result as { summary?: string }).summary, model), ...(typeof market === "string" ? [market] : [])].join("\n\n") });
   const screen = result.data as Record<string, unknown>;
   // The screen's row has a ticker; the model's row opens with its stock line.
   const row = (rows: Array<Record<string, unknown>>, ticker: string) => rows.find((t) => t.ticker === ticker || String(t.stock ?? "").startsWith(`${ticker} ·`)) as Record<string, unknown>;
   // Each thesis as the model reads it in its block, at the read's depth.
-  const modelRows = mod.rowsForModel(result.data as Record<string, unknown>, args as never);
+  const modelRows = writers.rowsForModel(result.data as Record<string, unknown>, args as never);
   return { mod, model, screen, screenRow: row(thesesIn(screen), "AAA"), modelRow: row(modelRows, "AAA") };
 }
 
@@ -96,7 +99,7 @@ describe("get_stocks — the facts on the saved row", () => {
     // Only the order still awaiting approval; the expired one is not a proposal.
     expect(screenRow.proposals).toEqual([
       {
-        id: "o_add", side: "BUY", intent: "ADD", direction: "LONG", quantity: 10, createdAt: expect.any(Date), expiresAt: expect.any(Date), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [],
+        id: "o_add", side: "BUY", intent: "ADD", direction: "LONG", quantity: 10, createdAt: expect.any(Date), expiresAt: expect.any(Date),
       },
     ]);
     expect(screenRow.price).toEqual({ current: 91, dayChangePct: 0, asOf: expect.any(String) });
@@ -127,7 +130,7 @@ describe("get_stocks — the facts on the saved row", () => {
     const named = byName.modelRow;
     expect(charts).toEqual(chartIn(blockOf(byName.model, "AAA")));
     expect(charts).toHaveLength(1);
-    expect(mod.ROW_FACTS).toContain("inheritedTriggers");
+    expect((await stockReaders()).ROW_FACTS).toContain("inheritedTriggers");
     // The position, one fact a field, in the one writer's words: the shares, the cost, the gain, then the rest.
     expect(aaa).toMatch(/^Shares: 10$/m);
     expect(aaa).toMatch(/^Cost: \$100\.00$/m);

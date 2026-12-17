@@ -127,6 +127,9 @@ export const SITUATIONS: Record<SituationCode, { name: string; skill: string }> 
   SOLD_ONE_REVIEW: { name: "just sold", skill: "just-sold.md" },
 };
 
+/** Every situation's name, in SITUATIONS' order: the words a read asks for them by. */
+export const SITUATION_NAMES = Object.values(SITUATIONS).map((s) => s.name);
+
 /**
  * A situation as an agent reads it named: its name with a capital, the words its tag opens with ("Possible sell").
  * Never its code: an agent that read "SALE_FIRED" wrote it into the notes the owner reads (expert review F1-22).

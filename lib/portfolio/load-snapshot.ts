@@ -58,21 +58,27 @@ export interface BrokerHistory {
  * is empty. A paper account has no transfers.
  */
 export async function loadBrokerHistory(creds: AlpacaCredentials, environment: "PAPER" | "LIVE"): Promise<BrokerHistory> {
-  const read = async <T>(what: string, get: () => Promise<T>): Promise<T | null> => {
-    try {
-      return await get();
-    } catch (err) {
-      console.warn(`[snapshot] ${what} couldn't be read: ${err instanceof Error ? err.message : err}`);
-      return null;
-    }
-  };
   const [daily, intraday, funding] = await Promise.all([
     read("the account's daily history", () => getPortfolioHistory({}, creds)),
     // The same curve at 15 minutes, for 1D and 1W: Alpaca refuses intraday past about a week. Extended hours, so the day runs through pre-market and after-hours.
     read("the account's 15-minute history", () => getPortfolioHistory({ period: "1W", timeframe: "15Min", extendedHours: true }, creds)),
-    environment === "LIVE" ? read("the transfers", () => getFundingActivities(creds)) : Promise.resolve([] as FundingEvent[]),
+    loadFunding(creds, environment),
   ]);
   return { daily: daily ?? [], intraday: intraday ?? [], funding };
+}
+
+/** The account's transfers, null when they couldn't be read: all the snapshot needs of the broker's history. */
+function loadFunding(creds: AlpacaCredentials, environment: "PAPER" | "LIVE"): Promise<FundingEvent[] | null> {
+  return environment === "LIVE" ? read("the transfers", () => getFundingActivities(creds)) : Promise.resolve([]);
+}
+
+async function read<T>(what: string, get: () => Promise<T>): Promise<T | null> {
+  try {
+    return await get();
+  } catch (err) {
+    console.warn(`[snapshot] ${what} couldn't be read: ${err instanceof Error ? err.message : err}`);
+    return null;
+  }
 }
 
 export async function loadPortfolioSnapshot(args: {
@@ -89,8 +95,8 @@ export async function loadPortfolioSnapshot(args: {
   const creds = (await resolveAlpacaCredentials(userId, environment).catch(() => null)) ?? undefined;
   if (!creds) return null;
 
-  // The history runs beside everything else and is waited for last: it never throws.
-  const historyRead = args.history ?? loadBrokerHistory(creds, environment);
+  // The transfers run beside everything else and are waited for last: they never throw. The chart's curves are the dashboard's alone.
+  const historyRead = args.history ?? loadFunding(creds, environment).then((funding): BrokerHistory => ({ daily: [], intraday: [], funding }));
   const [account, positions, open] = await Promise.all([
     getAccount(creds),
     getAllPositions(creds),

@@ -11,7 +11,7 @@
  * is the schedule's kickoff, with the watched stocks at their buy price.
  */
 import { MODES } from "@/lib/agent/modes";
-import { SITUATIONS } from "@/lib/agent/situations";
+import { SITUATION_NAMES } from "@/lib/agent/situations";
 import type { AgentRecord } from "../types";
 
 /**
@@ -26,7 +26,7 @@ export function morningKickoff(atBuy: readonly string[]): string {
 }
 
 /** The book's read of its stocks in a situation, at a row's depth: the morning run's second get_stocks call. */
-export const BOOK_READ = { situation: Object.values(SITUATIONS).map((s) => s.name), detail: "row" } as const;
+export const BOOK_READ = { situation: SITUATION_NAMES, detail: "row" } as const;
 
 export const MORNING_RUN: AgentRecord = {
   id: "morning_run",

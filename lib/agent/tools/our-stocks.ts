@@ -44,7 +44,7 @@ import { endedTheses, lastSales, linesNow, marketCaps, nextReports, sinceCloseMo
 import type { StockRead } from "@/lib/agent/triggers/check-read";
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { guidanceCodes, listsTheStock, situationLabels, situationNamed, situationSaid, situationsFor, situationsTap, SITUATIONS, type SituationCode } from "@/lib/agent/situations";
+import { guidanceCodes, listsTheStock, situationLabels, situationNamed, situationSaid, situationsFor, situationsTap, SITUATION_NAMES, type SituationCode } from "@/lib/agent/situations";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { runNoteLine } from "@/lib/agent/shared-notes";
 import { loadStockFacts, type StockFacts } from "@/lib/agent/stock-facts";
@@ -78,7 +78,7 @@ export const ourSchema = z.object({
   situation: z
     .array(z.string())
     .optional()
-    .describe(`The stocks in any of these situations, by the name a row gives, at any status (a just sold stock is retired): ${Object.values(SITUATIONS).map((s) => s.name).join(", ")}.`),
+    .describe(`The stocks in any of these situations, by the name a row gives, at any status (a just sold stock is retired): ${SITUATION_NAMES.join(", ")}.`),
   since: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -250,7 +250,7 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
   const situationCodes = (args.situation ?? []).map((s) => situationNamed(s));
   const unknownSituation = (args.situation ?? []).find((_, i) => situationCodes[i] === null);
   if (unknownSituation !== undefined) {
-    return { summary: `No situation is named ${unknownSituation}. The situations: ${Object.values(SITUATIONS).map((s) => s.name).join(", ")}.`, data: { count: 0 }, sources: [] };
+    return { summary: `No situation is named ${unknownSituation}. The situations: ${SITUATION_NAMES.join(", ")}.`, data: { count: 0 }, sources: [] };
   }
   const inSituation = situationCodes.length > 0 ? new Set(situationCodes as SituationCode[]) : null;
   // An account-wide read (no analyst) covers every analyst's book: the cap by default.
@@ -758,4 +758,3 @@ function rowFacts(
   };
 }
 
-export { BUY_FACTS, LINE_FACTS, ROW_FACTS, rowForModel };

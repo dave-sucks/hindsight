@@ -18,7 +18,7 @@ import { prisma } from "@/lib/prisma";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { dayBound } from "@/lib/agent/proposal-line";
-import { analystOf, isPlaybook, isReply, playbookOf, said } from "@/lib/agent/tools/get-trades";
+import { analystOf, isPlaybook, isReply, playbookOf, said } from "@/lib/agent/tools/read-args";
 import {
   positionColumns,
   positionGroupLine,
@@ -165,7 +165,7 @@ function groupsOf(by: "analyst" | "playbook", sold: ClosedTrade[], spy: readonly
 /** The record's line: what is listed, and the sold ones' record (`resultsHeadline`). */
 function headerOf(args: Args, ctx: ToolContext, sold: ClosedTrade[], shown: number, scope: string): string {
   const window = [args.since ? `from ${args.since}` : `since ${SCORECARD_SINCE.toISOString().slice(0, 10)}`, args.until ? `to ${args.until}` : null].filter(Boolean).join(" ");
-  const text = [resultsHeadline(buildTradeResults(sold), window, ctx.runEnvironment ?? "PAPER"), !args.group && shown < sold.length ? `The newest ${shown} are listed.` : null].filter(Boolean).join(" ");
+  const text = [resultsHeadline(buildTradeResults(sold), window, ctx.runEnvironment ?? "PAPER"), !args.group && shown < sold.length ? `The newest ${shown} are listed; ${sold.length - shown} more: raise limit (at most 50) or narrow with since, until or ticker.` : null].filter(Boolean).join(" ");
   return scope ? `${scope} — ${text}` : text;
 }
 

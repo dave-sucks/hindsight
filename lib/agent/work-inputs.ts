@@ -24,7 +24,6 @@ import { loadLevelSources, resolveThesisLadder } from "@/lib/agent/triggers/load
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { notExpired } from "@/lib/proposals/position-lock";
-import { proposedPriceOf } from "@/lib/proposals/card-review";
 import { parseExpectation, type Expectation } from "@/lib/agent/expectation";
 import { isLadderEditUpdate } from "@/lib/agent/ladder-health";
 import {
@@ -76,12 +75,6 @@ export interface PendingProposal {
   quantity: number;
   createdAt: Date;
   expiresAt: Date | null;
-  /** Why it was proposed: the analyst's note that became its reason, or the owner's chat's words. */
-  rationale: string | null;
-  /** The live price when it was proposed; null before 2026-11-14. */
-  proposedPrice: number | null;
-  /** The triggers whose fire made it. Empty when nothing fired. */
-  triggerIds: string[];
   /** A move's card: the analyst it goes to (lib/proposals/move.ts); absent on a trade. */
   moveTo?: string | null;
   /** The position's direction: a short's trade words (Cover, Short). */
@@ -285,13 +278,12 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },
-        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, position: { select: { direction: true } }, rationale: true, proposedPrice: true, triggerIds: true, move: true },
+        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, position: { select: { direction: true } }, move: true },
       });
       for (const o of awaiting) {
         if (!o.thesisId) continue;
         const p: PendingProposal = {
           id: o.id, side: o.side === "SELL" ? "SELL" : "BUY", intent: o.intent ?? null, direction: o.position?.direction ?? null, quantity: Number(o.quantity), createdAt: o.createdAt, expiresAt: o.expiresAt ?? null,
-          rationale: o.rationale?.trim() || null, proposedPrice: o.proposedPrice ?? null, triggerIds: o.triggerIds ?? [],
           ...(o.intent === "MOVE" ? { moveTo: moveOf(o.move)?.toAnalyst ?? null } : {}),
         };
         load.proposals.set(o.thesisId, [...(load.proposals.get(o.thesisId) ?? []), p]);
@@ -300,12 +292,6 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       console.warn("[work-inputs] awaiting-approval lookup failed:", err);
     }
 
-    // A card older than the saved price (2026-11-14) takes the price then.
-    const legacy = Array.from(load.proposals.values()).flat().filter((p) => p.proposedPrice == null);
-    if (legacy.length) {
-      const prices = await proposedPriceOf(legacy, ctx.alpacaCreds);
-      for (const p of legacy) p.proposedPrice = prices.get(p.id) ?? null;
-    }
   }
 
   // A holding's buy: what it expected (kept on the order that opened it).

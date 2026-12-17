@@ -9,10 +9,6 @@
  * gives the split, the range and the consensus, never named firms.
  */
 
-import type { ToolContext } from "@/lib/agent/tool-context";
-import { finnhub } from "@/lib/agent/research-helpers";
-import { getLiveQuote } from "@/lib/market-data/live-quote";
-import { streetFor } from "@/lib/market-data/street-consensus-store";
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
 
 /** Finnhub /stock/recommendation row — one per month, newest first. */
@@ -24,22 +20,6 @@ interface RecommendationRow {
   hold?: number;
   sell?: number;
   strongSell?: number;
-}
-
-/** The stock's Wall Street coverage, for the Writer's data block. */
-export async function loadAnalystCoverage(ticker: string, creds?: ToolContext["alpacaCreds"]) {
-  const T = ticker.toUpperCase();
-
-  // The stored row, pulled fresh when it is missing or a day old.
-  const [recsRes, street, live] = await Promise.all([
-    finnhub(`/stock/recommendation?symbol=${T}`, 2),
-    streetFor(T).catch(() => null),
-    getLiveQuote(T, { caller: "other", creds }),
-  ]);
-
-  const errors: string[] = [];
-  if (recsRes.error) errors.push(`recommendation: ${recsRes.error}`);
-  return { ticker: T, ...coverageFrom(street, recsRes.data, live.quote?.c ?? null), errors };
 }
 
 /**

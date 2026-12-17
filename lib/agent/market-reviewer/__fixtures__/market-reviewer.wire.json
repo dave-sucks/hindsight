@@ -28,7 +28,7 @@
       "type": "function_call"
      },
      {
-      "arguments": "{\"ours\":true}",
+      "arguments": "{\"ours\":\"only\"}",
       "call_id": "upfront-4",
       "name": "get_news",
       "type": "function_call"
@@ -223,7 +223,7 @@
      },
      {
       "type": "function_call",
-      "arguments": "{\"ours\":true}",
+      "arguments": "{\"ours\":\"only\"}",
       "call_id": "upfront-4",
       "name": "get_news"
      },
@@ -432,7 +432,7 @@
        "type": "function_call"
       },
       {
-       "arguments": "{\"ours\":true}",
+       "arguments": "{\"ours\":\"only\"}",
        "call_id": "upfront-4",
        "name": "get_news",
        "type": "function_call"

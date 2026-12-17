@@ -1,6 +1,6 @@
 /**
  * get_trades — the trades, one line each (ER-150, PR 3): a trade is one order, a buy, add, trim or sale, whether it
- * waits for the owner or was answered. It replaced list_proposals; the positions, open or sold, are get_positions'
+ * waits for the owner or was answered. It replaced list_proposals; the account and the positions sold are get_positions' and a stock we hold is get_stocks'
  * (positions design, PR 4), and a position's trades are read here by its id.
  *
  * `stage` is where it stands: the Order's own status (AWAITING_APPROVAL, the default, waiting for the owner; FILLED,
@@ -19,8 +19,9 @@ import { prisma } from "@/lib/prisma";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { ORDER_WITH_ANALYST, proposalFactsOf } from "@/lib/agent/proposal-facts-load";
+import { playbooksOfOrders } from "@/lib/trading/trade-playbook";
 import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, proposalsHeader, proposalsTable, proposalsText, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
-import { NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
+import { analystOf, isPlaybook, isReply, playbookOf, said } from "@/lib/agent/tools/read-args";
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD");
 
@@ -57,35 +58,6 @@ interface ProposalsData {
   more: number;
 }
 
-type Reply = { summary: string; data: Record<string, unknown>; sources: [] };
-/** A reply of one sentence, shown as one line. */
-export const said = (text: string): Reply => ({ summary: text, data: { items: [{ kind: "generic" as const, text }] }, sources: [] });
-
-/** An analyst by its name or id on the account; a miss names the analysts there are. */
-export async function analystOf(name: string | undefined, accountId: string): Promise<{ id: string | null; name: string | null } | Reply> {
-  if (!name?.trim()) return { id: null, name: null };
-  const want = name.trim().toLowerCase();
-  const all = await prisma.agentConfig.findMany({ where: { accountId }, select: { id: true, name: true } });
-  const hit = all.find((a) => a.id.toLowerCase() === want || a.name.toLowerCase() === want);
-  return hit ?? said(`No analyst of ours is named ${name}. On this account: ${all.map((a) => a.name).join(", ")}.`);
-}
-
-/** A playbook by its name or id, or none (`NO_SETUP_FITS`); a miss names the playbooks there are. */
-export function playbookOf(name: string | undefined): { id: string | null } | Reply {
-  if (!name?.trim()) return { id: null };
-  const want = name.trim().toLowerCase();
-  if (want === "none") return { id: NO_SETUP_FITS };
-  const hit = setupIndex().find((p) => p.id.toLowerCase() === want || p.name.toLowerCase() === want);
-  return hit ? { id: hit.id } : said(`No playbook is named ${name}. The playbooks: ${setupIndex().map((p) => p.name).join(", ")}; or none.`);
-}
-
-/** A stock's playbook is the one asked. None is a stock never filed under one, or filed under none fits: its row says "none" for both. */
-export function isPlaybook(setupId: string | null | undefined, asked: string): boolean {
-  const id = (setupId ?? "").toUpperCase();
-  return asked === NO_SETUP_FITS ? !id || id === NO_SETUP_FITS : id === asked;
-}
-
-export const isReply = (x: unknown): x is Reply => !!x && typeof x === "object" && "summary" in x;
 
 /** The proposals: waiting, answered or every one, a line each. */
 async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | null, setupId: string | null) {
@@ -98,11 +70,6 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
     // the position relation. (Getting this wrong is what broke read_database.)
     // A date bound reads when it was proposed: its card's time, else when the order was saved (proposedOn).
     const range = since || until ? { ...(since ? { gte: since } : {}), ...(until ? { lte: until } : {}) } : null;
-    // A playbook's trades: the orders on its stocks' theses; none's, also an order on no thesis.
-    const none = setupId === NO_SETUP_FITS;
-    const onTheses = setupId
-      ? (await prisma.thesis.findMany({ where: { userId: ctx.userId, ...(none ? { OR: [{ setupId: null }, { setupId }] } : { setupId }) }, select: { id: true } })).map((t) => t.id)
-      : null;
     const where = {
       position: {
         accountId: ctx.accountId,
@@ -117,18 +84,17 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
         // A cancel order is no proposal.
         { OR: [{ intent: null }, { intent: { not: "CANCEL" } }] },
         ...(range ? [{ OR: [{ proposedAt: range }, { proposedAt: null, createdAt: range }] }] : []),
-        ...(onTheses ? [none ? { OR: [{ thesisId: null }, { thesisId: { in: onTheses } }] } : { thesisId: { in: onTheses } }] : []),
       ],
     };
-    const [orders, total] = await Promise.all([
-      prisma.order.findMany({
-        where,
-        include: ORDER_WITH_ANALYST,
-        orderBy: { createdAt: "desc" },
-        take,
-      }),
-      prisma.order.count({ where }),
-    ]);
+    // A playbook's trades: each order's playbook as its line names it (`playbooksOfOrders`), so the filter and the line agree.
+    const [orders, total] = setupId
+      ? await (async () => {
+          const all = await prisma.order.findMany({ where, include: ORDER_WITH_ANALYST, orderBy: { createdAt: "desc" } });
+          const playbooks = await playbooksOfOrders(all);
+          const on = all.filter((o) => isPlaybook(playbooks.get(o.id), setupId));
+          return [on.slice(0, take), on.length] as const;
+        })()
+      : await Promise.all([prisma.order.findMany({ where, include: ORDER_WITH_ANALYST, orderBy: { createdAt: "desc" }, take }), prisma.order.count({ where })]);
 
     const proposals = await proposalFactsOf(orders, ctx);
     const more = Math.max(0, total - proposals.length);
@@ -147,7 +113,7 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
 export const getTrades = defineTool({
   description:
     "The trades, a buy, add, trim or sale each, one line each. Left out, the ones waiting for the owner now: the stock, side and shares, analyst, the date and price proposed, when it ends, the price now, the move since and the S&P over the same days, and its id. " +
-    "A stage reads his answers: the fill's price, and what his answer made or lost in dollars on its shares. A position's trades, by its id; the positions themselves, open or sold, and how each did are get_positions'. " +
+    "A stage reads his answers: the fill's price, and what his answer made or lost in dollars on its shares. A position's trades, by its id; the account and the positions sold, and how each did, are get_positions'; a stock we hold is get_stocks'. " +
     "The filters combine. It reads the run's own account (PAPER unless the run is LIVE), and only reads: approving or declining a proposal is the owner's alone.",
   schema,
   ui: "tool-ui" as const,

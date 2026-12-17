@@ -161,7 +161,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Playbooks",
     kind: "book",
     sources: ["hindsight"],
-    summary: "The playbooks as Settings → Playbook shows them, each one's words and its triggers: by name, an analyst's, or a stock's (its analyst's, then its own).",
+    summary: "The playbooks as Settings → Playbook shows them, each one's words and its triggers: by name, an analyst's, or a stock's (an analyst's, then its own); with nothing, every playbook a line with the analysts who trade it.",
   },
   get_news: {
     name: "News",

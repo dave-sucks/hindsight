@@ -71,7 +71,7 @@ async function triggerLines(thesis: Row, position: Row, at: string, price: numbe
     // What the model reads: the tool's own toModelOutput over its result, imported in its own module scope so the next replay loads the tool fresh.
     let rows: Row[] = [];
     await jest.isolateModulesAsync(async () => {
-      const mod = await import("@/lib/agent/tools/get-stocks");
+      const mod = await import("@/lib/agent/tools/our-stocks");
       rows = mod.rowsForModel((result as { data: Record<string, unknown> }).data, ARGS as never);
     });
     return (rows.find((r) => String(r.stock ?? "").startsWith("CEG ·"))?.triggers as string[] | undefined) ?? [];

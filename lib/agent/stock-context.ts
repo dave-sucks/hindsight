@@ -158,7 +158,7 @@ export function asTimelineUpdate(item: FeedItem): TimelineUpdate {
 }
 
 /** How many of each kind of line an agent reads, the newest of each. Every kind has a number. */
-export const READ = { review: 3, news: 3, note: 3, answer: 1 } as const;
+export const READ = { review: 3, news: 3, note: 3, answer: 1, move: 1 } as const;
 type Kind = keyof typeof READ;
 /** How many of the newest reviews and news lines read in full; an older one is its first sentence. */
 export const FULL = 2;
@@ -187,6 +187,11 @@ function readOf(i: FeedItem): Read | null {
     return { kind: "answer", what: [i.type === "PROPOSAL_REJECTED" ? "Declined" : "Approved", proposalSideQty(tu)].filter(Boolean).join(" "), who: OWNER, verdict: null, note: words ? oneLine(words) : "" };
   }
   if (i.type.startsWith("PROPOSAL_") && !i.runId) return null;
+  // The stock moved to another analyst by an edit, not a move order (Dec 3, 2026): the owner's, like a move they approve.
+  const moved = (i.fieldChanges as { analyst?: { from?: unknown; to?: unknown } } | null)?.analyst;
+  if (i.type === "UPDATED" && moved && (moved.from || moved.to)) {
+    return { kind: "move", what: `Moved from ${String(moved.from ?? "no analyst")} to ${String(moved.to ?? "no analyst")}`, who: OWNER, verdict: null, note };
+  }
   if (!note) return null;
   if (i.type === "SHARED_NOTE") {
     const n = ((i.fieldChanges as { sharedNote?: { to?: SharedNote } } | null)?.sharedNote?.to ?? {}) as SharedNote;
@@ -232,7 +237,7 @@ export function activityRead(args: { ticker: string; feed: FeedItem[]; now?: Dat
   const oldest = args.now ? args.now.getTime() - READ_DAYS * 86_400_000 : -Infinity;
   const look = args.sinceLastLook ? lastLook(args.feed, oldest) : null;
   const runs = new Set<string>();
-  const read: Record<Kind, number> = { review: 0, news: 0, note: 0, answer: 0 };
+  const read: Record<Kind, number> = { review: 0, news: 0, note: 0, answer: 0, move: 0 };
   const lines: string[] = [];
   let whole = 0;
   let cut = false;
@@ -245,19 +250,20 @@ export function activityRead(args: { ticker: string; feed: FeedItem[]; now?: Dat
       continue;
     }
     if (!r) continue;
-    // The owner's last answer on a trade is read whatever its date; everything else is from the 45 days.
-    if (i.timestamp.getTime() < oldest && r.kind !== "answer") continue;
-    // Since the last look: the review itself and every line since, however many; before it, the owner's notes and answer.
+    // The owner's last answer on a trade and last move of the stock are read whatever their date; everything else is from the 45 days.
+    const always = r.kind === "answer" || r.kind === "move";
+    if (i.timestamp.getTime() < oldest && !always) continue;
+    // Since the last look: the review itself and every line since, however many; before it, the owner's notes, answer and move.
     const sinceLook = look != null && i.timestamp.getTime() >= look;
-    if (look != null && !sinceLook && r.kind !== "note" && r.kind !== "answer") continue;
+    if (look != null && !sinceLook && r.kind !== "note" && !always) continue;
     if (!sinceLook && read[r.kind] >= READ[r.kind]) continue;
-    if (r.kind === "answer" && read.answer >= READ.answer) continue;
+    if (always && read[r.kind] >= READ[r.kind]) continue;
     // A run that saved its note on two lines is one review.
     if (r.kind === "review" && runs.has(i.runId!)) continue;
     if (r.kind === "review") runs.add(i.runId!);
     read[r.kind] += 1;
     // The owner's lines are whole; the runs' and the news, the newest FULL.
-    const mine = r.kind === "note" || r.kind === "answer";
+    const mine = r.kind === "note" || always;
     const full = mine || whole < FULL;
     if (!mine && full) whole += 1;
     if (!full && firstOf(r.note) !== r.note) cut = true;
@@ -265,10 +271,11 @@ export function activityRead(args: { ticker: string; feed: FeedItem[]; now?: Dat
   }
   if (lines.length === 0) return null;
   const T = args.ticker.toUpperCase();
+  const move = read.move > 0 ? "; and the owner's move of it to another analyst" : "";
   const head =
     look != null
-      ? `Activity on $${T} since its analyst's last review, newest first: that review and every line since, ${READ.note} of the owner's notes from the last ${READ_DAYS} days, and the owner's last answer on a trade, whatever its date. The owner's lines whole; of the rest, the newest ${FULL} in full and the older by their first sentence.`
-      : `Activity on $${T} in the last ${READ_DAYS} days, newest first: the last ${READ.review} reviews, ${READ.news} news notes and ${READ.note} of the owner's notes; and the owner's last answer on a trade, whatever its date. The owner's lines whole; of the rest, the newest ${FULL} in full and the older by their first sentence.`;
+      ? `Activity on $${T} since its analyst's last review, newest first: that review and every line since, ${READ.note} of the owner's notes from the last ${READ_DAYS} days, and the owner's last answer on a trade, whatever its date${move}. The owner's lines whole; of the rest, the newest ${FULL} in full and the older by their first sentence.`
+      : `Activity on $${T} in the last ${READ_DAYS} days, newest first: the last ${READ.review} reviews, ${READ.news} news notes and ${READ.note} of the owner's notes; and the owner's last answer on a trade, whatever its date${move}. The owner's lines whole; of the rest, the newest ${FULL} in full and the older by their first sentence.`;
   return [
     head,
     ...lines,

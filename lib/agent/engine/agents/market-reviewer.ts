@@ -62,7 +62,7 @@ export const MARKET_REVIEWER: RunnableRecord = {
     { tool: "get_market_context", input: { detail: "full" } },
     { tool: "get_writeups", input: { agent: "market_reviewer" } },
     { tool: "get_stocks", input: { detail: "line" } },
-    { tool: "get_news", input: { ours: true } },
+    { tool: "get_news", input: { ours: "only" } },
     { tool: "get_sec_filings", input: { scope: "coverage", tier: "MATERIAL", days: 7 } },
     { tool: "get_stocks", input: { ours: "only", filters: [{ column: "sessions_since_report", max: 4 }], sort_by: "eps_surprise" } },
   ],

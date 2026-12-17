@@ -15,6 +15,7 @@
  */
 import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, REPLAY_USER_ID } from "@/lib/replay";
 import { thesesIn } from "@/lib/agent/stock-table";
+import { stockReaders } from "./__fixtures__/stock-readers";
 
 const PEAD = "an_pead";
 const COMP = "an_comp";
@@ -61,7 +62,8 @@ async function read(args: Record<string, unknown>, ctx: Record<string, unknown> 
   });
   const screen = result.data as unknown as Data;
   // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
-  const { thesesForModel, rowsForModel } = loaded as typeof import("@/lib/agent/tools/get-stocks");
+  void loaded;
+  const { thesesForModel, rowsForModel } = await stockReaders();
   // What the model's text is written from (thesesText): the read at its depth, and each thesis at it.
   const model = thesesForModel(result.data as Record<string, unknown>, args as never);
   const rows = rowsForModel(result.data as Record<string, unknown>, args as never);
