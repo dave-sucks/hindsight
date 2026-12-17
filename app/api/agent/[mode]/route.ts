@@ -20,6 +20,7 @@ import { createResearchTools } from "@/lib/agent/tools";
 import { analystToolSettings, type AnalystToolSettings } from "@/lib/agent/tool-context";
 import { dailyRunRequest, morningRunRequest } from "@/lib/agent/system-prompt";
 import { buildConversation } from "@/lib/agent/engine/build";
+import { firstMessages } from "@/lib/agent/engine/calls";
 import { CHAT } from "@/lib/agent/engine/agents/chat";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
 import type { AgentId, SentPartManifest } from "@/lib/agent/engine/types";
@@ -199,7 +200,7 @@ export async function POST(
     // The agent whose record built them, kept with the request.
     let systemAgent: AgentId | undefined;
     // A morning run's first message (the analyst, the account, the book's week, the start of the day), sent in place of the Run button's "Run".
-    let firstMessage: string | undefined;
+    let firstMessage: string | ModelMessage[] | undefined;
     // The analyst's fence and limits the tools enforce: the body's when no
     // analyst row is loaded, else the row's (analystToolSettings).
     let agentConfig: AnalystToolSettings = (config as AnalystToolSettings) || {};
@@ -700,7 +701,8 @@ export async function POST(
       const daily = await morningRunRequest(contextRun, morning.runInput);
       systemPrompt = daily.instructions;
       // Another run's page (a trigger run, the Writer) keeps that run's own first message.
-      if (savedMode === "MORNING_PLAN") firstMessage = daily.message;
+      // Its up-front calls, when its record lists any, go before it as earlier calls (lib/agent/engine/calls.ts).
+      if (savedMode === "MORNING_PLAN") firstMessage = daily.calls?.length ? firstMessages(daily, effectiveModel) : daily.message;
       if (firstMessage != null && !history.some((m) => m.role === "assistant")) {
         bookShown = await bookOnScreen(contextRun);
         await saveShown(runId, bookShown);

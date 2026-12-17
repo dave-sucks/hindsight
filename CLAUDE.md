@@ -44,7 +44,7 @@ on what an agent may decide is not built without the owner's yes.
 ## Agents: how they're built (read before touching any agent)
 An agent is five things, each with one home. If a change doesn't fit one of them, the design is wrong.
 - **Instructions:** one file, `lib/agent/engine/agents/<agent>.md`, the same on every run. Shared text comes in only by import (`@rules.md`, `@research-rules.md`). No code writes instruction text.
-- **Context:** facts from the catalog in `lib/agent/context/` (one loader per fact), ticked on the agent's record (`lib/agent/engine/agents/<agent>.ts`). Data, never rules. Bulky or optional data is a tool.
+- **Context:** reads the engine makes as tool calls before the model starts, listed on the agent's record (`calls`, `lib/agent/engine/agents/<agent>.ts`; `lib/agent/engine/calls.ts`): each runs through the tool's own code and goes in as an earlier call and its reply, so the agent sees the call that made it. Data, never rules. Bulky or optional data is a tool the agent calls itself. The old catalog in `lib/agent/context/` (one loader per fact, ticked on the record) stays until each of its blocks moves over (ER-189).
 - **Tools:** one job each, with only the fields the action needs; code fills what it knows. A tool refuses only what is impossible or what an owner's setting forbids, and says what to do instead.
 - **Message:** written by whoever starts the run (you, another agent's brief, a trigger fire, a fill, the schedule).
 - **When it runs:** `SCHEDULE` (`lib/agent/engine/schedule.ts`) or an event.
@@ -57,7 +57,7 @@ An agent is five things, each with one home. If a change doesn't fit one of them
 - copy a shared rule into one agent;
 - merge a change to what an agent is sent before it is scored: once per set of agent work, `--inputs-only` first, rescore only the cases whose request changed, 2 runs each (`docs/PRINCIPLES.md` §7).
 
-More context for an agent = a loader for the fact, ticked on its record. A new action = a tool. A new agent = a record, an `.md`, its ticks and a `SCHEDULE` line or event. Full version: `docs/PRINCIPLES.md`, the standard (both perspectives, where each sentence goes and how it is written), and the guide's "How an agent is built". The work is tracked on the Expert Review tracker.
+More context for an agent = a tool call on its record (until its block moves over, a loader ticked on it). A new action = a tool. A new agent = a record, an `.md`, its ticks and a `SCHEDULE` line or event. Full version: `docs/PRINCIPLES.md`, the standard (both perspectives, where each sentence goes and how it is written), and the guide's "How an agent is built". The work is tracked on the Expert Review tracker.
 
 ## Triggers, situations and Activity (the map)
 Read `docs/TRIGGERS.md` and the guide's concepts (`docs/guide/concepts/`: triggers, situations, theses, approvals) before touching any of these; `docs/guide/deep-dives/` walks a fire to a run and a proposal to a fill. What a change must not break:

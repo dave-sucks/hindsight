@@ -12,6 +12,7 @@ import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
 import { morningRunRequest } from "@/lib/agent/system-prompt";
 import { openingOf } from "@/lib/agent/engine/engine";
+import { callsThread, firstMessages, firstTurn } from "@/lib/agent/engine/calls";
 import { listOpenRefusalsForRun, recordOpenRefusalsEvent } from "@/lib/agent/gate-rejections";
 import { MODES } from "@/lib/agent/modes";
 import { addTokenUsage, emptyTokenUsage } from "@/lib/agent/token-usage";
@@ -356,7 +357,8 @@ export const morningResearch = inngest.createFunction(
         // model to treat cron runs like assistant-style conversations,
         // terminating on prose-style questions. The V2 string below makes
         // the lack of a human respondent explicit. V1 path deprecated.
-        const userPrompt = request.message;
+        // The first message, with the record's up-front calls before it as earlier calls (lib/agent/engine/calls.ts).
+        const opening = firstTurn(request, MODES["research-run"].model);
 
         try {
           // The loop's time budget, shared by its turns.
@@ -453,7 +455,7 @@ export const morningResearch = inngest.createFunction(
             },
           });
 
-          const first = await turn({ prompt: userPrompt }, "Main", MODES["research-run"].maxSteps);
+          const first = await turn(opening, "Main", MODES["research-run"].maxSteps);
           let steps = first.steps;
           let said: ModelMessage[] = first.response.messages;
           // When the model stops, the runner checks the work list (work-list-check.ts): stocks still
@@ -463,7 +465,7 @@ export const morningResearch = inngest.createFunction(
           if (reminder) {
             const asked: ModelMessage = { role: "user", content: [{ type: "text", text: reminder }] };
             const second = await turn(
-              { messages: [{ role: "user", content: userPrompt }, ...said, asked] },
+              { messages: [...firstMessages(request, MODES["research-run"].model), ...said, asked] },
               "Work list",
               MODES["research-run"].maxSteps - steps.length,
             );
@@ -550,7 +552,7 @@ export const morningResearch = inngest.createFunction(
           // The conversation for /runs/[id] (run-thread.ts). It opens with the start of the day and the book's card; the blocks the model read are on the Context panel.
           await saveRunThread(
             run.id,
-            { opening: [{ role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: said, steps },
+            { opening: [...callsThread(request), { role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: said, steps },
             "morning-research",
           );
 

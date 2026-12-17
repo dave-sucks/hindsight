@@ -42,11 +42,16 @@ export function cachedTools<T extends Record<string, unknown>>(provider: string,
   return { ...tools, [last]: { ...(tools[last] as object), providerOptions: EPHEMERAL } };
 }
 
+/** A message marked as the end of a cached prefix on Anthropic: the up-front calls the same on every run end there (lib/agent/engine/calls.ts). */
+export function cachedMessage(provider: string, message: ModelMessage): ModelMessage {
+  return provider === "anthropic" ? ({ ...message, providerOptions: { ...message.providerOptions, ...EPHEMERAL } } as ModelMessage) : message;
+}
+
 /** The step's messages with the last one marked, so the next step reads the conversation so far from the cache. */
 export function cachedMessages(provider: string, messages: ModelMessage[]): ModelMessage[] {
   const last = messages[messages.length - 1];
   if (provider !== "anthropic" || !last) return messages;
-  return [...messages.slice(0, -1), { ...last, providerOptions: { ...last.providerOptions, ...EPHEMERAL } } as ModelMessage];
+  return [...messages.slice(0, -1), cachedMessage(provider, last)];
 }
 
 /** Earlier turns as the model reads them: each tool result through its tool's own view (forModel), not the UI copy; never the book's card. */

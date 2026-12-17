@@ -35,6 +35,7 @@ import { saveWriteup, writeupText } from "@/lib/agent/writeups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { openingOf } from "./engine";
 import { buildAgentRequest } from "./build";
+import { callsThread, firstTurn } from "./calls";
 import type { ContextRun, Subject } from "@/lib/agent/context";
 import type { AgentInput, BuiltRequest, RunnableRecord } from "./types";
 
@@ -109,7 +110,8 @@ export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Prom
     const result = await generateText({
       model: modelFor(record.model, { runId: args.runId, call: "Main", source: args.source, parts: request.parts, agent: request.agent, api: record.api }),
       system: cachedSystem(provider, request.instructions),
-      prompt: request.message,
+      // The first message, with the record's up-front calls before it as earlier calls (./calls.ts).
+      ...firstTurn(request, record.model, record.api),
       tools,
       ...(reply ? { output: reply } : {}),
       ...(record.maxOutputTokens ? { maxOutputTokens: record.maxOutputTokens } : {}),
@@ -223,9 +225,9 @@ export async function runAgentAsRun(agent: AgentToRun, target: RunFor, message?:
     console.warn(`[${source}] run ${runId} couldn't start: ${error}`);
     done = { request: { agent: record.id, instructions: "", message: "", parts: [], tools: [] }, text: null, messages: [], steps: [], toolCalls: [], texts: [], usage: emptyTokenUsage(), error };
   }
-  // The opening is what a person reads in the first message; a first message that is all context has none.
+  // The opening: the up-front calls, as tool rows, then what a person reads in the first message (one that is all context has none).
   const said = openingOf(done.request);
-  const opening = said ? [{ role: "user", content: [{ type: "text", text: said }] }] : [];
+  const opening = [...callsThread(done.request), ...(said ? [{ role: "user", content: [{ type: "text", text: said }] }] : [])];
   await saveRunThread(runId, agent.thread ? { opening, messages: agent.thread(done), steps: [] } : { opening, messages: done.messages, steps: done.steps }, source);
   await recordTokenUsage(runId, done.usage, record.model);
   await putNotesOnRunProposals({ runId, analystId: target.analystId ?? null, since: started }).catch((err) =>
