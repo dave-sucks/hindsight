@@ -643,7 +643,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-16: −347, ER-189 PR 6: get_analysts replaces list_analysts and read_analyst_config.
   // 2026-12-17: −187, ER-189 PR 3: get_analysts takes no detail, an analyst by name is in full.
-  principal: 44_726,
+  principal: 44_869,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

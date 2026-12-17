@@ -13,12 +13,12 @@
       "type": "function_call",
       "call_id": "upfront-1",
       "name": "get_analysts",
-      "arguments": "{}"
+      "arguments": "{\"environment\":\"LIVE\"}"
      },
      {
       "type": "function_call_output",
       "call_id": "upfront-1",
-      "output": "Analyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\nCase Analyst (a1) | on · paper | none | 0 of 4 — 4 free. | $5,000 | $10,000 | Base breakout (BASE_BREAKOUT), Momentum-leader flag (MOMENTUM_FLAG), Episodic pivot / earnings gap (EPISODIC_PIVOT), Post-earnings drift (PEAD), Pullback to a rising moving average (MA_PULLBACK), Pre-catalyst run-up (PDUFA and dated binaries) (PRE_CATALYST), Compounder accumulation (COMPOUNDER_ACCUMULATION), Leader after a sector sell-off (SECTOR_SELLOFF_LEADER)"
+      "output": "No analysts on this account."
      },
      {
       "role": "user",
@@ -648,12 +648,12 @@
        "type": "function_call",
        "call_id": "upfront-1",
        "name": "get_analysts",
-       "arguments": "{}"
+       "arguments": "{\"environment\":\"LIVE\"}"
       },
       {
        "type": "function_call_output",
        "call_id": "upfront-1",
-       "output": "Analyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\nCase Analyst (a1) | on · paper | none | 0 of 4 — 4 free. | $5,000 | $10,000 | Base breakout (BASE_BREAKOUT), Momentum-leader flag (MOMENTUM_FLAG), Episodic pivot / earnings gap (EPISODIC_PIVOT), Post-earnings drift (PEAD), Pullback to a rising moving average (MA_PULLBACK), Pre-catalyst run-up (PDUFA and dated binaries) (PRE_CATALYST), Compounder accumulation (COMPOUNDER_ACCUMULATION), Leader after a sector sell-off (SECTOR_SELLOFF_LEADER)"
+       "output": "No analysts on this account."
       },
       {
        "role": "user",
