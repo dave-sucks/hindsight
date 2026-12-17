@@ -95,7 +95,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-15: +136, ER-185: the morning run's work list says a situation stock's row is its read and the company's figures come in full only when the decision rests on them; a watch's read is the table's line.
   // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
-  daily: 41_716,
+  // 2026-12-16: +251, the morning run's row is the decision read (its chart, last report and Wall Street), a watch's line pulls its row to act; reading-stocks says what a row and full hold.
+  daily: 41_967,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -173,7 +174,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +10, ER-130 (+2): How you write's note rule opens with the one-line case (nothing new, even on a repeat fire). +8, the sample's fired sale: with nothing new, one line.
   // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
   // 2026-12-15: +58, ER-139: the trigger run's row is its read of the stock (its thesis, its triggers, what happened since its last look), the company's figures in full in the stock's data after it, read again only for a later price; the sentence to read the stock in full when the row leaves something out is gone.
-  tactical: 16_246,
+  // 2026-12-16: +212, reading-stocks says a row carries the stock as get_stocks gives it, then its thesis whole with every trigger's reason, and what only full adds.
+  tactical: 16_458,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -289,7 +291,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +372, reading-stocks.md says a read gives every stock at one depth, a row is the table's fields one a line then the thesis, and how a read picks its stocks (a stock just sold comes in its situation).
   // 2026-12-14: +153, ER-178: what-holds.md says another analyst's trade is handed over, not dropped, on a shared playbook too.
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
-  chat: 19_865,
+  // 2026-12-16: +212, reading-stocks says a row carries the stock as get_stocks gives it, then its thesis whole with every trigger's reason, and what only full adds.
+  chat: 20_077,
 };
 
 /**
@@ -420,7 +423,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-16: +239, ER-189 PR 1: get_stocks' depth is detail, with row to decide, and says what each depth holds.
-  "research-run": 33_325,
+  // 2026-12-16: +537, get_theses says each depth carries the stock as get_stocks gives it, then our thesis; row is the decision read, with every reason and the trade waiting as get_trades says it.
+  "research-run": 33_862,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -519,7 +523,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-16: +239, ER-189 PR 1: get_stocks' depth is detail, with row to decide, and says what each depth holds.
-  tactical: 32_716,
+  // 2026-12-16: +537, get_theses says each depth carries the stock as get_stocks gives it, then our thesis; row is the decision read, with every reason and the trade waiting as get_trades says it.
+  tactical: 33_253,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -644,7 +649,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-16: +239, ER-189 PR 1: get_stocks' depth is detail, with row to decide, and says what each depth holds.
   // 2026-12-16: +178, ER-189 PR 2: get_trades says what waits by one rule, with its dollars and share of the account.
-  principal: 45_677,
+  // 2026-12-16: +537, get_theses says each depth carries the stock as get_stocks gives it, then our thesis; row is the decision read, with every reason and the trade waiting as get_trades says it.
+  principal: 46_214,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

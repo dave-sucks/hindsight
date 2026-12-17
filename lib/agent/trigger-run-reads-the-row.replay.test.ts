@@ -2,8 +2,8 @@
  * trigger-run-reads-the-row.replay.test.ts — the trigger run reads its stock
  * the way every door reads it (step 10, docs/plans/AGENT_ARCHITECTURE.md
  * §11.6): get_theses on the ticker, at a row's depth since Dec 10 (ER-139,
- * docs/plans/TOOLS.md §2): no trigger reasons, no bull or bear case, no raw
- * log; the rest is get_theses by name. The fire is the lead situation. Before
+ * docs/plans/TOOLS.md §2): every trigger with its reason, no bull or bear
+ * case, no raw log; the rest is get_theses by name. The fire is the lead situation. Before
  * step 10 it read the stock a second way, through its own THESIS, THE SETUP
  * and DEEP-RESEARCH EXCERPT blocks and a ladder of its own.
  *
@@ -35,10 +35,10 @@ const rowDepth = (row: Record<string, unknown>, saved: Record<string, unknown>, 
   for (const k of [...STANDING_KEYS, ...withIt]) expect([k, k in row]).toEqual([k, true]);
   for (const k of [...NEVER, ...IN_FULL_ONLY, ...without]) expect([k, k in row]).toEqual([k, false]);
   expect(row).not.toHaveProperty("setup");
-  // The row builder's at a row's depth, field for field: no trigger carries its reason.
+  // The row builder's at a row's depth, field for field: each trigger with its reason, the decision rests on it.
   const atRow = rowForModel(saved, { depth: "row" }) as Record<string, unknown>;
   for (const k of Object.keys(atRow)) expect([k, row[k]]).toEqual([k, atRow[k]]);
-  for (const line of row.triggers as string[]) expect(line).not.toMatch(/ · ".*" \[id /);
+  expect((row.triggers as string[]).some((line) => / · ".*" \[id /.test(line))).toBe(true);
 };
 const DELETED = ["THESIS (id:", "THE SETUP THIS PLAN WAS WRITTEN ON", "DEEP-RESEARCH EXCERPT", "CURRENT TRIGGER LADDER", "POSITION:\n"];
 /** The stock's Activity is the row's `said` and nothing else; these two stocks had only fires and edits, which no agent's list carries, so the row has none. */

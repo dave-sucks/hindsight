@@ -112,7 +112,7 @@ describe("PBH on 09-23, read through the builder", () => {
     // A read by name says them once above its stock too, at either depth, still with no id.
     const byName = { ...(read.output.data as Record<string, unknown>), theses: [recorded] };
     const named = rowsForModel(byName, { tickers: ["PBH"] })[0];
-    expect((named.triggers as string[]).filter((l) => /· inherited$/.test(l))).toHaveLength(0);
+    expect(((named.triggers ?? []) as string[]).filter((l) => /· inherited$/.test(l))).toHaveLength(0);
     const namedOnce = (thesesForModel(byName, { tickers: ["PBH"] } as never).inherited ?? []) as string[];
     for (const t of recorded.inheritedTriggers as Array<{ says: string }>) expect(namedOnce.join(" ")).toContain(t.says);
     for (const t of inherited) expect(JSON.stringify([named, namedOnce])).not.toContain(t.id);
