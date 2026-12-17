@@ -146,8 +146,8 @@ describe("the 8 PM Portfolio Digest's run", () => {
     // The blank lines between the reads are sent and aren't a part. The tool menu is its own row, beside the text.
     const text = view.categories.filter((c) => c.part !== "tools");
     const sentText = said(body, 0).length + view.categories[1].chars + said(body, -1).length;
-    expect(text.reduce((n, c) => n + c.chars, 0) + 2).toBe(sentText);
-    expect(view.chars - view.categories[3].chars + 2).toBe(sentText);
+    expect(text.reduce((n, c) => n + c.chars, 0)).toBe(sentText);
+    expect(view.chars - view.categories[3].chars).toBe(sentText);
     expect(view.raw).toEqual(body);
     expect(view.rawChars).toBe(JSON.stringify(body).length);
   });

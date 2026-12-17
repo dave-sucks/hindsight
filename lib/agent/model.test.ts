@@ -126,7 +126,7 @@ describe("the morning run", () => {
     // The run page opens with its trades read up front, then its message: the reads are on the Context panel.
     const thread = (db.store.runMessage as Kept[]).find((m) => m.role === "thread")!;
     const opening = JSON.parse(thread.content) as Array<{ role: string; content: Array<{ type: string; toolName?: string; text?: string }> }>;
-    expect(opening[0].content.map((p) => p.toolName)).toEqual(["get_trades"]);
+    expect(opening[0].content.map((p) => p.toolName)).toEqual(["get_stocks", "get_stocks", "get_trades"]);
     expect(opening.find((m) => m.role === "user")!.content.map((p) => p.text).join("")).toBe("It's the start of the trading day.");
   });
 });
@@ -181,8 +181,9 @@ describe("a trigger run", () => {
     expect(names.slice(0, 2)).toEqual(["Its instructions (trigger-run.md)", "The analyst"]);
     // The stock's playbook is with the instructions (expert review 2.5-1); its first message ends with the stock and the fire.
     expect(names).toContain("The stock's playbook");
-    // The stock's own part (its row and chart, ER-150 item 3) comes with the stock's data, pulled or not.
-    expect(names.slice(-3)).toEqual(["The stock", "The message", "Tool menu"]);
+    // The stock is its get_stocks read before the first message (ER-189 PR F), so the message's last fact is the market numbers.
+    expect(names).toContain("Its reads before it starts");
+    expect(names.slice(-3)).toEqual(["Market numbers", "The message", "Tool menu"]);
     expect(categories.find((c) => c.name === "The message")!.sections.map((s) => s.text).join("")).toMatch(/^A trigger fired on \$V: /);
   });
 

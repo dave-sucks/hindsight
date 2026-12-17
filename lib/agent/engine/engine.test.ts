@@ -22,7 +22,7 @@ import { instructionText } from "./instructions";
 import { withReview25 } from "./__fixtures__/review-2-5-text";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withEr189A } from "./__fixtures__/er-189-a-text";
-import { withEr189FReviewer } from "./__fixtures__/er-189-f-text";
+import { withEr189FManager, withEr189FReviewer } from "./__fixtures__/er-189-f-text";
 import { withReview51Rules } from "./__fixtures__/review-5-1-text";
 import { withReview45Rules } from "./__fixtures__/review-4-5-text";
 import { withThesisFields } from "./__fixtures__/thesis-fields-text";
@@ -206,7 +206,7 @@ describe("the Portfolio Manager", () => {
     const withRowByName = (t: string) => t.replace("Then read the stocks you are weighing in full, together in one call:", "Then read the stocks you are weighing, together in one call:");
     // ER-189 PR E: the account and the waiting trades are its up-front calls (./__fixtures__/er-189-e-text.ts); PR F: the stock table too.
     expect(built.calls?.map((c) => c.tool)).toEqual(["get_positions", "get_stocks", "get_trades"]);
-    expect(built.instructions).toBe(withEr189A(`${withEr189EManager(withRowByName(withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`));
+    expect(built.instructions).toBe(withEr189FManager(withEr189A(`${withEr189EManager(withRowByName(withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))))}${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`)));
     const marketWithoutWatching = withoutSnapshot(withOneSnapshot(market.slice(0, market.indexOf("\n\n### Watching"))));
     // Expert review 1.14-10: the funds board (a stand-in, lib/market-data/__fixtures__/funds-board-standin.ts); ER-150: the industry funds, after the market numbers under the market's heading.
     const at = marketWithoutWatching.indexOf("\n\n### Market digest");

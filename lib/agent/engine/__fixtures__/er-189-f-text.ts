@@ -6,3 +6,6 @@ export const withEr189FResearch = (text: string) =>
 
 /** ER-189 PR F: the Market Reviewer's stock table is read before its first message. */
 export const withEr189FReviewer = (text: string) => text.replace("and the stock table each stock's next report: search the web", "and the stock table, read before it, each stock's next report: search the web");
+
+/** ER-189 PR F: the Portfolio Manager's stock table is read before its first message. */
+export const withEr189FManager = (text: string) => text.replace("The stock table in your first message lists every stock", "The stock table, read before your first message, lists every stock");

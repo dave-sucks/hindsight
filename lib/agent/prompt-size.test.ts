@@ -176,8 +176,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
   // 2026-12-15: +58, ER-139: the trigger run's row is its read of the stock (its thesis, its triggers, what happened since its last look), the company's figures in full in the stock's data after it, read again only for a later price; the sentence to read the stock in full when the row leaves something out is gone.
   // 2026-12-17: −28, ER-189 PR E: the trigger run starts from the stock's trades (a get_trades call), not the portfolio snapshot.
-  // 2026-12-17: −321, ER-189 PR F: the stock in full is a get_stocks call before it starts (not in this sample); its instructions say that read is its read of the stock.
-  tactical: 15_897,
+  // 2026-12-17: −34, ER-189 PR F: the stock's row is a get_stocks call before the first message (counted here with its call line); its instructions say that read is its read of the stock.
+  tactical: 16_184,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.

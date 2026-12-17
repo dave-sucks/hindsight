@@ -158,7 +158,7 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
   it("CEG 09-14: the fired price is the price to act on when the tool's quote fails", () => {
     const prompt = triggerRunSent(makeArgs({ fired: { price: 264.91 } }));
     expect(prompt).toContain('at $264.91 (trigger');
-    expect(prompt).toContain("When the stock's data has no live price, the price the trigger fired at is the latest you have.");
+    expect(prompt).toContain("When it has no live price, the price the trigger fired at is the latest you have.");
   });
 
   it("the triggers say what the run now waits for, not a prose list or a deleted Manage line", () => {
