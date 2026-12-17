@@ -48,6 +48,12 @@ jest.mock("@/lib/market-data/live-quote", () => {
   };
 });
 
+// The stocks' data at row or full is get_stocks' (readStockData): a line a stock in its place, no vendor called.
+jest.mock("@/lib/agent/tools/get-stock-data", () => ({
+  ...jest.requireActual("@/lib/agent/tools/get-stock-data"),
+  readStockData: jest.fn(async (tickers: string[]) => ({ stocks: tickers.map((t) => ({ ticker: t, text: `# $${t}\n\nIts data.` })), more: null })),
+}));
+
 import { getTheses } from "./get-theses";
 import { thesesIn } from "@/lib/agent/stock-table";
 import { getBars, getLatestPrices } from "@/lib/alpaca";

@@ -22,7 +22,7 @@ describe("the framework's read section follows row-for-model.ts", () => {
     const printed = (sample: string) => sample.split("\n").map((l) => l.match(/^([a-zA-Z_]+): /)?.[1]).filter((k): k is string => !!k && keys.full.includes(k));
     // Every key a sample prints is one the read says it sends.
     for (const k of printed(samples.row)) expect(["row", k, keys.row.includes(k)]).toEqual(["row", k, true]);
-    expect(samples.row).toMatch(/^street: .*avg \$/m);
+    expect(samples.row).toMatch(/^triggers: .*"Under the gap day's low\." \[id t_fl\]/m);
     expect(samples.row).toMatch(/^kpis: /m);
     expect(samples.row).not.toMatch(/^(bull_case|bear_case|snapshot|history): /m);
     expect(samples.full).toMatch(/^bull_case: /m);

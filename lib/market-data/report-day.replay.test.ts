@@ -15,7 +15,6 @@ import { computePriceStructure, reportDayOf, REPORT_DAY_LOOKBACK, type DailyBar 
 import { fillValue, noNumberWhy } from "@/lib/agent/knowledge/playbooks";
 import { priceExpectation } from "@/lib/agent/expectation";
 import { getSetup } from "@/lib/agent/knowledge/setups";
-import { lastReportLine } from "@/lib/agent/last-report";
 
 type Raw = [string, number, number, number, number, number];
 const bars = (name: "PANW" | "SPY" | "KEYS", through = "2026-11-25"): DailyBar[] =>
@@ -74,22 +73,5 @@ describe("what a drift buy expects: twice its risk above the buy in about 60 tra
   it("no floor under the buy, no number", () => {
     expect(fillValue("{twiceRisk}", { chart: null, buy: 100, sale: null })).toBeUndefined();
     expect(noNumberWhy("{twiceRisk}", { chart: null, buy: 100, sale: null })).toBe("the stock has no sell price under the buy");
-  });
-});
-
-describe("the row's last report", () => {
-  const report = { symbol: "PANW", reportDate: "2026-11-18", hour: "amc", epsActual: 1.05, epsEstimate: 0.99, surprisePct: 6.06, revenueActual: null, revenueEstimate: null, quarter: 1, year: 2027 };
-
-  it("the numbers, then how the report day traded", () => {
-    const chart = computePriceStructure({ bars: bars("PANW"), spyBars: bars("SPY"), report: { date: "2026-11-18", hour: "amc" } });
-    expect(lastReportLine(report, chart)).toBe(
-      "Reported 2026-11-18 (after close): EPS $1.05 vs $0.99 est — beat by 6.1%. Report day 2026-11-19 (the report came after the close on 2026-11-18; 4 sessions ago): closed +6.4% against the S&P's -2.0%, opened +4.7%, " +
-        `${chart!.reportDay!.volumeRatio!.toFixed(1)}× its 20-day volume; low $350.52 · middle $360.26 · high $370.00.`,
-    );
-  });
-
-  it("the evening of the report: its report day hasn't closed yet", () => {
-    const chart = computePriceStructure({ bars: bars("PANW", "2026-11-18"), report: { date: "2026-11-18", hour: "amc" } });
-    expect(lastReportLine(report, chart)).toMatch(/beat by 6\.1%\. Its report day hasn't closed yet\.$/);
   });
 });

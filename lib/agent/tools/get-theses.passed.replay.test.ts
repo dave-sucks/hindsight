@@ -1,7 +1,7 @@
 /**
  * get-theses.passed.replay.test.ts — a thesis passed on or retired, read by
  * every agent the same way (docs/plans/TOOLS.md §2, T-31): a line of the one
- * stock table (positions design, PR 7c), its Status how and why it ended, its
+ * stock table (positions design, PR 7c), its Status how it ended, Why it ended the first sentence of its closing note, its
  * Since the move since that day's close against the S&P. The Portfolio Manager and the look back read it
  * through the one schema, on the account; until PR 2 their read had no
  * status. Stand-in stocks and prices.
@@ -69,6 +69,10 @@ describe.each([
     expect(cell(of("AXGN"), 1)).toBe("passed");
     expect(cell(of("BBB"), 1)).toBe("sold");
     expect(cell(of("DDD"), 1)).toBe("passed");
+    // Why it ended: the first sentence of its closing note, as stored.
+    expect(cell(of("AXGN"), 2)).toBe("Too extended after the run.");
+    expect(cell(of("BBB"), 2)).toBe("Sold at the floor.");
+    expect(cell(of("DDD"), 2)).toBe("No edge.");
     // The day it ended, that day's last close (or the one before it), and the S&P over the same days; no price now (no quote here), so no move.
     expect(of("AXGN")).toMatch(/ \| Dec 1 \| (?:[+−-][\d.]+%|—) \| \+2\.0% \| /);
     expect(of("BBB")).toMatch(/ \| Nov 20 \| (?:[+−-][\d.]+%|—) \| \+2\.0% \| /);

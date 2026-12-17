@@ -261,7 +261,7 @@ export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"):
   if (action === "MOVE") {
     // A move to another analyst trades no shares: no price, no S&P, no dollars.
     const line = [p.symbol, tradeWords(p), p.analyst ?? "no analyst", ...playbookOf(p), proposed, answerOf(p, detail), `id ${p.id}`].join(" · ");
-    return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
+    return detail === "full" ? withReason(line, p.rationale) : line;
   }
   const what = tradeWords(p);
   const then = priceThen(p);
@@ -276,7 +276,12 @@ export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"):
   const history = historyWords(p);
   const worth = worthWords(p, then.price);
   const line = [p.symbol, what, ...(worth ? [worth] : []), p.analyst ?? "no analyst", ...playbookOf(p), `${proposed} at ${then.words}`, answerOf(p, detail), ...(history ? [history] : []), `${now}; ${sp}`, ...(dollars ? [dollars] : []), `id ${p.id}`].join(" · ");
-  return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
+  return detail === "full" ? withReason(line, p.rationale) : line;
+}
+
+/** A trade's line at `full`: its reason on the next line, whole. The stock's row says a waiting trade so (lib/agent/row-for-model.ts). */
+export function withReason(line: string, rationale: string | null | undefined): string {
+  return rationale?.trim() ? `${line}\n  Reason: ${rationale.trim()}` : line;
 }
 
 

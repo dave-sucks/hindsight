@@ -139,7 +139,7 @@ describe("MU 10-13 08:00 ET: the 10-12 sale is waiting, and the run's work is it
     expect(row?.needsAction).not.toMatchObject({ kind: "SALE_DECLINED" });
     // Its line, as get_trades gives it, says it was proposed five times since the first sale on the holding (Sep 28).
     const waiting = String(modelRow?.proposal_waiting);
-    expect(waiting).toMatch(/^MU · Sell 13 sh · Replay Analyst · proposed Oct 12 at a price not saved · waiting for the owner, until Oct 13's close · proposed 5 times since Sep 28 · /);
+    expect(waiting).toMatch(/^MU · Sell 13 sh · (?:\$[\d,]+, [\d.]+% of the account · )?Replay Analyst · proposed Oct 12 at a price not saved · waiting for the owner, until Oct 13's close · proposed 5 times since Sep 28 · /);
     expect(waiting).toMatch(/ · would realize \+\$[\d,.]+ · id cmv5ai923000206jkdvqzvc20; its order Market, Day$/);
   });
 
@@ -191,7 +191,7 @@ describe("NVDA 10-09 08:00 ET: the fired $236 sale is its work, with that sale w
     const { row, modelRow } = await morningRead(nvSeed(), nv.run.startedAt, "NVDA", nv.price);
     expect(row?.situations).toEqual(nv.readSituations);
     expect(row?.needsAction).toMatchObject({ kind: "TRIGGER_FIRED", action: "EXIT" });
-    expect(String(modelRow?.proposal_waiting)).toMatch(/^NVDA · Sell 33 sh · Replay Analyst · proposed Oct 8 /);
+    expect(String(modelRow?.proposal_waiting)).toMatch(/^NVDA · Sell 33 sh · (?:\$[\d,]+, [\d.]+% of the account · )?Replay Analyst · proposed Oct 8 /);
   });
 
   it("the work-list check asks for NVDA when the run wrote nothing on it", async () => {

@@ -149,10 +149,10 @@ async function historiesOf(orders: readonly OrderWithAnalyst[], bars: Map<string
 }
 
 /** Each order's facts by its id, the orders read by the run's user: what `get_trades` writes its line from. */
-export async function tradeFactsMap(orderIds: readonly string[], ctx: Pick<ToolContext, "userId" | "alpacaCreds" | "runEnvironment">): Promise<Map<string, ProposalFacts>> {
+export async function tradeFactsMap(orderIds: readonly string[], ctx: Pick<ToolContext, "userId" | "alpacaCreds" | "runEnvironment">, opts: { account?: boolean } = {}): Promise<Map<string, ProposalFacts>> {
   if (!orderIds.length) return new Map();
   const orders = await prisma.order.findMany({ where: { id: { in: [...orderIds] }, userId: ctx.userId }, include: ORDER_WITH_ANALYST });
-  return new Map((await proposalFactsOf(orders, ctx)).map((p) => [p.id, p] as const));
+  return new Map((await proposalFactsOf(orders, ctx, new Date(), opts)).map((p) => [p.id, p] as const));
 }
 
 /** The facts of the orders named, on the run's own account: what `get_trades` writes each one's line and row from. */

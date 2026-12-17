@@ -52,7 +52,7 @@ describe("a stock just sold, in the one list", () => {
   it("a read of the just sold situation finds it at its retired status, one block with the sale and who sold it", async () => {
     const { data, text } = await read({ situation: ["just sold"], detail: "row" });
     expect(text).toContain("\n### SSS\n");
-    expect(text).toMatch(/^Status: sold$/m);
+    expect(text).toMatch(/^SSS · Ours sold\b/m);
     expect(text).toMatch(/^Situation: Just sold$/m);
     // Its row carries the situation by its code too, for the Agent work tab.
     expect((data.stocks as { rows: Array<{ ticker: string; situationCodes?: string[] }> }).rows.find((r) => r.ticker === "SSS")?.situationCodes).toEqual(["SOLD_ONE_REVIEW"]);

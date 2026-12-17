@@ -6,8 +6,7 @@
 import msft from "./__fixtures__/nasdaq-street-MSFT-2026-11-02.json";
 import smmt from "./__fixtures__/nasdaq-street-SMMT-2026-11-02.json";
 import apmd from "./__fixtures__/nasdaq-street-APMD-2026-12-03.json";
-import { epsDetail, parseStreet, streetLine, type StreetResponses } from "@/lib/market-data/street-consensus";
-import { rowForModel } from "@/lib/agent/row-for-model";
+import { epsDetail, parseStreet, type StreetResponses } from "@/lib/market-data/street-consensus";
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 
@@ -83,28 +82,6 @@ describe("parseStreet", () => {
 });
 
 describe("the words", () => {
-  it("the row builder prints the Street line from a row with street set", () => {
-    const street = parseStreet("MSFT", msft, "2026-11-02");
-    const out = rowForModel({ id: "t_msft", ticker: "MSFT", status: "WATCHING", direction: "LONG", street }) as Record<string, unknown>;
-    expect(out.street).toBe("35 buy / 3 hold / 0 sell · targets $440–$750, avg $634 (as of 11-02) · next-quarter EPS $4.85, 6 up / 3 down in 4 weeks");
-    expect(streetLine({ street: parseStreet("SMMT", smmt, "2026-11-02") })).toBe(
-      "8 buy / 5 hold / 0 sell · targets $11.90–$43.00, avg $27.49 (as of 11-02) · next-quarter EPS -$0.28, 0 up / 0 down in 4 weeks",
-    );
-    // BBIO on 2026-11-02: one format across the range.
-    expect(streetLine({ street: { ...street, targetLow: 88, targetHigh: 156, targetAvg: 110.12 } })).toContain("targets $88–$156, avg $110");
-    // A month of rows says which way the average moved; without one, nothing is claimed.
-    expect(streetLine({ street: { ...street, targetLow: 88, targetHigh: 156, targetAvg: 110.12 }, streetMonthAgo: { ...street, targetAvg: 98 } })).toMatch(/avg \$110(\.12)?, from \$98(\.00)? a month ago/);
-    expect(streetLine({ street: { ...street, targetLow: 88, targetHigh: 156, targetAvg: 110.12 }, streetMonthAgo: { ...street, targetAvg: 110.12 } })).not.toContain("a month ago");
-    expect(streetLine({ street: null })).toBeNull();
-  });
-
-  it("the street line is Wall Street's numbers alone: no room-to-the-floor ratio (gone 2026-11-16, the house has no target)", () => {
-    const street = { ...parseStreet("MSFT", msft, "2026-11-02"), targetAvg: 511.57 };
-    const line = String(streetLine({ street, status: "WATCHING", direction: "LONG", price: { current: 353.07 } }));
-    expect(line).toContain("avg $512");
-    expect(line).not.toMatch(/room|floor|\d\.\d×/);
-  });
-
   it("the EPS consensus in full", () => {
     expect(epsDetail(parseStreet("MSFT", msft, "2026-11-02"))).toBe(
       "next-quarter EPS $4.85, 6 up / 3 down in 4 weeks (quarter ending Dec 2026, 15 estimates; was $4.84 a week ago, $4.83 a month ago) · fiscal-year EPS $19.79, 9 up / 3 down",

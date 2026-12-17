@@ -103,12 +103,14 @@ describe("MU, a holding: its triggers as their sentences, and what we paid", () 
     expect(oldKeysOn(stock)).toEqual([]);
   });
 
-  it("the get_theses row the model reads says what we paid off the position, never a cached entry", async () => {
+  it("the get_theses row the model reads says the gain off the position, never a cached entry", async () => {
     const { model, screen } = await read(mu);
     const text = JSON.stringify(model);
     expect(text).not.toMatch(OLD_KEYS);
     expect(text).toContain("Shares: 11");
-    expect(text).toContain("Cost: $911.42");
+    // What we paid is get_positions'; the row says the shares and the gain from it.
+    expect(text).not.toContain("Cost:");
+    expect(text).toMatch(/Gain: [+-][\d.]+%/);
     expect(text).toContain("Sell if below $804");
     expect(JSON.stringify(screen)).not.toMatch(/"(entryPrice|targetPrice|stopLoss)"/);
   });

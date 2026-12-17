@@ -10,6 +10,7 @@
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { stockTableLines, type StockTableRow } from "@/lib/agent/stock-table";
 import { openPositionCells } from "@/lib/agent/position-line";
+import { proposalLine } from "@/lib/agent/proposal-line";
 
 type Row = Record<string, unknown>;
 
@@ -48,10 +49,7 @@ export const CRWD_ROW: Row = {
   needsAction: { kind: "TRIGGER_FIRED", action: "REVIEW", repeatLine: "This has fired 3 days running." },
   position: { quantity: 14, avgCost: 404.1, openedAt: "2026-10-15T14:31:00.000Z", peakPrice: 420.5 },
   proposals: [{ side: "SELL", intent: "CLOSE", quantity: 14, createdAt: "2026-10-16T13:31:00.000Z", expiresAt: "2026-10-17T13:31:00.000Z", proposedPrice: 416.8, triggerIds: [], rationale: "Up 10% in a week, into more than the case can carry; take the gain and buy back under the 50-day." }],
-  price: { current: 418.2, dayChangePct: 6.8, asOf: "2026-10-16T15:40:00.000Z" },
   chart: { asOf: "2026-10-15", sma20: 402, sma50: 388, sma50Slope: "RISING", sma200: 351, rsi14: 64, low20: 371, high20: 421, high52w: 421, atr14: 9.8, rsVsSpy1M: 4, rsVsSpy3M: 9, volumeAvg20: 4_200_000, move5dPct: 3.1, move20dPct: 7.9 },
-  street: { ticker: "CRWD", asOf: "2026-10-16", targetLow: 380, targetAvg: 451, targetHigh: 520, analysts: 30, buy: 23, hold: 7, sell: 0, epsNextQuarter: 1.04, epsNextQuarterUp: 6, epsNextQuarterDown: 1 },
-  streetMonthAgo: { targetAvg: 432 },
   resolved: {
     currentPrice: 418.2,
     floorRisk: { line: "At the $384 floor, 14 shares lose $281 — 0.3% of the account." },
@@ -96,7 +94,18 @@ const CRWD_LINE: StockTableRow = {
     "Review if within 5 days before earnings",
     "Review every 30 days",
   ],
+  // Each one's id, short as the row says them (lib/agent/triggers/short-id.ts).
+  triggerIds: ["t_fl", "t_ga", "t_st", "t_re", "t_cl"],
   outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, reportDays: null, waiting: "sell 14",
+  // The trade waiting, as get_trades' line says it (lib/agent/proposal-line.ts).
+  waitingLines: [
+    proposalLine({
+      id: "o_51c3", symbol: "CRWD", intent: "CLOSE", side: "SELL", direction: "LONG", quantity: 14, analyst: "Growth", analystId: null, moveTo: null,
+      status: "AWAITING_APPROVAL", proposed: true, createdAt: "2026-10-16T13:31:00.000Z", proposedPrice: 416.8, closeBefore: null,
+      now: { price: 418.2, close: null }, spSince: 0.002, rationale: null, rejectionMessage: null, withdrawnReason: null, filledPrice: null, filledAt: null,
+      expiresAt: "2026-10-17T13:31:00.000Z", avgCost: 404.1, accountValue: 112_000, playbook: "Post-earnings drift",
+    }),
+  ],
 };
 
 /** One read as the model gets it, as text: the one line as is; a row as `key: value` lines, a list's items joined. */

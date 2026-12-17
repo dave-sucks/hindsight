@@ -110,7 +110,7 @@ describe("the row in full", () => {
       // An agent's own trigger says nothing of who set it (expert review 2.1); the owner's still does.
       'Sell if below $40.80 · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_fl]',
       'Review if above $47 · set by hand · "The objective." [id t_ta]',
-      "Sell if 12% below the high since we bought · inherited",
+      // An inherited rule that hasn't fired is said once above the read's stocks (inheritedOnce).
       'Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET · "Read the filing first." [id acct]',
     ]);
     expect(row.belief).toBe("IOT drifts to $47 within 60 days.");
@@ -129,7 +129,7 @@ describe("the row in full", () => {
   it("a trade a trigger made says its line as get_trades gives it, the trigger behind it and its reason; one a trigger made that is gone says so", () => {
     const card = { id: "o2", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: null, proposedPrice: 40.75, triggerIds: ["t_floor"], rationale: "The shelf broke on volume [WEB:x].", line: SALE_LINE };
     const fromTrigger = rowForModel({ ...held(), proposals: [card] }) as Row;
-    expect(fromTrigger.proposal_waiting).toBe(`${SALE_LINE}; made by "Sell if below $40.80". Its reason: The shelf broke on volume.`);
+    expect(fromTrigger.proposal_waiting).toBe(`${SALE_LINE}; made by "Sell if below $40.80"\n  Reason: The shelf broke on volume.`);
     const gone = rowForModel({ ...held(), proposals: [{ ...card, triggerIds: ["t_removed"], rationale: null }] }) as Row;
     expect(gone.proposal_waiting).toBe(`${SALE_LINE}; made by a trigger no longer on the stock`);
     // A row read before the line was kept: the same writer, from what the row holds (the S&P not priced).
@@ -154,11 +154,10 @@ describe("the row in full", () => {
     );
   });
 
-  it("an inherited rule carries its id only once it has fired; the stock's own rules always do", () => {
+  it("an inherited rule is on the row once it has fired, with its id; the stock's own rules always carry theirs", () => {
     const lines = row.triggers as string[];
-    const unfired = lines.find((l) => l.startsWith("Sell if 12% below the high"))!;
+    expect(lines.some((l) => l.startsWith("Sell if 12% below the high"))).toBe(false);
     const fired = lines.find((l) => l.startsWith("Review if it files"))!;
-    expect(unfired).not.toContain("[id");
     expect(fired).toMatch(/\[id acct\]$/);
     for (const own of lines.filter((l) => !l.includes("· inherited"))) expect(own).toMatch(/\[id t_\w+\]$/);
   });
@@ -205,7 +204,7 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("conviction_rationale"));
   });
 
-  it("at a row's depth leaves the full-only fields out, cuts the long texts and drops the trigger reasons", () => {
+  it("at a row's depth leaves the full-only fields out, and says every other field whole, the trigger reasons with them", () => {
     const long = {
       ...held(),
       coreBelief: "IOT drifts to $47 within 60 days. Revisions keep coming.",
@@ -214,19 +213,18 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     };
     const row = rowForModel(long, { depth: "row" }) as Row;
     for (const k of ["bull_case", "bear_case", "history", "company", "supersededBy", "paper_record"]) expect([k, k in row]).toEqual([k, false]);
-    // A cut text ends "…": the row says it is short of the whole.
-    expect(row.belief).toBe("IOT drifts to $47 within 60 days. …");
-    expect(row.opinion).toBe("Bullish at $40.51: the drift holds. …");
-    expect(String(row.proposal_waiting)).toMatch(/Its reason: The shelf broke on volume\. …$/);
+    // A row is the decision read: what a decision rests on, whole.
+    expect(row.belief).toBe(long.coreBelief);
+    expect(row.opinion).toBe(long.outlookReason);
+    expect(String(row.proposal_waiting)).toMatch(/\n  Reason: The shelf broke on volume\. A second sentence\.$/);
     expect(row.triggers).toEqual([
-      "Sell if below $40.80 · fired 10-07 10:40 ET [id t_fl]",
-      "Review if above $47 · set by hand [id t_ta]",
-      // An inherited rule that fired stays on its row, with its id and no reason; one that hasn't is said once above the rows.
-      "Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET [id acct]",
+      'Sell if below $40.80 · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_fl]',
+      'Review if above $47 · set by hand · "The objective." [id t_ta]',
+      // An inherited rule that fired stays on its row, with its id and its reason; one that hasn't is said once above the rows.
+      'Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET · "Read the filing first." [id acct]',
     ]);
     const full = rowForModel(long) as Row;
-    expect(full.belief).toBe(long.coreBelief);
-    expect(String(full.proposal_waiting)).toMatch(/A second sentence\.$/);
+    for (const k of ["belief", "opinion", "proposal_waiting", "triggers"]) expect([k, full[k]]).toEqual([k, row[k]]);
   });
 
   it("ER-158: a trigger that fired says when it fires next beside when it fired, in the words get_theses gives it", () => {
@@ -234,7 +232,7 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     const base = held();
     const triggers = (base.triggers as Array<Record<string, unknown>>).map((t) => (t.id === "t_floor" ? { ...t, firesNext: next } : t));
     const row = rowForModel({ ...base, triggers }, { depth: "row" }) as Row;
-    expect((row.triggers as string[])[0]).toBe(`Sell if below $40.80 · fired 10-07 10:40 ET · ${next} [id t_fl]`);
+    expect((row.triggers as string[])[0]).toBe(`Sell if below $40.80 · fired 10-07 10:40 ET · ${next} · "Under the breakout shelf." [id t_fl]`);
   });
 });
 
@@ -298,7 +296,6 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
     expect((rowForModel(priced()) as Row).triggers).toEqual([
       'Sell if below $40.80 · met now, the price 0.7% under it · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_fl]',
       'Review if above $47 · 16.0% above the price · set by hand · "The objective." [id t_ta]',
-      "Sell if 12% below the high since we bought · today $37.70, 6.9% under the price · inherited",
       'Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET · "Read the filing first." [id acct]',
     ]);
   });
@@ -330,6 +327,8 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
     // A rule that fired stays on its row with its id.
     expect((listed.triggers as string[]).some((t) => t.includes("[id acct]"))).toBe(true);
     expect(rowForModel(withCompany) as Row).toHaveProperty("company");
+    // In full the same: the read says the unfired ones above its stocks.
+    expect((rowForModel(withCompany) as Row).triggers).toEqual(listed.triggers);
     expect(inheritedOnce([withCompany, { ...quiet(), inheritedTriggers: [{ id: "a_buy", says: "Review if within 5 days before earnings", level: "ACCOUNT" }] }])).toEqual([
       "Every holding also inherits these rules from its analyst and the account: Sell if 12% below the high since we bought.",
       "Every watch also inherits these rules from its analyst and the account: Review if within 5 days before earnings.",

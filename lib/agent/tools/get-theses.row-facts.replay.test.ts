@@ -84,12 +84,12 @@ async function read(args: { limit?: number; tickers?: string[]; detail?: string 
   return { mod, model, screen, screenRow: row(thesesIn(screen), "AAA"), modelRow: row(modelRows, "AAA") };
 }
 
-/** A stock's block in a read at row or full: its heading, its table cells, its thesis, its chart line. */
+/** A stock's block in a read at row or full: its heading, the stock as get_stocks gives it (its line, its chart line, its data), then our thesis. */
 const blockOf = (model: Record<string, unknown>, ticker: string) => ((model.stocks as string[]) ?? []).find((b) => b.startsWith(`### ${ticker}\n`)) ?? "";
-const chartIn = (block: string) => block.split("\n").filter((l) => l.startsWith("chart: "));
+const chartIn = (block: string) => block.split("\n").filter((l) => /^[A-Z]+: as of the /.test(l));
 
 describe("get_theses — the facts on the saved row", () => {
-  it("the saved full row carries the position, the proposal, the price, the chart and the inherited rules", async () => {
+  it("the saved full row carries the position, the proposal, the chart and the inherited rules; the price is the stock's", async () => {
     const { screenRow } = await read();
     expect(screenRow.position).toEqual({ quantity: 10, avgCost: 100, openedAt: expect.any(Date), peakPrice: 112 });
     // Only the order still awaiting approval; the expired one is not a proposal.
@@ -97,10 +97,10 @@ describe("get_theses — the facts on the saved row", () => {
       {
         id: "o_add", side: "BUY", intent: "ADD", direction: "LONG", quantity: 10, createdAt: expect.any(Date), expiresAt: expect.any(Date), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [], firedLine: null, limitPrice: null, orderWords: "Market, Day", floor: null,
         // Its line, as get_trades gives it: the row says the trade in these words.
-        line: expect.stringMatching(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · /),
+        line: expect.stringMatching(/^AAA · Add 10 sh · (?:\$[\d,]+, [\d.]+% of the account · )?Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · /),
       },
     ]);
-    expect(screenRow.price).toEqual({ current: 91, dayChangePct: 0, asOf: expect.any(String) });
+    expect(screenRow).not.toHaveProperty("price");
     const chart = screenRow.chart as Record<string, unknown>;
     expect(chart.asOf).toBe(snapshot.asOf);
     expect(chart).toMatchObject({ sma20: 85.25, sma50: 78.1, sma200: 70.4, high52w: 95, low20: 80, volumeAvg20: 1_200_000, atr14: 2.15, rsVsSpy1M: 3.2, rsVsSpy3M: -1.1 });
@@ -119,7 +119,7 @@ describe("get_theses — the facts on the saved row", () => {
     const { mod, model, modelRow } = await read();
     // The raw facts never reach the model; the position is the stock's table line's (Position), never the row's.
     for (const k of ["proposals", "inheritedTriggers", "position"]) expect(modelRow).not.toHaveProperty(k);
-    // The price and the chart are the stock's: its table cells and its chart line, in its block (ER-150 item 3). AAA's
+    // The price and the chart are the stock's: get_stocks' line and chart line, in its block (ER-150 item 3). AAA's
     // block sends the chart line, as a read by name does.
     for (const k of ["price", "chart"]) expect(modelRow).not.toHaveProperty(k);
     const aaa = blockOf(model, "AAA");
@@ -129,26 +129,27 @@ describe("get_theses — the facts on the saved row", () => {
     expect(charts).toEqual(chartIn(blockOf(byName.model, "AAA")));
     expect(charts).toHaveLength(1);
     expect(mod.ROW_FACTS).toContain("inheritedTriggers");
-    // The position, one fact a field, in the one writer's words: the shares, the cost, the gain, then the rest.
+    // The position, one fact a field, in the one writer's words: the shares, the gain, then the rest; what we paid is get_positions'.
     expect(aaa).toMatch(/^Shares: 10$/m);
-    expect(aaa).toMatch(/^Cost: \$100\.00$/m);
+    expect(aaa).not.toMatch(/^Cost:/m);
     expect(aaa).toMatch(/^Gain: -9\.0%$/m);
     expect(aaa).toMatch(/^Position: worth \$910 \(-\$90(, \+\$0 on the day)?\)(, [\d.]+% of the account)?; high since we bought \$112\.00, now 18\.8% under it$/m);
     // The trade that waits: when and at what price, the move since, its expiry, and its reason.
-    expect(modelRow.proposal_waiting).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · .*\$91\.00.*, −4\.2% since; S&P not priced · id o_add; its order Market, Day\. Its reason: Adding on the reclaim of the 50-day\.$/);
-    // The price is the table's cell, for a read by name too.
-    expect(blockOf(byName.model, "AAA")).toMatch(/^Price: \$91\.00$/m);
-    expect(charts[0]).toMatch(/^chart: as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · ATR \$[\d.]+ \([\d.]+% of the price\) · 20d range \$80\.00–\$90\.00 · 52w range /);
+    expect(modelRow.proposal_waiting).toMatch(/^AAA · Add 10 sh · (?:\$[\d,]+, [\d.]+% of the account · )?Replay Analyst · proposed \w{3} \d+ at \$95\.00 · waiting for the owner, until \w{3} \d+'s close · .*\$91\.00.*, −4\.2% since; S&P not priced · id o_add; its order Market, Day\n  Reason: Adding on the reclaim of the 50-day\.$/);
+    // The price is get_stocks' line's, for a read by name too, said once.
+    expect(blockOf(byName.model, "AAA")).toMatch(/^AAA · Ours held · Price \$91\.00 · /m);
+    expect(blockOf(byName.model, "AAA").match(/\$91\.00/g)?.length).toBeGreaterThan(0);
+    expect(charts[0]).toMatch(/^AAA: as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · ATR \$[\d.]+ \([\d.]+% of the price\) · 20d range \$80\.00–\$90\.00 · 52w range /);
     const triggers = modelRow.triggers as string[];
     expect(triggers).toHaveLength(2);
     // The floor with where the price is against it, priced by the trigger check's reader.
     expect(triggers[0]).toMatch(/^Sell if below \$95.* · met now, the price 4\.2% under it .*\[id floo\]$/);
     // AAA holds nothing of its own but the floor, and its row says so.
     expect(triggers[1]).toBe("No holding trigger besides the floor.");
-    // The analyst's clock has not fired on this stock: on the analyst's list it is said once above the rows, with no id.
+    // The analyst's clock has not fired on this stock: it is said once above the rows, with no id, at row and in full.
     expect(model.inherited).toEqual(["Every holding also inherits these rules from its analyst and the account: Review every 7 days."]);
-    // A read in full keeps it on the row: nothing a run could name to edit or remove.
-    expect((named.triggers as string[]).at(-1)).toBe("Review every 7 days · inherited");
+    expect(byName.model.inherited).toEqual(model.inherited);
+    expect(named.triggers).toEqual(triggers);
   });
 
   it("the stock's own waiting trade leaves its playbook to the row's first line; one under another thesis names its own", async () => {
@@ -162,10 +163,10 @@ describe("get_theses — the facts on the saved row", () => {
     const { modelRow } = await read({ tickers: ["AAA"], detail: "full" }, other);
     // AAA's playbook, said once: on the row's first line. Its own trade's line is get_trades' without it.
     expect(String(modelRow.stock)).toMatch(/^AAA · held · long · Base breakout · /);
-    expect(String(modelRow.proposal_waiting)).toMatch(/^AAA · Add 10 sh · Replay Analyst · proposed /);
+    expect(String(modelRow.proposal_waiting)).toMatch(/^AAA · Add 10 sh · (?:\$[\d,]+, [\d.]+% of the account · )?Replay Analyst · proposed /);
     expect(String(modelRow.proposal_waiting)).not.toContain("playbook");
     // The other thesis's trade is on its own playbook, and its line says which.
-    expect(String(modelRow.waiting_elsewhere)).toMatch(/^AAA · Buy 5 sh · Other Analyst · playbook Post-earnings drift · proposed /);
+    expect(String(modelRow.waiting_elsewhere)).toMatch(/^AAA · Buy 5 sh · (?:\$[\d,]+, [\d.]+% of the account · )?Other Analyst · playbook Post-earnings drift · proposed /);
   });
 
   it("a stock in no situation is a line of the stock table at line, and a block like any other at row", async () => {
@@ -178,9 +179,10 @@ describe("get_theses — the facts on the saved row", () => {
     expect(bbb.situations).toEqual([]);
     expect(bbb.thesis).toBeDefined();
     const block = blockOf(model, "BBB");
-    expect(block).toMatch(/^Status: watch$/m);
-    expect(block).toMatch(/^Industry: not classified$/m);
-    expect(block).toMatch(/^Price: \$33\.00$/m);
+    // The stock as get_stocks gives it, then our thesis on it.
+    expect(block).toMatch(/^BBB · Ours watch · Price \$33\.00 · /m);
+    expect(block).toMatch(/^## Our thesis on \$BBB$/m);
+    expect(block).not.toMatch(/^Industry:/m);
     // An empty cell is left out of a block: no situation said.
     expect(block).not.toMatch(/^Situation:/m);
     expect(model).not.toHaveProperty("quiet_theses");

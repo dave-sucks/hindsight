@@ -384,14 +384,14 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       for (const p of legacy) p.proposedPrice = prices.get(p.id) ?? null;
     }
 
-    // Each waiting trade's line, the one get_trades gives it, with its history: the row says the trade in those
-    // words, and nothing else writes a waiting trade (ER-150 final review, item 2). The stock's own trade leaves out
-    // its playbook, which the row's first line names; a trade under another thesis names its own.
+    // Each waiting trade's line, the one get_trades gives it, with its history, its dollars and its share of the
+    // account: the stock table's cell and the row say the trade in those words, and nothing else writes a waiting
+    // trade. The stock's own trade leaves out its playbook, which its line names; a trade under another thesis names its own.
     const own: Array<{ id: string; line?: string | null }> = Array.from(load.proposals.values()).flat();
     const others: Array<{ id: string; line?: string | null }> = Array.from(load.otherCards.values()).flat();
     if (own.length + others.length && ctx.userId) {
       try {
-        const facts = await tradeFactsMap([...own, ...others].map((c) => c.id), { userId: ctx.userId, alpacaCreds: ctx.alpacaCreds, runEnvironment: ctx.runEnvironment });
+        const facts = await tradeFactsMap([...own, ...others].map((c) => c.id), { userId: ctx.userId, alpacaCreds: ctx.alpacaCreds, runEnvironment: ctx.runEnvironment }, { account: true });
         const lineOf = (id: string, f: Partial<ProposalFacts> = {}) => { const p = facts.get(id); return p ? proposalLine({ ...p, ...f }) : null; };
         for (const c of own) c.line = lineOf(c.id, { playbook: null });
         for (const c of others) c.line = lineOf(c.id);

@@ -113,12 +113,12 @@ describe("get_theses — the read", () => {
 
   it("a list in full sends every stock in full, the one in no situation too: a block each", async () => {
     const { model } = await read({ detail: "full" });
-    // The depth is every stock's: each a block, its heading its ticker, then its table cells and its thesis.
+    // The depth is every stock's: each a block, its heading its ticker, then the stock as get_stocks gives it, then our thesis.
     const blocks = model.stocks as string[];
     expect(blocks.map((b) => b.split("\n")[0]).sort()).toEqual(["### CEG", "### SYK"]);
     const ceg = blocks.find((b) => b.startsWith("### CEG\n"))!;
-    expect(ceg).toMatch(/^Status: held$/m);
-    expect(ceg).toMatch(/^Price: \$280\.00$/m);
+    expect(ceg).toMatch(/^CEG · Ours held · Price \$280\.00 · /m);
+    expect(ceg).toMatch(/^## Our thesis on \$CEG$/m);
     // In no situation: its block says none, and its thesis comes in full all the same.
     expect(ceg).not.toMatch(/^Situation:/m);
     expect(ceg).toMatch(/^bull_case:|^research:/m);

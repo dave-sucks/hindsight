@@ -17,7 +17,8 @@ function soldLine(x: Record<string, unknown>): string {
  * A get_theses read as the model reads it, in text: the one writer, which the book and the stock up front print as
  * the tool gives it. The summary and the notes every run reads once. At line, the stock table. At row and full, what
  * the columns mean, the rules every stock inherits and what each situation asks, once each, then a block a stock.
- * The stocks sold that wait for a review and what the read left out sit between the two.
+ * The stocks sold that wait for a review and what the read left out sit between the two. Last, the stocks named that
+ * we have no thesis on, as get_stocks gives them, and the stocks whose data was past the most one read takes.
  */
 export function thesesText(summary: string | null | undefined, data: Record<string, unknown>): string {
   const asks = data.guidance && typeof data.guidance === "object" ? Object.entries(data.guidance as Record<string, unknown>).filter(([, t]) => typeof t === "string" && t) : [];
@@ -35,6 +36,8 @@ export function thesesText(summary: string | null | undefined, data: Record<stri
     sold.length ? ["Sold, and waiting for a review:", ...sold.map(soldLine)].join("\n") : "",
     typeof data.left_out === "string" ? data.left_out : "",
     ...(blocks ? stocks : []),
+    typeof data.stock_data_more === "string" ? data.stock_data_more : "",
+    typeof data.no_thesis === "string" ? data.no_thesis : "",
   ]
     .filter(Boolean)
     .join("\n\n");

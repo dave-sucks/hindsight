@@ -29,7 +29,7 @@ This file is built from `SITUATIONS` in `lib/agent/situations.ts`, the skill fil
 
 ## What every stock in a situation carries
 
-The same row, whatever the situation and whoever reads it, at one of two depths: the work list's row, and the row in full that a stock opened by its ticker gets. To stop sending a field, delete its line in `ROW_FIELDS`.
+The same row, whatever the situation and whoever reads it, at one of two depths: the row, to decide (the work list's, and a stock read by its ticker), and the row in full, to research. Each comes after the stock as `get_stocks` gives it at the same depth: its line, its chart line and, at a row, its chart's levels, its last report and the next, Wall Street with its last month's change and its valuation. To stop sending a field, delete its line in `ROW_FIELDS`.
 
 **On every row:**
 
@@ -37,14 +37,13 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 |---|---|
 | `stock` | The ticker, held or watch, the direction, the playbook by name (or that it has none), the outlook and conviction |
 | `id` | The thesis id a note or a trade names |
-| `triggers` | Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits |
+| `triggers` | Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits that fired; the rules it inherits that haven't fired are said once above the read's stocks |
 | `belief` | The belief |
-| `opinion` | The analyst's full view of the stock at today's price; its first paragraph is the summary |
+| `opinion` | The analyst's whole view of the stock at today's price; its first paragraph is the summary |
 | `research` | When the research was written and at what price |
 | `kpis` | The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read |
 | `conviction_rationale` | Why the conviction is what it is |
-| `said` | Its Activity from the last 45 days: the last 3 reviews, 3 news notes, 3 of the owner's notes; and the owner's last answer on a trade (an approval or a decline, with words or none) whatever its date |
-| `street` | Wall Street's ratings, target range and EPS consensus |
+| `said` | Its Activity: at a row, since the last look (its analyst's newest review and every line since, however many, 3 of the owner's notes from the 45 days, and the owner's last answer on a trade whatever its date); in full, the last 45 days (the last 3 reviews, 3 news notes, 3 of the owner's notes, and the owner's last answer on a trade whatever its date) |
 
 **Only on a stock it applies to:**
 
@@ -55,24 +54,12 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 | `floor` | The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account | it is held |
 | `expectation` | What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price | its playbook names an expectation |
 | `floor_risk` | How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price | it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell |
-| `proposal_waiting` | A trade on it that waits for the owner: its line as get_trades gives it, less the playbook the row names (when and at what price it was proposed, until when it waits, how often it was proposed before, the move and the S&P since, what a sale would realize), the trigger that made it, its order, the last close against the line it fired on, its limit and a buy's floor, and its reason | one waits |
-| `waiting_elsewhere` | A trade on the ticker that waits for the owner under another thesis: its line as get_trades gives it (whose, what, when and at what price it was proposed, the move since), its size against the account, a buy's floor | one waits |
+| `proposal_waiting` | A trade on it that waits for the owner: its line as get_trades gives it in full, less the playbook the row names (its dollars and share of the account, when and at what price it was proposed, until when it waits, how often it was proposed before, the move and the S&P since, what a sale would realize), the trigger that made it, its order, the last close against the line it fired on, its limit and a buy's floor, then its reason whole | one waits |
+| `waiting_elsewhere` | A trade on the ticker that waits for the owner under another thesis: its line as get_trades gives it (whose, what, its dollars and share of the account, when and at what price it was proposed, the move since), a buy's floor | one waits |
 | `buyBlockedByFull` | Its buy can't go through: its analyst holds its limit of stocks | it is watched, its buy fired and its analyst is full |
 | `heldThroughFloor` | The owner declined its sale or let it lapse: how often, their words, the low since | it is held, that happened in the last 7 days and the price is still past the floor |
 | `repeat` | That the same trigger has fired again with nothing changed since | it has |
 | `catalyst` | Its event date | its thesis has one, or its playbook needs one and it is missing |
-| `last_report` | Its last report: what the company reported against the estimates, and how the report day (the first session that traded it) went: its move against the S&P's, its volume against normal, its low, middle and high | it reported in the last 10 trading days |
-
-**Shorter at a row's depth (the work list):**
-
-| Field | At a row |
-|---|---|
-| `triggers` | each of its own as its sentence with its id, no reason; an inherited rule only when it fired, the rest said once above the rows |
-| `proposal_waiting` | its reason by its first sentence |
-| `belief` | its first sentence |
-| `opinion` | its first paragraph, the summary |
-| `conviction_rationale` | its first sentence |
-| `said` | since the last look: its analyst's newest review and every line since, however many, 3 of the owner's notes from the 45 days, and the owner's last answer on a trade whatever its date |
 
 **Only in full (a read at detail full):**
 

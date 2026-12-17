@@ -181,7 +181,6 @@ async function backfill(name: string, dryRun: boolean): Promise<void> {
     if (!snap) chartless.push(ticker);
     const chart = snap ? chartFacts(snap, price) : null;
     const dp = dayChangePct(snap, price, at);
-    const priceFact = price != null ? { current: price, dayChangePct: dp != null ? Math.round(dp * 100) / 100 : null, asOf: at } : null;
 
     // Today's rules, resolved against the thesis's stored triggers today.
     const stored = thesisById.get(id);
@@ -252,7 +251,7 @@ async function backfill(name: string, dryRun: boolean): Promise<void> {
     const lines = Object.fromEntries(ladder.flatMap((r) => { const w = shapeOf(r.predicate); const l = w ? lineStates(w, lineX) : []; return l.length ? [[r.id, l] as const] : []; }));
     const floorId = held ? (computeLadderHealth({ direction, avgCost: position?.avgCost ?? null, currentPrice: price, peakPrice: position?.peakPrice ?? null, triggers: ladder, lastLadderEditAt: null, now: at })?.floor?.triggerId ?? null) : null;
     const facts: Record<(typeof ROW_FACTS)[number] | (typeof LINE_FACTS)[number], unknown> = {
-      position, proposals: awaiting, price: priceFact, chart, inheritedTriggers,
+      position, proposals: awaiting, chart, inheritedTriggers,
       lines, hasBuy: ladder.some((r) => r.action === "ENTER"), floorId, equity: held ? num(floorRisk?.equity) : null,
     };
     Object.assign(row, facts, { situations });

@@ -48,7 +48,6 @@
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { rowText } from "@/lib/agent/row-for-model";
-import { atRowDepth } from "./__fixtures__/trigger-run-row-text";
 import { withPlaybookShape } from "@/lib/agent/engine/__fixtures__/playbook-shape-text";
 import { withPlaybookNames } from "./__fixtures__/playbook-names-text";
 import { linesLeftBehind, rulesBlockThen } from "./__fixtures__/one-playbook-text";
@@ -269,9 +268,8 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       const readNow = !a.autoTrade && is === "portfolio" ? (TRIGGER_CASES[name] as { pieces?: Array<{ id: string; text: string }> }).pieces?.find((p) => p.id === "portfolio_snapshot")?.text : undefined;
       // The stock's line says its outlook since 2026-11-20; these cases' stocks have none yet.
       // And its research line no longer says how to get the full row: every opened stock is the one row (2026-11-23); it reads before the KPIs (2026-12-02).
-      // ER-139: the trigger run reads it at a row's depth, its triggers without their reasons (./__fixtures__/trigger-run-row-text.ts).
-      const rowDepth = is === "the_stock_row" ? atRowDepth : (t: string) => t;
-      const before = is.startsWith("the_stock") && old[`message:${was}`] !== undefined ? rowDepth(withShortIds(withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "")))) : old[`message:${was}`];
+      // A row carries every trigger's reason, so it reads as the old builder's did.
+      const before = is.startsWith("the_stock") && old[`message:${was}`] !== undefined ? (withShortIds(withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "")))) : old[`message:${was}`];
       // ER-150 item 7: the stock is the read's text, its row written by rowText; no JSON.
       expect([is, now[`message:${is}`]]).toEqual(withPlaybookShape([is, readNow ?? (notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? withoutRowPosition(asRowText(before)) : before)]));
     }
@@ -287,7 +285,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     expect(message).not.toContain(withPlaybookShape("declared action"));
     if (a.fired?.price != null) expect(message).toContain(withPlaybookShape(`at $${a.fired.price.toFixed(2)} (trigger`));
     expect(message).toContain(withPlaybookShape(TRIGGER_KICKOFF.coFiredSuffix.trim()));
-    // The trigger's note is said once in the whole request: beside its id on a row read in full, else in the message (ER-139).
+    // The trigger's note is said once in the whole request: beside its id on the row, else in the message.
     const note = writtenNote(t);
     if (note) expect(count(built.instructions + built.message, note)).toBe(withPlaybookShape(1));
     // A give-back off the high still says the tracked high and the sale line, as a fact (unit 5.4).

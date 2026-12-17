@@ -9,9 +9,9 @@
  * rules). Sent with them: the analyst it works for before, the stock's
  * playbook after, then the analyst's playbooks in full, and the stock's situations last, because among the facts
  * they were followed less (the NVDA declined sale went from 6 of 6 to 3 of 6,
- * docs/plans/AGENT_ENGINE.md). Its context: the market numbers, the portfolio, the stock at a row's depth (its triggers without
- * their reasons, the belief by its first sentence, Activity since the last look: ER-139; the rest is get_theses by
- * name, as reading-stocks.md teaches), and its
+ * docs/plans/AGENT_ENGINE.md). Its context: the market numbers, the portfolio, the stock at a row's depth (the
+ * decision read: the stock as get_stocks gives it, then its thesis whole with every trigger's reason and Activity since
+ * the last look; the company, bull and bear and 45 days are get_theses in full, as reading-stocks.md teaches), and its
  * data and chart (the base, flag, swing, gap and report-day lines every playbook's buy is priced from).
  * Then the other analysts in the book, so a stock that is another analyst's trade can be handed to it (hub row 1.16-8).
  * Its message is the fire, from the trigger check.

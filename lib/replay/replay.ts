@@ -228,8 +228,12 @@ export function registerDatabase(db: object): { end: () => void } {
   return { end: () => { ended = true; } };
 }
 
-/** Registers the doubled edges (the database, the price vendors, Inngest, any extra) for a module loaded after it. */
-function registerDoubles(db: PrismaDouble, opts: ReplayOptions, sends: Replay["sends"]): { end: () => void } {
+/**
+ * Registers the doubled edges (the database, the price vendors, Inngest, any extra) for a module loaded after it. A
+ * replayed tool also gets the stocks' data at row or full doubled (`readStockData`, which reads Nasdaq and the SEC
+ * beyond the vendors above): a line a stock in its place. A replayed reader of it reads the real one.
+ */
+function registerDoubles(db: PrismaDouble, opts: ReplayOptions, sends: Replay["sends"], tool = false): { end: () => void } {
   const quotes = opts.quotes ?? {};
     const database = registerDatabase(db);
     jest.doMock("@/lib/actions/finnhub.actions", () => ({
@@ -302,6 +306,15 @@ function registerDoubles(db: PrismaDouble, opts: ReplayOptions, sends: Replay["s
     jest.doMock("@/lib/portfolio/load-account-value", () => ({
       loadAccountValue: jest.fn(async () => opts.equity ?? 100000),
     }));
+    if (tool) {
+      jest.doMock("@/lib/agent/tools/get-stock-data", () => ({
+        ...jest.requireActual("@/lib/agent/tools/get-stock-data"),
+        readStockData: jest.fn(async (tickers: string[]) => ({
+          stocks: [...new Set(tickers.map((t) => t.toUpperCase()))].map((t) => ({ ticker: t, text: `# $${t}\n\nIts data: not read in a replay.` })),
+          more: null,
+        })),
+      }));
+    }
     for (const [path, factory] of Object.entries(opts.mocks ?? {})) {
       jest.doMock(path, factory);
     }
@@ -309,11 +322,11 @@ function registerDoubles(db: PrismaDouble, opts: ReplayOptions, sends: Replay["s
 }
 
 /** Runs one replay case in its own module sandbox, and ends its database when the case ends, however it ends. */
-async function inCase(db: PrismaDouble, opts: ReplayOptions, sends: Replay["sends"], run: () => Promise<void>): Promise<void> {
+async function inCase(db: PrismaDouble, opts: ReplayOptions, sends: Replay["sends"], run: () => Promise<void>, tool = false): Promise<void> {
   let end: () => void = () => {};
   try {
     await jest.isolateModulesAsync(async () => {
-      end = registerDoubles(db, opts, sends).end;
+      end = registerDoubles(db, opts, sends, tool).end;
       await run();
     });
   } finally {
@@ -385,7 +398,7 @@ export async function replayTool(
     // the double rather than the real client.
     const classifier = (await import("@/lib/agent/gate-rejections")) as Classifier;
     refusal = readRefusal(result, classifier);
-  });
+  }, true);
 
   const crashed =
     ran &&

@@ -33,6 +33,8 @@ import { lineStates, lineWords, type LineState } from "@/lib/agent/triggers/dist
 import { conditionsOf, shapeOf, whenText } from "@/lib/agent/triggers/condition";
 import { conditionHolds } from "@/lib/agent/triggers/evaluate";
 import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
+import { shortIds } from "@/lib/agent/triggers/short-id";
+import { firstSentence } from "@/lib/portfolio/snapshot";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { readStocks, type StockRead } from "@/lib/agent/triggers/check-read";
 import { firstBuysOf } from "@/lib/trading/first-buy";
@@ -51,12 +53,6 @@ const pct = (now: number | null | undefined, then: number | null | undefined): n
   now != null && then != null && then > 0 ? ((now - then) / then) * 100 : null;
 /** Our status on a stock, in the words every row says it: up front, in get_theses and in get_stocks. */
 export const STATUS_WORD: Record<string, string> = { HOLDING: "held", WATCHING: "watch", PROMOTED: "promoted", PASSED: "passed", RETIRED: "retired" };
-
-/** The trades on a stock that wait for the owner, in the trade's own words (`tradeWords`, the one every trade line uses): "Sell 300 sh". */
-function waitingLine(proposals: Array<{ side?: string; intent?: string | null; direction?: string | null; quantity?: number; moveTo?: string | null }>): string | null {
-  if (proposals.length === 0) return null;
-  return proposals.map((p) => tradeWords(p)).join(", ");
-}
 
 const DAY = 86_400_000;
 const isoDay = (d: Date) => d.toISOString().slice(0, 10);
@@ -219,7 +215,7 @@ export async function sinceStarts(
     const then = lastCloseAt(bars.get(t.ticker!.toUpperCase()) ?? [], at);
     const why = t.closeReason ?? endings.get(t.id)?.why ?? t.invalidReason ?? null;
     const as = endedAs(t.status, t.retiredReason ?? endings.get(t.id)?.retiredReason)!;
-    // With no close on record for that day (price 0), the Since cell says nothing; the Status still says why.
+    // With no close on record for that day (price 0), the Since cell says nothing; Why it ended still says why.
     starts.set(t.id, { from: as, at, price: then && then.close > 0 ? then.close : 0, why });
   }
   return new Map(
@@ -477,6 +473,10 @@ export function stockTableFromFacts(
     const lines = linesNow(ladder, opts.reads?.get(t.id));
     const start = opts.starts?.get(t.id) ?? null;
     const T = t.ticker.toUpperCase();
+    const own = ownTriggers(ladder);
+    // Short among every rule on the stock, its own and the ones it inherits, as its row says them (rowTriggerId).
+    const short = shortIds(ladder.map((r) => r.id));
+    const waitingNow = load.proposals.get(t.id) ?? [];
     const market = marketCells(
       {
         price,
@@ -505,10 +505,14 @@ export function stockTableFromFacts(
         ? openPositionCells({ quantity: pos.quantity, avgCost: pos.avgCost, openedAt: pos.openedAt ? new Date(pos.openedAt) : null, peakPrice: pos.peakPrice, direction: t.direction }, { price, equity: load.equity, now, dayPct: load.dayChange[t.ticker] ?? null, mostInOne: load.mostInOne.get(t.id) ?? null })
         : { position: t.status !== "HOLDING" ? (opts.sales?.get(t.id) ?? null) : null }),
       since: sinceOf(start, price, now),
-      triggers: ownTriggers(ladder).map((r) => (lines[r.id] ? `${sentenceOf(r)} (${lineWords(lines[r.id])})` : sentenceOf(r))),
+      triggers: own.map((r) => (lines[r.id] ? `${sentenceOf(r)} (${lineWords(lines[r.id])})` : sentenceOf(r))),
+      triggerIds: own.map((r) => short.get(r.id) ?? r.id),
+      ...(start?.why ? { why: firstSentence(start.why) } : {}),
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),
       conviction: t.conviction ?? null,
-      waiting: waitingLine(load.proposals.get(t.id) ?? []),
+      // The trades waiting, in the trade's own words on the page ("Sell 300 sh"), and as get_trades' line for an agent.
+      waiting: waitingNow.length ? waitingNow.map((p) => tradeWords(p)).join(", ") : null,
+      ...(waitingNow.some((p) => p.line) ? { waitingLines: waitingNow.map((p) => p.line ?? tradeWords(p)) } : {}),
     };
   });
   const asOf = Object.values(load.priceAsOf).sort().at(-1) ?? null;

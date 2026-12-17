@@ -40,6 +40,7 @@ import { groupsOf, stockTableLines, tableOf, type StockTable, type StockTableRow
 import { loadMarketFacts, marketCaps, marketCells, STATUS_WORD, type MarketCells, type MarketFacts } from "@/lib/agent/stock-table-load";
 import { readStockData } from "@/lib/agent/tools/get-stock-data";
 import type { StockDetail } from "@/lib/agent/thesis-research/format-data-block";
+import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import {
   ABSENT,
@@ -447,6 +448,24 @@ export async function oursOn(ctx: Pick<ToolContext, "accountId">): Promise<Map<s
   return out;
 }
 
+/**
+ * Each named stock's data at row or full, by ticker, as get_stocks says it after the stocks' lines and chart lines
+ * (`readStockData`); and the sentence naming the stocks past the most it reads in one call.
+ */
+export async function stockDataByTicker(tickers: string[], opts: { detail: StockDetail; since?: string }, ctx: ToolContext): Promise<{ texts: Map<string, string>; more: string | null }> {
+  const read = await readStockData(tickers, { ...opts, ctx });
+  return { texts: new Map(read.stocks.map((s) => [s.ticker.toUpperCase(), s.text] as const)), more: read.more ?? null };
+}
+
+/**
+ * One stock at row or full after its line, as get_stocks writes it: its chart line (`snapChartLine`), then its data
+ * (`stockDataByTicker`). A read that couldn't get its data says so. Pure. get_theses carries it on each of our stocks.
+ */
+export function stockDataText(ticker: string, chart: { snap: IndicatorSnapshot | null | undefined; price: number | null }, data: string | null): string {
+  const line = snapChartLine(ticker, chart.snap, chart.price);
+  return [chartsText(line ? [line] : []), data].filter(Boolean).join("\n\n");
+}
+
 /** Tonight's screen table: every row, or the named stocks' alone. */
 export async function screenTable(tickers?: string[]): Promise<ScreenStock[]> {
   return withCapsAndSectors(await prisma.screenRow.findMany(tickers?.length ? { where: { ticker: { in: tickers } } } : undefined));
@@ -459,7 +478,7 @@ export const getStocks = getStocksOver({
   ours: oursOn,
   market: (tickers, ctx) => loadMarketFacts(tickers, { creds: ctx.alpacaCreds }),
   deep: async (tickers, { detail, since }, ctx) => {
-    const read = await readStockData(tickers, { detail, since, ctx });
-    return [...read.stocks.map((s) => s.text), read.more ?? ""].filter(Boolean).join("\n\n");
+    const read = await stockDataByTicker(tickers, { detail, since }, ctx);
+    return [...read.texts.values(), read.more ?? ""].filter(Boolean).join("\n\n");
   },
 });

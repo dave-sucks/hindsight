@@ -101,12 +101,12 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
   },
   the_stock: {
     title: "The stock",
-    about: "The stock as every run reads it, get_theses' text as the tool sends it, by its thesis's id at any status: one block: its stock table cells a line each (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), then its row and its chart line: the belief, its triggers with ids, the last notes and the Street, and what its playbook checks before a buy. A stock with no thesis yet is its row and chart line as get_stocks writes them.",
+    about: "The stock as every run reads it, get_theses' text in full, by its thesis's id at any status: one block: the stock as get_stocks gives it in full (its line, its chart line, its chart's levels, its reports, Wall Street, the valuation, five years of financials and insider trades), then our thesis: its own cells a line each (the move since we bought or began watching, the position) and its row whole: the company, the belief, its triggers with ids and reasons, the bull and bear cases, 45 days of Activity. A stock with no thesis yet is its row and chart line as get_stocks writes them.",
     source: "lib/agent/theses-text.ts (thesesText); lib/agent/stock-table.ts (stockBlocks); lib/agent/row-for-model.ts (rowLines)",
   },
   the_stock_row: {
     title: "The stock",
-    about: "The stock as every run reads it, get_theses' text at a row's depth, by its thesis's id at any status: one block: its stock table cells a line each (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), then its row and its chart line: the floor and its triggers with ids (no reasons), a trade waiting, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_theses by name.",
+    about: "The stock as every run reads it, get_theses' text at a row's depth, by its thesis's id at any status: one block: the stock as get_stocks gives it to decide (its line, its chart line, its chart's levels, its last report and the next, Wall Street with its month's change, the valuation), then our thesis: its own cells a line each (the move since we bought or began watching, the position) and its row: the floor, its triggers with ids and reasons, a trade waiting as get_trades says it with its reason, the belief, the opinion, the KPIs and the conviction's reason whole, its Activity since the last look and the owner's last answer. The company, the bull and bear cases and 45 days of Activity are get_theses in full.",
     source: "lib/agent/theses-text.ts (thesesText); lib/agent/stock-table.ts (stockBlocks); lib/agent/row-for-model.ts (rowLines, depth row)",
   },
   stock_data: {

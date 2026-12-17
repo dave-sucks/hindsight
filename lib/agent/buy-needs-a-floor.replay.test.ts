@@ -1,8 +1,8 @@
 /**
  * A buy needs a floor, not a target (2026-11-04). The house sets no target
  * of its own, so the reward/risk floor had nothing of ours to measure: the
- * stored plan the 2:1 rule was written for is legal, and the row's Street
- * line is Wall Street's numbers alone (its room ratio went 2026-11-16). Fixtures: ETN's and PLTR's real rows as
+ * stored plan the 2:1 rule was written for is legal, and Wall Street's
+ * numbers are get_stocks', beside the row (its room ratio went 2026-11-16). Fixtures: ETN's and PLTR's real rows as
  * get_theses read them on 2026-11-04 (activity text and history left out).
  */
 import type { z } from "zod";
@@ -27,11 +27,11 @@ describe("the plan the 2:1 rule was written for (PLTR as stored, 183 / 190 / 110
   });
 });
 
-describe("the Street line on the real rows is Wall Street's numbers alone (the room ratio went 2026-11-16)", () => {
-  it.each([["ETN", etn], ["PLTR", pltr]])("%s: no ratio against a floor of ours", (_t, row) => {
+describe("Wall Street on the real rows is get_stocks', beside the row (the room ratio went 2026-11-16)", () => {
+  it.each([["ETN", etn], ["PLTR", pltr]])("%s: the row says no Street of its own, so no ratio against a floor of ours", (_t, row) => {
     const short = rowForModel(row as Row) as Row;
-    expect(String(short.street)).toMatch(/avg \$/);
-    expect(String(short.street)).not.toMatch(/room|floor|\d:1/);
+    expect("street" in short).toBe(false);
+    expect(JSON.stringify(short)).not.toMatch(/\d:1 /);
   });
 });
 

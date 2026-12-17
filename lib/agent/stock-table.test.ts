@@ -70,9 +70,10 @@ describe("the stock table", () => {
     });
     const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRowsBy([ndaq, mu], "day", "desc") });
     expect(lines[1]).toBe("Theses (2)");
-    expect(lines[2]).toBe("Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Waiting for you | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Playbook | Industry | Outlook | Conviction");
-    expect(lines[3]).toBe(`MU | held | $741.83 | +1.4% | Oct 15 | +7.7% | +1.9% | 16 | $688.79 | +7.7% | Sell if below $804 on the close (met now, the price 7.7% under it) | — | sell 16 | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_CELLS.position} | Compounder accumulation | not classified | neutral | low`);
-    expect(lines[4]).toBe("NDAQ | watch | $112.79 | +0.8% | Sep 28 | +24.6% | +3.1% | — | — | — | Buy if below $102.86 (8.8% under the price) | — | — | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | — | Pullback to a rising moving average | not classified | bullish | high");
+    // An agent reads no Cost, 5-day, 3 months against the S&P, Mkt cap or Industry: no decision quoted them; the page keeps them.
+    expect(lines[2]).toBe("Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Gain | Triggers | Situation | Waiting for you | Volume | vs S&P, 1-month | vs 21-day | vs 50-day | Off 52w high | Next report | Position | Playbook | Outlook | Conviction");
+    expect(lines[3]).toBe(`MU | held | $741.83 | +1.4% | Oct 15 | +7.7% | +1.9% | 16 | +7.7% | Sell if below $804 on the close (met now, the price 7.7% under it) | — | sell 16 | 2.5x | -15.1% | — | -15.3% | — | Dec 17 · 15d | ${MU_CELLS.position} | Compounder accumulation | neutral | low`);
+    expect(lines[4]).toBe("NDAQ | watch | $112.79 | +0.8% | Sep 28 | +24.6% | +3.1% | — | — | Buy if below $102.86 (8.8% under the price) | — | — | 1.1x | +7.0% | +3.2% | +11.9% | +0.9% | — | — | Pullback to a rising moving average | bullish | high");
     expect(lines).toHaveLength(5);
     for (const g of groupsOf({ asOf: null, rows: [ndaq, mu] })) for (const r of g.rows) expect(g.columns.map((c) => stockCell(r, c))).toHaveLength(g.columns.length);
 
@@ -83,8 +84,13 @@ describe("the stock table", () => {
       "Volume", "5-day", "vs S&P, 1-month", "vs S&P, 3-month", "vs 21-day", "vs 50-day", "Off 52w high", "Mkt cap", "Next report", "Position", "Outlook", "Conviction", "Playbook", "Industry",
     ]);
     expect(held.rows[0].ticker).toBe("MU");
-    const agent = lines[3].split(" | ").slice(1); // the agent's order, Playbook and Industry before Outlook and Conviction
-    expect(held.rows[0].cells.map((c) => (typeof c === "string" ? c : c.text))).toEqual([...agent.slice(0, 22), ...agent.slice(24), ...agent.slice(22, 24)]);
+    // Every column both have says the same words on the page as in the agent's line.
+    const agentHead = lines[2].split(" | ");
+    const agent = lines[3].split(" | ");
+    held.columns.forEach((label, i) => {
+      const c = held.rows[0].cells[i];
+      if (agentHead.includes(label)) expect([label, typeof c === "string" ? c : c.text]).toEqual([label, agent[agentHead.indexOf(label)]]);
+    });
     // A move is coloured by its sign.
     const cell = (label: string) => held.rows[0].cells[held.columns.indexOf(label)];
     expect(cell("Day")).toEqual({ text: "+1.4%", tone: "pos" });
@@ -97,6 +103,23 @@ describe("the stock table", () => {
     expect(cell("Triggers")).toBe("Sell if below $804 on the close (met now, the price 7.7% under it)");
     expect(cell("Playbook")).toBe("Compounder accumulation");
     expect(held.align).toEqual([1, 2, 4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17, 18, 19]);
+  });
+
+  it("gives an agent each trigger's id, each trade waiting as get_trades says it, and why a thesis that ended ended; the page none of them", () => {
+    const sale = "MU · Sell 16 sh · $11,869, 21.4% of the account · Tech Leaders · proposed Dec 2 at $741.83 · waiting for the owner, until Dec 5's close · id o_1";
+    const mu = row({ ticker: "MU", status: "held", triggers: ["Sell if below $804", "Review every 7 days"], triggerIds: ["ba42", "5c79"], waiting: "sell 16", waitingLines: [sale] });
+    const gone = row({ ticker: "OLD", status: "passed", why: "The report cut the guide." });
+    const lines = stockTableLines({ asOf: null, rows: [mu, gone] });
+    expect(cellOf(lines, "MU", "Triggers")).toBe("Sell if below $804 [id ba42]. Review every 7 days [id 5c79]");
+    expect(cellOf(lines, "MU", "Waiting for you")).toBe(sale);
+    expect(cellOf(lines, "OLD", "Why it ended")).toBe("The report cut the guide.");
+    expect(lines[2].split(" | ").slice(0, 3)).toEqual(["Stock", "Status", "Why it ended"]);
+    // No thesis that ended, no column.
+    expect(stockTableLines({ asOf: null, rows: [mu] })[2]).not.toContain("Why it ended");
+    const page = tableOf(groupsOf({ asOf: null, rows: [mu, gone] })[0]);
+    expect(page.columns).not.toContain("Why it ended");
+    expect(page.rows[0].cells[page.columns.indexOf("Triggers")]).toBe("Sell if below $804. Review every 7 days");
+    expect(page.rows[0].cells[page.columns.indexOf("Waiting for you")]).toBe("sell 16");
   });
 
   it("says the move since the status began against the S&P, and nothing when its start isn't known", () => {
@@ -183,7 +206,7 @@ describe("the stock table", () => {
     expect(lines[2]).toBe("Stock | Ours | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | strength_rank");
     expect(lines[3]).toBe("ACME | — | not classified | $41.20 | +3.1% | 2.2x | +6.4% | +9.5% | +21.0% | +7.7% | +14.2% | -2.4% | $8.4B | Dec 17 · 7d | 92");
     expect(lines[4]).toBe("BETA | watching | not classified | $12.00 | -0.4% | — | — | — | — | — | — | — | $950M | — | 88");
-    // Not screened on them, a line leaves out the industry, the 5-day, the 3-month strength and the market cap (ER-189).
+    // Not screened on them, a line leaves out the industry, the 5-day, the 3-month strength and the market cap.
     expect(stockTableLines({ of: "stocks", asOf: null, closeOf: "2026-12-09", rows: [acme] })[2]).toBe("Stock | Ours | Price | Day | Volume | vs S&P, 1-month | vs 21-day | vs 50-day | Off 52w high | Next report");
     expect(stockTableNote({ of: "stocks", asOf: "2026-12-10T16:02:00.000Z", closeOf: "2026-12-09", rows: [] })).toBe("Prices as of Thu, Dec 10, 11:02 AM ET, 92 minutes into the 390-minute session; Day and Volume are so far today, Volume against the normal volume by this time of day.");
   });

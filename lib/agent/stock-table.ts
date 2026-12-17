@@ -7,7 +7,10 @@
  * the thesis has, holdings first. A table of stocks (get_stocks) names our
  * status on each row. The run page draws the same rows in its one table
  * (`tableOf`; components/domain/stock-table.tsx for our stocks, a `table`
- * item for get_stocks). Pure: no database, safe in the browser.
+ * item for get_stocks). An agent reads our stocks' table without the columns
+ * no decision quoted (`PAGE_ONLY`), with each trigger's id and each trade
+ * waiting as get_trades says it (`groupsOf(table, "agent")`); the run page
+ * keeps its columns. Pure: no database, safe in the browser.
  */
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
 import { playbookName } from "@/lib/agent/knowledge/setups";
@@ -19,6 +22,8 @@ export interface StockTableRow {
   id?: string;
   /** On a get_theses read at row or full, the stock's thesis and its facts at that depth (lib/agent/row-for-model.ts); not a column. */
   thesis?: Record<string, unknown>;
+  /** On a get_theses read at row or full, the stock's chart line and its data at that depth as get_stocks writes them; not a column. */
+  stockData?: string | null;
   ticker: string;
   /** Our status on it (`STATUS_WORD`, lib/agent/stock-table-load.ts): held, watch, promoted (just moved from paper to live), passed or retired; on a table of stocks, empty when we have none. */
   status: string;
@@ -68,6 +73,10 @@ export interface StockTableRow {
   since?: SinceFacts | null;
   /** The stock's own triggers, each its sentence with where its line is and how far the price is from it (lib/agent/triggers/distance.ts). */
   triggers?: string[];
+  /** Each of those triggers' ids, in the same order, short as the stock's row says them (lib/agent/triggers/short-id.ts). */
+  triggerIds?: string[];
+  /** A thesis passed on or retired: the first sentence of its closing note, as stored. */
+  why?: string | null;
   /** The analyst's outlook: bullish, neutral or bearish; "not rated" on a stock with a view and no outlook yet. */
   outlook: string | null;
   conviction: string | null;
@@ -78,6 +87,8 @@ export interface StockTableRow {
   reportNotRead?: true;
   /** A trade on it that waits for the owner: "sell 300". */
   waiting: string | null;
+  /** Each trade on it that waits for the owner, as get_trades' line says it (`proposalLine`): what an agent reads. */
+  waitingLines?: string[];
 }
 
 /** Where a thesis's status began: a holding's first buy, a watch's first saved price. */
@@ -180,6 +191,14 @@ const MOVE_SINCE: StockColumn = { key: "since", label: "Move since", kind: "pct"
 const SP_SINCE: StockColumn = { key: "since", label: "S&P same days", kind: "pct", cell: (r) => (r.since?.spPct != null ? signedPct(r.since.spPct) : null) };
 // Each trigger a sentence: "; " is taken inside a trigger's parentheses, " | " and " · " by the columns.
 const TRIGGERS: StockColumn = { key: "triggers", label: "Triggers", kind: "text", cell: (r) => (r.triggers?.length ? r.triggers.join(". ") : null) };
+/** What an agent reads: each trigger with its id, which edit_triggers takes. */
+const TRIGGERS_WITH_IDS: StockColumn = {
+  ...TRIGGERS,
+  cell: (r) => (r.triggers?.length ? r.triggers.map((t, i) => (r.triggerIds?.[i] ? `${t} [id ${r.triggerIds[i]}]` : t)).join(". ") : null),
+};
+/** What an agent reads: each trade waiting as get_trades' line says it; a read saved before the lines were kept, its trade's words. */
+const WAITING_LINES: StockColumn = { key: "waiting", label: "Waiting for you", kind: "text", cell: (r) => (r.waitingLines?.length ? r.waitingLines.join("; ") : r.waiting) };
+const WHY_ENDED: StockColumn = { key: "why", label: "Why it ended", kind: "text" };
 
 /**
  * The market columns, one writer for every stock, ours or not, in this order:
@@ -200,10 +219,30 @@ export const THESIS_COLUMNS: readonly StockColumn[] = [
   ...MARKET_COLUMNS.filter((c) => c !== PRICE && c !== DAY && c !== INDUSTRY), POSITION, ANALYST, PLAYBOOK, INDUSTRY, OUTLOOK, CONVICTION,
 ];
 
+/**
+ * The thesis columns no decision quoted: what we paid is get_positions', the rest get_stocks'. An agent's
+ * table leaves them out; the run page keeps them.
+ */
+const PAGE_ONLY: readonly StockColumn[] = [COST, MOVE_5D, VS_SPY_3M, MKT_CAP, INDUSTRY];
+
+/** A thesis's columns as an agent reads them: the page's, less `PAGE_ONLY`, each trigger with its id, each trade waiting as get_trades' line, and why a thesis that ended ended. */
+const AGENT_THESIS_COLUMNS: readonly StockColumn[] = THESIS_COLUMNS.filter((c) => !PAGE_ONLY.includes(c)).flatMap((c) =>
+  c === TRIGGERS ? [TRIGGERS_WITH_IDS] : c === WAITING ? [WAITING_LINES] : c === STATUS ? [STATUS, WHY_ENDED] : [c],
+);
+
+/**
+ * A thesis's own columns in a block at row or full, after the stock as get_stocks gives it (which says the market
+ * columns and our status): where its status began, the position, its situations, who and what it belongs to, the
+ * analyst's view, and why one that ended ended. Its triggers and a trade waiting are the row's own fields.
+ */
+const RECORD_COLUMNS: readonly StockColumn[] = AGENT_THESIS_COLUMNS.filter(
+  (c) => c !== STOCK && c !== STATUS && c !== TRIGGERS_WITH_IDS && c !== WAITING_LINES && !MARKET_COLUMNS.includes(c),
+);
+
 /** Our status on a stock (the thesis's), on a table of stocks; blank when we have none. */
 const OURS: StockColumn = { key: "status", label: "Ours", kind: "text" };
 
-/** The market columns a line of any stock shows only when the screen filtered or sorted on them: no decision quoted them (ER-189). */
+/** The market columns a line of any stock shows only when the screen filtered or sorted on them: no decision quoted them. */
 const SCREENED_ONLY: readonly StockColumn[] = [INDUSTRY, MOVE_5D, VS_SPY_3M, MKT_CAP];
 /** Every one of them: a stock's own row (stock-part.ts) is a stock read alone, not a scan's line. */
 export const ALL_SCREENED_ONLY = SCREENED_ONLY.map((c) => c.key);
@@ -226,15 +265,20 @@ export interface StockGroup {
 /** Since close is there only while the market is shut: some row has a move since the close. */
 const afterTheClose = (table: StockTable) => table.rows.some((r) => r.sinceClosePct != null);
 
-/** The table's one group: our stocks, one row per thesis whatever its status; or any stocks. Analyst only when a row names one; Since close only while the market is shut. Empty with no row. */
-export function groupsOf(table: StockTable): StockGroup[] {
+/**
+ * The table's one group: our stocks, one row per thesis whatever its status; or any stocks. Analyst only when a row
+ * names one; Since close only while the market is shut; why it ended only when one did. Our stocks as the run page
+ * draws them, or as an agent reads them (`AGENT_THESIS_COLUMNS`). Empty with no row.
+ */
+export function groupsOf(table: StockTable, reader: "page" | "agent" = "page"): StockGroup[] {
   const named = table.rows.some((r) => r.analyst);
   const shut = afterTheClose(table);
-  const cols = (c: readonly StockColumn[]) => c.filter((x) => (x.key !== "analyst" || named) && (x.key !== "sinceClosePct" || shut));
+  const ended = table.rows.some((r) => r.why);
+  const cols = (c: readonly StockColumn[]) => c.filter((x) => (x.key !== "analyst" || named) && (x.key !== "sinceClosePct" || shut) && (x.key !== "why" || ended));
   if (!table.rows.length) return [];
   return table.of === "stocks"
     ? [{ label: "Stocks", columns: cols(stockColumns(table)), rows: table.rows }]
-    : [{ label: "Theses", columns: cols(THESIS_COLUMNS), rows: table.rows }];
+    : [{ label: "Theses", columns: cols(reader === "agent" ? AGENT_THESIS_COLUMNS : THESIS_COLUMNS), rows: table.rows }];
 }
 
 /** One cell as text: the same words for the agent and the screen. */
@@ -334,8 +378,8 @@ export function stockTableNote(table: StockTable, blocks = false): string {
   if (table.of === "stocks") return stocksNote(table);
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `${blocks ? "Each thesis a block, the same fields" : "Each thesis a line, the same columns"} whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
+    `${blocks ? "Each thesis a block, the same fields whatever its status: the stock as get_stocks gives it at the same depth, then our thesis on it" : "Each thesis a line, the same columns whatever its status"}: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Shares, Gain: the shares we hold and the gain from what we paid. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days.${blocks ? "" : ` Triggers: the stock's own, each with where its line is today, how far the price has to move to reach it, and its id; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read. Waiting for you: each trade that waits for the owner, as get_trades gives it.`}`,
   ].join(" ");
 }
 
@@ -351,7 +395,7 @@ function stocksNote(table: StockTable): string {
  * reply gives the stock it acted on (lib/agent/reply-lines.ts).
  */
 export function stockLines(table: StockTable): string[] {
-  return groupsOf(table).flatMap((g) =>
+  return groupsOf(table, "agent").flatMap((g) =>
     g.rows.map((r) => {
       const cells = g.columns.filter((c) => c.key !== "ticker").map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE);
       return [r.ticker, ...cells.map(([k, v]) => `${k} ${v}`)].join(" · ");
@@ -366,22 +410,33 @@ export function thesesIn(data: unknown): Array<Record<string, unknown>> {
 }
 
 /**
- * Each stock as a block, the way a read at row or full is written: its ticker as a heading, then each cell under its
- * column's name, one a line, a cell with nothing in it left out. `more` adds the lines of the stock's own (its thesis).
+ * Each of our stocks as a block, the way a read at row or full is written: its ticker as a heading; the stock as
+ * get_stocks gives it at the read's depth (its line in the market columns with our status, by get_stocks' columns;
+ * then `stockData`, its chart line and its data, when the read kept them); then our thesis on it: each of its own cells
+ * under its column's name (`RECORD_COLUMNS`), one a line, a cell with nothing in it left out, and `more`, the lines of
+ * its thesis.
  */
 export function stockBlocks(table: StockTable, more: (row: StockTableRow) => string[] = () => []): string[] {
-  return groupsOf(table).flatMap((g) =>
-    g.rows.map((r) => {
-      const cells = g.columns.filter((c) => c.key !== "ticker").map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE && v !== "");
-      return [`### ${r.ticker}`, ...cells.map(([k, v]) => `${k}: ${v}`), ...more(r)].join("\n");
-    }),
-  );
+  const named = table.rows.some((r) => r.analyst);
+  const ended = table.rows.some((r) => r.why);
+  const record = RECORD_COLUMNS.filter((c) => (c.key !== "analyst" || named) && (c.key !== "why" || ended));
+  return table.rows.map((r) => {
+    const stock = stockLines({ of: "stocks", asOf: table.asOf, closeOf: null, rows: [r] })[0];
+    const cells = record.map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE && v !== "");
+    return [
+      `### ${r.ticker}\n${stock}`,
+      r.stockData ?? null,
+      [`## Our thesis on $${r.ticker}`, ...cells.map(([k, v]) => `${k}: ${v}`), ...more(r)].join("\n"),
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+  });
 }
 
 /** The table as the agent reads it: the note, then each group's name and count, its column names and a line a stock. */
 export function stockTableLines(table: StockTable): string[] {
   return [
     stockTableNote(table),
-    ...groupsOf(table).flatMap((g) => [`${g.label} (${g.rows.length})`, g.columns.map((c) => c.label).join(" | "), ...g.rows.map((r) => g.columns.map((c) => stockCell(r, c)).join(" | "))]),
+    ...groupsOf(table, "agent").flatMap((g) => [`${g.label} (${g.rows.length})`, g.columns.map((c) => c.label).join(" | "), ...g.rows.map((r) => g.columns.map((c) => stockCell(r, c)).join(" | "))]),
   ];
 }

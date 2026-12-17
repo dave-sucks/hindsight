@@ -2,13 +2,13 @@
  * the_stock and the_stock_row: the stock as every run reads it, get_theses on
  * its thesis's id at any status through the run's own tool (a thesis a full
  * sale retired is still the write-up's stock), printed as the tool sends it (its
- * text, lib/agent/tools/get-theses.ts: the stock's table line, its chart line,
- * then its row), at a depth (docs/plans/TOOLS.md §2): `the_stock` in full, for
- * an agent that rewrites the stock's case; `the_stock_row` at a row's depth
- * (the triggers without their reasons, the belief by its first sentence,
- * Activity since the last look, no bull or bear case), for an agent that
- * decides on it and reads the rest in full by name when its decision rests on
- * it. No loader of its own writes the row (ER-150, final review item 7). A
+ * text, lib/agent/tools/get-theses.ts: the stock as get_stocks gives it at the
+ * same depth, then its thesis), at a depth (docs/plans/TOOLS.md §2): `the_stock`
+ * in full, for an agent that rewrites the stock's case; `the_stock_row` at a
+ * row's depth (every fact a decision rests on, whole: the triggers with their
+ * reasons, the belief, the opinion, the KPIs, Activity since the last look; no
+ * company, bull or bear case), for an agent that decides on it. No loader of
+ * its own writes the row (ER-150, final review item 7). A
  * stock with no thesis yet (the Writer's first look) is its row and chart as
  * get_stocks writes them (lib/agent/stock-part.ts). The run page draws the
  * same read at its top (lib/agent/book-card.ts).

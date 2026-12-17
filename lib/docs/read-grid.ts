@@ -29,12 +29,15 @@ export const SITUATION_ORIGIN: Record<SituationCode, SituationOrigin> = {
   SOLD_ONE_REVIEW: "flag",
 };
 
+/** What a row or a read in full carries before the thesis: the stock as get_stocks gives it at the same depth (lib/agent/tools/get-stocks.ts). */
+const STOCK_KEYS = ["price", "chart", "last_report", "street"] as const;
+
 /** The keys each read sends: the line, the row, the row with everything a read can ask for, and the Writer's block. */
 export function readKeys(): FrameworkRead["keys"] {
   return {
     line: [...LINE_KEYS],
-    row: ROW_FIELDS.filter((f) => f.from !== "full").map((f) => f.key),
-    full: ROW_FIELDS.map((f) => f.key),
+    row: [...STOCK_KEYS, ...ROW_FIELDS.filter((f) => f.from !== "full").map((f) => f.key)],
+    full: [...STOCK_KEYS, ...ROW_FIELDS.map((f) => f.key)],
     writer: [...WRITER_KEYS],
   };
 }

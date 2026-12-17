@@ -5,15 +5,17 @@
  * A stock is read at one of three depths, the same rule in every run:
  * - `line`: one line of the stock table (lib/agent/stock-table.ts), at any
  *   status. A list read defaults to it.
- * - `row`: the work list's depth (the stocks a run is about, sent by the
- *   book's loader, lib/agent/context/the-book.ts): the facts a look rests on,
- *   the long texts by their first sentence or paragraph, the triggers without
- *   their reasons, Activity since the last look.
- * - `full`: everything. A stock read by name comes full.
+ * - `row`: the decision read (the stocks a run is about, sent by the book's
+ *   loader, lib/agent/context/the-book.ts, and a read by name): every fact a
+ *   decision on the stock rests on, whole, with Activity since the last look.
+ * - `full`: the row, and the research: the company, the bull and bear cases,
+ *   the 45 days of Activity, the paper record.
+ * The stock's own market facts (its price, chart, Wall Street, reports) are
+ * get_stocks', said beside the row by its code (lib/agent/tools/get-theses.ts).
  *
  * ROW_FIELDS is the whole of it, one line per field: its name, what it is,
- * when it is included, the depth it first appears at (and what `row` carries
- * of it when that is less), and how its value is read off the saved row. A
+ * when it is included, the depth it first appears at, and how its value is
+ * read off the saved row. A
  * field with nothing to say is left off. To stop sending a field, delete its
  * line. The situations page prints this table (lib/docs/situations-library.ts),
  * so the page and the code can't differ.
@@ -22,28 +24,20 @@
  * from every text here. Pure: a saved row or a recorded one builds the same way.
  */
 import { situationSaid, type SituationCode } from "@/lib/agent/situations";
-import { firstParagraph, stripCitationTags } from "@/lib/thesis/clean-text";
+import { stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
-import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
 import { expectedByWords, expectedToWords, getSetup, playbookName, triggersReadEventDate } from "@/lib/agent/knowledge/setups";
 import { tradingDaysBetween } from "@/lib/market-hours";
-import { proposalLine, tradeWords, type ProposalFacts } from "@/lib/agent/proposal-line";
+import { proposalLine, tradeWords, withReason, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
 import { asFiredLine } from "@/lib/proposals/staged";
 import { shortIds } from "@/lib/agent/triggers/short-id";
 import { shareOfMove } from "@/lib/agent/expectation";
-import { firstSentence } from "@/lib/portfolio/snapshot";
 import { money, money0, shareOf, shortDate } from "@/lib/agent/position-line";
 
-/** A text's first sentence, ending "…" when more was cut: a row says it is short of the whole. */
-function sentenceCut(t: string): string | null {
-  const first = firstSentence(t);
-  return first && first !== t.replace(/\s+/g, " ").trim() ? `${first} …` : first;
-}
-
 /** The facts a row carries beside the thesis's own columns; the builder reads them, the model never sees them raw. */
-export const ROW_FACTS = ["position", "proposals", "price", "chart", "inheritedTriggers"] as const;
+export const ROW_FACTS = ["position", "proposals", "chart", "inheritedTriggers"] as const;
 /**
  * Where the stock's lines are (expert review 2.1, 2.2): each price trigger's
  * line today, whether a buy trigger is on the ladder, the holding's floor and
@@ -116,7 +110,7 @@ function writeUp(row: Row): { noClaim: boolean; failedOn: Date | null } {
   return { noClaim: row.direction === null && !str(row.coreBelief), failedOn: w?.status === "FAILED" ? date(w.startedAt) : null };
 }
 
-/** When the research was written and at what price; how to get the whole thing. */
+/** When the research was written and at what price. */
 function researchLine(row: Row): string {
   const ago = (n: number) => `${n} day${n === 1 ? "" : "s"} ago`;
   const updatedAt = date(row.researchUpdatedAt);
@@ -154,27 +148,23 @@ function whoSet(t: TriggerLine): string | null {
   }
 }
 
-/**
- * Every rule on the stock as a sentence: the stock's own, each with its id
- * and the reason someone wrote (`writtenNote`; a template's is left off),
- * then the ones it inherits, marked. An inherited rule's
- * reason is the analyst's or the account's standing text and would repeat on
- * every stock of theirs, so it travels only on a rung that fired; so does its
- * id, which a run answering the fire names as trigger_id. An inherited rule
- * that has not fired carries no id: it is not the stock's to edit or remove
- * (PBH 09-23, no rules of its own, two runs named the account's for removal).
- */
 /** A trigger's id as the stock's row shows it: its short form among the row's triggers and the rules it inherits (triggers/short-id.ts). */
 export function rowTriggerId(row: Row | null | undefined, id: string): string {
   if (!row) return id;
   return shortIds([id, ...[...list<TriggerLine>(row.triggers), ...list<TriggerLine>(row.inheritedTriggers)].flatMap((t) => (t.id ? [t.id] : []))]).get(id) ?? id;
 }
 
-function triggerLines(row: Row, depth: Depth): string[] {
-  // At row depth a trigger is its sentence, no reason; the rules every stock inherits that haven't fired are said once above the rows.
-  const row_ = depth === "row";
+/**
+ * Every rule on the stock as a sentence: the stock's own, each with its id
+ * and the reason someone wrote (`writtenNote`; a template's is left off),
+ * then the ones it inherits that fired, marked, with theirs. The inherited
+ * rules that have not fired are the same on every stock of theirs, so a read
+ * says them once above its stocks (`inheritedOnce`); they carry no id: they
+ * are not the stock's to edit or remove (PBH 09-23, no rules of its own, two
+ * runs named the account's for removal).
+ */
+function triggerLines(row: Row): string[] {
   const note = (t: TriggerLine) => {
-    if (row_) return null;
     const written = writtenNote({ rationale: t.rationale, source: t.setBy });
     return written ? `"${stripSourceTags(written)}"` : null;
   };
@@ -194,12 +184,8 @@ function triggerLines(row: Row, depth: Depth): string[] {
   });
   const inherited = list<TriggerLine>(row.inheritedTriggers).flatMap((t) => {
     const fired = date(t.lastFiredAt);
-    if (row_ && !fired) return [];
-    return [
-      [t.says ?? "", where(t), "inherited", fired ? `fired ${etStamp(fired)}` : null, fired ? (t.firesNext ?? null) : null, fired ? note(t) : null]
-        .filter(Boolean)
-        .join(" · ") + (fired ? ` [id ${idOf(t)}]` : ""),
-    ];
+    if (!fired) return [];
+    return [[t.says ?? "", where(t), "inherited", `fired ${etStamp(fired)}`, t.firesNext ?? null, note(t)].filter(Boolean).join(" · ") + ` [id ${idOf(t)}]`];
   });
   // A holding with nothing of its own beyond the floor, and a watch with no buy, said as facts.
   const bare =
@@ -215,7 +201,7 @@ function triggerLines(row: Row, depth: Depth): string[] {
   return [...own, ...bare, ...inherited];
 }
 
-/** The rules every stock of one status inherits and that haven't fired, by sentence, once: a read at row depth says them above its rows. */
+/** The rules every stock of one status inherits and that haven't fired, by sentence, once: a read at row or full says them above its stocks. */
 export function inheritedOnce(rows: Row[]): string[] {
   const said = (status: string) => [
     ...new Set(
@@ -233,7 +219,7 @@ export function inheritedOnce(rows: Row[]): string[] {
   ];
 }
 
-/** The read's own time: when the row was resolved, else when its price printed. A recorded row replays the same. */
+/** The read's own time: when the row was resolved, else when a read saved with its price had it printed. A recorded row replays the same. */
 const readAt = (row: Row) => date(obj(row.resolved)?.resolvedAt) ?? date(obj(row.price)?.asOf) ?? new Date();
 
 /**
@@ -269,18 +255,19 @@ function floorLine(row: Row): string | null {
 
 /**
  * The trade on the stock that waits for the owner: its line, the one
- * `get_trades` gives it less the playbook the row's first line names
- * (`proposalLine`, lib/agent/proposal-line.ts; work-inputs.ts: what it
- * is, when and at what price it was proposed, until when it waits, how often
- * it was proposed before, the move and the S&P since, what a sale would
- * realize, its id), then what only the stock's row knows: the trigger that made
- * it, its order, the last close against the line it fired on, its limit and a
- * buy's floor (lib/proposals/card-close.ts, expert review 1.13-4), and its
- * reason. Any run on the stock can leave it, withdraw it or replace it
+ * `get_trades` gives it less the playbook the row names (`proposalLine`,
+ * lib/agent/proposal-line.ts; work-inputs.ts: what it is, its dollars and
+ * share of the account, when and at what price it was proposed, until when it
+ * waits, how often it was proposed before, the move and the S&P since, what a
+ * sale would realize, its id), then what only the stock's row knows: the
+ * trigger that made it, its order, the last close against the line it fired
+ * on, its limit and a buy's floor (lib/proposals/card-close.ts, expert review
+ * 1.13-4); then its reason whole on the next line, as get_trades says it in
+ * full (`withReason`). Any run on the stock can leave it, withdraw it or replace it
  * (lib/proposals/one-card.ts). A row read before the line was kept has its line
  * written by the same writer from what the row holds (`rowCardLine`).
  */
-function waitingTradeLine(row: Row, depth: Depth): string | null {
+function waitingTradeLine(row: Row): string | null {
   const props = list<{ id?: string; line?: unknown; side?: string; intent?: string | null; direction?: string | null; quantity?: number; moveTo?: unknown; rationale?: unknown; triggerIds?: unknown; firedLine?: unknown; orderWords?: unknown; limitPrice?: unknown; floor?: unknown }>(row.proposals);
   if (props.length === 0) return null;
   const chart = obj(row.chart);
@@ -297,10 +284,9 @@ function waitingTradeLine(row: Row, depth: Depth): string | null {
       const close = closeAgainstWords({ close: num(chart?.lastClose), asOf: str(chart?.asOf), line: asFiredLine(p.firedLine), limit: num(p.limitPrice), floor: num(p.floor) });
       if (close) parts.push(close.replace(/^The last close/, "the last close"));
       const why = str(p.rationale);
-      const reason = why ? (depth === "row" ? sentenceCut(stripSourceTags(why)) : stripSourceTags(why)) : null;
-      return parts.join("; ") + (reason ? `. Its reason: ${reason}` : "");
+      return withReason(parts.join("; "), why ? stripSourceTags(why) : null);
     })
-    .join("; ");
+    .join("\n");
 }
 
 /**
@@ -322,21 +308,25 @@ function rowCardLine(row: Row, p: Record<string, unknown>, analyst: string | nul
   return proposalLine(facts);
 }
 
-/** Another thesis's trade waiting on the ticker: its line (`proposalLine`: whose, what, when and at what price, the move since), its size against the account, a buy's floor. */
+/**
+ * Another thesis's trade waiting on the ticker: its line (`proposalLine`: whose, what, its dollars and share of the
+ * account, when and at what price, the move since), and a buy's floor. A read saved before its line said the dollars
+ * says them after it.
+ */
 function waitingElsewhereLine(row: Row): string | null {
   const cards = list<Row>(row.waitingElsewhere);
   if (!cards.length) return null;
-  const now = num(obj(row.price)?.current);
+  const now = livePrice(row);
   return cards
     .map((c) => {
+      const line = str(c.line);
       const qty = num(c.quantity);
       const at = now ?? num(c.proposedPrice);
-      const equity = num(c.equity);
-      const worth = qty != null && at != null ? qty * at : null;
+      const worth = !line?.includes("of the account") && qty != null && at != null ? qty * at : null;
       const floor = num(c.floor);
       return [
-        str(c.line) ?? rowCardLine(row, c, str(c.analyst), false),
-        worth != null ? [money0(worth), shareOf(worth, equity)].filter(Boolean).join(", ") : null,
+        line ?? rowCardLine(row, c, str(c.analyst), false),
+        worth != null ? [money0(worth), shareOf(worth, num(c.equity))].filter(Boolean).join(", ") : null,
         floor != null ? `its floor ${money(floor)}` : null,
       ]
         .filter(Boolean)
@@ -429,24 +419,13 @@ export interface RowField {
   what: string;
   /** When it is included: always, or a fact about the stock. */
   when: string;
-  /** The depth it first appears at: on the stock table's line too, from the work list's row, or only in full. */
+  /** The depth it first appears at: on the stock table's line too, from the row, or only in full. */
   from: Depth;
-  /** What a row carries of it, when that is less than the whole. */
-  atRow?: string;
-  read: (row: Row, depth: Depth) => unknown;
+  read: (row: Row) => unknown;
 }
 
 const ALWAYS = "always";
 const text = (v: unknown) => (str(v) ? stripSourceTags(v as string) : null);
-/** A text whole in full, its first sentence at row depth, ending "…" when more was cut. */
-const sentenceAtRow = (v: unknown, depth: Depth) => { const t = text(v); return t && depth === "row" ? sentenceCut(t) : t; };
-/** A text whole in full, its first paragraph at row depth (lib/thesis/clean-text.ts), ending "…" when more was cut. */
-const paragraphAtRow = (v: unknown, depth: Depth) => {
-  const t = text(v);
-  if (!t || depth !== "row") return t;
-  const first = firstParagraph(t);
-  return first && t.trim().split(/\n\s*\n/).length > 1 ? `${first} …` : first;
-};
 /** A sale the owner declined or let lapse, in a line: how often, their words, the low since. The floor is its trigger's, said there. */
 function heldThroughFloorLine(r: Row): string | null {
   const h = obj(r.heldThroughFloor);
@@ -461,19 +440,18 @@ function heldThroughFloorLine(r: Row): string | null {
   return `${[what, words ? `their words: "${words}"` : null, low != null ? `the low since ${money(low)}` : null].filter(Boolean).join("; ")}.`;
 }
 
-/** A row's live price: the quote, else the resolver's. */
+/** A row's live price: the resolver's, read off the quote; a read saved before Dec 16 kept the quote's own. */
 export const livePrice = (row: Row) => num(obj(row.price)?.current) ?? num(obj(row.resolved)?.currentPrice);
 const bullets = (v: unknown) => strings(list<{ text?: unknown }>(obj(v)?.bullets).map((b) => b?.text));
 
 /**
- * The row, field by field, in reading order: who it is (the company under
- * the stock line in full); the numbers (the floor, the triggers with
- * where each line is today, a trade waiting); then the case
- * (the belief, the opinion beside when and at what price it was written, the
- * KPIs, the conviction); then its Activity and Wall Street's view. The price,
- * the day and the chart are the stock's, said beside the row by their own
- * writers (the stock's row, lib/agent/stock-table.ts; its chart line,
- * lib/agent/chart-line.ts), never by the row (ER-150, final review item 3).
+ * The row, field by field, in reading order: who it is (the company in
+ * full); the numbers (the floor, the triggers with where each line is today
+ * and why each was set, a trade waiting); then the case (the belief, the
+ * opinion beside when and at what price it was written, the KPIs, the
+ * conviction); then its Activity. The price, the chart, Wall Street and the
+ * reports are the stock's, said beside the row by get_stocks' code, never by
+ * the row.
  */
 export const ROW_FIELDS: readonly RowField[] = [
   { key: "stock", from: "line", what: "The ticker, held or watch, the direction, the playbook by name (or that it has none), the outlook and conviction", when: ALWAYS, read: (r) => [String(r.ticker), stance(r.status), str(r.direction)?.toLowerCase() ?? "no view", playbookName(str(r.setupId)), outlookWord(r), str(r.conviction) ? `conviction ${r.conviction}` : null].filter(Boolean).join(" · ") },
@@ -484,25 +462,23 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "floor", from: "row", what: "The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account", when: "it is held", read: (r) => floorLine(r) },
   { key: "expectation", from: "row", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", from: "row", what: "How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
-  { key: "triggers", from: "row", atRow: "each of its own as its sentence with its id, no reason; an inherited rule only when it fired, the rest said once above the rows", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits", when: ALWAYS, read: (r, d) => triggerLines(r, d) },
-  { key: "proposal_waiting", from: "row", atRow: "its reason by its first sentence", what: "A trade on it that waits for the owner: its line as get_trades gives it, less the playbook the row names (when and at what price it was proposed, until when it waits, how often it was proposed before, the move and the S&P since, what a sale would realize), the trigger that made it, its order, the last close against the line it fired on, its limit and a buy's floor, and its reason", when: "one waits", read: (r, d) => waitingTradeLine(r, d) },
-  { key: "waiting_elsewhere", from: "row", what: "A trade on the ticker that waits for the owner under another thesis: its line as get_trades gives it (whose, what, when and at what price it was proposed, the move since), its size against the account, a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },
+  { key: "triggers", from: "row", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits that fired; the rules it inherits that haven't fired are said once above the read's stocks", when: ALWAYS, read: (r) => triggerLines(r) },
+  { key: "proposal_waiting", from: "row", what: "A trade on it that waits for the owner: its line as get_trades gives it in full, less the playbook the row names (its dollars and share of the account, when and at what price it was proposed, until when it waits, how often it was proposed before, the move and the S&P since, what a sale would realize), the trigger that made it, its order, the last close against the line it fired on, its limit and a buy's floor, then its reason whole", when: "one waits", read: (r) => waitingTradeLine(r) },
+  { key: "waiting_elsewhere", from: "row", what: "A trade on the ticker that waits for the owner under another thesis: its line as get_trades gives it (whose, what, its dollars and share of the account, when and at what price it was proposed, the move since), a buy's floor", when: "one waits", read: (r) => waitingElsewhereLine(r) },
   { key: "buyBlockedByFull", from: "row", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },
   { key: "heldThroughFloor", from: "row", what: "The owner declined its sale or let it lapse: how often, their words, the low since", when: "it is held, that happened in the last 7 days and the price is still past the floor", read: (r) => heldThroughFloorLine(r) },
   { key: "repeat", from: "row", what: "That the same trigger has fired again with nothing changed since", when: "it has", read: (r) => str(obj(r.needsAction)?.repeatLine) },
   { key: "catalyst", from: "row", what: "Its event date", when: "its thesis has one, or its playbook needs one and it is missing", read: (r) => { const d = date(r.catalystDate); return d ? isoDay(d) : catalystDateMissing(r) ? "date missing" : null; } },
-  { key: "last_report", from: "row", what: "Its last report: what the company reported against the estimates, and how the report day (the first session that traded it) went: its move against the S&P's, its volume against normal, its low, middle and high", when: "it reported in the last 10 trading days", read: (r) => str(r.lastReport) },
-  { key: "belief", from: "row", atRow: "its first sentence", what: "The belief", when: ALWAYS, read: (r, d) => sentenceAtRow(r.coreBelief, d) },
-  { key: "opinion", from: "row", atRow: "its first paragraph, the summary", what: "The analyst's full view of the stock at today's price; its first paragraph is the summary", when: ALWAYS, read: (r, d) => paragraphAtRow(r.outlookReason, d) },
+  { key: "belief", from: "row", what: "The belief", when: ALWAYS, read: (r) => text(r.coreBelief) },
+  { key: "opinion", from: "row", what: "The analyst's whole view of the stock at today's price; its first paragraph is the summary", when: ALWAYS, read: (r) => text(r.outlookReason) },
   { key: "research", from: "row", what: "When the research was written and at what price", when: ALWAYS, read: (r) => researchLine(r) },
   { key: "kpis", from: "row", what: "The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read", when: ALWAYS, read: (r) => strings(r.kpis) },
-  { key: "conviction_rationale", from: "row", atRow: "its first sentence", what: "Why the conviction is what it is", when: ALWAYS, read: (r, d) => sentenceAtRow(r.convictionRationale, d) },
+  { key: "conviction_rationale", from: "row", what: "Why the conviction is what it is", when: ALWAYS, read: (r) => text(r.convictionRationale) },
   { key: "bull_case", from: "full", what: "The bull case", when: ALWAYS, read: (r) => bullets(r.bullCase) },
   { key: "bear_case", from: "full", what: "The bear case", when: ALWAYS, read: (r) => bullets(r.bearCase) },
   { key: "supersededBy", from: "full", what: "The newer thesis that replaced it", when: "one did", read: (r) => obj(r.resolved)?.supersededBy },
   { key: "paper_record", from: "full", what: "Its record on paper: days held, the gain, the reviews", when: "it was promoted to live", read: (r) => paperRecord(r) },
-  { key: "said", from: "row", atRow: "since the last look: its analyst's newest review and every line since, however many, 3 of the owner's notes from the 45 days, and the owner's last answer on a trade whatever its date", what: "Its Activity from the last 45 days: the last 3 reviews, 3 news notes, 3 of the owner's notes; and the owner's last answer on a trade (an approval or a decline, with words or none) whatever its date", when: ALWAYS, read: (r) => str(r.context) },
-  { key: "street", from: "row", what: "Wall Street's ratings, target range and EPS consensus", when: ALWAYS, read: (r) => streetLine(r) },
+  { key: "said", from: "row", what: "Its Activity: at a row, since the last look (its analyst's newest review and every line since, however many, 3 of the owner's notes from the 45 days, and the owner's last answer on a trade whatever its date); in full, the last 45 days (the last 3 reviews, 3 news notes, 3 of the owner's notes, and the owner's last answer on a trade whatever its date)", when: ALWAYS, read: (r) => str(r.context) },
 ];
 
 const empty = (v: unknown) => v == null || v === "" || (Array.isArray(v) && v.length === 0);
@@ -513,7 +489,7 @@ export function rowForModel(row: Row, ask: RowAsk = {}): Row {
   const out: Row = {};
   for (const f of ROW_FIELDS) {
     if (depth === "row" && f.from === "full") continue;
-    const v = f.read(row, depth);
+    const v = f.read(row);
     if (!empty(v)) out[f.key] = v;
   }
   return out;

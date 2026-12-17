@@ -145,10 +145,7 @@ export function parseStreet(ticker: string, r: StreetResponses, asOf: string): S
 
 /** An EPS figure in dollars, the sign before the dollar sign: "-$0.28". */
 export const epsMoney = (v: number) => `${v < 0 ? "-" : ""}$${Math.abs(v).toFixed(2)}`;
-/** Whole dollars when the range tops $100, cents below: one format per line. */
-const usdBy = (high: number) => (v: number) => (high >= 100 ? `$${Math.round(v).toLocaleString("en-US")}` : `$${v.toFixed(2)}`);
-
-/** "next-quarter EPS $4.85, 6 up / 3 down in 4 weeks": the card's words and the row's. */
+/** "next-quarter EPS $4.85, 6 up / 3 down in 4 weeks": the card's words. */
 export function epsWords(value: number | null, up: number | null, down: number | null): string | null {
   if (value == null) return null;
   return `next-quarter EPS ${epsMoney(value)}${up != null && down != null ? `, ${up} up / ${down} down in 4 weeks` : ""}`;
@@ -168,19 +165,5 @@ export function epsDetail(s: StreetFacts): string | null {
   ].filter(Boolean);
   const year = s.epsFiscalYear != null ? ` · fiscal-year EPS ${epsMoney(s.epsFiscalYear)}, ${s.epsFiscalYearUp ?? "?"} up / ${s.epsFiscalYearDown ?? "?"} down` : "";
   return `${next}${about.length ? ` (${about.join("; ")})` : ""}${year}`;
-}
-
-/** The row's Street line, from `row.street` (and `row.streetMonthAgo` when a month of rows exists): ratings, the target range and average, which way the average moved, the EPS consensus. Wall Street's numbers only; the house has no target to set beside them. */
-export function streetLine(row: Record<string, unknown>): string | null {
-  const s = row.street as StreetFacts | null | undefined;
-  if (!s || typeof s !== "object" || typeof s.targetAvg !== "number") return null;
-  const usd = usdBy(s.targetHigh);
-  const ago = row.streetMonthAgo as StreetFacts | null | undefined;
-  const moved = ago && typeof ago.targetAvg === "number" && Math.abs(ago.targetAvg - s.targetAvg) >= 0.005 ? `, from ${usd(ago.targetAvg)} a month ago` : "";
-  return [
-    `${s.buy} buy / ${s.hold} hold / ${s.sell} sell`,
-    `targets ${usd(s.targetLow)}–${usd(s.targetHigh)}, avg ${usd(s.targetAvg)}${moved} (as of ${String(s.asOf).slice(5)})`,
-    epsWords(s.epsNextQuarter, s.epsNextQuarterUp, s.epsNextQuarterDown),
-  ].filter(Boolean).join(" · ");
 }
 

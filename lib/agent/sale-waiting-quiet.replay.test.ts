@@ -69,8 +69,8 @@ async function morningRead(c: Case, ticker: string) {
 
 /** The row's waiting sale: its line as get_trades gives it (the price now is the replay's), then its order. */
 const SALE_WAITS = {
-  NVDA: /^NVDA · Sell 33 sh · Replay Analyst · proposed Oct 14 at a price not saved · waiting for the owner, until Oct 15's close · .* · id \S+; its order Market, Day$/,
-  CEG: /^CEG · Sell 51 sh · Replay Analyst · proposed Oct 14 at a price not saved · waiting for the owner, until Oct 15's close · .* · id \S+; its order Market, Day$/,
+  NVDA: /^NVDA · Sell 33 sh · (?:\$[\d,]+, [\d.]+% of the account · )?Replay Analyst · proposed Oct 14 at a price not saved · waiting for the owner, until Oct 15's close · .* · id \S+; its order Market, Day$/,
+  CEG: /^CEG · Sell 51 sh · (?:\$[\d,]+, [\d.]+% of the account · )?Replay Analyst · proposed Oct 14 at a price not saved · waiting for the owner, until Oct 15's close · .* · id \S+; its order Market, Day$/,
 };
 
 describe("NVDA at the 10-15 morning run, its sale waiting", () => {

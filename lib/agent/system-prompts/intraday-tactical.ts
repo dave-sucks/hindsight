@@ -153,7 +153,7 @@ export interface FireFacts {
   more: string;
 }
 
-/** Whether the row's line for a trigger quotes its note (row-for-model.ts writes it so in full). */
+/** Whether the row's line for a trigger quotes its note (row-for-model.ts writes it so at either depth). */
 function rowSaysNote(row: Record<string, unknown> | null | undefined, id: string, note: string): boolean {
   const lines = Array.isArray(row?.triggers) ? (row.triggers as unknown[]) : [];
   return lines.some((l) => typeof l === "string" && l.endsWith(`[id ${id}]`) && l.includes(`"${stripSourceTags(note)}"`));
@@ -162,8 +162,8 @@ function rowSaysNote(row: Record<string, unknown> | null | undefined, id: string
 /**
  * The message from the trigger check: the fire, said once. The trigger's
  * sentence (a trim's names its size), its price and its id; its note is said
- * here unless the stock's row already says it beside its id (a row read in
- * full does; one at a row's depth leaves every reason out). It ends when the facts end: what to do with them is each
+ * here unless the stock's row already says it beside its id (a row at
+ * either depth does; a row saved before Dec 16 at a row's depth left every reason out). It ends when the facts end: what to do with them is each
  * agent's instructions, the same on every run (expert review F1-31). The post-trade write-up's head names the
  * Auto trade by its label ("Your Auto-sell on $MU fired: …", unit 5.6).
  */
