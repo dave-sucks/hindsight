@@ -16,7 +16,8 @@ import type { TriggerOp } from "@/lib/agent/triggers/ops";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { TRIGGER_LIST_NAME, WRITTEN_ON, type Template, type WrittenOn } from "./playbook-templates";
-import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, NO_PLAYBOOK, expectsWords, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, triggersReadEventDate, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
+import { setupNumbers } from "./setup-overrides";
+import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, NO_PLAYBOOK, expectsWords, floorTriggerText, PLACEHOLDERS, PLACEHOLDER_NAMES, SETUPS, closestAtrOf, fillTemplate, floorOf, isFloorTemplate, playbookTitle, templatePlaceholders, triggersReadEventDate, type Placeholder, type Setup, type TemplatePredicate } from "./setups";
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure, PriceStructureInput } from "@/lib/market-data/price-structure";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
@@ -133,7 +134,8 @@ export function howToReadLines(setup: Pick<Setup, "words">): string[] {
  * A playbook, as every run reads it (expert review 1.16-6): one text, the same wherever it is read, as Settings →
  * Playbook shows it, and the same shape for every playbook (Dave, Dec 9: a playbook is its words and its triggers).
  * What it is and what a buy expects, what qualifies, how to read it, its rules, then its lines for a stock we watch and
- * for a stock we hold, each by its reference, and where each key comes from. Pure.
+ * for a stock we hold, each by its reference, the floor trigger's block (from the numbers the page reads,
+ * `setupNumbers`), and where each key comes from. Pure.
  */
 export function playbookText(setup: Setup, templates: Template[] | null): string {
   const w = setup.words;
@@ -155,7 +157,7 @@ export function playbookText(setup: Setup, templates: Template[] | null): string
     shown.push(...mine);
     return [`Its lines for ${held ? "a stock we hold" : "a stock we watch"}:`, ...mine.map(refLine)];
   };
-  return [...words, ...side(false), ...side(true), ...keysLine(shown)].join("\n");
+  return [...words, ...side(false), ...side(true), ...floorTriggerText(templates, setupNumbers(setup).minAtr), ...keysLine(shown)].join("\n");
 }
 
 /**

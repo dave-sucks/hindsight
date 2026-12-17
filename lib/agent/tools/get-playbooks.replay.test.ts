@@ -64,6 +64,16 @@ describe("get_playbooks", () => {
     for (const gone of ["Our record", "On the stock", "Not on it"]) expect([gone, String(modelSaw).includes(gone)]).toEqual([gone, false]);
   });
 
+  it("the floor trigger's block reads as the page does, with this account's closest distance", async () => {
+    const plain = String((await read({ names: ["BASE_BREAKOUT"] })).modelSaw);
+    expect(plain).toContain("\nThe floor trigger: If the buy names no floor: Under the base's low; Closest to the buy: 1 ATR.\n");
+    const { modelSaw } = await replayTool("get-playbooks", "getPlaybooks", {
+      seed: { agentConfig: [ANALYST], account: [accountRow({ setupOverrides: { BASE_BREAKOUT: { minAtr: 1.5 } } })] },
+      args: { names: ["BASE_BREAKOUT"] },
+    });
+    expect(String(modelSaw)).toContain("Closest to the buy: 1.5 ATR.");
+  });
+
   it("the run's own analyst's thesis on a ticker comes first", async () => {
     const other = thesisRow({ id: "other", ticker: "ORCL", setupId: "PEAD", analystId: "someone_else", updatedAt: new Date() });
     const mine = thesisRow({ id: "mine", ticker: "ORCL", setupId: "MA_PULLBACK", analystId: REPLAY_ANALYST_ID });

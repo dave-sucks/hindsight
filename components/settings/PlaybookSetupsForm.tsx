@@ -42,7 +42,7 @@ import {
   type PlaybookSetupView,
 } from "@/lib/actions/playbook-settings.actions";
 import type { SetupOverride } from "@/lib/agent/knowledge/setup-overrides";
-import { floorLineWords, PLACEHOLDER_NAMES, type Placeholder, type TemplateCondition, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
+import { FLOOR_TRIGGER_WORDS, floorUnderWords, PLACEHOLDER_NAMES, type Placeholder, type TemplateCondition, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
 
 /**
  * Every field of a playbook this page shows, by type (Dave, Dec 9: every playbook field shows on Settings → Playbook).
@@ -70,7 +70,7 @@ interface NumberField {
 const NUMBER_FIELDS: NumberField[] = [
   {
     key: "minAtr",
-    label: "Closest to the buy",
+    label: FLOOR_TRIGGER_WORDS.closest,
     suffix: "ATR",
     help: "The floor trigger's closest distance under the buy: a floor closer than this many normal days' moves is inside the noise.",
     nullable: false,
@@ -287,12 +287,12 @@ export function PlaybookSheet({
           {setup.templates.some((t) => t.floor) ? (
           <div className="space-y-1">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-              The floor trigger
+              {FLOOR_TRIGGER_WORDS.heading}
             </p>
             <div>
               {setup.templates.flatMap((t) => (t.floor ? [t.floor] : [])).map((f, i) => (
-                <InfoRow key={`line-${i}`} label="If the buy names no floor">
-                  <p className="text-right text-sm">Under {floorLineWords(f.line)}</p>
+                <InfoRow key={`line-${i}`} label={FLOOR_TRIGGER_WORDS.noFloor}>
+                  <p className="text-right text-sm">{floorUnderWords(f.line)}</p>
                 </InfoRow>
               ))}
               {NUMBER_FIELDS.map((f) => {

@@ -62,6 +62,27 @@ export function floorLineWords(line: SaleFloor): string {
   return "key" in line ? (PLACEHOLDER_NAMES[line.key] ?? line.key) : "a normal day's move (1 ATR) under the average its buy names, or under the buy if that is lower";
 }
 
+/** The floor trigger's block on Settings → Playbook, its heading and its two rows: the page and the playbook's text both say it in these words. */
+export const FLOOR_TRIGGER_WORDS = { heading: "The floor trigger", noFloor: "If the buy names no floor", closest: "Closest to the buy" } as const;
+
+/** Where the floor goes when a buy names none, as the floor trigger's row says it: "Under the base's low". */
+export function floorUnderWords(line: SaleFloor): string {
+  return `Under ${floorLineWords(line)}`;
+}
+
+/**
+ * The floor trigger's block in a playbook's text, as Settings → Playbook shows it: where the floor goes when the buy
+ * names none, and its closest distance under the buy. None when the playbook has no floor trigger, as the page shows
+ * none. Pure.
+ */
+export function floorTriggerText(templates: ReadonlyArray<{ floor?: FloorLine }>, closestAtr: number): string[] {
+  const floors = templates.flatMap((t) => (t.floor ? [t.floor] : []));
+  if (!floors.length) return [];
+  const w = FLOOR_TRIGGER_WORDS;
+  const rows = [...floors.map((f) => `${w.noFloor}: ${floorUnderWords(f.line)}`), `${w.closest}: ${closestAtr} ATR`];
+  return [`${w.heading}: ${rows.join("; ")}.`];
+}
+
 /** Where a buy should get to: a chart key priced at the buy, or a % above the buy. */
 export type ExpectedTo = Placeholder | { pct: number };
 /** By when: about N trading days from the buy, or N days before the stock's event date. */

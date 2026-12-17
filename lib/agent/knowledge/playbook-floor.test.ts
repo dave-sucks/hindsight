@@ -98,6 +98,8 @@ describe("the stock's playbook, as the run after the buy reads it (expert review
     expect(text).not.toMatch(/On the stock|Not on it|marked/);
     expect(text).toMatch(/^- W1 · Buy if above \{pivot\}.* in a long uptrend\.$/m);
     expect(text).toContain("- H2 · Review every 30 days — The watch's clock, kept on the holding.\n");
+    // The floor trigger's block, as Settings → Playbook shows it: where the floor goes when the buy names none, and its closest distance.
+    expect(text).toContain("\nThe floor trigger: If the buy names no floor: Under the last swing low; Closest to the buy: 1 ATR.\n");
     expect(text).toContain("What qualifies a buy: Return on capital");
     expect(text).toContain("Its rules: ");
   });

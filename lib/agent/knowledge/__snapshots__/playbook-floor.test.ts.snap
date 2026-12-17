@@ -15,5 +15,6 @@ Its lines for a stock we hold:
 - H2 · Review every 30 days — The watch's clock, kept on the holding.
 - H3 · Review 42 trading days after the buy — The business checkpoint.
 - H4 · Add if up 7% from what we paid and within 10% of the 52-week high — The second half, once the stock proves itself near its high, never on a bounce inside a fall.
+The floor trigger: If the buy names no floor: Under the last swing low; Closest to the buy: 1 ATR.
 Where each key comes from: {pivot} is the pivot on the chart's Base line; {pivotChase} is the pivot × 1.05, the most a buy chases; {sellPrice} is the sell price: the one named with the buy (place_trade's sell_if_below), on a stock we hold its Sell if below trigger."
 `;
