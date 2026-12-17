@@ -7,7 +7,7 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
-import { accountRequest, bookTickers, gradeLookBack, gradeManager, gradeReviewer, inTodaysNames, snapshotOf, weekAsOf } from "./account-cases";
+import { accountRequest, bookTickers, gradeLookBack, gradeManager, gradeReviewer, inTodaysNames, snapshotOf } from "./account-cases";
 
 const NOW = new Date("2026-12-01T15:30:00Z");
 
@@ -77,28 +77,6 @@ describe("the day's snapshot and book", () => {
   it("reads the tickers from the stock table or the older list", () => {
     expect(bookTickers(TABLE)).toEqual(["PANW", "PLTR"]);
     expect(bookTickers("## The book\nHolding (1):\n- CEG · Secular Compounder · Constellation…\nWatching (1):\n- BRK.B · X · Y")).toEqual(["BRK.B", "CEG"]);
-  });
-});
-
-describe("the week as a run at its moment could have read it", () => {
-  const WEEK = [
-    "## Your stocks this week",
-    "Reported in the last 5 days:",
-    "- ADI 2026-11-24: Reported 2026-11-24 (before open): EPS $4.06 vs $3.92 est.",
-    "- NTNX 2026-11-24: Reported 2026-11-24 (after close): EPS $0.73 vs $0.62 est.",
-    "- HPE 2026-11-23: Reported 2026-11-23 (after close): EPS $1.43 vs $1.30 est.",
-    "Serious and material filings in the last 7 days:",
-    "- NTNX 2026-11-24: 8-K — earnings results (2.02) · material",
-  ].join("\n");
-
-  it("takes out what came after a 9 AM run: the day's after-close report, the day's filings and an empty section", () => {
-    const { text, dropped } = weekAsOf(WEEK, new Date("2026-11-24T14:01:00Z"));
-    expect(text).toBe(["## Your stocks this week", "Reported in the last 5 days:", "- ADI 2026-11-24: Reported 2026-11-24 (before open): EPS $4.06 vs $3.92 est.", "- HPE 2026-11-23: Reported 2026-11-23 (after close): EPS $1.43 vs $1.30 est."].join("\n"));
-    expect(dropped).toEqual(["NTNX 2026-11-24 report", "NTNX 2026-11-24 filing"]);
-  });
-
-  it("keeps the day's after-close report for a run after the close", () => {
-    expect(weekAsOf(WEEK, new Date("2026-11-24T21:30:00Z")).text).toContain("- NTNX 2026-11-24: Reported");
   });
 });
 
