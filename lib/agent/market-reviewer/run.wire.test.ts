@@ -27,15 +27,9 @@
  */
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
+import { gzipSync } from "zlib";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
-import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 
-// The funds board: a stand-in (expert review 1.14-10).
-jest.mock("@/lib/market-data/funds-board", () => ({
-  ...jest.requireActual("@/lib/market-data/funds-board"),
-  loadFundsBoard: async () => jest.requireActual("@/lib/market-data/__fixtures__/funds-board-standin").STANDIN_FUNDS_BOARD,
-}));
-jest.mock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => STANDIN_MARKET_NUMBERS }));
 jest.mock("@/lib/portfolio/load-snapshot", () => ({ loadPortfolioSnapshot: async () => STANDIN_SNAPSHOT }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/agent/context/rows", () => ({ ...jest.requireActual("@/lib/agent/context/rows"), accountStocks: async () => ({ held: ["MU"], theses: ["MU", "ASML"] }) }));
@@ -56,6 +50,21 @@ jest.mock("@/lib/agent/tools", () => {
   const { tool, jsonSchema } = jest.requireActual("ai");
   return {
     createResearchTools: () => ({
+      // Its calls, read before the model starts: the market's numbers with the industry funds (stand-ins), and its last digest.
+      get_market_context: tool({
+        description: "The market.",
+        inputSchema: jsonSchema({ type: "object", properties: { detail: { type: "string" } } }),
+        execute: async () =>
+          [
+            jest.requireActual("@/lib/market-data/market-numbers").marketNumbersPiece(jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS, new Date("2026-11-12T12:30:00Z")),
+            jest.requireActual("@/lib/market-data/funds-board").fundsBoardText(jest.requireActual("@/lib/market-data/__fixtures__/funds-board-standin").STANDIN_FUNDS_BOARD),
+          ].join("\n\n"),
+      }),
+      get_writeups: tool({
+        description: "The write-ups.",
+        inputSchema: jsonSchema({ type: "object", properties: { agent: { type: "string" } } }),
+        execute: async () => "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\n\nStocks rose.",
+      }),
       get_theses: tool({
         description: "Read stocks we hold and watch.",
         inputSchema: jsonSchema({ type: "object", properties: { tickers: { type: "array", items: { type: "string" } }, detail: { type: "string" } } }),
@@ -78,8 +87,6 @@ jest.mock("@/lib/prisma", () => ({
       ],
     },
     position: { findMany: async () => [] },
-    // The write-ups (lib/agent/writeups.ts): its own of Wed Nov 11, and no evening summary.
-    runEvent: jest.requireActual("@/lib/agent/__fixtures__/writeups-standin").writeupEvents(() => [{ mode: "MARKET_REVIEWER", text: "### Market overview\n\nStocks rose.", createdAt: new Date("2026-11-11T12:40:00Z") }]),
     sharedNote: { findMany: async () => [{ createdAt: new Date("2026-11-10T12:00:00Z"), tickers: ["MU"], impact: "medium", effect: "stronger", body: "Memory prices rose again. More to come." }] },
   },
 }));
@@ -170,5 +177,7 @@ it("sends the same body and keeps the same record of it", async () => {
   expect(JSON.stringify(sent[0].body)).not.toContain("Contract prices rise each quarter");
   const wire = { calls: sent, kept: saved.map(keptOf) };
   if (process.env.UPDATE_WIRE) writeFileSync(GOLDEN, JSON.stringify(wire, null, 1) + "\n");
+  // Tests run on CI, not a laptop: a changed wire prints the new golden, gzipped, to write from the log.
+  else if (process.env.CI && JSON.stringify(wire) !== JSON.stringify(JSON.parse(readFileSync(GOLDEN, "utf8")))) console.log(`WIRE_GOLDEN_GZ_B64 ${gzipSync(JSON.stringify(wire, null, 1) + "\n").toString("base64")}`);
   expect(wire).toEqual(JSON.parse(readFileSync(GOLDEN, "utf8")));
 });

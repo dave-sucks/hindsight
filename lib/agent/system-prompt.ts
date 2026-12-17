@@ -16,6 +16,7 @@ import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { capacityLine } from "@/lib/agent/capacity";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
+import { answered, recordedReply } from "@/lib/agent/engine/calls";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
@@ -46,8 +47,8 @@ export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow" | 
 /**
  * The morning run's request: its record (lib/agent/engine/agents/morning-run.ts),
  * its facts read for the analyst by the engine (lib/agent/context/: the
- * analyst, the market and the portfolio, its book, the week's earnings and
- * filings), and the schedule's kickoff. The
+ * analyst, the portfolio, its book, the week's earnings and filings), its
+ * up-front calls (the market, the digest), and the schedule's kickoff. The
  * cron and the Run button send the same request.
  */
 export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, runInput: Pick<RunInput, "triggersMatchingNow" | "portfolio">): Promise<BuiltRequest> {
@@ -58,8 +59,9 @@ export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, r
 /**
  * The morning run's request from what a replay or a test has in hand,
  * written as the loaders write it (lib/agent/context/): the analyst with
- * its room, the recorded Market and portfolio reads, its book (the
- * get_theses read a recorded run made first), the week, and its playbooks.
+ * its room, the recorded Market and portfolio reads (its market numbers and
+ * digest as its up-front calls' replies), its book (the get_theses read a
+ * recorded run made first), the week, and its playbooks.
  */
 export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null): BuiltRequest {
   // How full this analyst is (DAV-292), counted the way place_trade counts: held positions plus buys awaiting approval.
@@ -72,6 +74,7 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
   };
   return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput, runInput.portfolioPieces) }, {
     pieces: runInput.portfolioPieces ?? null,
+    calls: answered(MORNING_RUN, {}, { get_market_context: recordedReply(runInput.portfolioPieces, "market_numbers"), get_writeups: recordedReply(runInput.portfolioPieces, "market_digest") }),
     context: {
       the_analyst: analystBrief(analyst),
       analyst_room: capacityLine(capacity),

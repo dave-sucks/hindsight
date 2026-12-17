@@ -81,7 +81,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
     maxSteps: 65,
     // The Daily Run manages the existing book; minting new coverage is Discovery's job, so record_thesis is excluded.
     toolAllowlist: [
-      // Read. The account and market numbers are in its first message and the playbooks are up front in full, so it
+      // Read. The account is in its first message, and the market's numbers and the playbooks are up front in full, so it
       // needs no portfolio, market or knowledge-library read.
       "get_theses",
       "get_stocks",
@@ -162,7 +162,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // list because their presence changes the answer: taking them off made runs re-propose a declined sale. The
       // playbooks are up front, so there is no knowledge-library read.
       "get_stocks",
-      // get_market_context is not on it: the market numbers block carries the same numbers.
+      // get_market_context is not on it: its record reads the market up front.
       "get_sec_filings",
       "get_catalyst_calendar",
       "web_search",
@@ -212,7 +212,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_theses",
       "read_knowledge_library",
       // ── Live market data ───────────────────────────────────────────
-      // get_market_context and get_portfolio_context are not on it: the market numbers and the portfolio on each message carry them.
+      // The market's numbers, and with detail "full" the industry funds against the S&P. The portfolio rides on each message.
+      "get_market_context",
       // Any stock, ours or not: the screen, the movers, who reports when, one in full.
       "get_stocks",
       "get_sec_filings",

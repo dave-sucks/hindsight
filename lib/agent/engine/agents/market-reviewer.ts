@@ -4,10 +4,10 @@
  * lib/inngest/functions/market-reviewer.ts). One call with OpenAI's own web
  * search and get_theses; its reply is the digest and its notes on our
  * stocks. Its instructions are its own text, the same on every run. Its
- * context: the market numbers and the industry funds against the S&P, the
+ * up-front calls: the market numbers and the industry funds against the S&P,
+ * and its own last digest, whole, links included. Its context: the
  * portfolio, the stock table (every stock a line, as the Portfolio Manager
- * reads it), its stocks' week and headlines, its notes of the last 5 days
- * and its own last digest, whole, links included (`reviewer_writeup`). It opens the stocks a headline touches with get_theses, together, at
+ * reads it), its stocks' week and headlines and its notes of the last 5 days. It opens the stocks a headline touches with get_theses, together, at
  * a row's depth (Hindsight Issues ER-138: a news desk scans the book as lines,
  * then opens the cases a headline touches).
  * The schedule writes it no message: the date line is its start.
@@ -62,7 +62,11 @@ export const MARKET_REVIEWER: RunnableRecord = {
   maxOutputTokens: 20_000,
   reply: { name: "market_review", schema: (input) => replySchema(input.stocks ?? []) },
   instructions: ["market-reviewer.md"],
-  context: ["market_numbers", "industries", "portfolio", "the_book", "this_week", "headlines", "reviewer_notes", "reviewer_writeup", "message"],
+  context: ["portfolio", "the_book", "this_week", "headlines", "reviewer_notes", "message"],
+  calls: [
+    { tool: "get_market_context", input: { detail: "full" } },
+    { tool: "get_writeups", input: { agent: "market_reviewer" } },
+  ],
   tools: ["get_theses", "web_search"],
   output: "One reply (JSON): the digest, saved for the day, and its notes (tickers: one of the stocks in this run's book), each saved on the stocks it names. A high note starts a review on a stock only through a trigger the owner saved for it (Review on a high note).",
   writeup: { field: "digest" },

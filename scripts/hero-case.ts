@@ -384,6 +384,9 @@ async function caseNow(c: HeroCase): Promise<Date> {
   return stamps.length ? new Date(stamps.sort().at(-1)!) : new Date();
 }
 
+/** The first message with its up-front calls' replies ahead of it: the replay sends one user turn, the model reads the same words. */
+const withCalls = (r: BuiltRequest) => [...(r.calls ?? []).map((c) => String(c.output)), r.message].join("\n\n");
+
 /**
  * The request for a case, built by TODAY'S code: its instructions, and for a
  * Writer, trigger fire or a morning run its first message too (the date line,
@@ -428,12 +431,12 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
  */
 function dayFacts(c: HeroCase, built: BuiltRequest, record: AgentRecord, input: { now: Date; environment: "PAPER" | "LIVE" }, rebuilt: boolean): { system: string; first: string; facts: string } {
   const cutOn = "the inputs the case saved when it was cut";
-  if (rebuilt) return { system: built.instructions, first: built.message, facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
-  if (!c.sentFacts) return { system: built.instructions, first: built.message, facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
+  if (rebuilt) return { system: built.instructions, first: withCalls(built), facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
+  if (!c.sentFacts) return { system: built.instructions, first: withCalls(built), facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
   // The facts as sent, each situation in them named as today's row builder names it (lib/agent/yardstick/todays-words.ts).
   const r = withDayFacts(built, record, input, sentFactsToday(c.sentFacts));
   const today = r.today.length ? `; ${r.today.join(", ")} today's code wrote from ${cutOn} (the run wasn't sent ${r.today.length === 1 ? "it" : "them"})` : "";
-  return { system: r.request.instructions, first: r.request.message, facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
+  return { system: r.request.instructions, first: withCalls(r.request), facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
 }
 
 /**
@@ -1025,16 +1028,17 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
   const rows = c.dayReads?.get_theses ?? {};
   const held = Object.values(rows).filter((r) => r.status === "HOLDING").map((r) => String(r.ticker));
   const tools = pm ? managerTools(c, record, held, Object.keys(rows)) : {};
-  const shown = `${request.instructions}\n${JSON.stringify([{ role: "user", content: request.message }])}`;
+  const first = withCalls(request);
+  const shown = `${request.instructions}\n${JSON.stringify([{ role: "user", content: first }])}`;
   if (writtenPath) {
     mkdirSync(`${dirname(writtenPath)}/inputs`, { recursive: true });
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.txt`, shown);
     const defs = await Promise.all(Object.entries(toolsForModel(record.model, record.api, tools)).map(async ([n, t]) => ({ name: n, description: (t as { description?: string }).description ?? "", schema: await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema })));
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.tools.json`, JSON.stringify(pm ? defs : [{ name: "web_search", provider: "openai.tools.webSearch" }], null, 1));
     // What the model reads, as every case writes it (scripts/request-tokens.ts counts it).
-    writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system: request.instructions, messages: [{ role: "user", content: request.message }] }, null, 1));
+    writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system: request.instructions, messages: [{ role: "user", content: first }] }, null, 1));
   }
-  console.log(`\n# ${name} — ${record.model}, ${record.name}, instructions ${request.instructions.length.toLocaleString("en-US")} characters, first message ${request.message.length.toLocaleString("en-US")}, ${pm ? `${Object.keys(tools).length} tools` : "OpenAI's web search"}${pm ? `, ${Object.keys(rows).length} stocks' rows (${Object.values(rows).filter((r) => !r.notRecorded).length} recorded)` : ""}`);
+  console.log(`\n# ${name} — ${record.model}, ${record.name}, instructions ${request.instructions.length.toLocaleString("en-US")} characters, first message ${first.length.toLocaleString("en-US")}, ${pm ? `${Object.keys(tools).length} tools` : "OpenAI's web search"}${pm ? `, ${Object.keys(rows).length} stocks' rows (${Object.values(rows).filter((r) => !r.notRecorded).length} recorded)` : ""}`);
   console.log(c.what);
   console.log(`Look for: ${c.lookFor}`);
   if (inputsOnly) return { name, passes: 0, runs: 0, lookFor: c.lookFor };
@@ -1056,7 +1060,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
     let error: string | null = null;
     if (pm) {
       // Turn by turn, as its run's steps: until its write-up, with no call.
-      const messages: ModelMessage[] = [{ role: "user", content: request.message }];
+      const messages: ModelMessage[] = [{ role: "user", content: first }];
       const maxTurns = c.maxTurns ?? 12;
       for (let turn = 1; turn <= maxTurns; turn++) {
         turns = turn;
@@ -1101,7 +1105,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
         const r = await generateText({
           model,
           system: request.instructions,
-          prompt: request.message,
+          prompt: first,
           tools: toolsForModel(record.model, record.api, { web_search: openai.tools.webSearch({}) }) as ToolSet,
           output: Output.object({ schema: jsonSchema(record.reply!.schema(input)), name: record.reply!.name }),
           ...(record.maxOutputTokens ? { maxOutputTokens: record.maxOutputTokens } : {}),

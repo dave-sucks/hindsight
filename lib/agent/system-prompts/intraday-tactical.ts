@@ -21,6 +21,7 @@ import { rowForModel, rowTriggerId, stripSourceTags, rowText } from "@/lib/agent
 import { writtenNote } from "@/lib/agent/triggers/note";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
+import { answered, recordedReply } from "@/lib/agent/engine/calls";
 import { TRIGGER_RUN } from "@/lib/agent/engine/agents/trigger-run";
 import { POST_TRADE_WRITEUP } from "@/lib/agent/engine/agents/post-trade-writeup";
 import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
@@ -62,7 +63,7 @@ interface TacticalPromptArgs {
   situations?: { codes: SituationCode[]; guidance: Partial<Record<SituationCode, string>> } | null;
   /** The trigger was set to Auto and the trade is made: what it was, in one sentence. The post-trade write-up writes it up. */
   autoTrade?: { line: string } | null;
-  /** The Market and portfolio block's parts (lib/agent/portfolio-block.ts). Null: none. */
+  /** The Market and portfolio block's parts (lib/agent/portfolio-block.ts); a recorded run's market numbers are its get_market_context call's reply. Null: none. */
   portfolioPieces?: PortfolioPiece[] | null;
   /** The stock's playbook, as its loader writes it (lib/agent/context/playbooks.ts, thePlaybookText). Null: none. */
   playbooks?: string | null;
@@ -194,12 +195,14 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
  * The request when a trigger fires, from what a replay or a test has in
  * hand, written as the loaders write it (lib/agent/context/; a live fire's
  * are read for its thesis in tactical-run.ts): the trigger run's record, or
- * on an Auto trade the post-trade write-up's. Its context is the stock, its
- * playbook and the market numbers; its message the fire.
+ * on an Auto trade the post-trade write-up's. Its context is the stock and its
+ * playbook, its up-front call the market numbers; its message the fire.
  */
 export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date()): BuiltRequest {
-  return composeAgentRequest(recordFor(args), { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
+  const record = recordFor(args);
+  return composeAgentRequest(record, { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
     pieces: args.portfolioPieces ?? null,
+    calls: answered(record, {}, { get_market_context: recordedReply(args.portfolioPieces, "market_numbers") }),
     context: {
       the_analyst: analystBrief(args.analyst),
       analyst_room: capacityLine(args.capacity),

@@ -3,11 +3,11 @@
  * that reviews at the whole account at once. Thursdays, one run per traded
  * book (run by lib/agent/portfolio-manager/run.ts), and once more when the
  * account's market trigger fires (lib/agent/triggers/market.ts). Its
- * instructions: portfolio-manager.md, which imports the rules. Its context:
- * the market (its numbers, then the industry funds against the S&P) and the
- * portfolio, each analyst's line, our stocks (the stock table), and its own
- * and the look back's last write-ups; older ones, any agent's, are
- * get_writeups'.
+ * instructions: portfolio-manager.md, which imports the rules. Its up-front
+ * calls: the market (its numbers, then the industry funds against the S&P),
+ * the Market Reviewer's digest and its own last write-up; the look back's and
+ * older ones are get_writeups'. Its context: the portfolio, each analyst's
+ * line, our stocks (the stock table) and the trades waiting.
  * The schedule writes it no message: the date line is its start. A market
  * trigger writes it one line: the S&P's move and the trigger it fired.
  */
@@ -27,7 +27,12 @@ export const PORTFOLIO_MANAGER: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["portfolio-manager.md"],
-  context: ["market_numbers", "industries", "market_digest", "portfolio", "the_analyst", "the_book", "waiting_trades", "manager_writeup", "look_back_writeup", "message"],
+  context: ["portfolio", "the_analyst", "the_book", "waiting_trades", "message"],
+  calls: [
+    { tool: "get_market_context", input: { detail: "full" } },
+    { tool: "get_writeups", input: { agent: "market_reviewer" } },
+    { tool: "get_writeups", input: { agent: "portfolio_manager" } },
+  ],
   // Three new stocks to research a run: its research budget (lib/agent/portfolio-manager/limits.ts).
   tools: ["get_theses", "get_stocks", "get_writeups", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"],
   output: "Its write-up, about 3,000 characters: the queue of trades waiting for you, ranked, where the money is, its ranking (a leader we only watch with why we don't own it), what it did, its open questions and what the account needs. Its next run and the look back read it.",

@@ -249,7 +249,7 @@ describe("a trigger fire's request — the stock's row, and of the account the m
     expect(prompt).toContain(`proposal_waiting: ${ASML_SALE}`);
   });
 
-  it("prints the market numbers and the snapshot once each, before the stock's row, and neither digest (the positions design, PR 8)", () => {
+  it("sends the market numbers, its up-front call, then the snapshot once, before the stock's row, and neither digest (the positions design, PR 8)", () => {
     const portfolioPieces = [
       { id: "market_numbers", text: "### Market numbers (as of Wed, Nov 11, 10:00 AM ET)\nS&P 500 stand-in" },
       { id: "market_digest", text: "### Market digest (written Wed, Nov 11, 7:30 AM ET)\nStocks slipped." },

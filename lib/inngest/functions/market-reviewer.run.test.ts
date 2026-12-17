@@ -190,25 +190,21 @@ describe("the 7:30 Market Reviewer", () => {
     expect([...body.text.format.schema.properties.notes.items.properties.tickers.items.enum].sort()).toEqual(["ASML", "MU"]);
     expect(body.input[0].content).toContain("## Notes\nYour reply's \"notes\" are saved on the stocks they name");
     // The AI SDK's roles, and its first message as a text part.
-    expect(body.input.map((m) => m.role)).toEqual(["developer", "user"]);
-    expect(body.input[1].content.map((p) => p.type)).toEqual(["input_text"]);
-    const firstMessage = body.input[1].content[0].text;
+    // Its two calls come before its message: each a call and its reply.
+    const message = body.input[body.input.length - 1] as { content: Array<{ type: string; text: string }> };
+    expect(body.input.map((m) => m.role)).toEqual(["developer", undefined, undefined, undefined, undefined, "user"]);
+    expect(message.content.map((p) => p.type)).toEqual(["input_text"]);
+    const firstMessage = message.content[0].text;
     // It opens with its job, has no frame and no trade tool to be told not to use (expert review F1-37).
     expect(body.input[0].content).toMatch(/^Your digest is the desk's morning read of the whole market: what a trader needs to know before the open\./);
     expect(body.input[0].content).not.toMatch(/Market Intelligence Analyst|Do not make trades|My interpretation is/);
     expect(body.input[0].content).toContain("## How you write");
-    expect(body.input[0].content).toContain("The Market and portfolio part of your first message has the index, sector and industry numbers to use, and the stock table each stock's next report: search the web for what moved them, not for the numbers.");
+    expect(body.input[0].content).toContain("The market's numbers, read for you before your first message, have the index, sector and industry numbers to use, and the stock table each stock's next report: search the web for what moved them, not for the numbers.");
     expect(body.input[0].content).toContain("Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one.");
-    // Its first message: the date line, the market numbers and the portfolio snapshot's own text (as every agent's
-    // Market and portfolio reads print them), the stock table (a line a stock, ER-138), the book's headlines
-    // since the last close (no report or filing this week, so no week), its notes (none yet), then its last digest. Nothing else.
-    const snapshot = (await loadPortfolioSnapshot({ accountId: ACCOUNT, environment: "LIVE" })) as PortfolioSnapshot;
-    expect(firstMessage).toBe(
+    // Read before its message: the market's numbers with the industry funds (get_market_context, in full), then its last digest whole, links and all (get_writeups).
+    const callOutputs = (body.input as unknown as Array<{ type?: string; output?: string }>).filter((m) => m.type === "function_call_output").map((m) => m.output);
+    expect(callOutputs).toEqual([
       [
-        "Wed, Nov 11, 2026, 7:30 AM ET, the LIVE account.",
-        "",
-        "## Market and portfolio",
-        "",
         // The same numbers every agent's reads print: the stand-in closes and the regime from SPY's snapshot row; MU's coming report is on its line in the table (ER-150).
         "### Market numbers (as of Wed, Nov 11, 7:30 AM ET)",
         "- S&P 500 (SPY) $600.00 −0.50% · Nasdaq 100 (QQQ) $500.00 −0.99%, at Tuesday's close, Nov 10.",
@@ -224,6 +220,18 @@ describe("the 7:30 Market Reviewer", () => {
         "Each industry fund, by its 3-month return minus the S&P's, in points, best to worst, as of the close on Tue Nov 10.",
         "- Semiconductors & Semiconductor Equipment (SMH, industry) +12.4",
         "- Biotechnology (XBI, industry) −3.2",
+      ].join("\n"),
+      ["## Market Reviewer's write-up", "Written Tue, Nov 10:", "", "### Market overview", "", "Stocks slipped on Tuesday."].join("\n"),
+    ]);
+    // Its first message: the date line, the portfolio snapshot's own text (as every agent's Market and portfolio
+    // reads print it), the stock table (a line a stock, ER-138), the book's headlines since the last close
+    // (no report or filing this week, so no week), then its notes (none yet). Nothing else.
+    const snapshot = (await loadPortfolioSnapshot({ accountId: ACCOUNT, environment: "LIVE" })) as PortfolioSnapshot;
+    expect(firstMessage).toBe(
+      [
+        "Wed, Nov 11, 2026, 7:30 AM ET, the LIVE account.",
+        "",
+        "## Market and portfolio",
         "",
         "### Portfolio snapshot",
         snapshotText(snapshot),
@@ -244,14 +252,6 @@ describe("the 7:30 Market Reviewer", () => {
         "",
         "## Your notes in the last 5 days",
         "- none",
-        "",
-        // Its last digest whole, links and all, the read every writer's last write-up is (lib/agent/context/writeups.ts).
-        "## Market Reviewer's write-up",
-        "Written Tue, Nov 10:",
-        "",
-        "### Market overview",
-        "",
-        "Stocks slipped on Tuesday.",
       ].join("\n"),
     );
 
@@ -265,22 +265,23 @@ describe("the 7:30 Market Reviewer", () => {
     const view = viewOfRecord(record!);
     expect(view.categories.map((c) => [c.group, c.name, c.part])).toEqual([
       ["Instructions", "Its instructions (market-reviewer.md)", "job"],
+      // Its calls, read before the model started: the market, then its last digest.
+      ["Message", "Read before it started", "read"],
+      ["Message", "Read before it started", "read"],
       ["Context", "The date and account", "read"],
-      ["Context", "Market numbers", "portfolio"],
-      ["Context", "Industries against the S&P", "portfolio"],
       ["Context", "The portfolio", "portfolio"],
       ["Context", "Our stocks", "read"],
       ["Context", "Headlines on our stocks", "read"],
       ["Context", "The Market Reviewer's notes", "read"],
-      ["Context", "The Market Reviewer's last write-up", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
     const sent = (from: number, to: number) => view.categories.slice(from, to).map((c) => c.sections[0].text).join("\n\n");
     // Its instructions are its own words and the one file they import, each a section (expert review F1-37).
     expect(view.categories[0].sections.map((c) => c.label)).toEqual(["market-reviewer.md", "@reading-stocks.md", "market-reviewer.md", "@how-you-write.md"]);
     expect(view.categories[0].sections.map((c) => c.text).join("")).toBe(body.input[0].content);
-    expect(sent(1, 9)).toBe(firstMessage);
-    expect(view.categories[9].sections.map((s) => s.label)).toEqual(["web_search", "get_theses"]);
+    expect(view.categories.slice(1, 3).map((c) => c.sections[0].text)).toEqual(callOutputs);
+    expect(sent(3, 8)).toBe(firstMessage);
+    expect(view.categories[8].sections.map((s) => s.label)).toEqual(["web_search", "get_theses"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.
     expect(thread).toContain("Searched the web 2 times: “why stocks rose Nov 11 2026” · “economic calendar November 2026 CPI PPI”. Tokens: 41,230 in, 3,118 out.");
@@ -315,7 +316,7 @@ describe("the 7:30 Market Reviewer", () => {
     ];
     const review = await writeMarketReview({ accountId: ACCOUNT, environment: "LIVE", userId: "user_owner" }, { now: AT });
     const first = review.run.request.message;
-    expect(first.split("## Your notes in the last 5 days\n")[1].split("\n\n## Market Reviewer's write-up")[0]).toBe(
+    expect(first.split("## Your notes in the last 5 days\n")[1]).toBe(
       [
         "- Tue Nov 10 · MU · low · neutral · A peer said memory prices held through October.",
         `- Mon Nov 9 · MU, ASML · high · weaker · ${`New export rules cover memory tools sold to China, ${"and the list of tools named in the rule runs long ".repeat(3)}`.slice(0, 160).trimEnd()}…`,

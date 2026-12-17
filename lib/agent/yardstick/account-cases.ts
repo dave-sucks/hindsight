@@ -6,17 +6,18 @@
  * snapshot held and had waiting; the request today's record makes from them;
  * and each agent's grade, from expert reviews 5.7, 5.8 and 12.1.
  */
+import { answered } from "@/lib/agent/engine/calls";
 import { composeAgentRequest, PIECE_OF } from "@/lib/agent/engine/engine";
 import { CONTEXT } from "@/lib/agent/engine/parts";
 import { isFile, type AgentInput, type AgentRecord, type BuiltRequest, type ContextId } from "@/lib/agent/engine/types";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { score, type Call, type Expect } from "./action";
-import type { DayFacts } from "./day-facts";
+import { CALLED_TODAY, dayReply, type DayFacts } from "./day-facts";
 
 export type AccountAgent = "portfolio_manager" | "market_reviewer" | "look_back";
 
 /** A fact a run was sent under a name it no longer has, and its name today. */
-const RENAMED: Readonly<Record<string, ContextId>> = { account_writeups: "manager_writeup", reviewer_last: "reviewer_notes" };
+const RENAMED: Readonly<Record<string, keyof DayFacts>> = { account_writeups: "manager_writeup", reviewer_last: "reviewer_notes" };
 
 /** What a renamed fact held that today's fact of its name doesn't: said beside the case. */
 const FOLDED: Readonly<Record<string, string>> = {
@@ -56,7 +57,7 @@ export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>)
     else if (id === "the_book" && sent.stock_table == null) {
       facts.the_book = text;
       notes.push("the_book: the day's was the one-line list of the theses, before the stock table (no prices, no 52-week high, no S&P comparison)");
-    } else if (id in CONTEXT) facts[id as ContextId] = text;
+    } else if (id in CONTEXT || (CALLED_TODAY as readonly string[]).includes(id)) facts[id as keyof DayFacts] = text;
     else notes.push(`${id}: no fact of that name today, left out`);
   }
   if (agent === "market_reviewer" && (sent.the_book != null || sent.the_cases != null)) {
@@ -135,8 +136,9 @@ export function bookTickers(theBook: string): string[] {
 /**
  * Today's request for an account agent, from a case's facts: today's
  * instructions, the date line as of the case, each fact the record reads,
- * and the run's message. A fact the case has no text for is left out and
- * named in `missing`.
+ * its up-front calls answered from the parts the day sent, and the run's
+ * message. A fact the case has no text for is left out and named in
+ * `missing`.
  */
 export function accountRequest(record: AgentRecord, facts: DayFacts, input: AgentInput): { request: BuiltRequest; missing: ContextId[] } {
   const pieces: PortfolioPiece[] = [];
@@ -155,7 +157,10 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  return { request: composeAgentRequest(record, input, { pieces, context }), missing };
+  // Each up-front call's reply from the day's parts, by tool in call order.
+  const texts: Record<string, string[]> = {};
+  for (const c of record.calls ?? []) (texts[c.tool] ??= []).push(dayReply(c, facts) ?? "Not recorded for this day.");
+  return { request: composeAgentRequest(record, input, { pieces, context, calls: answered(record, {}, texts) }), missing };
 }
 
 /** The Portfolio Manager's write-up headings, in order (portfolio-manager.md, "Your write-up"). */

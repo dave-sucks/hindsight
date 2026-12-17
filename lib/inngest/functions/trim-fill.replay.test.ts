@@ -57,11 +57,11 @@ async function triggerRun(db: PrismaDouble, data: Record<string, unknown>) {
     // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
     jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
-    jest.doMock("ai", () => ({ generateText: jest.fn(async () => ((modelCalls += 1), { steps: [], response: { messages: [] }, text: "" })), stepCountIs: () => () => false }));
+    jest.doMock("ai", () => ({ asSchema: () => ({}), generateText: jest.fn(async () => ((modelCalls += 1), { steps: [], response: { messages: [] }, text: "" })), stepCountIs: () => () => false }));
     jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
     jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
     jest.doMock("@/lib/agent/tools", () => ({
-      createResearchTools: () => ({ sell: { execute: async (args: unknown) => (calls.push({ tool: "sell", args }), { ok: true, summary: "Partial close proposed: MU (-30%)" }) } }),
+      createResearchTools: () => ({ sell: { execute: async (args: unknown) => (calls.push({ tool: "sell", args }), { ok: true, summary: "Partial close proposed: MU (-30%)" }) }, ...jest.requireActual("@/lib/agent/__fixtures__/market-stub").MARKET_STUBS }),
     }));
     await import("@/lib/inngest/functions/tactical-run");
     await handler!({ event: { data }, step: { run: async (_n: string, fn: () => Promise<unknown>) => JSON.parse(JSON.stringify((await fn()) ?? null)), sendEvent: jest.fn() } }).catch(endedFailed);

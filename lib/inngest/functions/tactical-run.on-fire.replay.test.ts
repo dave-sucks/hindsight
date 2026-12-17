@@ -65,8 +65,9 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
     }));
     // The model writes its note the way write_note would: one row on the stock for this run.
     jest.doMock("ai", () => ({
-      generateText: jest.fn(async (a: { system: string; prompt: string; tools: Record<string, unknown> }) => {
-        asked.push({ system: a.system, prompt: a.prompt, tools: Object.keys(a.tools ?? {}) });
+      asSchema: () => ({}),
+      generateText: jest.fn(async (a: { system: string; prompt?: string; messages?: Array<{ content: unknown }>; tools: Record<string, unknown> }) => {
+        asked.push({ system: a.system, prompt: jest.requireActual("@/lib/agent/__fixtures__/market-stub").promptOf(a), tools: Object.keys(a.tools ?? {}) });
         if (model.fails) throw new Error("the model call failed");
         const run = (db.store.researchRun as Array<{ id: string }>)[0];
         await create("thesisUpdate", { thesisId: data.thesisId, type: "REVIEWED", summary: "Reviewed", rationale: NOTE, runId: run.id, timestamp: new Date() });
@@ -102,7 +103,7 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
             return { ok: true, summary: name === "place_trade" ? "Proposed: LONG 27 $TRV" : "Partial close proposed: IOT (-30%)" };
           }),
         });
-        return { place_trade: tool("place_trade"), add: tool("add"), sell: tool("sell"), get_theses: { execute: async () => ({ ok: false }) } };
+        return { place_trade: tool("place_trade"), add: tool("add"), sell: tool("sell"), get_theses: { execute: async () => ({ ok: false }) }, ...jest.requireActual("@/lib/agent/__fixtures__/market-stub").MARKET_STUBS };
       },
     }));
     await import("@/lib/inngest/functions/tactical-run");
@@ -117,7 +118,7 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
   const rows = (m: string) => (db.store as Record<string, Array<Record<string, unknown>>>)[m] ?? [];
   // The run page opens with the saved thread's first message (run-thread.ts).
   const thread = rows("runMessage").find((m) => m.role === "thread");
-  const opening = thread ? (JSON.parse(String(thread.content))[0] as { content: Array<{ text: string }> }).content.map((p) => p.text).join("") : null;
+  const opening = thread ? (JSON.parse(String(thread.content)).find((m: { role: string }) => m.role === "user") as { content: Array<{ text: string }> }).content.map((p) => p.text).join("") : null;
   return { asked, closes, sent, toolCalls, blockArgs, runs: rows("researchRun"), orders: rows("order"), updates: rows("thesisUpdate"), opening, thrown, onFailure };
 }
 
@@ -246,11 +247,11 @@ describe("what the run page opens with", () => {
     const r = await fire({ thesisId: "v", triggerId: V_FLOOR.id, analystId: SECULAR, ticker: "V", action: "EXIT", firedPrice: 394.5 });
     expect(r.opening).toBe(`A trigger fired on $V: "Sell if below $395" at $394.50 (trigger ${V_FLOOR.id}).`);
     for (const block of BLOCKS) expect([block, r.opening!.includes(block)]).toEqual([block, false]);
-    // The model still read every read: of the Market and portfolio reads, the market numbers and the portfolio snapshot,
+    // The model still read every read: the market numbers, its up-front call, then the portfolio snapshot,
     // its cash and industries before a buy or an add (the positions design, PR 8), in that order, before the stock.
     const prompt = r.asked[0].prompt;
-    for (const block of ["## Market and portfolio", "### Market numbers", "### Portfolio snapshot", "the stock and its thesis"]) expect(prompt).toContain(block);
-    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("### Portfolio snapshot"));
+    for (const block of ["The market.", "## Market and portfolio", "### Portfolio snapshot", "the stock and its thesis"]) expect(prompt).toContain(block);
+    expect(prompt.indexOf("The market.")).toBeLessThan(prompt.indexOf("### Portfolio snapshot"));
     expect(prompt.indexOf("### Portfolio snapshot")).toBeLessThan(prompt.indexOf("the stock and its thesis"));
   });
 

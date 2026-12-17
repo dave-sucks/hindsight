@@ -14,7 +14,7 @@
 import { prisma } from "@/lib/prisma";
 import { swatchOf, type PartId } from "@/components/docs/framework/swatch";
 import type { AgentId, ContextId, SentPartManifest, Where } from "@/lib/agent/engine/types";
-import { CONTEXT, GROUP_HEADINGS } from "@/lib/agent/engine/parts";
+import { GROUP_HEADINGS } from "@/lib/agent/engine/parts";
 
 export const REQUEST_ROLE = "request";
 
@@ -230,8 +230,9 @@ export function factsSentFirst(r: RequestRecord): Partial<Record<ContextId, stri
 
 /**
  * A first message's facts by their ids, cut by its named parts, a group's
- * heading taken off (the engine prints it). Null when the text doesn't add
- * up to the parts.
+ * heading taken off (the engine prints it), a part kept under an id that is
+ * a call today (the market numbers) too. Null when the text doesn't add up
+ * to the parts.
  */
 export function factsInMessage(parts: SentPartManifest[], text: string): Partial<Record<ContextId, string>> | null {
   const named = parts.filter((p) => p.where === "message");
@@ -240,9 +241,8 @@ export function factsInMessage(parts: SentPartManifest[], text: string): Partial
   const facts: Partial<Record<ContextId, string>> = {};
   named.forEach((p, i) => {
     if (p.kind !== "context") return;
-    const group = CONTEXT[p.id as ContextId]?.group;
-    const heading = group ? `${GROUP_HEADINGS[group]}\n\n` : null;
-    facts[p.id as ContextId] = heading && cut.texts[i].startsWith(heading) ? cut.texts[i].slice(heading.length) : cut.texts[i];
+    const heading = Object.values(GROUP_HEADINGS).map((h) => `${h}\n\n`).find((h) => cut.texts[i].startsWith(h));
+    facts[p.id as ContextId] = heading ? cut.texts[i].slice(heading.length) : cut.texts[i];
   });
   return facts;
 }

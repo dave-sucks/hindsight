@@ -10,12 +10,10 @@ import { readsOf, type AgentRecord, type ContextId } from "@/lib/agent/engine/ty
 import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
-import { discoveryPicks } from "./discovery-picks";
 import { otherAnalysts } from "./other-analysts";
 import { theTrade } from "./the-trade";
 import { playbooks, thePlaybook } from "./playbooks";
 import { reviewerNotes } from "./reviewer-notes";
-import { lookBackWriteup, managerWriteup, reviewerWriteup } from "./writeups";
 import { situations } from "./situations";
 import { stockData } from "./stock-data";
 import { analystRoom, theAnalyst } from "./the-analyst";
@@ -24,16 +22,15 @@ import { waitingTrades } from "./waiting-trades";
 import { theStock, theStockRow } from "./the-stock";
 import { thisWeek } from "./this-week";
 import { headlines } from "./headlines";
-import { industries } from "./industries";
 
 export type { ContextRun } from "./fact";
 export type { Subject, SubjectKind } from "./bundles";
 
-/** The four reads of one Market and portfolio read (./market-and-portfolio.ts). */
-export const PIECES: readonly ContextId[] = ["market_numbers", "market_digest", "portfolio", "portfolio_digest"];
+/** The two reads of one portfolio read (./market-and-portfolio.ts). */
+export const PIECES: readonly ContextId[] = ["portfolio", "portfolio_digest"];
 
 /** Every other fact's loader, for each subject whose bundle has it. */
-export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest" | "portfolio" | "portfolio_digest">, Fact> = {
+export const FACTS: Record<Exclude<ContextId, "portfolio" | "portfolio_digest">, Fact> = {
   the_analyst: theAnalyst,
   analyst_room: analystRoom,
   playbooks,
@@ -47,12 +44,7 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   waiting_trades: waitingTrades,
   this_week: thisWeek,
   headlines,
-  industries,
-  manager_writeup: managerWriteup,
-  look_back_writeup: lookBackWriteup,
-  discovery_picks: discoveryPicks,
   reviewer_notes: reviewerNotes,
-  reviewer_writeup: reviewerWriteup,
   other_analysts: otherAnalysts,
   the_trade: theTrade,
 };

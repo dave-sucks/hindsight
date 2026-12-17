@@ -201,9 +201,9 @@ describe("the morning run", () => {
     expect(now["instructions:own"]).toBe(withPlaybookShape(MORNING_RUN_OWN));
     expect(now["instructions:house_rules"]).toBe(withPlaybookShape(house(old)));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
-    for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"]]) {
-      expect([is, now[`message:${is}`]]).toEqual(withPlaybookShape([is, old[`message:${was}`]]));
-    }
+    // The market numbers and the digest are its up-front calls, before the first message.
+    expect([now["message:market_numbers"], now["message:market_digest"]]).toEqual(withPlaybookShape([undefined, undefined]));
+    expect(now["message:portfolio"]).toBe(withPlaybookShape(old["message:portfolio_snapshot"]));
     // Expert review 2.5-9: the week's reports and filings are one block, what came out with no advice; a coming report is on its stock's row.
     const input = asRunInput((MORNING_CASES[name] as { runInput: unknown }).runInput);
     expect(now["message:this_week"]).toBe(withPlaybookShape(thisWeekText(input.earnings, input.filings) ?? undefined));
@@ -262,8 +262,10 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     const casePlaybooks = (TRIGGER_CASES[name] as { playbooks?: string }).playbooks;
     expect(now["instructions:the_playbook"]).toBe(withPlaybookShape(old["message:playbooks"] === undefined ? undefined : casePlaybooks === undefined ? undefined : withReview110Playbooks(casePlaybooks)));
     expect(now["instructions:situations"]).toBe(withPlaybookShape(old["instructions:situations"] === undefined ? undefined : withF1Situations(withThesisFields(withNewToolNames(old["instructions:situations"], "INTRADAY_TACTICAL")))));
-    for (const [was, is] of [["market_numbers", "market_numbers"], ["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["portfolio_digest", "portfolio_digest"], ["stock_row", a.autoTrade ? "the_stock" : "the_stock_row"]]) {
-      // A run about a thesis reads the market numbers alone of the Market and portfolio reads: the write-up too.
+    // The market numbers are an up-front call of both, before the first message.
+    expect(now["message:market_numbers"]).toBe(withPlaybookShape(undefined));
+    for (const [was, is] of [["market_digest", "market_digest"], ["portfolio_snapshot", "portfolio"], ["portfolio_digest", "portfolio_digest"], ["stock_row", a.autoTrade ? "the_stock" : "the_stock_row"]]) {
+      // A run about a thesis reads none of the digests; the write-up no snapshot either.
       const notRead = a.autoTrade && ["market_digest", "portfolio", "portfolio_digest"].includes(is);
       // The positions design, PR 8: the trigger run reads the portfolio snapshot too, the old builder's no part of it.
       const readNow = !a.autoTrade && is === "portfolio" ? (TRIGGER_CASES[name] as { pieces?: Array<{ id: string; text: string }> }).pieces?.find((p) => p.id === "portfolio_snapshot")?.text : undefined;

@@ -125,15 +125,17 @@ async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise
     }));
     // The model is the edge: capture what it is told, answer nothing.
     jest.doMock("ai", () => ({
-      generateText: jest.fn(async (args: { prompt?: string; system?: string }) => {
-        if (args.prompt) prompts.push(args.prompt);
+      asSchema: () => ({}),
+      generateText: jest.fn(async (args: { prompt?: string; system?: string; messages?: Array<{ content: unknown }> }) => {
+        const said = jest.requireActual("@/lib/agent/__fixtures__/market-stub").promptOf(args);
+        if (said) prompts.push(said);
         if (args.system) systems.push(args.system);
         return { steps: [], response: { messages: [] }, text: "" };
       }),
       stepCountIs: () => () => false,
     }));
     jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
-    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({}) }));
+    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ ...jest.requireActual("@/lib/agent/__fixtures__/market-stub").MARKET_STUBS }) }));
     jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
     await import("@/lib/inngest/functions/tactical-run");
     await handler!({

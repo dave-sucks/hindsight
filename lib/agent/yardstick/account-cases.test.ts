@@ -107,10 +107,14 @@ describe("today's request from the day's facts", () => {
     const facts = { market_numbers: "### Market numbers (Dec 1)", portfolio: SNAPSHOT, the_book: TABLE, manager_writeup: "Written Thu Nov 26" };
     const { request, missing } = accountRequest(PORTFOLIO_MANAGER, facts, { now: NOW, environment: "LIVE", message: "" });
     expect(request.instructions).toContain("You are the Portfolio Manager");
-    expect(request.message).toContain("### Market numbers (Dec 1)");
     expect(request.message).toContain("PANW | watch");
-    expect(request.message).toContain("Written Thu Nov 26");
-    expect(missing).toEqual(["industries", "market_digest", "the_analyst", "waiting_trades", "look_back_writeup"]);
+    // The market and the write-ups are its up-front calls, answered from the day's parts.
+    expect(request.calls?.map((c) => [c.tool, c.output])).toEqual([
+      ["get_market_context", "### Market numbers (Dec 1)"],
+      ["get_writeups", "Not recorded for this day."],
+      ["get_writeups", "Written Thu Nov 26"],
+    ]);
+    expect(missing).toEqual(["the_analyst", "waiting_trades"]);
   });
 
   it("carries the market trigger's line as the run's message", () => {

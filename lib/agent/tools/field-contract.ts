@@ -262,6 +262,7 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD." }),
     f("limit", "JUDGED", { note: "1 to 10, default 1." }),
   ],
+  get_market_context: [f("detail", "CHOSEN", { note: "line, the market's numbers; full adds the industry funds against the S&P." })],
   /** One schema for every agent (docs/plans/TOOLS.md §3). */
   get_theses: [
     f("tickers", "IDENTITY"),
