@@ -138,7 +138,7 @@ describe("every agent is instructions, context and tools", () => {
     await expect(buildAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, { ...accountRun(), subject: { kind: "analyst", userId: "user_1", accountId: "acct", environment: "LIVE", analystId: "a1" } })).rejects.toThrow(
       "portfolio_manager is about account, and its run is about analyst",
     );
-    await expect(buildAgentRequest({ ...PORTFOLIO_MANAGER, context: ["the_stock", "message"] }, { now: NOW, environment: "LIVE" }, accountRun())).rejects.toThrow("reads the_stock, outside account's bundle");
+    await expect(buildAgentRequest({ ...PORTFOLIO_MANAGER, context: ["the_book_lines", "message"] }, { now: NOW, environment: "LIVE" }, accountRun())).rejects.toThrow("reads the_book_lines, outside account's bundle");
     expect(() => composeAgentRequest(MORNING_RUN, { now: NOW, environment: "PAPER" }, { pieces: [], context: {} })).toThrow("reads the_analyst but it wasn't read");
   });
 });

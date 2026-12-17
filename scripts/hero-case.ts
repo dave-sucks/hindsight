@@ -425,7 +425,7 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
 
 /** A request's first turn as text: its up-front reads, each its call and what its tool sent, then its message. */
 function withReads(r: BuiltRequest): string {
-  const reads = (r.calls ?? []).map((c) => `[${c.tool}(${JSON.stringify(c.input)})]\n${typeof c.forModel.value === "string" ? c.forModel.value : JSON.stringify(c.forModel.value)}`);
+  const reads = (r.calls ?? []).map((c) => `[${c.tool}(${JSON.stringify(c.input)})]\n${((v) => (typeof v === "string" ? v : JSON.stringify(v)))((c.forModel as { value?: unknown }).value)}`);
   return [...reads, r.message].join("\n\n");
 }
 
@@ -681,7 +681,8 @@ async function frozenAnswer(t: { toolName: string; input?: unknown; toolCallId: 
  */
 async function frozenOf(c: HeroCase, now: Date, recorded: ModelMessage[]): Promise<FrozenState> {
   const run = c.source?.runId ? await prisma.researchRun.findUnique({ where: { id: c.source.runId }, select: { accountId: true } }).catch(() => null) : null;
-  const sent = [c.sentFacts?.the_book, c.sentFacts?.the_stock_row ?? c.sentFacts?.the_stock].map((t) => (t ? sentFactToday(t) : null));
+  const facts = c.sentFacts as Record<string, string | undefined> | undefined;
+  const sent = [facts?.the_book, facts?.the_stock_row ?? facts?.the_stock].map((t) => (t ? sentFactToday(t) : null));
   return frozenState({
     at: now,
     reads: [...readsIn(recorded), ...(c.dayReads?.replies ?? [])],

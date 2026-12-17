@@ -1017,7 +1017,7 @@ export function writerPlaybookWrites(
  */
 export function buildWriterSaveCall(
   args: RunThesisWriterArgs,
-  pull: WriterPullPhaseOutput["pull"],
+  pull: WriterRead | null,
   d: ValidatedThesisDecision,
   existing: StockForSave | null,
   playbooks: WriterPlaybooks = null,
@@ -1246,7 +1246,7 @@ export function readWriterSaveResult(
  */
 export async function checkDecisionAgainstSave(input: {
   args: RunThesisWriterArgs;
-  pull: WriterPullPhaseOutput["pull"];
+  pull: WriterRead | null;
   decision: ValidatedThesisDecision;
   ctx: ToolContext;
   existing: StockForSave | null;
@@ -1502,7 +1502,7 @@ export interface WriterSaved {
  */
 export async function saveWriterThesis(o: {
   args: RunThesisWriterArgs;
-  pull: WriterPullPhaseOutput["pull"];
+  pull: WriterRead | null;
   decision: ValidatedThesisDecision;
   ctx: ToolContext;
   playbooks: WriterPlaybooks | null;

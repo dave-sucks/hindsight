@@ -53,7 +53,7 @@ describe("the Auto write-up after a full sale: its stock, retired by the fill", 
     } as unknown as ContextRun;
     const made = await makeCalls(POST_TRADE_WRITEUP, run);
     const read = made.find((c) => c.tool === "get_stocks")!;
-    const text = String(read.forModel.value);
+    const text = String((read.forModel as { value?: unknown }).value);
 
     // The up-front read is the tool's, by the thesis's id at every status.
     expect(calls).toEqual([expect.objectContaining(asked)]);

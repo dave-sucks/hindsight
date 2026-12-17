@@ -275,7 +275,7 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       const before = is.startsWith("the_stock") && old[`message:${was}`] !== undefined ? rowDepth(withShortIds(withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "")))) : old[`message:${was}`];
       // ER-150 item 7: the stock is the read's text, its row written by rowText; no JSON.
       // ER-189 PR F: the stock is its up-front get_stocks read, the row's text, no longer a part of the message.
-      const read = built.calls?.find((c) => c.tool === "get_stocks")?.forModel.value as string | undefined;
+      const read = (built.calls?.find((c) => c.tool === "get_stocks")?.forModel as { value?: string } | undefined)?.value;
       const sent = is.startsWith("the_stock") ? (read == null ? undefined : `## $${a.stock.ticker.toUpperCase()}, the stock and its thesis\n${read}`) : now[`message:${is}`];
       if (is.startsWith("the_stock")) expect(now[`message:${is}`]).toBeUndefined();
       expect([is, sent]).toEqual(withPlaybookShape([is, (notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? withoutRowPosition(asRowText(before)) : before)]));
@@ -346,7 +346,7 @@ describe("the Writer and the Holding refresh", () => {
     const data = old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, "");
     const row = old["message:existing_thesis"] != null ? rowText({ stock: "CASE" } as never) : null;
     expect([now["message:stock_data"], now["message:the_stock"]]).toEqual([undefined, undefined]);
-    expect(built.calls?.find((x) => x.tool === "get_stocks")?.forModel.value).toBe(withPlaybookShape([row, data].filter(Boolean).join("\n\n") || undefined));
+    expect((built.calls?.find((x) => x.tool === "get_stocks")?.forModel as { value?: string } | undefined)?.value).toBe(withPlaybookShape([row, data].filter(Boolean).join("\n\n") || undefined));
     // Its message is the sender's brief as the old message had it, then the ask.
     const brief = ["why_sent", "sender_notes", "idea_source", "chat_found", "go"].map((k) => old[`message:${k}`]).filter(Boolean);
     expect(now["message:message"]).toBe(withEr149Ask(withPlaybookShape(brief.join("\n\n"))));

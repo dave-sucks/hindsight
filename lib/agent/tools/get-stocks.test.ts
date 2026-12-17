@@ -51,7 +51,7 @@ const over = (rows: ScreenStock[], more: Partial<StocksSource> = {}) => (args: R
       now: () => new Date("2026-12-08T01:00:00Z"),
       ours: async () => new Map([["MU", { status: "held", analyst: "Case Analyst" }]]),
       market: factsOf(rows),
-      full: async (tickers) => tickers.map((t) => `# $${t} (full)`).join("\n\n"),
+      full: async (tickers) => ({ text: tickers.map((t) => `# $${t} (full)`).join("\n\n"), stocks: [] }),
       ...more,
     })({ runId: "r", userId: "u", accountId: "a", groupId: () => "g" } as never) as unknown as { execute: (a: unknown, o: unknown) => Promise<Reply> }
   ).execute(args, { toolCallId: "t", messages: [] });

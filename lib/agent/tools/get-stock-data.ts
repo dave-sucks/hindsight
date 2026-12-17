@@ -131,7 +131,8 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     qualityText(T, now).catch(() => null),
   ]);
   // A dated event, else "none dated" where the filings speak of the FDA, else nothing: a company that never does gets no FDA line.
-  const onFile: CatalystOnFileInput = !events || events.error ? { failed: true } : (pickCatalystOnFile(events.events) ?? (events.matched > 0 ? null : undefined));
+  const picked = events && !events.error ? pickCatalystOnFile(events.events) : null;
+  const onFile: CatalystOnFileInput = !events || events.error ? { failed: true } : (picked ?? (events.matched > 0 ? null : undefined));
   // Finnhub's monthly trend only where the stored row has no rating split.
   const [reports, recs] = await Promise.all([
     loadReports(T, own?.bars ?? null, now).catch(() => null),
@@ -243,7 +244,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     technicals,
     reports,
     gics: shared.gics.get(T) ?? null,
-    catalystOnFile: onFile && !("failed" in onFile) ? onFile : null,
+    catalystOnFile: picked,
   };
 }
 
