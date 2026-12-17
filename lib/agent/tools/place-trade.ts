@@ -468,7 +468,9 @@ export const placeTrade = withReplyLines(defineTool({
       let normalDay: string | null = null;
       if (setup && stop != null) {
         const bad = widestStopProblem({ entry: args.entry_price, stop, widestPct });
-        if (bad) return blocked(ticker, direction, "the sale is wider than the analyst's widest stop", `Trade blocked: ${bad}. Then call place_trade again.`);
+        // A long's floor can be left to code, which never prices it past the widest; a short has no such price.
+        const orLeaveOut = direction === "LONG" ? " Or leave sell_if_below and sell_reason out, and code prices the floor from the chart, no further than the widest." : "";
+        if (bad) return blocked(ticker, direction, "the sale is wider than the analyst's widest stop", `Trade blocked: ${bad}.${orLeaveOut} Then call place_trade again.`);
         if (floorBy === "named") {
           const atr = (await loadIndicatorSnapshots([ticker]).catch(() => null))?.get(ticker)?.atr14 ?? null;
           normalDay = normalDayLine({ setup, entry: args.entry_price, stop, atr: atr != null ? Math.round(atr * 100) / 100 : null });
