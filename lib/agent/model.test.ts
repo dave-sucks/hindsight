@@ -90,7 +90,7 @@ describe("the morning run", () => {
         describeEarningsReport: () => "",
       }));
       jest.doMock("@/lib/market-data/sec-filings", () => ({ fetchBookFilings: async () => ({ byTicker: new Map() }) }));
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: tool({ description: "Read the book.", inputSchema: z.object({ tickers: z.array(z.string()).optional() }), execute: async () => ({ ok: true }) }) }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_playbooks: jest.requireActual("@/lib/agent/__fixtures__/playbooks-stub").PLAYBOOKS_STUB, get_theses: tool({ description: "Read the book.", inputSchema: z.object({ tickers: z.array(z.string()).optional() }), execute: async () => ({ ok: true }) }) }) }));
       await import("@/lib/inngest/functions/morning-research");
       await handler!({ event: { name: "app/research.run", data: { agentConfigId: ANALYST } }, step }).catch(() => undefined);
       view = (await import("@/lib/agent/run-requests")).viewOfRecord;
@@ -158,7 +158,7 @@ describe("a trigger run", () => {
         return { ok: true };
       };
       const read = tool({ description: "Read the stock.", inputSchema: z.object({ tickers: z.array(z.string()) }), execute: async () => ({ ok: false }) });
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: read, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: review }) }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_playbooks: jest.requireActual("@/lib/agent/__fixtures__/playbooks-stub").PLAYBOOKS_STUB, get_theses: read, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: review }) }) }));
       await import("@/lib/inngest/functions/tactical-run");
       await handler!({ event: { data: { thesisId: "v", triggerId: FLOOR.id, analystId: ANALYST, ticker: "V", action: "EXIT", firedPrice: 394.5 } }, step });
       view = (await import("@/lib/agent/run-requests")).viewOfRecord;
@@ -207,7 +207,7 @@ describe("a trigger run", () => {
       jest.doMock("@/lib/trading/manual-order", () => ({ accountCash: async () => 50_000 }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
       const read = tool({ description: "Read the stock.", inputSchema: z.object({ tickers: z.array(z.string()) }), execute: async () => ({ ok: false }) });
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: read, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: async () => ({ ok: true }) }) }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_playbooks: jest.requireActual("@/lib/agent/__fixtures__/playbooks-stub").PLAYBOOKS_STUB, get_theses: read, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: async () => ({ ok: true }) }) }) }));
       await import("@/lib/inngest/functions/tactical-run");
       ended = await handler!({ event: { data: { thesisId: "v", triggerId: FLOOR.id, analystId: ANALYST, ticker: "V", action: "EXIT", firedPrice: 394.5 } }, step }).catch((e: Error) => e);
     });

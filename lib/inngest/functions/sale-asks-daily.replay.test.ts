@@ -110,7 +110,7 @@ async function trigger(db: PrismaDouble, at: string, data: Sent["data"]) {
       jest.doMock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: async () => null }));
       // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
       jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: { execute: async () => ({ ok: false }) } }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: { execute: async () => ({ ok: false }) }, get_playbooks: jest.requireActual("@/lib/agent/__fixtures__/playbooks-stub").PLAYBOOKS_STUB }) }));
       await import("@/lib/inngest/functions/tactical-run");
       returned = await handler!({ event: { data }, step: { run: async (_n: string, fn: () => Promise<unknown>) => JSON.parse(JSON.stringify((await fn()) ?? null)), sendEvent: jest.fn() } }).catch(endedFailed);
     });

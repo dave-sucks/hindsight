@@ -32,7 +32,7 @@ import { stockDataText } from "@/lib/agent/context/stock-data";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { callsFrom } from "@/lib/agent/engine/calls";
-import { namedPlaybooksText, playbooksText } from "@/lib/agent/tools/get-playbooks";
+import { namedPlaybooksText, playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";

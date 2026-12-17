@@ -52,7 +52,7 @@ import { atRowDepth } from "./__fixtures__/trigger-run-row-text";
 import { withPlaybookShape } from "@/lib/agent/engine/__fixtures__/playbook-shape-text";
 import { withPlaybookNames } from "./__fixtures__/playbook-names-text";
 import { linesLeftBehind, rulesBlockThen } from "./__fixtures__/one-playbook-text";
-import { playbooksText } from "@/lib/agent/tools/get-playbooks";
+import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { playbookTitle, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { withF3WriterNeeds } from "./__fixtures__/review-f3-text";
@@ -226,7 +226,8 @@ describe("the morning run", () => {
     const setups = setupsForAnalyst((c.analyst as { setupIds?: string[] }).setupIds ?? []);
     const said = String(request.calls?.[0]?.output);
     expect(said).toBe(playbooksText({ name: (c.analyst as { name?: string }).name ?? "", setups }, null, (id) => playbookTemplates(null, id)));
-    expect(linesLeftBehind(rulesBlockThen(setups), said)).toEqual([]);
+    // The heading names the analyst now.
+    expect(linesLeftBehind(rulesBlockThen(setups), said).filter((l) => l !== "## Your playbooks")).toEqual([]);
   });
 });
 

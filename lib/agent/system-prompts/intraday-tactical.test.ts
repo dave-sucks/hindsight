@@ -14,7 +14,7 @@ import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { howToReadLines, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
-import { playbooksText } from "@/lib/agent/tools/get-playbooks";
+import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { SITUATIONS } from "@/lib/agent/situations";
 import { guidanceFor, situationText } from "@/lib/agent/situation-skills";

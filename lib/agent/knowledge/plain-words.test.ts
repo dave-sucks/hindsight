@@ -14,7 +14,7 @@ jest.mock("@/lib/agent/knowledge/load-playbook", () => {
 });
 import { SETUPS } from "./setups";
 import { playbookText, playbookTemplates } from "./playbooks";
-import { namedPlaybooksText } from "@/lib/agent/tools/get-playbooks";
+import { namedPlaybooksText } from "@/lib/agent/knowledge/playbooks";
 
 const NOT_PLAIN = [/\b(chart|Thesis|Position|setup)\.[a-z]/, /DAV-\d+/, /\bPart [A-Z]\d?\b/, /\bruling \d\b/];
 // A trigger's line, by its reference; the keys' line.

@@ -12,7 +12,7 @@ import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
-import { playbooksText } from "@/lib/agent/tools/get-playbooks";
+import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import type { Trigger } from "@/lib/agent/triggers/types";
 
 const trail: Trigger = { id: "trg_trail", predicate: { watch: "move", is: "below", value: 12, variable: "peak" }, action: "EXIT", rationale: "Protect the gain." } as Trigger;

@@ -15,7 +15,7 @@
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
 import { WRITER } from "@/lib/agent/engine/agents/writer";
 import { BUNDLES } from "@/lib/agent/context/bundles";
-import { playbooksText } from "@/lib/agent/tools/get-playbooks";
+import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { heldDecisionSchema } from "@/lib/agent/thesis-research/decision";

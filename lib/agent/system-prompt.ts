@@ -24,7 +24,7 @@ import { thisWeekText } from "@/lib/agent/context/this-week";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
 import type { BuiltRequest } from "@/lib/agent/engine/types";
 import { callsFrom } from "@/lib/agent/engine/calls";
-import { playbooksText } from "@/lib/agent/tools/get-playbooks";
+import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 

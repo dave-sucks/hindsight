@@ -20,7 +20,7 @@ import { FDA_DATES } from "@/lib/agent/engine/agents/fda-dates";
 import { QUALITY_BENCH } from "@/lib/agent/engine/agents/quality-bench";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
 import { callsFrom } from "@/lib/agent/engine/calls";
-import { namedPlaybooksText } from "@/lib/agent/tools/get-playbooks";
+import { namedPlaybooksText } from "@/lib/agent/knowledge/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { eventWindowOf, getSetup } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";

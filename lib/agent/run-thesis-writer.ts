@@ -20,7 +20,7 @@
 import { endRun, endingOf } from "@/lib/agent/run-end";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { stockDataText } from "@/lib/agent/context/stock-data";
-import { playbooksText } from "@/lib/agent/tools/get-playbooks";
+import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { callsFrom } from "@/lib/agent/engine/calls";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { callsThread } from "@/lib/agent/engine/calls";
@@ -437,11 +437,6 @@ export function writerRun(opts: Pick<WriterResearchPromptOpts, "mode" | "existin
 /** The agent a stock is written by: the Holding refresh for a stock we own, else the Writer. */
 export function writerRecordFor(opts: Pick<WriterResearchPromptOpts, "mode" | "existingThesis">): AgentRecord {
   return opts.mode === "refresh" && opts.existingThesis?.status === "HOLDING" ? HOLDING_REFRESH : WRITER;
-}
-
-/** The Writer's instructions alone (writerRequest). */
-export function buildWriterResearchPrompt(opts: WriterResearchPromptOpts): string {
-  return writerRequest(opts).instructions;
 }
 
 // ── Idempotency guard ───────────────────────────────────────────────────

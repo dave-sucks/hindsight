@@ -416,7 +416,7 @@ describe("buildWriterResearchPrompt — setup first (DAV-249)", () => {
   });
 
   it("lists the analyst's playbooks, each in its one text (expert review 1.16-6)", () => {
-    expect(prompt).toContain("## Your playbooks\n\n");
+    expect(prompt).toContain("## PEAD Specialist's playbooks\n");
     expect(prompt).not.toContain("YOUR SETUPS");
     expect(prompt).toMatch(/^Post-earnings drift \(PEAD\): /m);
     expect(prompt).toMatch(/^Pullback to a rising moving average \(MA_PULLBACK\): /m);

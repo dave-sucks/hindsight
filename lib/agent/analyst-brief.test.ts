@@ -23,7 +23,7 @@ import { howToReadLines, playbookLine, playbookText } from "@/lib/agent/knowledg
 import { morningRunSent } from "@/lib/agent/__fixtures__/morning-run-sent";
 import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { buildPrincipalSystemPrompt } from "@/lib/agent/system-prompts/chat";
-import { buildWriterResearchPrompt } from "@/lib/agent/run-thesis-writer";
+import { writerSent } from "@/lib/agent/__fixtures__/writer-sent";
 import { instructionText } from "@/lib/agent/engine/instructions";
 
 // The rules file: the house lines, then how you write under its heading.
@@ -79,7 +79,7 @@ const DOORS = {
   daily: () => morningRunSent(CATALYST, runInput(["MRNA", "IONS"])),
   trigger: () => tactical(CATALYST),
   chat: () => buildPrincipalSystemPrompt({ scopedAnalyst: CATALYST }),
-  writer: () => buildWriterResearchPrompt({ analyst: CATALYST, ticker: "DOCU", mode: "mint", existingThesis: null, reason: "a screen", setups: setupsForAnalyst(CATALYST.setupIds), playbooks: (id) => PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES] }),
+  writer: () => writerSent({ analyst: CATALYST, ticker: "DOCU", mode: "mint", existingThesis: null, reason: "a screen", setups: setupsForAnalyst(CATALYST.setupIds), playbooks: (id) => PLAYBOOK_TEMPLATES[id as keyof typeof PLAYBOOK_TEMPLATES] }),
 };
 
 const count = (text: string, part: string) => text.split(part).length - 1;

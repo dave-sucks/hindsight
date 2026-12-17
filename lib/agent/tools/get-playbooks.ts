@@ -19,9 +19,8 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
-import { playbookLine, playbookText } from "@/lib/agent/knowledge/playbooks";
-import type { Template } from "@/lib/agent/knowledge/playbook-templates";
-import { NO_PLAYBOOK, SETUPS, getSetup, isNamedSetup, playbookTitle, setupsForAnalyst, type Setup } from "@/lib/agent/knowledge/setups";
+import { playbookLine, playbookSections, playbooksHeading, playbooksReply, type PlaybooksReply } from "@/lib/agent/knowledge/playbooks";
+import { SETUPS, getSetup, isNamedSetup, playbookTitle, setupsForAnalyst, type Setup } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 
 const schema = z.object({
@@ -30,33 +29,7 @@ const schema = z.object({
   stock: z.string().optional().describe("A stock's, by ticker: its analyst's playbooks, then the stock's own."),
 });
 
-type Reply = { summary: string; data: { items: ToolUIItem[] }; sources: [] };
-
-/** Where the owner reads and edits them. */
-const PLAYBOOK_PAGE = { href: "/settings/playbook", label: "Open the playbook" };
-
-const said = (text: string): Reply => ({ summary: text, data: { items: [{ kind: "generic", text }] }, sources: [] });
-
-/** A section of the reply: its heading, then the playbooks in full or a line. */
-export interface Section {
-  heading: string;
-  playbooks: Setup[];
-  line?: string;
-}
-
-/**
- * The reply's text and rows: each section under its heading, each playbook in its one text, the playbooks a blank
- * line apart. A row per playbook on the page, its text and the page it lives on. Pure.
- */
-export function playbooksReply(sections: Section[], templates: ((setupId: string) => Template[]) | null): Reply {
-  const text = (s: Setup) => playbookText(s, templates ? templates(s.id) : null);
-  const summary = sections.map((sec) => `## ${sec.heading}\n${[...(sec.line ? [sec.line] : []), ...sec.playbooks.map(text)].join("\n\n")}`).join("\n\n");
-  const items: ToolUIItem[] = sections.flatMap((sec) => [
-    ...(sec.line ? [{ kind: "generic" as const, text: sec.line }] : []),
-    ...sec.playbooks.map((s) => ({ kind: "generic" as const, text: text(s), link: PLAYBOOK_PAGE })),
-  ]);
-  return { summary, data: { items }, sources: [] };
-}
+const said = (text: string): PlaybooksReply => ({ summary: text, data: { items: [{ kind: "generic", text }] }, sources: [] });
 
 /** A playbook by its name or id, any case. */
 function playbookNamed(want: string, overrides: SetupOverrides): Setup | undefined {
@@ -64,48 +37,6 @@ function playbookNamed(want: string, overrides: SetupOverrides): Setup | undefin
   const hit = SETUPS.find((s) => s.id.toLowerCase() === w || s.words.name.toLowerCase() === w);
   return hit ? getSetup(hit.id, overrides) : undefined;
 }
-
-/** An analyst's name in a heading: "Tech Leaders' playbooks", "Quality Bench's playbooks". */
-const whose = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
-
-/**
- * The sections of a read by analyst or by stock: the analyst's playbooks, then the stock's own, named when it is among
- * them. A playbook already printed is named, not printed twice. Pure.
- */
-export function playbookSections(analyst: { name: string; setups: Setup[] } | null, stock: { ticker: string; own: Setup | undefined } | null): Section[] {
-  const sections: Section[] = [];
-  const shown = new Set<string>();
-  const add = (sec: Section) => {
-    const again = sec.playbooks.filter((s) => shown.has(s.id));
-    const line = sec.line ?? (again.length ? `${again.map(playbookTitle).join(", ")}, above.` : undefined);
-    sections.push({ ...sec, line, playbooks: sec.playbooks.filter((s) => !shown.has(s.id)) });
-    for (const s of sec.playbooks) shown.add(s.id);
-  };
-  if (analyst) add({ heading: `${whose(analyst.name)} playbooks`, playbooks: analyst.setups });
-  if (stock) {
-    const heading = `$${stock.ticker}'s playbook`;
-    if (!stock.own) add({ heading, playbooks: [], line: NO_PLAYBOOK });
-    else if (analyst && shown.has(stock.own.id)) add({ heading, playbooks: [], line: `${playbookTitle(stock.own)}, among ${whose(analyst.name)} above.` });
-    else add({ heading, playbooks: [stock.own] });
-  }
-  return sections;
-}
-
-/** What a call of get_playbooks says of an analyst's playbooks and a stock's, from the playbooks in hand: for a replay or a test, which have them and not the run. */
-export function playbooksText(
-  analyst: { name: string; setups: Setup[] } | null,
-  stock: { ticker: string; own: Setup | undefined } | null,
-  templates: ((setupId: string) => Template[]) | null,
-): string {
-  return playbooksReply(playbookSections(analyst, stock), templates).summary;
-}
-
-/** What a call of get_playbooks says of playbooks read by name, from the playbooks in hand. */
-export function namedPlaybooksText(named: Setup[], templates: ((setupId: string) => Template[]) | null): string {
-  return playbooksReply([{ heading: playbooksHeading(named), playbooks: named }], templates).summary;
-}
-
-const playbooksHeading = (named: Setup[]) => (named.length === 1 ? "The playbook" : "The playbooks");
 
 /** The stock we cover under that ticker: the run's analyst's when it has one, else the newest held or watched, else the newest. */
 async function stockOf(ticker: string, ctx: ToolContext) {
@@ -119,7 +50,7 @@ async function stockOf(ticker: string, ctx: ToolContext) {
   return live(mine) ?? mine[0] ?? live(rows) ?? rows[0] ?? null;
 }
 
-async function readPlaybooks(args: z.infer<typeof schema>, ctx: ToolContext): Promise<Reply> {
+async function readPlaybooks(args: z.infer<typeof schema>, ctx: ToolContext): Promise<PlaybooksReply> {
   const [overrides, templates] = await Promise.all([loadSetupOverrides(ctx.accountId), loadPlaybooks(ctx.accountId)]);
   const analysts = args.analyst?.trim() || args.stock?.trim() ? await prisma.agentConfig.findMany({ where: { accountId: ctx.accountId }, select: { id: true, name: true, setupIds: true } }) : [];
   const theirs = (a: (typeof analysts)[number]) => ({ name: a.name, setups: setupsForAnalyst(a.setupIds, overrides) });
