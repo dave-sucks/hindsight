@@ -22,8 +22,7 @@ import type { SubjectOf } from "@/lib/agent/context/bundles";
 import { loadPieces } from "@/lib/agent/context/market-and-portfolio";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
 import type { BuiltRequest, MadeCall } from "@/lib/agent/engine/types";
-import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
-import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
+import { playbooksText, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 
 // ─── Daily-Run System Prompt ──────────────────────────────────────────────────
@@ -56,16 +55,17 @@ export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, r
 /**
  * The morning run's request from what a replay or a test has in hand,
  * written as the loaders write it (lib/agent/context/), the analyst as get_analysts reads it with its room: the recorded Market and portfolio reads (its market numbers and
- * digest as its up-front calls' replies), its book (the get_stocks read a recorded run made first), the week, and its playbooks.
+ * digest as its up-front calls' replies), its book (the get_stocks read a recorded run made first), the week, and its playbooks as get_playbooks says them.
  */
 /** The morning run's up-front reads a recorded run has text for, in its record's order. */
-function recordedCalls(runInput: RunInput, book: string | null, analyst: string): MadeCall[] {
+function recordedCalls(runInput: RunInput, book: string | null, given: { analyst: string; playbooks: string }): MadeCall[] {
   const filings = (runInput.filings?.recent ?? []).map((f) => `- ${f.ticker} ${f.date}: ${f.summary} · ${f.tier}`).join("\n") || "No filings.";
   const reports = (runInput.earnings?.justReported ?? []).map((e) => `- ${e.ticker} ${e.date}: ${e.summary}`).join("\n") || "No reports.";
   return (MORNING_RUN.calls ?? []).flatMap((c, i) => {
     const input = c.input as Record<string, unknown>;
     const text =
-      c.tool === "get_analysts" ? analyst
+      c.tool === "get_analysts" ? given.analyst
+      : c.tool === "get_playbooks" ? given.playbooks
       : c.tool === "get_market_context" ? recordedReply(runInput.portfolioPieces, "market_numbers")
       : c.tool === "get_writeups" ? recordedReply(runInput.portfolioPieces, "market_digest")
       : c.tool === "get_sec_filings" ? filings : c.tool === "get_stocks" && input.ours === "only" ? reports : c.tool === "get_stocks" && input.detail === "line" ? book : null;
@@ -85,10 +85,14 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
   return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput) }, {
     pieces: runInput.portfolioPieces ?? null,
     // Its up-front calls as the replay has them; else the reads a recorded run has text for: the analyst as get_analysts writes it, its book (the get_stocks read at a line's depth), its filings, its reports.
-    calls: calls.length ? calls : recordedCalls(runInput, book, analystFull(analyst, capacity, parseTriggersResilient(analyst.triggers).triggers)),
+    calls: calls.length
+      ? calls
+      : recordedCalls(runInput, book, {
+          analyst: analystFull(analyst, capacity, parseTriggersResilient(analyst.triggers).triggers),
+          // Its playbooks in full, as get_playbooks says them, with the seed's triggers; a replay has no record on them.
+          playbooks: playbooksText({ name: analyst.name ?? "", setups: setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined) }, null, (id) => playbookTemplates(null, id)),
+        }),
     context: {
-      // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers; a replay has no record on them.
-      playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id), null),
       // The other analysts in the book, as their loader writes them (otherAnalystsText); a recorded case saved none.
       other_analysts: otherAnalysts,
     },

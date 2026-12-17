@@ -263,6 +263,12 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("limit", "JUDGED", { note: "1 to 10, default 1." }),
   ],
   get_market_context: [f("detail", "CHOSEN", { note: "line, the market's numbers; full adds the industry funds against the S&P." })],
+  /** The playbooks as Settings → Playbook shows them. */
+  get_playbooks: [
+    f("names", "IDENTITY", { note: "Playbooks by name or id; a miss names the playbooks there are." }),
+    f("analyst", "IDENTITY", { note: "By name or id; a miss names the analysts there are." }),
+    f("stock", "IDENTITY", { note: "A ticker; one we have no thesis on is said so." }),
+  ],
   /** The headlines on stocks (lib/agent/tools/get-news.ts, the one read). */
   get_news: [
     f("tickers", "IDENTITY"),

@@ -1,6 +1,6 @@
 /**
  * Every agent's request on every engine fixture case, as one text a case: its
- * instructions, its first message and (the chat) what rides on its newest
+ * instructions, its up-front calls' replies, its first message and (the chat) what rides on its newest
  * message. A change that moves words without editing them keeps every hash
  * (./requests.golden.json, ../moves.engine.test.ts).
  */
@@ -16,7 +16,7 @@ import { AGENTS } from "../agents";
 import { AGENT_SAMPLES } from "@/lib/docs/agent-samples";
 
 const NOW = new Date("2026-11-17T15:55:00Z");
-const text = (r: { instructions: string; message: string }, newest?: { texts: string[] }) => [r.instructions, r.message, ...(newest?.texts ?? [])].join("\n\n=====\n\n");
+const text = (r: { instructions: string; message: string; calls?: Array<{ output: unknown }> }, newest?: { texts: string[] }) => [r.instructions, ...(r.calls ?? []).map((c) => String(c.output)), r.message, ...(newest?.texts ?? [])].join("\n\n=====\n\n");
 
 export function sentRequests(): Record<string, string> {
   const out: Record<string, string> = {};

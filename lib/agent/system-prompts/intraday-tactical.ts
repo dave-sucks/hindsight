@@ -68,10 +68,8 @@ interface TacticalPromptArgs {
   portfolioPieces?: PortfolioPiece[] | null;
   /** Its up-front calls as the replay has them (lib/agent/engine/calls.ts); none when it has none. */
   calls?: MadeCall[];
-  /** The stock's playbook, as its loader writes it (lib/agent/context/playbooks.ts, thePlaybookText). Null: none. */
+  /** The analyst's playbooks in full, then the stock's own, as get_playbooks says them (playbooksText). Null: none. */
   playbooks?: string | null;
-  /** The analyst's playbooks in full, the stock's own named (lib/agent/context/playbooks.ts, analystPlaybooksText). Null: none. */
-  analystPlaybooks?: string | null;
   /** The other analysts in the book, as their loader writes them (lib/agent/context/other-analysts.ts, otherAnalystsText). Null: none (a recorded case saved none). */
   otherAnalysts?: string | null;
   /** The analyst's account: paper or live. */
@@ -185,22 +183,21 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
  * The request when a trigger fires, from what a replay or a test has in
  * hand, written as the loaders write it (lib/agent/context/; a live fire's
  * are read for its thesis in tactical-run.ts): the trigger run's record, or
- * on an Auto trade the post-trade write-up's. Its context is the stock and its
- * playbook, its up-front call the market numbers; its message the fire.
+ * on an Auto trade the post-trade write-up's. Its reads are its analyst, its playbooks, the market
+ * numbers and the stock; its message the fire.
  */
 export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date()): BuiltRequest {
   const record = recordFor(args);
   return composeAgentRequest(record, { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
     pieces: args.portfolioPieces ?? null,
-    // In hand: the analyst as get_analysts writes it, the market's numbers as the run kept them, then the stock's row as its get_stocks read, as a live fire makes them.
+    // In hand: the analyst as get_analysts writes it, its playbooks as get_playbooks does, the market's numbers as the run kept them, then the stock's row as its get_stocks read, as a live fire makes them.
     calls: args.calls ?? [
       handCall("get_analysts", { analyst: args.analyst.id }, analystFull(args.analyst, args.capacity, parseTriggersResilient(args.analyst.triggers).triggers)),
-      handCall("get_market_context", {}, recordedReply(args.portfolioPieces, "market_numbers"), 2),
-      ...(args.stock.row ? [handCall("get_stocks", { tickers: [args.stock.ticker.toUpperCase()], detail: stockDepth(recordFor(args)) }, rowText(args.stock.row as never), 3)] : []),
-    ],
+      handCall("get_playbooks", { stock: args.stock.ticker.toUpperCase() }, args.playbooks ?? "", 2),
+      handCall("get_market_context", {}, recordedReply(args.portfolioPieces, "market_numbers"), 3),
+      ...(args.stock.row ? [handCall("get_stocks", { tickers: [args.stock.ticker.toUpperCase()], detail: stockDepth(recordFor(args)) }, rowText(args.stock.row as never), 4)] : []),
+    ].filter((c) => record.calls?.some((x) => x.tool === c.tool)),
     context: {
-      the_playbook: args.playbooks || null,
-      playbooks: args.analystPlaybooks || null,
       situations: situationsText(args.stock.ticker, args.situations),
       other_analysts: args.otherAnalysts ?? null,
     },

@@ -47,7 +47,7 @@ Every analyst trades from the same eight playbooks. A playbook is two parts: its
 
 <!-- asset: playbook -->
 
-A run reads a playbook once, in its one text (`playbookText`): what it is, what qualifies, how to read it, its rules and its triggers, the same wherever it is read. The brief names the playbooks; the run that chooses among them gets each in full; another analyst's, or the library's list, is its first line (its name and what it is). A stock, a trade or an analyst with no playbook says "none", the one word everywhere (`playbookName`, `lib/agent/knowledge/setups.ts`): it was "Unlabelled", "No setup fits", "no playbook" and "no playbook fits" until Dec 10, 2026 (ER-150). `read_knowledge_library` answers the model with the playbook's one text, where it sent the text and the playbook again as data.
+A run reads a playbook once, in its one text (`playbookText`): what it is, what qualifies, how to read it, its rules and its triggers, the same wherever it is read. The brief names the playbooks; the run that chooses among them gets each in full, read up front by `get_playbooks`, which also gives one by name, an analyst's, a stock's, or every playbook as a line (its name and what it is). A stock, a trade or an analyst with no playbook says "none", the one word everywhere (`playbookName`, `lib/agent/knowledge/setups.ts`): it was "Unlabelled", "No setup fits", "no playbook" and "no playbook fits" until Dec 10, 2026 (ER-150).
 
 Every playbook's rules in full: [Playbooks](../reference/setups.md).
 

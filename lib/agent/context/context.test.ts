@@ -54,31 +54,6 @@ describe("every record reads inside its subject's bundle", () => {
   });
 });
 
-describe("a thesis brings its own playbook, and its analyst's to pick from", () => {
-  const seed = { agentConfig: [analyst], thesis: [thesisRow({ id: "t1", ticker: "NVDA", setupId: "PEAD", status: "HOLDING" })] };
-
-  it("the stock's playbook: its own only", async () => {
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("NVDA", "t1") as never));
-    expect(text).toContain("## $NVDA's playbook");
-    expect(text).toContain("Post-earnings drift");
-    // A holding's lines, each marked on the stock or not (expert review 2.5-1).
-    expect(text).toContain("Its lines for a stock we hold, each marked on the stock or not:");
-    expect(text).not.toContain("Pullback to a rising moving average");
-  });
-
-  it("a stock with no playbook says so; one not written yet has none to read (expert review 2.5-2)", async () => {
-    const none = { agentConfig: [analyst], thesis: [thesisRow({ id: "t2", ticker: "NVDA", setupId: null, status: "WATCHING" })] };
-    expect(await withDb(none, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("NVDA", "t2") as never))).toBe("## $NVDA's playbook\nnone");
-    expect(await withDb({ agentConfig: [analyst] }, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("AAON", null) as never))).toBeNull();
-  });
-
-  it("the analyst's playbooks, which the Writer picks from: every one, whatever the stock's", async () => {
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.playbooks.thesis!(thesisRun("NVDA", "t1") as never));
-    expect(text).toContain("Post-earnings drift");
-    expect(text).toContain("Pullback to a rising moving average");
-  });
-});
-
 describe("the analyst's room, where a buy is one of the choices", () => {
   const seed = {
     agentConfig: [analyst],

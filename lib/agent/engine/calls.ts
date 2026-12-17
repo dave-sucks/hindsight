@@ -74,20 +74,22 @@ export async function makeCalls(record: Pick<AgentRecord, "id" | "calls">, run: 
   );
 }
 
-/** A record's up-front calls as a replay or a test has them: each reply's text (by tool; a tool called twice has its texts in call order), no tool to run, and the record's arguments filled from the run's ids given. */
-export function answered(record: Pick<AgentRecord, "id" | "calls">, subject: object, texts: Readonly<Record<string, string | readonly string[]>>): MadeCall[] {
+/** A record's up-front calls as a replay or a test has them: each reply's text (by tool; a tool called twice has its texts in call order; a tool with none, an empty reply), no tool to run, and the record's arguments filled from the run's ids given. */
+export function answered(record: Pick<AgentRecord, "id" | "calls">, subject: object, texts: Readonly<Record<string, string | readonly string[] | null | undefined>>): MadeCall[] {
   const used: Record<string, number> = {};
   return (record.calls ?? []).map((c, i) => {
     const t = texts[c.tool];
-    const text = typeof t === "string" ? t : t?.[(used[c.tool] = (used[c.tool] ?? -1) + 1)];
-    if (text == null) throw new Error(`${record.id}'s replay has no reply for ${c.tool}`);
-    return { toolCallId: `upfront-${i + 1}`, tool: c.tool, input: filled(c.input as CallArg, subject as Subject), output: text, forModel: { type: "text", value: text }, at: new Date().toISOString() };
+    const text = (typeof t === "string" ? t : t?.[(used[c.tool] = (used[c.tool] ?? -1) + 1)]) ?? "";
+    // An id the replay wasn't given stays as the record wrote it.
+    const input = (() => {
+      try {
+        return filled(c.input as CallArg, subject as Subject);
+      } catch {
+        return c.input;
+      }
+    })();
+    return { toolCallId: `upfront-${i + 1}`, tool: c.tool, input, output: text, forModel: { type: "text", value: text }, at: new Date().toISOString() };
   });
-}
-
-/** A part a run kept before its reads became calls (the market numbers, the market digest), as the reply a replay gives the call; a run that kept none says so. */
-export function recordedReply(pieces: readonly { id: string; text: string }[] | null | undefined, id: string): string {
-  return pieces?.find((p) => p.id === id)?.text ?? "Not recorded for this run.";
 }
 
 /** The first message as the model is sent it: the record's up-front calls as an earlier turn, then the message; with none, the text as always. */
@@ -119,3 +121,4 @@ export function callsThread(request: Pick<BuiltRequest, "calls">): unknown[] {
     { role: "tool", content: calls.map((c) => ({ type: "tool-result", toolCallId: c.toolCallId, toolName: c.tool, output: { type: "json", value: c.output } })), metadata: { createdAt: at } },
   ];
 }
+

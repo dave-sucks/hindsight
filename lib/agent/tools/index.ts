@@ -17,6 +17,7 @@ import { getTrades } from "./get-trades";
 import { getPositions } from "./get-positions";
 import { getWriteups } from "./get-writeups";
 import { getNews } from "./get-news";
+import { getPlaybooks } from "./get-playbooks";
 import { getSecFilings } from "./get-sec-filings";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
 // See docs/plans/THESIS_RESEARCH_V2.md §3.
@@ -110,6 +111,7 @@ export function createResearchTools(ctx: ToolCtx) {
     get_positions: getPositions(newCtx),
     get_writeups: getWriteups(newCtx),
     get_news: getNews(newCtx),
+    get_playbooks: getPlaybooks(newCtx),
     get_sec_filings: getSecFilings(newCtx),
     // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
     // THESIS_RESEARCH_V2 — Phase 1.
@@ -155,6 +157,7 @@ export { getTrades } from "./get-trades";
 export { getPositions } from "./get-positions";
 export { getWriteups } from "./get-writeups";
 export { getNews } from "./get-news";
+export { getPlaybooks } from "./get-playbooks";
 export { getSecFilings } from "./get-sec-filings";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
 // THESIS_RESEARCH_V2 — Phase 1.

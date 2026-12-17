@@ -19,7 +19,7 @@
 
 import { endRun, endingOf } from "@/lib/agent/run-end";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
-import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { callsThread, handCall, makeCalls, readOf } from "@/lib/agent/engine/calls";
 import { rowText } from "@/lib/agent/row-for-model";
@@ -337,16 +337,11 @@ export interface WriterResearchPromptOpts {
   researchNotes?: string | null;
   /** Whose thesis the stock came from, when it came from one. */
   ideaSource?: IdeaSource | null;
-  /**
-     * This analyst's own record on each playbook, a line each by playbook id ("Our record: 3 closed, none won, ...");
-     * each of its playbooks ends with its own. Absent or null: it couldn't be read, and no record line is shown.
-     */
-  setupRecord?: Record<string, string> | null;
-  /** Its up-front calls as the replay has them (lib/agent/engine/calls.ts): the stock in full and its filings, and a holding's trades. */
+  /** Its up-front calls as the replay has them (lib/agent/engine/calls.ts): the analyst, its playbooks, the stock in full and its filings, and a holding's trades. */
   calls?: MadeCall[];
   /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
   otherAnalysts?: readonly OtherAnalyst[] | null;
-  /** The playbooks this analyst writes on (setupsForAnalyst) — the prompt lists each in its one text (playbookText). */
+  /** The playbooks this analyst writes on (setupsForAnalyst): what get_playbooks says of them is sent first (playbooksText). */
   setups?: Setup[];
   /** The account's playbooks (loadPlaybooks); null when they couldn't be read, and then no trigger is written from one. */
   playbooks?: ((setupId: string) => Template[]) | null;
@@ -396,15 +391,27 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
 export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock?: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
   // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).
   const t = writerTexts(opts);
-  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context, calls: opts.calls ?? [handCall("get_analysts", { analyst: opts.analyst.id }, analystFull(opts.analyst, null, parseTriggersResilient(opts.analyst.triggers).triggers)), ...writerHandCalls(opts, first)] });
+  const setupId = opts.existingThesis?.setupId;
+  const own = isNamedSetup(setupId) ? getSetup(setupId) : undefined;
+  // Its playbooks as get_playbooks says them: the analyst's, then the stock's own when it is not among them.
+  const playbooks = playbooksText({ name: opts.analyst.name ?? "", setups: opts.setups ?? [] }, { ticker: opts.ticker, own }, opts.playbooks ?? null);
+  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), {
+    pieces: opts.portfolioPieces ?? null,
+    context: t.context,
+    calls: opts.calls ?? [
+      handCall("get_analysts", { analyst: opts.analyst.id }, analystFull(opts.analyst, null, parseTriggersResilient(opts.analyst.triggers).triggers)),
+      handCall("get_playbooks", { stock: opts.ticker.toUpperCase() }, playbooks, 2),
+      ...writerHandCalls(opts, first),
+    ],
+  });
 }
 
-/** The stock's get_stocks read from what a replay has in hand (after the analyst's get_analysts read): its row on a refresh, then its data and returns. */
+/** The stock's get_stocks read from what a replay has in hand (after the analyst and its playbooks): its row on a refresh, then its data and returns. */
 function writerHandCalls(opts: WriterResearchPromptOpts, first?: { dataBlock?: string; quality?: string | null }) {
   const T = opts.ticker.toUpperCase();
   const row = opts.mode === "refresh" && opts.stockRow ? rowText(opts.stockRow as never) : null;
   const text = [row, first?.dataBlock, first?.quality].filter((x): x is string => Boolean(x)).join("\n\n");
-  return text ? [handCall("get_stocks", { tickers: [T], detail: "full" }, text, 2)] : [];
+  return text ? [handCall("get_stocks", { tickers: [T], detail: "full" }, text, 3)] : [];
 }
 
 /** The Writer's input for its run: the date, its account, and its message (the sender's brief). */
@@ -414,20 +421,14 @@ function writerInput(opts: WriterResearchPromptOpts, first: { chatFound?: string
 
 /**
  * The Writer's facts from what a replay or a test has in hand, each written by the same function its loader writes
- * it with (lib/agent/context/): its playbooks, the stock's playbook, and its first message's reads.
+ * it with (lib/agent/context/): its first message's reads.
  * Nothing here chooses what a fact says.
  */
 function writerTexts(opts: WriterResearchPromptOpts) {
   const T = opts.ticker.toUpperCase();
   const refreshing = opts.mode === "refresh" && opts.existingThesis != null;
-  const t = refreshing ? opts.existingThesis! : null;
-  // The stock's playbook as its analyst has it (the setups in hand), else the catalog's with the account's numbers, as the live loader reads it.
-  const setup = t?.setupId ? (opts.setups?.find((s) => s.id === t.setupId) ?? getSetup(t.setupId, opts.analyst.setupOverrides ?? undefined) ?? null) : null;
   return {
     context: {
-      // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
-      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
-      the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,
       other_analysts: opts.otherAnalysts ? otherAnalystsText(opts.otherAnalysts, { ticker: T, setupIds: opts.analyst?.setupIds ?? [] }) : null,
     },
@@ -446,11 +447,6 @@ export function writerRun(opts: Pick<WriterResearchPromptOpts, "mode" | "existin
 /** The agent a stock is written by: the Holding refresh for a stock we own, else the Writer. */
 export function writerRecordFor(opts: Pick<WriterResearchPromptOpts, "mode" | "existingThesis">): AgentRecord {
   return opts.mode === "refresh" && opts.existingThesis?.status === "HOLDING" ? HOLDING_REFRESH : WRITER;
-}
-
-/** The Writer's instructions alone (writerRequest). */
-export function buildWriterResearchPrompt(opts: WriterResearchPromptOpts): string {
-  return writerRequest(opts).instructions;
 }
 
 // ── Idempotency guard ───────────────────────────────────────────────────

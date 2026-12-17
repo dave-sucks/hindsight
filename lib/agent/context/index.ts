@@ -11,7 +11,6 @@ import { BUNDLES, type SubjectKind } from "./bundles";
 import type { ContextRun, Fact, Loader } from "./fact";
 import { loadPieces } from "./market-and-portfolio";
 import { otherAnalysts } from "./other-analysts";
-import { playbooks, thePlaybook } from "./playbooks";
 import { reviewerNotes } from "./reviewer-notes";
 import { situations } from "./situations";
 import { theAnalyst } from "./the-analyst";
@@ -26,8 +25,6 @@ export const PIECES: readonly ContextId[] = ["portfolio", "portfolio_digest"];
 /** Every other fact's loader, for each subject whose bundle has it. */
 export const FACTS: Record<Exclude<ContextId, "portfolio" | "portfolio_digest">, Fact> = {
   the_analyst: theAnalyst,
-  playbooks,
-  the_playbook: thePlaybook,
   situations,
   the_book: theBook,
   the_book_lines: theBookLines,

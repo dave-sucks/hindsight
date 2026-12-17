@@ -31,9 +31,9 @@ export const LEADERS: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["discovery-leaders.md"],
-  context: ["the_book_lines", "playbooks", "message"],
-  // The analyst it works for, read before the model starts.
-  calls: [{ tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } }],
+  context: ["the_book_lines", "message"],
+  // The analyst it works for, then the playbooks its instructions are written for, in full: its test is the one it screens with.
+  calls: [{ tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } }, { tool: "get_playbooks", input: { names: ["BASE_BREAKOUT", "MOMENTUM_FLAG", "MA_PULLBACK"] } }],
   tools: ["get_stocks", "get_sec_filings", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many stocks in the analyst's sectors passed the uptrend test, each leader it sent and why, and why it passed the rest near the top.",
 };

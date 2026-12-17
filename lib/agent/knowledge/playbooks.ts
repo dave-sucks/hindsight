@@ -10,6 +10,7 @@ import { z } from "zod";
 import { randomUUID } from "node:crypto";
 import { triggerSchema } from "@/lib/agent/triggers/schema";
 import { MEASURES, actionProblem, refusalOf, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
+import type { ToolUIItem } from "@/lib/agent/tool-result";
 import { playbookLineKey, triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import type { TriggerOp } from "@/lib/agent/triggers/ops";
@@ -23,7 +24,6 @@ import { autoStopPrice } from "@/lib/agent/position-sizing";
 import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPricesOf } from "@/lib/agent/triggers/price-levels";
 import { etDay } from "@/lib/agent/triggers/condition/read";
-import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
 
 /** A template: a stored trigger's own fields, a condition that may name a chart level, and when it is written. */
 const floorSchema = z.object({
@@ -172,27 +172,6 @@ export function playbookText(setup: Setup, templates: Template[] | null, read: P
 /** How a playbook is read: for one stock, its lines for where the stock is each marked on it or not. */
 export interface PlaybookRead {
   stock?: { held: boolean; mark: LineOnStock };
-}
-
-/**
- * The analyst's playbooks, each in its one text (`playbookText`), with this analyst's record on each (expert review
- * 2.5-3): `record` is each playbook's record line by id, null when it couldn't be read, and then none is shown. `own`
- * is the stock's playbook when the run reads it in its own block (the_playbook): here it is named, with its record,
- * so it is read once (expert review F1-28).
- */
-export function playbooksBlock(
-  setups: readonly Setup[],
-  playbooks: ((setupId: string) => Template[]) | null,
-  record: Record<string, string> | null = null,
-  own: string | null = null,
-): string {
-  if (!setups.length) return "";
-  const recordLine = (s: Setup) => (record ? [record[s.id] ?? NO_RECORD_LINE] : []);
-  const mine = own ? setups.find((s) => s.id === own.toUpperCase()) : undefined;
-  const others = setups.filter((s) => s !== mine);
-  const one = (s: Setup) => [playbookText(s, playbooks ? playbooks(s.id) : null), ...recordLine(s)].join("\n");
-  const head = mine ? [`## Your other playbooks\n${[`${playbookTitle(mine)} is the stock's own, in its block.`, ...recordLine(mine)].join(" ")}`] : ["## Your playbooks"];
-  return [...head, ...others.map(one)].join("\n\n");
 }
 
 /** The stock, as its playbook's lines are marked against it. */
@@ -595,3 +574,74 @@ export function missingPlaybookTriggers(templates: Template[] | null, on: Trigge
       return { ref, sentence: templateSentence(template), rationale: template.rationale ?? "", fires: fires ? fireDateLabel(fires) : null };
     });
 }
+
+/** What a read of playbooks hands back: its text, and a row each for the page. */
+export type PlaybooksReply = { summary: string; data: { items: ToolUIItem[] }; sources: [] };
+
+
+/** Where the owner reads and edits them. */
+const PLAYBOOK_PAGE = { href: "/settings/playbook", label: "Open the playbook" };
+
+/** A section of the reply: its heading, then the playbooks in full or a line. */
+export interface Section {
+  heading: string;
+  playbooks: Setup[];
+  line?: string;
+}
+
+/**
+ * The reply's text and rows: each section under its heading, each playbook in its one text, the playbooks a blank
+ * line apart. A row per playbook on the page, its text and the page it lives on. Pure.
+ */
+export function playbooksReply(sections: Section[], templates: ((setupId: string) => Template[]) | null): PlaybooksReply {
+  const text = (s: Setup) => playbookText(s, templates ? templates(s.id) : null);
+  const summary = sections.map((sec) => `## ${sec.heading}\n${[...(sec.line ? [sec.line] : []), ...sec.playbooks.map(text)].join("\n\n")}`).join("\n\n");
+  const items: ToolUIItem[] = sections.flatMap((sec) => [
+    ...(sec.line ? [{ kind: "generic" as const, text: sec.line }] : []),
+    ...sec.playbooks.map((s) => ({ kind: "generic" as const, text: text(s), link: PLAYBOOK_PAGE })),
+  ]);
+  return { summary, data: { items }, sources: [] };
+}
+
+/** An analyst's name in a heading: "Tech Leaders' playbooks", "Quality Bench's playbooks". */
+const whose = (name: string) => (name.endsWith("s") ? `${name}'` : `${name}'s`);
+
+/**
+ * The sections of a read by analyst or by stock: the analyst's playbooks, then the stock's own, named when it is among
+ * them. A playbook already printed is named, not printed twice. Pure.
+ */
+export function playbookSections(analyst: { name: string; setups: Setup[] } | null, stock: { ticker: string; own: Setup | undefined } | null): Section[] {
+  const sections: Section[] = [];
+  const shown = new Set<string>();
+  const add = (sec: Section) => {
+    const again = sec.playbooks.filter((s) => shown.has(s.id));
+    const line = sec.line ?? (again.length ? `${again.map(playbookTitle).join(", ")}, above.` : undefined);
+    sections.push({ ...sec, line, playbooks: sec.playbooks.filter((s) => !shown.has(s.id)) });
+    for (const s of sec.playbooks) shown.add(s.id);
+  };
+  if (analyst) add({ heading: `${whose(analyst.name)} playbooks`, playbooks: analyst.setups });
+  if (stock) {
+    const heading = `$${stock.ticker}'s playbook`;
+    if (!stock.own) add({ heading, playbooks: [], line: NO_PLAYBOOK });
+    else if (analyst && shown.has(stock.own.id)) add({ heading, playbooks: [], line: `${playbookTitle(stock.own)}, among ${whose(analyst.name)} above.` });
+    else add({ heading, playbooks: [stock.own] });
+  }
+  return sections;
+}
+
+/** What a call of get_playbooks says of an analyst's playbooks and a stock's, from the playbooks in hand: for a replay or a test, which have them and not the run. */
+export function playbooksText(
+  analyst: { name: string; setups: Setup[] } | null,
+  stock: { ticker: string; own: Setup | undefined } | null,
+  templates: ((setupId: string) => Template[]) | null,
+): string {
+  return playbooksReply(playbookSections(analyst, stock), templates).summary;
+}
+
+/** What a call of get_playbooks says of playbooks read by name, from the playbooks in hand. */
+export function namedPlaybooksText(named: Setup[], templates: ((setupId: string) => Template[]) | null): string {
+  return playbooksReply([{ heading: playbooksHeading(named), playbooks: named }], templates).summary;
+}
+
+export const playbooksHeading = (named: Setup[]) => (named.length === 1 ? "The playbook" : "The playbooks");
+

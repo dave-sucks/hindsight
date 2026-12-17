@@ -7,8 +7,7 @@
  *
  * Its instructions: post-trade-writeup.md, the same on every run (it imports
  * the rules); the analyst is sent before it. The market's numbers are an
- * up-front call (get_market_context). Its context: the stock (its table line, its chart line and its thesis's row) and
- * its playbook. Its message is the trade, from the trigger check.
+ * up-front call (get_market_context). Its reads: the stock (its table line, its chart line and its thesis's row) Its message is the trade, from the trigger check.
  */
 import { MODES } from "@/lib/agent/modes";
 import { THESIS_STATUSES } from "@/lib/thesis-status";
@@ -24,9 +23,8 @@ export const POST_TRADE_WRITEUP: AgentRecord = {
   model: MODES["tactical"].model,
   maxSteps: MODES["tactical"].maxSteps,
   instructions: ["post-trade-writeup.md"],
-  // The stock's playbook: the trade came from one of its triggers, and the note says the case for it (the Dec 9 playbook review, F11).
   // No room: the trade is made and it can't trade (positions design, PR 9).
-  context: ["the_playbook", "message"],
+  context: ["message"],
   // Its analyst, the market's numbers, the stock at a row's depth, at any status (a full sale retires it before its write-up), then its trades, each with its reason and how it ended.
   calls: [
     { tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } },
