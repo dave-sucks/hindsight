@@ -66,7 +66,8 @@ import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { createResearchTools } from "@/lib/agent/tools";
 import { writtenBy } from "@/lib/agent/yardstick/written";
 import { makeSubmitThesisTool, writerRecordFor, writerRequest } from "@/lib/agent/run-thesis-writer";
-import { qualityText, stockDataText } from "@/lib/agent/context/stock-data";
+import { qualityText } from "@/lib/agent/tools/get-stock-data";
+import { firstTurn, handCall } from "@/lib/agent/engine/calls";
 import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { FIX_THESE_FIELDS, validateThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
@@ -395,7 +396,7 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
     // The stock's data as the run sent it; its returns from the statements filed by the case's day; the rest of the first message is today's.
     // Its data block as sent, each situation in it named as today's row builder names it.
     const r = writerRequest(writerArgs(c), { dataBlock: sentFactToday(dataBlockOf(c.messages[0])), quality }, now);
-    return { system: r.instructions, first: r.message };
+    return { system: r.instructions, first: withReads(r) };
   }
   if (c.mode === "research-run") {
     // Its book is in its first message (lib/agent/context/the-book.ts): the get_theses read the recorded run made first, taken out of its turn.
@@ -409,15 +410,23 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
     const { market_numbers, holding_triggers, ...context } = p.context;
     // A recording before expert review 2.5-1 had the holding's lines as their own part: they stand in for its playbook.
     if (context.the_playbook == null && holding_triggers != null) context.the_playbook = holding_triggers;
-    // A recording before 2.5-4 has the stock's data without its returns: they are added as of the fill's day.
-    if (context.stock_data != null && quality && !context.stock_data.includes("returns, from its filed annual statements")) context.stock_data = stockDataText(context.stock_data, quality);
-    const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts) }, { pieces: market_numbers ? [{ id: "market_numbers", text: market_numbers }] : null, context });
-    return { system: r.instructions, first: r.message };
+    // The stock's data it was sent is its get_stocks read today; a recording before 2.5-4 has it without its returns, added as of the fill's day.
+    const { stock_data, ...rest } = context as typeof context & { stock_data?: string | null };
+    const data = stock_data != null && quality && !stock_data.includes("returns, from its filed annual statements") ? `${stock_data}\n\n${quality}` : stock_data;
+    const calls = data ? [handCall("get_stocks", AFTER_BUY.calls![0].input, data)] : [];
+    const r = composeAgentRequest(AFTER_BUY, { now, environment: p.environment ?? "LIVE", message: afterBuyMessage(p.facts) }, { pieces: market_numbers ? [{ id: "market_numbers", text: market_numbers }] : null, context: rest, calls });
+    return { system: r.instructions, first: withReads(r) };
   }
   if (c.mode !== "tactical") return { system: systemFor(c, now) };
   const args = tacticalArgs(c);
   const r = triggerRunRequest(args, { more: moreOf(sentFactToday(factsOf(c.messages[0]) ?? ""), args.autoTrade?.line ?? null) }, now);
   return dayFacts(c, r, recordFor(args), { now, environment: args.environment ?? "PAPER" }, rebuiltFacts);
+}
+
+/** A request's first turn as text: its up-front reads, each its call and what its tool sent, then its message. */
+function withReads(r: BuiltRequest): string {
+  const reads = (r.calls ?? []).map((c) => `[${c.tool}(${JSON.stringify(c.input)})]\n${typeof c.forModel.value === "string" ? c.forModel.value : JSON.stringify(c.forModel.value)}`);
+  return [...reads, r.message].join("\n\n");
 }
 
 /**
@@ -428,12 +437,12 @@ function requestFor(c: HeroCase, now: Date, quality: string | null = null, rebui
  */
 function dayFacts(c: HeroCase, built: BuiltRequest, record: AgentRecord, input: { now: Date; environment: "PAPER" | "LIVE" }, rebuilt: boolean): { system: string; first: string; facts: string } {
   const cutOn = "the inputs the case saved when it was cut";
-  if (rebuilt) return { system: built.instructions, first: built.message, facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
-  if (!c.sentFacts) return { system: built.instructions, first: built.message, facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
+  if (rebuilt) return { system: built.instructions, first: withReads(built), facts: `Facts: written by today's code from ${cutOn} (--rebuilt-facts).` };
+  if (!c.sentFacts) return { system: built.instructions, first: withReads(built), facts: `Facts: WARNING, written from ${cutOn}, not the run's day: its run kept no named parts (before 2026-11-18).` };
   // The facts as sent, each situation in them named as today's row builder names it (lib/agent/yardstick/todays-words.ts).
   const r = withDayFacts(built, record, input, sentFactsToday(c.sentFacts));
   const today = r.today.length ? `; ${r.today.join(", ")} today's code wrote from ${cutOn} (the run wasn't sent ${r.today.length === 1 ? "it" : "them"})` : "";
-  return { system: r.request.instructions, first: r.request.message, facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
+  return { system: r.request.instructions, first: withReads(r.request), facts: `Facts: the run's own, as sent on its day (${r.day.join(", ") || "none"})${today}.` };
 }
 
 /**
@@ -1024,14 +1033,14 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
   const rows = c.dayReads?.get_theses ?? {};
   const held = Object.values(rows).filter((r) => r.status === "HOLDING").map((r) => String(r.ticker));
   const tools = pm ? managerTools(c, record, held, Object.keys(rows)) : {};
-  const shown = `${request.instructions}\n${JSON.stringify([{ role: "user", content: request.message }])}`;
+  const shown = `${request.instructions}\n${JSON.stringify([{ role: "user", content: withReads(request) }])}`;
   if (writtenPath) {
     mkdirSync(`${dirname(writtenPath)}/inputs`, { recursive: true });
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.txt`, shown);
     const defs = await Promise.all(Object.entries(toolsForModel(record.model, record.api, tools)).map(async ([n, t]) => ({ name: n, description: (t as { description?: string }).description ?? "", schema: await asSchema((t as { inputSchema: never }).inputSchema).jsonSchema })));
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.tools.json`, JSON.stringify(pm ? defs : [{ name: "web_search", provider: "openai.tools.webSearch" }], null, 1));
     // What the model reads, as every case writes it (scripts/request-tokens.ts counts it).
-    writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system: request.instructions, messages: [{ role: "user", content: request.message }] }, null, 1));
+    writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system: request.instructions, messages: [{ role: "user", content: withReads(request) }] }, null, 1));
   }
   console.log(`\n# ${name} — ${record.model}, ${record.name}, instructions ${request.instructions.length.toLocaleString("en-US")} characters, first message ${request.message.length.toLocaleString("en-US")}, ${pm ? `${Object.keys(tools).length} tools` : "OpenAI's web search"}${pm ? `, ${Object.keys(rows).length} stocks' rows (${Object.values(rows).filter((r) => !r.notRecorded).length} recorded)` : ""}`);
   console.log(c.what);
@@ -1055,7 +1064,9 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
     let error: string | null = null;
     if (pm) {
       // Turn by turn, as its run's steps: until its write-up, with no call.
-      const messages: ModelMessage[] = [{ role: "user", content: request.message }];
+      // Its first turn as its run sends it: its up-front reads, then its message.
+      const opening = firstTurn(request);
+      const messages: ModelMessage[] = "messages" in opening ? opening.messages : [{ role: "user", content: opening.prompt }];
       const maxTurns = c.maxTurns ?? 12;
       for (let turn = 1; turn <= maxTurns; turn++) {
         turns = turn;
@@ -1100,7 +1111,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
         const r = await generateText({
           model,
           system: request.instructions,
-          prompt: request.message,
+          ...firstTurn(request),
           tools: toolsForModel(record.model, record.api, { web_search: openai.tools.webSearch({}) }) as ToolSet,
           output: Output.object({ schema: jsonSchema(record.reply!.schema(input)), name: record.reply!.name }),
           ...(record.maxOutputTokens ? { maxOutputTokens: record.maxOutputTokens } : {}),

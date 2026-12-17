@@ -16,7 +16,7 @@
  * with Tech Leaders' base breakout and no run could say so).
  */
 import { MODES } from "@/lib/agent/modes";
-import { WEB_SEARCH_MAX_USES, WRITER_CONTEXT } from "./writer";
+import { WEB_SEARCH_MAX_USES, WRITER_CALLS, WRITER_CONTEXT } from "./writer";
 import type { AgentRecord } from "../types";
 
 export const HOLDING_REFRESH: AgentRecord = {
@@ -36,7 +36,7 @@ export const HOLDING_REFRESH: AgentRecord = {
   // The other analysts last: where the stock belongs when none of its own analyst's playbooks fits (g-writer-move).
   context: [...WRITER_CONTEXT, "other_analysts"],
   // The trade we're in: the stock's trades, each with its playbook, its reason and how it ended.
-  calls: [{ tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all", detail: "full" } }],
+  calls: [...WRITER_CALLS, { tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all", detail: "full" } }],
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
   // In the same run (ER-149), after its save: edit_triggers where the research changed a trigger, and propose_move
   // when another analyst's playbook fits and none of its own does.

@@ -88,6 +88,7 @@ import { withEr196Research } from "./__fixtures__/er-196-text";
 import { withEr149Ask } from "./__fixtures__/er-149-ask-text";
 import { withHoldingNoneHeld, withHoldingLinesHeld, withHoldingThirdPass, withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withEr189ERefresh } from "./__fixtures__/er-189-e-text";
+import { withEr189FResearch } from "./__fixtures__/er-189-f-text";
 import { withDayOnlyBuyLines } from "./__fixtures__/day-only-buy-lines-text";
 import { withF1HoldingRefresh, withF1PlaybookWords, withF1Situations } from "./__fixtures__/review-f1-text";
 import { withLeftovers } from "./__fixtures__/review-leftovers-text";
@@ -273,7 +274,11 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
       const rowDepth = is === "the_stock_row" ? atRowDepth : (t: string) => t;
       const before = is.startsWith("the_stock") && old[`message:${was}`] !== undefined ? rowDepth(withShortIds(withReview12Words(withReview24(researchBeforeKpis(withThesisFields(notRatedYet(old[`message:${was}`])))).replace(/ Full row: get_theses\(tickers: \[\\"[A-Z]+\\"\]\)\./, "")))) : old[`message:${was}`];
       // ER-150 item 7: the stock is the read's text, its row written by rowText; no JSON.
-      expect([is, now[`message:${is}`]]).toEqual(withPlaybookShape([is, (notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? withoutRowPosition(asRowText(before)) : before)]));
+      // ER-189 PR F: the stock is its up-front get_stocks read, the row's text, no longer a part of the message.
+      const read = built.calls?.find((c) => c.tool === "get_stocks")?.forModel.value as string | undefined;
+      const sent = is.startsWith("the_stock") ? (read == null ? undefined : `## $${a.stock.ticker.toUpperCase()}, the stock and its thesis\n${read}`) : now[`message:${is}`];
+      if (is.startsWith("the_stock")) expect(now[`message:${is}`]).toBeUndefined();
+      expect([is, sent]).toEqual(withPlaybookShape([is, (notRead ? undefined : is.startsWith("the_stock") && typeof before === "string" ? withoutRowPosition(asRowText(before)) : before)]));
     }
     // The message: the trigger and its price once, what else the check knows, and nothing after the facts: the job is in the instructions (expert review F1-31).
     const t = a.trigger as Trigger;
@@ -316,7 +321,8 @@ describe("the Writer and the Holding refresh", () => {
   it.each(names)("%s: every part is the old one's, moved as the plan says", (name) => {
     const old = before(`writer.${name}`);
     const c = WRITER_CASES[name] as Parameters<typeof writerRequest>[0];
-    const now = partsOf(writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW));
+    const built = writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW);
+    const now = partsOf(built);
     // The room line moves after every older move (TOOLS.md, the stable prefix), and is the Writer's no more (the positions design, PR 9: neither agent buys).
     const [analystText] = roomMoved(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.analyst), c.analyst))));
     expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(analystText)));
@@ -331,14 +337,16 @@ describe("the Writer and the Holding refresh", () => {
     expect(linesLeftBehind(was, was === undefined ? undefined : [now["instructions:the_playbook"], now["instructions:playbooks"]].filter(Boolean).join("\n"))).toEqual([]);
     expect(now["instructions:playbooks"]).toBe(was === undefined ? undefined : analystPlaybooksText(c.setups ?? [], c.playbooks ?? null, c.setupRecord ?? null, c.existingThesis?.setupId ?? null) ?? undefined);
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
-    expect(now["instructions:research_rules"]).toBe(withEr196Research(withEr149Research(withReviewWords(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))))))))))))))));
+    expect(now["instructions:research_rules"]).toBe(withEr189FResearch(withEr196Research(withEr149Research(withReviewWords(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
     expect(now["instructions:own"]).toBe(withEr189ERefresh(withEr149Own(withFitsNowRefresh(withFitsNowWriter(withReviewWords(withWatchWords(withPlaybookShape(withF3WriterNeeds(withF1WriterOwn(withF1HoldingRefresh(withDayOnlyBuyLines(withHoldingThirdPass(withHoldingLinesHeld(withHoldingNoneHeld(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))))))))))))))))))));
     expect(now["message:playbook_record"]).toBeUndefined();
     // The data opens with its own plain heading (expert review 2.4): the old banner over it is gone.
-    expect(now["message:stock_data"]).toBe(withPlaybookShape(old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, "")));
-    // The thesis now and a promotion are the stock's row; a recent sale is in the data's history.
-    expect(now["message:the_stock"] != null).toBe(withPlaybookShape(old["message:existing_thesis"] != null));
+    // ER-189 PR F: the data, and on a refresh the stock's row before it, are its up-front get_stocks read, no longer parts.
+    const data = old["message:stock_data"]?.replace(/^## GROUND-TRUTH DATA — use these numbers; do not invent or contradict\n/, "");
+    const row = old["message:existing_thesis"] != null ? rowText({ stock: "CASE" } as never) : null;
+    expect([now["message:stock_data"], now["message:the_stock"]]).toEqual([undefined, undefined]);
+    expect(built.calls?.find((x) => x.tool === "get_stocks")?.forModel.value).toBe(withPlaybookShape([row, data].filter(Boolean).join("\n\n") || undefined));
     // Its message is the sender's brief as the old message had it, then the ask.
     const brief = ["why_sent", "sender_notes", "idea_source", "chat_found", "go"].map((k) => old[`message:${k}`]).filter(Boolean);
     expect(now["message:message"]).toBe(withEr149Ask(withPlaybookShape(brief.join("\n\n"))));

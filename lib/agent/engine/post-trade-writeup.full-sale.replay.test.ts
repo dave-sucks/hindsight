@@ -1,13 +1,15 @@
 /**
  * The Auto write-up after a full sale reads its stock (ER-150 item 7 review). The fill retires the thesis
  * (status RETIRED, retiredReason SOLD, lib/proposals/thesis-flips.ts) and can land before the write-up's context
- * is read. The stock up front is get_stocks on the thesis's id at any status (lib/agent/context/the-stock.ts), so the
- * write-up still gets the stock's table line, its price and its row; a read by ticker among the live stocks finds
+ * is read. Its up-front call is get_stocks on the thesis's id at any status (lib/agent/engine/agents/post-trade-writeup.ts),
+ * so the write-up still gets the stock's table line, its price and its row; a read by ticker among the live stocks finds
  * only its market row.
  */
 import { replayTool, thesisRow, positionRow, REPLAY_ACCOUNT_ID, REPLAY_ANALYST_ID, REPLAY_USER_ID } from "@/lib/replay";
 import { THESIS_STATUSES } from "@/lib/thesis-status";
-import type { ContextRun } from "./fact";
+import type { ContextRun } from "@/lib/agent/context";
+import { makeCalls } from "./calls";
+import { POST_TRADE_WRITEUP } from "./agents/post-trade-writeup";
 
 jest.setTimeout(30_000);
 
@@ -40,21 +42,21 @@ async function getStocksOver(result: unknown) {
 
 describe("the Auto write-up after a full sale: its stock, retired by the fill", () => {
   it("is read by its thesis's id at any status, and comes with its table line, its price and its row", async () => {
-    const asked = { ids: ["t_mu"], status: [...THESIS_STATUSES], detail: "full" };
+    const asked = { ids: ["t_mu"], status: [...THESIS_STATUSES], detail: "row" };
     const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed: seed(), args: asked, quotes: { MU: 650 } });
     expect(crashed).toBe(false);
     const { asked: calls, tool } = await getStocksOver(result);
     const run = {
       subject: { kind: "thesis", userId: REPLAY_USER_ID, accountId: REPLAY_ACCOUNT_ID, environment: "PAPER", analystId: REPLAY_ANALYST_ID, ticker: "MU", thesisId: "t_mu" },
       now: NOW,
-      toolset: { get_stocks: tool },
+      toolset: { get_stocks: tool, get_trades: { execute: async () => ({ ok: false }) } },
     } as unknown as ContextRun;
-    const { theStock } = await import("./the-stock");
-    const text = (await theStock.thesis!(run as never))!;
+    const made = await makeCalls(POST_TRADE_WRITEUP, run);
+    const read = made.find((c) => c.tool === "get_stocks")!;
+    const text = String(read.forModel.value);
 
-    // The context's read is the tool's, by the thesis's id at every status.
-    expect(calls).toEqual([asked]);
-    expect(text).toMatch(/^## \$MU, the stock and its thesis\n/);
+    // The up-front read is the tool's, by the thesis's id at every status.
+    expect(calls).toEqual([expect.objectContaining(asked)]);
     expect(text).not.toContain("No theses match those filters.");
     // Its block: its table cells, our status on it (the Status column) and its price; then its thesis and its trigger.
     expect(text).toContain("\n### MU\n");

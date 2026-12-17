@@ -95,21 +95,6 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_stocks, detail line)",
   },
 
-  the_stock: {
-    title: "The stock",
-    about: "The stock as every run reads it, get_stocks' text as the tool sends it, by its thesis's id at any status: one block: its stock table cells a line each (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), then its row and its chart line: the belief, its triggers with ids, the last notes and the Street, and what its playbook checks before a buy. A stock with no thesis yet is its row and chart line as get_stocks writes them.",
-    source: "lib/agent/theses-text.ts (thesesText); lib/agent/stock-table.ts (stockBlocks); lib/agent/row-for-model.ts (rowLines)",
-  },
-  the_stock_row: {
-    title: "The stock",
-    about: "The stock as every run reads it, get_stocks' text at a row's depth, by its thesis's id at any status: one block: its stock table cells a line each (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), then its row and its chart line: the floor and its triggers with ids (no reasons), a trade waiting, the first sentence of the belief, the opinion's summary, the KPIs, its Activity since the last look and the owner's last answer, and the Street. The rest (the triggers' reasons, the bull and bear cases, what its playbook checks, 45 days of Activity) is get_stocks by name.",
-    source: "lib/agent/theses-text.ts (thesesText); lib/agent/stock-table.ts (stockBlocks); lib/agent/row-for-model.ts (rowLines, depth row)",
-  },
-  stock_data: {
-    title: "The stock's data",
-    about: "When the run pulls it: its dated levels (swings, the base, gaps, the report day), financials, earnings history, the Street's view, insiders, peers, filings, headlines, our history with the stock, and the business's returns over its last five filed fiscal years (return on capital, gross margin, free cash flow against net income).",
-    source: "lib/agent/thesis-research/format-data-block.ts; lib/market-data/business-quality.ts",
-  },
   this_week: {
     title: "Your stocks this week",
     about: "The analyst's stocks (for the account, every stock we hold and watch) that reported in the last 5 days, with their numbers, and the serious and material filings on them in the last 7 days, with what each is.",

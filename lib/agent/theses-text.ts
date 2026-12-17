@@ -1,7 +1,7 @@
 /**
  * theses-text.ts — a get_stocks read as the model reads it, in text: the one writer (ER-150, final review item 7).
  * The tool sends it (lib/agent/tools/our-stocks.ts), and the book and the stock up front print it as the tool gives
- * it (lib/agent/context/the-book.ts, the-stock.ts). Pure, and no database: the context imports it.
+ * it (lib/agent/context/the-book.ts, the agents' up-front calls). Pure, and no database: the context imports it.
  */
 
 const linesOf = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x !== "") : []);

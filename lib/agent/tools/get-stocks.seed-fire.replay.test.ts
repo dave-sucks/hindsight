@@ -83,7 +83,7 @@ describe("MA 10-09: the strength wake fired on a seed with its own clock", () =>
   });
 
   it("a trigger run's own read of it by name carries the name on its row, and what the situation asks, as any read at row or full does", async () => {
-    // Its own read is by name (lib/agent/context/the-stock.ts).
+    // Its own read is by name.
     const trigger = await read("INTRADAY_TACTICAL", ma({ direction: "LONG" }), { tickers: ["MA"] });
     expect(trigger.model.guidance).toEqual({ Review: situationText("REVIEW_DUE", false) });
     expect(trigger.rows[0]?.situations).toEqual(["Review · ahead of the S&P by 0 points or more over 6 months"]);

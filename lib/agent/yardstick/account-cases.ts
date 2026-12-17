@@ -6,6 +6,7 @@
  * snapshot held and had waiting; the request today's record makes from them;
  * and each agent's grade, from expert reviews 5.7, 5.8 and 12.1.
  */
+import { handCall } from "@/lib/agent/engine/calls";
 import { composeAgentRequest, PIECE_OF } from "@/lib/agent/engine/engine";
 import { CONTEXT } from "@/lib/agent/engine/parts";
 import { isFile, type AgentInput, type AgentRecord, type BuiltRequest, type ContextId } from "@/lib/agent/engine/types";
@@ -155,8 +156,10 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  // A case's day keeps no up-front calls: its request is sent without them.
-  return { request: composeAgentRequest(record, input, { pieces, context, calls: [] }), missing };
+  // A case's day keeps no up-front calls but its book, sent then as text: today it is the record's get_stocks read.
+  const bookCall = record.calls?.find((c) => c.tool === "get_stocks");
+  const calls = bookCall && facts.the_book != null ? [handCall("get_stocks", bookCall.input, facts.the_book)] : [];
+  return { request: composeAgentRequest(record, input, { pieces, context, calls }), missing };
 }
 
 /** The Portfolio Manager's write-up headings, in order (portfolio-manager.md, "Your write-up"). */

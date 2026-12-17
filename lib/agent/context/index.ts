@@ -16,10 +16,8 @@ import { playbooks, thePlaybook } from "./playbooks";
 import { reviewerNotes } from "./reviewer-notes";
 import { lookBackWriteup, managerWriteup, reviewerWriteup } from "./writeups";
 import { situations } from "./situations";
-import { stockData } from "./stock-data";
 import { analystRoom, theAnalyst } from "./the-analyst";
 import { theBook, theBookLines } from "./the-book";
-import { theStock, theStockRow } from "./the-stock";
 import { thisWeek } from "./this-week";
 import { headlines } from "./headlines";
 import { industries } from "./industries";
@@ -37,9 +35,6 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   playbooks,
   the_playbook: thePlaybook,
   situations,
-  the_stock: theStock,
-  the_stock_row: theStockRow,
-  stock_data: stockData,
   the_book: theBook,
   the_book_lines: theBookLines,
   this_week: thisWeek,

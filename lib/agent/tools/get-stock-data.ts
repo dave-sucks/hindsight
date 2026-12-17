@@ -1,28 +1,20 @@
 /**
- * A stock in full, a plain reader (`readStockData`), no tool of its own:
- * get_stocks' depth full (./get-stocks.ts, ER-150) and the Writer's pull
- * (pull-data.ts) read it here. Up to MAX_TICKERS stocks a call (docs/plans/TOOLS.md
- * §2, "A stock's data"): each stock's price, the chart, the company, its
- * reports with how it traded each, Wall Street's view and the valuation, in
- * the words of the stock's data sent up front (`formatStockData`,
- * lib/agent/thesis-research/format-data-block.ts). The model reads that text;
- * the screen and the Writer's pull (pull-data.ts) read the JSON beside it.
+ * A stock in full, a plain reader (`readStockData`), no tool of its own: get_stocks' depth full (./get-stocks.ts).
+ * Up to MAX_TICKERS stocks a call: each stock's price, the chart, the company, its financials and returns, its reports
+ * with how it traded each, the event date the company filed, Wall Street's view, the valuation and the insiders, in
+ * the words of `formatStockData` (lib/agent/thesis-research/format-data-block.ts). The model reads that text; the
+ * screen and the Writer's save read the facts beside it.
  *
- * One source for each number: the price is the live quote
- * (lib/market-data/live-quote.ts, one batched call a reply); the market cap is
- * the day's listing (`marketCaps`, the stock row's); every level the
- * stock's row and the trigger check read is the 6:30 snapshot's
- * (TickerIndicators, `chartOnSnapshot`), the rest of the chart is read from
- * the bars through the same session. No annual statements (ER-91) and no
- * headlines: news is the web search's (expert review 4.4-4).
+ * One source for each number: the price is the live quote (lib/market-data/live-quote.ts, one batched call a reply);
+ * the market cap is the day's listing (`marketCaps`, the stock row's); every level the stock's row and the trigger
+ * check read is the 6:30 snapshot's (TickerIndicators, `chartOnSnapshot`), the rest of the chart is read from the bars
+ * through the same session. No headlines: news is the web search's.
  *
- * Vendor calls a stock: Finnhub's profile, its EPS history, its as-filed
- * quarters and its earnings calendar (4; its recommendation trends only when
- * the stored Street row has no rating split); Alpaca's daily bars (1); EDGAR's
- * filing index (1, the results 8-Ks); Nasdaq's Street row when the stored one
- * is a day old. Per reply: one batched Alpaca quote (the S&P's in it), one
- * batched read of today's session, and SPY's and the group funds' bars from
- * their cache.
+ * Vendor calls a stock: Finnhub's profile, its EPS history, its as-filed quarters and annual statements, its earnings
+ * calendar, its insider transactions and open-market buys (its recommendation trends only when the stored Street row
+ * has no rating split); Alpaca's daily bars; EDGAR's filing index, its 8-K event search and the company's SIC code;
+ * Nasdaq's Street row when the stored one is a day old. Per reply: one batched Alpaca quote (the S&P's in it), one
+ * batched read of today's session, and SPY's and the group funds' bars from their cache.
  */
 
 import { streetFor } from "@/lib/market-data/street-consensus-store";
@@ -46,6 +38,13 @@ import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { day, dayBound, priceNowOf, signed } from "@/lib/agent/proposal-line";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { marketCaps } from "@/lib/agent/stock-table-load";
+import { loadFinancials } from "@/lib/agent/thesis-research/data/financials-deep";
+import { loadInsiderActivity } from "@/lib/agent/thesis-research/data/insider-activity";
+import { describeCluster, fetchOpenMarketBuys, insiderCluster } from "@/lib/market-data/insider-cluster";
+import { searchCatalystEvents } from "@/lib/market-data/catalyst-calendar";
+import { pickCatalystOnFile, type CatalystOnFile } from "@/lib/agent/thesis-research/catalyst-on-file";
+import { loadCompanyList, loadCompanySic } from "@/lib/market-data/sec-filings";
+import type { CatalystOnFileInput, FinancialsInput } from "@/lib/agent/thesis-research/format-data-block";
 
 /** The most stocks one call reads; the rest are named, to ask for again. */
 export const MAX_TICKERS = 10;
@@ -73,6 +72,25 @@ export interface StockDataEntry {
   company: { name: string; marketCap: number | null; exchange: string } | null;
   technicals: (Omit<PriceStructure, "verdict"> & { volumeFeed: "sip" | "iex"; today: { open: number | null; gapPct: number | null } | null }) | null;
   reports: Reports | null;
+  /** Its saved GICS place and who set it, null when it isn't classified yet. */
+  gics: StockGics | null;
+  /** The dated event the company filed (a PDUFA date from its 8-K): null when none, or EDGAR couldn't be read. */
+  catalystOnFile: CatalystOnFile | null;
+}
+
+/** The SEC's industry code for the company, a hint beside Finnhub's word for picking or checking its GICS place. */
+async function secIndustry(T: string): Promise<string | null> {
+  const cik = (await loadCompanyList().catch(() => null))?.byTicker.get(T)?.cik;
+  const sic = cik ? await loadCompanySic(cik).catch(() => null) : null;
+  return sic ? `${sic.sic} ${sic.description}`.trim() : null;
+}
+
+/** Its returns from its filed annual statements as of `asOf`, under their heading. */
+export async function qualityText(ticker: string, asOf: Date): Promise<string> {
+  const [{ getReportedFinancials }, { businessQuality, businessQualityText, qualityGap }] = await Promise.all([import("@/lib/market-data/finnhub-financials"), import("@/lib/market-data/business-quality")]);
+  const { periods, error } = await getReportedFinancials(ticker, "annual", 12);
+  if (error && !periods.length) return `## $${ticker.toUpperCase()}'s returns, from its filed annual statements\nThe filed statements couldn't be read (${error}).`;
+  return businessQualityText(ticker, businessQuality(periods, asOf), qualityGap(periods, asOf));
 }
 
 /** What one call shares across its stocks. */
@@ -96,7 +114,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
   const place = shared.gics.get(T)?.place ?? null;
   const fund = gicsFundFor(place?.subIndustry.code);
 
-  const [profileResult, street, own, sector] = await Promise.all([
+  const [profileResult, street, own, sector, financials, insider, buys, events, sic, returns] = await Promise.all([
     finnhub(`/stock/profile2?symbol=${T}`, 2),
     streetFor(T).catch(() => null as StreetFacts | null),
     getDailyBars(T, REPORT_SESSIONS, ctx.alpacaCreds).catch((err) => {
@@ -104,7 +122,16 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
       return null;
     }),
     fund ? getBenchmarkBars(fund.fund, ctx.alpacaCreds).catch(() => undefined) : Promise.resolve(undefined),
+    loadFinancials(T).catch(() => null as FinancialsInput | null),
+    loadInsiderActivity(T, 90).catch(() => null),
+    fetchOpenMarketBuys(T).catch(() => null),
+    // The company's own dated event, fenced to this one filer: one EDGAR search and a filing or two.
+    searchCatalystEvents({ now, tickers: [T], eventWindowDays: [-60, 400], announcedWithinDays: 400, maxFilings: 6 }).catch(() => null),
+    secIndustry(T).catch(() => null),
+    qualityText(T, now).catch(() => null),
   ]);
+  // A dated event, else "none dated" where the filings speak of the FDA, else nothing: a company that never does gets no FDA line.
+  const onFile: CatalystOnFileInput = !events || events.error ? { failed: true } : (pickCatalystOnFile(events.events) ?? (events.matched > 0 ? null : undefined));
   // Finnhub's monthly trend only where the stored row has no rating split.
   const [reports, recs] = await Promise.all([
     loadReports(T, own?.bars ?? null, now).catch(() => null),
@@ -189,8 +216,8 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
       companyName: company?.name ?? null,
       exchange: company?.exchange ?? null,
       gics: shared.gics.get(T) ?? null,
-      // The Company line in GICS words only: the vendors' words are the Writer's, to pick a classification by.
-      classificationHints: null,
+      // Other vendors' words, to pick or check the classification by: never the answer.
+      classificationHints: { finnhub: typeof profile?.finnhubIndustry === "string" && profile.finnhubIndustry ? profile.finnhubIndustry : null, sic },
       priceWarning: priceReading.warning,
       quote: quoteData ? { current: quoteData.price, changePercent: quoteData.changePct, open: quoteData.open, dayHigh: quoteData.high, dayLow: quoteData.low, marketCap } : undefined,
       technicals,
@@ -200,6 +227,11 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     reportingCurrency: typeof profile?.currency === "string" ? profile.currency : null,
     since,
     outsideUniverse: universeCheck && !universeCheck.inUniverse ? universeCheck.failedReasons.join("; ") : null,
+    financials,
+    returns,
+    insider,
+    insiderCluster: buys ? describeCluster(insiderCluster(buys, 30)) : null,
+    catalystOnFile: onFile,
   });
 
   return {
@@ -210,6 +242,8 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     company,
     technicals,
     reports,
+    gics: shared.gics.get(T) ?? null,
+    catalystOnFile: onFile && !("failed" in onFile) ? onFile : null,
   };
 }
 

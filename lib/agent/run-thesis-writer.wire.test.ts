@@ -94,16 +94,6 @@ jest.mock("@/lib/market-data/finnhub-financials", () => ({
     periods: [2024, 2025].map((y) => ({ period: `${y}-12-31`, filed: `${y + 1}-02-20`, quarter: null, revenue: 1000, grossProfit: 300, operatingIncome: 200, netIncome: 150, freeCashFlow: 140, totalAssets: 1200, currentLiabilities: 200 })),
   }),
 }));
-jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: jest.fn() }));
-// A first look's stock (AAON, no thesis yet): its row and chart (lib/agent/stock-part.ts) from stand-in market facts, at
-// the price pullOutput gives it below. Its live quote is a network read.
-jest.mock("@/lib/agent/stock-part", () => {
-  const real = jest.requireActual("@/lib/agent/stock-part");
-  const facts: Record<string, object> = {
-    AAON: { price: 78.71, priceAt: "2026-11-18T15:00:00.000Z", dayPct: 1.2, dayVolume: 410_000, snap: null, marketCap: 6.4e9, industry: "Building Products" },
-  };
-  return { ...real, loadStockPart: async (t: string, o: { now: Date }) => real.stockPartText(t, facts[t] ?? null, null, o.now) };
-});
 // A refresh's stock is its get_stocks read, the tool's own text (ER-150 item 7). The run's get_stocks hands back MU's
 // read as the real tool made it from MU's holding (muRead, below), since this file's database has no thesis rows.
 let mockMuRead: unknown = null;
@@ -120,6 +110,7 @@ jest.mock("@/lib/agent/tools", () => {
 
 import { writerResearchPhase } from "./run-thesis-writer";
 import { prismaDouble, replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow } from "@/lib/replay";
+import { writerCalls } from "@/lib/agent/__fixtures__/writer-read";
 
 const GOLDEN = join(__dirname, "__fixtures__", "writer.wire.json");
 
@@ -135,20 +126,7 @@ const REPLY = {
   usage: { input_tokens: 10, output_tokens: 5 },
 };
 
-const pullOutput = (ticker: string, price: number) =>
-  ({
-    ok: true,
-    pull: {
-      rawDataBlock: `STRUCTURED DATA: $${ticker}`,
-      pullErrors: [],
-      currentPrice: price,
-      chart: { atr14: null, pivot: null, brokenOut: null, sma20: null, sma50: null, daysSinceReport: null },
-      companyName: ticker,
-      exchange: "NASDAQ",
-      pulledAt: "2026-11-18T15:00:00.000Z",
-      catalystOnFile: null,
-    },
-  }) as never;
+const pullOutput = (ticker: string, price: number) => ({ ok: true, calls: writerCalls(ticker, { price, company: { name: ticker, exchange: "NASDAQ", marketCap: null } }) });
 
 /** MU held: 20 shares at $560, its floor below $600, sixty closes climbing to $649, read at $650 by the real get_stocks over the replay's database. */
 async function muRead(): Promise<unknown> {

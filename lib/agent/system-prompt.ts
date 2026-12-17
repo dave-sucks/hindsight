@@ -15,6 +15,7 @@ import type { RunInput } from "./run-input";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { capacityLine } from "@/lib/agent/capacity";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
+import { handCall } from "@/lib/agent/engine/calls";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
@@ -70,12 +71,11 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
   };
   return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput) }, {
     pieces: runInput.portfolioPieces ?? null,
-    // Its up-front calls as the replay has them; none when it has none.
-    calls,
+    // Its up-front calls as the replay has them; else its book, the get_stocks read at a line's depth it opens with.
+    calls: calls.length || !book ? calls : [handCall("get_stocks", { detail: "line" }, book)],
     context: {
       the_analyst: analystBrief(analyst),
       analyst_room: capacityLine(capacity),
-      the_book: book,
       // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers; a replay has no record on them.
       playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id), null),
       this_week: thisWeekText(runInput.earnings, runInput.filings),

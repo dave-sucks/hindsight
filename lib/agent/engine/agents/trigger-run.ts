@@ -17,6 +17,7 @@
  * Its message is the fire, from the trigger check.
  */
 import { MODES } from "@/lib/agent/modes";
+import { THESIS_STATUSES } from "@/lib/thesis-status";
 import type { AgentRecord } from "../types";
 
 export const TRIGGER_RUN: AgentRecord = {
@@ -36,13 +37,15 @@ export const TRIGGER_RUN: AgentRecord = {
   // end the instructions: what is the stock's goes after what is shared, so the shared part caches (docs/plans/TOOLS.md).
   instructions: ["the_analyst", "trigger-run.md", "playbooks", "the_playbook", "situations"],
   // The market numbers; no digest, no portfolio snapshot (the account is the Portfolio Manager's, ER-189). The stock's position is on its row, the room first (it moves between two runs); code sizes a buy.
-  // The stock's data and chart after its row (stock_data, pulled by the runner as After the buy's is), so a run that asks which
-  // playbook fits what the stock is forming reads the lines each one is priced from (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md, item 6).
   // The other analysts after the stock: a stock whose setup is a trade on another analyst's playbook, and on none of its
   // own, belongs with that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["analyst_room", "market_numbers", "the_stock_row", "stock_data", "other_analysts", "message"],
-  // The stock's trades, waiting and answered, with the owner's answers and his words.
-  calls: [{ tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all" } }],
+  context: ["analyst_room", "market_numbers", "other_analysts", "message"],
+  // The stock in full (its row, then its data and chart: the base, flag, swing, gap and report-day lines every playbook's buy
+  // is priced from), at any status: a sale's fill retires it. Then its trades, waiting and answered, with the owner's words.
+  calls: [
+    { tool: "get_stocks", input: { ids: [{ fromRun: "thesisId" }], status: [...THESIS_STATUSES], detail: "full" } },
+    { tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all" } },
+  ],
   tools: MODES["tactical"].toolAllowlist ?? [],
   output: "One write_note on the stock (the reason on any trade it proposed), and at most one trade proposal.",
 };

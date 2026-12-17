@@ -282,26 +282,26 @@ describe("a trigger run's one stock", () => {
     toolset: { get_stocks } as unknown as ToolSet,
   });
 
-  it("the page gets the stock's read as the run's context made it, read once", async () => {
+  // Its up-front calls as the runner makes them (tactical-run.ts): the stock, then its trades.
+  const made = async (get_stocks: unknown) => {
+    const { makeCalls } = await import("./engine/calls");
+    const { TRIGGER_RUN } = await import("./engine/agents/trigger-run");
+    return makeCalls(TRIGGER_RUN, { ...stockRun(get_stocks), toolset: { get_stocks, get_trades: { execute: async () => ({ ok: false }) } } as unknown as ToolSet });
+  };
+
+  it("the page gets the stock's up-front read, made once", async () => {
     const { result } = await replayTool("get-stocks", "getStocks", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"], detail: "row" }, quotes: { CEG: 260 } });
     const { asked, tool } = await getStocksOver(result);
-    const run = stockRun(tool);
-    const { readStock, stockOnScreen } = await import("./context/the-stock");
-    expect(await stockOnScreen(run)).toBeNull();
-    // The trigger run reads it at a row's depth (ER-139); its situations, read after with no depth, take the same read.
-    await readStock(run as never, "row");
-    await readStock(run as never);
-    expect(await stockOnScreen(run)).toBe(result);
-    // By the thesis's id at any status: a stock the fill retired is still the run's (ER-150 item 7 review).
-    expect(asked).toEqual([{ ids: ["t_ceg"], status: [...THESIS_STATUSES], detail: "row" }]);
+    const { readOf } = await import("./engine/calls");
+    expect(readOf(await made(tool), "get_stocks")).toBe(result);
+    // By the thesis's id at any status, in full: a stock the fill retired is still the run's (ER-150 item 7 review).
+    expect(asked).toEqual([expect.objectContaining({ ids: ["t_ceg"], status: [...THESIS_STATUSES], detail: "full" })]);
   });
 
   it("nothing for the page when the read failed", async () => {
     const { tool } = await getStocksOver({ ok: false, error: "down" });
-    const run = stockRun(tool);
-    const { readStock, stockOnScreen } = await import("./context/the-stock");
-    await readStock(run as never);
-    expect(await stockOnScreen(run)).toBeNull();
+    const { readOf } = await import("./engine/calls");
+    expect(readOf(await made(tool), "get_stocks")).toBeNull();
   });
 });
 

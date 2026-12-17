@@ -13,6 +13,7 @@
  * is the trade, from the fill.
  */
 import { MODES } from "@/lib/agent/modes";
+import { THESIS_STATUSES } from "@/lib/thesis-status";
 import type { RunnableRecord } from "../types";
 
 export const AFTER_BUY: RunnableRecord = {
@@ -29,7 +30,9 @@ export const AFTER_BUY: RunnableRecord = {
   // How the playbook adds and what it does with the floor are its rules (gap g-style-rules-shared). The analyst's playbooks
   // in full, the stock's own named, as the trigger run gets them, so it can file the holding under the playbook the buy
   // actually was (g-csco-wrong-playbook); the analyst block already names them, so no index. No room: a holding's says nothing.
-  context: ["the_stock", "stock_data", "the_playbook", "playbooks", "message"],
+  context: ["the_playbook", "playbooks", "message"],
+  // The stock at a row's depth: its triggers with their reasons, its opinion, its KPIs and its price.
+  calls: [{ tool: "get_stocks", input: { ids: [{ fromRun: "thesisId" }], status: [...THESIS_STATUSES], detail: "row" } }],
   // The reads it called, and its two writes (docs/plans/TOOLS.md §3): the filings, the catalyst calendar, the theses and the
   // library went on 2026-12-10, with the stock, its data and its playbooks already up front.
   tools: ["get_stocks", "web_search", "edit_triggers", "write_note"],

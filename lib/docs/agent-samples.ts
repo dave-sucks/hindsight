@@ -25,9 +25,8 @@ import { portfolioPieceText, type PortfolioPiece } from "@/lib/agent/portfolio-b
 import { writerRequest } from "@/lib/agent/run-thesis-writer";
 import { dailyRunRequest } from "@/lib/agent/system-prompt";
 import { analystsText, chatNewest, chatRequest } from "@/lib/agent/system-prompts/chat";
-import { stockRowText, triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
+import { triggerRunRequest } from "@/lib/agent/system-prompts/intraday-tactical";
 import { afterBuyMessage } from "@/lib/proposals/after-buy";
-import { stockDataText } from "@/lib/agent/context/stock-data";
 import { isTheFloorTemplate, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
@@ -98,7 +97,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
         context: {
           the_analyst: analystsText([CASE_ANALYST_LINE]),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
-          the_book: STOCKS,
           manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry.",
           look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
         },
@@ -113,7 +111,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
         calls: [],
         context: {
           the_analyst: analystsText([CASE_ANALYST_LINE]),
-          the_book: STOCKS,
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### The ranking\nBBB first, AAA last.",
           look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
@@ -130,7 +127,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
         pieces: PIECES,
         calls: [],
         context: {
-          the_book: STOCKS,
           this_week: thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }),
           headlines: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
@@ -146,7 +142,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
         calls: [],
-        context: { the_book: STOCKS },
+        context: {},
       }),
     }),
   },
@@ -180,10 +176,9 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       return {
         request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: afterBuyMessage(fill) }, {
           pieces: PIECES,
+          calls: [],
           context: {
             the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
-            the_stock: stockRowText(held),
-            stock_data: stockDataText(WRITER_MESSAGE.dataBlock),
             // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).
             the_playbook: thePlaybookText({ ticker: held.ticker, held: true, triggers: [] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id), (t) => (isTheFloorTemplate(t) ? fill.floor.sentence : null)),
             // The analyst's playbooks in full, the stock's own named, to file the holding under the one the buy was (g-csco-wrong-playbook).

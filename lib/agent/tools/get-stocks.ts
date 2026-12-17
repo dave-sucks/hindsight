@@ -27,7 +27,7 @@ import { GICS_SECTORS, gicsGroupsAndIndustriesBySectorText, gicsNodeNamed, gicsP
 import { nyDate } from "@/lib/market-data/market-prices";
 import { groupsOf, STOCK_SORTS, stockTableLines, tableOf, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
 import { loadMarketFacts, marketCaps, marketCells, STATUS_WORD, type MarketCells, type MarketFacts } from "@/lib/agent/stock-table-load";
-import { readStockData } from "@/lib/agent/tools/get-stock-data";
+import { readStockData, type StockDataEntry } from "@/lib/agent/tools/get-stock-data";
 import { searchCatalystEvents, type CatalystEvent } from "@/lib/market-data/catalyst-calendar";
 import { MAX_STOCKS, ourSchema, ourStocksText, readOurStocks, type OurArgs } from "@/lib/agent/tools/our-stocks";
 import { DEPTHS } from "@/lib/agent/row-for-model";
@@ -239,11 +239,14 @@ export interface StocksSource {
   ours: (ctx: ToolContext) => Promise<Map<string, Ours>>;
   /** The shown stocks' market facts, each from its one source (`loadMarketFacts`). */
   market: (tickers: string[], ctx: ToolContext) => Promise<Map<string, MarketFacts>>;
-  /** Named stocks in full, as the model reads them, after their rows. */
-  full: (tickers: string[], since: string | undefined, ctx: ToolContext) => Promise<string>;
+  /** Named stocks in full: the text the model reads after their rows, and the facts it was written from (the Writer's save reads them). */
+  full: (tickers: string[], since: string | undefined, ctx: ToolContext) => Promise<{ text: string; stocks: InFull[] }>;
   /** Our stocks at a depth (our-stocks.ts); a past evening has none, and every read is a screen. */
   our?: (args: OurArgs, ctx: ToolContext) => ReturnType<typeof readOurStocks>;
 }
+
+/** One stock read in full: the facts its text was written from. */
+export type InFull = Omit<StockDataEntry, "text">;
 
 /** The arguments that make a read a screen of the market rather than a read of our stocks. */
 const SCREEN_ARGS = ["filters", "trends", "sectors", "industry_groups", "industries", "reports_within_days", "events_within_days", "analyst_universe", "exclude", "ours"] as const;
@@ -325,8 +328,10 @@ export const getStocksOver = (source: StocksSource) =>
         others.length ? screen(source, { ...args, tickers: others }, ctx).catch(() => null) : null,
         whole.length ? source.full(whole, args.since, ctx).catch(() => null) : null,
       ]);
-      const market = [full, (othersRead?.data as { text?: string } | undefined)?.text].filter(Boolean).join("\n\n");
-      return { ...ours, ui: "thesis-card" as const, data: { ...ours.data, ...(market ? { market } : {}) } };
+      const othersData = othersRead?.data as { text?: string; inFull?: InFull[] } | undefined;
+      const market = [full?.text, othersData?.text].filter(Boolean).join("\n\n");
+      const inFull = [...(full?.stocks ?? []), ...(othersData?.inFull ?? [])];
+      return { ...ours, ui: "thesis-card" as const, data: { ...ours.data, ...(market ? { market } : {}), ...(inFull.length ? { inFull } : {}) } };
     },
   });
 
@@ -450,8 +455,9 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
         }),
       )
     : "";
+  const inFull = full && shownTickers.length ? await source.full(shownTickers, args.since, ctx) : null;
   const text = full
-    ? [lines, charts, (shownTickers.length ? await source.full(shownTickers, args.since, ctx) : null), named.length > FULL_LIMIT ? `Not read in full: ${named.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null]
+    ? [lines, charts, inFull?.text ?? null, named.length > FULL_LIMIT ? `Not read in full: ${named.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null]
         .filter(Boolean)
         .join("\n\n")
     : lines;
@@ -462,6 +468,7 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
       text,
       // The rows the text and the table were written from (the tests and the replay read them; the model reads `text`).
       ...(rows.length ? { table } : {}),
+      ...(inFull?.stocks.length ? { inFull: inFull.stocks } : {}),
       items: [
         ...groupsOf(table).map((group) => ({ kind: "table" as const, ...tableOf(group) })),
         // The count is the summary (the row's label counts the rows); every other fact is its own line.
@@ -519,7 +526,7 @@ export const getStocks = getStocksOver({
   market: (tickers, ctx) => loadMarketFacts(tickers, { creds: ctx.alpacaCreds }),
   full: async (tickers, since, ctx) => {
     const read = await readStockData(tickers, { since, ctx });
-    return [...read.stocks.map((s) => s.text), read.more ?? ""].filter(Boolean).join("\n\n");
+    return { text: [...read.stocks.map((s) => s.text), read.more ?? ""].filter(Boolean).join("\n\n"), stocks: read.stocks.map(({ text: _text, ...facts }) => facts) };
   },
   our: readOurStocks,
 });

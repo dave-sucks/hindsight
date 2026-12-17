@@ -54,9 +54,13 @@ export function withDayFacts(built: BuiltRequest, record: AgentRecord, input: { 
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  const re = composeAgentRequest(record, { now: input.now, environment: input.environment, message: openingOf(built) }, { pieces, context, calls: built.calls ?? [] });
+  // The day's book, sent then as text, is today's record's first get_stocks call. A stock is read in full now: today's code writes it.
+  const dayRead = sent.the_book ?? null;
+  const first = (built.calls ?? []).findIndex((c) => c.tool === "get_stocks");
+  const calls = (built.calls ?? []).map((c, i) => (dayRead && i === first ? { ...c, output: { ok: true, summary: dayRead }, forModel: { type: "text" as const, value: dayRead } } : c));
+  const re = composeAgentRequest(record, { now: input.now, environment: input.environment, message: openingOf(built) }, { pieces, context, calls });
   return {
-    request: { ...built, message: re.message, parts: [...built.parts.filter((p) => p.where === "instructions"), ...re.parts.filter((p) => p.where === "message")] },
+    request: { ...built, calls, message: re.message, parts: [...built.parts.filter((p) => p.where === "instructions"), ...re.parts.filter((p) => p.where === "message")] },
     day,
     today,
   };

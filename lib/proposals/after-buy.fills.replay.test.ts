@@ -42,7 +42,6 @@ jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: a
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({}), send: (e: unknown) => mockSend(e as never) } }));
 // The agent runner is doubled: it builds the run's arguments as the runner does, and makes no model call.
 jest.mock("@/lib/agent/engine/run", () => ({ runAgentAsRun: (...a: unknown[]) => mockRunAgentAsRun(...a) }));
-jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: async () => null }));
 jest.mock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
 
 import { loadAfterBuyFacts, afterBuyMessage, floorDistance, BUY_FILLED } from "./after-buy";

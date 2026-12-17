@@ -11,6 +11,7 @@
  * trigger check.
  */
 import { MODES } from "@/lib/agent/modes";
+import { THESIS_STATUSES } from "@/lib/thesis-status";
 import type { AgentRecord } from "../types";
 
 export const POST_TRADE_WRITEUP: AgentRecord = {
@@ -25,9 +26,10 @@ export const POST_TRADE_WRITEUP: AgentRecord = {
   instructions: ["the_analyst", "post-trade-writeup.md"],
   // The stock's playbook: the trade came from one of its triggers, and the note says the case for it (the Dec 9 playbook review, F11).
   // No room: the trade is made and it can't trade (positions design, PR 9).
-  context: ["market_numbers", "the_stock", "the_playbook", "message"],
+  context: ["market_numbers", "the_playbook", "message"],
   // The stock's trades, each with its reason and how it ended.
-  calls: [{ tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all", detail: "full" } }],
+  // The stock at a row's depth, at any status (a full sale retires it before its write-up), then its trades.
+  calls: [{ tool: "get_stocks", input: { ids: [{ fromRun: "thesisId" }], status: [...THESIS_STATUSES], detail: "row" } }, { tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all", detail: "full" } }],
   // The trade is made, and it writes up this one stock: a read of the stock and the news, and its note. The rest of the
   // trigger run's list was called 0 times in 18 runs (docs/plans/TOOLS.md §3, 2026-12-10).
   tools: ["get_stocks", "web_search", "write_note"],

@@ -30,15 +30,13 @@ import { COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agen
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
-import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
 import { createToolContext } from "@/lib/agent/tool-context";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { fireMessage, recordFor, stockDepth } from "@/lib/agent/system-prompts/intraday-tactical";
+import { fireMessage, recordFor, stockDepth, stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
 import { callsThread, firstTurn } from "@/lib/agent/engine/calls";
 import type { ContextRun } from "@/lib/agent/context";
-import type { SubjectOf } from "@/lib/agent/context/bundles";
-import { readStock, stockOnScreen } from "@/lib/agent/context/the-stock";
+import { makeCalls, readOf } from "@/lib/agent/engine/calls";
 import { saveShown } from "@/lib/agent/book-card";
 import { openingOf } from "@/lib/agent/engine/engine";
 import { conditionSentence, sentenceOf } from "@/lib/agent/triggers/condition";
@@ -597,20 +595,18 @@ export const tacticalRun = inngest.createFunction(
       // the fire.
       const record = recordFor({ autoTrade: auto });
       const environment = agentConfig.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
-      // The stock's data and chart (stock_data), pulled the way After the buy pulls it, for a record that reads it:
-      // the base, flag, swing, gap and report-day lines every playbook's buy is priced from. Fail-soft: none, and the run reads get_stocks.
-      const pull = record.context.includes("stock_data") ? await pullThesisData(thesis.ticker, await toolContext()).catch(() => null) : null;
       const contextRun: ContextRun = {
         subject: { kind: "thesis", userId: agentConfig.userId, accountId: agentConfig.accountId, environment, analystId: agentConfig.id, ticker: thesis.ticker, thesisId: thesis.id },
         now: new Date(),
         toolset: allTools as ToolSet,
-        given: pull ? { stockData: pull.rawDataBlock } : undefined,
       };
-      // The stock read at the depth its record reads it (the trigger run's at a row's, the post-trade write-up's in
-      // full), once: its context reads the same. The fire's message names the trigger's note when the row doesn't.
-      const read = await readStock(contextRun as ContextRun<SubjectOf<"thesis">>, stockDepth(record));
-      // The stock as its row was read, saved for the top of the run's page.
-      await saveShown(run.id, await stockOnScreen(contextRun));
+      // Its up-front calls, made once, before the message: the stock (in full for the trigger run, at a row's depth for
+      // the post-trade write-up) and its trades. The fire's message names the trigger's note when the row doesn't.
+      contextRun.calls = await makeCalls(record, contextRun);
+      const stockRead = readOf(contextRun.calls, "get_stocks");
+      const read = stockRead ? stockFromRead(stockRead, thesis.id, stockDepth(record)) : null;
+      // The stock as it was read, saved for the top of the run's page.
+      await saveShown(run.id, stockRead);
 
       // The message from the trigger check, so the run (and its page) starts
       // with WHY it fired: the trigger's sentence, its price, then these.

@@ -1,6 +1,6 @@
 /**
  * Five years of the filed income statement and cash flow, and the ratios, read
- * for the Writer's data block before it writes (pull-data.ts). A loader, not a
+ * for the Writer's data block before it writes (get_stocks in full, lib/agent/tools/get-stock-data.ts). A loader, not a
  * tool: no agent looks it up (expert review 4.4-1).
  *
  * Provides the multi-year financial trajectory the thesis-writer needs:

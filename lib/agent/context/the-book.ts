@@ -1,17 +1,13 @@
 /**
- * the_book, "our stocks": the stocks held and watched, one list for whoever
- * the run is about (expert review 2.5-6).
- * - The account: every stock the account holds and watches, one line each
- *   with the same columns (lib/agent/stock-table.ts), the table an analyst's
- *   run gets for its own stocks inside its get_stocks read.
- * - An analyst, and the chat pinned to one: two get_stocks reads of its own
- *   stocks, printed as the tool gives them: every stock a line of the table,
- *   then its stocks in a situation at a row's depth (the rules every stock
- *   inherits and what each situation asks once, then a block a stock).
- * - the_book_lines: the same read at a line's depth, every stock a line of
- *   the table and nothing more, for an agent that only needs to know which
- *   stocks the analyst covers (the five discovery agents), the way
- *   the_stock_row is the_stock at a row's depth.
+ * the_book, "our stocks", for the chat (its other runs read the book as their
+ * up-front get_stocks calls, lib/agent/engine/agents/).
+ * - At the portfolio level: every stock the account holds and watches, one
+ *   line each with the same columns (lib/agent/stock-table.ts).
+ * - Pinned to an analyst: two get_stocks reads of its own stocks, printed as
+ *   the tool gives them: every stock a line of the table, then its stocks in
+ *   a situation at a row's depth.
+ * - the_book_lines: the analyst's read at a line's depth, every stock a line
+ *   of the table and nothing more, for the five discovery agents.
  * The run page draws the same read at its top (lib/agent/book-card.ts).
  */
 import { thesesText } from "@/lib/agent/theses-text";
@@ -90,6 +86,11 @@ export async function readBook(run: ContextRun<SubjectOf<"analyst"> | SubjectOf<
 export async function bookOnScreen(run: ContextRun): Promise<unknown> {
   const lines = (await readSoFar<BookRead | null>(run, KEY.line))?.onScreen as OnScreen | undefined;
   const work = (await readSoFar<BookRead | null>(run, KEY.row))?.onScreen as OnScreen | undefined;
+  return shownBook(lines ?? null, work ?? null);
+}
+
+/** The book as the screen draws it from two reads: its lines, then its stocks in a situation; either alone when the other is missing. */
+export function shownBook(lines: OnScreen | null, work: OnScreen | null): unknown {
   if (!lines) return work ?? null;
   const rows = lines.data?.stocks?.rows;
   const more = (work?.data?.stocks?.rows ?? []).filter((r) => !rows?.some((x) => x.id === r.id));
@@ -98,7 +99,7 @@ export async function bookOnScreen(run: ContextRun): Promise<unknown> {
   return { ...lines, data: { ...lines.data, count: all.length, stocks: { ...lines.data!.stocks, rows: all } } };
 }
 
-type OnScreen = { data?: { count?: number; stocks?: { rows?: Array<Record<string, unknown> & { id?: unknown }> } } & Record<string, unknown> } & Record<string, unknown>;
+export type OnScreen = { data?: { count?: number; stocks?: { rows?: Array<Record<string, unknown> & { id?: unknown }> } } & Record<string, unknown> } & Record<string, unknown>;
 
 /** The account's table as the first message prints it, under its heading. */
 export function stockTableText(table: StockTable | null): string {
@@ -132,9 +133,8 @@ async function accountTableText(run: ContextRun<SubjectOf<"account"> | SubjectOf
   return stockTableText(read && typeof read === "object" ? ((read.data as StockTable | undefined) ?? null) : null);
 }
 
+/** The chat's book (its other runs read the book as their up-front get_stocks calls, lib/agent/engine/agents/). */
 export const theBook: Fact = {
-  account: accountTableText,
-  analyst: async (run) => bookReadText(await readBook(run), run.now),
   // Pinned, the analyst's stocks as its morning run reads them; at the portfolio level, the account's stock table, as the
   // Portfolio Manager reads it: every stock we own or watch, its trade waiting and its next report (the ER-150 review:
   // the market numbers named the reports until then, and the chat at the portfolio level read no stock of ours).

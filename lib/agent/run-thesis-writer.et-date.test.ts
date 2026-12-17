@@ -8,8 +8,6 @@
 const mockGenerateText = jest.fn();
 
 jest.mock("ai", () => ({ ...jest.requireActual("ai"), generateText: (...a: unknown[]) => mockGenerateText(...a) }));
-// The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
-jest.mock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
 jest.mock("@/lib/prisma", () => ({
   prisma: {
     agentConfig: { findUnique: jest.fn() },
@@ -28,10 +26,10 @@ jest.mock("@/lib/agent/portfolio-block", () => ({ loadPortfolioPieces: jest.fn()
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn().mockResolvedValue(null) }));
 jest.mock("@/lib/agent/knowledge/load-setup-overrides", () => ({ loadSetupOverrides: jest.fn().mockResolvedValue({}) }));
 jest.mock("@/lib/performance/load-setup-scorecard", () => ({ loadRecordByPlaybook: jest.fn().mockResolvedValue({}) }));
-jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: jest.fn() }));
 
 import { prisma } from "@/lib/prisma";
 import { writerResearchPhase } from "./run-thesis-writer";
+import { writerCalls } from "@/lib/agent/__fixtures__/writer-read";
 
 const analystRow = {
   id: "analyst_pead",
@@ -47,10 +45,7 @@ const analystRow = {
   maxPositionTotal: 16000,
 };
 
-const pullOutput = {
-  ok: true,
-  pull: { rawDataBlock: "STRUCTURED DATA: $AAON", pullErrors: [], currentPrice: 78.71, chart: { atr14: null, pivot: null, brokenOut: null, sma20: null, sma50: null, daysSinceReport: null }, companyName: "AAON", exchange: "NASDAQ", pulledAt: "2026-11-18T00:10:00.000Z", catalystOnFile: null },
-} as never;
+const pullOutput = { ok: true, calls: writerCalls("AAON", { price: 78.71, company: { name: "AAON", exchange: "NASDAQ", marketCap: null } }) };
 
 afterEach(() => jest.useRealTimers());
 

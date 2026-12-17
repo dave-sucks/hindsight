@@ -37,11 +37,7 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 // Keep the deep data-layer import chain out of the test runtime — the
-// idempotency fall-through cases exit on "analyst not found" before any
-// pull runs, so the module only needs to exist.
-jest.mock("@/lib/agent/thesis-research/pull-data", () => ({
-  pullThesisData: jest.fn(),
-}));
+// idempotency fall-through cases exit on "analyst not found" before any read.
 jest.mock("@/lib/agent/tools/record-thesis", () => ({
   recordThesis: jest.fn(),
 }));
@@ -66,7 +62,6 @@ import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
 import { WRITER } from "@/lib/agent/engine/agents/writer";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { prisma } from "@/lib/prisma";
-import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
 
 const baseOpts: Omit<WriterResearchPromptOpts, "mode" | "existingThesis"> = {
   analyst: { name: "Test Analyst", analystPrompt: null },
@@ -248,7 +243,6 @@ describe("runThesisWriterAgent — idempotency guard on Inngest retries (P1-17)"
   const researchRunUpdateMany = prisma.researchRun.updateMany as jest.Mock;
   const researchRunUpdate = prisma.researchRun.update as jest.Mock;
   const runEventCreate = prisma.runEvent.create as jest.Mock;
-  const pullData = pullThesisData as jest.Mock;
 
   // `agentConfig.findUnique` is the first DB read AFTER the guard (the
   // pull phase's analyst load). If the guard short-circuits it's never
@@ -281,7 +275,6 @@ describe("runThesisWriterAgent — idempotency guard on Inngest retries (P1-17)"
     expect(result.toolCalls).toBe(0);
     // Short-circuited BEFORE the pull phase's analyst load + model call.
     expect(agentConfigFindUnique).not.toHaveBeenCalled();
-    expect(pullData).not.toHaveBeenCalled();
     // Looked the minted thesis up by the child run id (uppercased ticker).
     expect(thesisFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -311,7 +304,6 @@ describe("runThesisWriterAgent — idempotency guard on Inngest retries (P1-17)"
       }),
     );
     expect(agentConfigFindUnique).not.toHaveBeenCalled();
-    expect(pullData).not.toHaveBeenCalled();
   });
 
   it("does NOT short-circuit a genuinely FAILED first attempt — the retry re-runs", async () => {

@@ -11,6 +11,7 @@
  * is the schedule's kickoff, with the watched stocks at their buy price.
  */
 import { MODES } from "@/lib/agent/modes";
+import { SITUATIONS } from "@/lib/agent/situations";
 import type { AgentRecord } from "../types";
 
 /**
@@ -41,9 +42,13 @@ export const MORNING_RUN: AgentRecord = {
   // The analyst block already names them, so no index (the Dec 9 PEAD request had those names twice).
   // The other analysts after its own playbooks: a watch whose setup is a trade on another analyst's playbook, and on none
   // of its own, is handed to that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["analyst_room", "market_numbers", "market_digest", "the_book", "this_week", "playbooks", "other_analysts", "message"],
-  // The analyst's trades waiting for the owner, each with its reason.
-  calls: [{ tool: "get_trades", input: { analyst: { fromRun: "analystId" }, detail: "full" } }],
+  context: ["analyst_room", "market_numbers", "market_digest", "this_week", "playbooks", "other_analysts", "message"],
+  // Its book: every stock a line, then its stocks in a situation at a row's depth; then its trades waiting for the owner, each with its reason.
+  calls: [
+    { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, detail: "line" } },
+    { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, situation: Object.values(SITUATIONS).map((s) => s.name), detail: "row" } },
+    { tool: "get_trades", input: { analyst: { fromRun: "analystId" }, detail: "full" } },
+  ],
   tools: MODES["research-run"].toolAllowlist ?? [],
   output: "A note or a trade proposal on each stock on its work list (its runner checks the list when it stops), then a few plain lines on what it did.",
 };

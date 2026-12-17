@@ -147,11 +147,8 @@ describe("a trigger run", () => {
     await jest.isolateModulesAsync(async () => {
       let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
       jest.doMock("@/lib/prisma", () => ({ prisma: db }));
-      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in: the stock's quote is a network read this test doesn't make)` }));
       jest.doMock("@/lib/inngest/client", () => inngest((h) => (handler = h)));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
-      // The stock's data (stock_data) is pulled before the call: none here, so every request counted is the model's.
-      jest.doMock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: async () => null }));
       jest.doMock("@/lib/actions/closeTrade.actions", () => ({ closeOpenPosition: jest.fn() }));
       jest.doMock("@/lib/trading/manual-order", () => ({ accountCash: async () => 50_000 }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
@@ -204,11 +201,8 @@ describe("a trigger run", () => {
     await jest.isolateModulesAsync(async () => {
       let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
       jest.doMock("@/lib/prisma", () => ({ prisma: db }));
-      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in: the stock's quote is a network read this test doesn't make)` }));
       jest.doMock("@/lib/inngest/client", () => inngest((h) => (handler = h)));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
-      // The stock's data (stock_data) is pulled before the call: none here, so every request counted is the model's.
-      jest.doMock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: async () => null }));
       jest.doMock("@/lib/actions/closeTrade.actions", () => ({ closeOpenPosition: jest.fn(async () => ({ kind: "proposed", proposal: { orderId: "ord_v" } })) }));
       jest.doMock("@/lib/trading/manual-order", () => ({ accountCash: async () => 50_000 }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
@@ -323,7 +317,6 @@ describe("the Writer", () => {
     let view: typeof import("@/lib/agent/run-requests").viewOfRecord | undefined;
     await jest.isolateModulesAsync(async () => {
       jest.doMock("@/lib/prisma", () => ({ prisma }));
-      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in: the stock's quote is a network read this test doesn't make)` }));
       jest.doMock("@/lib/actions/finnhub.actions", () => ({ getStockQuote: async () => null }));
       jest.doMock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
@@ -332,8 +325,8 @@ describe("the Writer", () => {
       jest.doMock("@/lib/market-data/finnhub-financials", () => ({ getReportedFinancials: async () => ({ periods: [] }) }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
       const { writerResearchPhase } = await import("@/lib/agent/run-thesis-writer");
-      const pull = { rawDataBlock: "STRUCTURED DATA: $DYN", pullErrors: [], currentPrice: 16.51, chart: { atr14: null, pivot: null, brokenOut: null, sma20: null, sma50: null, daysSinceReport: null }, companyName: "Dyne Therapeutics", exchange: "NASDAQ", pulledAt: "2026-09-25T04:06:00.000Z", catalystOnFile: null };
-      await writerResearchPhase({ childRunId: "writer_child_dyn", analystId: ANALYST, ticker: "DYN", mode: "mint", reason: "PRE_CATALYST dispatch." } as never, { ok: true, pull } as never);
+      const { writerCalls } = await import("@/lib/agent/__fixtures__/writer-read");
+      await writerResearchPhase({ childRunId: "writer_child_dyn", analystId: ANALYST, ticker: "DYN", mode: "mint", reason: "PRE_CATALYST dispatch." } as never, { ok: true, calls: writerCalls("DYN", { price: 16.51, company: { name: "Dyne Therapeutics", exchange: "NASDAQ", marketCap: null } }) });
       view = (await import("@/lib/agent/run-requests")).viewOfRecord;
     });
     undo(mods);

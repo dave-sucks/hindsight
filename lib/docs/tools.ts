@@ -27,10 +27,10 @@ export const DOCS_AGENTS: readonly DocsAgent[] = [
 ];
 
 /**
- * The Writer's tools. Its mode has no allowlist: its research data is pulled
- * in code before it writes (lib/agent/thesis-research/pull-data.ts: the stock
- * lookup and the filings, then its own loaders for the financials, the
- * earnings history, insiders, rivals and Wall Street's coverage), then one
+ * The Writer's tools. Its mode has no allowlist: its research data is read
+ * by its up-front calls before it writes (get_stocks in full, with the
+ * financials, the reports, insiders and Wall Street's coverage, and
+ * get_sec_filings; lib/agent/engine/agents/writer.ts), then one
  * research call uses Claude's own web search, saves with submit_thesis and
  * tailors the triggers with edit_triggers (lib/agent/run-thesis-writer.ts).
  */

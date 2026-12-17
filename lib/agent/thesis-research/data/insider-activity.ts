@@ -1,6 +1,6 @@
 /**
  * Insider buying and selling, an SEC EDGAR Form 4 rollup of the last 90 days,
- * read for the Writer's data block before it writes (pull-data.ts). A loader,
+ * read for the Writer's data block before it writes (get_stocks in full, lib/agent/tools/get-stock-data.ts). A loader,
  * not a tool: no agent looks it up (expert review 4.4-1).
  *
  * Surfaces the named-executive insider transactions that back the thesis

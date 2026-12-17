@@ -127,7 +127,7 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_stoc
     expect(stock).not.toBeNull();
     const row = stock!.row;
     expect((row.situations as string[])[0]).toBe("Possible sell · below $236");
-    // The position is the stock's table line's, which the run's stock part prints above the row (lib/agent/context/the-stock.ts):
+    // The position is the stock's table line's, which the stock's get_stocks read prints above the row:
     // the row says it no second time (positions design, PR 7b).
     expect("position" in row).toBe(false);
     // On the table line, one fact a cell: the shares, what we paid, the gain, then the rest of the position.

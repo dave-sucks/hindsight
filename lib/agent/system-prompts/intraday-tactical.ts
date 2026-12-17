@@ -17,7 +17,8 @@ import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { guidanceCodes, type SituationCode } from "@/lib/agent/situations";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { situationsText } from "@/lib/agent/context/situations";
-import { rowForModel, rowTriggerId, stripSourceTags, rowText } from "@/lib/agent/row-for-model";
+import { rowForModel, rowText, rowTriggerId, stripSourceTags } from "@/lib/agent/row-for-model";
+import { handCall } from "@/lib/agent/engine/calls";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
@@ -70,8 +71,6 @@ interface TacticalPromptArgs {
   playbooks?: string | null;
   /** The analyst's playbooks in full, the stock's own named (lib/agent/context/playbooks.ts, analystPlaybooksText). Null: none. */
   analystPlaybooks?: string | null;
-  /** The stock's data and chart, as the runner's pull writes it (lib/agent/context/stock-data.ts). Null: none (a recorded case saved none). */
-  stockData?: string | null;
   /** The other analysts in the book, as their loader writes them (lib/agent/context/other-analysts.ts, otherAnalystsText). Null: none (a recorded case saved none). */
   otherAnalysts?: string | null;
   /** The analyst's account: paper or live. */
@@ -134,17 +133,6 @@ function trailingPeakText(args: FireArgs): string {
   return `${move} is measured from $${peak.toFixed(2)}, the ${extreme}, ${watched}. The sale line is $${line.toFixed(2)}, ${pct}% ${isShort ? "over" : "under"} it.`;
 }
 
-/** The stock's get_stocks read as the tool sent it (its text), under its heading: "the_stock", for every agent given the stock. */
-export function stockReadText(ticker: string, text: string | null): string {
-  const T = ticker.toUpperCase();
-  return `## $${T}, the stock and its thesis\n${text ?? `(not read on this pass: get_stocks(tickers: ["${T}"]))`}`;
-}
-
-/** The stock's row as a replay or a test has it in hand, written as a read writes it (rowText), under the same heading. */
-export function stockRowText(stock: Pick<TacticalPromptArgs["stock"], "ticker" | "row">): string {
-  return stockReadText(stock.ticker, stock.row ? rowText(stock.row) : null);
-}
-
 /**
  * What the trigger check knows about the fire beyond the trigger and its
  * price, written by tactical-run.ts: a report's numbers, a pre-catalyst
@@ -202,24 +190,22 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
 export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date()): BuiltRequest {
   return composeAgentRequest(recordFor(args), { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
     pieces: args.portfolioPieces ?? null,
-    calls: args.calls ?? [],
+    // In hand, the stock's row is its get_stocks read, as a live fire makes it.
+    calls: args.calls ?? (args.stock.row ? [handCall("get_stocks", { tickers: [args.stock.ticker.toUpperCase()], detail: stockDepth(recordFor(args)) }, rowText(args.stock.row as never))] : []),
     context: {
       the_analyst: analystBrief(args.analyst),
       analyst_room: capacityLine(args.capacity),
       the_playbook: args.playbooks || null,
       playbooks: args.analystPlaybooks || null,
-      stock_data: args.stockData || null,
       situations: situationsText(args.stock.ticker, args.situations),
-      the_stock: stockRowText(args.stock),
-      the_stock_row: stockRowText(args.stock),
       other_analysts: args.otherAnalysts ?? null,
     },
   });
 }
 
-/** The depth an agent reads its stock at: a row's when its record ticks the_stock_row, else in full (lib/agent/context/the-stock.ts). */
+/** The depth the record reads its stock at: its get_stocks call's. */
 export function stockDepth(record: AgentRecord): "row" | "full" {
-  return record.context.includes("the_stock_row") ? "row" : "full";
+  return (record.calls?.find((c) => c.tool === "get_stocks")?.input as { detail?: string } | undefined)?.detail === "row" ? "row" : "full";
 }
 
 /** The agent a fire wakes: the post-trade write-up when an Auto trigger made its trade, else the trigger run. */

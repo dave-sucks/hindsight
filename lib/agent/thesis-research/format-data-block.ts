@@ -1,17 +1,12 @@
 /**
- * format-data-block.ts: turn raw tool outputs into the markdown data block the deep-research model reads as its data
- * when writing a thesis.
- *
- * Input: the unwrapped data payloads from the data tools plus get_stocks and get_sec_filings. Output: ~3-5KB of markdown.
- *
- * Two writers share its sections: `formatDataBlock`, the stock's data sent up front (the Writer, the holding refresh,
- * the trigger run, After the buy), and `formatStockData`, get_stocks's reply for each stock it reads: the same words
- * for the same facts, without the annual statements, insiders, peers and filings, and with the reports' days.
+ * format-data-block.ts: one stock in full, as get_stocks gives it at its full depth (`formatStockData`): the price,
+ * the chart, the company, its financials and returns, its reports with how it traded each, the event date the company
+ * filed, Wall Street's view, the valuation and the insiders. The Writer reads it as its up-front read (ER-189).
  */
 
 import { FLUSH_LOOKBACK, type PriceStructure, type ReportDay } from "@/lib/market-data/price-structure";
 import { epsDetail, type StreetFacts } from "@/lib/market-data/street-consensus";
-import { trailingPe, valuationLines } from "@/lib/agent/thesis-research/valuation";
+import { valuationLines } from "@/lib/agent/thesis-research/valuation";
 import type { StockGics } from "@/lib/universe/stock-gics";
 import { insiderDays } from "@/lib/agent/thesis-research/data/insider-activity";
 import type { ReportRow, Reports } from "@/lib/agent/thesis-research/data/reports";
@@ -39,7 +34,7 @@ interface StockDataInput {
   technicals?: (Omit<PriceStructure, "verdict"> & { volumeFeed?: "sip" | "iex"; today?: { gapPct: number | null } | null }) | null;
 }
 
-interface FinancialsInput {
+export interface FinancialsInput {
   annual: {
     year: string;
     revenue: number | null;
@@ -79,7 +74,7 @@ interface FinancialsInput {
   errors?: string[];
 }
 
-interface AnalystCoverageInput {
+export interface AnalystCoverageInput {
   consensus: {
     rating: string;
     bullish: number;
@@ -103,7 +98,7 @@ interface AnalystCoverageInput {
   errors?: string[];
 }
 
-interface InsiderInput {
+export interface InsiderInput {
   windowDays: number;
   netDirection: "BUYING" | "SELLING" | "MIXED" | "FLAT";
   netValue: number;
@@ -126,54 +121,15 @@ interface InsiderInput {
   }[];
 }
 
-interface PeersInput {
-  peers: string[];
-  comparison: {
-    ticker: string;
-    marketCap: number | null;
-    peRatio: number | null;
-    revenueGrowthYoYPct: number | null;
-    ytdReturnPct: number | null;
-  }[];
-  errors?: string[];
-}
-
-interface FilingsInput {
-  filings: { type: string; date: string; description: string; tier?: string; items?: string[]; url?: string }[];
-  /** Set when EDGAR couldn't be read — said in words, never as "no filings". */
-  error?: string;
-}
-
-export interface DataBlockInputs {
-  ticker: string;
-  pulledAt: Date;
-  stockData: StockDataInput;
-  financials: FinancialsInput | null;
-  analystCoverage: AnalystCoverageInput | null;
-  insider: InsiderInput | null;
-  /**
-     * The stock's reports (./data/reports.ts), get_stocks's: the last report and how many days ago (a drift window is
-     * read off it), the next with its estimates, the beats over the last four, each report with how the stock traded it.
-     * One section, the same as every agent's get_stocks reply. Null when they couldn't be read.
-     */
-  reports: Reports | null;
-  peers: PeersInput | null;
-  filings: FilingsInput | null;
-  /**
-     * Open-market insider buying, one sentence (lib/market-data/insider-cluster describeCluster, 30 days). Undefined: the
-     * line reads "unavailable".
-     */
-  insiderCluster?: string | null;
-  /**
-   * The dated event the company announced in its own filing (a PDUFA date
-   * from an 8-K), read from EDGAR. Undefined → not printed; null → none on
-   * file; { failed } → said so. The writer takes the event date from here.
-   */
-  catalystOnFile?:
-    | { kind: string; eventDate: string; daysAway: number | null; announcedDate: string; url: string; quote: string }
-    | { failed: true }
-    | null;
-}
+/**
+ * The dated event the company announced in its own filing (a PDUFA date from an 8-K), read from EDGAR. Undefined: not
+ * printed (its filings never speak of the FDA); null: none dated; { failed }: said so.
+ */
+export type CatalystOnFileInput =
+  | { kind: string; eventDate: string; daysAway: number | null; announcedDate: string; url: string; quote: string }
+  | { failed: true }
+  | null
+  | undefined;
 
 const CATALYST_KIND_LABEL: Record<string, string> = {
   PDUFA: "FDA decision (PDUFA date)",
@@ -181,8 +137,8 @@ const CATALYST_KIND_LABEL: Record<string, string> = {
   READOUT: "Trial readout",
 };
 
-function buildEventOnFile(c: DataBlockInputs["catalystOnFile"]): string | null {
-  // Said only where the company's filings speak of the FDA (pull-data.ts), so a stock with no FDA process isn't told "no dated FDA decision".
+function buildEventOnFile(c: CatalystOnFileInput): string | null {
+  // Said only where the company's filings speak of the FDA, so a stock with no FDA process isn't told "no dated FDA decision".
   if (c === undefined) return null;
   if (c === null) return "None dated: the company's filings of the last ~13 months speak of the FDA, and none gives a dated decision.";
   if ("failed" in c) return "Unavailable: EDGAR could not be read for this pull — no event date on file to cite.";
@@ -234,8 +190,8 @@ function padLeft(s: string, width: number): string {
 
 /**
  * The day beyond the stock's row: its range, how it opened against the last close, and a word on a price that
- * couldn't be read live. The price, the day's move, its volume and the market cap are the stock's row's
- * (lib/agent/stock-part.ts), said once. Null with nothing to say.
+ * couldn't be read live. The price, the day's move, its volume and the market cap are the stock's table
+ * line's, above it in the same read, said once. Null with nothing to say.
  */
 function buildToday(s: StockDataInput): string | null {
   const q = s.quote;
@@ -557,75 +513,8 @@ function buildInsider(i: InsiderInput | null): string {
 }
 
 /** The stock's own numbers, the ones the rest of the block gives: its row in the peer table reads them, so each fact has one number. */
-interface OwnNumbers {
-  marketCap: number | null;
-  pe: number | null;
-}
-
-function buildPeers(p: PeersInput | null, targetTicker: string, own: OwnNumbers): string {
-  if (!p) return "(peer comparison unavailable)";
-  // A table of the stock alone compares nothing: one line says no peers came back, and why when the lookup said.
-  if (p.comparison.filter((c) => c.ticker !== targetTicker).length === 0) {
-    return `No peers came back${p.errors?.length ? ` (${p.errors.join("; ")})` : ""}.`;
-  }
-  p = { ...p, comparison: p.comparison.map((c) => (c.ticker === targetTicker ? { ...c, marketCap: own.marketCap, peRatio: own.pe } : c)) };
-  const lines: string[] = [];
-  if (p.peers.length > 0) lines.push(`Peers: ${p.peers.join(", ")}`);
-  lines.push("");
-  // Table format.
-  const W = 11;
-  lines.push(
-    pad("Ticker", 9) +
-      padLeft("MktCap", W) +
-      padLeft("P/E", W) +
-      padLeft("RevGrth", W) +
-      padLeft("YTD", W),
-  );
-  for (const c of p.comparison) {
-    const mc = c.marketCap != null ? fmtDollar(c.marketCap, { compact: true }) : "—";
-    const pe = c.peRatio != null ? c.peRatio.toFixed(1) : "—";
-    const grth = c.revenueGrowthYoYPct != null ? fmtPct(c.revenueGrowthYoYPct, 1) : "—";
-    const ytd = c.ytdReturnPct != null ? fmtPct(c.ytdReturnPct, 1) : "—";
-    const marker = c.ticker === targetTicker ? "*" : " ";
-    lines.push(
-      pad(`${c.ticker}${marker}`, 9) +
-        padLeft(mc, W) +
-        padLeft(pe, W) +
-        padLeft(grth, W) +
-        padLeft(ytd, W),
-    );
-  }
-  if (p.errors && p.errors.length > 0) lines.push(`(partial — ${p.errors.join("; ")})`);
-  return lines.join("\n");
-}
-
-/** How far back the stock's filings are read: past one quarter's gap between two earnings releases (pull-data.ts). */
+/** How far back the Writer's filings call reads: past one quarter's gap between two earnings releases. */
 export const FILINGS_DAYS = 120;
-
-/**
- * The company's own latest words, named with their links, so one `read` gets each. The newest earnings release (an 8-K
- * with item 2.02) and the newest 10-Q or 10-K.
- */
-function latestOwnWords(f: FilingsInput): string[] {
-  const release = f.filings.find((r) => r.type.startsWith("8-K") && r.items?.includes("2.02") && r.url);
-  const report = f.filings.find((r) => /^10-[QK]/.test(r.type) && r.url);
-  return [
-    release ? `The latest earnings release: ${release.date}, ${release.url}` : null,
-    report ? `The latest ${report.type.startsWith("10-K") ? "annual report (10-K)" : "quarterly report (10-Q)"}: ${report.date}, ${report.url}` : null,
-  ].filter((x): x is string => !!x);
-}
-
-function buildFilings(f: FilingsInput | null): string {
-  if (!f) return "(SEC filings not pulled)";
-  if (f.error) return `(SEC filings unavailable — ${f.error})`;
-  if (f.filings.length === 0) return `(no watched SEC filings in ${FILINGS_DAYS} days)`;
-  const own = latestOwnWords(f);
-  const rows = f.filings
-    .slice(0, 12)
-    .map((r) => `${r.date} — ${r.description}${r.tier && r.tier !== "CONTEXT" ? ` [${r.tier === "RED" ? "serious" : "material"}]` : ""}`)
-    .join("\n");
-  return own.length ? `${own.join("\n")}\n(get_sec_filings reads either with \`read\`: its link.)\n\n${rows}` : rows;
-}
 
 // ── Main exporter ───────────────────────────────────────────────────────────
 
@@ -633,63 +522,6 @@ function buildFilings(f: FilingsInput | null): string {
 function heading(T: string, company: string, pulledAt: Date): string {
   const at = `${pulledAt.toLocaleDateString("en-US", { timeZone: "America/New_York", month: "short", day: "numeric" })} at ${pulledAt.toLocaleTimeString("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit" })} ET`;
   return `# $${T} (${company})\n\nThe stock's data, live as of ${at}.`;
-}
-
-export function formatDataBlock(inputs: DataBlockInputs): string {
-  const { ticker, pulledAt, stockData } = inputs;
-  const T = ticker.toUpperCase();
-  const company = stockData.companyName ?? T;
-
-  const sections: string[] = [];
-
-  sections.push(heading(T, company, pulledAt));
-
-  const today = buildToday(stockData);
-  if (today) sections.push(`## Today\n\n${today}`);
-
-  sections.push(`## Price structure\n\n${buildPriceStructure(stockData)}`);
-
-  sections.push(`## Company\n\n${buildCompany(stockData)}`);
-
-  sections.push(`## Financials, Annual + Forward Estimates\n\n${buildFinancials(inputs.financials)}`);
-
-  sections.push(`## Earnings History\n\n${buildReports(inputs.reports)}`);
-
-  const eventOnFile = buildEventOnFile(inputs.catalystOnFile);
-  if (eventOnFile) sections.push(`## Event date on file\n\n${eventOnFile}`);
-
-  sections.push(`## Analyst Coverage\n\n${buildAnalystCoverage(inputs.analystCoverage)}`);
-
-  const annual = inputs.financials?.annual ?? [];
-  const last = annual.length ? annual[annual.length - 1] : null;
-  const valuation = buildValuation({
-    price: stockData.quote?.current ?? null,
-    marketCap: stockData.quote?.marketCap ?? null,
-    street: inputs.analystCoverage?.street ?? null,
-    quarterlyEps: inputs.reports?.quarterlyEps ?? [],
-    nextReportEps: inputs.reports?.nextReport?.epsEstimate ?? null,
-    reportingCurrency: inputs.financials?.reportingCurrency ?? null,
-    lastYear: last ? { year: last.year, revenue: last.revenue, freeCashFlow: last.freeCashFlow } : null,
-  });
-  if (valuation) sections.push(valuation);
-
-  sections.push(
-    `## Insider Activity\n\n` +
-      `Open-market buying (Form 4 purchases only): ${inputs.insiderCluster ?? "unavailable"}\n\n` +
-      buildInsider(inputs.insider),
-  );
-
-  const ownPrice = stockData.quote?.current ?? null;
-  sections.push(
-    `## Peer Comparison\n\n${buildPeers(inputs.peers, T, {
-      marketCap: stockData.quote?.marketCap ?? null,
-      pe: trailingPe(ownPrice, inputs.reports?.quarterlyEps ?? []),
-    })}`,
-  );
-
-  sections.push(`## Recent SEC Filings\n\n${buildFilings(inputs.filings)}`);
-
-  return sections.join("\n\n");
 }
 
 // ── get_stocks's reply ──────────────────────────────────────────────────
@@ -707,6 +539,15 @@ export interface StockDataReplyInputs {
   since?: string | null;
   /** Why the stock is outside the analyst's universe, when it is. */
   outsideUniverse?: string | null;
+  /** Its annual statements and forward estimates (./data/financials-deep.ts); null when they couldn't be read. */
+  financials: FinancialsInput | null;
+  /** Its returns over its last five filed fiscal years, under their heading (lib/market-data/business-quality.ts). */
+  returns: string | null;
+  /** Insider buying and selling over 90 days (./data/insider-activity.ts); null when it couldn't be read. */
+  insider: InsiderInput | null;
+  /** Open-market insider buying over 30 days, one sentence (describeCluster); null: "unavailable". */
+  insiderCluster: string | null;
+  catalystOnFile: CatalystOnFileInput;
 }
 
 /** One report in a line: "2026-11-23 before the open (quarter ended …): EPS $0.34 vs $0.32 est (+7.1%) · revenue $1.58B vs $1.56B est · traded 2026-11-23: gap +4.1%, close +2.0%, volume 2.8× normal". */
@@ -738,9 +579,8 @@ function buildReports(r: Reports | null): string {
 }
 
 /**
- * One stock's data as get_stocks gives it: the sections of the data block
- * that carry its content (the price, the chart, the company, the reports, Wall
- * Street, the valuation), in the same words.
+ * One stock in full, as get_stocks gives it: the price, the chart, the company, its financials, its reports with how
+ * it traded each, the event date on file, Wall Street's view, the valuation, the insiders and its returns.
  */
 export function formatStockData(inputs: StockDataReplyInputs): string {
   const { ticker, pulledAt, stockData } = inputs;
@@ -751,17 +591,24 @@ export function formatStockData(inputs: StockDataReplyInputs): string {
   if (today) sections.push(`## Today\n\n${today}`);
   sections.push(`## Price structure\n\n${buildPriceStructure(stockData)}`);
   sections.push(`## Company\n\n${buildCompany(stockData)}`);
+  sections.push(`## Financials, Annual + Forward Estimates\n\n${buildFinancials(inputs.financials)}`);
   sections.push(`## Earnings History\n\n${buildReports(inputs.reports)}`);
+  const eventOnFile = buildEventOnFile(inputs.catalystOnFile);
+  if (eventOnFile) sections.push(`## Event date on file\n\n${eventOnFile}`);
   sections.push(`## Analyst Coverage\n\n${buildAnalystCoverage(inputs.analystCoverage)}`);
+  const annual = inputs.financials?.annual ?? [];
+  const last = annual.length ? annual[annual.length - 1] : null;
   const valuation = buildValuation({
     price: stockData.quote?.current ?? null,
     marketCap: stockData.quote?.marketCap ?? null,
     street: inputs.analystCoverage?.street ?? null,
     quarterlyEps: inputs.reports?.quarterlyEps ?? [],
     nextReportEps: inputs.reports?.nextReport?.epsEstimate ?? null,
-    reportingCurrency: inputs.reportingCurrency ?? null,
-    lastYear: null,
+    reportingCurrency: inputs.reportingCurrency ?? inputs.financials?.reportingCurrency ?? null,
+    lastYear: last ? { year: last.year, revenue: last.revenue, freeCashFlow: last.freeCashFlow } : null,
   });
   if (valuation) sections.push(valuation);
+  sections.push(`## Insider Activity\n\nOpen-market buying (Form 4 purchases only): ${inputs.insiderCluster ?? "unavailable"}\n\n${buildInsider(inputs.insider)}`);
+  if (inputs.returns) sections.push(inputs.returns);
   return sections.join("\n\n");
 }

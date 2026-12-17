@@ -1,11 +1,13 @@
 /**
  * situations: the situations the stock is in and what each asks (its skill,
- * lib/agent/situation-skills.ts), from the same read as its row. They end the
- * instructions of the agent that answers them.
+ * lib/agent/situation-skills.ts), from the run's own read of the stock (its
+ * up-front get_stocks call). They end the instructions of the agent that
+ * answers them.
  */
 import { situationSaid, type SituationCode } from "@/lib/agent/situations";
+import { stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
+import { readOf } from "@/lib/agent/engine/calls";
 import type { Fact } from "./fact";
-import { readStock } from "./the-stock";
 
 /** The stock's situations under their heading, in rank order. Null when it is in none a run answers. */
 export function situationsText(ticker: string, s: { codes: SituationCode[]; guidance: Partial<Record<SituationCode, string>> } | null | undefined): string | null {
@@ -16,5 +18,9 @@ export function situationsText(ticker: string, s: { codes: SituationCode[]; guid
 }
 
 export const situations: Fact = {
-  thesis: async (run) => situationsText(run.subject.ticker, (await readStock(run))?.situations),
+  thesis: async (run) => {
+    const { ticker, thesisId } = run.subject;
+    const read = readOf(run.calls, "get_stocks");
+    return thesisId && read ? situationsText(ticker, stockFromRead(read, thesisId)?.situations) : null;
+  },
 };
