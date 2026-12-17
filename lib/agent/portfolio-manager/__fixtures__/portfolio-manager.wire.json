@@ -162,11 +162,12 @@
          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
         },
         "ours": {
-         "description": "The stocks we hold or watch: kept (default) or left out.",
+         "description": "The stocks we hold or watch: kept with the rest (default), left out, or the only ones.",
          "type": "string",
          "enum": [
           "keep",
-          "leave_out"
+          "leave_out",
+          "only"
          ]
         },
         "filters": {
@@ -286,8 +287,8 @@
        "type": "object",
        "properties": {
         "agent": {
-         "description": "Whose, by the agent's name or id: the Market Reviewer (its morning market digest), the Portfolio digest (the evening summary), the Portfolio Manager or the look back.",
-         "type": "string"
+         "type": "string",
+         "description": "Whose, by the agent's name or id: the Market Reviewer (its morning market digest), the Portfolio digest (the evening summary), the Portfolio Manager or the look back."
         },
         "since": {
          "description": "Written on or after this New York date, YYYY-MM-DD.",
@@ -786,11 +787,12 @@
           "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
          },
          "ours": {
-          "description": "The stocks we hold or watch: kept (default) or left out.",
+          "description": "The stocks we hold or watch: kept with the rest (default), left out, or the only ones.",
           "type": "string",
           "enum": [
            "keep",
-           "leave_out"
+           "leave_out",
+           "only"
           ]
          },
          "filters": {
@@ -910,8 +912,8 @@
         "type": "object",
         "properties": {
          "agent": {
-          "description": "Whose, by the agent's name or id: the Market Reviewer (its morning market digest), the Portfolio digest (the evening summary), the Portfolio Manager or the look back.",
-          "type": "string"
+          "type": "string",
+          "description": "Whose, by the agent's name or id: the Market Reviewer (its morning market digest), the Portfolio digest (the evening summary), the Portfolio Manager or the look back."
          },
          "since": {
           "description": "Written on or after this New York date, YYYY-MM-DD.",
