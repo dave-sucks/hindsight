@@ -118,7 +118,7 @@ describe("the instruction files", () => {
     expect(readdirSync(INSTRUCTIONS_DIR).filter((f) => f.endsWith(".md")).sort()).toEqual([...named].sort());
   });
 
-  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, the two runs that trade what holds every time, a stock on the watching playbook and buying, the chat and the Portfolio Manager how a buy's stop is weighed (which buying imports), the agents that read stocks how to read them, and the Market Reviewer how you write", () => {
+  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, the two runs that trade what holds every time, a stock on the watching playbook and buying, the chat and the Portfolio Manager how a buy's stop is weighed when it doesn't fit (which buying imports), the agents that read stocks how to read them, and the Market Reviewer how you write", () => {
     const imports = Object.fromEntries(AGENTS.map((r) => [r.id, importsOf(ownFile(r)!)]));
     expect(imports).toEqual({
       // It proposes buys, so it weighs a stop that doesn't fit as the two runs that trade do (ER-208); the triggers are the analyst's, so not the rest of buying.md.
@@ -148,7 +148,9 @@ describe("the instruction files", () => {
     });
     expect(instructionText("writer.md").startsWith(`${instructionText("rules.md")}\n\n${instructionText("research-rules.md")}\n\n## Your job`)).toBe(true);
     expect(instructionText("trigger-run.md").endsWith(`\n\n${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`)).toBe(true);
-    expect(instructionText("buying.md").endsWith(`\n\n${instructionText("stop-doesnt-fit.md")}`)).toBe(true);
+    // Only how the stop is weighed is shared: what to do then names withdraw_trade, which the chat lacks, so it stays in buying.md.
+    expect(instructionText("buying.md")).toContain(`\n\n${instructionText("stop-doesnt-fit.md")}\n\nWhen the reply to a buy says either, decide again`);
+    expect(instructionText("stop-doesnt-fit.md")).not.toContain("withdraw_trade");
   });
 
   it("is plain text: no ${…} left from a template, and each ends in one newline", () => {

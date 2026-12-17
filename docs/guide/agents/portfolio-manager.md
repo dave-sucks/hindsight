@@ -72,7 +72,7 @@ It acts on the money: a buy, a sale, a trim or an add on any stock in the book, 
 
 Its note on the stock, written before or after the trade call, is the reason you read on the proposal (expert review 4.5-3).
 
-When a buy's stop doesn't fit (the chart's line deeper than the analyst's widest stop, or a normal day bigger than the stop's room), it weighs it as the morning and trigger runs do, in their own words (`stop-doesnt-fit.md`, ER-208): wait for a closer price, pass, or buy half; a waiting buy is withdrawn first, then proposed again at half. The rest of their buying text (a buy taken back changes its trigger) is not its: it changes no trigger.
+When a buy's stop doesn't fit (the chart's line deeper than the analyst's widest stop, or a normal day bigger than the stop's room), it weighs it as the morning and trigger runs do, in their own words (`stop-doesnt-fit.md`, ER-208): wait for a closer price, pass, buy half, or buy anyway with its reason. The rest of their buying text is not its: what to do with a buy already proposed or sent, and a buy taken back changing its trigger (it changes no trigger).
 
 ## Its rules
 

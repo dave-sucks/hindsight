@@ -7,3 +7,5 @@ A buy the owner declined can come back when something new makes it worth another
 A buy is bought when it fills. Until then it is proposed and waiting for the owner, or sent and not yet filled; never write that it was bought.
 
 @stop-doesnt-fit.md
+
+When the reply to a buy says either, decide again before you write the note. A buy waiting for approval: withdraw it (`withdraw_trade`) to wait or pass; to buy half, withdraw it, then propose it again at half (a second buy while one waits makes no new proposal); or keep it and say why. A buy already sent, because buys need no approval: it can't be withdrawn. Trim it to half with `sell` if half is the size the stop allows, or keep it and say why; a stock bought minutes ago isn't sold whole to wait for a better price.

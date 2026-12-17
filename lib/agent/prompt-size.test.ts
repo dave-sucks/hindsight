@@ -304,8 +304,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-17: +47, ER-189 PR E: get_positions is the account and the sold positions; a stock we hold is its get_stocks row.
   // 2026-12-17: −696, ER-189 H, every agent's context its up-front calls: the chat's analysts are its get_analysts read before each message, not its text.
-  // 2026-12-17: +1,841, ER-208: the same house rules (+370); the chat imports how a buy's stop is weighed when it doesn't fit, the trigger run's own text (+1,453); its opening is the owner's stock expert, who leads a trading question with its call, and the hand-backs ("leave the decision with them", "leave the choice to them", ask what they want with a waiting trade) go (+18).
-  chat: 21_057,
+  // 2026-12-17: +1,318, ER-208: the same house rules (+370); the chat imports how a buy's stop is weighed when it doesn't fit, the trigger run's own text (+930); its opening is the owner's stock expert, who leads a trading question with its call, and the hand-backs ("leave the decision with them", "leave the choice to them", ask what they want with a waiting trade) go (+18).
+  chat: 20_534,
 };
 
 /**
