@@ -517,7 +517,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +131, get_stocks' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
   // 2026-12-14: +59, get_stocks says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
-  tactical: 32_477,
+  // 2026-12-17: −1,393, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes (its dates are get_stocks' events_within_days).
+  tactical: 31_084,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -640,7 +641,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +131, get_stocks' status takes SOLD, DROPPED and REPLACED alone, and says why a stock ended is in its opinion and notes, not its Status.
   // 2026-12-14: +59, get_stocks says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
-  principal: 45_260,
+  // 2026-12-17: −1,393, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes.
+  principal: 43_867,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
