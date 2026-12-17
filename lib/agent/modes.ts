@@ -89,8 +89,9 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_sec_filings",
       // The headlines on stocks since a time.
       "get_news",
-      // The account (its cash, its money by sector) and the positions sold, and how each did.
+      // The account (its cash, its money by sector) and the positions sold, and how each did; the trades, a position's by its id.
       "get_positions",
+      "get_trades",
       // Write: manage the existing book only, one job a tool
       "write_note",
       "edit_triggers",

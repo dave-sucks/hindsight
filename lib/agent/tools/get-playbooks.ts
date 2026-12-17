@@ -94,7 +94,7 @@ export const getPlaybooks = defineTool({
   description:
     "Reads playbooks as Settings → Playbook shows them: each one's words (what it is for, what a buy expects, what qualifies, how to read it, its rules) and its triggers, a line each by its label (W1, H2…) with its reason, and where each chart key comes from. " +
     "Give names for those playbooks, an analyst for its playbooks, or a ticker for an analyst's playbooks and then the stock's own; nothing, for every playbook a line each, with the analysts who trade it. " +
-    "A label names a line of the playbook, never a trigger on a stock: a stock's own triggers are get_stocks', and a playbook's record is get_positions' (group playbook).",
+    "A label names a line of the playbook, never a trigger on a stock: a stock's own triggers are get_stocks', and a playbook's record is the positions sold, totalled by playbook.",
   schema,
   ui: "tool-ui" as const,
   groupId: "Knowledge",
