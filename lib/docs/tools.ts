@@ -149,7 +149,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Positions",
     kind: "book",
     sources: ["hindsight", "alpaca"],
-    summary: "The positions, open or sold, a row each in the same columns: the shares and what we paid, an open one's worth, gain and day in dollars and its share of the account, a sold one's buy, sale and what it made (trims included), R, the S&P over the same days and the give-back from the high. Or the totals by analyst or playbook: the open ones' worth and gain, the sold ones' record.",
+    summary: "The account, then our record: the portfolio snapshot (its value and cash, the day and since the start, its sectors and industries, the day's fills), then the positions we sold, a row each: what it made (trims included), R, the S&P over the same days, the give-back from the high, why it closed, its analyst and playbook. Or the record by analyst or playbook. A stock we hold is get_stocks' row.",
   },
   get_writeups: {
     name: "Write-ups",

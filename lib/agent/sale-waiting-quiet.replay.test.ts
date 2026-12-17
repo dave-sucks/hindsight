@@ -17,7 +17,6 @@ import { statSync } from "fs";
 import fx from "@/lib/agent/__fixtures__/sale-waiting-quiet-2026-10-15.json";
 import { healCase, replayTool, thesisRow, positionRow, openingOrderRow, thesisUpdateRow, agentConfigRow, REPLAY_ACCOUNT_ID, REPLAY_USER_ID, type Row } from "@/lib/replay";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
-import { rowForModel } from "@/lib/agent/row-for-model";
 import type { Trigger } from "@/lib/agent/triggers/types";
 // Its rows as the Dec 4 heal leaves them: no RSI or earnings-result trigger (expert review 1.2-6, 1.2-7); what the read said, in today's words.
 healCase(fx);
@@ -60,18 +59,15 @@ async function morningRead(c: Case, ticker: string) {
       row,
       // A quiet stock's line of the stock table says what waits for the owner.
       line: stock && !listed ? (stock.waiting ?? "") : null,
-      waits: row ? ((rowForModel(row) as Row).proposal_waiting as string | undefined) : undefined,
+      waits: stock?.waiting ?? undefined,
     };
   } finally {
     jest.useRealTimers();
   }
 }
 
-/** The row's waiting sale: its line as get_trades gives it (the price now is the replay's), then its order. */
-const SALE_WAITS = {
-  NVDA: /^NVDA · Sell 33 sh · Replay Analyst · proposed Oct 14 at a price not saved · waiting for the owner, until Oct 15's close · .* · id \S+; its order Market, Day$/,
-  CEG: /^CEG · Sell 51 sh · Replay Analyst · proposed Oct 14 at a price not saved · waiting for the owner, until Oct 15's close · .* · id \S+; its order Market, Day$/,
-};
+/** The line's Waiting cell: the sale waiting (its line, reason and history are get_trades'). */
+const SALE_WAITS = { NVDA: /^Sell 33 sh$/, CEG: /^Sell 51 sh$/ };
 
 describe("NVDA at the 10-15 morning run, its sale waiting", () => {
   const c = fx.nvda as unknown as Case;

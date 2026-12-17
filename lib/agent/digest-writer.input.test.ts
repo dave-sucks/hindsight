@@ -1,5 +1,5 @@
 /**
- * The digest's model is given the portfolio snapshot (and, on a day the
+ * The digest's model is given the account (get_positions) (and, on a day the
  * Portfolio Manager ran, its write-up: digest-writer.evening.test.ts): no run
  * logs, no ids, no borrowing money. On Nov 11 it was given every run's id and
  * "status COMPLETE", every quiet review, two buy proposals listed as trades,
@@ -33,17 +33,18 @@ afterAll(() => {
 });
 
 import { writeDigestNarrative } from "./digest-writer";
-import { snapshotText } from "@/lib/portfolio/snapshot";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
 
 beforeEach(() => (sent.length = 0));
 
 describe("what the digest's model is given", () => {
-  it("is its instructions, then the date line, the snapshot's text, the stock table and the trades waiting, exactly", async () => {
+  it("is its instructions, its reads of the account and the trades waiting, then the date line and the stock table, exactly", async () => {
     await writeDigestNarrative(STANDIN_SNAPSHOT);
     expect(sent).toHaveLength(1);
-    expect(sent[0].input.map((m) => m.role)).toEqual(["developer", "user"]);
-    expect(said(sent[0], 1)).toBe(`Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n${snapshotText(STANDIN_SNAPSHOT)}\n\n## The stock table\nThe stocks couldn't be read this run.\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run.`);
+    expect(sent[0].input.map((m) => m.role ?? (m as { type?: string }).type)).toEqual(["developer", "function_call", "function_call", "function_call_output", "function_call_output", "user"]);
+    expect(sent[0].input.filter((m) => (m as { type?: string }).type === "function_call").map((m) => (m as { name?: string }).name)).toEqual(["get_positions", "get_trades"]);
+    // The account and the trades waiting are its up-front calls (get_positions, get_trades: ER-189 PR E), then its first message.
+    expect(said(sent[0], 5)).toBe("Wed, Nov 11, 2026, 8:00 PM ET, the PAPER account.\n\n## The stock table\nThe stocks couldn't be read this run.");
   });
 
   it("the instructions ask for the day, the trades and each proposal in a short sentence, its reason left to its card, with no view of its own, and never for deploying cash", async () => {

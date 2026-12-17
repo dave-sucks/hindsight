@@ -172,49 +172,38 @@ export function buySizeWords(p: { shares: number; dollars: number; equity: numbe
   return `${p.shares} shares, ${money0(p.dollars)}${share ? `, ${share}` : ""}`;
 }
 
-// ── get_positions: a position's row, open or sold ──────────────────────────────────────────────────────
+// ── get_positions: a sold position's row ──────────────────────────────────────────────────────
 
-/** A position as get_positions reads it: the same facts open or sold; a fact that doesn't apply is null. */
+/** A sold position as get_positions reads it; a fact that doesn't apply is null. */
 export interface PositionRowFacts {
   id: string;
   symbol: string;
-  status: "open" | "sold";
   analyst: string;
   /** Its playbook's name, "none" for none (`playbookName`). */
   playbook: string;
   direction: string;
-  /** Open: the shares we hold. Sold: the closing sale's; null on a record that never kept them. */
+  /** The closing sale's shares; null on a record that never kept them. */
   quantity: number | null;
   avgCost: number;
   openedAt: Date | null;
   closedAt: Date | null;
-  /** Open: the price now; null when it couldn't be read. */
-  price: number | null;
-  /** Open: the stock's move on the day, in percent. */
-  dayPct: number | null;
-  /** Open: the account's value, its share's divisor (lib/portfolio/account-value.ts). */
-  equity: number | null;
   /** The high since we bought, as the trigger check keeps it. */
   peakPrice: number | null;
   closePrice: number | null;
-  /** Every sale's dollars (lib/trading/sale-result.ts): a sold position's result, an open one's trims banked. */
+  /** Every sale's dollars (lib/trading/sale-result.ts): what it made or lost. */
   realizedPnl: number | null;
   /** What its buys and adds paid (positionCosts). */
   cost: number | null;
-  /** Sold: the gain in multiples of the risk at the buy (tradeR). */
+  /** The gain in multiples of the risk at the buy (tradeR). */
   r: number | null;
-  /** The S&P over its days, to now for an open one: a fraction. */
+  /** The S&P over its days: a fraction. */
   spMove: number | null;
-  /** Sold: points given back from the high while held (giveBackPts). */
+  /** Points given back from the high while held (giveBackPts). */
   giveBackPts: number | null;
-  /** Sold: why it closed, by its name (reasonName). */
+  /** Why it closed, by its name (reasonName). */
   closeReason: string | null;
   /** In full: who or what sold it, in the app's words (soldByWords). */
   closedBy?: string | null;
-  /** In full: the floor it opened with. */
-  initialStop?: number | null;
-  /** In full: its first buy's shares and price. */
-  firstBuy?: { shares: number; price: number } | null;
 }
 
 const DASH = "\u2014";
@@ -222,38 +211,26 @@ export const toned = (n: number | null | undefined, text: string): Cell => (n ==
 const rWords = (r: number) => `${r >= 0 ? "+" : ""}${r}R`;
 const said = (f: (x: string) => string) => (x: string) => (x === DASH ? null : f(x));
 
-/** What an open position has gained in dollars, or a sold one made: the sign its Position cell is toned by. */
-const resultOf = (p: PositionRowFacts): number | null =>
-  p.status === "sold" ? p.realizedPnl : p.price != null && p.quantity != null ? p.quantity * (p.price - p.avgCost) * (p.direction === "SHORT" ? -1 : 1) : null;
-
-/** The Position cell: the open words or the sold row (above), the same writer as every other read of a position. */
+/** The Position cell: the sold row (above), the same writer as every other read of a sold position. */
 function positionCell(p: PositionRowFacts, now: Date): string {
-  if (p.status === "open") {
-    return openPositionWords({ quantity: p.quantity ?? 0, avgCost: p.avgCost, openedAt: p.openedAt, peakPrice: p.peakPrice, direction: p.direction }, { price: p.price, equity: p.equity, now, dayPct: p.dayPct });
-  }
   return soldPositionRow({ quantity: p.quantity, avgCost: p.avgCost, openedAt: p.openedAt, closedAt: p.closedAt, closePrice: p.closePrice, realizedPnl: p.realizedPnl, cost: p.cost }, now);
 }
 
 /**
- * get_positions' columns: the page's table and, joined, the model's line. The same columns open or sold; a cell that
- * doesn't apply is a dash and the line leaves it out. In full, four more: the floor it opened with, its first buy, the
- * high while held (a sold one's: an open one's high is in its Position cell) and who or what sold it.
+ * get_positions' columns: the page's table and, joined, the model's line; a cell that doesn't apply is a dash and the
+ * line leaves it out. In full, two more: the high while held and who or what sold it.
  */
 export function positionColumns(now: Date, detail: "line" | "full" = "line"): Column<PositionRowFacts>[] {
   return [
-    { label: "Status", cell: (p) => p.status },
-    { label: "Position", cell: (p) => toned(resultOf(p), positionCell(p, now)) },
-    { label: "Trims banked", cell: (p) => (p.status === "open" && p.realizedPnl != null && Math.round(p.realizedPnl) !== 0 ? toned(p.realizedPnl, signed0(p.realizedPnl)) : DASH), said: said((x) => `trims banked ${x}`) },
-    { label: "R", cell: (p) => (p.status === "sold" && p.r != null ? toned(p.r, rWords(p.r)) : DASH), said: said((x) => x) },
+    { label: "Position", cell: (p) => toned(p.realizedPnl, positionCell(p, now)) },
+    { label: "R", cell: (p) => (p.r != null ? toned(p.r, rWords(p.r)) : DASH), said: said((x) => x) },
     { label: "S&P same days", cell: (p) => (p.spMove != null ? toned(p.spMove, pct(p.spMove * 100)) : DASH), said: said((x) => `S&P ${x} over the same days`) },
-    { label: "Given back from the high", cell: (p) => (p.status === "sold" && p.giveBackPts != null ? `${p.giveBackPts.toFixed(1)} pts` : DASH), said: said((x) => `${x} given back from the high`) },
-    { label: "Why it closed", cell: (p) => (p.status === "sold" && p.closeReason ? p.closeReason.toLowerCase() : DASH), said: said((x) => `why it closed: ${x}`) },
+    { label: "Given back from the high", cell: (p) => (p.giveBackPts != null ? `${p.giveBackPts.toFixed(1)} pts` : DASH), said: said((x) => `${x} given back from the high`) },
+    { label: "Why it closed", cell: (p) => (p.closeReason ? p.closeReason.toLowerCase() : DASH), said: said((x) => `why it closed: ${x}`) },
     ...(detail === "full"
       ? ([
-          { label: "Floor it opened with", cell: (p) => (p.initialStop != null ? money(p.initialStop) : DASH), said: said((x) => `opened with its floor at ${x}`) },
-          { label: "First buy", cell: (p) => (p.firstBuy ? `${p.firstBuy.shares} sh at ${money(p.firstBuy.price)}` : DASH), said: said((x) => `first buy ${x}`) },
-          { label: "High while held", cell: (p) => (p.status === "sold" && p.peakPrice != null ? money(p.peakPrice) : DASH), said: said((x) => `high while held ${x}`) },
-          { label: "How it closed", cell: (p) => (p.status === "sold" && p.closedBy ? p.closedBy : DASH), said: said((x) => x) },
+          { label: "High while held", cell: (p) => (p.peakPrice != null ? money(p.peakPrice) : DASH), said: said((x) => `high while held ${x}`) },
+          { label: "How it closed", cell: (p) => (p.closedBy ? p.closedBy : DASH), said: said((x) => x) },
         ] satisfies Column<PositionRowFacts>[])
       : []),
     { label: "Analyst", cell: (p) => p.analyst, said: (x) => `analyst ${x}` },
@@ -266,13 +243,9 @@ export function positionLine(p: PositionRowFacts, now: Date, detail: "line" | "f
   return `${lineOf(positionColumns(now, detail), p, p.symbol)}${p.id ? ` [id ${p.id}]` : ""}`;
 }
 
-/** The totals for one analyst or playbook: the open positions by count, value and gain; the sold ones as the record. */
+/** The totals for one analyst or playbook: the sold ones as the record. */
 export interface PositionGroupFacts {
   name: string;
-  open: number;
-  /** What the open positions are worth and have gained; null when a price couldn't be read. */
-  worth: number | null;
-  gain: number | null;
   sold: number;
   /** What the sold positions made, on the ones that kept it. */
   made: number | null;
@@ -284,11 +257,8 @@ export interface PositionGroupFacts {
   spAvg: number | null;
 }
 
-/** The totals' columns: open ones, then sold ones, then the name. A column that doesn't apply is a dash, not another shape. */
+/** The totals' columns, then the name. A column that doesn't apply is a dash, not another shape. */
 export const POSITION_GROUP_COLUMNS: readonly Column<PositionGroupFacts>[] = [
-  { label: "Open", cell: (g) => (g.open ? String(g.open) : DASH), said: said((x) => `${x} open`) },
-  { label: "Worth", cell: (g) => (g.open && g.worth != null ? money0(g.worth) : DASH), said: said((x) => `worth ${x}`) },
-  { label: "Gain", cell: (g) => (g.open && g.gain != null ? toned(g.gain, signed0(g.gain)) : DASH), said: said((x) => `gain ${x}`) },
   { label: "Sold", cell: (g) => (g.sold ? String(g.sold) : DASH), said: said((x) => `${x} sold`) },
   { label: "Made or lost", cell: (g) => (g.sold && g.made != null ? toned(g.made, signed0(g.made)) : DASH), said: said((x) => (x.startsWith("-") ? `lost ${x.slice(1)}` : `made ${x}`)) },
   { label: "Win rate", cell: (g) => (g.sold && g.winRatePct != null ? `${g.winRatePct}%` : DASH), said: said((x) => `${x} win`) },

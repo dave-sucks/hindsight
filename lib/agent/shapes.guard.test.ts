@@ -37,7 +37,7 @@ const SHAPES = [
   {
     shape: "a thesis",
     home: "lib/agent/row-for-model.ts",
-    words: ['key: "proposal_waiting"', 'key: "conviction_rationale"', 'key: "said"', 'key: "belief"'],
+    words: ['key: "buyBlockedByFull"', 'key: "conviction_rationale"', 'key: "said"', 'key: "belief"'],
   },
 ] as const;
 

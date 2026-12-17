@@ -16,13 +16,12 @@ import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { capacityLine } from "@/lib/agent/capacity";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
-import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
 import { loadPieces } from "@/lib/agent/context/market-and-portfolio";
 import { thisWeekText } from "@/lib/agent/context/this-week";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
-import type { BuiltRequest } from "@/lib/agent/engine/types";
+import type { BuiltRequest, MadeCall } from "@/lib/agent/engine/types";
 import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
@@ -37,10 +36,9 @@ import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 /** The watched stocks at their buy price this morning: the kickoff names them. */
 const atBuyOf = (runInput: Pick<RunInput, "triggersMatchingNow">) => (runInput.triggersMatchingNow ?? []).filter((t) => t.action === "ENTER").map((t) => t.ticker);
 
-/** The morning run's message: the kickoff, with the watched stocks at their buy price, and the cash when the snapshot couldn't be read. */
-export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow" | "portfolio">, pieces: PortfolioPiece[] | null | undefined): string {
-  const snapshotRead = !!pieces?.length && !pieces.some((p) => p.text.includes("couldn't be read"));
-  return morningKickoff(atBuyOf(runInput), snapshotRead ? null : (runInput.portfolio?.cash ?? 0));
+/** The morning run's message: the kickoff, with the watched stocks at their buy price. */
+export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow">): string {
+  return morningKickoff(atBuyOf(runInput));
 }
 
 /**
@@ -52,7 +50,7 @@ export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow" | 
  */
 export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, runInput: Pick<RunInput, "triggersMatchingNow" | "portfolio">): Promise<BuiltRequest> {
   const pieces = await loadPieces(run, { portfolioDigest: MORNING_RUN.context.includes("portfolio_digest") });
-  return buildAgentRequest(MORNING_RUN, { now: run.now, environment: run.subject.environment, message: morningMessage(runInput, pieces) }, run);
+  return buildAgentRequest(MORNING_RUN, { now: run.now, environment: run.subject.environment, message: morningMessage(runInput) }, run);
 }
 
 /**
@@ -61,7 +59,7 @@ export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, r
  * its room, the recorded Market and portfolio reads, its book (the
  * get_stocks read a recorded run made first), the week, and its playbooks.
  */
-export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null): BuiltRequest {
+export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null, calls: MadeCall[] = []): BuiltRequest {
   // How full this analyst is (DAV-292), counted the way place_trade counts: held positions plus buys awaiting approval.
   const queued = runInput.pendingApprovalCount ?? 0;
   const capacity = {
@@ -70,8 +68,10 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
     held: (runInput.portfolio?.positions ?? []).map((p) => p.symbol),
     awaitingApproval: queued,
   };
-  return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput, runInput.portfolioPieces) }, {
+  return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput) }, {
     pieces: runInput.portfolioPieces ?? null,
+    // Its up-front calls as the replay has them; none when it has none.
+    calls,
     context: {
       the_analyst: analystBrief(analyst),
       analyst_room: capacityLine(capacity),

@@ -54,7 +54,7 @@ export function withDayFacts(built: BuiltRequest, record: AgentRecord, input: { 
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  const re = composeAgentRequest(record, { now: input.now, environment: input.environment, message: openingOf(built) }, { pieces, context });
+  const re = composeAgentRequest(record, { now: input.now, environment: input.environment, message: openingOf(built) }, { pieces, context, calls: built.calls ?? [] });
   return {
     request: { ...built, message: re.message, parts: [...built.parts.filter((p) => p.where === "instructions"), ...re.parts.filter((p) => p.where === "message")] },
     day,

@@ -14,7 +14,7 @@
  *
  * The rule: the card silences only that sale. The run does not propose it
  * again or argue it; every other situation on the stock still lists it, and
- * the row says the card waits (`proposal_waiting`).
+ * the stock table's Waiting cell says the card waits.
  *
  * The rows are production's, through get_stocks' real entry point and the
  * runner's work-list check (which replaced complete_run), with every price and count replaced by a round stand-in and no text

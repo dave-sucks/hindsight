@@ -570,13 +570,6 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
         const r = writerRunByThesis.get(t.id);
         return r ? { status: r.status, startedAt: r.startedAt.toISOString() } : null;
       })(),
-      // Held-through-floor context: recent protective (STOP) sales declined or left to lapse in the last 7d, counted
-      // apart, plus the principal's verbatim reject message and the recent low (lowest low since the last ladder edit;
-      // recent HIGH for SHORT). Informational only: use it to enrich the daily exit-proposal rationale ("3rd day under
-      // your $860 floor; recent low $842; suggest $840 if you want the line moved"). Never a license to edit the floor:
-      // protective levels ratchet one way (agents may raise, never lower); moving a line down is the principal's manual
-      // act. Null when no recent protective declines.
-      heldThroughFloor: facts.heldThroughFloor.get(t.id) ?? null,
       // The facts the row lacked: the open position, the orders awaiting approval, the price with the day's change, the
       // chart numbers the trigger check reads, and the rules the stock inherits from the analyst and the account. Saved
       // for the screen and the run; rowForModel decides what the model reads of them.
@@ -762,7 +755,6 @@ function rowFacts(
     // What the buy expected (a holding: kept on the order that opened it), or a watch's if bought at its buy line.
     expectation: t.status === "HOLDING" ? (load.expectations.get(t.id) ?? null) : watchExpect,
     // Another thesis's trade waiting on the ticker, with the account it is weighed against.
-    waitingElsewhere: (load.otherCards.get(t.id) ?? []).map((c) => ({ ...c, createdAt: c.createdAt.toISOString(), equity: load.equity })),
   };
 }
 

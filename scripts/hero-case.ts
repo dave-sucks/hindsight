@@ -636,7 +636,6 @@ function savedRowFromOldCase(p: Record<string, any>): Record<string, unknown> {
     bearCase: { bullets: ((t.bearCaseBullets ?? []) as string[]).map((text) => ({ text })) },
     researchAge: t.researchAge ?? null,
     researchUpdatedAt: t.researchAge?.lastWrittenAt ?? null,
-    heldThroughFloor: p.heldThroughFloor ?? null,
     situations: p.situations?.codes ?? [],
   };
 }

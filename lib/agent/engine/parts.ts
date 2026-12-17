@@ -94,11 +94,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "The analyst's stocks, held and watched, as its get_stocks read gives them at a line's depth: one line each of the stock table, and no rows, no rules every stock inherits and no situations. For an agent that needs to know which stocks the analyst covers, not to work them.",
     source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_stocks, detail line)",
   },
-  waiting_trades: {
-    title: "Waiting for the owner",
-    about: "Every trade waiting for the owner on the account, a line each with its reason, in the words get_trades gives: the trade, who proposed it, when and at what price, until when it waits, the move since against the S&P's, what a sale would realize. For the account agents that work the queue without get_trades.",
-    source: "lib/agent/context/waiting-trades.ts; lib/agent/proposal-line.ts",
-  },
+
   the_stock: {
     title: "The stock",
     about: "The stock as every run reads it, get_stocks' text as the tool sends it, by its thesis's id at any status: one block: its stock table cells a line each (the price, the day and its moves, the position, the move since we bought or began watching, its triggers), then its row and its chart line: the belief, its triggers with ids, the last notes and the Street, and what its playbook checks before a buy. A stock with no thesis yet is its row and chart line as get_stocks writes them.",
@@ -145,11 +141,7 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "Each discovery agent's line over all its picks against the S&P (5, 20 and 60 trading days held), then each pick it made in the last 7 days and each whose grade came due in them: the stock, the analyst it was for, the day, whether it went to research, and each horizon's result or due day.",
     source: "lib/agent/context/discovery-picks.ts (lib/discovery/pick-grades-load.ts: DiscoveryPick and the stored daily prices)",
   },
-  the_trade: {
-    title: "The trade we're in",
-    about: "On a stock we hold: who bought it, when, at what and on which playbook, every move to another analyst since, and its playbook now. A held stock's playbook is how that trade is managed.",
-    source: "lib/agent/context/the-trade.ts (theTradeText)",
-  },
+
   other_analysts: {
     title: "The other analysts",
     about: "The other analysts trading the same book (paper or live), a line each (what it is for, on or paused, its room, its sizes, its playbooks by name), which of them holds the stock, and the line of each playbook the ones that are on trade and this analyst doesn't: where a stock belongs when none of its own analyst's playbooks fits and one of another's does.",

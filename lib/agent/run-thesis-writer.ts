@@ -27,7 +27,7 @@ import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
 import { otherAnalystsText, type OtherAnalyst } from "@/lib/agent/context/other-analysts";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
-import type { AgentId, AgentRecord, BuiltRequest, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
+import type { AgentId, AgentRecord, BuiltRequest, MadeCall, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
 import { runAgent } from "@/lib/agent/engine/run";
 import { createResearchTools } from "@/lib/agent/tools";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
@@ -343,8 +343,8 @@ export interface WriterResearchPromptOpts {
      * each of its playbooks ends with its own. Absent or null: it couldn't be read, and no record line is shown.
      */
   setupRecord?: Record<string, string> | null;
-  /** The trade we're in on a holding (lib/agent/context/the-trade.ts), which the Holding refresh reads. */
-  theTrade?: string | null;
+  /** The Holding refresh's up-front calls as the replay has them (lib/agent/engine/calls.ts); none when it has none. */
+  calls?: MadeCall[];
   /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
   otherAnalysts?: readonly OtherAnalyst[] | null;
   /** The playbooks this analyst writes on (setupsForAnalyst) — the prompt lists each in its one text (playbookText). */
@@ -399,7 +399,7 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
 export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
   // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).
   const t = writerTexts(opts, first);
-  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context });
+  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context, calls: opts.calls ?? [] });
 }
 
 /** The Writer's input for its run: the date, its account, and its message (the sender's brief). */
@@ -427,7 +427,6 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,
       stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,
-      the_trade: opts.theTrade ?? null,
       other_analysts: opts.otherAnalysts ? otherAnalystsText(opts.otherAnalysts, { ticker: T, setupIds: opts.analyst?.setupIds ?? [] }) : null,
     },
   };

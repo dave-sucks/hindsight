@@ -23,7 +23,7 @@ import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { TRIGGER_RUN } from "@/lib/agent/engine/agents/trigger-run";
 import { POST_TRADE_WRITEUP } from "@/lib/agent/engine/agents/post-trade-writeup";
-import type { AgentRecord, BuiltRequest } from "@/lib/agent/engine/types";
+import type { AgentRecord, BuiltRequest, MadeCall } from "@/lib/agent/engine/types";
 
 interface TacticalPromptArgs {
   /** The analyst's row and the account's setup numbers (lib/agent/analyst-brief.ts). */
@@ -64,6 +64,8 @@ interface TacticalPromptArgs {
   autoTrade?: { line: string } | null;
   /** The Market and portfolio block's parts (lib/agent/portfolio-block.ts). Null: none. */
   portfolioPieces?: PortfolioPiece[] | null;
+  /** Its up-front calls as the replay has them (lib/agent/engine/calls.ts); none when it has none. */
+  calls?: MadeCall[];
   /** The stock's playbook, as its loader writes it (lib/agent/context/playbooks.ts, thePlaybookText). Null: none. */
   playbooks?: string | null;
   /** The analyst's playbooks in full, the stock's own named (lib/agent/context/playbooks.ts, analystPlaybooksText). Null: none. */
@@ -200,6 +202,7 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
 export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date()): BuiltRequest {
   return composeAgentRequest(recordFor(args), { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
     pieces: args.portfolioPieces ?? null,
+    calls: args.calls ?? [],
     context: {
       the_analyst: analystBrief(args.analyst),
       analyst_room: capacityLine(args.capacity),

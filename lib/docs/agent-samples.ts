@@ -12,7 +12,6 @@
  * A record with no sample here is still drawn from its record, unsized.
  */
 
-import { proposalsText } from "@/lib/agent/proposal-line";
 import { bookReadText, stockTableText } from "@/lib/agent/context/the-book";
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
@@ -89,35 +88,17 @@ export interface AgentSample {
 const triggerArgs = (c: object) => ({ ...(c as never as Parameters<typeof triggerRunRequest>[0]), portfolioPieces: PIECES });
 const writerOpts = (c: object) => ({ ...(c as never as Parameters<typeof writerRequest>[0]), portfolioPieces: PIECES });
 
-/** The stand-in book's trades waiting for the owner, as waiting_trades writes them (lib/agent/context/waiting-trades.ts): the line get_trades gives, with its reason. */
-const WAITING = `## Waiting for the owner\n${proposalsText(
-  {
-    status: "AWAITING_APPROVAL",
-    more: 0,
-    proposals: [
-      {
-        id: "ord_bbb", symbol: "BBB", intent: "CLOSE", side: "SELL", direction: "LONG", quantity: 50, analyst: "Analyst Two", analystId: "a2", moveTo: null,
-        status: "AWAITING_APPROVAL", proposed: true, createdAt: "2026-11-11T14:40:00.000Z", proposedAt: "2026-11-11T14:40:00.000Z", answeredAt: null,
-        proposedPrice: 305, closeBefore: { date: "2026-11-10", close: 310 }, now: { price: 300, close: "2026-11-11" }, spSince: 0.004,
-        rationale: "BBB closed under your sell line again, and I proposed selling all 50 shares.", rejectionMessage: null, withdrawnReason: null,
-        filledPrice: null, filledAt: null, expiresAt: "2026-11-16T21:00:00.000Z", avgCost: 400,
-      },
-    ],
-  },
-  "full",
-)}`;
-
 export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
   portfolio_manager: {
     from: "the stand-in book, with its last write-up and the look back's",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
+        calls: [],
         context: {
           the_analyst: analystsText([CASE_ANALYST_LINE]),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           the_book: STOCKS,
-          waiting_trades: WAITING,
           manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry.",
           look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
         },
@@ -129,6 +110,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
+        calls: [],
         context: {
           the_analyst: analystsText([CASE_ANALYST_LINE]),
           the_book: STOCKS,
@@ -146,6 +128,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
+        calls: [],
         context: {
           the_book: STOCKS,
           this_week: thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }),
@@ -162,7 +145,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        context: { the_book: STOCKS, waiting_trades: WAITING },
+        calls: [],
+        context: { the_book: STOCKS },
       }),
     }),
   },

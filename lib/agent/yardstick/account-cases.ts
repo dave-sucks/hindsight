@@ -155,7 +155,8 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  return { request: composeAgentRequest(record, input, { pieces, context }), missing };
+  // A case's day keeps no up-front calls: its request is sent without them.
+  return { request: composeAgentRequest(record, input, { pieces, context, calls: [] }), missing };
 }
 
 /** The Portfolio Manager's write-up headings, in order (portfolio-manager.md, "Your write-up"). */

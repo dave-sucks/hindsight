@@ -149,8 +149,7 @@ export const filledWords = (price: number, at?: string | Date | null): string =>
 
 /**
  * One fill as a line, in the trade line's words (ER-150, final review item 4): the stock when given, the trade and its
- * shares, and the fill. The account snapshot's trades of the day and the holding's buy and adds (the_trade) say a fill
- * this way.
+ * shares, and the fill. The account snapshot's trades of the day and get_trades' lines say a fill this way.
  */
 export function fillLine(f: { symbol?: string; intent: string | null; side: string; direction?: string | null; shares: number; price: number; at?: string | Date | null }): string {
   return [...(f.symbol ? [f.symbol] : []), tradeWords({ ...f, quantity: f.shares }), filledWords(f.price, f.at)].join(" · ");

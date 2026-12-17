@@ -349,15 +349,8 @@ describe("get_stocks — one depth for every stock (MORNING_PLAN)", () => {
     expect(row.needsAction?.kind).toBe("SALE_DECLINED");
     expect(row.needsAction?.rejectMessage).toBe("hold, re-propose if it drops more");
 
-    // The context rides alongside so the proposal can say "1st day under your
-    // $90 floor, recent low $84.20" — informational only.
-    expect(row.heldThroughFloor).toEqual({
-      floorPrice: 90,
-      declined: 1,
-      lapsed: 0,
-      rejectMessage: "hold, re-propose if it drops more",
-      recentLow: 84.2,
-    });
+    // The owner's words are get_trades' to give (ER-189 PR E); the row carries no copy.
+    expect(row).not.toHaveProperty("heldThroughFloor");
   });
 
   it("held-through context is dropped once price recovers above the floor (review finding #1)", async () => {
@@ -416,7 +409,6 @@ describe("get_stocks — one depth for every stock (MORNING_PLAN)", () => {
     expect(rowOf(res, "HELD")!.situations.length).toBeGreaterThan(0);
     const theses = thesesIn(res.data);
     expect(theses).toHaveLength(1);
-    expect(theses[0].heldThroughFloor).toBeNull();
     // unapprovedExitCount is all-time and price-independent — still counted.
     expect(theses[0].unapprovedExitCount).toBe(1);
   });

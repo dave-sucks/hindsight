@@ -81,17 +81,15 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe("the evening summary on Mon, Nov 23", () => {
-  it("is sent the snapshot, the stock table and the trades waiting (each once, ER-150 PR 5), for the live book, and nothing of the Portfolio Manager's write-up from that day: the owner reads that on the home page", async () => {
+  it("reads the account and the trades waiting before it starts (ER-189 PR E), is sent the stock table, for the live book, and nothing of the Portfolio Manager's write-up from that day: the owner reads that on the home page", async () => {
     await writeDigestNarrative(EVENING, null, BOOK);
-    const message = said(sent[0], 1);
-    expect(message.startsWith("Mon, Nov 23, 2026, 8:00 PM ET, the LIVE account.\n\n## Market and portfolio\n\n### Portfolio snapshot\n")).toBe(true);
-    // A waiting trade is its line under Waiting for the owner, read from the orders (waiting_trades); the snapshot no longer lists it.
-    // This test's database has no orders: the part says it couldn't be read.
+    const message = said(sent[0], sent[0].input.length - 1);
+    expect(message.startsWith("Mon, Nov 23, 2026, 8:00 PM ET, the LIVE account.\n\n## The stock table\n")).toBe(true);
+    // A waiting trade is get_trades' line, read before the first message; the message has none of their reasons.
     expect(message).not.toContain("Its reason:");
     expect(message).not.toContain("This is still company trouble");
     expect(message).toContain("\n\n## The stock table\n");
-    expect(message).toContain("\n\n## Waiting for the owner\nThe waiting trades couldn't be read this run.");
-    expect(message.trimEnd().endsWith("## Waiting for the owner\nThe waiting trades couldn't be read this run.")).toBe(true);
+    expect(message).not.toContain("## Waiting for the owner");
     expect(message).not.toMatch(/Portfolio Manager/);
     expect(message).not.toContain(WRITEUP);
   });

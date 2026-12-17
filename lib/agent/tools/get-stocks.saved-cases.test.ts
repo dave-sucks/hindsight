@@ -45,7 +45,7 @@ const today = (input: unknown) => {
 const forModel = (read: Read) => thesesForModel(read.output.data as Record<string, unknown>, today(read.input) as never);
 const rowsOf = (read: Read) => rowsForModel(read.output.data as Record<string, unknown>, today(read.input) as never);
 
-const SHORT_KEYS = ["stock", "id", "situations", "said", "position", "proposal_waiting", "price", "floor_risk", "triggers", "belief", "assumptions", "would_prove_it_wrong", "bull_case", "bear_case", "conviction_rationale", "variant_view", "setup", "buyBlockedByFull", "heldThroughFloor", "supersededBy", "snapshot", "score", "chart", "research", "catalyst", "repeat", "note", "paper_record"];
+const SHORT_KEYS = ["stock", "id", "situations", "said", "position", "price", "floor_risk", "triggers", "belief", "assumptions", "would_prove_it_wrong", "bull_case", "bear_case", "conviction_rationale", "variant_view", "setup", "buyBlockedByFull", "supersededBy", "snapshot", "score", "chart", "research", "catalyst", "repeat", "note", "paper_record"];
 const FULL_ONLY = ["score_notes", "history"];
 
 describe.each(CASES)("the saved case %s", (name) => {

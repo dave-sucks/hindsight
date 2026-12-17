@@ -3,7 +3,6 @@
  * whose bundle has the fact (./bundles.ts), how its text is read for a run.
  */
 import type { ToolSet } from "ai";
-import type { PortfolioSnapshot } from "@/lib/portfolio/snapshot";
 import type { Subject, SubjectKind, SubjectOf } from "./bundles";
 
 /** A run, as its context is read for it. */
@@ -19,7 +18,7 @@ export interface ContextRun<S extends Subject = Subject> {
    * job saves it with the digest). A replay hands the business's returns it
    * read (`quality`: null for none); a live run reads them.
    */
-  given?: { stockData?: string | null; quality?: string | null; snapshot?: PortfolioSnapshot };
+  given?: { stockData?: string | null; quality?: string | null };
 }
 
 export type Loader<K extends SubjectKind = SubjectKind> = (run: ContextRun<SubjectOf<K>>) => Promise<string | null>;

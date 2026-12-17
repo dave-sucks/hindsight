@@ -13,8 +13,6 @@
  * and says so; nothing here refuses anything.
  */
 import { holdingFloor } from "@/lib/trading/holding-floor";
-import { tradeFactsMap } from "@/lib/agent/proposal-facts-load";
-import { proposalLine, type ProposalFacts } from "@/lib/agent/proposal-line";
 import { prisma } from "@/lib/prisma";
 import { analystOf } from "@/lib/agent/analyst-scope";
 import { getBars, type AlpacaCredentials } from "@/lib/alpaca";
@@ -47,8 +45,6 @@ import type { FloorStructure } from "@/lib/agent/floor-risk";
 import { mostInOneStock } from "@/lib/agent/position-sizing";
 import type { NeedsActionInput } from "@/lib/agent/needs-action";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { asFiredLine, type FiredLine } from "@/lib/proposals/staged";
-import { termsOf, termsWords } from "@/lib/trading/order-terms";
 import { positionsOfTheses } from "@/lib/trading/position-thesis";
 import { loadAccountValue } from "@/lib/portfolio/load-account-value";
 
@@ -86,38 +82,13 @@ export interface PendingProposal {
   proposedPrice: number | null;
   /** The triggers whose fire made it. Empty when nothing fired. */
   triggerIds: string[];
-  /** The line it fired on, priced at the fire (lib/proposals/staged.ts); null when no trigger made it. */
-  firedLine?: FiredLine | null;
-  /** Its order's limit, on a limit or stop limit (lib/trading/order-terms.ts). */
-  limitPrice?: number | null;
-  /** Its order: "Limit $227.17, Day". */
-  orderWords?: string | null;
-  /** A buy's floor, the "Sell if below" it was proposed with. */
-  floor?: number | null;
   /** A move's card: the analyst it goes to (lib/proposals/move.ts); absent on a trade. */
   moveTo?: string | null;
   /** The position's direction: a short's trade words (Cover, Short). */
   direction?: string | null;
-  /** Its line, the one `get_trades` gives it (`proposalLine`): the row says the trade in those words (ER-150). */
-  line?: string | null;
 }
 
 /** A trade waiting for the owner on the stock under another thesis: another analyst's, found by the ticker on the account as the one-trade-per-stock rule finds it (lib/proposals/one-card.ts). */
-export interface OtherCard {
-  id: string;
-  /** Its line, the one `get_trades` gives it (`proposalLine`). */
-  line?: string | null;
-  analyst: string | null;
-  side: "BUY" | "SELL";
-  intent: string | null;
-  quantity: number;
-  createdAt: Date;
-  /** The price it was proposed at; on a card older than the saved price, the price then (proposedPriceOf). */
-  proposedPrice: number | null;
-  /** A buy's floor as its proposal names it; an add's, the holding's own floor trigger. */
-  floor: number | null;
-}
-
 export interface WorkLoad {
   /** Each live thesis's work-flag input, the declined sale on it. */
   inputs: Map<string, NeedsActionInput>;
@@ -146,8 +117,6 @@ export interface WorkLoad {
   activityFailed: boolean;
   /** Each live stock's proposals, newest first: their steps join the stock's feed (lib/thesis/activity-feed.ts). */
   proposalHistory: Map<string, ProposalOrder[]>;
-  /** Per live thesis, the trades waiting on its ticker under another thesis (expert review 2.4). */
-  otherCards: Map<string, OtherCard[]>;
   /** Per held thesis, what the buy that opened it expected (lib/agent/expectation.ts); none on a buy before it was kept. */
   expectations: Map<string, Expectation>;
   /** Per live thesis, its analyst's most in one stock, $ (the owner's setting): the stock table's Position cell weighs the holding against it. */
@@ -178,7 +147,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     inputs: new Map(), ladders: new Map(), livePrice: {}, quotes: {}, priceAsOf: {}, dayChange: {}, dayVolume: {}, priceFetchFailed: false,
     indicators: new Map(), positions: new Map(), proposals: new Map(), unapprovedExitCount: new Map(), declines: new Map(), recentLow: new Map(),
     lastLadderEditAt: new Map(), equity: null, activityFailed: false, proposalHistory: new Map(),
-    otherCards: new Map(), expectations: new Map(), mostInOne: new Map(),
+    expectations: new Map(), mostInOne: new Map(),
   };
 
   // The live price, once, from the one place it comes from (live-quote): the
@@ -316,16 +285,14 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },
-        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, position: { select: { direction: true } }, rationale: true, proposedPrice: true, triggerIds: true, move: true, firedLine: true, orderType: true, limitPrice: true, stopPrice: true, timeInForce: true, floor: true },
+        select: { id: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, expiresAt: true, position: { select: { direction: true } }, rationale: true, proposedPrice: true, triggerIds: true, move: true },
       });
       for (const o of awaiting) {
         if (!o.thesisId) continue;
         const p: PendingProposal = {
           id: o.id, side: o.side === "SELL" ? "SELL" : "BUY", intent: o.intent ?? null, direction: o.position?.direction ?? null, quantity: Number(o.quantity), createdAt: o.createdAt, expiresAt: o.expiresAt ?? null,
           rationale: o.rationale?.trim() || null, proposedPrice: o.proposedPrice ?? null, triggerIds: o.triggerIds ?? [],
-          ...(o.intent === "MOVE"
-            ? { moveTo: moveOf(o.move)?.toAnalyst ?? null }
-            : { firedLine: asFiredLine(o.firedLine), limitPrice: termsOf(o).limitPrice, orderWords: termsWords(termsOf(o)), floor: o.intent === "OPEN" ? (o.floor ?? null) : null }),
+          ...(o.intent === "MOVE" ? { moveTo: moveOf(o.move)?.toAnalyst ?? null } : {}),
         };
         load.proposals.set(o.thesisId, [...(load.proposals.get(o.thesisId) ?? []), p]);
       }
@@ -333,71 +300,11 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
       console.warn("[work-inputs] awaiting-approval lookup failed:", err);
     }
 
-    // The trades waiting on the same tickers under another thesis: another
-    // analyst's card, which the one-trade-per-stock rule would meet (expert review 2.4).
-    try {
-      const others = await prisma.order.findMany({
-        where: {
-          userId: ctx.userId, status: "AWAITING_APPROVAL", symbol: { in: Array.from(new Set(live.map((t) => t.ticker))) },
-          ...notExpired(now),
-          ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
-        },
-        orderBy: { createdAt: "asc" },
-        select: { id: true, symbol: true, thesisId: true, side: true, intent: true, quantity: true, createdAt: true, proposedPrice: true, floor: true, position: { select: { direction: true, avgCost: true, peakPrice: true, analyst: { select: { name: true } } } } },
-      });
-      const prices = await proposedPriceOf(others, ctx.alpacaCreds);
-      // An add's floor is the holding's own trigger, on the thesis the add is for (g-floor-copy).
-      const addTheses = others.filter((o) => o.intent === "ADD" && o.thesisId).map((o) => o.thesisId!);
-      const triggersOf = new Map(
-        addTheses.length
-          ? (await prisma.thesis.findMany({ where: { id: { in: addTheses } }, select: { id: true, triggers: true } })).map((r) => [r.id, r.triggers] as const)
-          : [],
-      );
-      const floorOf = (o: (typeof others)[number]): number | null => {
-        if ((o.intent ?? "OPEN") === "OPEN") return o.floor ?? null;
-        if (o.intent !== "ADD" || !o.thesisId || !o.position) return null;
-        return holdingFloor({ direction: o.position.direction, avgCost: o.position.avgCost, peakPrice: o.position.peakPrice, triggers: triggersOf.get(o.thesisId) });
-      };
-      for (const t of live) {
-        const cards = others
-          .filter((o) => o.symbol === t.ticker && o.thesisId !== t.id)
-          .map((o): OtherCard => ({
-            id: o.id,
-            analyst: o.position?.analyst?.name ?? null,
-            side: o.side === "SELL" ? "SELL" : "BUY",
-            intent: o.intent ?? null,
-            quantity: Number(o.quantity),
-            createdAt: o.createdAt,
-            proposedPrice: prices.get(o.id) ?? null,
-            floor: floorOf(o),
-          }));
-        if (cards.length) load.otherCards.set(t.id, cards);
-      }
-    } catch (err) {
-      console.warn("[work-inputs] other analysts' waiting trades lookup failed:", err);
-    }
-
     // A card older than the saved price (2026-11-14) takes the price then.
     const legacy = Array.from(load.proposals.values()).flat().filter((p) => p.proposedPrice == null);
     if (legacy.length) {
       const prices = await proposedPriceOf(legacy, ctx.alpacaCreds);
       for (const p of legacy) p.proposedPrice = prices.get(p.id) ?? null;
-    }
-
-    // Each waiting trade's line, the one get_trades gives it, with its history: the row says the trade in those
-    // words, and nothing else writes a waiting trade (ER-150 final review, item 2). The stock's own trade leaves out
-    // its playbook, which the row's first line names; a trade under another thesis names its own.
-    const own: Array<{ id: string; line?: string | null }> = Array.from(load.proposals.values()).flat();
-    const others: Array<{ id: string; line?: string | null }> = Array.from(load.otherCards.values()).flat();
-    if (own.length + others.length && ctx.userId) {
-      try {
-        const facts = await tradeFactsMap([...own, ...others].map((c) => c.id), { userId: ctx.userId, alpacaCreds: ctx.alpacaCreds, runEnvironment: ctx.runEnvironment });
-        const lineOf = (id: string, f: Partial<ProposalFacts> = {}) => { const p = facts.get(id); return p ? proposalLine({ ...p, ...f }) : null; };
-        for (const c of own) c.line = lineOf(c.id, { playbook: null });
-        for (const c of others) c.line = lineOf(c.id);
-      } catch (err) {
-        console.warn("[work-inputs] the waiting trades' lines couldn't be read:", err);
-      }
     }
   }
 
@@ -473,7 +380,7 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
 
   // The account's value, when anything is held: every share of the account divides by it (lib/portfolio/account-value.ts),
   // and a floor's loss is judged against it.
-  if (positions.size > 0 || load.otherCards.size > 0) {
+  if (positions.size > 0) {
     try {
       const env = ctx.runEnvironment ?? positionEnv;
       const creds = ctx.alpacaCreds ?? (env && ctx.userId ? await resolveAlpacaCredentials(ctx.userId, env) : null) ?? undefined;

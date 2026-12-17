@@ -86,8 +86,6 @@ import { viewOfRecord, type RequestRecord } from "@/lib/agent/run-requests";
 import { loadActivityFeed } from "@/lib/thesis/activity-feed.server";
 import { serializeFeedItem } from "@/lib/thesis/activity-feed";
 import { titleSegments, toRow, type TimelineUpdate } from "@/components/agent/sheets/thesis-timeline-utils";
-import { loadPortfolioSnapshot } from "@/lib/portfolio/load-snapshot";
-import { snapshotText, type PortfolioSnapshot } from "@/lib/portfolio/snapshot";
 import { STANDIN_SPY_ROW } from "@/lib/agent/__fixtures__/market-numbers-standin";
 
 const ACCOUNT = "account_live";
@@ -199,10 +197,9 @@ describe("the 7:30 Market Reviewer", () => {
     expect(body.input[0].content).toContain("## How you write");
     expect(body.input[0].content).toContain("The Market and portfolio part of your first message has the index, sector and industry numbers to use, and the stock table each stock's next report: search the web for what moved them, not for the numbers.");
     expect(body.input[0].content).toContain("Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one.");
-    // Its first message: the date line, the market numbers and the portfolio snapshot's own text (as every agent's
-    // Market and portfolio reads print them), the stock table (a line a stock, ER-138), the book's headlines
+    // Its first message: the date line, the market numbers (as every agent's Market and portfolio reads print
+    // them), the stock table (a line a stock, ER-138), the book's headlines
     // since the last close (no report or filing this week, so no week), its notes (none yet), then its last digest. Nothing else.
-    const snapshot = (await loadPortfolioSnapshot({ accountId: ACCOUNT, environment: "LIVE" })) as PortfolioSnapshot;
     expect(firstMessage).toBe(
       [
         "Wed, Nov 11, 2026, 7:30 AM ET, the LIVE account.",
@@ -224,9 +221,6 @@ describe("the 7:30 Market Reviewer", () => {
         "Each industry fund, by its 3-month return minus the S&P's, in points, best to worst, as of the close on Tue Nov 10.",
         "- Semiconductors & Semiconductor Equipment (SMH, industry) +12.4",
         "- Biotechnology (XBI, industry) −3.2",
-        "",
-        "### Portfolio snapshot",
-        snapshotText(snapshot),
         "",
         // ER-138: the stock table, a line a stock, where the cases were; the Reviewer opens a stock's belief and KPIs with get_stocks.
         "## The stock table",
@@ -268,7 +262,6 @@ describe("the 7:30 Market Reviewer", () => {
       ["Context", "The date and account", "read"],
       ["Context", "Market numbers", "portfolio"],
       ["Context", "Industries against the S&P", "portfolio"],
-      ["Context", "The portfolio", "portfolio"],
       ["Context", "Our stocks", "read"],
       ["Context", "Headlines on our stocks", "read"],
       ["Context", "The Market Reviewer's notes", "read"],
@@ -279,8 +272,8 @@ describe("the 7:30 Market Reviewer", () => {
     // Its instructions are its own words and the one file they import, each a section (expert review F1-37).
     expect(view.categories[0].sections.map((c) => c.label)).toEqual(["market-reviewer.md", "@reading-stocks.md", "market-reviewer.md", "@how-you-write.md"]);
     expect(view.categories[0].sections.map((c) => c.text).join("")).toBe(body.input[0].content);
-    expect(sent(1, 9)).toBe(firstMessage);
-    expect(view.categories[9].sections.map((s) => s.label)).toEqual(["web_search", "get_stocks"]);
+    expect(sent(1, 8)).toBe(firstMessage);
+    expect(view.categories[8].sections.map((s) => s.label)).toEqual(["web_search", "get_stocks"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.
     expect(thread).toContain("Searched the web 2 times: “why stocks rose Nov 11 2026” · “economic calendar November 2026 CPI PPI”. Tokens: 41,230 in, 3,118 out.");

@@ -247,7 +247,7 @@ describe("a trigger's proposal the close pass took down (before Dec 5, 2026), as
     expect([withdrawn.type, withdrawn.summary, withdrawn.timestamp, withdrawn.rationale]).toEqual(["PROPOSAL_WITHDRAWN", "Withdrawn: closed back above $196 at $196.75", at("2026-10-23T20:20:05Z"), null]);
     expect(proposed.type).toBe("PROPOSAL_PROPOSED");
     expect(titleSegments(withdrawn as unknown as TimelineUpdate)).toEqual({ primary: "Proposal:", secondary: "Withdrawn — Sell 38 shares", trade: { action: "SELL", state: "ended" } });
-    // A withdrawal carries no words, so the agent's list leaves it out; the withdrawn card is off the row's `proposal_waiting`.
+    // A withdrawal carries no words, so the agent's list leaves it out; the withdrawn proposal is off get_trades' waiting list.
     expect(activityRead({ ticker: "PLTR", feed: [withdrawn, proposed] })).toBeNull();
   });
 });

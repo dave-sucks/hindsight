@@ -38,7 +38,6 @@ export type ContextId =
   | "portfolio_digest"
   | "the_book"
   | "the_book_lines"
-  | "waiting_trades"
   | "the_stock"
   | "the_stock_row"
   | "stock_data"
@@ -50,8 +49,7 @@ export type ContextId =
   | "reviewer_writeup"
   | "discovery_picks"
   | "reviewer_notes"
-  | "other_analysts"
-  | "the_trade";
+  | "other_analysts";
 
 export type AgentId = "portfolio_manager" | "look_back" | "writer" | "holding_refresh" | "trigger_run" | "post_trade_writeup" | "after_buy" | "morning_run" | "chat" | "market_reviewer" | "portfolio_digest" | DiscoveryAgentId;
 
