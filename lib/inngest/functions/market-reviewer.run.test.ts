@@ -201,7 +201,7 @@ describe("the 7:30 Market Reviewer", () => {
     expect(instructions).toMatch(/^Your digest is the desk's morning read of the whole market: what a trader needs to know before the open\./);
     expect(instructions).not.toMatch(/Market Intelligence Analyst|Do not make trades|My interpretation is/);
     expect(instructions).toContain("## How you write");
-    expect(instructions).toContain("The market's numbers, read for you before your first message (get_market_context), have the index, sector and industry numbers to use, and the stock table read before it (get_stocks) each stock's next report: search the web for what moved them, not for the numbers.");
+    expect(instructions).toContain("The market's numbers (get_market_context) have the index, sector and industry numbers to use, and the stock table each stock's next report, both read for you before your first message: search for what moved them, not for the numbers.");
     expect(instructions).toContain("Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one.");
     // The market's numbers in full, the industry funds after them (get_market_context): the stand-in closes and the regime from SPY's snapshot row; MU's coming report is on its line in the table (ER-150).
     expect(replies[0]).toBe(
@@ -274,9 +274,10 @@ describe("the 7:30 Market Reviewer", () => {
     expect(mockJob.sent.filter((e) => e.name === "app/market-notes.saved")).toEqual([{ name: "app/market-notes.saved", data: { runId: runs[0].id, high: 1 } }]);
   });
 
-  it("its own notes are each stock's Activity, which it reads with get_stocks; a story already noted gets a new note only when something new happened", () => {
+  it("its own notes are each stock's Activity, which it reads with get_stocks before it writes; a story already there gets a note only for what is new in it", () => {
     const md = instructionText("market-reviewer.md");
-    expect(md).toContain("a story you already noted gets a new note only when something new happened, and the note opens with what is new.");
+    expect(md).toContain("So before you write about the stocks the morning's news or a move touches, open them, together, in one call");
+    expect(md).toContain("One test decides a note: did something happen to this company that its Activity doesn't have yet, in your notes or its analyst's review? If not, there is no note.");
   });
 
   it("a note puts no stock on a run's list, and every note, the high one too, is a titled line in each stock's Activity and in what a review reads", async () => {
