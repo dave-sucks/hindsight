@@ -79,7 +79,7 @@ import { waitsForTheNextReport } from "@/lib/agent/triggers/next-report";
 import type { EarningsReport } from "@/lib/agent/triggers/earnings";
 import { triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import { TRUE_NOW, trueNowIds } from "@/lib/agent/triggers/true-now";
-import { isNamedSetup } from "@/lib/agent/knowledge/setups";
+import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { PLAYBOOK_UNREAD, missingPlaybookTriggers, watchMoveWrites, type MissingPlaybookTrigger } from "@/lib/agent/knowledge/playbooks";
 export { missingPlaybookTriggers, type MissingPlaybookTrigger };
 import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
@@ -396,7 +396,9 @@ export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBloc
   // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).
   const t = writerTexts(opts, first);
   const record = writerRecordFor(opts);
-  const playbooks = playbooksText({ name: opts.analyst.name ?? "", setups: opts.setups ?? [] }, null, opts.playbooks ?? null);
+  const setupId = opts.existingThesis?.setupId;
+  const own = isNamedSetup(setupId) ? getSetup(setupId) : undefined;
+  const playbooks = playbooksText({ name: opts.analyst.name ?? "", setups: opts.setups ?? [] }, { ticker: opts.ticker, own }, opts.playbooks ?? null);
   return composeAgentRequest(record, writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context, calls: callsFrom(record, { get_playbooks: playbooks }) });
 }
 

@@ -30,10 +30,10 @@ describe("what the Holding refresh reads of its analyst's playbooks", () => {
   // Dec 9 (#1393): its playbooks in full, as the trigger run gets them, in place of the index (the analyst block names them).
   it("the analyst's playbooks in full, read up front as the Writer and the trigger run read them", () => {
     expect(HOLDING_REFRESH.instructions).toEqual(["the_analyst", "holding-refresh.md"]);
-    expect(HOLDING_REFRESH.calls).toEqual([{ tool: "get_playbooks", input: { analyst: { fromRun: "analystId" } } }]);
+    expect(HOLDING_REFRESH.calls).toEqual([{ tool: "get_playbooks", input: { stock: { fromRun: "ticker" } } }]);
     // They are in its request in full, so the library left its tools (docs/plans/TOOLS.md §3, 2026-12-10).
     expect(HOLDING_REFRESH.tools).not.toContain("read_knowledge_library");
-    expect(WRITER.calls).toEqual([{ tool: "get_playbooks", input: { analyst: { fromRun: "analystId" } } }]);
+    expect(WRITER.calls).toEqual([{ tool: "get_playbooks", input: { stock: { fromRun: "ticker" } } }]);
     expect(BUNDLES.thesis).not.toContain("holding_playbooks");
   });
 

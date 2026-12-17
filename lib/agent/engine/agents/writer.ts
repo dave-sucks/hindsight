@@ -43,8 +43,8 @@ export const WRITER: AgentRecord = {
   maxSteps: MODES["thesis-writer"].maxSteps,
   // The stock's situations end the instructions, as the trigger run's do: a promoted stock's text is its skill's, not the Writer's (expert review g-promotion-skill).
   instructions: ["the_analyst", "writer.md", "situations"],
-  // The analyst's playbooks, each in full: the one the thesis is written on is picked from them.
-  calls: [{ tool: "get_playbooks", input: { analyst: { fromRun: "analystId" } } }],
+  // The analyst's playbooks, each in full, then the stock's own when it is not among them: the one the thesis is written on is picked from them.
+  calls: [{ tool: "get_playbooks", input: { stock: { fromRun: "ticker" } } }],
   // The stock's data ends with the business's returns: the numbers a playbook's "Needs" is read against.
   context: WRITER_CONTEXT,
   // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts): it saves, and its reply is the stock's triggers as saved.

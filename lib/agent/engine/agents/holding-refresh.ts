@@ -30,7 +30,7 @@ export const HOLDING_REFRESH: AgentRecord = {
   // The analyst's playbooks in full: shown each playbook's buy checklist as a holding's, MU, NVDA and CSCO were filed under none
   // on Dec 4 (g-holding-none): each one's text has its lines for a stock we hold apart from its buy.
   instructions: ["the_analyst", "holding-refresh.md"],
-  calls: [{ tool: "get_playbooks", input: { analyst: { fromRun: "analystId" } } }],
+  calls: [{ tool: "get_playbooks", input: { stock: { fromRun: "ticker" } } }],
   // The other analysts last: where the stock belongs when none of its own analyst's playbooks fits (g-writer-move).
   context: [...WRITER_CONTEXT, "the_trade", "other_analysts"],
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.

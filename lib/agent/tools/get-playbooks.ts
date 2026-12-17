@@ -60,10 +60,10 @@ async function readPlaybooks(args: z.infer<typeof schema>, ctx: ToolContext): Pr
   if (args.stock?.trim()) {
     const T = args.stock.trim().toUpperCase().replace(/^[$]/, "");
     const row = await stockOf(T, ctx);
-    if (!row) return said(`We have no thesis on $${T}, so it has no analyst or playbook of ours. Read a playbook by its name in names.`);
-    const a = analysts.find((x) => x.id === row.researchRun?.agentConfigId);
+    const a = analysts.find((x) => x.id === (row ? row.researchRun?.agentConfigId : ctx.analystId));
+    if (!row && !a) return said(`We have no thesis on $${T}, so it has no analyst or playbook of ours. Read a playbook by its name in names.`);
     if (a) analyst = theirs(a);
-    stock = { ticker: T, own: isNamedSetup(row.setupId) ? getSetup(row.setupId, overrides) : undefined };
+    stock = { ticker: T, own: row && isNamedSetup(row.setupId) ? getSetup(row.setupId, overrides) : undefined };
   }
 
   if (args.analyst?.trim() && !analyst) {
