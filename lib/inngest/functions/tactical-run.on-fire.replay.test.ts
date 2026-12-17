@@ -66,8 +66,8 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
     // The model writes its note the way write_note would: one row on the stock for this run.
     jest.doMock("ai", () => ({
       asSchema: () => ({}),
-      generateText: jest.fn(async (a: { system: string; prompt: string; tools: Record<string, unknown> }) => {
-        asked.push({ system: a.system, prompt: a.prompt, tools: Object.keys(a.tools ?? {}) });
+      generateText: jest.fn(async (a: { system: string; prompt?: string; messages?: Array<{ content: unknown }>; tools: Record<string, unknown> }) => {
+        asked.push({ system: a.system, prompt: jest.requireActual("@/lib/agent/__fixtures__/playbooks-stub").promptOf(a), tools: Object.keys(a.tools ?? {}) });
         if (model.fails) throw new Error("the model call failed");
         const run = (db.store.researchRun as Array<{ id: string }>)[0];
         await create("thesisUpdate", { thesisId: data.thesisId, type: "REVIEWED", summary: "Reviewed", rationale: NOTE, runId: run.id, timestamp: new Date() });

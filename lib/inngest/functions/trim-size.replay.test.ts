@@ -39,8 +39,8 @@ async function fire(fireMode: string) {
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
     jest.doMock("ai", () => ({
       asSchema: () => ({}),
-      generateText: jest.fn(async (a: { system?: string; prompt?: string }) => {
-        told.push(String(a.system), String(a.prompt));
+      generateText: jest.fn(async (a: { system?: string; prompt?: string; messages?: Array<{ content: unknown }> }) => {
+        told.push(String(a.system), jest.requireActual("@/lib/agent/__fixtures__/playbooks-stub").promptOf(a));
         return { steps: [], response: { messages: [] }, text: "" };
       }),
       stepCountIs: () => () => false,

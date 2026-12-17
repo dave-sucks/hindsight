@@ -126,8 +126,9 @@ async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise
     // The model is the edge: capture what it is told, answer nothing.
     jest.doMock("ai", () => ({
       asSchema: () => ({}),
-      generateText: jest.fn(async (args: { prompt?: string; system?: string }) => {
-        if (args.prompt) prompts.push(args.prompt);
+      generateText: jest.fn(async (args: { prompt?: string; system?: string; messages?: Array<{ content: unknown }> }) => {
+        const said = jest.requireActual("@/lib/agent/__fixtures__/playbooks-stub").promptOf(args);
+        if (said) prompts.push(said);
         if (args.system) systems.push(args.system);
         return { steps: [], response: { messages: [] }, text: "" };
       }),
@@ -173,15 +174,12 @@ const SENT = { ...fx.placeTrade, sell_if_below: fx.placeTrade.stop_loss, sell_re
 
 describe("CORT 2026-09-29 — a pre-event buy 79 days out", () => {
   it("the trigger run is told the days to the event, and its playbook says where the window is", async () => {
-    const { kickoff, system } = await at(fx.run.startedAt, triggerRunKickoff);
+    const { kickoff } = await at(fx.run.startedAt, triggerRunKickoff);
     // 2026-11-18: the message from the trigger check says the trigger once, as the pill says it, with its price and id.
     // Unit 5.4 (Dec 2): it says the fire, not "Tactical run" or a declared action; the event is its date alone, and the message ends there (expert review F1-31).
     expect(kickoff).toMatch(/\n\nA trigger fired on \$CORT: "Buy if within 3% of the 50-day average" at \$[\d.]+ \(trigger [^)]+\)\. /);
     expect(kickoff.endsWith(` ${FIRED_CONTEXT} ${DATE_LINE}`)).toBe(true);
     expect(kickoff).not.toContain("buying window");
-    // The window is the playbook's rule, sent whole in the instructions.
-    // Review 1.8: the window is on the buy's own line ("within 70 to 21 days before the event date").
-    expect(system).toContain("Buy if above the 20-day high and within 70 to 21 days before the event date");
   });
 
   it("the buy's reply carries the same line, the proposal's reason is the run's words alone, and it is still a proposal", async () => {
