@@ -163,17 +163,11 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     sources: ["finnhub"],
     summary: "Headlines on stocks since a time, from Finnhub's company news: the ones you name or every stock we hold and watch, newest first, each with its outlet and time. Titles only; a stock whose news couldn't be read is named.",
   },
-  list_analysts: {
+  get_analysts: {
     name: "Analysts",
     kind: "book",
     sources: ["hindsight"],
-    summary: "Every analyst, a line each: on or paused, what it is for, its positions against its limit, its sizes and its playbooks.",
-  },
-  read_analyst_config: {
-    name: "Analyst settings",
-    kind: "book",
-    sources: ["hindsight"],
-    summary: "One analyst in full, as its own runs read it: its strategy, its rules and its playbooks.",
+    summary: "The analysts: a line each (on or paused, what it is for, its positions against its limit, its sizes and its playbooks), or one in full with its strategy, its settings and its Triggers-tab rules.",
   },
   read_knowledge_library: {
     name: "Strategy library",

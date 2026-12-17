@@ -126,14 +126,15 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  // A case's day keeps no up-front calls, only what it printed under the old names: the book was the first get_stocks read, the headlines get_news's, the week get_sec_filings'.
+  // A case's day keeps no up-front calls, only what it printed under the old names: the analysts were get_analysts' read, the book the first get_stocks read, the headlines get_news's, the week get_sec_filings'.
   const old = facts as Record<string, string | undefined>;
   let book = old.the_book;
   const calls = (record.calls ?? []).map((c) => {
-    const said = c.tool === "get_news" ? old.headlines : c.tool === "get_sec_filings" ? old.this_week : c.tool === "get_stocks" ? book : undefined;
+    const said = c.tool === "get_analysts" ? old.the_analyst : c.tool === "get_news" ? old.headlines : c.tool === "get_sec_filings" ? old.this_week : c.tool === "get_stocks" ? book : undefined;
     if (c.tool === "get_stocks") book = undefined;
     return handCall(c.tool, c.input, said ?? "Not recorded for this day.");
   });
+  if (record.calls?.some((c) => c.tool === "get_analysts") && old.the_analyst == null) missing.push("the_analyst");
   return { request: composeAgentRequest(record, input, { pieces, context, calls }), missing };
 }
 

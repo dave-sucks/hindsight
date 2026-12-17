@@ -10,8 +10,9 @@
 
 import { thesesIn } from "@/lib/agent/stock-table";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
-import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
+import type { AnalystCapacity } from "@/lib/agent/capacity";
+import { analystFull, type BriefAnalyst } from "@/lib/agent/analyst-brief";
+import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { isGroup, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { guidanceCodes, type SituationCode } from "@/lib/agent/situations";
@@ -188,13 +189,15 @@ export function fireMessage(args: FireArgs, facts: FireFacts): string {
  * playbook and the market numbers; its message the fire.
  */
 export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = { more: "" }, now: Date = new Date()): BuiltRequest {
-  return composeAgentRequest(recordFor(args), { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
+  const record = recordFor(args);
+  return composeAgentRequest(record, { now, environment: args.environment ?? "PAPER", message: fireMessage(args, facts) }, {
     pieces: args.portfolioPieces ?? null,
-    // In hand, the stock's row is its get_stocks read, as a live fire makes it.
-    calls: args.calls ?? (args.stock.row ? [handCall("get_stocks", { tickers: [args.stock.ticker.toUpperCase()], detail: stockDepth(recordFor(args)) }, rowText(args.stock.row as never))] : []),
+    // In hand: the analyst as get_analysts writes it, then the stock's row as its get_stocks read, as a live fire makes them.
+    calls: args.calls ?? [
+      handCall("get_analysts", { analyst: args.analyst.id }, analystFull(args.analyst, args.capacity, parseTriggersResilient(args.analyst.triggers).triggers)),
+      ...(args.stock.row ? [handCall("get_stocks", { tickers: [args.stock.ticker.toUpperCase()], detail: stockDepth(recordFor(args)) }, rowText(args.stock.row as never), 2)] : []),
+    ],
     context: {
-      the_analyst: analystBrief(args.analyst),
-      analyst_room: capacityLine(args.capacity),
       the_playbook: args.playbooks || null,
       playbooks: args.analystPlaybooks || null,
       situations: situationsText(args.stock.ticker, args.situations),

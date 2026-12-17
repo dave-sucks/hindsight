@@ -34,19 +34,19 @@ export const MORNING_RUN: AgentRecord = {
   subject: "analyst",
   model: MODES["research-run"].model,
   maxSteps: MODES["research-run"].maxSteps,
-  // The analyst opens the instructions: in the first message, MU's review stopped lowering its conviction (3 of 3 runs to 0 of 3).
-  instructions: ["the_analyst", "morning-run.md"],
+    instructions: ["morning-run.md"],
   // No 8 PM portfolio digest: a day-old view of the account (expert review 2.3).
   // Its playbooks in full, as the trigger run gets them: a run that reads each watch as it trades today and picks the playbook
   // that fits it reads each one's buy (0 of 247 trigger runs opened one from the index, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
   // The analyst block already names them, so no index (the Dec 9 PEAD request had those names twice).
   // The other analysts after its own playbooks: a watch whose setup is a trade on another analyst's playbook, and on none
   // of its own, is handed to that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["analyst_room", "market_numbers", "market_digest", "playbooks", "other_analysts", "message"],
+  context: ["market_numbers", "market_digest", "playbooks", "other_analysts", "message"],
   // Its book: every stock a line, then its stocks in a situation at a row's depth; then its trades waiting for the owner, each with its reason;
   // then what came out on its stocks: the material and serious filings of the last 7 days, and the reports of the last 5 sessions with their
   // surprise against the estimates (the screen's last-report columns, the account's stocks).
   calls: [
+    { tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } },
     { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, detail: "line" } },
     { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, situation: Object.values(SITUATIONS).map((s) => s.name), detail: "row" } },
     { tool: "get_trades", input: { analyst: { fromRun: "analystId" }, detail: "full" } },

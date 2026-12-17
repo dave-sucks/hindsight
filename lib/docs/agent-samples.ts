@@ -15,7 +15,7 @@
 import { bookReadText, stockTableText } from "@/lib/agent/context/the-book";
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
-import { answered } from "@/lib/agent/engine/__fixtures__/answered";
+import { answered } from "@/lib/agent/engine/calls";
 import { CHAT_CASES } from "@/lib/agent/engine/__fixtures__/chat-cases";
 import { MORNING_CASES, asRunInput } from "@/lib/agent/engine/__fixtures__/morning-run-cases";
 import { TRIGGER_CASES, TRIGGER_KICKOFF } from "@/lib/agent/engine/__fixtures__/trigger-run-cases";
@@ -95,7 +95,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
         pieces: PIECES,
         calls: [],
         context: {
-          the_analyst: analystsText([CASE_ANALYST_LINE]),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### Where the money is\nTwo stocks, one industry.",
           look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
@@ -110,7 +109,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
         pieces: PIECES,
         calls: [],
         context: {
-          the_analyst: analystsText([CASE_ANALYST_LINE]),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           manager_writeup: "## Portfolio Manager's write-up\nWritten Tue, Nov 10:\n\n### The ranking\nBBB first, AAA last.",
           look_back_writeup: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
@@ -177,7 +175,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           pieces: PIECES,
           calls: [],
           context: {
-            the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
             // The holding's playbook, the floor that came with the buy on the stock (expert review 2.5-1).
             the_playbook: thePlaybookText({ ticker: held.ticker, held: true, triggers: [] }, getSetup("BASE_BREAKOUT")!, (id) => playbookTemplates(null, id), (t) => (isTheFloorTemplate(t) ? fill.floor.sentence : null)),
             // The analyst's playbooks in full, the stock's own named, to file the holding under the one the buy was (g-csco-wrong-playbook).
@@ -202,10 +199,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "the morning case's analyst and the stand-in book, with the post-earnings drift playbook, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
+        calls: answered(record, { analystId: null }, { get_analysts: analystBrief(MORNING_CASES.full.analyst as never) }),
         context: {
-          the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
-          // The sample counts no room: its runs' first message carries it when one is counted.
-          analyst_room: null,
           the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PEAD")!], (id) => playbookTemplates(null, id), null),
         },
@@ -216,10 +211,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "the morning case's analyst and the stand-in book, with the post-earnings drift and pullback playbooks, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
+        calls: answered(record, { analystId: null }, { get_analysts: analystBrief(MORNING_CASES.full.analyst as never) }),
         context: {
-          the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
-          // The sample counts no room: its runs' first message carries it when one is counted.
-          analyst_room: null,
           the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
@@ -230,10 +223,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "the morning case's analyst and the stand-in book, with the base breakout, momentum flag and pullback playbooks, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
+        calls: answered(record, { analystId: null }, { get_analysts: analystBrief(MORNING_CASES.full.analyst as never) }),
         context: {
-          the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
-          // The sample counts no room: its runs' first message carries it when one is counted.
-          analyst_room: null,
           the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MOMENTUM_FLAG")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
@@ -244,10 +235,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "the morning case's analyst and the stand-in book, with the pre-catalyst run-up playbook in its one text, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
+        calls: answered(record, { analystId: null }, { get_analysts: analystBrief(MORNING_CASES.full.analyst as never) }),
         context: {
-          the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
-          // The sample counts no room: its runs' first message carries it when one is counted.
-          analyst_room: null,
           the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id), null),
         },
@@ -258,10 +247,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "the morning case's analyst and the stand-in book, with the compounder playbook in its one text, on its schedule's kickoff",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
+        calls: answered(record, { analystId: null }, { get_analysts: analystBrief(MORNING_CASES.full.analyst as never) }),
         context: {
-          the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
-          // The sample counts no room: its runs' first message carries it when one is counted.
-          analyst_room: null,
           the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id), null),
         },

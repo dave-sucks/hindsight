@@ -22,6 +22,7 @@ import { capacityLine, roomCell, type AnalystCapacity } from "@/lib/agent/capaci
 import { playbookTitle, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
 import { mostInOneStock, tradeSizeOf } from "@/lib/agent/position-sizing";
+import { sentenceOf } from "@/lib/agent/triggers/condition/describe";
 import { GICS_SECTORS } from "@/lib/universe/gics";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 
@@ -51,6 +52,8 @@ export interface BriefAnalyst extends UniverseAnalyst {
   setupOverrides?: SetupOverrides | null;
   /** The owner's "Agents can only tighten a stop or a Stop watching line" (Account.agentsOnlyRaiseStops). Absent means on, as the trigger tool reads it. */
   agentsOnlyRaiseStops?: boolean | null;
+  /** Its own sell rules as stored (AgentConfig.triggers): the Triggers tab get_analysts writes after the brief. */
+  triggers?: unknown;
 }
 
 /** The fence fields: what the analyst may cover. */
@@ -130,7 +133,7 @@ const oneLine = (s: string | null | undefined) => (s ?? "").replace(/\s+/g, " ")
 export const PAUSED = "paused: no new buys";
 
 /**
- * The analyst as a line: one row of the analysts table, wherever analysts are listed (list_analysts, each
+ * The analyst as a line: one row of the analysts table, wherever analysts are listed (get_analysts, each
  * analyst at the account level, the other analysts in a book). The model reads `analystsTable`, the page draws
  * `analystsTableItem`, both from these columns (ER-150: it was JSON in one tool, four lines in another, a room
  * line up front and a block each in the other analysts).
@@ -182,8 +185,8 @@ export function analystsTableItem(analysts: readonly LineAnalyst[]): Extract<Too
 
 /**
  * The analyst in full, as every door reads it, the same on each of its runs. `room`
- * is how full it is, for the chat pinned to it and read_analyst_config; every other run reads its
- * room in its first message (analyst_room, lib/agent/context/the-analyst.ts).
+ * is how full it is, for the chat pinned to it and get_analysts at full; every other run reads its
+ * room, from get_analysts (lib/agent/tools/get-analysts.ts).
  */
 export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | null): string {
   const sizes = { tradeSize: amount(analyst.tradeSize), maxPositionTotal: amount(analyst.maxPositionTotal) };
@@ -238,4 +241,24 @@ export function fenceLines(analyst: UniverseAnalyst): string[] {
     ...(lo != null || hi != null ? [`Market cap: ${lo ?? "no floor"} – ${hi ?? "no ceiling"}`] : []),
     ...(analyst.exclusionList?.length ? [`Exclusions: ${analyst.exclusionList.join(", ")}`] : []),
   ];
+}
+
+/** A standing rule on the analyst's Triggers tab, as the tool reads it from the stored row. */
+export interface AnalystRule {
+  id: string;
+  action: string;
+  predicate: unknown;
+  trimPct?: number | null;
+  rationale?: string | null;
+}
+
+/**
+ * The analyst in full, for get_analysts: its brief, then the sell and watch rules on its Triggers tab, each in
+ * the sentence its pill says (a stock's own trigger beats them, and the account's rules sit below).
+ */
+export function analystFull(analyst: BriefAnalyst, room: AnalystCapacity | null | undefined, rules: readonly AnalystRule[]): string {
+  const tab = rules.length
+    ? ["Triggers tab (every stock of this analyst inherits these; a stock's own trigger beats them):", ...rules.map((r) => `- ${sentenceOf(r)} (${r.id})${r.rationale ? `: ${oneLine(r.rationale)}` : ""}`)].join("\n")
+    : "Triggers tab: no rules of its own; it inherits the account's.";
+  return `${analystBrief(analyst, room)}\n\n${tab}`;
 }

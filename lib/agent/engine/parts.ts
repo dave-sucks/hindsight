@@ -18,8 +18,8 @@ export interface PartDef {
 const PLACED_IN_INSTRUCTIONS: Record<"the_analyst" | "playbooks" | "the_playbook" | "situations", PartDef> = {
   the_analyst: {
     title: "The analyst",
-    about: "The analyst it works for: its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks by name; the same on each of its runs. The chat at the portfolio level, the Portfolio Manager and the look back read the analysts instead, a line each: on or paused, what it is for, its slots against its limit, its trade size, the most in one stock and its playbooks.",
-    source: "lib/agent/analyst-brief.ts",
+    about: "The chat's analyst, at the end of its instructions: pinned, its strategy in its own words, its rules (direction, size, slots, and the stocks it may cover where its fence narrows them) and its playbooks by name; at the portfolio level, the analysts, a line each: on or paused, what it is for, its slots against its limit, its trade size, the most in one stock and its playbooks. Every other agent reads its analyst with get_analysts, an up-front call on its record.",
+    source: "lib/agent/analyst-brief.ts, lib/agent/context/the-analyst.ts",
   },
   playbooks: {
     title: "The analyst's playbooks",
@@ -55,11 +55,6 @@ export const GROUP_HEADINGS = { market_and_portfolio: "## Market and portfolio" 
 /** Every fact an agent can be given, in its instructions or its first message. */
 export const CONTEXT: Record<ContextId, ContextDef> = {
   ...PLACED_IN_INSTRUCTIONS,
-  analyst_room: {
-    title: "The analyst's room",
-    about: "How full the analyst is: its positions and buys waiting against its limit, and the stocks it holds; on a stock it already holds, nothing (an add takes no slot).",
-    source: "lib/agent/capacity.ts (capacityLine), lib/agent/context/the-analyst.ts",
-  },
   market_numbers: {
     title: "Market numbers",
     about: "The S&P 500 and Nasdaq 100, the regime, how the S&P has traded since its low, the 11 sectors on the day, against their 50-day and over 3 months, and VIXY, written by code for the request. A stock's next report is on its own line, not here.",

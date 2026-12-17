@@ -28,15 +28,15 @@ export const LOOK_BACK: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["look-back.md"],
-  context: ["market_numbers", "industries", "the_analyst", "manager_writeup", "look_back_writeup", "discovery_picks", "message"],
+  context: ["market_numbers", "industries", "manager_writeup", "look_back_writeup", "discovery_picks", "message"],
   // The book: every stock we hold and watch, a line each.
-  calls: [{ tool: "get_stocks", input: { detail: "line" } }],
+  calls: [{ tool: "get_analysts", input: { environment: { fromRun: "environment" } } }, { tool: "get_stocks", input: { detail: "line" } }],
   tools: [
     "get_trades",
     "get_positions",
     "get_stocks",
     "get_writeups",
-    "read_analyst_config",
+    "get_analysts",
     "read_knowledge_library",
     "web_search",
     "dispatch_thesis_research",

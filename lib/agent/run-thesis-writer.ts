@@ -36,7 +36,7 @@ import { gicsCodeOfName } from "@/lib/universe/gics";
 import type { Setup } from "@/lib/agent/knowledge/setups";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
-import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
+import { analystFull, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { tool } from "ai";
 import type { ModelMessage, ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
@@ -398,15 +398,15 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
 export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock?: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
   // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).
   const t = writerTexts(opts);
-  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context, calls: opts.calls ?? writerHandCalls(opts, first) });
+  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context, calls: opts.calls ?? [handCall("get_analysts", { analyst: opts.analyst.id }, analystFull(opts.analyst, null, parseTriggersResilient(opts.analyst.triggers).triggers)), ...writerHandCalls(opts, first)] });
 }
 
-/** The stock's get_stocks read from what a replay has in hand: its row on a refresh, then its data and returns. */
+/** The stock's get_stocks read from what a replay has in hand (after the analyst's get_analysts read): its row on a refresh, then its data and returns. */
 function writerHandCalls(opts: WriterResearchPromptOpts, first?: { dataBlock?: string; quality?: string | null }) {
   const T = opts.ticker.toUpperCase();
   const row = opts.mode === "refresh" && opts.stockRow ? rowText(opts.stockRow as never) : null;
   const text = [row, first?.dataBlock, first?.quality].filter((x): x is string => Boolean(x)).join("\n\n");
-  return text ? [handCall("get_stocks", { tickers: [T], detail: "full" }, text)] : [];
+  return text ? [handCall("get_stocks", { tickers: [T], detail: "full" }, text, 2)] : [];
 }
 
 /** The Writer's input for its run: the date, its account, and its message (the sender's brief). */
@@ -416,7 +416,7 @@ function writerInput(opts: WriterResearchPromptOpts, first: { chatFound?: string
 
 /**
  * The Writer's facts from what a replay or a test has in hand, each written by the same function its loader writes
- * it with (lib/agent/context/): the analyst and its playbooks, the stock's playbook, and its first message's reads.
+ * it with (lib/agent/context/): its playbooks, the stock's playbook, and its first message's reads.
  * Nothing here chooses what a fact says.
  */
 function writerTexts(opts: WriterResearchPromptOpts) {
@@ -427,7 +427,6 @@ function writerTexts(opts: WriterResearchPromptOpts) {
   const setup = t?.setupId ? (opts.setups?.find((s) => s.id === t.setupId) ?? getSetup(t.setupId, opts.analyst.setupOverrides ?? undefined) ?? null) : null;
   return {
     context: {
-      the_analyst: analystBrief(opts.analyst),
       // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
       playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
       the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,

@@ -26,9 +26,9 @@ async function load() {
     let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (c: typeof config, _t: unknown, fn: typeof handler) => ((config = c), (handler = fn), {}), send: jest.fn() } }));
-    jest.doMock("ai", () => ({ generateText: jest.fn(async () => ((modelCalls += 1), { steps: [], response: { messages: [] }, text: "" })), stepCountIs: () => () => false }));
+    jest.doMock("ai", () => ({ ...jest.requireActual("ai"), generateText: jest.fn(async () => ((modelCalls += 1), { steps: [], response: { messages: [] }, text: "" })), stepCountIs: () => () => false }));
     jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
-    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({}) }));
+    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_analysts: { execute: async () => "The analyst." } }) }));
     await import("@/lib/inngest/functions/tactical-run");
     returned = await handler!({
       event: { data: { thesisId: ADI, triggerId: DROP.id, analystId: PEAD, ticker: "ADI", action: "REVIEW", firedPrice: 196.4 } },

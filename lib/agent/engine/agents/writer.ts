@@ -37,6 +37,7 @@ export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "market_n
  * same read.
  */
 export const WRITER_CALLS: readonly UpFrontCall[] = [
+  { tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } },
   { tool: "get_stocks", input: { tickers: [{ fromRun: "ticker" }], detail: "full" } },
   { tool: "get_sec_filings", input: { symbols: [{ fromRun: "ticker" }], days: FILINGS_DAYS } },
 ];
@@ -55,7 +56,7 @@ export const WRITER: AgentRecord = {
   maxSteps: MODES["thesis-writer"].maxSteps,
   // The analyst's playbooks follow its document, as the trigger run's playbook does (moved there when the rules became its import; scored in PR 2).
   // The stock's situations end the instructions, as the trigger run's do: a promoted stock's text is its skill's, not the Writer's (expert review g-promotion-skill).
-  instructions: ["the_analyst", "writer.md", "playbooks", "the_playbook", "situations"],
+  instructions: ["writer.md", "playbooks", "the_playbook", "situations"],
   context: WRITER_CONTEXT,
   // The stock's data ends with the business's returns: the numbers a playbook's "Needs" is read against.
   calls: WRITER_CALLS,

@@ -32,7 +32,7 @@ export const HOLDING_REFRESH: AgentRecord = {
   // then the analyst's playbooks in full, the stock's own named, as the trigger run gets them (the analyst block already
   // names them, so no index). Shown each playbook's buy checklist as a holding's, MU, NVDA and CSCO were filed under none
   // on Dec 4 (g-holding-none): each one's text now has its lines for a stock we hold apart from its buy.
-  instructions: ["the_analyst", "holding-refresh.md", "playbooks", "the_playbook"],
+  instructions: ["holding-refresh.md", "playbooks", "the_playbook"],
   // The other analysts last: where the stock belongs when none of its own analyst's playbooks fits (g-writer-move).
   context: [...WRITER_CONTEXT, "other_analysts"],
   // The trade we're in: the stock's trades, each with its playbook, its reason and how it ended.

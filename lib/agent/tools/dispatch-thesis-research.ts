@@ -99,7 +99,7 @@ export const dispatchThesisResearch = defineTool({
     "It returns at once with the Writer's run id; the write-up takes a few minutes, and wait_for_thesis_refresh waits for it.",
   schema: z.object({
     ticker: z.string().describe("The stock, e.g. NVDA."),
-    analyst_id: z.string().describe("The analyst the stock is for, by its name (list_analysts)."),
+    analyst_id: z.string().describe("The analyst the stock is for, by its name (get_analysts)."),
     brief: z
       .string()
       .min(20)
@@ -215,7 +215,7 @@ export const dispatchThesisResearch = defineTool({
       },
     });
     if (!analyst) {
-      const note = `No analyst is named for $${T}. Send it again with the analyst it is for in analyst_id, by its name (list_analysts).`;
+      const note = `No analyst is named for $${T}. Send it again with the analyst it is for in analyst_id, by its name (get_analysts).`;
       return { summary: `Dispatch refused for $${T}: ${note}`, data: { childRunId: null, status: "FAILED" as const, note }, sources: [] };
     }
 

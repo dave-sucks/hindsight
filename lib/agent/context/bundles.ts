@@ -33,17 +33,17 @@ export type SubjectOf<K extends SubjectKind> = Extract<Subject, { kind: K }>;
 /** Each subject's bundle: every fact read for it, in no order (each record gives its own). */
 export const BUNDLES: Record<SubjectKind, readonly ContextId[]> = {
   /**
-   * A thesis: the row, the stock's data (its returns a section of it), the
-   * analyst, the stock's playbook, its situations, the market numbers;
+   * A thesis:
+   * the stock's playbook, its situations, the market numbers;
    * and the analyst's playbooks, with its record on each, which the Writer
    * and the Holding refresh pick the stock's from, and After the buy files a holding by, each in its one text; and the other analysts in the book,
    * which the Holding refresh names when a stock we hold belongs with one.
    */
-  thesis: ["the_analyst", "analyst_room", "the_playbook", "playbooks", "situations", "market_numbers", "other_analysts"],
-  /** An analyst: the analyst, its playbooks, its stocks (at a row's depth, or a line's), the market, and the other analysts in the book, which its morning run names when a stock belongs with one. */
-  analyst: ["the_analyst", "analyst_room", "playbooks", "the_book_lines", "market_numbers", "market_digest", "portfolio_digest", "other_analysts"],
-  /** The account: each analyst's room, the market, our stocks, what each case rests on, the industries leading the market, the newest write-up of each account agent (the Portfolio Manager, the look back), the Market Reviewer's notes of the last 5 days, and the discovery agents' picks with their grades. */
-  account: ["the_analyst", "market_numbers", "market_digest", "portfolio_digest", "industries", "manager_writeup", "look_back_writeup", "reviewer_notes", "reviewer_writeup", "discovery_picks"],
+  thesis: ["the_playbook", "playbooks", "situations", "market_numbers", "other_analysts"],
+  /** An analyst: its playbooks, its stocks (at a row's depth, or a line's), the market, and the other analysts in the book, which its morning run names when a stock belongs with one. */
+  analyst: ["playbooks", "the_book_lines", "market_numbers", "market_digest", "portfolio_digest", "other_analysts"],
+  /** The account: the market, our stocks, what each case rests on, the industries leading the market, the newest write-up of each account agent (the Portfolio Manager, the look back), the Market Reviewer's notes of the last 5 days, and the discovery agents' picks with their grades. */
+  account: ["market_numbers", "market_digest", "portfolio_digest", "industries", "manager_writeup", "look_back_writeup", "reviewer_notes", "reviewer_writeup", "discovery_picks"],
   /** The chat: the market and the portfolio; pinned, the analyst and its stocks; at the portfolio level, the analysts a line each and the account's stock table. */
   chat: ["the_analyst", "market_numbers", "market_digest", "portfolio", "portfolio_digest", "the_book"],
 };

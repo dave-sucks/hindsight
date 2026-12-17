@@ -35,14 +35,15 @@ export const TRIGGER_RUN: AgentRecord = {
   // holding's on a holding, so a fire on one is judged against the plan written for it: MU's add fire, Dec 1, unit
   // 5.4), each marked on the stock or not; a stock with none is told so (expert review 2.5-1). The stock's situations
   // end the instructions: what is the stock's goes after what is shared, so the shared part caches (docs/plans/TOOLS.md).
-  instructions: ["the_analyst", "trigger-run.md", "playbooks", "the_playbook", "situations"],
+  instructions: ["trigger-run.md", "playbooks", "the_playbook", "situations"],
   // The market numbers; no digest, no portfolio snapshot (the account is the Portfolio Manager's, ER-189). The stock's position is on its row, the room first (it moves between two runs); code sizes a buy.
   // The other analysts after the stock: a stock whose setup is a trade on another analyst's playbook, and on none of its
   // own, belongs with that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["analyst_room", "market_numbers", "other_analysts", "message"],
+  context: ["market_numbers", "other_analysts", "message"],
   // The stock in full (its row, then its data and chart: the base, flag, swing, gap and report-day lines every playbook's buy
   // is priced from), at any status: a sale's fill retires it. Then its trades, waiting and answered, with the owner's words.
   calls: [
+    { tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } },
     { tool: "get_stocks", input: { ids: [{ fromRun: "thesisId" }], status: [...THESIS_STATUSES], detail: "full" } },
     { tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all" } },
   ],
