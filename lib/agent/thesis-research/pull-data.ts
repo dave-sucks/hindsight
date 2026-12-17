@@ -1,17 +1,17 @@
 /**
- * pull-data.ts — Phase-1 structured data pulls for a thesis write.
+ * pull-data.ts — the Writer's own pull, sent up front to the Writer, the
+ * trigger run and After the buy until they read get_stocks.
  *
- * Extracted from lib/agent/tools/write-thesis-research.ts (THESIS_WRITER_V2)
- * so the V2 writer pipeline can run the pulls as its own deterministic
- * phase (an Inngest step) instead of inside a model-invoked meta-tool.
- * Parallel-pulls 7 sources (Finnhub / FMP / SEC EDGAR) with partial
- * tolerance and formats them into the markdown ground-truth data block.
+ * The stock's market facts are get_stocks' at full (`readStockData`, its one
+ * loader for the chart, the reports, the financials, the returns, the
+ * insiders and the event on file); beside them the pull reads Wall Street's
+ * coverage, the peers, the filings and the company's classification, with
+ * partial tolerance, and prints the data block (`formatDataBlock`) from the
+ * same section writers as get_stocks.
  */
 
 import type { ToolContext } from "@/lib/agent/tool-context";
-import { describeCluster, fetchOpenMarketBuys, insiderCluster } from "@/lib/market-data/insider-cluster";
-import { searchCatalystEvents } from "@/lib/market-data/catalyst-calendar";
-import { pickCatalystOnFile, type CatalystOnFile } from "./catalyst-on-file";
+import type { CatalystOnFile } from "./catalyst-on-file";
 import type { PriceStructure } from "@/lib/market-data/price-structure";
 import type { EarningsReport } from "@/lib/agent/triggers/earnings";
 import {
@@ -27,9 +27,7 @@ import { readStockData, type StockDataEntry } from "@/lib/agent/tools/get-stock-
 import { getSecFilings } from "@/lib/agent/tools/get-sec-filings";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { loadCompanyList, loadCompanySic } from "@/lib/market-data/sec-filings";
-import { loadFinancials } from "./data/financials-deep";
 import { loadAnalystCoverage } from "./data/analyst-coverage";
-import { loadInsiderActivity } from "./data/insider-activity";
 import { loadPeers } from "./data/peers-with-metrics";
 import { finnhub } from "@/lib/agent/research-helpers";
 
@@ -93,6 +91,8 @@ export interface ThesisPullResult {
   gics: StockGics | null;
   /** The stock's last report (its EPS posted), from its reports: a Review after the next report waits past it. */
   lastReport?: EarningsReport | null;
+  /** The returns on capital from the filed annual statements, as get_stocks' full writes them: the stock's data ends with them. */
+  quality?: string | null;
 }
 
 /** The stock's saved GICS place, and Finnhub's word and the SEC's industry code as hints for picking or checking it. */
@@ -126,34 +126,28 @@ export async function pullThesisData(
 
   const [
     stockRes,
-    financialsRes,
     analystCovRes,
-    insiderRes,
     peersRes,
     filingsRes,
-    catalystRes,
     classificationRes,
   ] = await Promise.allSettled([
-    readStockData([T], { ctx }),
-    loadFinancials(T),
+    readStockData([T], { detail: "full", ctx }),
     loadAnalystCoverage(T, ctx.alpacaCreds),
-    loadInsiderActivity(T, 90),
     // 3 peers: see the 2026-05-18 data-block trim note in git history.
     loadPeers(T, 3),
     // Past one quarter, so the latest earnings release is always among them (FILINGS_DAYS).
     filingsTool.execute({ symbols: [T], days: FILINGS_DAYS }, SUB_TOOL_OPTS),
-    // The company's own dated event, fenced to this one filer: one EDGAR
-    // search and a filing or two, a second or so. Fail-open.
-    searchCatalystEvents({ now: pulledAt, tickers: [T], eventWindowDays: [-60, 400], announcedWithinDays: 400, maxFilings: 6 }),
     loadClassification(T),
   ]);
   const classification = classificationRes.status === "fulfilled" ? classificationRes.value : { gics: null, sic: null, finnhub: null };
 
   const stockData: StockDataShape | null =
     stockRes.status === "fulfilled" ? (stockRes.value.stocks[0] ?? null) : null;
-  const financials: DataBlockInputs["financials"] = financialsRes.status === "fulfilled" ? financialsRes.value : null;
+  // The research sections are get_stocks' at full: its one loader for each (`loadResearch`).
+  const research = stockData?.research ?? null;
+  const financials: DataBlockInputs["financials"] = research?.financials ?? null;
   const analystCoverage: DataBlockInputs["analystCoverage"] = analystCovRes.status === "fulfilled" ? analystCovRes.value : null;
-  const insider: DataBlockInputs["insider"] = insiderRes.status === "fulfilled" ? insiderRes.value : null;
+  const insider: DataBlockInputs["insider"] = research?.insider ?? null;
   // The reports are get_stocks's (./data/reports.ts): the one reports section, read once.
   const reports: DataBlockInputs["reports"] = stockData?.reports ?? null;
   const peers: DataBlockInputs["peers"] = peersRes.status === "fulfilled" ? peersRes.value : null;
@@ -161,14 +155,9 @@ export async function pullThesisData(
     filingsRes.status === "fulfilled"
       ? unwrap<DataBlockInputs["filings"]>(filingsRes.value)
       : null;
-  // A dated event, else "none dated" where the filings matched the FDA phrases, else nothing: a company that never
-  // speaks of the FDA gets no FDA line (expert review F2-5).
-  const catalystOnFile =
-    catalystRes.status === "fulfilled" && !catalystRes.value.error
-      ? (pickCatalystOnFile(catalystRes.value.events) ?? (catalystRes.value.matched > 0 ? null : undefined))
-      : null;
-  const catalystLookupFailed =
-    catalystRes.status === "rejected" || (catalystRes.status === "fulfilled" && !!catalystRes.value.error);
+  // The event on file as get_stocks read it: a dated event, "none dated", nothing, or that EDGAR couldn't be read.
+  const eventOnFile = research?.catalystOnFile;
+  const catalystOnFile: CatalystOnFile | null = eventOnFile && !("failed" in eventOnFile) ? eventOnFile : null;
 
   // Map get_stocks's snapshot shape into the formatter's StockDataInput.
   const sd = stockData;
@@ -198,14 +187,10 @@ export async function pullThesisData(
     technicals: sd?.technicals ?? null,
   };
 
-  // Open-market insider buying (DAV-252) — one Finnhub call, fail-open.
-  const buys = await fetchOpenMarketBuys(T).catch(() => null);
-  const clusterLine = buys ? describeCluster(insiderCluster(buys, 30)) : null;
-
   const rawDataBlock = formatDataBlock({
     history: sd?.priorCoverage ?? null,
-    insiderCluster: clusterLine,
-    catalystOnFile: catalystLookupFailed ? { failed: true } : catalystOnFile,
+    insiderCluster: research?.insiderCluster,
+    catalystOnFile: eventOnFile,
     ticker: T,
     pulledAt,
     stockData: stockBlockInput,
@@ -224,11 +209,11 @@ export async function pullThesisData(
   const pullErrors: string[] = [];
   if (stockRes.status === "rejected" || stockData == null) pullErrors.push("stock_data");
   else if (!stockData.technicals) pullErrors.push("chart(empty)");
-  if (financialsRes.status === "rejected") pullErrors.push("financials");
-  else if (!financials || (financials.annual?.length ?? 0) === 0) pullErrors.push("financials(empty)");
+  if (!financials) pullErrors.push("financials");
+  else if ((financials.annual?.length ?? 0) === 0) pullErrors.push("financials(empty)");
   if (analystCovRes.status === "rejected") pullErrors.push("analyst_coverage");
   else if (!analystCoverage?.consensus) pullErrors.push("analyst_coverage(empty)");
-  if (insiderRes.status === "rejected") pullErrors.push("insider");
+  if (stockData && !insider) pullErrors.push("insider");
   if (stockData && !reports) pullErrors.push("earnings_history");
   else if (stockData && reports && reports.reports.length === 0) pullErrors.push("earnings_history(empty)");
   if (peersRes.status === "rejected") pullErrors.push("peers");
@@ -251,8 +236,9 @@ export async function pullThesisData(
     companyName: sd?.company?.name ?? null,
     exchange: sd?.company?.exchange ?? null,
     pulledAt: pulledAt.toISOString(),
-    catalystOnFile: catalystOnFile ?? null,
+    catalystOnFile,
     gics: classification.gics,
     lastReport: stockData?.reports?.latest ?? null,
+    quality: research?.quality ?? null,
   };
 }

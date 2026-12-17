@@ -106,6 +106,8 @@ export interface StockTable {
   closeOf?: string | null;
   /** On a table of stocks: the columns it was filtered or sorted on beyond the market columns, by their filter names. */
   extraColumns?: Array<{ key: string; label: string }>;
+  /** On a table of stocks: the market columns a line shows only when screened on (`SCREENED_ONLY`) that it was filtered or sorted on. */
+  screenedOn?: string[];
 }
 
 export type StockColumnKind = "text" | "money" | "pct" | "times";
@@ -201,10 +203,13 @@ export const THESIS_COLUMNS: readonly StockColumn[] = [
 /** Our status on a stock (the thesis's), on a table of stocks; blank when we have none. */
 const OURS: StockColumn = { key: "status", label: "Ours", kind: "text" };
 
+/** The market columns a line of any stock shows only when the screen filtered or sorted on them: no decision quoted them (ER-189). */
+const SCREENED_ONLY: readonly StockColumn[] = [INDUSTRY, MOVE_5D, VS_SPY_3M, MKT_CAP];
+
 /** Any stock's columns (get_stocks): the stock, our status, the market columns, then any column it was filtered or sorted on. */
 export function stockColumns(table: StockTable): StockColumn[] {
   return [
-    STOCK, OURS, ...MARKET_COLUMNS,
+    STOCK, OURS, ...MARKET_COLUMNS.filter((c) => !SCREENED_ONLY.includes(c) || table.screenedOn?.includes(c.key)),
     // The agent reads the filter key it can screen on again; the page, the column's name. A company figure's quarter is a date, the rest numbers.
     ...(table.extraColumns ?? []).map((c, i): StockColumn => ({ key: "extra", label: c.key, heading: c.label, kind: c.key === "quarter" ? "text" : "times", cell: (r) => r.extra?.[i] ?? null })),
   ];

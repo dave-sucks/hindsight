@@ -51,7 +51,7 @@ const over = (rows: ScreenStock[], more: Partial<StocksSource> = {}) => (args: R
       now: () => new Date("2026-12-08T01:00:00Z"),
       ours: async () => new Map([["MU", { status: "held", analyst: "Case Analyst" }]]),
       market: factsOf(rows),
-      full: async (tickers) => tickers.map((t) => `# $${t} (full)`).join("\n\n"),
+      deep: async (tickers, { detail }) => tickers.map((t) => `# $${t} (${detail})`).join("\n\n"),
       ...more,
     })({ runId: "r", userId: "u", accountId: "a", groupId: () => "g" } as never) as unknown as { execute: (a: unknown, o: unknown) => Promise<Reply> }
   ).execute(args, { toolCallId: "t", messages: [] });
@@ -100,6 +100,21 @@ describe("get_stocks", () => {
     expect(r.data.items[0].rows!.map((x) => x.ticker)).toEqual(["PANW", "MU"]);
     expect(r.data.text).toContain("vs 21-day | vs 50-day | Off 52w high");
     expect(r.data.text).not.toContain("vs 20-day");
+    // A line leaves out what no decision quoted (ER-189): the 5-day, the 3-month strength, the market cap, the industry.
+    expect(r.data.text).toContain("Stock | Ours | Price | Day | Volume | vs S&P, 1-month | vs 21-day | vs 50-day | Off 52w high | Next report |");
+    for (const gone of ["5-day", "vs S&P, 3-month", "Mkt cap", "Industry"]) expect(r.data.text).not.toContain(gone);
+  });
+
+  it("shows the 5-day, the 3-month strength, the market cap and the industry on the line when the screen filters or sorts on them", async () => {
+    const r = await screen({ filters: [{ column: "market_cap", min: 1 }], sort_by: "strength_3m", industry_groups: ["Semiconductors & Semiconductor Equipment"] });
+    expect(r.data.table!.screenedOn).toEqual(["marketCap", "vsSpy3M", "industry"]);
+    expect(r.data.text).toContain("Stock | Ours | Industry | Price | Day | Volume | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report");
+    // None added as an extra column: each is its market column.
+    expect(r.data.table!.extraColumns).toBeUndefined();
+    const fiveDay = await screen({ sort_by: "move_5d" });
+    expect(fiveDay.data.table!.screenedOn).toEqual(["move5dPct"]);
+    expect(fiveDay.data.text).toContain("Stock | Ours | Price | Day | Volume | 5-day | vs S&P, 1-month | vs 21-day");
+    expect((await screen({ sectors: ["Information Technology"] })).data.text).toContain("Stock | Ours | Industry | Price");
   });
 
   it("sorts by market cap and by a column, and refuses a sort it doesn't have", async () => {
@@ -135,18 +150,22 @@ describe("get_stocks", () => {
     expect(rowsOf(await screen({ ours: "leave_out" })).map((s) => s.ticker)).toEqual(["PANW", "NVDA"]);
   });
 
-  it("reads named stocks a row each, and in full at depth full after their rows; full with no names is refused", async () => {
+  it("reads named stocks a line each, and at row or full after their lines; row or full with no names is refused", async () => {
     const line = await screen({ tickers: ["mu", "$NVDA", "ZZZZ"] });
     // ZZZZ has no screen row and nothing was filtered: it is still its row, from its market facts.
     expect(rowsOf(line).map((s) => s.ticker)).toEqual(["NVDA", "MU", "ZZZZ"]);
     const filtered = await screen({ tickers: ["MU", "ZZZZ"], filters: [{ column: "volume", min: 0.9 }] });
     expect(filtered.data.text).toContain("Named, and not matching: MU.");
     expect(filtered.data.text).toContain("No row in the screen table: ZZZZ (not listed, or too new for a chart).");
-    const full = await screen({ tickers: ["MU"], depth: "full" });
+    const full = await screen({ tickers: ["MU"], detail: "full" });
     expect(full.data.text.endsWith("\n\n# $MU (full)")).toBe(true);
     expect(full.data.text).toMatch(/^Prices as of /);
     expect(rowsOf(full).map((s) => s.ticker)).toEqual(["MU"]);
-    expect((await screen({ depth: "full" })).summary).toBe("Nothing read. depth full reads stocks by name: give tickers.");
+    const row = await screen({ tickers: ["MU"], detail: "row" });
+    expect(row.data.text.endsWith("\n\n# $MU (row)")).toBe(true);
+    expect(row.data.text).toContain("Charts");
+    expect((await screen({ detail: "full" })).summary).toBe("Nothing read. detail full reads stocks by name: give tickers.");
+    expect((await screen({ detail: "row" })).summary).toBe("Nothing read. detail row reads stocks by name: give tickers.");
   });
 
   it("shows every stock named, however many, and calls one not matching only when a filter left it out; at full the rows and the full text are the same stocks", async () => {
@@ -157,11 +176,11 @@ describe("get_stocks", () => {
     expect(line.data.text).not.toContain("not matching");
     // 12 named in full, the smallest first: the first 10 asked are the rows and the full text, in the rows' order; the other 2 are said.
     const asked = many.map((s) => s.ticker).reverse().slice(0, 12);
-    const full = await named({ tickers: asked, depth: "full" });
+    const full = await named({ tickers: asked, detail: "full" });
     const shown = rowsOf(full).map((s) => s.ticker as string);
     expect([...shown].sort()).toEqual(asked.slice(0, 10).sort());
     expect(full.data.text).toContain(shown.map((t) => `# $${t} (full)`).join("\n\n"));
-    expect(full.data.text).toContain(`Not read in full: ${asked.slice(10).join(", ")} (up to 10 a call).`);
+    expect(full.data.text).toContain(`Not read at full: ${asked.slice(10).join(", ")} (up to 10 a call).`);
   });
 
   it("draws every fact but the count on the page, and says a stock left out as asked once", async () => {

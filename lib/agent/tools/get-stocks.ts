@@ -14,9 +14,15 @@
  * stocks' rows up front: the live quote, the snapshot the triggers read, the
  * listing, the GICS place and the earnings calendar. The count says which
  * close's table it searched; named stocks are filtered on the move their row
- * shows. At depth full,
- * named stocks (up to 10) are their rows, then each in full: the chart, the
- * company, the reports, Wall Street's view and the valuation
+ * shows. The line leaves out the 5-day move, the 3-month strength against the
+ * S&P, the market cap and the industry, unless the screen filtered or sorted
+ * on one (`screenedOn`).
+ *
+ * Three depths, the same words as every read tool's: line to scan; row to
+ * decide, named stocks (up to 10) their lines, chart lines, then each one's
+ * chart levels, last report and next, Wall Street with its month's change and
+ * the valuation; full to research, the row with every report, the financials,
+ * the returns on capital, insider trades and the event on file
  * (`readStockData`, get-stock-data.ts).
  *
  * The model reads the table's lines (`stockTableLines`); the page draws its
@@ -33,6 +39,7 @@ import { nyDate } from "@/lib/market-data/market-prices";
 import { groupsOf, stockTableLines, tableOf, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
 import { loadMarketFacts, marketCaps, marketCells, STATUS_WORD, type MarketCells, type MarketFacts } from "@/lib/agent/stock-table-load";
 import { readStockData } from "@/lib/agent/tools/get-stock-data";
+import type { StockDetail } from "@/lib/agent/thesis-research/format-data-block";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import {
   ABSENT,
@@ -64,6 +71,17 @@ const SORT_KEYS: readonly string[] = ["market_cap", ...NUMERIC_KEYS];
 /** The filter columns a row already shows among the market columns, so a screen on them adds no column. */
 const IN_MARKET_COLUMNS: ReadonlySet<string> = new Set(["move_today", "move_5d", "vs_sma21", "vs_sma50", "strength_1m", "strength_3m", "off_high52", "volume"]);
 
+/** The screen's columns a stock's line shows only when screened on, by the market column each is (`SCREENED_ONLY`). */
+const SCREENED_ON_KEYS: Readonly<Record<string, string>> = { move_5d: "move5dPct", strength_3m: "vsSpy3M", market_cap: "marketCap" };
+
+/** The market columns the screen filtered or sorted on that a line shows only then: the 5-day, the 3-month strength, the market cap, the industry. */
+export function screenedOn(args: Pick<Args, "filters" | "sort_by" | "sectors" | "industry_groups" | "industries">): string[] {
+  const keys = [...(args.filters ?? []).map((f) => f.column), ...(args.sort_by ? [args.sort_by] : [])];
+  const on = keys.flatMap((k) => (SCREENED_ON_KEYS[k] ? [SCREENED_ON_KEYS[k]] : []));
+  if (args.sectors?.length || args.industry_groups?.length || args.industries?.length) on.push("industry");
+  return [...new Set(on)];
+}
+
 /** The columns, once, a line a group: "Moves: move_today (% vs prior close), move_5d, move_20d (% over that many sessions), …". From the catalog, never typed twice. */
 export function columnLines(): string {
   const groups = new Map<string, { keys: string[]; says: string }[]>();
@@ -81,9 +99,9 @@ export function columnLines(): string {
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD");
 
 const schema = z.object({
-  tickers: z.array(z.string().min(1).max(10)).optional().describe(`Stocks by name, e.g. ["AAPL", "MSFT"]. At depth full, up to ${FULL_LIMIT}.`),
-  depth: z.enum(["line", "full"]).optional().describe("line (default): a row a stock. full: the named stocks in full."),
-  since: ymd.optional().describe("At depth full: each stock's move since that New York date against the S&P's."),
+  tickers: z.array(z.string().min(1).max(10)).optional().describe(`Stocks by name, e.g. ["AAPL", "MSFT"]. At row or full, up to ${FULL_LIMIT}.`),
+  detail: z.enum(["line", "row", "full"]).optional().describe("line (default) to scan, row to decide, full to research."),
+  since: ymd.optional().describe("At row or full: each stock's move since that New York date against the S&P's."),
   ours: z.enum(["keep", "leave_out"]).optional().describe("The stocks we hold or watch: kept (default) or left out."),
   filters: z
     .array(
@@ -216,8 +234,8 @@ export interface StocksSource {
   ours: (ctx: ToolContext) => Promise<Map<string, Ours>>;
   /** The shown stocks' market facts, each from its one source (`loadMarketFacts`). */
   market: (tickers: string[], ctx: ToolContext) => Promise<Map<string, MarketFacts>>;
-  /** Named stocks in full, as the model reads them, after their rows. */
-  full: (tickers: string[], since: string | undefined, ctx: ToolContext) => Promise<string>;
+  /** Named stocks at row or full, as the model reads them, after their lines. */
+  deep: (tickers: string[], opts: { detail: StockDetail; since?: string }, ctx: ToolContext) => Promise<string>;
 }
 
 /** A stock with no market facts read: every market cell empty. */
@@ -248,14 +266,14 @@ const tickersOf = (asked: string[] | undefined) => [...new Set((asked ?? []).map
 export const getStocksOver = (source: StocksSource) =>
   defineTool({
     description:
-      "Any US stock, ours or not, a row each in the market columns our stocks' rows carry, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
-      `tickers: stocks by name. depth full: up to ${FULL_LIMIT} named stocks, their rows and then each in full (the chart's levels, swings, base and gaps; the company; its last eight reports and the next; Wall Street's view; the valuation). ` +
-      "A row in your message is as of the time it gives: read again for a later price. Ask for every stock in one call. " +
+      "Any US stock, ours or not, a line each in the market columns, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
+      `tickers: stocks by name. detail: line (default) to scan, a line a stock; row to decide on up to ${FULL_LIMIT} named stocks, their lines and chart lines, then each one's chart levels (swings, gaps, base, report day, pivot), its last report and the next, Wall Street with its change over the last month, and the valuation; full to research, the row with its last eight reports and how each day traded, five years of financials, returns on capital, insider trades and an event date on file. ` +
+      "A line in your message is as of the time it gives: read again for a later price. Ask for every stock in one call. " +
       "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Filters combine: different ones narrow, several values in one widen. Columns (pts = points vs the S&P):\n" +
       columnLines() +
       "\nsectors, industry_groups, industries: the saved GICS place. " +
-      `sort_by: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} rows, the rest counted. A column you filter or sort on is added to the row. ` +
-      "Filters read the evening table of the last close (the count names it); a named stock's move_today is its live move, the one its row shows. " +
+      `sort_by: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} lines, the rest counted. A column you filter or sort on is added to the line. ` +
+      "Filters read the evening table of the last close (the count names it); a named stock's move_today is its live move, the one its line shows. " +
       ABSENT +
       " No news: the web search has it.",
     schema,
@@ -263,7 +281,7 @@ export const getStocksOver = (source: StocksSource) =>
     groupId: "Researching",
     progressLabel: (args) => {
       const names = tickersOf(args.tickers).map((t) => `$${t}`);
-      if (names.length && args.depth === "full") return names.length === 1 ? `Reading ${names[0]} in full` : `Reading ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""} in full`;
+      if (names.length && args.detail === "full") return names.length === 1 ? `Reading ${names[0]} in full` : `Reading ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""} in full`;
       if (names.length && !args.filters?.length) return names.length === 1 ? `Reading ${names[0]}` : `Reading ${names.slice(0, 3).join(", ")}${names.length > 3 ? ` and ${names.length - 3} more` : ""}`;
       return "Screening the market";
     },
@@ -278,11 +296,12 @@ export const getStocksOver = (source: StocksSource) =>
     execute: async (args, ctx) => {
       const today = source.today();
       const named = tickersOf(args.tickers);
-      const full = args.depth === "full";
+      const detail = args.detail ?? "line";
+      const deep = detail !== "line";
       const said = (text: string) => ({ summary: text, data: { text, items: [{ kind: "generic" as const, text }] }, sources: [] });
-      if (full && named.length === 0) return said("Nothing read. depth full reads stocks by name: give tickers.");
-      // The stocks read: every one named, or at full the first ${FULL_LIMIT} (the rest are said as not read in full).
-      const asked = full ? named.slice(0, FULL_LIMIT) : named;
+      if (deep && named.length === 0) return said(`Nothing read. detail ${detail} reads stocks by name: give tickers.`);
+      // The stocks read: every one named, or at row or full the first ${FULL_LIMIT} (the rest are said as not read).
+      const asked = deep ? named.slice(0, FULL_LIMIT) : named;
 
       const read = readFilters(args.filters);
       const places = readIndustries(args);
@@ -354,6 +373,7 @@ export const getStocksOver = (source: StocksSource) =>
         asOf: liveAt,
         closeOf,
         rows,
+        ...(screenedOn(args).length ? { screenedOn: screenedOn(args) } : {}),
         ...(extraCols.length || quarter ? { extraColumns: [...extraCols.map((c) => ({ key: c.key, label: c.label })), ...(quarter ? [{ key: "quarter", label: "Quarter" }] : [])] } : {}),
       };
 
@@ -374,10 +394,10 @@ export const getStocksOver = (source: StocksSource) =>
       ].filter((x): x is string => x != null);
       const facts = count ? [count, ...notes] : notes;
 
-      // In full: the named stocks' rows, their chart lines, then each in full, in the rows' order; the rows say the
-      // price, the moves and the market cap once, the chart lines the chart (ER-150 item 3).
+      // At row or full: the named stocks' lines, their chart lines, then each at its depth, in the lines' order; the
+      // lines say the price and the moves once, the chart lines the averages (ER-150 item 3).
       const lines = [...facts, ...(rows.length ? stockTableLines(table) : [])].join("\n");
-      const charts = full
+      const charts = deep
         ? chartsText(
             shownTickers.flatMap((t) => {
               const m = market.get(t);
@@ -385,8 +405,8 @@ export const getStocksOver = (source: StocksSource) =>
             }),
           )
         : "";
-      const text = full
-        ? [lines, charts, (shownTickers.length ? await source.full(shownTickers, args.since, ctx) : null), named.length > FULL_LIMIT ? `Not read in full: ${named.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null]
+      const text = deep
+        ? [lines, charts, (shownTickers.length ? await source.deep(shownTickers, { detail, since: args.since }, ctx) : null), named.length > FULL_LIMIT ? `Not read at ${detail}: ${named.slice(FULL_LIMIT).join(", ")} (up to ${FULL_LIMIT} a call).` : null]
             .filter(Boolean)
             .join("\n\n")
         : lines;
@@ -438,8 +458,8 @@ export const getStocks = getStocksOver({
   now: () => new Date(),
   ours: oursOn,
   market: (tickers, ctx) => loadMarketFacts(tickers, { creds: ctx.alpacaCreds }),
-  full: async (tickers, since, ctx) => {
-    const read = await readStockData(tickers, { since, ctx });
+  deep: async (tickers, { detail, since }, ctx) => {
+    const read = await readStockData(tickers, { detail, since, ctx });
     return [...read.stocks.map((s) => s.text), read.more ?? ""].filter(Boolean).join("\n\n");
   },
 });

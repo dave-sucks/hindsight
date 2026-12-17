@@ -1,31 +1,33 @@
 /**
- * A stock in full, a plain reader (`readStockData`), no tool of its own:
- * get_stocks' depth full (./get-stocks.ts, ER-150) and the Writer's pull
- * (pull-data.ts) read it here. Up to MAX_TICKERS stocks a call (docs/plans/TOOLS.md
- * §2, "A stock's data"): each stock's price, the chart, the company, its
- * reports with how it traded each, Wall Street's view and the valuation, in
- * the words of the stock's data sent up front (`formatStockData`,
- * lib/agent/thesis-research/format-data-block.ts). The model reads that text;
- * the screen and the Writer's pull (pull-data.ts) read the JSON beside it.
+ * A stock past its line, a plain reader (`readStockData`), no tool of its own:
+ * get_stocks' row and full (./get-stocks.ts) and the Writer's pull
+ * (pull-data.ts) read it here. Up to MAX_TICKERS stocks a call, each in the
+ * words of `formatStockData` (lib/agent/thesis-research/format-data-block.ts):
+ * at row the chart's levels, the last report and the next, Wall Street with
+ * its change over the month and the valuation; at full the same with every
+ * report shown, then the financials, the returns on capital, insider trades
+ * and the event date on file (`loadResearch`). The model reads that text; the
+ * Writer's pull reads the JSON beside it.
  *
  * One source for each number: the price is the live quote
  * (lib/market-data/live-quote.ts, one batched call a reply); the market cap is
  * the day's listing (`marketCaps`, the stock row's); every level the
  * stock's row and the trigger check read is the 6:30 snapshot's
  * (TickerIndicators, `chartOnSnapshot`), the rest of the chart is read from
- * the bars through the same session. No annual statements (ER-91) and no
- * headlines: news is the web search's (expert review 4.4-4).
+ * the bars through the same session. No headlines: news is the web search's.
  *
- * Vendor calls a stock: Finnhub's profile, its EPS history, its as-filed
- * quarters and its earnings calendar (4; its recommendation trends only when
- * the stored Street row has no rating split); Alpaca's daily bars (1); EDGAR's
- * filing index (1, the results 8-Ks); Nasdaq's Street row when the stored one
- * is a day old. Per reply: one batched Alpaca quote (the S&P's in it), one
- * batched read of today's session, SPY's and the group funds' bars from their
- * cache, and our history with all the stocks in one database query per kind.
+ * Vendor calls a stock at row: Finnhub's profile, its EPS history, its
+ * as-filed quarters and its earnings calendar (4; its recommendation trends
+ * only when the stored Street row has no rating split); Alpaca's daily bars
+ * (1); EDGAR's filing index (1, the results 8-Ks); Nasdaq's Street row when
+ * the stored one is a day old. At full, more: Finnhub's as-filed years, its
+ * metrics and its insider trades; EDGAR's Form 4s and its full-text search
+ * for a dated event. Per reply: one batched Alpaca quote (the S&P's in it),
+ * one batched read of today's session, SPY's and the group funds' bars from
+ * their cache, and the Street's rows a month ago in one database query.
  */
 
-import { streetFor } from "@/lib/market-data/street-consensus-store";
+import { monthAgoStreetRows, streetFor } from "@/lib/market-data/street-consensus-store";
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
 import { finnhub } from "@/lib/agent/research-helpers";
 import { getDailyBars, getTodaySessionBars } from "@/lib/alpaca";
@@ -41,7 +43,13 @@ import { gicsFundFor } from "@/lib/universe/gics";
 import { getTickerHistories, formatTickerHistory, type TickerHistory } from "@/lib/agent/context-bundle";
 import { loadReports, REPORT_SESSIONS, type Reports } from "@/lib/agent/thesis-research/data/reports";
 import { coverageFrom, streetHasSplit } from "@/lib/agent/thesis-research/data/analyst-coverage";
-import { formatStockData } from "@/lib/agent/thesis-research/format-data-block";
+import { formatStockData, type StockDetail, type StockResearch } from "@/lib/agent/thesis-research/format-data-block";
+import { loadFinancials } from "@/lib/agent/thesis-research/data/financials-deep";
+import { loadInsiderActivity } from "@/lib/agent/thesis-research/data/insider-activity";
+import { describeCluster, fetchOpenMarketBuys, insiderCluster } from "@/lib/market-data/insider-cluster";
+import { searchCatalystEvents } from "@/lib/market-data/catalyst-calendar";
+import { pickCatalystOnFile } from "@/lib/agent/thesis-research/catalyst-on-file";
+import { qualityText } from "@/lib/agent/context/stock-data";
 import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { day, dayBound, priceNowOf, signed } from "@/lib/agent/proposal-line";
@@ -76,11 +84,16 @@ export interface StockDataEntry {
   company: { name: string; marketCap: number | null; exchange: string } | null;
   technicals: (Omit<PriceStructure, "verdict"> & { volumeFeed: "sip" | "iex"; today: { open: number | null; gapPct: number | null } | null }) | null;
   reports: Reports | null;
+  /** At full: the research sections' facts. */
+  research?: StockResearch;
 }
 
 /** What one call shares across its stocks. */
 interface Shared {
   now: Date;
+  detail: StockDetail;
+  /** The Street's newest row from about a month ago, by ticker; null when the read failed. */
+  monthAgo: Map<string, StreetFacts> | null;
   quotes: Record<string, LiveQuoteResult>;
   today: Record<string, { volume: number }>;
   snapshots: Map<string, IndicatorSnapshot>;
@@ -93,6 +106,32 @@ interface Shared {
   caps: Map<string, number>;
 }
 
+/**
+ * What a research read adds, each from its one loader, read side by side: five years of the filed statements and
+ * the ratios, the returns on capital, the insiders' trades over 90 days and their open-market buying over 30, and
+ * the company's own dated event (said only where its filings speak of the FDA). Never throws.
+ */
+export async function loadResearch(ticker: string, now: Date): Promise<StockResearch> {
+  const T = ticker.toUpperCase();
+  const [financials, insider, buys, events, quality] = await Promise.allSettled([
+    loadFinancials(T),
+    loadInsiderActivity(T, 90),
+    fetchOpenMarketBuys(T),
+    searchCatalystEvents({ now, tickers: [T], eventWindowDays: [-60, 400], announcedWithinDays: 400, maxFilings: 6 }),
+    qualityText(T, now),
+  ]);
+  const found = events.status === "fulfilled" && !events.value.error ? events.value : null;
+  return {
+    financials: financials.status === "fulfilled" ? financials.value : null,
+    insider: insider.status === "fulfilled" ? insider.value : null,
+    insiderCluster: buys.status === "fulfilled" && buys.value ? describeCluster(insiderCluster(buys.value, 30)) : null,
+    // A dated event, else "none dated" where the filings matched the FDA phrases, else nothing: a company that never
+    // speaks of the FDA gets no FDA line (expert review F2-5).
+    catalystOnFile: found ? (pickCatalystOnFile(found.events) ?? (found.matched > 0 ? null : undefined)) : { failed: true },
+    quality: quality.status === "fulfilled" ? quality.value : `## $${T}'s returns, from its filed annual statements\nThe filed statements couldn't be read.`,
+  };
+}
+
 async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promise<StockDataEntry> {
   const T = ticker.toUpperCase();
   const { now } = shared;
@@ -101,10 +140,12 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
   const place = shared.gics.get(T)?.place ?? null;
   const fund = gicsFundFor(place?.subIndustry.code);
 
-  // Our history with this stock, attached to every read of it (the 2026-08-25 triage graded 13 names on a
-  // scout's record instead of ours). Account-wide (2026-08-27): another seat's trade is labelled with the seat.
+  // Our history with this stock, for the Writer's pull to print; get_stocks' text leaves it out (our record is
+  // get_theses'). Account-wide (2026-08-27): another seat's trade is labelled with the seat.
   const history = shared.histories.get(T) ?? null;
 
+  // The research loaders don't wait on the rest.
+  const research = shared.detail === "full" ? loadResearch(T, now) : null;
   const [profileResult, street, own, sector] = await Promise.all([
     finnhub(`/stock/profile2?symbol=${T}`, 2),
     streetFor(T).catch(() => null as StreetFacts | null),
@@ -191,10 +232,11 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
 
   const priorCoverage = history ? formatTickerHistory(history) : null;
   const marketCap = company?.marketCap ?? null;
+  const researched = research ? await research : undefined;
   const text = formatStockData({
     ticker: T,
     pulledAt: now,
-    history: priorCoverage,
+    detail: shared.detail,
     stockData: {
       ticker: T,
       companyName: company?.name ?? null,
@@ -207,10 +249,11 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
       technicals,
     },
     reports,
-    analystCoverage: { ...coverage, errors: [] },
+    analystCoverage: { ...coverage, ...(shared.monthAgo ? { monthAgo: shared.monthAgo.get(T) ?? null } : {}), errors: [] },
     reportingCurrency: typeof profile?.currency === "string" ? profile.currency : null,
     since,
     outsideUniverse: universeCheck && !universeCheck.inUniverse ? universeCheck.failedReasons.join("; ") : null,
+    research: researched,
   });
 
   return {
@@ -222,6 +265,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
     company,
     technicals,
     reports,
+    ...(researched ? { research: researched } : {}),
   };
 }
 
@@ -234,11 +278,12 @@ export interface StockDataRead {
 }
 
 /**
- * Up to MAX_TICKERS stocks in full. `since`: each stock's move since that New York date against the S&P's.
- * The stock's row and chart line are said beside each text (get_stocks), never in it (ER-150 item 3).
+ * Up to MAX_TICKERS stocks at row (the default) or full. `since`: each stock's move since that New York date against
+ * the S&P's. The stock's line and chart line are said beside each text (get_stocks), never in it (ER-150 item 3).
  */
-export async function readStockData(tickers: string[], opts: { since?: string; ctx: ToolContext }): Promise<StockDataRead> {
+export async function readStockData(tickers: string[], opts: { detail?: StockDetail; since?: string; ctx: ToolContext }): Promise<StockDataRead> {
   const { since, ctx } = opts;
+  const detail = opts.detail ?? "row";
     const asked = [...new Set(tickers.map((t) => t.trim().toUpperCase().replace(/^\$/, "")).filter(Boolean))];
     const shown = asked.slice(0, MAX_TICKERS);
     const left = asked.slice(MAX_TICKERS);
@@ -246,7 +291,7 @@ export async function readStockData(tickers: string[], opts: { since?: string; c
     const sinceAt = dayBound(since, false);
 
     // One batched quote, the S&P's in it: the price, the move since a date, and an ended thesis's Since all read it.
-    const [quotes, today, snapshots, gics, caps, spy, sinceBars] = await Promise.all([
+    const [quotes, today, snapshots, gics, caps, spy, sinceBars, monthAgo] = await Promise.all([
       getLiveQuotes([...shown, BENCHMARK], { caller: "other", creds: ctx.alpacaCreds, now }),
       getTodaySessionBars(shown, ctx.alpacaCreds, now).catch(() => ({}) as Record<string, { volume: number }>),
       loadIndicatorSnapshots(shown, now).catch(() => new Map<string, IndicatorSnapshot>()),
@@ -256,6 +301,7 @@ export async function readStockData(tickers: string[], opts: { since?: string; c
       sinceAt && since
         ? loadDailyBars([...shown, BENCHMARK], new Date(Date.parse(`${since}T12:00:00Z`) - 10 * 86_400_000).toISOString().slice(0, 10)).catch(() => new Map<string, DayBar[]>())
         : Promise.resolve(null),
+      monthAgoStreetRows(shown, now).catch(() => null),
     ]);
     // Our history with every stock asked, one query per kind for all of them.
     const histories = ctx.analystId
@@ -263,6 +309,8 @@ export async function readStockData(tickers: string[], opts: { since?: string; c
       : new Map<string, TickerHistory>();
     const shared: Shared = {
       now,
+      detail,
+      monthAgo,
       quotes,
       today,
       snapshots,

@@ -67,7 +67,7 @@ export async function runAfterBuy(orderId: string, retry = false): Promise<{ ski
         return {
           input: { now: new Date(), environment: facts.environment, message: afterBuyMessage(facts) },
           subject: { kind: "thesis" as const, userId: facts.userId, accountId: facts.accountId, environment: facts.environment, analystId: analyst.id, ticker: facts.ticker, thesisId: facts.thesisId },
-          given: pull ? { stockData: pull.rawDataBlock } : undefined,
+          given: pull ? { stockData: pull.rawDataBlock, quality: pull.quality ?? undefined } : undefined,
           toolset: createResearchTools(ctx as never) as ToolSet,
           // write_note on every run: its instructions say when a note is worth writing (expert review 5.6).
           source: "after-buy-run",

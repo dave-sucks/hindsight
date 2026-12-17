@@ -441,14 +441,16 @@ const ARG_RENAMED: Readonly<Record<string, Record<string, string>>> = {
   watch_stock: { look_again_price: "review_price", look_again_after_next_report: "review_after_next_report", look_again_event_date: "review_event_date" },
   // Dec 10 (docs/plans/TOOLS.md PR 3): the filings' one list of companies.
   get_sec_filings: { symbol: "symbols" },
+  // ER-189: every read tool's depth is `detail`.
+  get_stocks: { depth: "detail" },
 };
 /** Arguments that became a list: a recorded one value is a list of one. */
 const NOW_A_LIST: ReadonlySet<string> = new Set(["get_stocks.tickers", "get_sec_filings.symbols"]);
 /** A tool merged into another since a case was recorded: its calls are the other's, with its arguments renamed and any it now needs set. */
 const TOOL_MERGED: Readonly<Record<string, { into: string; args: Record<string, string>; set?: Record<string, unknown> }>> = {
   // Dec 10: a stock's reports are part of its data (docs/plans/TOOLS.md §2); ER-150: a stock's data is get_stocks in full.
-  get_earnings_data: { into: "get_stocks", args: { ticker: "tickers" }, set: { depth: "full" } },
-  get_stock_data: { into: "get_stocks", args: { ticker: "tickers" }, set: { depth: "full" } },
+  get_earnings_data: { into: "get_stocks", args: { ticker: "tickers" }, set: { detail: "full" } },
+  get_stock_data: { into: "get_stocks", args: { ticker: "tickers" }, set: { detail: "full" } },
   // ER-150: the screen, the movers and the calendar are get_stocks; an argument it doesn't take is left off (keysOf).
   screen_stocks: { into: "get_stocks", args: {} },
   get_market_movers: { into: "get_stocks", args: {} },

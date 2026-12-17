@@ -15,7 +15,7 @@
 // The reports' line comes from their loader's module, which reads the database.
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-import { formatDataBlock, insiderDays } from "./format-data-block";
+import { formatDataBlock, formatStockData, insiderDays, monthChange } from "./format-data-block";
 import { computePriceStructure, type DailyBar } from "@/lib/market-data/price-structure";
 
 const DAY0 = Date.UTC(2025, 0, 1);
@@ -229,5 +229,68 @@ describe("formatDataBlock — the company's own latest words (Expert Review ER-1
     const block = formatDataBlock({ ...inputs(chart), filings: { filings: [filings.filings[0]] } });
     expect(block).not.toContain("The latest");
     expect(block).toContain("## Recent SEC Filings\n\n2026-11-20 — 8-K filed");
+  });
+});
+
+describe("formatStockData — get_stocks at row and full, from the same section writers as the Writer's block (ER-189)", () => {
+  const reports = {
+    nextReport: { date: "2026-12-03", when: "after the close", epsEstimate: 0.7, revenueEstimate: null },
+    latest: null,
+    reports: [
+      { reported: "2026-09-02 after the close", tradedOn: "2026-09-03", quarter: "quarter ended Jul 2026", eps: { actual: 0.62, estimate: 0.58, surprisePct: 6.9 }, revenue: null, outcome: "BEAT" as const, move: { gapPct: 4.1, closePct: 2, volumeVsNormal: 2.8 } },
+      { reported: "2026-06-03 after the close", tradedOn: "2026-06-04", quarter: "quarter ended Apr 2026", eps: { actual: 0.5, estimate: 0.52, surprisePct: -3.8 }, revenue: null, outcome: "MISS" as const, move: null },
+    ],
+    quarterlyEps: [0.62, 0.5],
+    averageMovePct: 2,
+    lastLine: "Last report: 2026-09-02, 13 days ago.",
+    nextLine: "Next report 2026-12-03 after the close, EPS est $0.70.",
+    countLine: "Last 2 reports: 1 beat, 0 in line, 1 miss.",
+    moveLine: null,
+    notes: [],
+  } as never;
+  const street = { asOf: "2026-09-15", targetLow: 30, targetAvg: 44, targetHigh: 55, analysts: 20, buy: 15, hold: 4, sell: 1, epsNextQuarter: 0.7, epsNextQuarterUp: 3, epsNextQuarterDown: 1 } as never;
+  const monthAgo = { asOf: "2026-08-14", targetAvg: 40, buy: 13, hold: 6, sell: 1 } as never;
+  const research = {
+    financials: { annual: [{ year: "2025", revenue: 4_960_000_000, revenueGrowthPct: 26, grossProfit: null, grossMarginPct: null, ebitda: null, ebitdaMarginPct: null, netIncome: 19e6, netMarginPct: null, dilutedEps: 0.03, epsGrowthPct: null, operatingCashFlow: null, capex: null, freeCashFlow: 300e6 }], forwardEstimates: [], ratios: null },
+    quality: "## $TOST's returns, from its filed annual statements\nFiscal year 2025.",
+    insider: { windowDays: 90, netDirection: "SELLING" as const, netValue: -460_000, totalTxns: 1, topInsiders: [], recentTxns: [] },
+    insiderCluster: "No open-market buying in 30 days.",
+    catalystOnFile: undefined,
+  };
+  const at = (detail: "row" | "full") =>
+    formatStockData({ ...inputs(chart), detail, stockData: { ...inputs(chart).stockData, priceWarning: "The last close, Sep 1: no trade yet today." }, reports, analystCoverage: { consensus: null, priceTargets: null, street, monthAgo }, research: detail === "full" ? research : null, since: "Since Aug 1: +4.0%." });
+  const row = at("row");
+  const full = at("full");
+
+  it("at row: the chart's levels, the last report and the next, Wall Street with its month's change, the valuation", () => {
+    expect(row).toContain("## Price structure\n\nChart:");
+    expect(row).toContain("## Earnings History\n\nLast report: 2026-09-02, 13 days ago.\n2026-09-02 after the close (quarter ended Jul 2026): EPS $0.62 vs $0.58 est (+6.9%), a beat · traded 2026-09-03: gap +4.1%, close +2.0%, volume 2.8× normal\nNext report 2026-12-03 after the close, EPS est $0.70.\n\n");
+    expect(row).not.toContain("2026-06-03");
+    expect(row).toContain("Since 2026-08-14: average target $40.00 to $44.00 (+10.0%); ratings then 13 buy / 6 hold / 1 sell.");
+    expect(row).toContain("## Valuation at $35.16");
+    // The price's age and the move since a date are lines, under no Today heading; no company, history, peers or filings.
+    expect(row).toContain("The last close, Sep 1: no trade yet today.\nSince Aug 1: +4.0%.");
+    for (const gone of ["## Today", "## Company", "## Our history", "## Peer Comparison", "## Recent SEC Filings", "## Financials", "## Insider Activity"]) expect(row).not.toContain(gone);
+  });
+
+  it("at full: the row with every report, then the financials, the returns, the insiders", () => {
+    expect(full).toContain("Last 2 reports: 1 beat, 0 in line, 1 miss.");
+    expect(full).toContain("2026-06-03 after the close (quarter ended Apr 2026): EPS $0.50");
+    expect(full.match(/## Earnings History/g)).toHaveLength(1);
+    expect(full).toContain("## Financials, Annual + Forward Estimates");
+    expect(full).toContain("## $TOST's returns, from its filed annual statements");
+    expect(full).toContain("## Insider Activity\n\nOpen-market buying (Form 4 purchases only): No open-market buying in 30 days.");
+    // The last year's revenue and cash flow price the sales and cash multiples, as the Writer's block does.
+    expect(full.indexOf("## Valuation")).toBeLessThan(full.indexOf("## Financials"));
+    expect(full).not.toContain("## Event date on file");
+    for (const gone of ["## Today", "## Company", "## Peer Comparison", "## Recent SEC Filings"]) expect(full).not.toContain(gone);
+  });
+
+  it("says when no Street row was stored a month ago", () => {
+    expect(monthChange(street, null)).toBe("A month ago: no row stored for it, so no change to compare.");
+  });
+
+  it("leaves the Writer's block as it was: no month's change where its pull read none", () => {
+    expect(formatDataBlock({ ...inputs(chart), analystCoverage: { consensus: null, priceTargets: null, street } })).not.toContain("A month ago");
   });
 });

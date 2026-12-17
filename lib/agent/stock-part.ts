@@ -1,6 +1,6 @@
 /**
  * stock-part.ts — a stock's own part, for any stock (ER-150, final review item 3): its row as get_stocks writes it
- * (the stock table's line: the price, the day, its moves, its market cap and next report, and ours on it), then its
+ * (the stock table's line: the price, the day, its moves and next report, and ours on it), then its
  * chart line (lib/agent/chart-line.ts). The stock's data (lib/agent/context/stock-data.ts) opens with it, so the
  * Writer's first look at a stock has its price as a refresh has it, and the thesis's row says neither.
  */

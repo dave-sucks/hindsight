@@ -638,7 +638,7 @@ export async function writerResearchPhase(
       ideaSource: args.ideaSource ?? null,
       environment,
     };
-    const first = { dataBlock: rawDataBlock, chatFound: args.chatFound };
+    const first = { dataBlock: rawDataBlock, chatFound: args.chatFound, quality: pullOutput.pull?.quality ?? undefined };
 
     const modeConfig = MODES["thesis-writer"];
 
@@ -720,7 +720,7 @@ export async function writerResearchPhase(
       input: writerInput(writerOpts, first, new Date()),
       subject: { kind: "thesis", userId: analyst.userId, accountId: analyst.accountId, environment, analystId: analyst.id, ticker: T, thesisId: existingThesis?.id ?? null },
       // Its own pull, which the save checks against: the stock's data.
-      given: { stockData: first.dataBlock },
+      given: { stockData: first.dataBlock, quality: first.quality },
       runId: args.childRunId,
       toolset,
       source: "thesis-writer",

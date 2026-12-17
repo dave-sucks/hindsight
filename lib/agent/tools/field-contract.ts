@@ -290,10 +290,10 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("find", "TEXT", { note: "A phrase to find in each stock's newest filing of the form." }),
     f("part", "CHOSEN"),
   ],
-  /** Any stock, ours or not (ER-150): the screen, the movers, who reports when, and named stocks in full. */
+  /** Any stock, ours or not (ER-150): the screen, the movers, who reports when, and named stocks at row or full. */
   get_stocks: [
-    f("tickers", "IDENTITY", { note: "A list, never one value or a union (#771); at depth full up to FULL_LIMIT, the rest named in the reply." }),
-    f("depth", "CHOSEN", { note: "line (a row a stock) or full (the named stocks in full)." }),
+    f("tickers", "IDENTITY", { note: "A list, never one value or a union (#771); at row or full up to FULL_LIMIT, the rest named in the reply." }),
+    f("detail", "CHOSEN", { note: "line (default) to scan, row to decide, full to research: every read tool's three words." }),
     f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD; the schema refuses any other shape." }),
     f("ours", "CHOSEN", { note: "The stocks we hold or watch kept (the default) or left out." }),
     f("filters", "JUDGED", { note: "{column, min, max} or {column, is}; a column not in the catalog, or a range on a yes/no column, is refused with the fix." }),

@@ -1,5 +1,5 @@
 /**
- * get_stocks' full read leaves today's volume to the stock's row, which reads a count so far against the normal by that
+ * get_stocks' row and full reads leave today's volume to the stock's line, which reads a count so far against the normal by that
  * time of day. Replayed from the chat of 2026-11-19 at 10:09 ET (run cmwnorgxo000907jmldpk92up), where P's count 39
  * minutes in was read against a full day's average. The bars below are built so the tool's arithmetic gives its ratios.
  */
@@ -45,12 +45,14 @@ const read = async (ticker: string, soFar: number, ratio: number, lastRatio: num
 };
 
 describe("today's volume is said once, by the stock's row", () => {
-  it("the full read's Today line says how it opened, and no volume of its own", async () => {
+  it("the read leaves the day to the stock's line (ER-189: no Today section), and says no volume of its own", async () => {
     at("2026-11-19T15:09:24Z");
     const out = await read("P", 1_516_014, 0.48, 2.29);
     expect(out.data.stocks[0].technicals.today).toEqual({ open: 106.3, gapPct: 5.52 });
     const text: string = out.data.stocks[0].text;
-    expect(text).toContain("Today — opened ");
+    // How it opened stays in the data, for the Writer's block's day section.
+    expect(text).not.toContain("## Today");
+    expect(text).not.toContain("Today — opened ");
     expect(text).not.toContain("so far today");
     expect(text).not.toContain("a full day's 20-day average");
   });

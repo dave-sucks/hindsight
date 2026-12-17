@@ -603,7 +603,7 @@ export const tacticalRun = inngest.createFunction(
         subject: { kind: "thesis", userId: agentConfig.userId, accountId: agentConfig.accountId, environment, analystId: agentConfig.id, ticker: thesis.ticker, thesisId: thesis.id },
         now: new Date(),
         toolset: allTools as ToolSet,
-        given: pull ? { stockData: pull.rawDataBlock } : undefined,
+        given: pull ? { stockData: pull.rawDataBlock, quality: pull.quality ?? undefined } : undefined,
       };
       // The stock read at the depth its record reads it (the trigger run's at a row's, the post-trade write-up's in
       // full), once: its context reads the same. The fire's message names the trigger's note when the row doesn't.

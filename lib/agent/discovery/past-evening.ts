@@ -130,7 +130,8 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
             }),
           );
         },
-        full: async (tickers) => {
+        // Row and full alike: what was known that evening (its sessions and reports); the research reads are today's, not that evening's.
+        deep: async (tickers) => {
           const texts = await Promise.all(
             tickers.map(async (t) => {
               const [bars, reports] = await Promise.all([
