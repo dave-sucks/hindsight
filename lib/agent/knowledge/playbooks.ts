@@ -512,7 +512,7 @@ export function normalDayLine(p: { setup: Setup; entry: number; stop: number; at
 export function widestStopProblem(p: { entry: number; stop: number; widestPct: number }): string | null {
   const dist = Math.abs(p.entry - p.stop);
   if (Math.round((dist / p.entry) * 10_000) / 100 <= p.widestPct) return null;
-  return `the sale ${usd(p.stop)} is ${((dist / p.entry) * 100).toFixed(1)}% from the buy, and this analyst's widest stop is ${p.widestPct}% (the owner's setting): no lower than ${usd(autoStopPrice(p.entry, p.widestPct))}. Where the chart's line is deeper than that, the stop sits at the widest inside it, or the buy waits for a closer price, or passes; the stop doesn't go wider`;
+  return `the sale ${usd(p.stop)} is ${((dist / p.entry) * 100).toFixed(1)}% from the buy at ${usd(p.entry)} (the live price at this call), and this analyst's widest stop is ${p.widestPct}% (the owner's setting): no lower than ${usd(autoStopPrice(p.entry, p.widestPct))}. Where the chart's line is deeper than that, the stop sits at the widest inside it, or the buy waits for a closer price, or passes; the stop doesn't go wider`;
 }
 
 /**

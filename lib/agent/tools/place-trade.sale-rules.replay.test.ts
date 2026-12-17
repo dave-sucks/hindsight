@@ -68,7 +68,7 @@ describe("DOCU 2026-09-09: PEAD's sale rules, read on the sale", () => {
   it("a 10% sale is past the analyst's 8% widest stop on every horizon; an analyst at 10% lets it through (expert review 1.12-1)", async () => {
     for (const horizon of ["TRADE", "TARGET"]) {
       const wide = await buy(56.25, { horizon });
-      expect([horizon, wide.refusal?.message]).toEqual([horizon, expect.stringContaining("the sale $56.25 is 10.0% from the buy, and this analyst's widest stop is 8% (the owner's setting): no lower than $57.50")]);
+      expect([horizon, wide.refusal?.message]).toEqual([horizon, expect.stringContaining("the sale $56.25 is 10.0% from the buy at $62.50 (the live price at this call), and this analyst's widest stop is 8% (the owner's setting): no lower than $57.50")]);
     }
     const widened = await buy(56.25, { horizon: "TARGET", widestPct: 10 });
     expect(widened.refused).toBe(false);
