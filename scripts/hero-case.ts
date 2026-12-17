@@ -994,8 +994,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
   const { record, input, request, missing } = accountRequestOf(c, now);
   const day = Object.keys(c.sentFacts ?? {});
   const cut = Object.keys(c.cutFacts ?? {});
-  const none = missing.filter((id) => !cut.includes(id));
-  console.log(`${name}: Facts: the run's own, as sent on its day (${day.join(", ") || "none"}); written at the cut as of its moment (${cut.join(", ") || "none"})${none.length ? `; nothing that day: ${none.join(", ")}` : ""}.`);
+  console.log(`${name}: Facts: the run's own, as sent on its day (${day.join(", ") || "none"}); written at the cut as of its moment (${cut.join(", ") || "none"})${missing.length ? `; calls the day had no reply for, read today: ${missing.join(", ")}` : ""}.`);
   const rows = c.dayReads?.get_theses ?? {};
   const held = Object.values(rows).filter((r) => r.status === "HOLDING").map((r) => String(r.ticker));
   const tools = pm ? managerTools(c, record, held, Object.keys(rows)) : {};
@@ -1009,7 +1008,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
     // What the model reads, as every case writes it (scripts/request-tokens.ts counts it).
     writeFileSync(`${dirname(writtenPath)}/inputs/${name}.model.json`, JSON.stringify({ system: request.instructions, messages: opening }, null, 1));
   }
-  console.log(`\n# ${name} — ${record.model}, ${record.name}, instructions ${request.instructions.length.toLocaleString("en-US")} characters, first message ${first.length.toLocaleString("en-US")}, ${pm ? `${Object.keys(tools).length} tools` : "OpenAI's web search"}${pm ? `, ${Object.keys(rows).length} stocks' rows (${Object.values(rows).filter((r) => !r.notRecorded).length} recorded)` : ""}`);
+  console.log(`\n# ${name} — ${record.model}, ${record.name}, instructions ${request.instructions.length.toLocaleString("en-US")} characters, first message ${request.message.length.toLocaleString("en-US")}, ${pm ? `${Object.keys(tools).length} tools` : "OpenAI's web search"}${pm ? `, ${Object.keys(rows).length} stocks' rows (${Object.values(rows).filter((r) => !r.notRecorded).length} recorded)` : ""}`);
   console.log(c.what);
   console.log(`Look for: ${c.lookFor}`);
   if (inputsOnly) return { name, passes: 0, runs: 0, lookFor: c.lookFor };

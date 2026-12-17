@@ -187,7 +187,6 @@ describe("the 7:30 Market Reviewer", () => {
     // Its reply is one JSON object, and a note may name only the stocks in its first message.
     expect(body.text.format).toMatchObject({ type: "json_schema", name: "market_review", strict: true });
     expect([...body.text.format.schema.properties.notes.items.properties.tickers.items.enum].sort()).toEqual(["ASML", "MU"]);
-    expect(instructions).toContain("## Notes\nYour reply's \"notes\" are saved on the stocks they name");
     // The AI SDK's roles, and its first message as a text part.
     // Its six reads are made before the message, each a call and its reply (ER-189): the market, its last digest, the stock table, the headlines, the week's filings, the reports.
     expect(body.input.map((m) => m.role)).toEqual(["developer", ...Array(12).fill(undefined), "user"]);
@@ -197,6 +196,7 @@ describe("the 7:30 Market Reviewer", () => {
     expect(message.map((p) => p.type)).toEqual(["input_text"]);
     const firstMessage = message[0].text;
     const instructions = String(body.input[0].content);
+    expect(instructions).toContain("## Notes\nYour reply's \"notes\" are saved on the stocks they name");
     // It opens with its job, has no frame and no trade tool to be told not to use (expert review F1-37).
     expect(instructions).toMatch(/^Your digest is the desk's morning read of the whole market: what a trader needs to know before the open\./);
     expect(instructions).not.toMatch(/Market Intelligence Analyst|Do not make trades|My interpretation is/);
