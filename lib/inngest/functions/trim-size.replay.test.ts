@@ -13,6 +13,9 @@ import { prismaDouble, replayTool, thesisRow, agentConfigRow, accountRow, positi
 import { endedFailed } from "@/lib/replay/ended-failed";
 import { triggerForAgent } from "@/lib/agent/triggers/format";
 
+/** The first turn as the model is sent it: the text, or its up-front reads and the message (lib/agent/engine/calls.ts). */
+const firstTurnText = (a: { prompt?: string; messages?: Array<{ content: unknown }> }) => a.prompt ?? (a.messages ?? []).map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content))).join("\n\n");
+
 const PEAD = "cmnhxpjio000004jvox6kl6c7";
 const TRIM = { id: "5fbb5cdb-e4b3-4559-8703-eaf75798ae79", action: "TRIM", source: "DEFAULT", predicate: { is: "above", value: 16.6, watch: "move", variable: "entry" }, rationale: "Up 16.6% from entry: 2R on a 8.3% stop.", trimPct: 30 };
 
@@ -38,8 +41,8 @@ async function fire(fireMode: string) {
     jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
     jest.doMock("ai", () => ({ ...jest.requireActual("ai"),
-      generateText: jest.fn(async (a: { system?: string; prompt?: string }) => {
-        told.push(String(a.system), String(a.prompt));
+      generateText: jest.fn(async (a: { system?: string; prompt?: string; messages?: Array<{ content: unknown }> }) => {
+        told.push(String(a.system), firstTurnText(a));
         return { steps: [], response: { messages: [] }, text: "" };
       }),
       stepCountIs: () => () => false,

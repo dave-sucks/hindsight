@@ -30,6 +30,9 @@ import {
   REPLAY_USER_ID,
 } from "@/lib/replay";
 
+/** The first turn as the model is sent it: the text, or its up-front reads and the message (lib/agent/engine/calls.ts). */
+const firstTurnText = (a: { prompt?: string; messages?: Array<{ content: unknown }> }) => a.prompt ?? (a.messages ?? []).map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content))).join("\n\n");
+
 const fx = raw as unknown as {
   run: { startedAt: string; parameters: { thesisId: string; triggerId: string; action: string; predicateKind: string } };
   kickoff: Array<{ type: string; text: string }>;
@@ -125,8 +128,8 @@ async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise
     }));
     // The model is the edge: capture what it is told, answer nothing.
     jest.doMock("ai", () => ({ ...jest.requireActual("ai"),
-      generateText: jest.fn(async (args: { prompt?: string; system?: string }) => {
-        if (args.prompt) prompts.push(args.prompt);
+      generateText: jest.fn(async (args: { prompt?: string; messages?: Array<{ content: unknown }>; system?: string }) => {
+        if (args.prompt || args.messages) prompts.push(firstTurnText(args));
         if (args.system) systems.push(args.system);
         return { steps: [], response: { messages: [] }, text: "" };
       }),

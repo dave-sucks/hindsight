@@ -11,6 +11,9 @@ import { POST_TRADE_WRITEUP } from "@/lib/agent/engine/agents/post-trade-writeup
 import { ownFile } from "@/lib/agent/engine/types";
 import { instructionText } from "@/lib/agent/engine/instructions";
 
+/** The first turn as the model is sent it: the text, or its up-front reads and the message (lib/agent/engine/calls.ts). */
+const firstTurnText = (a: { prompt?: string; messages?: Array<{ content: unknown }> }) => a.prompt ?? (a.messages ?? []).map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content))).join("\n\n");
+
 const PEAD = "cmnhxpjio000004jvox6kl6c7";
 const SECULAR = "cmmqxola3000004lbj7c11bfn";
 
@@ -65,8 +68,8 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
     }));
     // The model writes its note the way write_note would: one row on the stock for this run.
     jest.doMock("ai", () => ({ ...jest.requireActual("ai"),
-      generateText: jest.fn(async (a: { system: string; prompt: string; tools: Record<string, unknown> }) => {
-        asked.push({ system: a.system, prompt: a.prompt, tools: Object.keys(a.tools ?? {}) });
+      generateText: jest.fn(async (a: { system: string; prompt?: string; messages?: Array<{ content: unknown }>; tools: Record<string, unknown> }) => {
+        asked.push({ system: a.system, prompt: firstTurnText(a), tools: Object.keys(a.tools ?? {}) });
         if (model.fails) throw new Error("the model call failed");
         const run = (db.store.researchRun as Array<{ id: string }>)[0];
         await create("thesisUpdate", { thesisId: data.thesisId, type: "REVIEWED", summary: "Reviewed", rationale: NOTE, runId: run.id, timestamp: new Date() });

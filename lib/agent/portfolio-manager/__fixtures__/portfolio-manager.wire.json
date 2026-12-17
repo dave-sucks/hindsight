@@ -28,7 +28,7 @@
      },
      {
       "call_id": "upfront-2",
-      "output": "{\"ok\":false,\"error\":\"prisma_1.prisma.order.count is not a function\",\"retryable\":false,\"sources\":[]}",
+      "output": "Nothing waits for the owner.",
       "type": "function_call_output"
      },
      {
@@ -628,7 +628,7 @@
       },
       {
        "call_id": "upfront-2",
-       "output": "{\"ok\":false,\"error\":\"prisma_1.prisma.order.count is not a function\",\"retryable\":false,\"sources\":[]}",
+       "output": "Nothing waits for the owner.",
        "type": "function_call_output"
       },
       {
