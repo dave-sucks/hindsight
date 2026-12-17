@@ -72,6 +72,8 @@ import { FIX_THESE_FIELDS, validateThesisDecision } from "@/lib/agent/thesis-res
 import { getSetup, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { recordedReadText } from "@/lib/agent/theses-text";
+import { analystFull } from "@/lib/agent/analyst-brief";
+import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import { cachedSystem, cachedTools, toolsForHistory } from "@/lib/agent/prompt-cache";
 import { toolsForModel } from "@/lib/agent/model";
@@ -453,6 +455,12 @@ function chatBookOf(c: HeroCase): string | null {
   return recordedReadText({ summary: `${a.watchlist.length} stock${a.watchlist.length === 1 ? "" : "s"} watched.`, data: { watching: a.watchlist } });
 }
 
+/** A pinned chat case's analyst, as get_analysts reads one in full, from the analyst the case saved. */
+function chatAnalystOf(c: HeroCase): string | null {
+  const a = c.promptArgs.scopedAnalyst as (Record<string, unknown> & { triggers?: unknown }) | null | undefined;
+  return a ? analystFull(a as never, null, parseTriggersResilient(a.triggers).triggers) : null;
+}
+
 /** A recorded Writer message's stock data: what sits between its data heading and its closing ask. */
 function dataBlockOf(m: ModelMessage | undefined): string {
   const text = !m ? "" : typeof m.content === "string" ? m.content : m.content.map((p) => ("text" in p ? p.text : "")).join("\n\n");
@@ -680,9 +688,13 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   // The recorded turns in today's words: a call to a tool that is gone is what it did in today's tools, a renamed situation has its new code and a retired one is left out (lib/agent/yardstick/todays-words.ts).
   const argsOf = await toolArgs(toolsForHistory(describedTools(c)) as ToolSet);
   c.messages = inTodaysWords(c.messages, { chat: c.mode === "principal", recorded, keysOf: (t) => argsOf.get(t) ?? null });
-  // A chat's analyst book is its get_stocks read, made before its newest message as the chat's up-front calls are.
+  // A pinned chat's analyst and its book are its get_analysts and get_stocks reads, made before its newest message as the chat's up-front calls are.
   const book = c.mode === "principal" ? chatBookOf(c) : null;
-  if (book) c.messages = withNewestCalls(c.messages, (CHAT.calls ?? []).flatMap((x, i) => (x.tool === "get_stocks" ? [handCall(x.tool, { status: ["HOLDING"], detail: "line" }, book, i + 1)] : [])));
+  const pinned = c.mode === "principal" ? chatAnalystOf(c) : null;
+  const handed: Record<string, [Record<string, unknown>, string | null]> = { get_analysts: [{ analyst: "pinned" }, pinned], get_stocks: [{ status: ["HOLDING"], detail: "line" }, book] };
+  const chatCalls = (CHAT.calls ?? []).flatMap((x, i) => (handed[x.tool]?.[1] ? [handCall(x.tool, handed[x.tool][0], handed[x.tool][1]!, i + 1)] : []));
+  if (chatCalls.length) c.messages = withNewestCalls(c.messages, chatCalls);
+  for (const x of chatCalls) upFront.add(x.toolCallId);
   const tools = describedTools(c);
   const fills = codeFills(c);
   // What the agent was shown, for the yardstick's grades: its instructions and the conversation it was handed.

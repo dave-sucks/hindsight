@@ -91,7 +91,12 @@ const RULES: ReadonlyArray<readonly [string, string]> = [
   ]
 ];
 
+const RESEARCH: ReadonlyArray<readonly [string, string]> = [
+  ["[STRUCTURED:<field>] for the stock's data,", "[STRUCTURED:<field>] for the stock's get_stocks read,"],
+];
+
 export const withEr189HManager = (text: string) => swap(text, MANAGER);
 export const withEr189HDigest = (text: string) => swap(text, DIGEST);
 export const withEr189HReviewer = (text: string) => swap(text, REVIEWER);
 export const withEr189HRules = (text: string) => swap(text, RULES);
+export const withEr189HResearch = (text: string) => swap(text, RESEARCH);
