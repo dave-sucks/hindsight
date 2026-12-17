@@ -320,7 +320,6 @@ describe("the Writer", () => {
       jest.doMock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
       jest.doMock("@/lib/agent/knowledge/load-setup-overrides", () => ({ loadSetupOverrides: async () => ({}) }));
-      jest.doMock("@/lib/performance/load-setup-scorecard", () => ({ loadRecordByPlaybook: async () => ({}) }));
       jest.doMock("@/lib/market-data/finnhub-financials", () => ({ getReportedFinancials: async () => ({ periods: [] }) }));
       jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
       const { writerResearchPhase } = await import("@/lib/agent/run-thesis-writer");

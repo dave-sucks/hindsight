@@ -169,6 +169,12 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     sources: ["hindsight"],
     summary: "The write-ups the account's agents keep at the end of their runs (the Market Reviewer's digest, the evening summary, the Portfolio Manager's, the look back's): one agent's, newest first, each with the day it was written, from a date or the last few.",
   },
+  get_playbooks: {
+    name: "Playbooks",
+    kind: "book",
+    sources: ["hindsight"],
+    summary: "The playbooks as Settings → Playbook shows them, each one's words and its triggers: by name, an analyst's, or a stock's (its analyst's, then its own).",
+  },
   list_analysts: {
     name: "Analysts",
     kind: "book",
@@ -185,7 +191,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Strategy library",
     kind: "book",
     sources: ["hindsight"],
-    summary: "Strategy archetypes and vetted research sources, used when building or editing an analyst.",
+    summary: "Strategy archetypes, the situations and vetted research sources, used when building or editing an analyst and on a stock in a situation.",
   },
 
   // ── Changing a thesis ────────────────────────────────────────────────

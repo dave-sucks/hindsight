@@ -118,6 +118,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // Interview + knowledge grounding
       "ask_question",
       "read_knowledge_library",
+      // The playbooks an analyst is built on, each as Settings → Playbook shows it.
+      "get_playbooks",
       // Live market validation, and where the fence's seed tickers come from.
       "get_stocks",
       "get_market_context",
@@ -139,6 +141,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // Interview + knowledge grounding
       "ask_question",
       "read_knowledge_library",
+      // The playbooks an analyst is built on, each as Settings → Playbook shows it.
+      "get_playbooks",
       // Live market validation, and where a proposed fence gets checked against real names.
       "get_stocks",
       "get_market_context",
@@ -211,6 +215,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // ── Analyst-scoped reads ────────────────────────────────────────
       "get_theses",
       "read_knowledge_library",
+      // A playbook as Settings → Playbook shows it: its words and its triggers.
+      "get_playbooks",
       // ── Live market data ───────────────────────────────────────────
       // get_market_context and get_portfolio_context are not on it: the market numbers and the portfolio on each message carry them.
       // Any stock, ours or not: the screen, the movers, who reports when, one in full.

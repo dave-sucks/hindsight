@@ -20,10 +20,9 @@ import { BREAKOUT_EXPECTED_PCT, CHASE_LIMIT_PCT, NO_PLAYBOOK, expectsWords, PLAC
 import type { When } from "@/lib/agent/triggers/condition";
 import type { PriceStructure, PriceStructureInput } from "@/lib/market-data/price-structure";
 import { autoStopPrice } from "@/lib/agent/position-sizing";
-import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
+import { triggerInputSchema } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPricesOf } from "@/lib/agent/triggers/price-levels";
 import { etDay } from "@/lib/agent/triggers/condition/read";
-import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
 
 /** A template: a stored trigger's own fields, a condition that may name a chart level, and when it is written. */
 const floorSchema = z.object({
@@ -134,11 +133,9 @@ export function howToReadLines(setup: Pick<Setup, "words">): string[] {
  * A playbook, as every run reads it (expert review 1.16-6): one text, the same wherever it is read, as Settings →
  * Playbook shows it, and the same shape for every playbook (Dave, Dec 9: a playbook is its words and its triggers).
  * What it is and what a buy expects, what qualifies, how to read it, its rules, then its lines for a stock we watch and
- * for a stock we hold, each by its reference, and where each key comes from. A Review trigger's
- * reason can name the playbook the stock moves onto, read from the index, or in full on demand. What differs between runs is which playbooks a run gets, never how one reads. Read for one stock, the lines
- * for where the stock is are each marked on it or not (`onStockBySlot`). Pure.
+ * for a stock we hold, each by its reference, and where each key comes from. Pure.
  */
-export function playbookText(setup: Setup, templates: Template[] | null, read: PlaybookRead = {}): string {
+export function playbookText(setup: Setup, templates: Template[] | null): string {
   const w = setup.words;
   const expects = expectsWords(w.expects);
   const shown: Array<{ ref: string; template: Template }> = [];
@@ -154,58 +151,25 @@ export function playbookText(setup: Setup, templates: Template[] | null, read: P
   const side = (held: boolean): string[] => {
     const on: WrittenOn[] = held ? ["PROPOSAL", "FILL"] : ["WATCH"];
     const mine = refs.filter((r) => on.includes(r.template.writtenOn));
-    const whose = held ? "a stock we hold" : "a stock we watch";
-    const marked = read.stock && read.stock.held === held ? read.stock.mark : null;
-    if (!mine.length) return marked ? [`Its lines for ${whose}: none.`] : [];
+    if (!mine.length) return [];
     shown.push(...mine);
-    const line = (r: { ref: string; template: Template }) => {
-      if (!marked) return refLine(r);
-      const there = marked(r.template);
-      const same = there != null && there === sentenceOf(r.template as unknown as Trigger);
-      return `${refLine(r)}${/[.!?]$/.test(r.template.rationale ?? "") ? "" : "."} ${there ? (same ? "On the stock." : `On the stock: ${there}.`) : "Not on it."}`;
-    };
-    return [marked ? `Its lines for ${whose}, each marked on the stock or not:` : `Its lines for ${whose}:`, ...mine.map(line)];
+    return [`Its lines for ${held ? "a stock we hold" : "a stock we watch"}:`, ...mine.map(refLine)];
   };
   return [...words, ...side(false), ...side(true), ...keysLine(shown)].join("\n");
 }
 
-/** How a playbook is read: for one stock, its lines for where the stock is each marked on it or not. */
-export interface PlaybookRead {
-  stock?: { held: boolean; mark: LineOnStock };
-}
-
 /**
- * The analyst's playbooks, each in its one text (`playbookText`), with this analyst's record on each (expert review
- * 2.5-3): `record` is each playbook's record line by id, null when it couldn't be read, and then none is shown. `own`
- * is the stock's playbook when the run reads it in its own block (the_playbook): here it is named, with its record,
- * so it is read once (expert review F1-28).
+ * The analyst's playbooks, each in its one text (`playbookText`). `own` is the stock's playbook when the run reads it
+ * in its own block (the_playbook): here it is named, so it is read once (expert review F1-28).
  */
-export function playbooksBlock(
-  setups: readonly Setup[],
-  playbooks: ((setupId: string) => Template[]) | null,
-  record: Record<string, string> | null = null,
-  own: string | null = null,
-): string {
+export function playbooksBlock(setups: readonly Setup[], playbooks: ((setupId: string) => Template[]) | null, own: string | null = null): string {
   if (!setups.length) return "";
-  const recordLine = (s: Setup) => (record ? [record[s.id] ?? NO_RECORD_LINE] : []);
   const mine = own ? setups.find((s) => s.id === own.toUpperCase()) : undefined;
   const others = setups.filter((s) => s !== mine);
-  const one = (s: Setup) => [playbookText(s, playbooks ? playbooks(s.id) : null), ...recordLine(s)].join("\n");
-  const head = mine ? [`## Your other playbooks\n${[`${playbookTitle(mine)} is the stock's own, in its block.`, ...recordLine(mine)].join(" ")}`] : ["## Your playbooks"];
+  const one = (s: Setup) => playbookText(s, playbooks ? playbooks(s.id) : null);
+  const head = mine ? [`## Your other playbooks\n${playbookTitle(mine)} is the stock's own, in its block.`] : ["## Your playbooks"];
   return [...head, ...others.map(one)].join("\n\n");
 }
-
-/** The stock, as its playbook's lines are marked against it. */
-export interface PlaybookStock {
-  ticker: string;
-  /** A stock we hold reads its playbook's lines for a holding; any other its lines for a watch. */
-  held: boolean;
-  /** Its own triggers, as stored. */
-  triggers: unknown;
-}
-
-/** The stock's own line in a playbook line's place, as a sentence; null when it has none there. */
-export type LineOnStock = (t: Template) => string | null;
 
 /**
  * The stock's trigger in a playbook line's place: one in its slot, as the save and the fill find it
@@ -224,30 +188,9 @@ export function lineThere(stored: Trigger[]): (t: Trigger) => Trigger | undefine
   };
 }
 
-/** A line is on the stock when the stock has a trigger in its place (`lineThere`). */
-export function onStockBySlot(triggers: unknown): LineOnStock {
-  const there = lineThere(parseTriggersResilient(triggers ?? []).triggers as Trigger[]);
-  return (t) => {
-    const hit = there(t as unknown as Trigger);
-    return hit ? sentenceOf(hit) : null;
-  };
-}
-
-/**
- * The stock's playbook, one block (expert review 2.5-1): its one text (`playbookText`), its lines for where the stock
- * is (a holding's or a watch's) each marked on the stock or not (`onStockBySlot`; a replay whose recording kept only
- * sentences hands its own match). The stock's own line is said only where it reads differently from the playbook's (a
- * priced key): the same sentence twice told the run nothing (expert review F1-28). A stock with no playbook says so
- * under the same heading, in the one word (`NO_PLAYBOOK`, ER-150).
- */
-export function stockPlaybookText(
-  stock: PlaybookStock,
-  setup: Setup | null,
-  templates: Template[] | null,
-  onStock: LineOnStock = onStockBySlot(stock.triggers),
-): string {
-  const T = stock.ticker.toUpperCase();
-  return [`## $${T}'s playbook`, setup ? playbookText(setup, templates, { stock: { held: stock.held, mark: onStock } }) : NO_PLAYBOOK].join("\n");
+/** The stock's playbook, one block: its one text (`playbookText`) under the stock's heading, or "none" (`NO_PLAYBOOK`, ER-150). */
+export function stockPlaybookText(ticker: string, setup: Setup | null, templates: Template[] | null): string {
+  return [`## $${ticker.toUpperCase()}'s playbook`, setup ? playbookText(setup, templates) : NO_PLAYBOOK].join("\n");
 }
 
 /**

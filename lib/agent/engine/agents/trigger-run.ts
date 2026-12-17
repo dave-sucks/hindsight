@@ -32,7 +32,7 @@ export const TRIGGER_RUN: AgentRecord = {
   // today reads each one's buy: 0 of 247 trigger runs since Nov 1 opened one from the index
   // (docs/plans/MISSING_PLAYBOOKS_2026-12-09.md). Then the stock's own playbook, its lines for where the stock is (a
   // holding's on a holding, so a fire on one is judged against the plan written for it: MU's add fire, Dec 1, unit
-  // 5.4), each marked on the stock or not; a stock with none is told so (expert review 2.5-1). The stock's situations
+  // 5.4); a stock with none is told so (expert review 2.5-1). The stock's situations
   // end the instructions: what is the stock's goes after what is shared, so the shared part caches (docs/plans/TOOLS.md).
   instructions: ["the_analyst", "trigger-run.md", "playbooks", "the_playbook", "situations"],
   // The market numbers and the portfolio, its cash and industries before a buy or an add (positions design, PR 8); the

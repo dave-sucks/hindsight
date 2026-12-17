@@ -293,7 +293,7 @@ describe("the trigger run's situations: the skills as written, the part for its 
 
 describe("a trigger fire's request: the stock's own playbook (expert review 2.5-1)", () => {
   const review: Trigger = { id: "ep-gap", action: "REVIEW", fireMode: "ASK_NOW", predicate: { match: "all", conditions: [{ watch: "gap", value: 8 }, { watch: "volume", value: 3 }] }, rationale: "The run reads the news and writes the triggers below." };
-  const block = thePlaybookText({ ticker: "HPE", held: false, triggers: [review] }, getSetup("EPISODIC_PIVOT")!, (id) => playbookTemplates(null, id));
+  const block = thePlaybookText("HPE", getSetup("EPISODIC_PIVOT")!, (id) => playbookTemplates(null, id));
 
   it("prints the stock's playbook as its loader writes it; putting one of its triggers on by reference is the trigger tool's own field", () => {
     const prompt = triggerRunSent(makeArgs({ trigger: review, position: null, stock: { ticker: "HPE", direction: "LONG", row: row() }, playbooks: block }));
@@ -304,11 +304,11 @@ describe("a trigger fire's request: the stock's own playbook (expert review 2.5-
   });
 
   it("a playbook that couldn't be read says so, and the run writes none from it", () => {
-    const unread = thePlaybookText({ ticker: "HPE", held: false, triggers: [] }, getSetup("EPISODIC_PIVOT")!, null);
+    const unread = thePlaybookText("HPE", getSetup("EPISODIC_PIVOT")!, null);
     expect(triggerRunSent(makeArgs({ trigger: review, position: null, playbooks: unread }))).toContain("The playbook couldn't be read: write no trigger from it.");
   });
 
   it("a stock with no playbook says so, in the one word (ER-150)", () => {
-    expect(triggerRunSent(makeArgs({ playbooks: thePlaybookText({ ticker: "HPE", held: false, triggers: [] }, null, null) }))).toContain("## $HPE's playbook\nnone");
+    expect(triggerRunSent(makeArgs({ playbooks: thePlaybookText("HPE", null, null) }))).toContain("## $HPE's playbook\nnone");
   });
 });

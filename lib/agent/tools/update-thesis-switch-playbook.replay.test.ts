@@ -115,14 +115,15 @@ describe("a holding switched to the playbook it fits", () => {
     const lines = activity();
     expect(lines).toContain("Playbook now Base breakout, was Episodic pivot / earnings gap: 3 lines of the old playbook's came off; 4 lines of Base breakout's went on. The floor stays: Sell if below $74.40.");
 
-    // The reply gives the new playbook whole, its one text, as every run reads it (expert review 1.16-6): its lines for a
-    // holding each marked on the stock. The agent just picked it and needs its rules and triggers (ER-150).
+    // The reply gives the new playbook whole, its one text, as every run reads it (expert review 1.16-6). The agent just
+    // picked it and needs its rules and triggers (ER-150); nothing says which lines are on the stock (ER-189).
     const playbook = String(result.data.playbook);
     const breakout = getSetup("BASE_BREAKOUT")!;
     expect(playbook.split("\n").slice(0, 3)).toEqual(["## $CSCO's playbook", `Base breakout (BASE_BREAKOUT): ${breakout.words.about}`, `What it expects: a buy expects ${expectsWords(breakout.words.expects)}`]);
     expect(playbook).toContain(`Its rules: ${breakout.words.rules.join("; ")}`);
     expect(playbook).toContain("Its lines for a stock we hold");
-    expect(playbook).toMatch(/- H\d · .*On the stock/);
+    expect(playbook).toMatch(/^- H1 · /m);
+    expect(playbook).not.toMatch(/On the stock|Not on it/);
     expect(playbook).not.toContain("What qualifies:");
   });
 

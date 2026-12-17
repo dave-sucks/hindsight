@@ -62,8 +62,9 @@ describe("a thesis brings its own playbook, and its analyst's to pick from", () 
     const text = await withDb(seed, async ({ FACTS }) => FACTS.the_playbook.thesis!(thesisRun("NVDA", "t1") as never));
     expect(text).toContain("## $NVDA's playbook");
     expect(text).toContain("Post-earnings drift");
-    // A holding's lines, each marked on the stock or not (expert review 2.5-1).
-    expect(text).toContain("Its lines for a stock we hold, each marked on the stock or not:");
+    // The playbook as Settings → Playbook shows it: nothing says which lines are on the stock (ER-189).
+    expect(text).toContain("Its lines for a stock we hold:\n");
+    expect(text).not.toMatch(/On the stock|Not on it/);
     expect(text).not.toContain("Pullback to a rising moving average");
   });
 

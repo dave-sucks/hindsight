@@ -337,11 +337,6 @@ export interface WriterResearchPromptOpts {
   researchNotes?: string | null;
   /** Whose thesis the stock came from, when it came from one. */
   ideaSource?: IdeaSource | null;
-  /**
-     * This analyst's own record on each playbook, a line each by playbook id ("Our record: 3 closed, none won, ...");
-     * each of its playbooks ends with its own. Absent or null: it couldn't be read, and no record line is shown.
-     */
-  setupRecord?: Record<string, string> | null;
   /** The trade we're in on a holding (lib/agent/context/the-trade.ts), which the Holding refresh reads. */
   theTrade?: string | null;
   /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
@@ -421,8 +416,8 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
     context: {
       the_analyst: analystBrief(opts.analyst),
       // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
-      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
-      the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
+      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, t ? (setup?.id ?? null) : null),
+      the_playbook: t ? thePlaybookText(T, setup, opts.playbooks ?? null) : null,
       the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
       situations: refreshing ? situationsText(T, opts.situations) : null,
       stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,

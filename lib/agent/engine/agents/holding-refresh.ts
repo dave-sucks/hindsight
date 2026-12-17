@@ -28,7 +28,7 @@ export const HOLDING_REFRESH: AgentRecord = {
   subject: "thesis",
   model: MODES["thesis-writer"].model,
   maxSteps: MODES["thesis-writer"].maxSteps,
-  // The stock's playbook in full, its lines for a holding each marked on the stock or not, which it can put back by reference;
+  // The stock's playbook in full, whose lines it can put back by reference;
   // then the analyst's playbooks in full, the stock's own named, as the trigger run gets them (the analyst block already
   // names them, so no index). Shown each playbook's buy checklist as a holding's, MU, NVDA and CSCO were filed under none
   // on Dec 4 (g-holding-none): each one's text now has its lines for a stock we hold apart from its buy.

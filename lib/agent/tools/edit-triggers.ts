@@ -27,13 +27,13 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { TRIGGER_EDITS } from "@/lib/agent/tools/thesis-fields";
 import { editTriggerOpSchema, isChartKey, predicateInputSchema, triggerAddSchema, triggerEditSchema, triggerPredicateSchema, withToolNames, type TriggerEdit } from "@/lib/agent/triggers/schema";
 import { NO_SETUP_FITS, PLACEHOLDERS, SETUP_IDS, fillTemplate, getSetup, isNamedSetup, playbookName, type Placeholder, type TemplatePredicate } from "@/lib/agent/knowledge/setups";
-import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, linesOf, notWrittenLine, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
+import { NO_EVENT_DATE, PLAYBOOK_UNREAD, fillValue, linesOf, notWrittenLine, lineThere, missingKeys, playbookRefs, pricedTemplate, stockPlaybookText, templateSentence, templateWords, watchMoveWrites, type FillPrices } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { loadFillChart } from "@/lib/proposals/fill-chart";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
-import { playbookLineKey } from "@/lib/agent/triggers/condition/slot";
+import { playbookLineKey, triggerSlot } from "@/lib/agent/triggers/condition/slot";
 import { conditionsOf, sentenceOf, type When } from "@/lib/agent/triggers/condition";
 import { etDay } from "@/lib/agent/triggers/condition/read";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -107,7 +107,7 @@ const schema = z.object({
     .describe(
       "The playbook the stock is traded on; on a stock we hold, the one that manages the trade we're in. NONE when none fits; on a holding, only when none can, and your note says how it is managed until it is sold or moved. Send it alone, before the triggers you fit to it. " +
         "Naming another takes the old playbook's lines off (on a holding, its lines for a holding; the floor stays) and puts the new one's on, each priced from today's chart; a line that can't be priced today is left off, and the reply says which. NONE leaves a watch's lines as they are. " +
-        "The reply gives the new playbook: its rules and its lines, each marked on the stock or not.",
+        "The reply gives the new playbook: its words and its lines.",
     ),
 });
 
@@ -397,6 +397,52 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; ed
   return { adds: out, edits: reprices, refused };
 }
 
+/** A playbook's name for one of its lines (W1, H2), as the playbook lists them (`playbookRefs`). */
+const PLAYBOOK_LABEL = /^[WH]\d+$/i;
+
+/**
+ * An edit or a removal that names a playbook's label (W1, H2) where the trigger's id goes: a label is the playbook's
+ * name for a line, never a trigger on the stock, so the op can't land. Each is refused with the id of the stock's
+ * trigger that came from that line, or says the stock has none from it.
+ * `byRef`: the call's adds take a playbook line by its label. Pure.
+ */
+export function labelsAsIds(
+  ops: ReadonlyArray<{ op: "edit" | "remove"; id: string }>,
+  p: { ticker: string; setupId: string | null; templates: Template[] | null; stored: Trigger[]; byRef: boolean },
+): TriggerOpResult[] {
+  const short = shortIds(p.stored.map((t) => t.id));
+  const named = (t: Trigger) => `${short.get(t.id) ?? t.id} ("${sentenceOf(t)}")`;
+  const ids = p.stored.length ? ` Its triggers are ${p.stored.map(named).join("; ")}.` : ` It has no triggers of its own.`;
+  const refs = p.templates ? playbookRefs(p.templates) : [];
+  return ops.flatMap(({ op, id }) => {
+    if (!PLAYBOOK_LABEL.test(id.trim()) || p.stored.some((t) => t.id === id)) return [];
+    const ref = id.trim().toUpperCase();
+    const label = `${ref} is a playbook's name for one of its lines, not a trigger id`;
+    const refuse = (reason: string): TriggerOpResult => ({ op, id, ok: false, text: `${op === "edit" ? "Edit" : "Remove"} trigger ${id}`, reason });
+    if (!isNamedSetup(p.setupId)) return [refuse(`${label}, and $${p.ticker} has no playbook.${ids}`)];
+    if (!p.templates) return [refuse(`${label}. ${PLAYBOOK_UNREAD}, so which trigger came from ${ref} can't be said.${ids}`)];
+    const found = refs.find((r) => r.ref === ref);
+    if (!found) return [refuse(`${label}, and $${p.ticker}'s playbook (${getSetup(p.setupId)?.words.name ?? p.setupId}) has no ${ref}: its lines are ${refs.map((r) => r.ref).join(", ") || "none"}.${ids}`)];
+    const line = found.template as unknown as Trigger;
+    const there = p.stored.find((t) => t.playbook === found.template.writtenOn && triggerSlot(t) === triggerSlot(line)) ?? lineThere(p.stored)(line);
+    const words = `${ref} is the playbook's name for its line "${templateWords(found.template)}", not a trigger id`;
+    if (there) return [refuse(`${words}. On $${p.ticker} that line is trigger ${named(there)}: send ${short.get(there.id) ?? there.id} as the id.`)];
+    return [refuse(`${words}, and $${p.ticker} has no trigger from it.${ids}${p.byRef ? ` To put it on, add it by its reference (playbook_trigger "${ref}").` : ""}`)];
+  });
+}
+
+/** The edits and removals of this call that name a playbook's label for an id, each refused with the right id (`labelsAsIds`). */
+async function labelRefusals(args: EditArgs, ctx: ToolContext): Promise<TriggerOpResult[]> {
+  const ops = [...((args.edit ?? []) as Edit[]).map((e) => ({ op: "edit" as const, id: e.id })), ...(args.remove ?? []).map((r) => ({ op: "remove" as const, id: r.id }))];
+  if (!ops.some((o) => PLAYBOOK_LABEL.test(o.id.trim()))) return [];
+  const thesis = await prisma.thesis.findUnique({ where: { id: args.thesis_id }, select: { ticker: true, setupId: true, triggers: true, userId: true } });
+  // A thesis the save can't find or doesn't own refuses the call itself.
+  if (!thesis || thesis.userId !== ctx.userId) return [];
+  const stored = parseTriggersResilient(thesis.triggers).triggers as Trigger[];
+  const templates = isNamedSetup(thesis.setupId) ? await loadPlaybook(ctx.accountId, thesis.setupId) : null;
+  return labelsAsIds(ops, { ticker: thesis.ticker, setupId: thesis.setupId, templates, stored, byRef: pricesFromTheChart(ctx) });
+}
+
 /**
  * What the model reads of edit_triggers' reply: the answer without the stock card, and the playbook a stock moved onto
  * as text after it, its lines one a line, not one escaped string inside the answer (ER-150).
@@ -427,7 +473,10 @@ async function editTheTriggers(args: EditArgs, ctx: ToolContext, ownersYes: bool
     if (off) return { summary: off, data: { ok: false, error: "not_the_analysts_playbook", message: off }, sources: [] };
   }
   const writer = pricesFromTheChart(ctx);
-  const edits = (args.edit ?? []) as Edit[];
+  // A playbook's label sent where a trigger's id goes is refused with the stock's trigger from that line.
+  const asLabels = await labelRefusals(args, ctx);
+  const labelled = new Set(asLabels.map((r) => r.id));
+  const edits = ((args.edit ?? []) as Edit[]).filter((e) => !labelled.has(e.id));
   const keyedEdit = edits.some((e) => typeof e.price === "string" || keysIn(e.condition).length > 0);
   const moving = isNamedSetup(args.setup_id);
   const needChart = needsPricing(args.add ?? []) || keyedEdit || moving;
@@ -444,12 +493,12 @@ async function editTheTriggers(args: EditArgs, ctx: ToolContext, ownersYes: bool
   // A line the move takes off: the agent's own removal of it is the move's, and an edit of it can't land.
   const moveOff = new Set(move?.remove.map((r) => r.id) ?? []);
   const offByMove = (ref: string) => moveOff.has(resolveTriggerId(ref, moveOff));
-  const removes = (args.remove ?? []).filter((r) => !offByMove(r.id));
+  const removes = (args.remove ?? []).filter((r) => !offByMove(r.id) && !labelled.has(r.id));
   const editsKept = editsPriced.edits.filter((e) => !offByMove((e as { id: string }).id));
   const offRefused = editsPriced.edits
     .filter((e) => offByMove((e as { id: string }).id))
     .map((e) => ({ op: "edit" as const, id: (e as { id: string }).id, ok: false, text: `Edit trigger ${(e as { id: string }).id}`, reason: "It is the old playbook's line, and it comes off with the move." }));
-  const refused = [...addsPriced.refused, ...editsPriced.refused, ...offRefused];
+  const refused = [...asLabels, ...addsPriced.refused, ...editsPriced.refused, ...offRefused];
   const nothingElse = !priced.length && !editsKept.length && !removes.length && args.setup_id === undefined;
   if (refused.length && nothingElse) {
     return { summary: `No trigger change: ${refused.map((r) => r.reason).join(" ")}`, data: { ok: false, error: "not_written", message: refused.map((r) => `${r.text} — ${r.reason}`).join(" "), trigger_ops: refused } };
@@ -499,7 +548,7 @@ async function editTheTriggers(args: EditArgs, ctx: ToolContext, ownersYes: bool
   if (move && data.ok !== false && now) {
     const overrides = await loadSetupOverrides(ctx.accountId);
     const setup = getSetup(args.setup_id!, overrides);
-    if (setup) reply.playbook = stockPlaybookText({ ticker: now.ticker, held: false, triggers: now.stored }, setup, move.templates);
+    if (setup) reply.playbook = stockPlaybookText(now.ticker, setup, move.templates);
   }
   if (now && Array.isArray(reply.trigger_ops)) {
     const list = reply.trigger_ops as TriggerOpResult[];

@@ -1070,7 +1070,7 @@ export async function saveThesis(
     // own, the block a run on the stock opens with (its rules, then its lines for a holding). The same for every caller.
     const overrides = await loadSetupOverrides(ctx.accountId);
     const setup = named ? getSetup(named, overrides) : null;
-    if (setup) switchedTo = stockPlaybookText({ ticker: existing.ticker, held: true, triggers: on?.triggers ?? afterOff }, setup, templates);
+    if (setup) switchedTo = stockPlaybookText(existing.ticker, setup, templates);
   }
 
   // ── A watch moved onto another playbook ──

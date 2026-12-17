@@ -80,21 +80,16 @@ it("a situation is read by its name on the stock's row, in any case, or by its c
   expect(unknown.index?.length).toBeGreaterThan(5);
 });
 
-describe("the model reads a playbook once, as its one text (ER-150)", () => {
-  it("an entry is the playbook's text, not the text and the object", async () => {
-    const { playbookText } = jest.requireActual<typeof import("@/lib/agent/knowledge/playbooks")>("@/lib/agent/knowledge/playbooks");
-    const { getSetup } = jest.requireActual<typeof import("@/lib/agent/knowledge/setups")>("@/lib/agent/knowledge/setups");
-    const { result, modelSaw } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "setup", id: "MA_PULLBACK" } });
-    expect(modelSaw).toBe((result.data as { content: string }).content);
-    expect(modelSaw).toBe(playbookText(getSetup("MA_PULLBACK")!, getSetup("MA_PULLBACK")!.triggers));
-    expect((result.data as Record<string, unknown>).entry).toBeUndefined();
-  });
-
-  it("the list is each playbook's line, the first line of its text", async () => {
-    const { playbookLine } = jest.requireActual<typeof import("@/lib/agent/knowledge/playbooks")>("@/lib/agent/knowledge/playbooks");
-    const { SETUPS } = jest.requireActual<typeof import("@/lib/agent/knowledge/setups")>("@/lib/agent/knowledge/setups");
-    const { modelSaw } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "setup" } });
-    expect(modelSaw).toBe(SETUPS.map((s) => `- ${playbookLine(s)}`).join("\n"));
+describe("the model reads an entry once, as its one text (ER-150)", () => {
+  it("the library has no playbook topic: a playbook is get_playbooks' (ER-189)", async () => {
+    const { loaded } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "archetype" } });
+    type Made = { description?: string; inputSchema: { safeParse: (v: unknown) => { success: boolean } } };
+    const make = (loaded as { readKnowledgeLibrary: (c: unknown) => Made }).readKnowledgeLibrary;
+    for (const runMode of ["PRINCIPAL_CHAT", "BUILDER"]) {
+      const tool = make({ runId: "r", userId: "u", accountId: "a", runMode });
+      expect([runMode, tool.inputSchema.safeParse({ topic: "setup" }).success]).toEqual([runMode, false]);
+      expect([runMode, /playbook/i.test(tool.description ?? "")]).toEqual([runMode, false]);
+    }
   });
 
   it("the builder's archetype list carries each one's tagline, which it offers the owner as the choice (ER-150)", async () => {
@@ -105,13 +100,13 @@ describe("the model reads a playbook once, as its one text (ER-150)", () => {
   });
 
   it("a list is the one table on the run page, a row per entry by its name, the same entries the model reads as lines with their ids (ER-150 review)", async () => {
-    const { SETUPS } = jest.requireActual<typeof import("@/lib/agent/knowledge/setups")>("@/lib/agent/knowledge/setups");
-    const { result } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "setup" } });
+    const { archetypeIndex } = jest.requireActual<typeof import("@/lib/agent/knowledge/strategy-archetypes")>("@/lib/agent/knowledge/strategy-archetypes");
+    const { result } = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "archetype" } });
     const [table] = (result.data as { items: Array<{ kind: string; columns: string[]; rows: Array<{ cells: string[] }> }> }).items;
     expect(table.kind).toBe("table");
-    expect(table.columns).toEqual(["Playbook", "What it is"]);
-    // The page names a playbook by its name; the id is the model's (its line).
-    expect(table.rows.map((r) => r.cells)).toEqual(SETUPS.map((s) => [s.words.name, s.words.about]));
+    expect(table.columns).toEqual(["Archetype", "What it is"]);
+    // The page names an entry by its name; the id is the model's (its line).
+    expect(table.rows.map((r) => r.cells)).toEqual(archetypeIndex().map((a) => [a.name, a.tagline]));
     const situations = await replayTool("read-knowledge-library", "readKnowledgeLibrary", { args: { topic: "situation" } });
     expect((situations.result.data as { items: Array<{ columns: string[] }> }).items[0].columns).toEqual(["Situation"]);
   });

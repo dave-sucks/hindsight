@@ -89,31 +89,20 @@ describe("the stop a buy gets when it names none: the playbook's chart line, nev
 });
 
 describe("the stock's playbook, as the run after the buy reads it (expert review 2.5-1)", () => {
-  it("lists the holding's lines by the playbook's own numbers, each marked on the stock, with its line, or not on it", () => {
+  it("lists its lines for a watch and for a holding, each by its reference", () => {
     const templates = PLAYBOOK_TEMPLATES.COMPOUNDER_ACCUMULATION;
-    const floor = templates.find((t) => t.writtenOn === "PROPOSAL")!;
-    const onStock = (t: (typeof templates)[number]) => (t === floor ? "Sell if below $868" : null);
-    const text = stockPlaybookText({ ticker: "gev", held: true, triggers: [] }, getSetup("COMPOUNDER_ACCUMULATION")!, templates, onStock);
+    const text = stockPlaybookText("gev", getSetup("COMPOUNDER_ACCUMULATION")!, templates);
     expect(text).toMatchSnapshot();
     expect(text.split("\n")[0]).toBe("## $GEV's playbook");
-    expect(text).toContain("On the stock: Sell if below $868.");
-    expect(text).toContain("Not on it.");
-    // The playbook whole, as every run reads it (expert review 1.16-6): its lines for a watch too, unmarked on a holding.
+    // The playbook as Settings → Playbook shows it, its words and its triggers: nothing says which lines are on the stock (ER-189).
+    expect(text).not.toMatch(/On the stock|Not on it|marked/);
     expect(text).toMatch(/^- W1 · Buy if above \{pivot\}.* in a long uptrend\.$/m);
-  });
-
-  it("on a holding: what a buy needs said as a buy's, and a line that reads as the playbook's is marked, not repeated (expert review F1-28)", () => {
-    const templates = PLAYBOOK_TEMPLATES.COMPOUNDER_ACCUMULATION;
-    const clock = templates.find((t) => t.writtenOn !== "WATCH" && t.action === "REVIEW")!;
-    const held = stockPlaybookText({ ticker: "GEV", held: true, triggers: [] }, getSetup("COMPOUNDER_ACCUMULATION")!, templates, (t) => (t === clock ? "Review every 30 days" : null));
-    expect(held).toContain("What qualifies a buy: Return on capital");
-    expect(held).toContain("Its rules: ");
-    expect(held).toContain("- H2 · Review every 30 days — The watch's clock, kept on the holding. On the stock.");
-    // A watch reads the same text, its watch lines marked.
-    expect(stockPlaybookText({ ticker: "GEV", held: false, triggers: [] }, getSetup("COMPOUNDER_ACCUMULATION")!, templates)).toContain("What qualifies a buy: Return on capital");
+    expect(text).toContain("- H2 · Review every 30 days — The watch's clock, kept on the holding.\n");
+    expect(text).toContain("What qualifies a buy: Return on capital");
+    expect(text).toContain("Its rules: ");
   });
 
   it("says a stock with no playbook has none", () => {
-    expect(stockPlaybookText({ ticker: "NVDA", held: false, triggers: [] }, null, null)).toBe("## $NVDA's playbook\nnone");
+    expect(stockPlaybookText("NVDA", null, null)).toBe("## $NVDA's playbook\nnone");
   });
 });

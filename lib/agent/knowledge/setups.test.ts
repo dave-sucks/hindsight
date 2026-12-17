@@ -22,7 +22,7 @@ import {
   type PlaybookWords,
 } from "./setups";
 import { STRATEGY_ARCHETYPES } from "./strategy-archetypes";
-import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
+import { getPlaybooks } from "@/lib/agent/tools/get-playbooks";
 import { createToolContext } from "@/lib/agent/tool-context";
 
 /** The words of every playbook, and nothing else. */
@@ -188,24 +188,25 @@ describe("the setup catalog", () => {
   });
 });
 
-describe("read_knowledge_library — topic 'setup'", () => {
+describe("get_playbooks — the playbooks by name (ER-189)", () => {
   type Run = { execute: (a: unknown, o: unknown) => Promise<{ ok: boolean; summary: string; data: Record<string, unknown> }> };
-  const tool = readKnowledgeLibrary(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as Run;
+  const tool = getPlaybooks(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as Run;
   const opts = { toolCallId: "t", messages: [] };
 
-  it("returns the index of eight", async () => {
-    const r = await tool.execute({ topic: "setup" }, opts);
+  it("with nothing named, lists the eight, a line each", async () => {
+    const r = await tool.execute({}, opts);
     expect(r.ok).toBe(true);
-    expect(r.data.count).toBe(8);
-    expect(r.summary).toMatch(/^8 playbooks:/);
+    const lines = r.summary.split("\n");
+    expect(lines[0]).toBe("## The playbooks");
+    expect(lines.slice(1)).toHaveLength(8);
+    expect(lines[1]).toMatch(/^- .+ \([A-Z_]+\): /);
   });
 
-  it("returns a full entry: the playbook's one text, the same a run on a stock reads (expert review 1.16-6)", async () => {
-    const r = await tool.execute({ topic: "setup", id: "PEAD" }, opts);
-    expect(r.data.found).toBe(true);
-    const content = String(r.data.content);
+  it("returns a playbook's one text, the same a run on a stock reads (expert review 1.16-6)", async () => {
+    const r = await tool.execute({ names: ["PEAD"] }, opts);
+    const content = r.summary;
+    expect(content).toBe(`## The playbook\n${playbookText(getSetup("PEAD")!, playbookTemplates(null, "PEAD"))}`);
     expect(content).toContain("Post-earnings drift (PEAD)");
-    expect(content).toBe(playbookText(getSetup("PEAD")!, playbookTemplates(null, "PEAD")));
     expect(content).toContain("What qualifies a buy: Reported 1 to 3 trading days ago");
     expect(content).toContain("Its lines for a stock we watch:\n- W1 · Buy if above {reportDayMid} (the report day's middle) and within 3 trading days after the report's first trading day — The report held: above the report day's middle.");
     // A holding's lines are H1, H2…: those that come with the buy, then those written at the fill.
@@ -214,12 +215,19 @@ describe("read_knowledge_library — topic 'setup'", () => {
     expect(content).not.toMatch(/Trim|Review 60 trading days after the buy/);
     expect(content).not.toContain('"predicate"');
     expect(content).not.toMatch(/^(Stop|Target|Trail|Time|  Condition):/m);
+    // Its words and its triggers, nothing else: no record of ours on it.
+    expect(content).not.toContain("Our record");
   });
 
-  it("names the available setups on an unknown id", async () => {
-    const r = await tool.execute({ topic: "setup", id: "NOPE" }, opts);
-    expect(r.data.found).toBe(false);
-    expect(String(r.data.hint)).toContain("BASE_BREAKOUT");
+  it("reads a playbook by its name too, in any case", async () => {
+    const byId = await tool.execute({ names: ["PEAD"] }, opts);
+    expect((await tool.execute({ names: ["post-earnings drift"] }, opts)).summary).toBe(byId.summary);
+  });
+
+  it("names the playbooks there are on an unknown name", async () => {
+    const r = await tool.execute({ names: ["NOPE"] }, opts);
+    expect(r.summary).toContain("No playbook is named NOPE");
+    expect(r.summary).toContain("Base breakout (BASE_BREAKOUT)");
   });
 });
 

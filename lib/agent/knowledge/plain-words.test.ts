@@ -1,7 +1,7 @@
 /**
  * A playbook in plain words, everywhere an agent reads one: the playbooks
  * block (the Writer, a trigger run on a watch's review), the analyst's
- * playbook lines, a stock's playbook checks, and read_knowledge_library. No
+ * playbook lines, a stock's playbook checks, and get_playbooks. No
  * data-model path (`chart.base.pivot`, `Thesis.catalystDate`), no ticket id,
  * no section of a document the agent never sees, no JSON, and a key
  * (`{pivot}`) only on a trigger's line and the line saying where each comes from.
@@ -14,7 +14,7 @@ jest.mock("@/lib/agent/knowledge/load-playbook", () => {
 });
 import { SETUPS } from "./setups";
 import { playbooksBlock, playbookText, playbookTemplates } from "./playbooks";
-import { readKnowledgeLibrary } from "@/lib/agent/tools/read-knowledge-library";
+import { getPlaybooks } from "@/lib/agent/tools/get-playbooks";
 import { createToolContext } from "@/lib/agent/tool-context";
 
 const NOT_PLAIN = [/\b(chart|Thesis|Position|setup)\.[a-z]/, /DAV-\d+/, /\bPart [A-Z]\d?\b/, /\bruling \d\b/];
@@ -36,11 +36,11 @@ describe("a playbook in plain words, everywhere an agent reads one", () => {
     for (const s of SETUPS) expect(problems(playbookText(s, playbookTemplates(null, s.id)))).toEqual([]);
   });
 
-  it("read_knowledge_library's playbook, every one", async () => {
-    const tool = readKnowledgeLibrary(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as { execute: (a: unknown, o: unknown) => Promise<{ data: { content: string } }> };
+  it("get_playbooks' playbook, every one", async () => {
+    const tool = getPlaybooks(createToolContext({ runId: "t", userId: "u" } as never)) as unknown as { execute: (a: unknown, o: unknown) => Promise<{ summary: string }> };
     for (const s of SETUPS) {
-      const r = await tool.execute({ topic: "setup", id: s.id }, { toolCallId: "t", messages: [] });
-      expect([s.id, problems(r.data.content)]).toEqual([s.id, []]);
+      const r = await tool.execute({ names: [s.id] }, { toolCallId: "t", messages: [] });
+      expect([s.id, problems(r.summary)]).toEqual([s.id, []]);
     }
   });
 });

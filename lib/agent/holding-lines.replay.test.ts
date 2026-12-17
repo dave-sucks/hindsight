@@ -37,7 +37,7 @@ describe("what the Holding refresh reads of its analyst's playbooks", () => {
   });
 
   it("MU's analyst: each playbook's lines for a holding, its rules and how to read it, and what a buy needs said as a buy's", () => {
-    const text = analystPlaybooksText(TECH_LEADERS, templates, null)!;
+    const text = analystPlaybooksText(TECH_LEADERS, templates)!;
     expect(text.startsWith("## Your playbooks\n\nBase breakout (BASE_BREAKOUT): ")).toBe(true);
     for (const s of TECH_LEADERS) expect(text).toContain(`${s.words.name} (${s.id}): `);
     expect(text.match(/Its lines for a stock we hold:/g)).toHaveLength(4);
@@ -49,16 +49,17 @@ describe("what the Holding refresh reads of its analyst's playbooks", () => {
     expect(text.match(/What qualifies a buy: /g)).toHaveLength(4);
   });
 
-  it("the stock's own playbook is named with its record and left to its own block (expert review F1-28)", () => {
-    const text = analystPlaybooksText(TECH_LEADERS, templates, { BASE_BREAKOUT: "Our record: 3 closed trades." }, "BASE_BREAKOUT")!;
-    expect(text).toContain("## Your other playbooks\nBase breakout (BASE_BREAKOUT) is the stock's own, in its block. Our record: 3 closed trades.");
+  it("the stock's own playbook is named and left to its own block (expert review F1-28)", () => {
+    const text = analystPlaybooksText(TECH_LEADERS, templates, "BASE_BREAKOUT")!;
+    expect(text).toContain("## Your other playbooks\nBase breakout (BASE_BREAKOUT) is the stock's own, in its block.\n\n");
+    // No record on a playbook (ER-189): no run ever used it.
+    expect(text).not.toContain("Our record");
     expect(text.match(/Its lines for a stock we hold:/g)).toHaveLength(3);
   });
 
-  it("a playbook that couldn't be read says so; the record line rides along", () => {
-    expect(analystPlaybooksText(TECH_LEADERS, null, null)).toContain("The playbook couldn't be read: write no trigger from it.");
-    expect(analystPlaybooksText(TECH_LEADERS, templates, { BASE_BREAKOUT: "Our record: 3 closed trades." })).toContain("Our record: 3 closed trades.");
-    expect(analystPlaybooksText([], templates, null)).toBeNull();
+  it("a playbook that couldn't be read says so", () => {
+    expect(analystPlaybooksText(TECH_LEADERS, null)).toContain("The playbook couldn't be read: write no trigger from it.");
+    expect(analystPlaybooksText([], templates)).toBeNull();
   });
 });
 

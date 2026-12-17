@@ -4,8 +4,6 @@
  *
  * Topic modes:
  *   - "archetype" → full StrategyArchetype by ID (or index if id omitted)
- *   - "setup"     → full Setup (a buy pattern, TRADING_PLAYBOOK.md Part D)
- *                   by ID, or the index of all of them (DAV-244)
  *   - "source"    → full SourceEntry by ID (or index if id omitted)
  *   - "signal"    → full SignalType by ID (or index if id omitted)
  *   - "situation" → a situation's skill by its code (or the list): what to
@@ -17,10 +15,7 @@
  * aggressive" — the archetype delta guides what actually to change.
  *
  * The model reads text (`libraryForModel`): an entry's one text, a list a
- * line each. A playbook is its one text (`playbookText`), the same a run on
- * a stock reads, and the list is each playbook's line (`playbookLine`).
- * Before ER-150 the whole envelope went to the model, a playbook in it twice:
- * as an object and as its text.
+ * line each. A playbook is read with get_playbooks, its one reader (ER-189).
  */
 
 import { z } from "zod";
@@ -37,29 +32,25 @@ import {
   signalIndex,
   getPodcastFormat,
   podcastFormatIndex,
-  getSetup,
-  setupIndex,
   playbookTitle,
   setupsForAnalyst,
 } from "@/lib/agent/knowledge";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
-import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
-import { playbookLine, playbookText } from "@/lib/agent/knowledge/playbooks";
 import { SITUATIONS, situationNamed } from "@/lib/agent/situations";
 import { situationText, skillIndex } from "@/lib/agent/situation-skills";
 
 const schema = z.object({
-  topic: z.enum(["archetype", "setup", "source", "signal", "situation", "podcast-format"]).describe(
-    "Which catalog to query: 'archetype' for trading styles, 'setup' for the playbooks (buy patterns), 'source' for research sources, 'signal' for signal types, 'situation' for a situation by its name on the stock's row, 'podcast-format' for podcast structural formats.",
+  topic: z.enum(["archetype", "source", "signal", "situation", "podcast-format"]).describe(
+    "Which catalog to query: 'archetype' for trading styles, 'source' for research sources, 'signal' for signal types, 'situation' for a situation by its name on the stock's row, 'podcast-format' for podcast structural formats.",
   ),
   id: z.string().optional().describe(
-    "The entry ID (e.g. 'PEAD', 'BASE_BREAKOUT', 'SEC_EDGAR', 'INSIDER_BUYING', 'DAILY_NEWS_BRIEF'). Leave empty to list the index.",
+    "The entry ID (e.g. 'EARNINGS_DRIFT', 'SEC_EDGAR', 'INSIDER_BUYING', 'DAILY_NEWS_BRIEF'). Leave empty to list the index.",
   ),
 });
 
 const LIBRARY_DESCRIPTION =
-    "Read an entry from the Hindsight knowledge library — curated strategy archetypes (trading), the playbooks (buy patterns: what must be true, how a buy is confirmed, and the triggers each one writes), vetted research sources, the signal-type taxonomy, the situations (what an analyst finds out, what can follow and what done looks like when a stock is in one; read it before you act on a stock's situation), AND podcast format archetypes (craft library for the podcast builder/editor). " +
-    "Call with {topic:'archetype'|'setup'|'source'|'signal'|'situation'|'podcast-format'} and optionally an id. Without an id you get the index; with an id you get the full entry. " +
+    "Read an entry from the Hindsight knowledge library — curated strategy archetypes (trading), vetted research sources, the signal-type taxonomy, the situations (what an analyst finds out, what can follow and what done looks like when a stock is in one; read it before you act on a stock's situation), AND podcast format archetypes (craft library for the podcast builder/editor). " +
+    "Call with {topic:'archetype'|'source'|'signal'|'situation'|'podcast-format'} and optionally an id. Without an id you get the index; with an id you get the full entry. " +
     "Trading builders/editors: use this BEFORE suggest_config to ground in a real archetype. " +
     "Podcast builders/editors: use this with topic:'podcast-format' BEFORE suggest_podcast_config to pick a structural format (Daily News Brief, Weekly Roundup, Interview Show, Essay & Analysis, Recap & Reaction, Daily Tracker, Explainer Deep Dive) and adapt it to the user's pitch.";
 
@@ -72,16 +63,16 @@ export const readKnowledgeLibrary = defineTool({
   // deleted, and the podcast formats are the podcast builder's (expert review F1). The builders' text is unchanged.
   descriptionFor: (ctx) =>
     STOCK_RUNS.has(ctx.runMode ?? "")
-      ? "Reads an entry from the library: a playbook in full, the same text a run on a stock reads (what it is, what qualifies, how to read it, its rules and its lines); read a playbook in full before you buy on it or move a stock onto it. Or a situation (what an analyst finds out and what can follow when a stock is in one; read it before you act on a stock's situation), a trading style, or a research source. With no id you get the list; with an id, the whole entry."
+      ? "Reads an entry from the library: a situation (what an analyst finds out and what can follow when a stock is in one; read it before you act on a stock's situation), a trading style, or a research source. With no id you get the list; with an id, the whole entry."
       : LIBRARY_DESCRIPTION,
   schema,
   schemaFor: (ctx, whole) =>
     STOCK_RUNS.has(ctx.runMode ?? "")
       ? whole.extend({
           topic: z
-            .enum(["setup", "situation", "archetype", "source"])
-            .describe("'setup': a playbook. 'situation': a situation, by its name on the stock's row. 'archetype': a trading style. 'source': a research source."),
-          id: z.string().optional().describe("The entry's id from the list (BASE_BREAKOUT, SEC_EDGAR). Leave it out for the list."),
+            .enum(["situation", "archetype", "source"])
+            .describe("'situation': a situation, by its name on the stock's row. 'archetype': a trading style. 'source': a research source."),
+          id: z.string().optional().describe("The entry's id from the list (EARNINGS_DRIFT, SEC_EDGAR). Leave it out for the list."),
         })
       : whole,
   ui: "tool-ui" as const,
@@ -97,11 +88,6 @@ export const readKnowledgeLibrary = defineTool({
         .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
         .join(" ");
     if (args.topic === "archetype") {
-      return args.id
-        ? `Reading the ${humanize(args.id)} playbook`
-        : "Reading the playbooks";
-    }
-    if (args.topic === "setup") {
       return args.id
         ? `Reading the ${humanize(args.id)} playbook`
         : "Reading the playbooks";
@@ -188,49 +174,6 @@ async function readLibrary(args: z.infer<typeof schema>, ctx: ToolContext) {
         // No source emission — the playbook IS the tool row itself,
         // expandable to show the full content. A citation chip would
         // imply an external reference, which this isn't.
-        sources: [],
-      };
-    }
-
-    if (topic === "setup") {
-      if (!id) {
-        const index = setupIndex();
-        return {
-          summary: `${index.length} playbooks: ${previewNames(index.map((x) => x.name))}`,
-          data: { topic: "setup" as const, mode: "index" as const, count: index.length, index },
-          sources: [],
-        };
-      }
-      const overrides = await loadSetupOverrides(ctx.accountId);
-      const entry = getSetup(id, overrides);
-      if (!entry) {
-        return {
-          summary: `Unknown playbook: ${id}`,
-          data: {
-            topic: "setup" as const,
-            mode: "entry" as const,
-            found: false,
-            id,
-            hint: `Available playbooks: ${setupIndex().map((x) => x.id).join(", ")}`,
-          },
-          sources: [],
-        };
-      }
-      // The account's playbook, as Settings → Playbook lists it; unread, none.
-      const all = await loadPlaybooks(ctx.accountId);
-      const templates = all ? all(entry.id) : null;
-      const content = playbookText(entry, templates);
-      return {
-        summary: `Loaded the ${entry.words.name} playbook`,
-        data: {
-          topic: "setup" as const,
-          mode: "entry" as const,
-          found: true,
-          id: entry.id,
-          content,
-          // The page's row: the playbook's text and where it lives; the page draws it as one line that opens it. The model reads `content` (libraryForModel).
-          items: [{ kind: "generic" as const, text: content, link: { href: "/settings/playbook", label: "Open the playbook" } }],
-        },
         sources: [],
       };
     }
@@ -379,11 +322,11 @@ async function readLibrary(args: z.infer<typeof schema>, ctx: ToolContext) {
 
 
 /** Each list's first column on the run page. */
-const LIST_COLUMN: Record<string, string> = { setup: "Playbook", archetype: "Archetype", situation: "Situation", source: "Source", "podcast-format": "Format", signal: "Signal" };
+const LIST_COLUMN: Record<string, string> = { archetype: "Archetype", situation: "Situation", source: "Source", "podcast-format": "Format", signal: "Signal" };
 
 /**
  * A list read as the run page draws it: the one table, a row per entry, by its name and, when the list says
- * it, what it is (a playbook's own words, an archetype's tagline). The model reads the same list as lines
+ * it, what it is (an archetype's tagline). The model reads the same list as lines
  * (`libraryForModel`). Before the ER-150 review the page drew only the count and a few names.
  */
 function withListTable<R extends { summary: string; data: unknown; sources: ToolSource[] }>(r: R): R {
@@ -391,7 +334,7 @@ function withListTable<R extends { summary: string; data: unknown; sources: Tool
   if (!data || !Array.isArray(data.index) || !data.index.length) return r;
   // The owner's page names an entry by its name; its id is the model's (`libraryForModel`).
   const named = (x: { id?: string; name?: string }) => x.name ?? x.id ?? "";
-  const what = (x: { id?: string; tagline?: string }) => (data.topic === "setup" && x.id ? getSetup(x.id)?.words.about : x.tagline) ?? "";
+  const what = (x: { tagline?: string }) => x.tagline ?? "";
   const said = data.index.some((x) => what(x));
   const item: ToolUIItem = {
     kind: "table",
@@ -402,8 +345,8 @@ function withListTable<R extends { summary: string; data: unknown; sources: Tool
 }
 
 /**
- * What the model reads of a reply: an entry's one text; a list, a line each (a playbook's line from its writer, any
- * other entry by its name and id, and its tagline when it has one: the builder offers archetypes by it); an id it
+ * What the model reads of a reply: an entry's one text; a list, a line each (an entry by its name and id, and its
+ * tagline when it has one: the builder offers archetypes by it); an id it
  * doesn't know, the list of those it does. A failed read is its sentence.
  */
 export function libraryForModel(result: { ok: boolean; summary?: string; data?: unknown; error?: string }): unknown {
@@ -412,8 +355,6 @@ export function libraryForModel(result: { ok: boolean; summary?: string; data?: 
   if (typeof data.content === "string") return data.content;
   if (Array.isArray(data.index)) {
     const line = (x: { id?: string; name?: string; tagline?: string }) => {
-      const setup = data.topic === "setup" && x.id ? getSetup(x.id) : undefined;
-      if (setup) return playbookLine(setup);
       const named = x.id && x.name ? `${x.name} (${x.id})` : (x.name ?? x.id ?? "");
       return x.tagline ? `${named}: ${x.tagline}` : named;
     };

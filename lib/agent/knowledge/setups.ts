@@ -10,7 +10,7 @@
  * in ./setups.test.ts fails on a third part, or on a field one playbook alone
  * uses.
  *
- * Read through read_knowledge_library (topic "setup"). A thesis records the
+ * Read through get_playbooks. A thesis records the
  * pattern it was written on in `Thesis.setupId`. Nothing here refuses
  * anything.
  */

@@ -16,7 +16,7 @@ import { protectiveRatchetViolations } from "./ratchet";
 import { sentenceOf } from "./condition";
 import { autoStopOps } from "@/lib/trading/auto-stop";
 import { computeLadderHealth } from "@/lib/agent/ladder-health";
-import { holdingLineOps, onStockBySlot, playbookSwitchLine, pricedTemplate } from "@/lib/agent/knowledge/playbooks";
+import { holdingLineOps, playbookSwitchLine, pricedTemplate } from "@/lib/agent/knowledge/playbooks";
 import { PLAYBOOK_TEMPLATES } from "@/lib/agent/knowledge/playbook-templates";
 import type { Trigger } from "./types";
 
@@ -158,7 +158,6 @@ describe("CSCO's pivot look counts as the breakout's line (the second read of #1
   const look: Trigger = { id: "look", action: "REVIEW", fireMode: "ASK_NOW", source: "DEFAULT", playbook: "PROPOSAL", predicate: { watch: "price", is: "below", value: 105.42, settings: { close: true } }, rationale: "A close back under the pivot." };
   const cscoFloor: Trigger = { id: "floor", action: "EXIT", fireMode: "DO_IT", source: "AGENT", predicate: { watch: "price", is: "below", value: 101.98 }, rationale: "Under the base." };
   const chart = { price: 107, base: { pivot: 105.42, low: 99 }, gaps: [], reportDay: null, range: { high20: 108, low20: 99, high52w: 108, low52w: 60 }, swings: { lastHigh: null, lastLow: null } };
-  const pivotLine = PLAYBOOK_TEMPLATES.BASE_BREAKOUT.find((t) => JSON.stringify(t.predicate).includes("{pivot}") && t.writtenOn === "PROPOSAL")!;
 
   it("After the buy and a switch don't write the sale beside it", () => {
     const { ops, notWritten } = holdingLineOps(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, [cscoFloor, look], { chart: chart as never, buy: 106, sale: 101.98 });
@@ -166,22 +165,11 @@ describe("CSCO's pivot look counts as the breakout's line (the second read of #1
     expect(notWritten.map((n) => n.text)).toContain("Kept Review if below $105.42 · only on the close; the playbook's Sell if below $105.42 · only on the close not written");
   });
 
-  it("the playbook block marks it on the stock", () => {
-    expect(onStockBySlot([cscoFloor, look])(pivotLine)).toBe("Review if below $105.42 · only on the close");
-  });
-
   // The third read of #1320: the owner's look on the close is his, never the breakout's line.
-  it("the owner's own review on the close is no stand-in: the sale is written and the block says it's not on the stock", () => {
+  it("the owner's own review on the close is no stand-in: the sale is written", () => {
     const his: Trigger = { ...look, id: "his", source: "PRINCIPAL", predicate: { watch: "price", is: "below", value: 70.2, settings: { close: true } } };
-    expect(onStockBySlot([cscoFloor, his])(pivotLine)).toBeNull();
     const { ops } = holdingLineOps(PLAYBOOK_TEMPLATES.BASE_BREAKOUT, [cscoFloor, his], { chart: chart as never, buy: 106, sale: 101.98 });
     expect(ops.some((o) => o.op === "add" && sentenceOf(o.trigger) === "Sell if below $105.42 · only on the close")).toBe(true);
-  });
-
-  it("a look at a price above is no match for a trim's line", () => {
-    const owners: Trigger = { id: "owners", action: "REVIEW", source: "PRINCIPAL", playbook: "FILL", predicate: { watch: "price", is: "above", value: 95 }, rationale: "Mine." };
-    const trim = PLAYBOOK_TEMPLATES.BASE_BREAKOUT.find((t) => t.action === "TRIM")!;
-    expect(onStockBySlot([owners])(trim)).toBeNull();
   });
 });
 

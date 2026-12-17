@@ -548,9 +548,8 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
     );
     expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "playbooks", "stock_data"]));
     expect(r.parts.map((p) => p.id)).not.toContain("quality");
-    // Its own playbook in its block, its lines for a holding marked; then the analyst's others, its own named once (expert review 1.16-6, F1-28).
+    // Its own playbook in its block; then the analyst's others, its own named once (expert review 1.16-6, F1-28).
     expect(r.instructions).toContain("## $NVDA's playbook\nPullback to a rising moving average (MA_PULLBACK): ");
-    expect(r.instructions).toContain("Its lines for a stock we hold, each marked on the stock or not:");
     expect(r.instructions).toContain("## Your other playbooks\nPullback to a rising moving average (MA_PULLBACK) is the stock's own, in its block.");
     // The others in full, as the trigger run reads them (#1393, Dec 9).
     expect(r.instructions).toContain("\nBase breakout (BASE_BREAKOUT): ");

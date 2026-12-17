@@ -262,6 +262,12 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD." }),
     f("limit", "JUDGED", { note: "1 to 10, default 1." }),
   ],
+  /** The playbooks as Settings → Playbook shows them (ER-189). */
+  get_playbooks: [
+    f("names", "IDENTITY", { note: "Playbooks by name or id; a miss names the playbooks there are." }),
+    f("analyst", "IDENTITY", { note: "By name or id; a miss names the analysts there are." }),
+    f("stock", "IDENTITY", { note: "A ticker; one we have no thesis on is said so." }),
+  ],
   /** One schema for every agent (docs/plans/TOOLS.md §3). */
   get_theses: [
     f("tickers", "IDENTITY"),

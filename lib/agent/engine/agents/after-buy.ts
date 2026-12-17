@@ -7,8 +7,7 @@
  *
  * Its instructions: after-buy.md, the same on every run (it imports the
  * rules); the analyst is sent before it. Its context: the stock, its data
- * and chart, its playbook in full (its lines for a holding each marked on
- * the stock or not), and the analyst's playbooks in full, the stock's own
+ * and chart, its playbook in full, and the analyst's playbooks in full, the stock's own
  * named, as the trigger run gets them. Its message
  * is the trade, from the fill.
  */

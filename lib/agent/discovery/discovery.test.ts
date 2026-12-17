@@ -30,7 +30,7 @@ const NOW = new Date("2026-11-18T23:30:00Z");
 const KICKOFF = SCHEDULE.find((s) => s.agent === "discovery_earnings_winners")!.message!;
 const BOOK = "## The book\nHolding (1):\n- IOT · PEAD Specialist · Samsara keeps winning fleets.\nWatching (0):\n- none";
 const TPL = (id: string) => playbookTemplates(null, id);
-const RULES = analystPlaybooksText([getSetup("PEAD")!], TPL, null)!;
+const RULES = analystPlaybooksText([getSetup("PEAD")!], TPL)!;
 
 describe("Earnings winners: its request", () => {
   const built = composeAgentRequest(EARNINGS_WINNERS, { now: NOW, environment: "PAPER", message: KICKOFF }, {
@@ -62,7 +62,7 @@ describe("Earnings winners: its request", () => {
 
 describe("Second review: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_second_look")!.message!;
-  const rules = analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], TPL, null)!;
+  const rules = analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], TPL)!;
   const built = composeAgentRequest(SECOND_LOOK, { now: NOW, environment: "PAPER", message: kickoff }, {
     context: { the_analyst: "## Analyst: PEAD Specialist\n\nI buy the drift.", analyst_room: null, the_book_lines: BOOK, playbooks: rules },
   });
@@ -87,7 +87,7 @@ describe("Second review: its request", () => {
 
 describe("Leaders: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_leaders")!.message!;
-  const rules = analystPlaybooksText(["BASE_BREAKOUT", "MOMENTUM_FLAG", "EPISODIC_PIVOT", "MA_PULLBACK", "SECTOR_SELLOFF_LEADER"].map((id) => getSetup(id)!), TPL, null)!;
+  const rules = analystPlaybooksText(["BASE_BREAKOUT", "MOMENTUM_FLAG", "EPISODIC_PIVOT", "MA_PULLBACK", "SECTOR_SELLOFF_LEADER"].map((id) => getSetup(id)!), TPL)!;
   const built = composeAgentRequest(LEADERS, { now: NOW, environment: "PAPER", message: kickoff }, {
     context: { the_analyst: "## Analyst: Tech Leaders\n\nI buy the leaders of a new technology cycle.", analyst_room: null, the_book_lines: BOOK, playbooks: rules },
   });
@@ -113,7 +113,7 @@ describe("Leaders: its request", () => {
 describe("FDA dates: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_fda_dates")!.message!;
   // Its playbooks in their one text (expert review 1.16-6): the run-up's buy line says the buying window.
-  const playbooks = analystPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id), null)!;
+  const playbooks = analystPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id))!;
   const built = composeAgentRequest(FDA_DATES, { now: NOW, environment: "PAPER", message: kickoff }, {
     context: { the_analyst: "## Analyst: Catalyst Event PM\n\nI trade dated FDA decisions.", analyst_room: null, the_book_lines: BOOK, playbooks },
   });
@@ -141,7 +141,7 @@ describe("FDA dates: its request", () => {
 describe("Quality bench: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_quality_bench")!.message!;
   // Its playbooks in their one text (expert review 1.16-6): the test of the business and where the price must be.
-  const playbooks = analystPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id), null)!;
+  const playbooks = analystPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id))!;
   const built = composeAgentRequest(QUALITY_BENCH, { now: NOW, environment: "PAPER", message: kickoff }, {
     context: { the_analyst: "## Analyst: Secular Compounder\n\nI own great businesses riding long themes.", analyst_room: null, the_book_lines: BOOK, playbooks },
   });

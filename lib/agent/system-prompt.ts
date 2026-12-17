@@ -76,8 +76,8 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
       the_analyst: analystBrief(analyst),
       analyst_room: capacityLine(capacity),
       the_book: book,
-      // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers; a replay has no record on them.
-      playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id), null),
+      // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers.
+      playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id)),
       this_week: thisWeekText(runInput.earnings, runInput.filings),
       // The other analysts in the book, as their loader writes them (otherAnalystsText); a recorded case saved none.
       other_analysts: otherAnalysts,

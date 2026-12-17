@@ -67,8 +67,8 @@ export const TRIGGER_CASES = {
     trigger: review,
     position: null,
     fired: { price: null },
-    // The stock's own playbook, its watch lines marked on the stock or not (expert review 2.5-1).
-    playbooks: thePlaybookText({ ticker: "CASE", held: false, triggers: [review] }, getSetup("BASE_BREAKOUT")!, (id: string) => playbookTemplates(null, id)),
+    // The stock's own playbook (expert review 2.5-1).
+    playbooks: thePlaybookText("CASE", getSetup("BASE_BREAKOUT")!, (id: string) => playbookTemplates(null, id)),
   },
   auto_sale: { analyst, stock: stock("HOLDING", sale, {}, "full"), trigger: sale, position: { peakPrice: 162.7 }, fired: { price: 100.6 }, autoTrade: { line: "The sale of 60 shares is waiting for your approval." }, pieces: TRIGGER_PIECES },
   trim_principal_note: { analyst, stock: stock("HOLDING", trim), trigger: trim, position: { peakPrice: 151 }, fired: { price: 150.2 } },
