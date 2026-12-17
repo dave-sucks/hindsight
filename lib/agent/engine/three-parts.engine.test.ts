@@ -233,7 +233,7 @@ describe("the Writer and the Holding refresh", () => {
     const c = WRITER_CASES[name] as Parameters<typeof writerRequest>[0];
     const built = writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW);
     const now = partsOf(built);
-    expect(now["instructions:house_rules"]).toBe(withFitsNowRules(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`))));
+    expect(now["instructions:house_rules"]).toBe(withEr189HRules(withFitsNowRules(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`)))));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
     expect(now["instructions:research_rules"]).toBe(withEr189FResearch(withEr196Research(withEr149Research(withReviewWords(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))))))))))))));

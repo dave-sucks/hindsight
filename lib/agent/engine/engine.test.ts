@@ -251,8 +251,8 @@ describe("the Market Reviewer", () => {
     expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account"]);
     expect(built.message).toBe(dateLine(NOW, "LIVE"));
     expect(built.calls?.map((c) => c.tool)).toEqual(["get_market_context", "get_writeups", "get_stocks", "get_news", "get_sec_filings", "get_stocks"]);
-    expect(MARKET_REVIEWER.tools).toEqual(["get_stocks", "web_search"]);
-    expect(built.tools).toEqual(["get_stocks", "web_search"]);
+    expect(MARKET_REVIEWER.tools).toEqual(["get_stocks", "web_search", "get_news"]);
+    expect(built.tools).toEqual(["get_stocks", "web_search", "get_news"]);
     expect(providerToolNames(MARKET_REVIEWER)).toEqual(["OpenAI's web search"]);
   });
 });

@@ -179,12 +179,10 @@ describe("a trigger run", () => {
     expect(main.record.parts?.length).toBeGreaterThan(0);
     const categories = view!(main.record).categories;
     const names = categories.map((c) => c.name);
-    expect(names.slice(0, 2)).toEqual(["Its instructions (trigger-run.md)", "The analyst"]);
-    // The stock's playbook is with the instructions (expert review 2.5-1); its first message ends with the stock and the fire.
-    expect(names).toContain("The stock's playbook");
-    // The stock is its get_stocks read before the first message (ER-189 PR F), so the message's last fact is the market numbers.
-    expect(names).toContain("Its reads before it starts");
-    expect(names.slice(-3)).toEqual(["Market numbers", "The message", "Tool menu"]);
+    // Its analyst, its playbooks, the market, the stock and its trades are its reads before it starts (ER-189); its first message is the date line and the fire.
+    expect(names.slice(0, 2)).toEqual(["Its instructions (trigger-run.md)", "Its reads before it starts"]);
+    for (const read of ["get_analysts", "get_playbooks", "get_market_context"]) expect(categories[1].sections.map((s) => s.text).join("")).toContain(`${read} read.`);
+    expect(names.slice(-2)).toEqual(["The message", "Tool menu"]);
     expect(categories.find((c) => c.name === "The message")!.sections.map((s) => s.text).join("")).toMatch(/^A trigger fired on \$V: /);
   });
 

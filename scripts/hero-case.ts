@@ -545,8 +545,8 @@ async function toolArgs(tools: ToolSet): Promise<Map<string, string[]>> {
   return out;
 }
 
-/** The morning run's book read: its record's get_stocks call at a line's depth. */
-const BOOK_INPUT = (MORNING_RUN.calls ?? []).find((x) => x.tool === "get_stocks" && (x.input as { detail?: string }).detail === "line")?.input;
+/** A recorded book read was the whole book at a row's depth: today's get_stocks prints it at that depth. */
+const BOOK_INPUT = (MORNING_RUN.calls ?? []).find((x) => x.tool === "get_stocks" && (x.input as { detail?: string }).detail === "row")?.input;
 
 function bookReadOf(c: HeroCase): string | null {
   type Part = { type: string; toolName?: string; toolCallId?: string; output?: { value?: unknown } };

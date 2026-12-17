@@ -179,9 +179,13 @@ describe("CORT 2026-09-29 — a pre-event buy 79 days out", () => {
     expect(kickoff).toMatch(/\n\nA trigger fired on \$CORT: "Buy if within 3% of the 50-day average" at \$[\d.]+ \(trigger [^)]+\)\. /);
     expect(kickoff.endsWith(` ${FIRED_CONTEXT} ${DATE_LINE}`)).toBe(true);
     expect(kickoff).not.toContain("buying window");
-    // The window is the playbook's rule, sent whole in the instructions.
-    // Review 1.8: the window is on the buy's own line ("within 70 to 21 days before the event date").
-    expect(system).toContain("Buy if above the 20-day high and within 70 to 21 days before the event date");
+    // The window is the playbook's rule: the run reads its playbooks before it starts (ER-189), and the
+    // analyst's playbook says the window on the buy's own line (review 1.8: "within 70 to 21 days before the event date").
+    expect(kickoff).toContain('"toolName":"get_playbooks"');
+    expect(system).not.toContain("## Your playbooks");
+    const { playbooksText, playbookTemplates } = jest.requireActual("@/lib/agent/knowledge/playbooks");
+    const { setupsForAnalyst } = jest.requireActual("@/lib/agent/knowledge/setups");
+    expect(playbooksText({ name: "Catalyst Event PM", setups: setupsForAnalyst(fx.analyst.setupIds) }, null, (id: string) => playbookTemplates(null, id))).toContain("Buy if above the 20-day high and within 70 to 21 days before the event date");
   });
 
   it("the buy's reply carries the same line, the proposal's reason is the run's words alone, and it is still a proposal", async () => {

@@ -97,7 +97,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-15: +172, ER-158: buying.md says every trigger on your stock is yours to change, whoever wrote it, and leave only the buys you would make; what to wait for adds the report, or a price with the report.
   // 2026-12-17: −198, ER-189 PR E: the run's trades waiting are a get_trades call before it starts (not in this sample, which is the instructions and the first message); the snapshot block and the idle-cash sentence go, and its section is The market.
   // 2026-12-17: +43, ER-189 PR F: the book is the run's get_stocks reads before it starts (not in this sample); its instructions and the research rules say the stock's data is that read.
-  daily: 41_561,
+  // 2026-12-17: +259, ER-189 H, every agent's context its up-front calls: its sentences name the reads made before the first message, and the house rule on them names no block.
+  daily: 41_820,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -177,7 +178,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-15: +58, ER-139: the trigger run's row is its read of the stock (its thesis, its triggers, what happened since its last look), the company's figures in full in the stock's data after it, read again only for a later price; the sentence to read the stock in full when the row leaves something out is gone.
   // 2026-12-17: −28, ER-189 PR E: the trigger run starts from the stock's trades (a get_trades call), not the portfolio snapshot.
   // 2026-12-17: −34, ER-189 PR F: the stock's row is a get_stocks call before the first message (counted here with its call line); its instructions say that read is its read of the stock.
-  tactical: 16_184,
+  // 2026-12-17: +139, ER-189 H, every agent's context its up-front calls: the same, and what each situation asks is in its get_stocks read.
+  tactical: 16_323,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -236,7 +238,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-16: +126, ER-196: after the save and its triggers, the run ends with a sentence or two, not the thesis written out again.
   // 2026-12-17: +31, ER-189 PR F: the research rules say the stock's data is the get_stocks read made before the first message.
-  writer: 15_256,
+  // 2026-12-17: +167, ER-189 H, every agent's context its up-front calls: the same, its analyst and playbooks are its reads.
+  writer: 15_423,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -295,7 +298,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +153, ER-178: what-holds.md says another analyst's trade is handed over, not dropped, on a shared playbook too.
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-17: +47, ER-189 PR E: get_positions is the account and the sold positions; a stock we hold is its get_stocks row.
-  chat: 19_912,
+  // 2026-12-17: −696, ER-189 H, every agent's context its up-front calls: the chat's analysts are its get_analysts read before each message, not its text.
+  chat: 19_216,
 };
 
 /**
@@ -426,7 +430,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +59, get_stocks says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-17: −173, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes.
-  "research-run": 32_913,
+  // 2026-12-17: +2,228, ER-189 #1571, #1572 and H: get_analysts and get_playbooks join the list, and get_stocks says the stock table is read before the first message.
+  "research-run": 35_141,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -525,7 +530,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +59, get_stocks says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-17: −1,393, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes (its dates are get_stocks' events_within_days).
-  tactical: 31_084,
+  // 2026-12-17: +1,029, ER-189 #1572 and H: get_playbooks joins the list, and get_stocks says the stock table is read before the first message.
+  tactical: 32_113,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -650,7 +656,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-17: −1,393, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes.
   // 2026-12-17: −366, ER-189 PR E: get_positions reads the account and the sold positions, no open rows or status.
-  principal: 43_501,
+  // 2026-12-17: +957, ER-189 #1571, #1572 and H: get_analysts in place of list_analysts and read_analyst_config, get_playbooks and get_market_context join the list.
+  principal: 44_458,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

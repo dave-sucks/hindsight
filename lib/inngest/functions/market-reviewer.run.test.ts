@@ -242,7 +242,7 @@ describe("the 7:30 Market Reviewer", () => {
     const view = viewOfRecord(record!);
     expect(view.categories.map((c) => [c.group, c.name, c.part])).toEqual([
       ["Instructions", "Its instructions (market-reviewer.md)", "job"],
-      ...Array(6).fill(["Message", "Read before it started", "read"]),
+      ["Context", "Its reads before it starts", "read"],
       ["Context", "The date and account", "read"],
       ["Tools", "Tool menu", "tools"],
     ]);
@@ -250,8 +250,8 @@ describe("the 7:30 Market Reviewer", () => {
     // Its instructions are its own words and the one file they import, each a section (expert review F1-37).
     expect(view.categories[0].sections.map((c) => c.label)).toEqual(["market-reviewer.md", "@reading-stocks.md", "market-reviewer.md", "@how-you-write.md"]);
     expect(view.categories[0].sections.map((c) => c.text).join("")).toBe(instructions);
-    expect(sent(7, 8)).toBe(firstMessage);
-    expect(view.categories[8].sections.map((s) => s.label)).toEqual(["web_search", "get_stocks", "get_news"]);
+    expect(sent(2, 3)).toBe(firstMessage);
+    expect(view.categories[3].sections.map((s) => s.label)).toEqual(["web_search", "get_stocks", "get_news"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.
     expect(thread).toContain("Searched the web 2 times: “why stocks rose Nov 11 2026” · “economic calendar November 2026 CPI PPI”. Tokens: 41,230 in, 3,118 out.");
