@@ -95,8 +95,20 @@ const RESEARCH: ReadonlyArray<readonly [string, string]> = [
   ["[STRUCTURED:<field>] for the stock's data,", "[STRUCTURED:<field>] for the stock's get_stocks read,"],
 ];
 
+const WRITER: ReadonlyArray<readonly [string, string]> = [
+  ["(what qualifies), read against the stock's data and its returns.", "(what qualifies), read against the stock's get_stocks read and its returns."],
+  ["## When the first message has…", "## When the first message or the reads before it show…"],
+  ["what they watch) and check each against the stock's data.", "what they watch) and check each against the stock's get_stocks read."],
+];
+
+const HOLDING_REFRESH: ReadonlyArray<readonly [string, string]> = [
+  ["one of another analyst's does (the other analysts are listed, each with", "one of another analyst's does (every analyst in the book is in the get_analysts read made before your first message, each with"],
+];
+
 export const withEr189HManager = (text: string) => swap(text, MANAGER);
 export const withEr189HDigest = (text: string) => swap(text, DIGEST);
 export const withEr189HReviewer = (text: string) => swap(text, REVIEWER);
 export const withEr189HRules = (text: string) => swap(text, RULES);
 export const withEr189HResearch = (text: string) => swap(text, RESEARCH);
+// The Writer's own text, or the Holding refresh's: each case is one of the two.
+export const withEr189HWriter = (text: string) => swap(text, text.includes(WRITER[1][0]) ? WRITER : HOLDING_REFRESH);
