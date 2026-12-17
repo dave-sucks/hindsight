@@ -6,6 +6,7 @@
  * snapshot held and had waiting; the request today's record makes from them;
  * and each agent's grade, from expert reviews 5.7, 5.8 and 12.1.
  */
+import { answered } from "@/lib/agent/engine/calls";
 import { composeAgentRequest, PIECE_OF } from "@/lib/agent/engine/engine";
 import { CONTEXT } from "@/lib/agent/engine/parts";
 import { isFile, type AgentInput, type AgentRecord, type BuiltRequest, type ContextId } from "@/lib/agent/engine/types";
@@ -155,7 +156,11 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  return { request: composeAgentRequest(record, input, { pieces, context }), missing };
+  // The reads the record makes before its model starts, from what the day printed under the old names: the headlines were get_news's, the week get_sec_filings'.
+  const old = facts as Record<string, string | undefined>;
+  const unrecorded = "Not recorded for this day.";
+  const calls = answered(record, {}, { get_news: old.headlines ?? unrecorded, get_sec_filings: old.this_week ?? unrecorded });
+  return { request: composeAgentRequest(record, input, { pieces, context, calls }), missing };
 }
 
 /** The Portfolio Manager's write-up headings, in order (portfolio-manager.md, "Your write-up"). */

@@ -1,6 +1,5 @@
 /**
- * this_week, "your stocks this week": the analyst's stocks (on an account
- * run, every stock the account holds and watches) that reported in
+ * this_week, "your stocks this week": the analyst's stocks that reported in
  * the last 5 days (the calendar's window), with their numbers (the earnings calendar,
  * lib/agent/triggers/earnings.ts), and the serious and material filings on
  * them in the last 7 days, with what each is (EDGAR, lib/agent/filings-on-book.ts).
@@ -12,7 +11,7 @@
 import { filingsOnBook, type FilingsOnBook } from "@/lib/agent/filings-on-book";
 import { EARNINGS_LOOKBACK_DAYS } from "@/lib/agent/triggers/earnings";
 import type { Fact } from "./fact";
-import { accountTickersOf, bookTickersOf } from "./rows";
+import { bookTickersOf } from "./rows";
 
 export interface EarningsWeek {
   /** A recorded run's coming reports: kept on the recording, not sent. */
@@ -70,6 +69,4 @@ async function weekOn(book: string[], now: Date): Promise<string | null> {
 
 export const thisWeek: Fact = {
   analyst: async (run) => weekOn(await bookTickersOf(run, run.subject.analystId), run.now),
-  // The whole account's stocks, for the agent that reads the news on all of them (expert review 5.8-1).
-  account: async (run) => weekOn(await accountTickersOf(run, run.subject), run.now),
 };

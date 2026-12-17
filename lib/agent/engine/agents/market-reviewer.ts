@@ -6,7 +6,7 @@
  * stocks. Its instructions are its own text, the same on every run. Its
  * context: the market numbers and the industry funds against the S&P, the
  * portfolio, the stock table (every stock a line, as the Portfolio Manager
- * reads it), its stocks' week and headlines, its notes of the last 5 days
+ * reads it), its notes of the last 5 days
  * and its own last digest, whole, links included (`reviewer_writeup`). It opens the stocks a headline touches with get_theses, together, at
  * a row's depth (Hindsight Issues ER-138: a news desk scans the book as lines,
  * then opens the cases a headline touches).
@@ -62,8 +62,14 @@ export const MARKET_REVIEWER: RunnableRecord = {
   maxOutputTokens: 20_000,
   reply: { name: "market_review", schema: (input) => replySchema(input.stocks ?? []) },
   instructions: ["market-reviewer.md"],
-  context: ["market_numbers", "industries", "portfolio", "the_book", "this_week", "headlines", "reviewer_notes", "reviewer_writeup", "message"],
-  tools: ["get_theses", "web_search"],
+  context: ["market_numbers", "industries", "portfolio", "the_book", "reviewer_notes", "reviewer_writeup", "message"],
+  // The week's reports and filings and the headlines since the last close on every stock we hold and watch, read before the model starts.
+  calls: [
+    { tool: "get_news", input: { ours: true } },
+    { tool: "get_sec_filings", input: { scope: "coverage", tier: "MATERIAL", days: 7 } },
+    { tool: "get_sec_filings", input: { scope: "coverage", items: ["2.02"], days: 5 } },
+  ],
+  tools: ["get_theses", "web_search", "get_news"],
   output: "One reply (JSON): the digest, saved for the day, and its notes (tickers: one of the stocks in this run's book), each saved on the stocks it names. A high note starts a review on a stock only through a trigger the owner saved for it (Review on a high note).",
   writeup: { field: "digest" },
 };

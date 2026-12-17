@@ -3,7 +3,7 @@
  * are the Dec 1 and Dec 3, 2026 mornings' feeds as the reviewer was sent them (Fable's read of Dec 3, expert
  * review F3): a feed carries roundups and other companies' news, and a story on one of ours can come in another's.
  */
-import { fileHeadlines, namesIt, type Headline } from "./headlines";
+import { fileHeadlines, namesIt, type Headline } from "./get-news";
 
 const at = (hhmm: string) => new Date(`2026-12-03T${hhmm}:00-05:00`);
 const h = (title: string, time = "08:00"): Headline => ({ title, source: "Wire", at: at(time) });

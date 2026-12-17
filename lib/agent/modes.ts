@@ -87,6 +87,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_stocks",
       "web_search",
       "get_sec_filings",
+      // The headlines on stocks since a time.
+      "get_news",
       // Write: manage the existing book only, one job a tool
       "write_note",
       "edit_triggers",
@@ -164,6 +166,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_stocks",
       // get_market_context is not on it: the market numbers block carries the same numbers.
       "get_sec_filings",
+      "get_news",
       "get_catalyst_calendar",
       "web_search",
       "get_theses",
@@ -216,6 +219,7 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       // Any stock, ours or not: the screen, the movers, who reports when, one in full.
       "get_stocks",
       "get_sec_filings",
+      "get_news",
       "get_catalyst_calendar",
       "web_search",
       // ── Writes. Unscoped, each acts for the stock's own analyst

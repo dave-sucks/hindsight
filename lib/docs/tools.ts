@@ -169,6 +169,12 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     sources: ["hindsight"],
     summary: "The write-ups the account's agents keep at the end of their runs (the Market Reviewer's digest, the evening summary, the Portfolio Manager's, the look back's): one agent's, newest first, each with the day it was written, from a date or the last few.",
   },
+  get_news: {
+    name: "News",
+    kind: "market",
+    sources: ["finnhub"],
+    summary: "Headlines on stocks since a time, from Finnhub's company news: the ones you name or every stock we hold and watch, newest first, each with its outlet and time. Titles only; a stock whose news couldn't be read is named.",
+  },
   list_analysts: {
     name: "Analysts",
     kind: "book",

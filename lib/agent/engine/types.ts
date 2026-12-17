@@ -43,7 +43,6 @@ export type ContextId =
   | "the_stock_row"
   | "stock_data"
   | "this_week"
-  | "headlines"
   | "industries"
   | "manager_writeup"
   | "look_back_writeup"

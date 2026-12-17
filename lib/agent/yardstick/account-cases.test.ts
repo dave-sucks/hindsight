@@ -121,7 +121,7 @@ describe("today's request from the day's facts", () => {
   it("builds the Market Reviewer's with its stocks for its reply", () => {
     const { request, missing } = accountRequest(MARKET_REVIEWER, { the_book: "## The stock table" }, { now: NOW, environment: "LIVE", stocks: ["CEG"] });
     expect(request.message).toContain("## The stock table");
-    expect(missing).toContain("headlines");
+    expect(missing).not.toContain("headlines");
   });
 });
 
