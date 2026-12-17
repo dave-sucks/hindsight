@@ -201,7 +201,7 @@ describe("the 7:30 Market Reviewer", () => {
     expect(instructions).toMatch(/^Your digest is the desk's morning read of the whole market: what a trader needs to know before the open\./);
     expect(instructions).not.toMatch(/Market Intelligence Analyst|Do not make trades|My interpretation is/);
     expect(instructions).toContain("## How you write");
-    expect(instructions).toContain("The market's numbers, read for you before your first message (get_market_context), have the index, sector and industry numbers to use, and the stock table read before it (get_stocks) each stock's next report: search the web for what moved them, not for the numbers.");
+    expect(instructions).toContain("The market's numbers (get_market_context) have the index, sector and industry numbers to use, and the stock table each stock's next report, both read for you before your first message: search for what moved them, not for the numbers.");
     expect(instructions).toContain("Carry over the dates in your last digest that are still ahead, and search the economic calendar only for the days after its last one.");
     // The market's numbers in full, the industry funds after them (get_market_context): the stand-in closes and the regime from SPY's snapshot row; MU's coming report is on its line in the table (ER-150).
     expect(replies[0]).toBe(
