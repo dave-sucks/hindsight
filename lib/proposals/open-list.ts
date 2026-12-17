@@ -5,7 +5,7 @@
  * (`components/ProposalWatch.tsx`).
  */
 import { prisma } from "@/lib/prisma";
-import { notExpired } from "@/lib/proposals/position-lock";
+import { waitingNow } from "@/lib/proposals/position-lock";
 import { tradeActionOf, tradeLabel } from "@/lib/trade-tag";
 
 export interface OpenProposal {
@@ -17,7 +17,7 @@ export interface OpenProposal {
 
 export async function openProposals(userId: string, environment: string): Promise<OpenProposal[]> {
   const orders = await prisma.order.findMany({
-    where: { userId, environment, status: "AWAITING_APPROVAL", ...notExpired(new Date()) },
+    where: { userId, environment, ...waitingNow(new Date()) },
     orderBy: { createdAt: "asc" },
     take: 50,
     select: { id: true, symbol: true, positionId: true, intent: true, side: true, position: { select: { direction: true } } },

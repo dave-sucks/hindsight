@@ -39,6 +39,14 @@ describe("get_trades is orders only (positions design, PR 4)", () => {
     expect(where.status).toBeUndefined();
   });
 
+  it("reads what waits by the one rule, a trade ends at its close, and cuts none", async () => {
+    await run({});
+    const q = findMany.mock.calls[0][0] as unknown as { where: { AND: unknown[]; status?: string }; take?: number };
+    expect(q.where.status).toBe("AWAITING_APPROVAL");
+    expect(JSON.stringify(q.where.AND)).toContain('"expiresAt"');
+    expect(q.take).toBeUndefined();
+  });
+
   it("has no CLOSED stage: the positions sold are get_positions'", async () => {
     const t = getTrades({ runId: "r", groupId: (g: string) => g } as never) as unknown as { inputSchema: { safeParse: (x: unknown) => { success: boolean } } };
     expect(t.inputSchema.safeParse({ stage: "CLOSED" }).success).toBe(false);

@@ -15,6 +15,16 @@ import { endCard } from "@/lib/proposals/card-end";
 /** A proposal past its expiry can't be approved, so from then on it waits for nothing (the sweeper marks it EXPIRED within 30 min). */
 export const notExpired = (now: Date) => ({ OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] });
 
+/**
+ * What waits for the owner: a trade awaiting his answer whose close hasn't come. The one rule every reader of what
+ * waits uses (`get_trades`, the stock table's cell, the approvals screen, the one-trade-per-stock check): a `where` to spread (its `AND` holds the close, so a caller's own `AND` joins it).
+ */
+export const waitingNow = (now: Date) => ({ status: "AWAITING_APPROVAL" as const, AND: [notExpired(now)] });
+
+/** The same rule on an order already read. */
+export const isWaiting = (o: { status: string; expiresAt?: Date | string | null }, now: Date): boolean =>
+  o.status === "AWAITING_APPROVAL" && (o.expiresAt == null || new Date(o.expiresAt).getTime() > now.getTime());
+
 /** A sale still under way: sent to Alpaca, or proposed and not past its expiry. */
 export const saleUnderWay = (now: Date) => [{ status: "PENDING" as const }, { status: "AWAITING_APPROVAL" as const, ...notExpired(now) }];
 

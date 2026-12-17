@@ -25,7 +25,7 @@ import type { IndicatorSnapshot } from "@/lib/market-data/indicator-snapshot";
 import { loadLevelSources, resolveThesisLadder } from "@/lib/agent/triggers/load-levels";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
-import { notExpired } from "@/lib/proposals/position-lock";
+import { waitingNow } from "@/lib/proposals/position-lock";
 import { proposedPriceOf } from "@/lib/proposals/card-review";
 import { parseExpectation, type Expectation } from "@/lib/agent/expectation";
 import { isLadderEditUpdate } from "@/lib/agent/ladder-health";
@@ -311,8 +311,8 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     try {
       const awaiting = await prisma.order.findMany({
         where: {
-          userId: ctx.userId, status: "AWAITING_APPROVAL", thesisId: { in: live.map((t) => t.id) },
-          ...notExpired(now),
+          userId: ctx.userId, thesisId: { in: live.map((t) => t.id) },
+          ...waitingNow(now),
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },
@@ -338,8 +338,8 @@ export async function loadWorkInputs(thesisIds: string[], ctx: WorkContext, now:
     try {
       const others = await prisma.order.findMany({
         where: {
-          userId: ctx.userId, status: "AWAITING_APPROVAL", symbol: { in: Array.from(new Set(live.map((t) => t.ticker))) },
-          ...notExpired(now),
+          userId: ctx.userId, symbol: { in: Array.from(new Set(live.map((t) => t.ticker))) },
+          ...waitingNow(now),
           ...(ctx.runEnvironment ? { environment: ctx.runEnvironment } : {}),
         },
         orderBy: { createdAt: "asc" },

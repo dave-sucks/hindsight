@@ -43,7 +43,7 @@ import { prisma } from "@/lib/prisma";
 import { getSetup, isNamedSetup } from "@/lib/agent/knowledge/setups";
 import { MOVE, moveBrief, moveOf, type MoveCard } from "@/lib/proposals/move-card";
 import { tradeWords } from "@/lib/proposals/one-card";
-import { notExpired } from "@/lib/proposals/position-lock";
+import { waitingNow } from "@/lib/proposals/position-lock";
 import { cardEndsAt } from "@/lib/proposals/card-life";
 import { cardWaitDays } from "@/lib/proposals/maybe-await-approval";
 import { findInFlightWriter, requestWriterRun, writerRunRow, type WriterRunArgs } from "@/lib/agent/thesis-writer-dispatch";
@@ -142,9 +142,8 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
     // One proposal waits per stock, and a move never takes a trade's place.
     const waiting = await tx.order.findMany({
       where: {
-        status: "AWAITING_APPROVAL",
         OR: [{ thesisId: thesis.id }, { positionId: position.id }, { symbol: T, userId: position.userId, environment: position.environment }],
-        AND: [notExpired(now)],
+        ...waitingNow(now),
       },
       orderBy: { createdAt: "asc" },
       select: { id: true, intent: true, quantity: true, position: { select: { analyst: { select: { name: true } } } } },

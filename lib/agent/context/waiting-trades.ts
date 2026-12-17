@@ -15,8 +15,9 @@ export const waitingTrades: Fact = {
         import("@/lib/agent/proposal-facts-load"),
         import("@/lib/agent/proposal-line"),
       ]);
+      const { waitingNow } = await import("@/lib/proposals/position-lock");
       const orders = await prisma.order.findMany({
-        where: { status: "AWAITING_APPROVAL", environment, position: { accountId }, OR: [{ intent: null }, { intent: { not: "CANCEL" } }] },
+        where: { ...waitingNow(run.now), environment, position: { accountId }, OR: [{ intent: null }, { intent: { not: "CANCEL" } }] },
         include: ORDER_WITH_ANALYST,
         orderBy: { createdAt: "desc" },
       });

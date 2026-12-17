@@ -41,7 +41,7 @@ describe("the trades waiting for the owner", () => {
     expect(await waitingTrades.account!(run as never)).toBe("## Waiting for the owner\nNothing waits for the owner.");
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { status: "AWAITING_APPROVAL", environment: "LIVE", position: { accountId: "acct" }, OR: [{ intent: null }, { intent: { not: "CANCEL" } }] },
+        where: { status: "AWAITING_APPROVAL", AND: [{ OR: [{ expiresAt: null }, { expiresAt: { gt: NOW } }] }], environment: "LIVE", position: { accountId: "acct" }, OR: [{ intent: null }, { intent: { not: "CANCEL" } }] },
         orderBy: { createdAt: "desc" },
       }),
     );

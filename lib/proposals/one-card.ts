@@ -30,7 +30,7 @@
  */
 import type { prisma } from "@/lib/prisma";
 import { endCard } from "@/lib/proposals/card-end";
-import { notExpired } from "@/lib/proposals/position-lock";
+import { waitingNow } from "@/lib/proposals/position-lock";
 
 type TransactionClient = Omit<typeof prisma, "$connect" | "$disconnect" | "$on" | "$transaction" | "$use" | "$extends">;
 
@@ -108,9 +108,8 @@ export async function makeRoomFor(
   if (onStock.length === 0) return { same: null, replaced: [] };
   const rows = await tx.order.findMany({
     where: {
-      status: "AWAITING_APPROVAL",
       OR: onStock,
-      AND: [notExpired(now)],
+      ...waitingNow(now),
       ...(args.exceptOrderId ? { id: { not: args.exceptOrderId } } : {}),
     },
     orderBy: { createdAt: "asc" },

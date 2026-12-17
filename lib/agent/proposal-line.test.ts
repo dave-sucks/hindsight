@@ -199,3 +199,12 @@ describe("a proposal's prices", () => {
     expect(proposalPrices(new Date("2026-12-04T15:00:00Z"), [], spy, null, 612, new Date("2026-12-05T15:00:00Z")).spSince).toBeCloseTo(612 / 610 - 1);
   });
 });
+
+describe("a trade's worth and its share of the account", () => {
+  it("says the dollars at the price now and their share when the account was read; no account, no words", () => {
+    const waiting = { ...sale, intent: "OPEN", side: "BUY", status: "AWAITING_APPROVAL" };
+    expect(proposalLine({ ...waiting, accountValue: 100_000 })).toContain("· Buy 12 sh · $2,052, 2.1% of the account · Tech Leaders ·");
+    expect(proposalLine({ ...waiting, accountValue: null })).toContain("· Buy 12 sh · $2,052 · Tech Leaders ·");
+    expect(proposalLine(waiting)).not.toContain("of the account");
+  });
+});

@@ -643,7 +643,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: +59, get_theses says a stock just sold that no run has answered is in the just sold situation at its retired status (its side list is gone).
   // 2026-12-14: −9, get_theses by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-16: +239, ER-189 PR 1: get_stocks' depth is detail, with row to decide, and says what each depth holds.
-  principal: 45_499,
+  // 2026-12-16: +178, ER-189 PR 2: get_trades says what waits by one rule, with its dollars and share of the account.
+  principal: 45_677,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
