@@ -76,7 +76,10 @@ export type CallArg = string | number | boolean | null | FromRun | readonly Call
 export interface UpFrontCall {
   tool: string;
   input: { readonly [key: string]: CallArg };
-  /** The same on every run (the analyst's playbooks): sent before the date line, where the cache keeps it from run to run. */
+  /**
+   * The same on every run (the analyst's playbooks): sent before the date line, where the cache keeps it from run to run.
+   * Written, not derived: whether a reply repeats depends on what the tool reads, not its arguments (`get_market_context({})` names nothing of the run and changes every run).
+   */
   sameEveryRun?: true;
 }
 

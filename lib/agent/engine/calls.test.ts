@@ -175,7 +175,7 @@ describe("a record's up-front calls", () => {
   });
 
   it("a tool that throws: the model reads its error", async () => {
-    const broken = { ...toolset, get_quote: tool({ inputSchema: z.object({ ticker: z.string() }), execute: async () => { throw new Error("The vendor is down."); } }) } as unknown as ToolSet;
+    const broken = { ...toolset, get_quote: tool({ inputSchema: z.object({ ticker: z.string() }), execute: async (): Promise<{ ok: boolean }> => { throw new Error("The vendor is down."); } }) } as unknown as ToolSet;
     const [made] = await makeCalls(record({ calls: [CALLS[0]] }), { subject: SUBJECT, now: NOW, toolset: broken });
     expect(made.forModel).toEqual({ type: "error-text", value: "The vendor is down." });
   });
