@@ -16,7 +16,7 @@ async function rowForModel(row: Record<string, unknown>, size: "row" | "full"): 
   let out: string | Record<string, unknown> = "";
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    out = (await import("./get-stocks")).rowForModel(row, { depth: size });
+    out = (await import("@/lib/agent/row-for-model")).rowForModel(row, { depth: size });
   });
   return out;
 }
