@@ -120,7 +120,8 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
   const rows = (m: string) => (db.store as Record<string, Array<Record<string, unknown>>>)[m] ?? [];
   // The run page opens with the saved thread's first message (run-thread.ts).
   const thread = rows("runMessage").find((m) => m.role === "thread");
-  const opening = thread ? (JSON.parse(String(thread.content))[0] as { content: Array<{ text: string }> }).content.map((p) => p.text).join("") : null;
+  // The thread opens with the run's up-front reads (ER-189); the opening is its first message.
+  const opening = thread ? (JSON.parse(String(thread.content)) as Array<{ role: string; content: Array<{ text: string }> }>).find((m) => m.role === "user")!.content.map((p) => p.text).join("") : null;
   return { asked, closes, sent, toolCalls, blockArgs, runs: rows("researchRun"), orders: rows("order"), updates: rows("thesisUpdate"), opening, thrown, onFailure };
 }
 
