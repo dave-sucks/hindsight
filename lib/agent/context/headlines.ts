@@ -46,12 +46,12 @@ const stocks = (n: number) => `${n} ${n === 1 ? "stock" : "stocks"}`;
  * the ones that couldn't be read. A failed read is always said as failed,
  * never as a quiet night.
  */
-export function headlinesText(read: ReadonlyMap<string, Headline[]>, since: Date, failed: string[] = []): string {
+export function headlinesText(read: ReadonlyMap<string, Headline[]>, since: Date, failed: string[] = [], as: "block" | "reply" = "block", limit = HEADLINES_A_STOCK): string {
   const withNews = [...read].filter(([, h]) => h.length);
   const quiet = read.size - withNews.length;
   const lines = [
-    "## Headlines on our stocks since the last close",
-    `News since the close on ${day(since)} (${clock(since)} ET) whose title names the company, up to ${HEADLINES_A_STOCK} a stock, newest first.`,
+    ...(as === "block" ? ["## Headlines on our stocks since the last close"] : []),
+    `News since ${as === "block" ? "the close on " : ""}${day(since)} (${clock(since)} ET) whose title names the company, up to ${limit} a stock, newest first.`,
     ...withNews.map(([ticker, h]) => `- ${ticker}: ${h.map((x) => `${cut(x.title)} (${x.source}, ${when(x.at)})`).join(" · ")}`),
   ];
   if (quiet) lines.push(withNews.length ? `${stocks(quiet)} more had none.` : `None of the ${stocks(quiet)} read had a headline since then.`);
@@ -132,7 +132,7 @@ export function namesIt(ticker: string, companyName: string | null): (title: str
  * its own feed), newest first, one per title, at most HEADLINES_A_STOCK. A stock whose own feed was read and that
  * no title names has none.
  */
-export function fileHeadlines(feeds: ReadonlyMap<string, Headline[]>, names: ReadonlyMap<string, string | null>, book: string[]): Map<string, Headline[]> {
+export function fileHeadlines(feeds: ReadonlyMap<string, Headline[]>, names: ReadonlyMap<string, string | null>, book: string[], limit = HEADLINES_A_STOCK): Map<string, Headline[]> {
   const pool = [...feeds].flatMap(([feed, hs]) => hs.map((h) => ({ h, feed }))).sort((a, b) => b.h.at.getTime() - a.h.at.getTime());
   const out = new Map<string, Headline[]>();
   for (const ticker of book) {
@@ -141,7 +141,7 @@ export function fileHeadlines(feeds: ReadonlyMap<string, Headline[]>, names: Rea
     const mine = pool
       .filter(({ h, feed }) => named(h.title, feed === ticker) && !seen.has(h.title.toLowerCase()) && !!seen.add(h.title.toLowerCase()))
       .map(({ h }) => h)
-      .slice(0, HEADLINES_A_STOCK);
+      .slice(0, limit);
     if (feeds.has(ticker) || mine.length) out.set(ticker, mine);
   }
   return out;
@@ -150,38 +150,51 @@ export function fileHeadlines(feeds: ReadonlyMap<string, Headline[]>, names: Rea
 /** The whole read's deadline: a stock whose news isn't back by then couldn't be read. */
 export const HEADLINES_DEADLINE_MS = 30_000;
 
+/** The New York date of an instant, YYYY-MM-DD: the day a feed is asked from. */
+const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+
+/** The prior session's real close, 1:00 PM on a half day (the market calendar's): where the morning's read starts. */
+export const lastCloseBefore = (now: Date) => sessionCloseAt(ymd(priorSessionCloseAt(now)));
+
+/**
+ * The one read of company news: each stock's feed since `since` (Finnhub), filed by the company a title names,
+ * and the stocks whose feed couldn't be read. Both the Market Reviewer's block and get_news call it.
+ */
+export async function readNews(tickers: string[], since: Date, now: Date, limit = HEADLINES_A_STOCK): Promise<{ filed: Map<string, Headline[]>; failed: string[] }> {
+  const { finnhub } = await import("@/lib/agent/research-helpers");
+  const { prisma } = await import("@/lib/prisma");
+  // A name that can't be read leaves the stock to its ticker.
+  const rows = await Promise.resolve()
+    .then(() => prisma.stockInfo.findMany({ where: { ticker: { in: tickers } }, select: { ticker: true, companyName: true } }))
+    .catch(() => [] as { ticker: string; companyName: string }[]);
+  const names = new Map(rows.map((r) => [r.ticker.toUpperCase(), r.companyName] as const));
+  const read = new Map<string, Headline[]>();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const deadline = new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, HEADLINES_DEADLINE_MS);
+  });
+  await Promise.race([
+    Promise.all(
+      tickers.map(async (ticker) => {
+        const res = await finnhub(`/company-news?symbol=${encodeURIComponent(ticker)}&from=${ymd(since)}&to=${ymd(now)}`).catch((err) => ({ data: null, error: String(err) }));
+        const picked = res.error ? null : feedHeadlines(res.data, since, now);
+        if (picked) read.set(ticker, picked);
+      }),
+    ),
+    deadline,
+  ]);
+  clearTimeout(timer);
+  // Snapshot at the deadline: a reply after it is not used.
+  const done = new Map(tickers.filter((t) => read.has(t)).map((t) => [t, read.get(t)!]));
+  return { filed: fileHeadlines(done, names, tickers, limit), failed: tickers.filter((t) => !done.has(t)) };
+}
+
 export const headlines: Fact = {
   account: async (run) => {
     const book = await accountTickersOf(run, run.subject);
     if (!book.length) return null;
-    // The prior session's real close: 1:00 PM on a half day (the market calendar's).
-    const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-    const since = sessionCloseAt(ymd(priorSessionCloseAt(run.now)));
-    const { finnhub } = await import("@/lib/agent/research-helpers");
-    const { prisma } = await import("@/lib/prisma");
-    // A name that can't be read leaves the stock to its ticker.
-    const rows = await Promise.resolve()
-      .then(() => prisma.stockInfo.findMany({ where: { ticker: { in: book } }, select: { ticker: true, companyName: true } }))
-      .catch(() => [] as { ticker: string; companyName: string }[]);
-    const names = new Map(rows.map((r) => [r.ticker.toUpperCase(), r.companyName] as const));
-    const read = new Map<string, Headline[]>();
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const deadline = new Promise<void>((resolve) => {
-      timer = setTimeout(resolve, HEADLINES_DEADLINE_MS);
-    });
-    await Promise.race([
-      Promise.all(
-        book.map(async (ticker) => {
-          const res = await finnhub(`/company-news?symbol=${encodeURIComponent(ticker)}&from=${ymd(since)}&to=${ymd(run.now)}`).catch((err) => ({ data: null, error: String(err) }));
-          const picked = res.error ? null : feedHeadlines(res.data, since, run.now);
-          if (picked) read.set(ticker, picked);
-        }),
-      ),
-      deadline,
-    ]);
-    clearTimeout(timer);
-    // Snapshot at the deadline: a reply after it is not used.
-    const done = new Map(book.filter((t) => read.has(t)).map((t) => [t, read.get(t)!]));
-    return headlinesText(fileHeadlines(done, names, book), since, book.filter((t) => !done.has(t)));
+    const since = lastCloseBefore(run.now);
+    const { filed, failed } = await readNews(book, since, run.now);
+    return headlinesText(filed, since, failed);
   },
 };

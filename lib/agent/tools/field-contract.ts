@@ -262,6 +262,13 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD." }),
     f("limit", "JUDGED", { note: "1 to 10, default 1." }),
   ],
+  /** The headlines on stocks (lib/agent/context/headlines.ts, the one read). */
+  get_news: [
+    f("tickers", "IDENTITY"),
+    f("ours", "CHOSEN", { note: "true for every stock we hold and watch." }),
+    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD, or a date and time with its offset; left out, the last close." }),
+    f("limit", "JUDGED", { note: "1 to 10, default 3." }),
+  ],
   /** One schema for every agent (docs/plans/TOOLS.md §3). */
   get_theses: [
     f("tickers", "IDENTITY"),

@@ -8,7 +8,7 @@ A fired trigger is the plan the analyst made with the research fresh. The run lo
 Model: gpt-5.4
 Starts: Minutes after a fire
 Steps: Up to 15
-Tools: 15
+Tools: 16
 Saves: a note, trigger edits, a trade or move proposal, a watch ended
 ```
 
@@ -86,6 +86,7 @@ The run is one [review](../concepts/reviews.md) at one stock. It ends with at mo
 
 ## Decisions
 
+- **Dec 16, 2026 (Expert Review ER-189, a tool).** It can read the headlines on a stock since a time (`get_news`: Finnhub's company news, a title, its outlet and its time, newest first; the same read the Market Reviewer's headlines are made from). Before, the web search was its only read of the news.
 - **Dec 15, 2026 (Expert Review ER-139, training).** Its instructions say the row is its read of the stock: its thesis, its triggers and what happened since its last look; the company's figures come in full after it, in the stock's data, read again only for a later price. The sentence to read the stock in full when the decision rests on what the row leaves out is gone: on Dec 15, 5 of 5 trigger runs (LLY, ACN, MA, V, AGIO) read their own stock again in full, about 107k input tokens a run against 57k on Dec 8, and a read of 8 morning runs (ER-185) found the full read gave the decision nothing in 9 of 11 cases. The same words the morning run got the same day (#1537). Request size: +58 characters. Not scored: judged on live runs.
 - **Dec 15, 2026 (Expert Review ER-158, a tool and training).** Every reply that lists the stock's triggers says, for one that fired, when it fired and when it fires next, whether or not it holds that second ("it fired today at 9:30 AM and is still on the stock: it fires again after a close back above $340, then the next time it holds, as a new trigger run on the stock"); the row says the same after "fired"; `withdraw_trade` names the trigger behind the trade it took back. `buying.md` says every trigger on the stock is the run's to change, whoever wrote it (the playbook, the Writer, the run), and to leave only the buys it would make. AAPL's pass on Dec 14 left the playbook's pullback buy it had just said no to, and its reply said only the buy's distance: of 8 passes for a lasting reason Dec 7 to 15, 5 left the buy and 3 fires came back on the same facts. Request size: +172 characters on the 14 trigger and morning cases. Not scored: judged on live runs.
 - **Dec 14, 2026 (Expert Review ER-130, training).** The note rule opens with its one-line case: with nothing new, even on a repeat fire, a note is one line saying what fired and what stands; otherwise it is the usual paragraph. The sale, buy, add, news, floor and review situations' Done lines say the same. It had been a sentence at the end of the paragraph rule ("when nothing has (no news, no filing, no line crossed)"), and 0 of 6 repeat fires wrote one line: a trigger run always starts on a crossed line. A first rewording at the same spot, replayed on the request that wrote the note of 6 runs whose sale waited, gave 0 of 6 (503 to 710 characters). This wording was not replayed: judged on live runs, at the next repeat fire on a stock whose proposal waits.
