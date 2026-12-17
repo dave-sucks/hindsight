@@ -23,7 +23,6 @@ import { researchAgeOf, type ResearchAge } from "@/lib/agent/thesis-research/res
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { FilingsOnBook } from "@/lib/agent/filings-on-book";
-import type { EarningsWeek } from "@/lib/agent/context/this-week";
 import {
   loadLevelSources,
   resolveThesisLadder,
@@ -31,8 +30,15 @@ import {
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
+/** A recorded run's reports of the last days, and a calendar that couldn't be read. */
+export interface EarningsWeek {
+  reportingSoon?: Array<{ ticker: string; date: string; hour: string | null }>;
+  justReported: Array<{ ticker: string; date: string; summary: string }>;
+  error?: string;
+}
+
 export interface RunInput {
-  /** A recorded run's Market and portfolio reads (lib/agent/portfolio-block.ts), for a replay; a live run's are read for the analyst (lib/agent/context/). */
+  /** A recorded run's market and portfolio texts (lib/agent/portfolio-block.ts), for a replay: each its up-front call's reply. */
   portfolioPieces?: PortfolioPiece[];
   /** Buys awaiting approval — they have taken their slot already (place_trade counts them). */
   pendingApprovalCount?: number;
@@ -79,7 +85,7 @@ export interface RunInput {
     status: string;
     // Durable-state fields surfaced so the daily-run prompt can render
     // a structural belief preview without forcing the agent to call
-    // get_theses on every walk.
+    // get_stocks on every walk.
     coreBelief: string | null;
     /** Derived at read time (DAV-221): last actual review + the review cadence. */
     reviewDueAt: string | null;
@@ -91,7 +97,7 @@ export interface RunInput {
     paperReviewCount: number | null;
     // Phase 1 read-side fix: deep-research excerpt surfaced into the
     // prompt's per-thesis block so the agent reads it on the first
-    // turn without a get_theses round-trip. snapshotText is the
+    // turn without a get_stocks round-trip. snapshotText is the
     // narrative paragraph; bullCase/bearCase are the top bullets
     // (capped per render to keep the prompt tight); researchAge is
     // when the research was written.
@@ -131,8 +137,8 @@ export interface RunInput {
     rationale: string;
     matchDetail: string;
   }>;
-  // A recorded run's earnings and filings, for a replay. A live run's are
-  // read for the analyst (lib/agent/context/this-week.ts).
+  // A recorded run's earnings and filings, for a replay. A live run reads
+  // them with its up-front calls (lib/agent/engine/agents/morning-run.ts).
   earnings?: EarningsWeek;
   filings?: FilingsOnBook;
 }
@@ -362,7 +368,7 @@ export async function buildRunInput(
           // hint + structural-belief preview. coreBelief is the durable
           // claim; lastReviewedAt + triggers derive the review due date
           // (DAV-221) and catalystDate renders "catalyst in N days"
-          // without a get_theses round-trip.
+          // without a get_stocks round-trip.
           coreBelief: true, setupId: true,
           lastReviewedAt: true, triggers: true,
           catalystDate: true,
@@ -574,7 +580,7 @@ export async function buildRunInput(
         // helper) so prompt renderers reading either field show the
         // narrative; bullCase/bearCase bullet arrays let the prompt
         // print the top 2-3 cited claims per thesis without a
-        // get_theses round-trip. researchAge is when the research was
+        // get_stocks round-trip. researchAge is when the research was
         // written.
         snapshotText: snapshotText || null,
         bullCaseBullets: getThesisBullCaseBullets(t),

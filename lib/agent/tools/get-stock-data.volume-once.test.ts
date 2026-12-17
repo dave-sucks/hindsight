@@ -27,9 +27,6 @@ jest.mock("@/lib/alpaca", () => ({
   getTodaySessionBars: jest.fn(async (syms: string[]) => ({ [syms[0]]: { volume: SESSION.soFar } })),
 }));
 jest.mock("@/lib/market-data/benchmark-bars", () => ({ CHART_SESSIONS: 260, getBenchmarkBars: jest.fn(async () => undefined) }));
-jest.mock("@/lib/agent/context-bundle", () => ({
-  formatTickerHistory: jest.fn(() => null),
-}));
 
 import { readStockData } from "./get-stock-data";
 import type { ToolContext } from "@/lib/agent/tool-context";

@@ -3,15 +3,15 @@
  * 10:30 AM ET (its line in lib/agent/engine/schedule.ts). Its record
  * (lib/agent/engine/agents/portfolio-manager.ts) holds its job, the blocks it
  * is given and its tools; the agent engine builds its request from it, and
- * the run keeps which part is which. It asks get_theses for the stocks it
+ * the run keeps which part is which. It asks get_stocks for the stocks it
  * weighs. It has no analyst: each
  * write acts for the stock's own analyst (lib/agent/analyst-scope.ts), and
  * every trade goes through the approval switch like any run's. Its last
  * reply is its write-up, kept on the run as a RunEvent, which the account
- * agents' next runs read (manager_writeup, lib/agent/context/writeups.ts).
+ * agents' next runs read (get_writeups, lib/agent/writeups.ts).
  */
 import type { ToolSet } from "ai";
-import type { SubjectKind } from "@/lib/agent/context/bundles";
+import type { SubjectKind } from "@/lib/agent/engine/types";
 import { createResearchTools } from "@/lib/agent/tools";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { TokenUsage } from "@/lib/agent/token-usage";
@@ -30,7 +30,7 @@ export interface ManagerBook {
 
 /** The stocks the account holds and watches in this book (`accountStocks`, the one read of the whole book): the run's coverage, as an analyst's run has its own. */
 export async function accountCoverage(book: Pick<ManagerBook, "accountId" | "environment">): Promise<{ positionTickers: string[]; watchlist: string[] }> {
-  const { accountStocks } = await import("@/lib/agent/context/rows");
+  const { accountStocks } = await import("@/lib/agent/account-stocks");
   const b = await accountStocks(book).catch(() => null);
   return { positionTickers: b?.held ?? [], watchlist: b?.theses ?? [] };
 }
@@ -49,7 +49,7 @@ export interface ManagerResult {
 
 /**
  * What its run is given, for the agent runner (lib/agent/engine/run.ts): its
- * subject, the account, whose facts the engine reads (lib/agent/context/),
+ * subject, the account, whose up-front calls the engine makes (lib/agent/engine/calls.ts),
  * and the tools made for the run, under its limits. `tools` lets a dry run swap the
  * writes for ones that save nothing. Any run across the whole account takes the
  * same (the look back, lib/agent/look-back/run.ts), under its own `mode`: its

@@ -1,15 +1,14 @@
 /**
  * The Agents tab's data, built on the server: every agent as the engine runs
  * it, read from its record (lib/agent/engine/agents): its instructions (its
- * one document, imports inlined, as the engine sends it), the context and
- * tools it is given out of all there are, when it runs, who writes its
+ * one document, imports inlined, as the engine sends it), the reads it gets
+ * before it starts (its up-front calls), the tools it may call out of all there are, when it runs, who writes its
  * message, and its runs in this account. The instruction files are read
  * here, so the table and the sheet get plain data (./types.ts).
  */
-import { CONTEXT } from "@/lib/agent/engine/parts";
 import { importsOf, instructionText } from "@/lib/agent/engine/instructions";
 import { cronInWords, SCHEDULE } from "@/lib/agent/engine/schedule";
-import { ownFile, providerToolNames, readsOf, type AgentRecord, type ContextId } from "@/lib/agent/engine/types";
+import { callInWords, ownFile, providerToolNames, type AgentRecord } from "@/lib/agent/engine/types";
 import { TOOL_DOCS } from "@/lib/docs/tools";
 import { runModeOf, type RunStats } from "@/lib/runs/agent-runs";
 import type { AgentView, CatalogRow } from "./types";
@@ -20,9 +19,8 @@ export type BuiltTool = { description?: string };
 /** The first sentence of a tool's own description, for a tool the docs don't describe. */
 const firstSentence = (s: string) => s.split(/(?<=\.)\s/)[0];
 
-/** The two catalogs the sheet ticks an agent's entries in: every context item, and every tool an agent can be given. */
-export function catalogs(agents: readonly AgentRecord[], tools: Readonly<Record<string, BuiltTool>>): { context: CatalogRow[]; tools: CatalogRow[] } {
-  const context: CatalogRow[] = (Object.keys(CONTEXT) as ContextId[]).map((id) => ({ id, title: CONTEXT[id].title, about: CONTEXT[id].about }));
+/** The catalog the sheet ticks an agent's tools in: every tool an agent can be given. */
+export function catalogs(agents: readonly AgentRecord[], tools: Readonly<Record<string, BuiltTool>>): { tools: CatalogRow[] } {
   // Every tool an agent can be given: the tool set, and a record's own (the Writer's submit_thesis). In the tool catalog's order (by kind), the rest after it.
   const all = new Set([...Object.keys(tools), ...agents.flatMap((a) => [...a.tools])]);
   const names = [...Object.keys(TOOL_DOCS).filter((name) => all.has(name)), ...[...all].filter((name) => !TOOL_DOCS[name]).sort()];
@@ -31,7 +29,7 @@ export function catalogs(agents: readonly AgentRecord[], tools: Readonly<Record<
     title: TOOL_DOCS[name]?.name ?? name,
     about: TOOL_DOCS[name]?.summary ?? firstSentence(tools[name]?.description ?? ""),
   }));
-  return { context, tools: toolRows };
+  return { tools: toolRows };
 }
 
 export function viewOf(record: AgentRecord, stats: Record<string, RunStats>): AgentView {
@@ -52,7 +50,7 @@ export function viewOf(record: AgentRecord, stats: Record<string, RunStats>): Ag
     does: record.does,
     model: record.model,
     instructions,
-    context: readsOf(record),
+    context: (record.calls ?? []).map((c, i) => ({ id: `${c.tool}-${i}`, title: TOOL_DOCS[c.tool]?.name ?? c.tool, about: callInWords(c.tool, c.input) })),
     tools: [...record.tools],
     providerTools: providerToolNames(record),
     schedule: line ? { cron: line.cron, when: cronInWords(line.cron), per: line.per, marketDaysOnly: line.marketDaysOnly, on: line.on } : null,
@@ -62,3 +60,4 @@ export function viewOf(record: AgentRecord, stats: Record<string, RunStats>): Ag
     runs: stats[runMode] ?? null,
   };
 }
+

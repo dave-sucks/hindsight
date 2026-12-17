@@ -335,10 +335,9 @@ back or Market Reviewer run cuts the whole run, from its start
 - **Its facts** are the run's own, word for word, under today's names
   (expert review 2.5 renamed some: the old stock table is today's `the_book`,
   the Reviewer's book and cases are one `the_cases`), in `sentFacts`. A fact
-  its record reads today that the run wasn't sent is written at the cut, as
-  of the run's moment and on the day's stocks, in `cutFacts`: the industries,
-  the headlines (company news up to the moment) and the week (a report or
-  filing after the moment is taken out, `weekAsOf`). Each analyst's room is
+  its record reads today that the run wasn't sent is read by its up-front
+  call when the case is replayed, except its analysts, written at the cut in
+  `cutFacts`. Each analyst's room is
   counted from the day's snapshot, for the analysts with a morning run that
   week, with their settings as they are today. A cut
   that hits a vendor's rate limit prints a WARNING: cut it again later.

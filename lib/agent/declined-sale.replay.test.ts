@@ -24,8 +24,8 @@ import {
   daysAgo,
 } from "@/lib/replay";
 import { replayWorkList } from "@/lib/replay/replay";
-// The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
-import { BOOK_READ } from "@/lib/agent/context/the-book";
+// The work list's read, at a row's depth, as the morning run's up-front call asks it (BOOK_READ).
+import { BOOK_READ } from "@/lib/agent/engine/agents/morning-run";
 import { thesesIn } from "@/lib/agent/stock-table";
 
 const FLOOR = 41.4;
@@ -113,8 +113,8 @@ const cardSays = (result: unknown) =>
   (result as { data?: { card?: { triggers?: string[] } } }).data?.card?.triggers ?? [];
 
 describe("DAV-315 — a declined sale becomes the next run's job", () => {
-  it("1. get_theses puts the declined sale on the work list, with the note", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", {
+  it("1. get_stocks puts the declined sale on the work list, with the note", async () => {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: {
         thesis: [iotThesis()],
         position: [iotPosition()],
@@ -132,7 +132,7 @@ describe("DAV-315 — a declined sale becomes the next run's job", () => {
   });
 
   it("5. a declined TARGET sale is not work — that one means 'let it run'", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: {
         thesis: [iotThesis()],
         position: [iotPosition()],

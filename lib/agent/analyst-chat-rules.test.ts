@@ -38,17 +38,12 @@ it("a watchlist ticker is one the user named or one checked, not only one off th
 });
 
 it("the builder names every seed source it has wherever it names one, and each prompt names only tools it has", () => {
-  // A catalyst build that seeded from get_catalyst_calendar broke a rule that named only the other two (the movers and
-  // the calendar, get_stocks since ER-150).
-  const SEEDS = ["get_stocks", "get_catalyst_calendar"];
-  expect(SEEDS.filter((t) => !(MODES.builder.toolAllowlist as readonly string[]).includes(t))).toEqual([]);
-  const naming = PROMPTS.builder.split("\n").filter((l) => l.includes("get_stocks /") || l.includes("get_stocks,"));
-  expect(naming.length).toBeGreaterThan(0);
-  for (const line of naming) expect({ line, catalyst: line.includes("get_catalyst_calendar") }).toEqual({ line, catalyst: true });
-  expect(PROMPTS.builder).toContain("**get_catalyst_calendar**");
+  // A catalyst build seeds from the FDA dates, which are get_stocks' events_within_days.
+  expect((MODES.builder.toolAllowlist as readonly string[]).includes("get_stocks")).toBe(true);
+  expect(PROMPTS.builder).toContain("events_within_days");
   for (const [mode, prompt] of Object.entries(PROMPTS)) {
     const has = new Set([...(MODES[mode as "builder" | "editor"].toolAllowlist ?? []), "suggest_config"]);
-    const named = [...new Set(prompt.match(/\b(get_[a-z_]+|list_analysts|read_knowledge_library|ask_question|web_search)\b/g))];
+    const named = [...new Set(prompt.match(/\b(get_[a-z_]+|get_analysts|read_knowledge_library|ask_question|web_search)\b/g))];
     expect({ mode, missing: named.filter((t) => !has.has(t)) }).toEqual({ mode, missing: [] });
   }
 });

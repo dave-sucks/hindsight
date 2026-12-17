@@ -6,28 +6,32 @@
  * rules both follow are one file each imports (./research-rules.md).
  *
  * Its instructions: writer.md, which imports the rules and the research
- * rules; the analyst (before it) and the analyst's playbooks, each with its
- * record (after it), are context sent with them. Its message, the sender's
- * brief (why it was sent, what the sender found, whose idea it was), comes
- * right after the date line; then its context: the market numbers, the stock
- * (on a refresh) and the stock's data, its returns a
- * section of it.
+ * rules. Its up-front calls: the analyst, its playbooks, the stock in full (its
+ * row with its situations, its data, its returns a section of it) and its
+ * filings. Its message, the sender's brief (why it was sent, what the sender
+ * found, whose idea it was), comes after the date line.
  */
 import { MODES } from "@/lib/agent/modes";
 
-import type { AgentRecord, FirstMessagePart } from "../types";
+import { FILINGS_DAYS } from "@/lib/agent/thesis-research/format-data-block";
+import type { AgentRecord, UpFrontCall } from "../types";
 
 /** How many web searches one research call may make (research-rules.md says the same number; a test checks it). */
 export const WEB_SEARCH_MAX_USES = 4;
 
 /**
- * The first message, the same for both Writer agents: the sender's brief right
- * after the date line, then the reads. Measured on sndk-writer-watch (10 runs
- * each): the brief before the stock's data kept the view 9 times of 10, as the
- * old message did; the brief last, 3 times. No room: neither buys, and on a
- * holding it says nothing (positions design, PR 9).
+ * What both Writer agents read before they start: the stock in full (its row on a refresh, its data and chart, its
+ * financials and returns, its reports, the event date on file, Wall Street, the insiders), then its filings past one
+ * quarter, so the latest earnings release and 10-Q are among them. The save prices the playbook's triggers from the
+ * same read.
  */
-export const WRITER_CONTEXT: readonly FirstMessagePart[] = ["message", "market_numbers", "the_stock", "stock_data"];
+export const WRITER_CALLS: readonly UpFrontCall[] = [
+  { tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } },
+  // The analyst's playbooks, each in full, then the stock's own when it is not among them: the one the thesis is written on is picked from them.
+  { tool: "get_playbooks", input: { stock: { fromRun: "ticker" } } },
+  { tool: "get_stocks", input: { tickers: [{ fromRun: "ticker" }], detail: "full" } },
+  { tool: "get_sec_filings", input: { symbols: [{ fromRun: "ticker" }], days: FILINGS_DAYS } },
+];
 
 /** The last line of the sender's brief. */
 export const WRITER_GO = "Research the stock, then call submit_thesis.";
@@ -41,11 +45,10 @@ export const WRITER: AgentRecord = {
   subject: "thesis",
   model: MODES["thesis-writer"].model,
   maxSteps: MODES["thesis-writer"].maxSteps,
-  // The analyst's playbooks follow its document, as the trigger run's playbook does (moved there when the rules became its import; scored in PR 2).
-  // The stock's situations end the instructions, as the trigger run's do: a promoted stock's text is its skill's, not the Writer's (expert review g-promotion-skill).
-  instructions: ["the_analyst", "writer.md", "playbooks", "the_playbook", "situations"],
+  // A promoted stock's situation and what it asks are in its get_stocks read (expert review g-promotion-skill).
+  instructions: ["writer.md"],
   // The stock's data ends with the business's returns: the numbers a playbook's "Needs" is read against.
-  context: WRITER_CONTEXT,
+  calls: WRITER_CALLS,
   // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts): it saves, and its reply is the stock's triggers as saved.
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
   // edit_triggers tailors the triggers in the same run, as every other agent edits them (ER-149: one loop, no second call).

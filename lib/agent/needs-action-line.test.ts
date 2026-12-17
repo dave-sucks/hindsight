@@ -3,7 +3,7 @@
  * (DAV-304).
  *
  * `needsAction` decides which stocks the daily run picks up, and until now it
- * was computed inside `get_theses`, handed to the model, and thrown away.
+ * was computed inside `get_stocks`, handed to the model, and thrown away.
  * Nothing stored it, nothing rendered it, so Dave could not open a stock and
  * see whether its review flag had fired — the three defects found this month
  * (ETN/ISRG's capacity block, an event-date review that never fired, the

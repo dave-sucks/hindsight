@@ -87,7 +87,7 @@ describe("the 10-07 08:00 read, the run that set the buy again", () => {
   });
 });
 
-describe("the 10-08 08:00 read of ABT, through get_theses", () => {
+describe("the 10-08 08:00 read of ABT, through get_stocks", () => {
   const { readAt, price } = fx.runs.morning1008;
   const at = fx.at.morning1008;
 
@@ -100,7 +100,7 @@ describe("the 10-08 08:00 read of ABT, through get_theses", () => {
       doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
     });
     try {
-      const { result } = await replayTool("get-theses", "getTheses", {
+      const { result } = await replayTool("get-stocks", "getStocks", {
         seed: {
           agentConfig: [agentConfigRow({ name: "Secular Compounder", setupIds: [fx.thesis.setupId] })],
           account: [accountRow()],

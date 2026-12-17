@@ -55,7 +55,7 @@ Every agent is built from five parts, each with exactly one home in the code. Th
 | Part | Home | What it is |
 |---|---|---|
 | Instructions | `lib/agent/engine/agents/<agent>.md` | The agent's job, the same on every run. Shared text comes in only by import: `@rules.md` (house rules, how you write) and `@research-rules.md` (the Writer, the Holding refresh). No code writes instruction text. |
-| Context | `lib/agent/context/`, ticked on `lib/agent/engine/agents/<agent>.ts` | Facts loaded up front, one loader per fact, chosen by what the run is about (a stock, an analyst, the account, the chat). Any agent can reuse any fact. Data, never rules. |
+| Context | `calls` on `lib/agent/engine/agents/<agent>.ts`; `lib/agent/engine/calls.ts` | Reads made up front as tool calls: the engine runs each through the tool's own code before the model starts, with what the run is about (a stock, an analyst, the account), and sends it as an earlier call and its reply. The agent sees the call that made it, and the run page draws it as a tool row. Data, never rules. |
 | Tools | `lib/agent/tools/`, listed on the record | One job each, with only the fields the action needs. Code fills what it knows (`fromRun`, `schemaFor`). A tool refuses only what is impossible or what an owner's setting forbids, and says what to do instead. On a judgment call it states the consequence in its reply, in numbers, and the agent decides. |
 | Message | Whoever starts the run | You, another agent's brief, a trigger fire, a fill, or the schedule. |
 | When it runs | `SCHEDULE` in `lib/agent/engine/schedule.ts`, or an event | Plus one automatic date line on every run. |
@@ -66,12 +66,12 @@ The run page's Context panel and the Agents page (`/how-it-works/agents`) show a
 
 | You want | Do this | Not this |
 |---|---|---|
-| An agent to know more, or less | Start from its context picture on its guide page (`docs/guide/agents/`), which its record draws: what goes with its instructions, what goes in its first message, and its tools. Name the decision that needs the fact, or the one that no longer does. Then tick the fact on its record (a loader for it, or one reused) or untick it | Paste the fact into its `.md`, build it in a run-only code path, or send a fact no decision of the agent's needs |
+| An agent to know more, or less | Start from its context picture on its guide page (`docs/guide/agents/`), which its record draws: its instructions, what it reads up front (the calls its record lists), its first message, and its tools. Name the decision that needs the fact, or the one that no longer does. Then list the tool call on its record, or take it off | Paste the fact into its `.md`, build it in a run-only code path, or send a fact no decision of the agent's needs |
 | An agent to do something new | A tool with one job and few fields; code fills the rest | A new mode or field on an existing tool |
 | An agent to decide better | Training: the instructions, the playbook or the skill, with the reason an expert trader would give; or the fact it was missing. Scored across cases (§7) | A refusal, a code condition or a "never do X" sentence aimed at one incident |
 | Something that must never happen | A setting the owner owns, the same for every action and every trigger | An "only when" in code |
 | Different handling in one situation | Its skill file (`lib/agent/engine/skills/`), attached from the stock's facts; what an analyst may do stays in the agent's own instructions | An if-else that changes the prompt, or code that writes words into a skill |
-| A new agent | A record, an `.md`, its context ticks and tools, and a `SCHEDULE` line or an event | Its own cron, route or prompt builder |
+| A new agent | A record, an `.md`, its up-front calls and tools, and a `SCHEDULE` line or an event | Its own cron, route or prompt builder |
 | A trigger on a stock | `edit_triggers`: a playbook trigger by reference, or the agent's own with a reason and a chart key for any price | Code that stamps triggers, or trigger fields on other tools |
 
 ### Never
@@ -93,8 +93,8 @@ Each kind of text is written by a different person on the desk. Write it in that
 | Text | Who is speaking | What it holds | What it never holds | Size |
 |---|---|---|---|---|
 | Instructions (`<agent>.md`) | The head of the desk giving a new hire their job | Who they are, what they're for, what a good result looks like, how to weigh what needs judgment, and why | Steps, numbers, field names, situations, tool mechanics, anything code checks | As short as the job allows |
-| A context item (a fact) | The trading screen | Data: the columns a trader would pin, named and formatted for scanning. One stock per line, the same units everywhere, sorted the way a trader sorts. | Advice, rules, "you should" | Only the fields a decision uses. Bulky or optional data is a tool. |
-| The analyst's strategy (`analystPrompt`, sent first on every run for that analyst) | The portfolio manager describing their seat to the desk | Its edge; what counts, and the evidence it trusts; what it skips; which of its playbooks it reaches for, and when; when it buys full and when half of its trade size; what it never does | How to buy, add, trim or sell, or when to look again (its playbooks own that); any number a setting, playbook or rule owns; the house rules | About 1,500 characters. Over 2,000 means it carries something that has another home |
+| An up-front read (a fact) | The trading screen | Data: the columns a trader would pin, named and formatted for scanning. One stock per line, the same units everywhere, sorted the way a trader sorts. | Advice, rules, "you should" | Only the fields a decision uses. Bulky or optional data is a tool. |
+| The analyst's strategy (`analystPrompt`, in the analyst's `get_analysts` read, the first up-front call on every run for that analyst) | The portfolio manager describing their seat to the desk | Its edge; what counts, and the evidence it trusts; what it skips; which of its playbooks it reaches for, and when; when it buys full and when half of its trade size; what it never does | How to buy, add, trim or sell, or when to look again (its playbooks own that); any number a setting, playbook or rule owns; the house rules | About 1,500 characters. Over 2,000 means it carries something that has another home |
 | A playbook (`setups.ts`, `playbook-templates.ts`, Settings → Playbook) | The desk's card for one setup, shared by every analyst who trades it | A one-sentence summary; who belongs, in 3–5 checkable facts; what confirms a buy; what failure looks like; its triggers, each with one sentence of reason; its numbers (the widest and closest floor), in code; when it buys half, in its rules | One analyst's taste; one stock's facts; a line no trigger, fact or named moment uses | About 1,500 characters as a run reads it |
 | A skill (a situation) | The desk's card for one moment | When this happens: what to find out, in order, what can follow, and what done looks like | General rules and what an analyst may do (those are instructions), data (that is context), tool names, and anything for code to fill in | Under about 1,500 characters, attached only when the moment applies, to the run that answers it |
 | A tool's description and fields | The label on an order ticket | When to use it, what each field means in the app's words, what it refuses and what to do instead | Strategy, persuasion, cases | One or two sentences per field |
@@ -206,7 +206,7 @@ Every review is written in the same shapes, set out in `expert-review-unit.md`: 
 
 **The order** follows how a trader thinks, so every edit flows one way:
 1. **The rulebook, or what we trade on:** the rules for everything, each playbook, and the book and market rules.
-2. **The screen, or what we look at:** the watchlist row, the holding row, the market block, one stock in full, and the rest of the context catalog.
+2. **The screen, or what we look at:** the watchlist row, the holding row, the market's read, one stock in full, and the rest of what each agent reads up front.
 3. **Reactions:** each skill (a situation's).
 4. **Actions:** each tool's fields, descriptions and refusals.
 5. **Jobs:** the shared files (`rules.md`, `research-rules.md`), then each agent's instructions, the chat first.
@@ -219,7 +219,7 @@ A later layer quotes an earlier one; it never re-edits it. A unit that finds an 
 - a position, open or sold, by its words (`openPositionWords`, `openPositionCells` for the stock table's Shares, Cost, Gain and Position, `soldPositionWords`, `soldPositionRow`, `lib/agent/position-line.ts`), its share of the account always of the account's value (`lib/portfolio/account-value.ts`);
 - a trade by its line (`proposalLine`, `lib/agent/proposal-line.ts`).
 
-Each reaches an agent in three places: up front in its first message, in every tool's reply, and on the run page the owner reads. Reviewing one tool, or one context item, at a time is how two tool reviews missed that the same trade was written five ways (ER-150). So any unit that touches one of the four reads it in all three places, side by side, and answers:
+Each reaches an agent in three places: up front in the reads made before its first message, in every tool's reply, and on the run page the owner reads. Reviewing one tool, or one context item, at a time is how two tool reviews missed that the same trade was written five ways (ER-150). So any unit that touches one of the four reads it in all three places, side by side, and answers:
 1. Is it one look everywhere: the same columns, the same words, in the same order?
 2. Is each of its facts said once a run? A fact up front is not sent again in a tool's reply, or twice up front.
 3. Does the run page draw it in the words the agent read?

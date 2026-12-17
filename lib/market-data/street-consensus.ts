@@ -11,7 +11,7 @@ export const STREET_ENDPOINTS = ["targetprice", "earnings-forecast", "estimate-m
 export type StreetEndpoint = (typeof STREET_ENDPOINTS)[number];
 export type StreetResponses = Record<StreetEndpoint, unknown>;
 
-/** One StreetConsensus row as stored, and as get_theses carries it on `row.street`. */
+/** One StreetConsensus row as stored, and as get_stocks carries it on `row.street`. */
 export interface StreetFacts {
   ticker: string;
   asOf: string;

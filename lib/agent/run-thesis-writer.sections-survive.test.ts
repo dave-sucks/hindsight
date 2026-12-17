@@ -45,7 +45,6 @@ jest.mock("@/lib/agent/triggers/load-levels", () => ({
   parseTriggerState: jest.fn().mockReturnValue({}),
   horizonFor: () => "TARGET",
 }));
-jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: jest.fn() }));
 jest.mock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: jest.fn().mockResolvedValue([]) }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn().mockResolvedValue(null) }));
 
@@ -55,6 +54,7 @@ import { prisma } from "@/lib/prisma";
 import { validateThesisDecision, type ValidatedThesisDecision } from "@/lib/agent/thesis-research/decision";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { writerPersistPhase, type WriterResearchPhaseOutput } from "./run-thesis-writer";
+import { writerCalls } from "@/lib/agent/__fixtures__/writer-read";
 
 /** The production rows as read from JSON; the submit is what the model sent. */
 type RawDecision = Parameters<typeof validateThesisDecision>[0];
@@ -127,7 +127,7 @@ function research(): WriterResearchPhaseOutput {
   };
 }
 
-const pullOutput = { ok: true, pull: { currentPrice: 72.87 } } as never;
+const pullOutput = { ok: true, calls: writerCalls("DOCU", { price: 72.87 }) };
 const args = { childRunId: CHILD, analystId: PEAD, ticker: "DOCU", mode: "refresh" as const, existingThesisId: fx.thesis.id, reason: "Refresh — the sections must reach the row." };
 
 beforeEach(() => {

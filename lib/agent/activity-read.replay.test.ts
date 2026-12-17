@@ -34,7 +34,7 @@ describe("IOT's Activity as every agent reads it", () => {
 
   it("is one list between a line that says the rule and the way to the rest", () => {
     expect(text.split("\n")[0]).toBe("Activity on $IOT in the last 45 days, newest first: the last 3 reviews, 3 news notes and 3 of the owner's notes; and the owner's last answer on a trade, whatever its date. The owner's lines whole; of the rest, the newest 2 in full and the older by their first sentence.");
-    expect(text.split("\n").at(-1)).toBe('A line in full: get_theses(tickers: ["IOT"], note_ids: ["<its id>"]).');
+    expect(text.split("\n").at(-1)).toBe('A line in full: get_stocks(tickers: ["IOT"], note_ids: ["<its id>"]).');
   });
 
   it("the last 3 reviews and the owner's decline, newest first, each the same sentence", () => {

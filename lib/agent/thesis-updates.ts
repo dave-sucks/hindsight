@@ -37,7 +37,7 @@ export type ThesisUpdateType =
   | "STATUS_CHANGED"
   // Trade-as-Proposal — durable audit of the human-approval lifecycle
   // on agent-initiated buys/sells. The agent reads these on its next run
-  // via get_theses(tickers: [...]), its raw log in full and adapts (does not re-propose
+  // via get_stocks(tickers: [...]), its raw log in full and adapts (does not re-propose
   // recently-rejected setups unless the stated reason has materially
   // changed). See docs/plans/TRADE_AS_PROPOSAL.md.
   | "PROPOSAL_APPROVED"

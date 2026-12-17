@@ -158,19 +158,6 @@ describe("the field contract — every field on every write tool, in every mode"
     });
   });
 
-  // One schema for every agent (docs/plans/TOOLS.md §3, PR 2): each field has its row, a chosen one is a closed list.
-  describe("get_theses", () => {
-    const rows = new Map(FIELD_CONTRACT.get_theses.map((r) => [r.field, r]));
-    const closed = (p: Record<string, unknown>) => isClosedSet(p) || (p.type === "array" && isClosedSet(p.items as Record<string, unknown>));
-    for (const mode of ["MORNING_PLAN", "PORTFOLIO_MANAGER", "PRINCIPAL_CHAT"] as const) {
-      const props = (zodSchema(tools.getTheses(ctxFor(mode) as never).inputSchema as never).jsonSchema as JsonSchema).properties ?? {};
-      it(`${mode}: every field the model can pass has a row, and a CHOSEN one is a closed set`, () => {
-        expect(Object.keys(props).filter((f) => !rows.has(f))).toEqual([]);
-        expect(Object.keys(props).filter((f) => rows.get(f)?.kind === "CHOSEN" && !closed(props[f]))).toEqual([]);
-      });
-    }
-  });
-
   // The research reads (docs/plans/TOOLS.md PR 3; get_stocks, ER-150): each field has its row, a list is an array on the
   // wire and never a union with one value (#771), and a chosen one is a closed set (a list of one).
   for (const [toolName, factory, list] of [["get_stocks", tools.getStocks, "tickers"], ["get_sec_filings", tools.getSecFilings, "symbols"]] as const) {

@@ -1,7 +1,7 @@
 /**
  * The stock table's rows, read off a stock's facts (lib/agent/stock-facts.ts):
- * the same load get_theses and the thesis sheet read, so no two surfaces
- * disagree about a stock. get_theses builds its analyst's table from the
+ * the same load get_stocks and the thesis sheet read, so no two surfaces
+ * disagree about a stock. get_stocks builds its analyst's table from the
  * facts it already loaded; `loadStockTable` reads the account's.
  *
  * A stock's market columns (MARKET_COLUMNS) have one writer, `marketCells`, for
@@ -49,7 +49,7 @@ export type TableThesis = FactsRow & Partial<Pick<StartThesis, "retiredReason" |
 
 const pct = (now: number | null | undefined, then: number | null | undefined): number | null =>
   now != null && then != null && then > 0 ? ((now - then) / then) * 100 : null;
-/** Our status on a stock, in the words every row says it: up front, in get_theses and in get_stocks. */
+/** Our status on a stock, in the words every row says it: up front and in get_stocks. */
 export const STATUS_WORD: Record<string, string> = { HOLDING: "held", WATCHING: "watch", PROMOTED: "promoted", PASSED: "passed", RETIRED: "retired" };
 
 /** The trades on a stock that wait for the owner, in the trade's own words (`tradeWords`, the one every trade line uses): "Sell 300 sh". */

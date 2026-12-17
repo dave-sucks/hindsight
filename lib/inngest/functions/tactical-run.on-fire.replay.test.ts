@@ -11,6 +11,9 @@ import { POST_TRADE_WRITEUP } from "@/lib/agent/engine/agents/post-trade-writeup
 import { ownFile } from "@/lib/agent/engine/types";
 import { instructionText } from "@/lib/agent/engine/instructions";
 
+/** The first turn as the model is sent it: the text, or its up-front reads and the message (lib/agent/engine/calls.ts). */
+const firstTurnText = (a: { prompt?: string; messages?: Array<{ content: unknown }> }) => a.prompt ?? (a.messages ?? []).map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content))).join("\n\n");
+
 const PEAD = "cmnhxpjio000004jvox6kl6c7";
 const SECULAR = "cmmqxola3000004lbj7c11bfn";
 
@@ -51,22 +54,16 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
   const closes: unknown[][] = [];
   const sent: Array<{ name: string; data: unknown }> = [];
   const toolCalls: Array<{ tool: string; args: unknown; ctx: Record<string, unknown> }> = [];
-  const blockArgs: unknown[] = [];
   await jest.isolateModulesAsync(async () => {
-    jest.doMock("@/lib/agent/portfolio-block", () => ({
-      loadPortfolioPieces: async (a: unknown) => (blockArgs.push(a), [{ id: "market_numbers", text: "### Market numbers\nSTAND-IN" }, { id: "portfolio_snapshot", text: "### Portfolio snapshot\nSTAND-IN" }]),
-    }));
     let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
-    // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
-    jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
     jest.doMock("@/lib/inngest/client", () => ({
       inngest: { createFunction: (c: { onFailure?: unknown }, _t: unknown, fn: typeof handler) => ((onFailure = c.onFailure), (handler = fn), {}), send: jest.fn(async (e: { name: string; data: unknown }) => sent.push(e)) },
     }));
     // The model writes its note the way write_note would: one row on the stock for this run.
-    jest.doMock("ai", () => ({
-      generateText: jest.fn(async (a: { system: string; prompt: string; tools: Record<string, unknown> }) => {
-        asked.push({ system: a.system, prompt: a.prompt, tools: Object.keys(a.tools ?? {}) });
+    jest.doMock("ai", () => ({ ...jest.requireActual("ai"),
+      generateText: jest.fn(async (a: { system: string; prompt?: string; messages?: Array<{ content: unknown }>; tools: Record<string, unknown> }) => {
+        asked.push({ system: a.system, prompt: firstTurnText(a), tools: Object.keys(a.tools ?? {}) });
         if (model.fails) throw new Error("the model call failed");
         const run = (db.store.researchRun as Array<{ id: string }>)[0];
         await create("thesisUpdate", { thesisId: data.thesisId, type: "REVIEWED", summary: "Reviewed", rationale: NOTE, runId: run.id, timestamp: new Date() });
@@ -102,7 +99,9 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
             return { ok: true, summary: name === "place_trade" ? "Proposed: LONG 27 $TRV" : "Partial close proposed: IOT (-30%)" };
           }),
         });
-        return { place_trade: tool("place_trade"), add: tool("add"), sell: tool("sell"), get_theses: { execute: async () => ({ ok: false }) } };
+        // Its up-front reads answer nothing here; the market's numbers are a stand-in.
+        const read = (out: unknown) => ({ execute: async () => out });
+        return { place_trade: tool("place_trade"), add: tool("add"), sell: tool("sell"), get_analysts: read({ ok: false }), get_playbooks: read({ ok: false }), get_market_context: read("### Market numbers\nSTAND-IN"), get_stocks: read({ ok: false }), get_trades: read({ ok: false }) };
       },
     }));
     await import("@/lib/inngest/functions/tactical-run");
@@ -117,8 +116,9 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
   const rows = (m: string) => (db.store as Record<string, Array<Record<string, unknown>>>)[m] ?? [];
   // The run page opens with the saved thread's first message (run-thread.ts).
   const thread = rows("runMessage").find((m) => m.role === "thread");
-  const opening = thread ? (JSON.parse(String(thread.content))[0] as { content: Array<{ text: string }> }).content.map((p) => p.text).join("") : null;
-  return { asked, closes, sent, toolCalls, blockArgs, runs: rows("researchRun"), orders: rows("order"), updates: rows("thesisUpdate"), opening, thrown, onFailure };
+  // The thread opens with the run's up-front reads (ER-189); the opening is its first message.
+  const opening = thread ? (JSON.parse(String(thread.content)) as Array<{ role: string; content: Array<{ text: string }> }>).find((m) => m.role === "user")!.content.map((p) => p.text).join("") : null;
+  return { asked, closes, sent, toolCalls, runs: rows("researchRun"), orders: rows("order"), updates: rows("thesisUpdate"), opening, thrown, onFailure };
 }
 
 describe("a trigger run that fails", () => {
@@ -155,13 +155,12 @@ describe("a trigger run that fails", () => {
 
 const IOT_TRIM = { id: "7a1c2b3d-0000-4000-8000-000000000001", action: "TRIM", fireMode: "DO_IT", trimPct: 30, predicate: { watch: "price", is: "above", value: 48 }, rationale: "Take some off into strength."};
 
-describe("the trigger run's Market and portfolio block", () => {
-  it("is loaded once for the analyst's book and printed before the stock's row", async () => {
+describe("the trigger run's market", () => {
+  it("is its up-front get_market_context read, before its message: no block of its own", async () => {
     const r = await fire({ thesisId: "iot", triggerId: IOT_FLOOR.id, analystId: PEAD, ticker: "IOT", action: "EXIT", firedPrice: 41.3 });
-    expect(r.blockArgs).toEqual([expect.objectContaining({ environment: "LIVE", accountId: expect.any(String) })]);
     const prompt = r.asked[0].prompt;
-    expect(`${r.asked[0].system}${prompt}`.split("## Market and portfolio")).toHaveLength(2);
-    expect(prompt.indexOf("## Market and portfolio")).toBeLessThan(prompt.indexOf("$IOT, the stock and its thesis"));
+    expect(`${r.asked[0].system}${prompt}`).not.toContain("## Market and portfolio");
+    expect(prompt.indexOf('"toolName":"get_market_context"')).toBeGreaterThanOrEqual(0);
   });
 });
 
@@ -186,9 +185,10 @@ describe("the trigger run, by fire mode", () => {
     expect(r.asked[0].tools).not.toEqual(expect.arrayContaining(["place_trade"]));
     expect(r.asked[0].tools.some((t) => ["place_trade", "sell", "add"].includes(t))).toBe(false);
     // The post-trade write-up's own instructions, the same on every run.
-    // The analyst it works for, then its own fixed text.
-    expect(r.asked[0].system.startsWith("## Analyst:")).toBe(true);
+    // Its own fixed text; the analyst it works for is its get_analysts read, made before its first message.
+    expect(r.asked[0].system.startsWith(instructionText(ownFile(POST_TRADE_WRITEUP)!).slice(0, 40))).toBe(true);
     expect(r.asked[0].system).toContain(instructionText(ownFile(POST_TRADE_WRITEUP)!));
+    expect(r.asked[0].system).not.toContain("## Analyst:");
     expect(r.asked[0].system).not.toContain("## Decision framework");
     expect(r.asked[0].prompt).not.toContain("AUTO_TRADE");
     expect(r.asked[0].prompt).toContain("The sale of all 300 shares is proposed and waits for the owner's approval.");
@@ -237,21 +237,22 @@ describe("the trigger run, by fire mode", () => {
   });
 });
 
-// Since 2026-11-18 the first message carries the Market and portfolio block, the
-// stock's row and the fired trigger; the run page showed all of it as the opening. Its opening is the message, from the trigger check.
+// The run's reads are its up-front calls; the run page's opening is the message, from the trigger check.
 describe("what the run page opens with", () => {
-  const BLOCKS = ["## Market and portfolio", "STAND-IN", "the stock and its thesis", "## Analyst:"];
+  const BLOCKS = ["## Market and portfolio", "STAND-IN", '"toolName":"get_stocks"', "## Analyst:"];
 
   it("a trigger run (V's floor, Send to Agent): the fire's facts and nothing after them (expert review F1-31), none of the blocks the model read", async () => {
     const r = await fire({ thesisId: "v", triggerId: V_FLOOR.id, analystId: SECULAR, ticker: "V", action: "EXIT", firedPrice: 394.5 });
     expect(r.opening).toBe(`A trigger fired on $V: "Sell if below $395" at $394.50 (trigger ${V_FLOOR.id}).`);
     for (const block of BLOCKS) expect([block, r.opening!.includes(block)]).toEqual([block, false]);
-    // The model still read every read: of the Market and portfolio reads, the market numbers and the portfolio snapshot,
-    // its cash and industries before a buy or an add (the positions design, PR 8), in that order, before the stock.
+    // The model still read every read, each an up-front call in its record's order: the market's numbers, the stock, its
+    // trades. The account is not its read: the Portfolio Manager's.
     const prompt = r.asked[0].prompt;
-    for (const block of ["## Market and portfolio", "### Market numbers", "### Portfolio snapshot", "the stock and its thesis"]) expect(prompt).toContain(block);
-    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("### Portfolio snapshot"));
-    expect(prompt.indexOf("### Portfolio snapshot")).toBeLessThan(prompt.indexOf("the stock and its thesis"));
+    for (const block of ['"toolName":"get_market_context"', '"toolName":"get_stocks"', '"toolName":"get_trades"', "### Market numbers"]) expect(prompt).toContain(block);
+    expect(prompt).not.toContain("## Market and portfolio");
+    expect(prompt).not.toContain("### Portfolio snapshot");
+    expect(prompt.indexOf('"toolName":"get_market_context"')).toBeLessThan(prompt.indexOf('"toolName":"get_stocks"'));
+    expect(prompt.indexOf('"toolName":"get_stocks"')).toBeLessThan(prompt.indexOf('"toolName":"get_trades"'));
   });
 
   it("the post-trade write-up (IOT's Auto-sell): the fire's facts with the trade's line, and no ask", async () => {

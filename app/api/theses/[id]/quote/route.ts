@@ -5,7 +5,7 @@
  * the quote (price + day change), position PnL math, the `resolved`
  * actionability envelope, the work flag and the situations. The envelope,
  * the flag and the situations come from lib/agent/stock-facts.ts, the
- * function get_theses calls, so the sheet shows what the morning read shows.
+ * function get_stocks calls, so the sheet shows what the morning read shows.
  * All of it needs a live price, so it lives here rather than in the durable
  * dossier (/api/theses/:id), which is pure DB and gates the sheet's first paint.
  * Also where the price sits today and over the year (`ranges`, the Company
@@ -85,7 +85,7 @@ export async function GET(
   const dayChangePct =
     liveQuote && Number.isFinite(liveQuote.dp) ? liveQuote.dp : null;
 
-  // The stock's facts, from the function get_theses calls, on the price
+  // The stock's facts, from the function get_stocks calls, on the price
   // above. One stock was read, so the analyst's slots are counted from its
   // positions.
   const facts = await loadStockFacts([thesis], {

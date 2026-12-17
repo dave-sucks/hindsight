@@ -3,7 +3,7 @@
  * the stocks its read listed as work.
  *
  * Production, the Secular Compounder's morning run of 2026-11-13: its opening
- * get_theses listed 12 stocks. complete_run asked about 6 and finished with
+ * get_stocks listed 12 stocks. complete_run asked about 6 and finished with
  * four never answered: CEG (the owner's edit, unanswered), and AAPL, EME and
  * ASML (sold earlier, back on watch, so still carrying a closedAt the
  * close-out filtered on). The close-out had its own list; now the runner's
@@ -127,7 +127,7 @@ async function at<T>(iso: string, fn: () => Promise<T>): Promise<T> {
 /** The run's verbatim opening read: the tickers it listed as work. */
 async function listedByTheRead(more: Fx["theses"] = []): Promise<{ listed: string[]; leftOut: string | undefined }> {
   const { result, crashed } = await at(READ_AT, () =>
-    replayTool("get-theses", "getTheses", { seed: seed(false, false, more), args: { limit: 25, detail: "row" }, ctx, quotes }),
+    replayTool("get-stocks", "getStocks", { seed: seed(false, false, more), args: { limit: 25, detail: "row" }, ctx, quotes }),
   );
   expect(crashed).toBe(false);
   const data = result.data as { stocks?: { rows: Array<{ ticker: string; situations: string[] }> }; left_out?: string };
@@ -222,7 +222,7 @@ describe("the same book with 15 more stocks: 28 stocks, and a read limited to 25
 
   it("keeps every stock in work when they alone outnumber the limit", async () => {
     const { result } = await at(READ_AT, () =>
-      replayTool("get-theses", "getTheses", { seed: seed(false, false, FILLERS), args: { limit: 4, detail: "row" }, ctx, quotes }),
+      replayTool("get-stocks", "getStocks", { seed: seed(false, false, FILLERS), args: { limit: 4, detail: "row" }, ctx, quotes }),
     );
     const data = result.data as { stocks?: { rows: Array<{ ticker: string; situations: string[] }> } };
     const rows = data.stocks?.rows ?? [];

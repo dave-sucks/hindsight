@@ -103,14 +103,10 @@ async function trigger(db: PrismaDouble, at: string, data: Sent["data"]) {
       let handler: ((ctx: unknown) => Promise<Record<string, unknown>>) | undefined;
       jest.doMock("@/lib/prisma", () => ({ prisma: db }));
       jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
-      jest.doMock("ai", () => ({ generateText: jest.fn(async () => ((modelCalls += 1), { steps: [], response: { messages: [] }, text: "" })), stepCountIs: () => () => false }));
+      jest.doMock("ai", () => ({ ...jest.requireActual("ai"), generateText: jest.fn(async () => ((modelCalls += 1), { steps: [], response: { messages: [] }, text: "" })), stepCountIs: () => () => false }));
       jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
-      // The stock's data (stock_data) is pulled before the call: none here, so every request counted is the model's.
-      jest.doMock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: async () => null }));
-      // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
-      jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: { execute: async () => ({ ok: false }) } }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ ...jest.requireActual("@/lib/agent/__fixtures__/up-front-stubs").UP_FRONT_STUBS, get_stocks: { execute: async () => ({ ok: false }) }, get_trades: { execute: async () => ({ ok: false }) } }) }));
       await import("@/lib/inngest/functions/tactical-run");
       returned = await handler!({ event: { data }, step: { run: async (_n: string, fn: () => Promise<unknown>) => JSON.parse(JSON.stringify((await fn()) ?? null)), sendEvent: jest.fn() } }).catch(endedFailed);
     });
@@ -162,7 +158,7 @@ describe("ASML 10-22 → 10-23: a floor that fired does not fire again while the
   it("13:50, the stock's row no longer lists the expired proposal, so the analyst isn't told a sale is waiting", async () => {
     jest.useFakeTimers({ now: new Date("2026-10-23T13:50:20Z"), doNotFake: [...FAKE.doNotFake] });
     try {
-      const at1345 = await replayTool("get-theses", "getTheses", { seed: book("ASML").store, args: { tickers: ["ASML"] }, ctx: { userId: ACCOUNT, analystId: SECULAR, runEnvironment: "LIVE" }, quotes: { ASML: 1566.085 } });
+      const at1345 = await replayTool("get-stocks", "getStocks", { seed: book("ASML").store, args: { tickers: ["ASML"] }, ctx: { userId: ACCOUNT, analystId: SECULAR, runEnvironment: "LIVE" }, quotes: { ASML: 1566.085 } });
       // ASML's thesis, beside its line in the read's one list.
       const row = (at1345.result.data as { stocks: { rows: Array<{ thesis?: Record<string, unknown> }> } }).stocks.rows[0].thesis ?? {};
       expect(row.proposals ?? []).toEqual([]);
@@ -190,7 +186,7 @@ const NVDA_DAY = { o: 210.99, l: 210.18 };
 async function morning(db: PrismaDouble, at: string, price: number) {
   jest.useFakeTimers({ now: new Date(at), doNotFake: [...FAKE.doNotFake] });
   try {
-    const read = await replayTool("get-theses", "getTheses", { seed: db.store, args: { tickers: ["NVDA"] }, ctx: { userId: ACCOUNT, accountId: ACCOUNT, analystId: PEAD, runEnvironment: "LIVE", runMode: "MORNING_PLAN" }, quotes: { NVDA: price } });
+    const read = await replayTool("get-stocks", "getStocks", { seed: db.store, args: { tickers: ["NVDA"] }, ctx: { userId: ACCOUNT, accountId: ACCOUNT, analystId: PEAD, runEnvironment: "LIVE", runMode: "MORNING_PLAN" }, quotes: { NVDA: price } });
     // NVDA's thesis, beside its line in the read's one list.
     return (read.result.data as { stocks: { rows: Array<{ thesis?: { situations?: string[] } }> } }).stocks.rows[0].thesis?.situations ?? [];
   } finally {

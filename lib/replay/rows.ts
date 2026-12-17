@@ -33,7 +33,7 @@ export interface ThesisRowOverrides extends Row {
 }
 
 /**
- * A Thesis as `update_thesis` / `get_theses` select it, with `researchRun`
+ * A Thesis as `update_thesis` / `get_stocks` select it, with `researchRun`
  * nested so an analyst-scoped `where` and a `select: { researchRun: … }`
  * both resolve.
  */

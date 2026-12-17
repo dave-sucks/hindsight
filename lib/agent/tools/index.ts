@@ -8,7 +8,7 @@
  * day's movers, who reports when, and one stock in full (ER-150).
  */
 
-import type { SubjectKind } from "@/lib/agent/context/bundles";
+import type { SubjectKind } from "@/lib/agent/engine/types";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
 import { getMarketContext } from "./get-market-context";
@@ -16,8 +16,9 @@ import { getStocks } from "./get-stocks";
 import { getTrades } from "./get-trades";
 import { getPositions } from "./get-positions";
 import { getWriteups } from "./get-writeups";
+import { getNews } from "./get-news";
+import { getPlaybooks } from "./get-playbooks";
 import { getSecFilings } from "./get-sec-filings";
-import { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
 // See docs/plans/THESIS_RESEARCH_V2.md §3.
 // THESIS_RESEARCH_V2 — Phase 1 meta-tool + orchestrator dispatch.
@@ -35,7 +36,6 @@ import { setConviction } from "./set-conviction";
 import { setCatalystDate } from "./set-catalyst-date";
 import { stopWatching } from "./stop-watching";
 import { watchAgain } from "./watch-again";
-import { getTheses } from "./get-theses";
 import { placeTrade } from "./place-trade";
 import { sell } from "./sell";
 import { withdrawTrade } from "./withdraw-trade";
@@ -46,8 +46,7 @@ import { askQuestion } from "./ask-question";
 import { writeSegmentTranscript } from "./write-segment-transcript";
 import { readPastTranscripts } from "./read-past-transcripts";
 // Principal-chat cross-cutting read tools
-import { listAnalysts } from "./list-analysts";
-import { readAnalystConfig } from "./read-analyst-config";
+import { getAnalysts } from "./get-analysts";
 import { suggestChat } from "./suggest-chat";
 
 interface ToolCtx {
@@ -111,8 +110,9 @@ export function createResearchTools(ctx: ToolCtx) {
     get_trades: getTrades(newCtx),
     get_positions: getPositions(newCtx),
     get_writeups: getWriteups(newCtx),
+    get_news: getNews(newCtx),
+    get_playbooks: getPlaybooks(newCtx),
     get_sec_filings: getSecFilings(newCtx),
-    get_catalyst_calendar: getCatalystCalendar(newCtx),
     // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
     // THESIS_RESEARCH_V2 — Phase 1.
     dispatch_thesis_research: dispatchThesisResearch(newCtx),
@@ -129,7 +129,6 @@ export function createResearchTools(ctx: ToolCtx) {
     set_catalyst_date: setCatalystDate(newCtx),
     stop_watching: stopWatching(newCtx),
     watch_again: watchAgain(newCtx),
-    get_theses: getTheses(newCtx),
     place_trade: placeTrade(newCtx),
     sell: sell(newCtx),
     withdraw_trade: withdrawTrade(newCtx),
@@ -143,8 +142,7 @@ export function createResearchTools(ctx: ToolCtx) {
     // Principal-chat cross-cutting read tools — only included in
     // principal-mode toolAllowlist; safe to register here unconditionally
     // because the per-mode allowlist filters them out everywhere else.
-    list_analysts: listAnalysts(newCtx),
-    read_analyst_config: readAnalystConfig(newCtx),
+    get_analysts: getAnalysts(newCtx),
     // The look back's suggested change: a message the owner can send the chat (expert review 12.1).
     suggest_chat: suggestChat(newCtx),
   };
@@ -158,8 +156,9 @@ export { getStocks } from "./get-stocks";
 export { getTrades } from "./get-trades";
 export { getPositions } from "./get-positions";
 export { getWriteups } from "./get-writeups";
+export { getNews } from "./get-news";
+export { getPlaybooks } from "./get-playbooks";
 export { getSecFilings } from "./get-sec-filings";
-export { getCatalystCalendar } from "./get-catalyst-calendar";
 // THESIS_RESEARCH_V2 — Phase 1 deep-research data tools.
 // THESIS_RESEARCH_V2 — Phase 1.
 export { dispatchThesisResearch } from "./dispatch-thesis-research";
@@ -175,7 +174,6 @@ export { setConviction } from "./set-conviction";
 export { setCatalystDate } from "./set-catalyst-date";
 export { stopWatching } from "./stop-watching";
 export { watchAgain } from "./watch-again";
-export { getTheses } from "./get-theses";
 export { placeTrade } from "./place-trade";
 export { sell } from "./sell";
 export { withdrawTrade } from "./withdraw-trade";
@@ -188,6 +186,5 @@ export { readPastTranscripts } from "./read-past-transcripts";
 export { suggestPodcastConfigTool } from "./suggest-podcast-config";
 export type { SuggestedPodcastConfig } from "./suggest-podcast-config";
 // Principal-chat tools
-export { listAnalysts } from "./list-analysts";
-export { readAnalystConfig } from "./read-analyst-config";
+export { getAnalysts } from "./get-analysts";
 export { suggestChat } from "./suggest-chat";

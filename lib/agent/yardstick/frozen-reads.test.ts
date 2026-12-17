@@ -225,7 +225,7 @@ describe("get_positions' sold ones, recorded as read_trade_results, the S&P over
     // The run's totals were of both trades: they go, and the first line says what is listed. SPY from the Dec 3 close (it was bought after the bell) to the Dec 8 close.
     // The old read kept no shares and no dollars, so the row has none.
     expect(out?.value).toBe(
-      "1 position sold by tech leaders, from the run's read of 2.\nMU · sold · bought Dec 3 at $100.00, sold Dec 8 at $110.00, what it made isn't on record, held 5 days · S&P +5.0% over the same days · why it closed: stop · analyst Tech Leaders · playbook Breakout",
+      "1 position sold by tech leaders, from the run's read of 2.\nMU · bought Dec 3 at $100.00, sold Dec 8 at $110.00, what it made isn't on record, held 5 days · S&P +5.0% over the same days · why it closed: stop · analyst Tech Leaders · playbook Breakout",
     );
   });
 });

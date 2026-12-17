@@ -2,8 +2,8 @@
  * What /how-it-works/framework shows, built on the server from the code this
  * deploy runs. Every agent is read from its record (lib/agent/engine/agents),
  * the same way for each: its instructions (its own text and the shared texts,
- * in the record's order), its context (the date line and each read), its
- * message, each with its title and line (lib/agent/engine/parts.ts), and each part sized from
+ * in the record's order), its context (each up-front call, the tool and its
+ * arguments, and the date line), its message, each with its title and line, and each sent part sized from
  * the latest request the account's runs saved for that agent: the manifest
  * the run kept with it (lib/agent/run-requests.ts), the same numbers the
  * run's Context panel shows. An agent with no saved run yet is sized on its
@@ -21,9 +21,10 @@ import { providerToolNames } from "@/lib/agent/engine/types";
 import { zodSchema } from "ai";
 import { swatchOf } from "@/components/docs/framework/swatch";
 import { AGENTS } from "@/lib/agent/engine/agents";
-import { CONTEXT, DATE_LINE } from "@/lib/agent/engine/parts";
+import { DATE_LINE } from "@/lib/agent/engine/engine";
+import { TOOL_DOCS } from "@/lib/docs/tools";
 import { importsOf, instructionSections } from "@/lib/agent/engine/instructions";
-import { isFile, type AgentRecord, type BuiltNewest, type BuiltRequest, type ContextId, type PartKind, type SentPartManifest, type Where } from "@/lib/agent/engine/types";
+import { type AgentRecord, type BuiltNewest, type BuiltRequest, callInWords, type PartKind, type SentPartManifest, type Where } from "@/lib/agent/engine/types";
 import { getAccountId } from "@/lib/auth/account";
 import { REQUEST_ROLE, byParts, viewOfRecord, type RequestRecord } from "@/lib/agent/run-requests";
 import { prisma } from "@/lib/prisma";
@@ -137,36 +138,29 @@ interface Listed {
   section: FrameworkPart["section"];
   about: string;
   source: string;
-  /** Sent only on some runs (the stock's situations). */
+  /** Sent only on some runs. */
   someRuns?: boolean;
 }
 
 /**
  * The parts a record lists, as the run's Context panel lists them: its
- * instruction file (what it imports inside it); then its context, the facts
- * sent with its instructions first; then its first message in order (or
- * what rides on each message you send).
+ * instruction file (what it imports inside it); then its context, each
+ * up-front call and the date line; then its message (or what rides on each
+ * message you send).
  */
 export function recordParts(r: AgentRecord): Listed[] {
   const first: Where = r.conversation ? "newest" : "message";
   return [
     // Its instructions: one file, its imports inside it; its line is how its own words open.
-    ...r.instructions.filter(isFile).map((e): Listed => {
+    ...r.instructions.map((e): Listed => {
       const own = instructionSections(e).filter((s) => s.label === e).map((s) => s.text).join("");
       const imports = importsOf(e);
       return { id: e, title: `Its instructions (${e})`, kind: "own", where: "instructions", section: "instructions", about: openingOf(own), source: `lib/agent/engine/agents/${e}${imports.length ? `, importing ${imports.join(", ")}` : ""}` };
     }),
-    // The facts its record sends with the instructions, where they were measured: context all the same.
-    ...r.instructions
-      .filter((e): e is ContextId => !isFile(e))
-      .map((e): Listed => ({ id: e, title: CONTEXT[e].title, kind: "context", where: "instructions", section: "context", about: CONTEXT[e].about, source: CONTEXT[e].source, ...(e === "situations" ? { someRuns: true } : {}) })),
+    // Its up-front calls, in the record's order: the tool and its arguments.
+    ...(r.calls ?? []).map((c, i): Listed => ({ id: `upfront-${i + 1}`, title: TOOL_DOCS[c.tool]?.name ?? c.tool, kind: "context", where: first, section: "context", about: TOOL_DOCS[c.tool]?.summary ?? c.tool, source: callInWords(c.tool, c.input) })),
     { id: "line", ...DATE_LINE, kind: "line", where: first, section: "context" },
-    // Each read and the message, where the record lists it.
-    ...r.context.map((id): Listed =>
-      id === "message"
-        ? { id: "message", title: "The message", kind: "message", where: "message", section: "message", about: r.messageFrom, source: r.messageFrom }
-        : { id, title: CONTEXT[id].title, kind: "context", where: first, section: "context", about: CONTEXT[id].about, source: CONTEXT[id].source },
-    ),
+    ...(r.conversation ? [] : [{ id: "message", title: "The message", kind: "message" as const, where: "message" as const, section: "message" as const, about: r.messageFrom, source: r.messageFrom }]),
   ];
 }
 

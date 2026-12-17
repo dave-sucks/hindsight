@@ -17,7 +17,6 @@ import { saleMadeWords } from "@/lib/agent/position-line";
 import { accountValueOf, holdingValue } from "@/lib/portfolio/account-value";
 import { gicsPlace } from "@/lib/universe/gics";
 import { fillLine } from "@/lib/agent/proposal-line";
-import { accountCurves, periodChange, type AccountHistory, type PeriodChange } from "@/lib/portfolio/periods";
 
 export interface SnapshotHolding {
   ticker: string;
@@ -43,8 +42,6 @@ export interface SnapshotHolding {
   outlook?: string | null;
   /** The stock's saved GICS sub-industry code (expert review 1.14-4); null until it is classified. */
   gics?: string | null;
-  /** How much it moves for each 1% the S&P moves, from its last 90 sessions (the 06:30 chart snapshot's, expert review 1.14-5); left off when not loaded. */
-  beta?: number | null;
 }
 
 export interface SnapshotTrade {
@@ -104,13 +101,6 @@ export interface SnapshotInputs {
   /** Stocks with a fill on `day` whose price wasn't recorded: their day can't be worked out. */
   unrecordedFills?: string[];
   waiting: SnapshotProposal[];
-  /**
-   * The broker's record of the account's value and its deposits and
-   * withdrawals: the week, month and year are worked out from it the way the
-   * dashboard header works them out (periodChange, periods.ts). Null or left
-   * out when it couldn't be read.
-   */
-  history?: AccountHistory | null;
 }
 
 type Change = { dollars: number; pct: number };
@@ -137,8 +127,6 @@ export interface PortfolioSnapshot {
   dayChange: Change | null;
   /** Value less the money put in. */
   lifetime: (Change & { contributed: number }) | null;
-  /** The past 7, 30 and 365 days, net of deposits: the dashboard header's 1W, 1M and 1Y. Null when the account's history or the money put in couldn't be read. */
-  periods: { week: PeriodChange; month: PeriodChange; year: PeriodChange } | null;
   holdings: HoldingLine[];
   trades: SnapshotTrade[];
   waiting: SnapshotProposal[];
@@ -217,7 +205,6 @@ export function buildSnapshot(i: SnapshotInputs): PortfolioSnapshot {
     cash: i.cash,
     dayChange,
     lifetime: i.contributed != null && i.contributed > 0 ? { dollars: value - i.contributed, pct: ratio(value - i.contributed, i.contributed), contributed: i.contributed } : null,
-    periods: periodsOf(i, value, dayChange?.dollars ?? null),
     holdings: lines,
     trades: i.trades,
     waiting: i.waiting,
@@ -225,15 +212,6 @@ export function buildSnapshot(i: SnapshotInputs): PortfolioSnapshot {
   };
 }
 
-/** The week, month and year from the account's history, ending at the snapshot's value: the same curves and the same function as the dashboard header. */
-function periodsOf(i: SnapshotInputs, value: number, dayDollars: number | null): PortfolioSnapshot["periods"] {
-  if (!i.history || i.contributed == null || i.contributed <= 0) return null;
-  const curves = accountCurves(i.history, { value, day: i.day, dayChange: dayDollars });
-  if (curves.pnl.length < 2) return null;
-  const account = { totalPnl: value - i.contributed, netContributed: i.contributed };
-  const now = Date.parse(i.at);
-  return { week: periodChange("1W", curves, account, now), month: periodChange("1M", curves, account, now), year: periodChange("1Y", curves, account, now) };
-}
 
 // ── The text every reader gets ───────────────────────────────────────────────
 
@@ -280,27 +258,10 @@ export function firstSentence(text: string | null | undefined): string | null {
   return flat;
 }
 
-/** The read "portfolio" (lib/agent/engine/parts.ts): the snapshot under its heading, or the line that says it couldn't be read. */
+/** The portfolio snapshot under its heading, as a recorded run kept it, or the line that says it couldn't be read. */
 export const portfolioPieceText = (s: PortfolioSnapshot | null): string =>
   `### Portfolio snapshot\n${s ? snapshotText(s) : "The portfolio snapshot couldn't be read for this request."}`;
 
-/**
- * How hard the account swings with the market (expert review 1.14-5): each
- * holding's beta against the S&P from its last 90 sessions, weighed by its
- * value, over the account (cash moves nothing) and over the stocks alone.
- * Null with no holdings, or none with a beta; a holding without one is named.
- */
-export function betaLine(s: Pick<PortfolioSnapshot, "holdings" | "value">): string | null {
-  const known = s.holdings.filter((h) => h.beta != null);
-  if (!known.length || !(s.value > 0)) return null;
-  const weighed = known.reduce((a, h) => a + h.value * h.beta!, 0);
-  const gross = known.reduce((a, h) => a + Math.abs(h.value), 0);
-  const missing = s.holdings.filter((h) => h.beta == null).map((h) => h.ticker);
-  return (
-    `The account moves about ${(weighed / s.value).toFixed(1)}% for each 1% the S&P moves (the stocks alone ${(weighed / gross).toFixed(1)}%), from each holding's last 90 trading days.` +
-    (missing.length ? ` Left out, with too little history: ${missing.join(", ")}.` : "")
-  );
-}
 
 /**
  * The holdings by GICS sector, each sector's industries under its total with
@@ -337,19 +298,12 @@ export function industryLines(s: Pick<PortfolioSnapshot, "holdings" | "value">):
   return out;
 }
 
-/** The week, month and year in a line, net of deposits; a period that reaches back to the account's first day is "since the start", said once on the line above. */
-function periodsLine(p: PortfolioSnapshot["periods"]): string {
-  if (!p) return "Past week, month and year: couldn't be read";
-  const one = (name: string, c: PeriodChange) => `past ${name}: ${c.sinceStart ? `the account is under a ${name} old` : change(c)}`;
-  const line = [one("week", p.week), one("month", p.month), one("year", p.year)].join(" · ");
-  return line.charAt(0).toUpperCase() + line.slice(1);
-}
 
 /**
- * The snapshot as every reader gets it: plain lines, no ids. The account's value, cash, its day, week, month, year and since the start,
- * how hard it swings with the market, its sectors and industries, and the day's buys and sales. Each holding and each
+ * The snapshot as every reader gets it: plain lines, no ids. The account's value, cash, its day and since the start,
+ * its sectors and industries, and the day's buys and sales. Each holding and each
  * trade waiting for the owner is said once elsewhere (ER-150, PR 5): a holding is its row in the stock table
- * (`the_book`), a waiting trade its line in `waiting_trades` and the table's "Waiting for you" cell.
+ * (`the_book`), a waiting trade its line in `get_trades` and the table's "Waiting for you" cell.
  */
 export function snapshotText(s: PortfolioSnapshot): string {
   const out: string[] = [`The account, ${snapshotWhen(s)}`];
@@ -359,9 +313,6 @@ export function snapshotText(s: PortfolioSnapshot): string {
     `${s.live ? "Today" : dayName}: ${s.dayChange ? change(s.dayChange) : "couldn't be worked out (a price is missing)"} · ` +
       (s.lifetime ? `since the start: ${change(s.lifetime)} on ${usd(s.lifetime.contributed)} put in` : "since the start: couldn't be read"),
   );
-  out.push(periodsLine(s.periods));
-  const beta = betaLine(s);
-  if (beta) out.push("", beta);
   const industries = industryLines(s);
   if (industries.length) out.push("", ...industries);
   out.push("");

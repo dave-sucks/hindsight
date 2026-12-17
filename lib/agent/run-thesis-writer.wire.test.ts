@@ -28,7 +28,7 @@ import { join } from "path";
 import { gzipSync } from "zlib";
 
 const saved: string[] = [];
-// The replay's database (lib/replay) while muRead reads MU through the real get_theses, this stand-in otherwise. Jest
+// The replay's database (lib/replay) while muRead reads MU through the real get_stocks, this stand-in otherwise. Jest
 // keeps the mock this file made, so the replay's own database mock never reaches a module loaded here.
 let mockDb: object | null = null;
 jest.mock("@/lib/prisma", () => {
@@ -51,7 +51,7 @@ jest.mock("@/lib/prisma", () => {
         tradeSize: 8000,
         maxPositionTotal: 16000,
       }),
-      // The book's analysts, the run's own first as production reads them, for the other analysts (other_analysts), which the Holding refresh reads (g-writer-move).
+      // The book's analysts, the run's own first as production reads them: the Holding refresh reads them all with get_analysts (g-writer-move).
       findMany: async () => [{ id: "analyst_pead", name: "PEAD Specialist", enabled: true, description: null, tradeSize: 8000, maxPositionTotal: 16000, maxOpenPositions: 6, setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"] }, { id: "tech_leaders", name: "Tech Leaders", enabled: true, description: "Buys the leaders of a new technology cycle as they break out.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }],
     },
     thesis: {
@@ -80,31 +80,19 @@ jest.mock("@/lib/prisma", () => {
 });
 jest.mock("@/lib/actions/finnhub.actions", () => ({ getStockQuote: async () => null }));
 jest.mock("@/lib/agent/watchlist-symbols", () => ({ getWatchlistSymbols: async () => [] }));
-jest.mock("@/lib/agent/portfolio-block", () => ({ loadPortfolioPieces: async () => [] }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/agent/knowledge/load-setup-overrides", () => ({ loadSetupOverrides: async () => ({}) }));
 jest.mock("@/lib/agent/knowledge/load-playbook", () => ({
   loadPlaybooks: async () => (setupId: string) => jest.requireActual("@/lib/agent/knowledge/playbooks").playbookTemplates(null, setupId),
   loadPlaybook: async (_account: string, setupId: string) => jest.requireActual("@/lib/agent/knowledge/playbooks").playbookTemplates(null, setupId),
 }));
-jest.mock("@/lib/performance/load-setup-scorecard", () => ({ loadRecordByPlaybook: async () => ({ PEAD: "Our record: 4 closed, 2 won, on average +0.5 times the risk and 20 days held." }) }));
 // The business's returns: two filed fiscal years, so the block is the same on every run.
 jest.mock("@/lib/market-data/finnhub-financials", () => ({
   getReportedFinancials: async () => ({
     periods: [2024, 2025].map((y) => ({ period: `${y}-12-31`, filed: `${y + 1}-02-20`, quarter: null, revenue: 1000, grossProfit: 300, operatingIncome: 200, netIncome: 150, freeCashFlow: 140, totalAssets: 1200, currentLiabilities: 200 })),
   }),
 }));
-jest.mock("@/lib/agent/thesis-research/pull-data", () => ({ pullThesisData: jest.fn() }));
-// A first look's stock (AAON, no thesis yet): its row and chart (lib/agent/stock-part.ts) from stand-in market facts, at
-// the price pullOutput gives it below. Its live quote is a network read.
-jest.mock("@/lib/agent/stock-part", () => {
-  const real = jest.requireActual("@/lib/agent/stock-part");
-  const facts: Record<string, object> = {
-    AAON: { price: 78.71, priceAt: "2026-11-18T15:00:00.000Z", dayPct: 1.2, dayVolume: 410_000, snap: null, marketCap: 6.4e9, industry: "Building Products" },
-  };
-  return { ...real, loadStockPart: async (t: string, o: { now: Date }) => real.stockPartText(t, facts[t] ?? null, null, o.now) };
-});
-// A refresh's stock is its get_theses read, the tool's own text (ER-150 item 7). The run's get_theses hands back MU's
+// A refresh's stock is its get_stocks read, the tool's own text (ER-150 item 7). The run's get_stocks hands back MU's
 // read as the real tool made it from MU's holding (muRead, below), since this file's database has no thesis rows.
 let mockMuRead: unknown = null;
 jest.mock("@/lib/agent/tools", () => {
@@ -113,13 +101,14 @@ jest.mock("@/lib/agent/tools", () => {
     ...real,
     createResearchTools: (ctx: unknown) => {
       const tools = real.createResearchTools(ctx);
-      return mockMuRead ? { ...tools, get_theses: { ...tools.get_theses, execute: async () => mockMuRead } } : tools;
+      return mockMuRead ? { ...tools, get_stocks: { ...tools.get_stocks, execute: async () => mockMuRead } } : tools;
     },
   };
 });
 
 import { writerResearchPhase } from "./run-thesis-writer";
 import { prismaDouble, replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow } from "@/lib/replay";
+import { writerCalls } from "@/lib/agent/__fixtures__/writer-read";
 
 const GOLDEN = join(__dirname, "__fixtures__", "writer.wire.json");
 
@@ -135,22 +124,9 @@ const REPLY = {
   usage: { input_tokens: 10, output_tokens: 5 },
 };
 
-const pullOutput = (ticker: string, price: number) =>
-  ({
-    ok: true,
-    pull: {
-      rawDataBlock: `STRUCTURED DATA: $${ticker}`,
-      pullErrors: [],
-      currentPrice: price,
-      chart: { atr14: null, pivot: null, brokenOut: null, sma20: null, sma50: null, daysSinceReport: null },
-      companyName: ticker,
-      exchange: "NASDAQ",
-      pulledAt: "2026-11-18T15:00:00.000Z",
-      catalystOnFile: null,
-    },
-  }) as never;
+const pullOutput = (ticker: string, price: number) => ({ ok: true, calls: writerCalls(ticker, { price, company: { name: ticker, exchange: "NASDAQ", marketCap: null } }) });
 
-/** MU held: 20 shares at $560, its floor below $600, sixty closes climbing to $649, read at $650 by the real get_theses over the replay's database. */
+/** MU held: 20 shares at $560, its floor below $600, sixty closes climbing to $649, read at $650 by the real get_stocks over the replay's database. */
 async function muRead(): Promise<unknown> {
   const analyst = { agentConfigId: "analyst_pead", agentConfig: { name: "PEAD Specialist", setupIds: ["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"] } };
   const snapshot = {
@@ -180,8 +156,8 @@ async function muRead(): Promise<unknown> {
   };
   mockDb = prismaDouble(seed);
   try {
-    const { result, crashed } = await replayTool("get-theses", "getTheses", { seed, args: { tickers: ["MU"], detail: "full" }, quotes: { MU: 650 }, ctx: { analystId: "analyst_pead" } });
-    if (crashed) throw new Error(`get_theses crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", { seed, args: { tickers: ["MU"], detail: "full" }, quotes: { MU: 650 }, ctx: { analystId: "analyst_pead" } });
+    if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 2000)}`);
     return result;
   } finally {
     mockDb = null;

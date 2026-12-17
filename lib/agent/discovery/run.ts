@@ -7,8 +7,8 @@
  * line, which writes its kickoff, once for each enabled analyst the owner has
  * it feed, while it is on Trial or On.
  *
- * The analyst is its brief, with its free slots; its context is what its
- * record ticks, read for the analyst. Its tools act for the analyst, inside
+ * Its context is its record's up-front calls, read for the analyst: the
+ * analyst (with its free slots) and the playbooks it hunts for. Its tools act for the analyst, inside
  * its fence. Its send to research follows the owner's settings
  * (./settings.ts), the same for every discovery agent: on Trial it saves the
  * stock as a pick and sends nothing; On, it sends; either way at most the

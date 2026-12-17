@@ -79,7 +79,6 @@ async function morning(checks: WorkListCheck[], turns: number[] = [12, 3]) {
       jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
       jest.doMock("@/lib/agent/run-input", () => ({ buildRunInput: async () => ({}) }));
       jest.doMock("@/lib/agent/system-prompt", () => ({ morningRunRequest: async () => ({ instructions: "STAND-IN", message: "START", parts: [], agent: "morning_run" }) }));
-      jest.doMock("@/lib/agent/context/the-book", () => ({ bookOnScreen: async () => null }));
       jest.doMock("@/lib/agent/book-card", () => ({ saveShown: async () => undefined }));
       jest.doMock("@/lib/agent/engine/engine", () => ({ openingOf: () => "STAND-IN" }));
       jest.doMock("@/lib/agent/run-thread", () => ({ saveRunThread: async () => undefined }));

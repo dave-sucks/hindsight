@@ -100,10 +100,10 @@ describe("the block: the stock's Activity as one list", () => {
     // Expert review 5.3-8: the third review reads as its first sentence, its id the way to read it whole.
     const [, , third] = body(text);
     expect(third).toMatch(/^  Review by its analyst, Sep 23, 8:04 AM at \$263\.46: .+? … \[id [^\]]+\]$/);
-    expect(text!.split("\n").at(-1)).toBe('A line in full: get_theses(tickers: ["CEG"], note_ids: ["<its id>"]).');
+    expect(text!.split("\n").at(-1)).toBe('A line in full: get_stocks(tickers: ["CEG"], note_ids: ["<its id>"]).');
   });
 
-  it("a line asked for by its id reads whole (get_theses' note_ids)", () => {
+  it("a line asked for by its id reads whole (get_stocks' note_ids)", () => {
     const feed = feedBefore("2026-09-30T12:04:25Z");
     const cut = body(buildStockContext({ ticker: "CEG", feed }).text)[2];
     const id = /\[id ([^\]]+)\]$/.exec(cut)![1];

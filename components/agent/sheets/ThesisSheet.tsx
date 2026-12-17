@@ -98,7 +98,7 @@ export type ThesisCardData = {
   /** Days between the agent's reviews; null = a plain watch (DAV-225). */
   agent_watch_days?: number | null;
   /**
-   * Per-thesis "needs work today" annotation set by get_theses: the lead of
+   * Per-thesis "needs work today" annotation set by get_stocks: the lead of
    * the stock's work list. Drives the flag on the read-theses table row.
    * null/undefined means no work needed.
    */

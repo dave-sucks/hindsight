@@ -21,6 +21,7 @@ jest.mock("@/lib/agent/stock-table-load", () => ({
  */
 import { readFileSync, writeFileSync } from "fs";
 import { join } from "path";
+import { gzipSync } from "zlib";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 
@@ -46,8 +47,8 @@ jest.mock("@/lib/prisma", () => ({
     position: { findMany: async () => [], count: async () => 0, groupBy: async () => [] },
     agentConfig: { findMany: async () => [{ id: "a1", name: "Case Analyst", enabled: true, maxOpenPositions: 4, tradeSize: 5000, maxPositionTotal: 10000 }] },
     runMessage: { create: async ({ data }: { data: { content: string } }) => void saved.push(data.content), deleteMany: async () => ({}) },
-    // Nothing waits for the owner (waiting_trades, ER-150 PR 5).
-    order: { findMany: async () => [] },
+    // Nothing waits for the owner (get_trades, read before it starts).
+    order: { findMany: async () => [], count: async () => 0 },
   },
 }));
 
@@ -84,8 +85,13 @@ beforeEach(() => {
   sent = [];
   saved.length = 0;
   jest.spyOn(console, "warn").mockImplementation(() => {});
+  // The market's read says the time it was read: the clock alone is fixed.
+  jest.useFakeTimers({ now: NOW, doNotFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval", "setImmediate", "clearImmediate", "nextTick", "queueMicrotask", "hrtime", "performance"] });
 });
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
 
 /** What the run keeps about the call, without the clock. */
 const keptOf = (content: string) => {
@@ -99,5 +105,7 @@ it("sends the same body and keeps the same record of it", async () => {
   expect(result.writeup).toBe("### Where the money is\nThe write-up.");
   const wire = { calls: sent, kept: saved.map(keptOf) };
   if (process.env.UPDATE_WIRE) writeFileSync(GOLDEN, JSON.stringify(wire, null, 1) + "\n");
+  // Tests run on CI, not a laptop: a changed wire prints the new golden, gzipped, to write from the log.
+  else if (process.env.CI && JSON.stringify(wire) !== JSON.stringify(JSON.parse(readFileSync(GOLDEN, "utf8")))) console.log(`WIRE_GOLDEN_GZ_B64 ${gzipSync(JSON.stringify(wire, null, 1) + "\n").toString("base64")}`);
   expect(wire).toEqual(JSON.parse(readFileSync(GOLDEN, "utf8")));
 });

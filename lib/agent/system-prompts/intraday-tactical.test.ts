@@ -14,7 +14,7 @@ import { triggerRunSent } from "@/lib/agent/__fixtures__/trigger-run-sent";
 import { rowForModel } from "@/lib/agent/row-for-model";
 import { getSetup } from "@/lib/agent/knowledge/setups";
 import { howToReadLines, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
-import { thePlaybookText } from "@/lib/agent/context/playbooks";
+import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { SITUATIONS } from "@/lib/agent/situations";
 import { guidanceFor, situationText } from "@/lib/agent/situation-skills";
@@ -30,7 +30,7 @@ const trailTrigger: Trigger = {
   rationale: "Protect the gain.",
 };
 
-/** A saved get_theses row for HPE, the way the tool saves it; `row` renders it as the trigger run does (step 10): the short row with the setup's lines. */
+/** A saved get_stocks row for HPE, the way the tool saves it; `row` renders it as the trigger run does (step 10): the short row with the setup's lines. */
 function savedRow(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     id: "thesis_1", ticker: "HPE", status: "HOLDING", direction: "LONG", horizon: "TARGET", setupId: null,
@@ -131,7 +131,7 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
     expect(prompt).not.toContain("CURRENT TRIGGER LADDER");
   });
 
-  it("the stock's situations print with what each asks, where the per-situation text sat", () => {
+  it("the stock's situations print with what each asks, in its get_stocks read made before the first message", () => {
     const prompt = triggerRunSent(
       makeArgs({
         trigger: stop,
@@ -139,25 +139,12 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
         situations: { codes: ["SALE_FIRED", "NEWS"], guidance: guidanceFor([{ code: "SALE_FIRED", held: true }, { code: "NEWS", held: true }]) },
       }),
     );
-    expect(prompt).toContain("The situations $MU is in, and what each asks:");
-    expect(prompt).toContain("Possible sell\n" + situationText("SALE_FIRED", true));
+    expect(prompt).toContain("What each situation asks:");
+    expect(prompt).toContain("Possible sell: " + situationText("SALE_FIRED", true));
     expect(prompt).toContain("Two sales that fired together get one decision.");
-    expect(prompt.indexOf("Possible sell\n")).toBeLessThan(prompt.indexOf("News or big move\nNews or a big move:"));
+    expect(prompt.indexOf("Possible sell: ")).toBeLessThan(prompt.indexOf("News or big move: News or a big move:"));
     expect(prompt).not.toMatch(/SALE_FIRED|NEWS —/);
-    // The end of the instructions, before the stock's facts in the first message.
-    expect(prompt.indexOf("## Its situations")).toBeLessThan(prompt.indexOf("the stock and its thesis"));
-  });
-
-  it("ASML 10-07: a declined sale's facts are on the row under the morning row's name, so the run can read the owner's words the sale skill asks for", () => {
-    const declined = { floorPrice: 1835, declined: 1, lapsed: 0, rejectMessage: null, recentLow: 1785.74 };
-    const prompt = triggerRunSent(makeArgs({ stock: { ticker: "HPE", direction: "LONG", row: row({ heldThroughFloor: declined }) } }));
-    // As a line of words, as every field (ER-150 item 7).
-    expect(prompt).toContain("heldThroughFloor: The owner declined its sale once; the low since $1,785.74.");
-    expect(situationText("SALE_FIRED", true)).toContain("4. Did the owner decline this sale? Read their words.");
-  });
-
-  it("no declined sale: nothing prints", () => {
-    expect(triggerRunSent(makeArgs())).not.toContain("heldThroughFloor");
+    expect(prompt.indexOf("What each situation asks:")).toBeGreaterThan(prompt.indexOf("[get_stocks("));
   });
 
   it("no situations: no block, and none of the old per-situation text", () => {
@@ -170,7 +157,7 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
   it("CEG 09-14: the fired price is the price to act on when the tool's quote fails", () => {
     const prompt = triggerRunSent(makeArgs({ fired: { price: 264.91 } }));
     expect(prompt).toContain('at $264.91 (trigger');
-    expect(prompt).toContain("When the stock's data has no live price, the price the trigger fired at is the latest you have.");
+    expect(prompt).toContain("When it has no live price, the price the trigger fired at is the latest you have.");
   });
 
   it("the triggers say what the run now waits for, not a prose list or a deleted Manage line", () => {
@@ -190,14 +177,16 @@ describe("a trigger fire's request — confirm by the setup, one run per fire, t
 // analyst should do is the buy's paragraph on it.
 describe("a trigger fire's request — the analyst's room on a buy fire", () => {
   const stock = { ticker: "ETN", direction: "LONG", row: row({ ticker: "ETN", status: "WATCHING", setupId: "COMPOUNDER_ACCUMULATION", position: null }) };
-  it("a full analyst: the brief says so before the stock; what to do is the buy tool's refusal, in no skill", () => {
+  it("a full analyst: its get_analysts read says so; what to do is the buy tool's refusal, in no skill", () => {
     const prompt = triggerRunSent(makeArgs({
       stock,
       capacity: { open: 4, max: 4, held: ["ABT", "ASML", "CEG", "WST"] },
       situations: { codes: ["BUY_FIRED"], guidance: guidanceFor([{ code: "BUY_FIRED", held: false }]) },
     }));
     expect(prompt).toContain("Positions: 4 of 4 — this analyst is FULL. place_trade will refuse any new buy until one closes. It holds $ABT, $ASML, $CEG, $WST.");
-    expect(prompt.indexOf("this analyst is FULL")).toBeLessThan(prompt.indexOf("$ETN, the stock and its thesis"));
+    // In the analyst's up-front read, before the stock's.
+    expect(prompt.indexOf("this analyst is FULL")).toBeGreaterThan(prompt.indexOf("[get_analysts("));
+    expect(prompt.indexOf("this analyst is FULL")).toBeLessThan(prompt.indexOf("[get_stocks("));
     expect(prompt).toContain(situationText("BUY_FIRED", false));
     expect(prompt).not.toContain("If the analyst is full");
     expect(prompt).not.toContain("THE ANALYST'S ROOM");
@@ -232,7 +221,7 @@ describe("a trigger fire's request — a declined sale is asked again", () => {
   });
 });
 
-describe("a trigger fire's request — the stock's row, and of the account the market numbers and the portfolio snapshot", () => {
+describe("a trigger fire's request — the stock's row and the market numbers; its trades are get_trades' reply, read before it starts", () => {
   // ASML's real sale proposal (Order cmux0e18w000m04jhodrm7pn3): a CLOSE of 5 shares, placed 2026-10-06 18:25 UTC, expiring a
   // day later. The 10-07 digest that the trigger run printed said "no pending proposals"; the row said this.
   const asml = () =>
@@ -241,15 +230,15 @@ describe("a trigger fire's request — the stock's row, and of the account the m
       proposals: [{ side: "SELL", intent: "CLOSE", quantity: 5, createdAt: "2026-10-06T18:25:18.399Z", expiresAt: "2026-10-07T18:25:18.399Z", line: ASML_SALE }],
     });
 
-  it("prints the row's waiting sale as its line, and no digest without the reads", () => {
+  it("prints no digest without the reads, and the waiting sale is not on the row (get_trades gives it, ER-189 PR E)", () => {
     const prompt = triggerRunSent(makeArgs({ stock: { ticker: "ASML", direction: "LONG", row: row({ id: "cmqooyvy8000004l5a9njg6n5", ticker: "ASML", proposals: asml().proposals }) } }));
     expect(prompt).not.toContain("### Portfolio digest");
-    // The rule on weighing the Market and portfolio context is a house rule again, given to every agent (2026-11-18).
-    expect(prompt).toContain("Where it and a stock's own row differ, the row is right");
-    expect(prompt).toContain(`proposal_waiting: ${ASML_SALE}`);
+    // The rule on weighing the reads is a house rule, given to every agent.
+    expect(prompt).toContain("A stock's own read is right over any other copy of the stock");
+    expect(prompt).not.toContain("proposal_waiting");
   });
 
-  it("prints the market numbers and the snapshot once each, before the stock's row, and neither digest (the positions design, PR 8)", () => {
+  it("prints the market numbers once, as its get_market_context read, and neither digest nor the snapshot (ER-189 PR E)", () => {
     const portfolioPieces = [
       { id: "market_numbers", text: "### Market numbers (as of Wed, Nov 11, 10:00 AM ET)\nS&P 500 stand-in" },
       { id: "market_digest", text: "### Market digest (written Wed, Nov 11, 7:30 AM ET)\nStocks slipped." },
@@ -257,12 +246,9 @@ describe("a trigger fire's request — the stock's row, and of the account the m
       { id: "portfolio_digest", text: "### Portfolio digest (written Wed, Nov 11, 8:00 PM ET)\nNo pending proposals." },
     ];
     const prompt = triggerRunSent({ ...makeArgs({ stock: { ticker: "ASML", direction: "LONG", row: row({ id: "cmqooyvy8000004l5a9njg6n5", ticker: "ASML", proposals: asml().proposals }) } }), portfolioPieces });
-    expect(prompt.split("## Market and portfolio")).toHaveLength(2);
-    expect(prompt.indexOf("### Market numbers")).toBeLessThan(prompt.indexOf("### Portfolio snapshot"));
-    expect(prompt.indexOf("### Portfolio snapshot")).toBeLessThan(prompt.indexOf("$ASML, the stock and its thesis"));
-    expect(prompt.split("### Portfolio snapshot")).toHaveLength(2);
-    for (const other of ["### Market digest", "### Portfolio digest", "No pending proposals."]) expect([other, prompt.includes(other)]).toEqual([other, false]);
-    expect(prompt).toContain(`proposal_waiting: ${ASML_SALE}`);
+    expect(prompt.split("### Market numbers")).toHaveLength(2);
+    expect(prompt.indexOf("### Market numbers")).toBeGreaterThan(prompt.indexOf("[get_market_context("));
+    for (const other of ["### Market digest", "### Portfolio digest", "No pending proposals.", "### Portfolio snapshot"]) expect([other, prompt.includes(other)]).toEqual([other, false]);
   });
 
   it("takes no digest argument of its own: the digest comes only inside the Market and portfolio block", () => {
@@ -291,9 +277,9 @@ describe("the trigger run's situations: the skills as written, the part for its 
   });
 });
 
-describe("a trigger fire's request: the stock's own playbook (expert review 2.5-1)", () => {
+describe("a trigger fire's request: the stock's own playbook (expert review 2.5-1), read up front", () => {
   const review: Trigger = { id: "ep-gap", action: "REVIEW", fireMode: "ASK_NOW", predicate: { match: "all", conditions: [{ watch: "gap", value: 8 }, { watch: "volume", value: 3 }] }, rationale: "The run reads the news and writes the triggers below." };
-  const block = thePlaybookText({ ticker: "HPE", held: false, triggers: [review] }, getSetup("EPISODIC_PIVOT")!, (id) => playbookTemplates(null, id));
+  const block = playbooksText(null, { ticker: "HPE", own: getSetup("EPISODIC_PIVOT")! }, (id) => playbookTemplates(null, id));
 
   it("prints the stock's playbook as its loader writes it; putting one of its triggers on by reference is the trigger tool's own field", () => {
     const prompt = triggerRunSent(makeArgs({ trigger: review, position: null, stock: { ticker: "HPE", direction: "LONG", row: row() }, playbooks: block }));
@@ -304,11 +290,11 @@ describe("a trigger fire's request: the stock's own playbook (expert review 2.5-
   });
 
   it("a playbook that couldn't be read says so, and the run writes none from it", () => {
-    const unread = thePlaybookText({ ticker: "HPE", held: false, triggers: [] }, getSetup("EPISODIC_PIVOT")!, null);
+    const unread = playbooksText(null, { ticker: "HPE", own: getSetup("EPISODIC_PIVOT")! }, null);
     expect(triggerRunSent(makeArgs({ trigger: review, position: null, playbooks: unread }))).toContain("The playbook couldn't be read: write no trigger from it.");
   });
 
   it("a stock with no playbook says so, in the one word (ER-150)", () => {
-    expect(triggerRunSent(makeArgs({ playbooks: thePlaybookText({ ticker: "HPE", held: false, triggers: [] }, null, null) }))).toContain("## $HPE's playbook\nnone");
+    expect(triggerRunSent(makeArgs({ playbooks: playbooksText(null, { ticker: "HPE", own: undefined }, null) }))).toContain("## $HPE's playbook\nnone");
   });
 });

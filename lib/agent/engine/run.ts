@@ -27,15 +27,13 @@ import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusa
 import { endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { addTokenUsage, emptyTokenUsage, recordTokenUsage, type TokenUsage } from "@/lib/agent/token-usage";
 import { saveRunThread, type RunStep } from "@/lib/agent/run-thread";
-import { saveShown } from "@/lib/agent/book-card";
-import { bookOnScreen } from "@/lib/agent/context/the-book";
-import { stockOnScreen } from "@/lib/agent/context/the-stock";
 import { putNotesOnRunProposals } from "@/lib/proposals/auto-writeup";
 import { saveWriteup, writeupText } from "@/lib/agent/writeups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { openingOf } from "./engine";
 import { buildAgentRequest } from "./build";
-import type { ContextRun, Subject } from "@/lib/agent/context";
+import { callsThread, firstTurn } from "./calls";
+import type { Subject, UpFrontRun } from "./types";
 import type { AgentInput, BuiltRequest, RunnableRecord } from "./types";
 
 type Provider = "anthropic" | "openai";
@@ -53,10 +51,10 @@ interface StepLike {
 
 export interface RunAgentArgs {
   input: AgentInput;
-  /** What the run is about: its context is read for it (lib/agent/context/). */
+  /** What the run is about: its up-front calls take their ids from it. */
   subject: Subject;
-  /** What the run has already read for its own work, handed over so it isn't read twice. */
-  given?: ContextRun["given"];
+  /** The record's up-front calls, when the runner made them before the run (it read the stock first): not made again. */
+  calls?: UpFrontRun["calls"];
   /** The run that keeps the request; null keeps nothing (a dry run). */
   runId: string | null;
   /** Every tool, made for this run; the model is given the ones the record names. */
@@ -87,10 +85,8 @@ export interface AgentRun {
 }
 
 export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Promise<AgentRun> {
-  const run: ContextRun = { subject: args.subject, now: args.input.now, toolset: args.toolset, given: args.given };
+  const run: UpFrontRun = { subject: args.subject, now: args.input.now, toolset: args.toolset, calls: args.calls };
   const request = await buildAgentRequest(record, args.input, run);
-  // What its first message carried (the book, or the one stock), saved for the top of its page.
-  await saveShown(args.runId, (await bookOnScreen(run)) ?? (await stockOnScreen(run)));
   // Its tools by name (lib/agent/model.ts): the model's own web search first, then ours, wrapped by the run.
   const { [WEB_SEARCH]: search, ...picked } = toolsByName(record.model, request.tools, args.toolset, record.searchesPerCall);
   const provider = providerOf(record.model);
@@ -109,7 +105,8 @@ export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Prom
     const result = await generateText({
       model: modelFor(record.model, { runId: args.runId, call: "Main", source: args.source, parts: request.parts, agent: request.agent, api: record.api }),
       system: cachedSystem(provider, request.instructions),
-      prompt: request.message,
+      // The first message, with the record's up-front calls before it as earlier calls (./calls.ts).
+      ...firstTurn(request),
       tools,
       ...(reply ? { output: reply } : {}),
       ...(record.maxOutputTokens ? { maxOutputTokens: record.maxOutputTokens } : {}),
@@ -223,9 +220,9 @@ export async function runAgentAsRun(agent: AgentToRun, target: RunFor, message?:
     console.warn(`[${source}] run ${runId} couldn't start: ${error}`);
     done = { request: { agent: record.id, instructions: "", message: "", parts: [], tools: [] }, text: null, messages: [], steps: [], toolCalls: [], texts: [], usage: emptyTokenUsage(), error };
   }
-  // The opening is what a person reads in the first message; a first message that is all context has none.
+  // The opening: the up-front calls, as tool rows, then what a person reads in the first message (one that is all context has none).
   const said = openingOf(done.request);
-  const opening = said ? [{ role: "user", content: [{ type: "text", text: said }] }] : [];
+  const opening = [...callsThread(done.request), ...(said ? [{ role: "user", content: [{ type: "text", text: said }] }] : [])];
   await saveRunThread(runId, agent.thread ? { opening, messages: agent.thread(done), steps: [] } : { opening, messages: done.messages, steps: done.steps }, source);
   await recordTokenUsage(runId, done.usage, record.model);
   await putNotesOnRunProposals({ runId, analystId: target.analystId ?? null, since: started }).catch((err) =>

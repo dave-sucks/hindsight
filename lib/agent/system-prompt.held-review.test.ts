@@ -12,7 +12,7 @@
  *      The run was never told. So this test reads the built prompt. (The
  *      preview and its template were deleted with the workflow page.)
  *
- *   2. The conditions were always on the row — `get_theses` returns a
+ *   2. The conditions were always on the row — `get_stocks` returns a
  *      work-list row in full — but nothing told the run to walk them. Live
  *      account, morning runs, 21 days to 2026-09-27: CEG's answers name
  *      them 5 times in 5; MU's once in 6; NVDA's never.
@@ -21,8 +21,8 @@ import { morningRunSent } from "@/lib/agent/__fixtures__/morning-run-sent";
 import type { RunInput } from "./run-input";
 import { situationText } from "./situation-skills";
 import { replayTool, thesisRow, positionRow, thesisUpdateRow } from "@/lib/replay";
-// The work list's read, at a row's depth, as the book's loader asks it (lib/agent/context/the-book.ts).
-import { BOOK_READ } from "@/lib/agent/context/the-book";
+// The work list's read, at a row's depth, as the morning run's up-front call asks it (BOOK_READ).
+import { BOOK_READ } from "@/lib/agent/engine/agents/morning-run";
 import { thesesIn } from "@/lib/agent/stock-table";
 
 const runInput = () =>
@@ -72,7 +72,7 @@ describe("answering a review: its skill, which the read carries with the stock",
   });
 });
 
-describe("get_theses — a held stock on the work list carries the list the prompt names", () => {
+describe("get_stocks — a held stock on the work list carries the list the prompt names", () => {
   it("CEG's conditions are on the row the run reads", async () => {
     const conditions = [
       "A hyperscaler restructures or walks from a signed PPA",
@@ -86,7 +86,7 @@ describe("get_theses — a held stock on the work list carries the list the prom
       action: "REVIEW",
       rationale: "Below the 200-day — review",
     };
-    const { result, crashed } = await replayTool("get-theses", "getTheses", {
+    const { result, crashed } = await replayTool("get-stocks", "getStocks", {
       seed: {
         thesis: [
           thesisRow({

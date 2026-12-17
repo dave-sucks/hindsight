@@ -2,8 +2,9 @@
  * The portfolio digest's record (docs/plans/AGENT_ENGINE.md): the owner's
  * evening summary of the account (lib/agent/digest-writer.ts runs it,
  * lib/inngest/functions/portfolio-digest.ts at 8 PM ET). Its instructions are
- * its own text, the same on every run; its context is the portfolio snapshot,
- * the stock table, and the trades waiting for the owner. It may search
+ * its own text, the same on every run; it reads the account and the trades
+ * waiting (get_positions, get_trades) before it starts, and its context is
+ * the stock table. It may search
  * the web. The schedule writes it no message.
  */
 import type { RunnableRecord } from "../types";
@@ -23,7 +24,8 @@ export const PORTFOLIO_DIGEST: RunnableRecord = {
   // A reasoning model: its thinking counts against this.
   maxOutputTokens: 6000,
   instructions: ["portfolio-digest.md"],
-  context: ["portfolio", "the_book", "waiting_trades", "message"],
+  // The account and our record; the trades waiting for the owner, a line each.
+  calls: [{ tool: "get_positions", input: {} }, { tool: "get_stocks", input: { status: ["HOLDING"], detail: "line" } }, { tool: "get_trades", input: {} }],
   tools: ["web_search"],
   output: "One reply: 3 to 5 short paragraphs of plain prose, about 1,200 characters, saved as the digest on the home page.",
   writeup: {},

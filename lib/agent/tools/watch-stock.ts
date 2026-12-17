@@ -41,7 +41,7 @@ export const watchStock = withReplyLines(defineTool({
       .optional()
       .describe("The date of the event you're waiting for (YYYY-MM-DD: an FDA decision, a lockup, a deal's vote): saved as the stock's event date, and the Review is the day after it."),
     why: z.string().min(10).describe("What the Review is for, in one sentence, with the price, the report or the event in it. Give exactly one: the price, the next report or the event's date."),
-    analyst_id: z.string().describe("The analyst whose watch it goes on, by its id (list_analysts)."),
+    analyst_id: z.string().describe("The analyst whose watch it goes on, by its id (get_analysts)."),
   }),
   // Pinned, it is the pinned analyst's; the chat with no analyst pinned names one.
   schemaFor: (ctx, schema) => (namesAnalyst(ctx) ? schema : schema.omit({ analyst_id: true })),
@@ -65,7 +65,7 @@ export const watchStock = withReplyLines(defineTool({
 
     const analystId = ctx.analystId ?? args.analyst_id;
     const analyst = await prisma.agentConfig.findFirst({ where: { id: analystId ?? "", accountId: ctx.accountId }, select: { id: true, name: true } });
-    if (!analyst) return refused(`Not watched: no analyst ${analystId} on this account.`, "Name the analyst by its id (list_analysts).");
+    if (!analyst) return refused(`Not watched: no analyst ${analystId} on this account.`, "Name the analyst by its id (get_analysts).");
     const live = await prisma.thesis.findFirst({
       where: { ticker: T, status: { in: [...LIVE] }, researchRun: { agentConfigId: analyst.id } },
       orderBy: { createdAt: "desc" },

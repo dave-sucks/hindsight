@@ -40,11 +40,7 @@ export const SAMPLE_PROMPTS: Record<PromptName, () => string> = {
       situations: { codes: ["SALE_FIRED"], guidance: guidanceFor([{ code: "SALE_FIRED", held: true }]) },
     } as never),
   chat: () =>
-    buildPrincipalSystemPrompt({
-      scopedAnalyst: { id: "an", name: "Secular Compounder", analystPrompt: null, directionBias: "LONG_ONLY", sectors: [], marketCapMin: null, marketCapMax: null, exclusionList: [], tradeSize: 10000, maxPositionTotal: 20000, maxOpenPositions: 8 },
-      // Its room on 2026-10-15: full (the holdings themselves are in the book block).
-      room: { open: 8, max: 8, held: [], awaitingApproval: 0 },
-    }),
+    buildPrincipalSystemPrompt(),
   writer: () =>
     writerSent({ analyst: { analystPrompt: null }, ticker: "TEST", mode: "mint", existingThesis: null, reason: "a screen" } as never),
 };

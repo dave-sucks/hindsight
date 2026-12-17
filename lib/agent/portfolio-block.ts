@@ -1,126 +1,15 @@
 /**
- * portfolio-block.ts — the Market and portfolio context: four reads of an
- * agent's context (lib/agent/engine/parts.ts), loaded together, each printed
- * under its own heading and all under "## Market and portfolio".
- *
- * - **Market numbers:** the indexes, the regime, the sectors and VIXY,
- *   written by code when the request is built
- *   (lib/market-data/market-numbers.ts). get_market_context replies with this
- *   part, word for word (`marketNumbersPiece`).
- * - **Market digest:** the 9:00 Market Reviewer's write-up (the market's day,
- *   researched, with its sources; lib/agent/writeups.ts), the newest, stamped
- *   with when it was written, so the agent judges its age.
- *   Its own headings are moved down to ####, so they sit inside its part, and
- *   each link is its words alone (`withoutLinks`): the source's site stays,
- *   the address goes (expert review 2.3; the owner's page keeps the links).
- * - **Portfolio snapshot:** the account's numbers, written by code when the
- *   request is built (lib/portfolio/snapshot.ts). The same text the 8 PM
- *   digest reads.
- * - **Portfolio digest:** the newest 8 PM digest's write-up, stamped with when
- *   it was written.
- *
- * A part that can't be read says so in one line; it is never silently left
- * out. The house rules say how to weigh the block (lib/agent/engine/agents/rules.md).
+ * portfolio-block.ts: the market and portfolio texts a run recorded before
+ * ER-189 kept, one piece each, for a replay. A run now reads them as its
+ * up-front calls (get_market_context, get_writeups, get_positions); a replay
+ * sends a recorded piece as that call's reply (lib/agent/engine/calls.ts,
+ * recordedReply).
  */
-import { newestWriteup } from "@/lib/agent/writeups";
-import { loadPortfolioSnapshot } from "@/lib/portfolio/load-snapshot";
 import { portfolioPieceText } from "@/lib/portfolio/snapshot";
 
 export { portfolioPieceText };
-import { loadMarketNumbers } from "@/lib/market-data/load-market-numbers";
-import { etStamp as stamp, marketNumbersPiece } from "@/lib/market-data/market-numbers";
 
-export const BLOCK_HEADING = "## Market and portfolio";
-/** How long a run waits for the snapshot and the market numbers before printing that they couldn't be read. The chat waits less (route.ts). */
-const SNAPSHOT_WAIT_MS = 15_000;
-
-/**
- * Markdown links as their words alone: "([apnews.com](https://…?utm_source=openai))"
- * reads "(apnews.com)". A third of a digest was addresses an agent can't use
- * mid-run without a web search of its own.
- */
-export function withoutLinks(text: string): string {
-  return text.replace(/\[([^\]]+)\]\((?:https?:\/\/|www\.)[^)\s]*\)/g, "$1");
-}
-
-function withinTime<T>(p: Promise<T>, ms: number): Promise<T | "timeout"> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<"timeout">((resolve) => {
-    timer = setTimeout(() => resolve("timeout"), ms);
-  });
-  return Promise.race([p, late]).finally(() => clearTimeout(timer));
-}
-
-/** `portfolioDigest: false` leaves the 8 PM digest out, for a reader that must form its own view. */
-export interface BlockArgs {
-  accountId: string;
-  environment: string;
-  now?: Date;
-  waitMs?: number;
-  portfolioDigest?: boolean;
-}
-
-/** The block's parts, each a read of its own in the agent engine (lib/agent/engine/parts.ts): market_numbers, market_digest, portfolio, portfolio_digest. */
+/** A recorded piece's id: the market's numbers, the Market Reviewer's digest, the portfolio snapshot, the 8 PM digest. */
 export type PortfolioPieceId = "market_numbers" | "market_digest" | "portfolio_snapshot" | "portfolio_digest";
-/** One part of the block, its own heading first. `unreadable` stands in for the whole block when nothing could be read. */
+/** One recorded piece, its own heading first. `unreadable` stood in for all of them when nothing could be read. */
 export interface PortfolioPiece { id: PortfolioPieceId | "unreadable"; text: string }
-
-const UNREADABLE = "The portfolio snapshot and the digest couldn't be read for this request.";
-
-/** The block's parts for one book, in order, without the block's heading. Never throws. */
-export async function loadPortfolioPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
-  try {
-    return await readPieces(args);
-  } catch (err) {
-    console.warn(`[portfolio-block] the block couldn't be read: ${err instanceof Error ? err.message : err}`);
-    return [{ id: "unreadable", text: UNREADABLE }];
-  }
-}
-
-async function readPieces(args: BlockArgs): Promise<PortfolioPiece[]> {
-  const now = args.now ?? new Date();
-  const environment = args.environment === "LIVE" ? "LIVE" : "PAPER";
-  const wait = args.waitMs ?? SNAPSHOT_WAIT_MS;
-  const book = { accountId: args.accountId, environment };
-  const [{ REVIEWER_RUN_MODE }, { DIGEST_RUN_MODE }] = await Promise.all([import("@/lib/agent/market-reviewer/run"), import("@/lib/agent/digest-writer")]);
-  const [numbers, market, snapshot, digest] = await Promise.all([
-    withinTime(loadMarketNumbers({ now }), wait).catch((err) => {
-      console.warn(`[portfolio-block] the market numbers couldn't be read: ${err instanceof Error ? err.message : err}`);
-      return null;
-    }),
-    newestWriteup(book, REVIEWER_RUN_MODE, { now }).catch((err) => {
-      console.warn(`[portfolio-block] the market digest couldn't be read: ${err instanceof Error ? err.message : err}`);
-      return "unreadable" as const;
-    }),
-    withinTime(loadPortfolioSnapshot({ accountId: args.accountId, environment, now }), wait).catch((err) => {
-      console.warn(`[portfolio-block] the snapshot couldn't be read: ${err instanceof Error ? err.message : err}`);
-      return null;
-    }),
-    newestWriteup(book, DIGEST_RUN_MODE, { now }).catch((err) => {
-      console.warn(`[portfolio-block] the portfolio digest couldn't be read: ${err instanceof Error ? err.message : err}`);
-      return "unreadable" as const;
-    }),
-  ]);
-
-  if (numbers === "timeout") console.warn(`[portfolio-block] the market numbers took over ${wait} ms`);
-  if (snapshot === "timeout") console.warn(`[portfolio-block] the snapshot took over ${wait} ms for ${args.accountId} ${environment}`);
-  else if (snapshot == null) console.warn(`[portfolio-block] no snapshot for ${args.accountId} ${environment} (no owner, no broker keys, or the broker failed)`);
-  const pieces: PortfolioPiece[] = [];
-  pieces.push({
-    id: "market_numbers",
-    text: marketNumbersPiece(numbers && numbers !== "timeout" ? numbers : null, now),
-  });
-  pieces.push({
-    id: "market_digest",
-    // Any heading it has (#, ## or ###) goes to ####, so it sits inside this part, never beside "## Market and portfolio".
-    text: market === "unreadable" ? "### Market digest\nIt couldn't be read this run." : market ? `### Market digest (written ${stamp(market.createdAt)} ET)\n${withoutLinks(market.text).replace(/^#{1,3} /gm, "#### ")}` : "### Market digest\nNone written yet.",
-  });
-  const read = snapshot && snapshot !== "timeout" ? snapshot : null;
-  pieces.push({ id: "portfolio_snapshot", text: portfolioPieceText(read) });
-  if (args.portfolioDigest === false) return pieces;
-  pieces.push({
-    id: "portfolio_digest",
-    text: digest === "unreadable" ? "### Portfolio digest\nIt couldn't be read this run." : digest ? `### Portfolio digest (written ${stamp(digest.createdAt)} ET)\n${digest.text}` : "### Portfolio digest\nNone written yet.",
-  });
-  return pieces;
-}

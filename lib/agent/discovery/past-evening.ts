@@ -140,7 +140,7 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
               return stockAsOfText(t, byTicker.get(t), bars.reverse(), reports, date);
             }),
           );
-          return `${texts.join("\n\n")}\n\nAs of a past evening: no Wall Street ratings or targets, no P/E.`;
+          return { text: `${texts.join("\n\n")}\n\nAs of a past evening: no Wall Street ratings or targets, no P/E.`, stocks: [] };
         },
       })(ctx as never),
     get_sec_filings: () => secFilingsOver(secFilingsAsOf(date))(ctx as never),

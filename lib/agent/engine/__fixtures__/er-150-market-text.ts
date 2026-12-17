@@ -7,7 +7,6 @@
  * table). The two sentences that said where those facts were, each old text,
  * then the new.
  */
-const REPORTS_LINE = "\n- Our stocks reporting in the next 14 days: MU (held) Tue, Nov 17 after the close.";
 
 const MANAGER: readonly [string, string] = [
   "The sectors and industry funds against the S&P are in your first message, each with the stocks we hold or watch in it.",
@@ -24,7 +23,5 @@ const swap = (text: string, [from, to]: readonly [string, string]) => {
   return text.replace(from, to);
 };
 
-/** The old market numbers without the book's coming reports. */
-export const withoutReportsLine = (text: string) => swap(text, [REPORTS_LINE, ""]);
 export const withEr150MarketManager = (text: string) => swap(text, MANAGER);
 export const withEr150MarketReviewer = (text: string) => swap(text, REVIEWER);

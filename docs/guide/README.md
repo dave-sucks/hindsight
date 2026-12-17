@@ -46,7 +46,7 @@ The agents that work on a stock have the same five sections, in the same order: 
 - **[Trigger runs](agents/trigger-runs.md):** a trigger fires and the analyst looks at that one stock within minutes. A trade an Auto trigger made is written up by the trade write-up, which has no trade tools.
 - **[After the buy](agents/after-the-buy.md):** minutes after a buy or an add fills, puts the playbook's holding triggers on the stock, fitted to the thesis.
 - **[Chat](agents/chat.md):** talk to one analyst, or to the whole account.
-- **[Market Reviewer](agents/market-reviewer.md):** every weekday at 9:00, researches the market on the web, opens the stocks the news touches with `get_theses`, and writes the market digest and notes on those stocks.
+- **[Market Reviewer](agents/market-reviewer.md):** every weekday at 9:00, researches the market on the web, opens the stocks the news touches with `get_stocks`, and writes the market digest and notes on those stocks.
 - **[The Portfolio Digest](agents/portfolio-digest.md):** at 8 PM, your account's day, written from one snapshot of your portfolio.
 - **[Portfolio Manager](agents/portfolio-manager.md):** once a week, reads the whole account and decides where the money belongs.
 - **[The look back](agents/look-back.md):** Fridays after the close, reads what the desk did and what happened after, and suggests what to change.

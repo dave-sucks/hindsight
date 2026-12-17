@@ -112,14 +112,3 @@ describe("the row's expectation line", () => {
   });
 });
 
-describe("what waits on the stock", () => {
-  it("another analyst's trade on the ticker: its line as get_trades gives it, its size against the account, its floor", () => {
-    const line = "CRWD · Buy 16 sh · Secular Compounder · proposed Dec 3 at $265.70 · waiting for the owner, until Dec 5's close · now $267.83, +0.8% since; S&P +0.1% · id o9";
-    const row = rowForModel({
-      id: "t5", ticker: "CRWD", status: "WATCHING", direction: "LONG",
-      price: { current: 267.83, dayChangePct: 1, asOf: "2026-12-03T14:40:00.000Z" },
-      waitingElsewhere: [{ id: "o9", line, analyst: "Secular Compounder", side: "BUY", intent: "OPEN", quantity: 16, createdAt: "2026-12-03T14:31:00.000Z", proposedPrice: 265.7, floor: 226, equity: 110_000 }],
-    } as Row) as Row;
-    expect(row.waiting_elsewhere).toBe(`${line}; $4,285, 3.9% of the account; its floor $226.00`);
-  });
-});

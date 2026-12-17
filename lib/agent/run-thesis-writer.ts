@@ -1,7 +1,7 @@
 /**
  * run-thesis-writer.ts: the thesis-writer pipeline, one research agent and no relay.
  *
- *   Phase P (pull): deterministic parallel data pulls (lib/agent/thesis-research/pull-data.ts).
+ *   Phase P (read): its record's up-front calls, made (get_stocks in full, get_sec_filings; a holding's get_trades).
  *   Phase R (research): one model call through the agent runner. The model researches and calls `submit_thesis`,
  *     which saves: it builds the record_thesis / update_thesis args from the decision and calls those tools'
  *     execute(), so every gate runs. Errors come back as the tool result, so a repair costs one step; the reply
@@ -18,15 +18,15 @@
  */
 
 import { endRun, endingOf } from "@/lib/agent/run-end";
-import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
-import { stockDataText } from "@/lib/agent/context/stock-data";
-import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
+import { stockReadText } from "@/lib/agent/theses-text";
+import { playbooksText } from "@/lib/agent/knowledge/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
+import { callsThread, handCall, makeCalls, readOf } from "@/lib/agent/engine/calls";
+import { rowText } from "@/lib/agent/row-for-model";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
-import { otherAnalystsText, type OtherAnalyst } from "@/lib/agent/context/other-analysts";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
-import type { AgentId, AgentRecord, BuiltRequest, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
+import type { AgentId, AgentRecord, BuiltRequest, MadeCall, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
 import { runAgent } from "@/lib/agent/engine/run";
 import { createResearchTools } from "@/lib/agent/tools";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
@@ -35,7 +35,7 @@ import { gicsCodeOfName } from "@/lib/universe/gics";
 import type { Setup } from "@/lib/agent/knowledge/setups";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
-import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
+import { analystFull, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { tool } from "ai";
 import type { ModelMessage, ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
@@ -46,10 +46,10 @@ import { recordTokenUsage } from "@/lib/agent/token-usage";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import {
-  pullThesisData,
-  type ThesisPullResult,
-} from "@/lib/agent/thesis-research/pull-data";
+import type { InFull } from "@/lib/agent/tools/get-stocks";
+import type { PriceStructure } from "@/lib/market-data/price-structure";
+import type { StockGics } from "@/lib/universe/stock-gics";
+import type { CatalystOnFile } from "@/lib/agent/thesis-research/catalyst-on-file";
 import { parseCitations, withoutCitationMarkers } from "@/lib/agent/thesis-research/parse-sections";
 import {
   FIX_THESE_FIELDS,
@@ -65,8 +65,6 @@ import {
 import { recordThesis } from "@/lib/agent/tools/record-thesis";
 import { resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
 import { updateThesis } from "@/lib/agent/tools/update-thesis";
-import { stockRowText } from "@/lib/agent/system-prompts/intraday-tactical";
-import { situationsText } from "@/lib/agent/context/situations";
 import type { SituationCode } from "@/lib/agent/situations";
 import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -328,7 +326,7 @@ export interface WriterResearchPromptOpts {
   mode: "mint" | "refresh";
   /** On a refresh, the thesis as it stands: its status picks the agent (writerRecordFor); a holding's playbook and triggers are read for the Holding refresh. */
   existingThesis: (Pick<WriterExistingThesis, "status"> & Partial<Pick<WriterExistingThesis, "setupId" | "direction" | "triggers">>) | null;
-  /** On a refresh, the stock as every run reads it (get_theses's short row); null when it couldn't be read. */
+  /** On a refresh, the stock's row as its get_stocks read opens with it; null when it couldn't be read. */
   stockRow?: Record<string, unknown> | null;
   /** On a refresh, the stock's situations and what each asks, as the read gives them (stockFromRead); none when absent. */
   situations?: { codes: SituationCode[]; guidance: Partial<Record<SituationCode, string>> } | null;
@@ -337,21 +335,12 @@ export interface WriterResearchPromptOpts {
   researchNotes?: string | null;
   /** Whose thesis the stock came from, when it came from one. */
   ideaSource?: IdeaSource | null;
-  /**
-     * This analyst's own record on each playbook, a line each by playbook id ("Our record: 3 closed, none won, ...");
-     * each of its playbooks ends with its own. Absent or null: it couldn't be read, and no record line is shown.
-     */
-  setupRecord?: Record<string, string> | null;
-  /** The trade we're in on a holding (lib/agent/context/the-trade.ts), which the Holding refresh reads. */
-  theTrade?: string | null;
-  /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
-  otherAnalysts?: readonly OtherAnalyst[] | null;
-  /** The playbooks this analyst writes on (setupsForAnalyst) — the prompt lists each in its one text (playbookText). */
+  /** Its up-front calls as the replay has them (lib/agent/engine/calls.ts): the analyst, its playbooks, the stock in full and its filings, and a holding's trades. */
+  calls?: MadeCall[];
+  /** The playbooks this analyst writes on (setupsForAnalyst): what get_playbooks says of them is sent first (playbooksText). */
   setups?: Setup[];
   /** The account's playbooks (loadPlaybooks); null when they couldn't be read, and then no trigger is written from one. */
   playbooks?: ((setupId: string) => Template[]) | null;
-  /** The Market and portfolio reads (lib/agent/portfolio-block.ts): the Writer reads the market numbers. */
-  portfolioPieces?: PortfolioPiece[] | null;
   /** The analyst's account: paper or live. */
   environment?: "PAPER" | "LIVE";
 }
@@ -392,44 +381,34 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
  * The Writer's request, built by the agent engine from its record
  * (lib/agent/engine/agents/writer.ts, or the Holding refresh's for a stock we
  * own): its instructions, and with the stock's data its first message (the
- * market numbers, the stock on a refresh, the record by playbook, the data,
- * then the sender's brief).
+ * stock on a refresh, the record by playbook, the data, then the sender's
+ * brief).
  */
-export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
-  // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).
-  const t = writerTexts(opts, first);
-  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context });
+export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock?: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
+  const setupId = opts.existingThesis?.setupId;
+  const own = isNamedSetup(setupId) ? getSetup(setupId) : undefined;
+  // Its playbooks as get_playbooks says them: the analyst's, then the stock's own when it is not among them.
+  const playbooks = playbooksText({ name: opts.analyst.name ?? "", setups: opts.setups ?? [] }, { ticker: opts.ticker, own }, opts.playbooks ?? null);
+  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), {
+    calls: opts.calls ?? [
+      handCall("get_analysts", { analyst: opts.analyst.id }, analystFull(opts.analyst, null, parseTriggersResilient(opts.analyst.triggers).triggers)),
+      handCall("get_playbooks", { stock: opts.ticker.toUpperCase() }, playbooks, 2),
+      ...writerHandCalls(opts, first),
+    ],
+  });
+}
+
+/** The stock's get_stocks read from what a replay has in hand (after the analyst and its playbooks): on a refresh what its situations ask and its row, then its data and returns. */
+function writerHandCalls(opts: WriterResearchPromptOpts, first?: { dataBlock?: string; quality?: string | null }) {
+  const T = opts.ticker.toUpperCase();
+  const row = opts.mode === "refresh" && opts.stockRow ? stockReadText(rowText(opts.stockRow as never), opts.existingThesis ? opts.situations?.guidance : null) : null;
+  const text = [row, first?.dataBlock, first?.quality].filter((x): x is string => Boolean(x)).join("\n\n");
+  return text ? [handCall("get_stocks", { tickers: [T], detail: "full" }, text, 3)] : [];
 }
 
 /** The Writer's input for its run: the date, its account, and its message (the sender's brief). */
 function writerInput(opts: WriterResearchPromptOpts, first: { chatFound?: string | null } | undefined, now: Date) {
   return { now, environment: opts.environment ?? "PAPER", message: writerMessage(opts, first?.chatFound) };
-}
-
-/**
- * The Writer's facts from what a replay or a test has in hand, each written by the same function its loader writes
- * it with (lib/agent/context/): the analyst and its playbooks, the stock's playbook, and its first message's reads.
- * Nothing here chooses what a fact says.
- */
-function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }) {
-  const T = opts.ticker.toUpperCase();
-  const refreshing = opts.mode === "refresh" && opts.existingThesis != null;
-  const t = refreshing ? opts.existingThesis! : null;
-  // The stock's playbook as its analyst has it (the setups in hand), else the catalog's with the account's numbers, as the live loader reads it.
-  const setup = t?.setupId ? (opts.setups?.find((s) => s.id === t.setupId) ?? getSetup(t.setupId, opts.analyst.setupOverrides ?? undefined) ?? null) : null;
-  return {
-    context: {
-      the_analyst: analystBrief(opts.analyst),
-      // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
-      playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
-      the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
-      the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
-      situations: refreshing ? situationsText(T, opts.situations) : null,
-      stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,
-      the_trade: opts.theTrade ?? null,
-      other_analysts: opts.otherAnalysts ? otherAnalystsText(opts.otherAnalysts, { ticker: T, setupIds: opts.analyst?.setupIds ?? [] }) : null,
-    },
-  };
 }
 
 /**
@@ -444,11 +423,6 @@ export function writerRun(opts: Pick<WriterResearchPromptOpts, "mode" | "existin
 /** The agent a stock is written by: the Holding refresh for a stock we own, else the Writer. */
 export function writerRecordFor(opts: Pick<WriterResearchPromptOpts, "mode" | "existingThesis">): AgentRecord {
   return opts.mode === "refresh" && opts.existingThesis?.status === "HOLDING" ? HOLDING_REFRESH : WRITER;
-}
-
-/** The Writer's instructions alone (writerRequest). */
-export function buildWriterResearchPrompt(opts: WriterResearchPromptOpts): string {
-  return writerRequest(opts).instructions;
 }
 
 // ── Idempotency guard ───────────────────────────────────────────────────
@@ -522,35 +496,75 @@ async function writePhaseEvent(
   }
 }
 
-// ── Phase P: pull ───────────────────────────────────────────────────────
+// ── Phase P: the up-front reads ─────────────────────────────────────────
+
+/**
+ * What the save reads of the stock: the facts of the Writer's own get_stocks read (its `inFull`), the text of which
+ * the model read. The chart its triggers are priced from, the price, the company, its GICS place, its last report and
+ * the event date the company filed.
+ */
+export interface WriterRead {
+  currentPrice: number | null;
+  priceStructure: PriceStructure | null;
+  companyName: string | null;
+  exchange: string | null;
+  gics: StockGics | null;
+  lastReport: EarningsReport | null;
+  catalystOnFile: CatalystOnFile | null;
+}
+
+/** The stock's facts from the run's get_stocks call; null when it made none, or it failed. */
+export function writerReadOf(calls: readonly MadeCall[] | null | undefined, ticker: string): WriterRead | null {
+  const T = ticker.toUpperCase();
+  const s = ((readOf(calls, "get_stocks")?.data as { inFull?: InFull[] } | undefined)?.inFull ?? []).find((x) => x.ticker === T);
+  if (!s) return null;
+  return {
+    currentPrice: s.quote?.price ?? s.technicals?.price ?? null,
+    // The read sends the chart without its one-word verdict; nothing the Writer prices reads it.
+    priceStructure: s.technicals ? { ...s.technicals, verdict: null } : null,
+    companyName: s.company?.name ?? null,
+    exchange: s.company?.exchange ?? null,
+    gics: s.gics,
+    lastReport: s.reports?.latest ?? null,
+    catalystOnFile: s.catalystOnFile,
+  };
+}
 
 export interface WriterPullPhaseOutput {
   ok: boolean;
-  pull: ThesisPullResult | null;
+  /** The record's up-front calls, made: the research is sent them, and the save reads the stock from them. */
+  calls: MadeCall[];
   error?: string;
 }
 
-export async function writerPullPhase(
-  args: RunThesisWriterArgs,
-): Promise<WriterPullPhaseOutput> {
+/** Makes the record's up-front calls for the stock, before the research step: the save reads what they returned. */
+export async function writerPullPhase(args: RunThesisWriterArgs): Promise<WriterPullPhaseOutput> {
   const T = args.ticker.toUpperCase();
   try {
     const analyst = await loadWriterAnalyst(args.analystId);
-    if (!analyst) return { ok: false, pull: null, error: `Analyst ${args.analystId} not found` };
+    if (!analyst) return { ok: false, calls: [], error: `Analyst ${args.analystId} not found` };
+    const existingThesis = args.mode === "refresh" && args.existingThesisId ? await loadExistingThesis(args.existingThesisId) : null;
     const ctx = await buildWriterToolCtx(args, analyst);
-    const pull = await pullThesisData(T, ctx);
+    const environment = analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
+    const record = writerRecordFor({ mode: args.mode, existingThesis });
+    const calls = await makeCalls(record, {
+      subject: { kind: "thesis", userId: analyst.userId, accountId: analyst.accountId, environment, analystId: analyst.id, ticker: T, thesisId: existingThesis?.id ?? null },
+      now: new Date(),
+      toolset: createResearchTools(ctx) as ToolSet,
+    });
+    const read = writerReadOf(calls, T);
     await writePhaseEvent(
       args.childRunId,
-      "Data pulled",
-      `7 parallel pulls${pull.pullErrors.length ? ` — ${pull.pullErrors.length} failed or empty: ${pull.pullErrors.join(", ")}` : " — all sources returned data"}. Live price: ${pull.currentPrice ?? "unavailable"}.`,
-      { ticker: T, pullErrors: pull.pullErrors, currentPrice: pull.currentPrice },
+      "Data read",
+      `${calls.map((c) => c.tool).join(", ")}. Live price: ${read?.currentPrice != null ? `$${read.currentPrice.toFixed(2)}` : "unavailable"}.`,
+      { ticker: T, tools: calls.map((c) => c.tool), currentPrice: read?.currentPrice ?? null },
     );
-    return { ok: true, pull };
+    return { ok: true, calls };
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    console.error(`[thesis-writer] pull phase failed ticker=${T} child=${args.childRunId}: ${msg}`);
-    await writePhaseEvent(args.childRunId, "Data pull failed", msg, { ticker: T });
-    return { ok: false, pull: null, error: `Data pull failed: ${msg}` };
+    console.error(`[thesis-writer] read phase failed ticker=${T} child=${args.childRunId}: ${msg}`);
+    await writePhaseEvent(args.childRunId, "Data read failed", msg, { ticker: T });
+    return { ok: false, calls: [], error: `Data read failed: ${msg}` };
   }
 }
 
@@ -565,6 +579,8 @@ export interface WriterResearchPhaseOutput {
   threadMessages: unknown[];
   /** The user prompt (data block + task) for the replay thread. */
   userPrompt: string;
+  /** Its up-front calls as the thread keeps them, before the user prompt (lib/agent/engine/calls.ts, callsThread). */
+  callsThread?: unknown[];
   /** The research system prompt — the trigger tailoring continues under it. */
   systemPrompt?: string;
   /** Which part of the research request is which (the agent engine's), kept with the tailoring's request too. */
@@ -613,10 +629,9 @@ export async function writerResearchPhase(
       return { ...empty, error: `Existing thesis ${args.existingThesisId} not found` };
     }
 
-    const rawDataBlock =
-      pullOutput.pull?.rawDataBlock ??
-      `(Structured data pulls failed entirely: ${pullOutput.error ?? "unknown"}. Ground your note in web research and say so in your rationale.)`;
-    const currentPrice = pullOutput.pull?.currentPrice ?? null;
+    // What the save reads of the stock, from the same read the model is sent.
+    const pull = writerReadOf(pullOutput.calls, T);
+    const currentPrice = pull?.currentPrice ?? null;
 
 
     // A sale of this stock in the last 14 days is in the data's "Our history"
@@ -626,7 +641,7 @@ export async function writerResearchPhase(
     // The save's own check, run in check-only mode from the submit step; the stock's row is read through its tools.
     const saveCtx = await buildWriterToolCtx(args, analyst);
 
-    // The message is the sender's brief; the analyst, the stock's playbook, its row and record are read for the thesis (lib/agent/context/).
+    // The message is the sender's brief; the analyst, its playbooks, the stock and its filings are its up-front calls, made for the thesis (lib/agent/engine/calls.ts).
     const environment = analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
     const writerOpts: WriterResearchPromptOpts = {
       analyst,
@@ -638,7 +653,7 @@ export async function writerResearchPhase(
       ideaSource: args.ideaSource ?? null,
       environment,
     };
-    const first = { dataBlock: rawDataBlock, chatFound: args.chatFound };
+    const first = { chatFound: args.chatFound };
 
     const modeConfig = MODES["thesis-writer"];
 
@@ -666,20 +681,20 @@ export async function writerResearchPhase(
         existingStatus: status,
         currentPrice,
         // The owner's classification is kept: a different pick is refused with theirs.
-        ownerSubIndustry: pullOutput.pull?.gics?.setBy === "OWNER" ? pullOutput.pull.gics.place.subIndustry.name : null,
+        ownerSubIndustry: pull?.gics?.setBy === "OWNER" ? pull.gics.place.subIndustry.name : null,
         stored: [...stored],
       }),
       check: (d) =>
         checkDecisionAgainstSave({
           args: saveArgs,
-          pull: pullOutput.pull,
+          pull,
           decision: d,
           ctx: saveCtx,
           existing: stock,
           playbooks,
         }),
       save: async (d) => {
-        const done = await saveWriterThesis({ args: saveArgs, pull: pullOutput.pull, decision: d, ctx: saveCtx, playbooks, t0, firstSave: saved === null });
+        const done = await saveWriterThesis({ args: saveArgs, pull, decision: d, ctx: saveCtx, playbooks, t0, firstSave: saved === null });
         if (!done.thesisId) {
           saveError = done.error;
           return { saved: false, error: done.error ?? "unknown", fixable: done.fixable };
@@ -719,8 +734,8 @@ export async function writerResearchPhase(
     const run = await runAgent(writerRun(writerOpts), {
       input: writerInput(writerOpts, first, new Date()),
       subject: { kind: "thesis", userId: analyst.userId, accountId: analyst.accountId, environment, analystId: analyst.id, ticker: T, thesisId: existingThesis?.id ?? null },
-      // Its own pull, which the save checks against: the stock's data.
-      given: { stockData: first.dataBlock },
+      // Its up-front reads, made before the research step: the save reads the stock from the same calls.
+      calls: pullOutput.calls,
       runId: args.childRunId,
       toolset,
       source: "thesis-writer",
@@ -756,6 +771,7 @@ export async function writerResearchPhase(
       decision: finalDecision,
       threadMessages: capturedMessages as unknown[],
       userPrompt,
+      callsThread: callsThread(request),
       systemPrompt,
       requestParts: request.parts,
       requestAgent: request.agent,
@@ -945,7 +961,7 @@ export type WriterPlaybooks = ((setupId: string) => Template[]) | null;
  */
 export function writerPlaybookWrites(
   d: Pick<ValidatedThesisDecision, "direction" | "setup_id" | "catalyst_date">,
-  pull: Pick<ThesisPullResult, "priceStructure"> | null,
+  pull: Pick<WriterRead, "priceStructure"> | null,
   existing: StockForSave | null,
   playbooks: WriterPlaybooks,
 ): { add: Array<Record<string, unknown>>; remove: string[]; notWritten: DroppedItem[] } {
@@ -970,7 +986,7 @@ export function writerPlaybookWrites(
  */
 export function buildWriterSaveCall(
   args: RunThesisWriterArgs,
-  pull: WriterPullPhaseOutput["pull"],
+  pull: WriterRead | null,
   d: ValidatedThesisDecision,
   existing: StockForSave | null,
   playbooks: WriterPlaybooks = null,
@@ -1199,7 +1215,7 @@ export function readWriterSaveResult(
  */
 export async function checkDecisionAgainstSave(input: {
   args: RunThesisWriterArgs;
-  pull: WriterPullPhaseOutput["pull"];
+  pull: WriterRead | null;
   decision: ValidatedThesisDecision;
   ctx: ToolContext;
   existing: StockForSave | null;
@@ -1455,7 +1471,7 @@ export interface WriterSaved {
  */
 export async function saveWriterThesis(o: {
   args: RunThesisWriterArgs;
-  pull: WriterPullPhaseOutput["pull"];
+  pull: WriterRead | null;
   decision: ValidatedThesisDecision;
   ctx: ToolContext;
   playbooks: WriterPlaybooks | null;
@@ -1646,7 +1662,7 @@ export async function writerPersistPhase(
     if (!thesisId && research.ok && research.decision) {
       const analyst = await loadWriterAnalyst(args.analystId);
       if (analyst) {
-        const saved = await saveWriterThesis({ args, pull: pullOutput.pull, decision: research.decision, ctx: await buildWriterToolCtx(args, analyst), playbooks: await loadPlaybooks(analyst.accountId), t0, firstSave: true });
+        const saved = await saveWriterThesis({ args, pull: writerReadOf(pullOutput.calls, args.ticker), decision: research.decision, ctx: await buildWriterToolCtx(args, analyst), playbooks: await loadPlaybooks(analyst.accountId), t0, firstSave: true });
         thesisId = saved.thesisId;
         persistError = saved.error;
         lastSave = saved.lastSave;
@@ -1677,7 +1693,7 @@ export async function writerPersistPhase(
     await saveRunThread(
       args.childRunId,
       {
-        opening: [{ role: "user", content: research.userPrompt || `Write a deep-research thesis on $${T} (${args.mode}).` }],
+        opening: [...(research.callsThread ?? []), { role: "user", content: research.userPrompt || `Write a deep-research thesis on $${T} (${args.mode}).` }],
         messages: [...research.threadMessages, ...(thesisId && lastSave ? saveInThread(lastSave) : [])],
         steps: [],
       },
@@ -1710,7 +1726,6 @@ export async function writerPersistPhase(
           thesisId,
           sectionCount: research.sectionCount,
           submitAttempts: research.submitAttempts,
-          pullErrors: pullOutput.pull?.pullErrors ?? [],
           ...(finalStatus === "FAILED"
             ? { error: persistError ?? research.error ?? "unknown", failedAt: new Date().toISOString() }
             : {}),

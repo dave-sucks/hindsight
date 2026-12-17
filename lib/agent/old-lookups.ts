@@ -77,11 +77,10 @@ export function hideOldLookups<M extends Omit<UIMessage, "id">>(messages: M[], n
 }
 
 /**
- * The newest owner message with what rides on it in front: the time and the
- * account's Market and portfolio block, each its own text (the chat's record,
- * `newest`, lib/agent/engine/agents/chat.ts). They ride on the newest message,
- * not the system prompt, so the system prompt and the history before it stay
- * cached between messages.
+ * The newest owner message with what rides on it in front: the date line (the
+ * chat's record, `newest`, lib/agent/engine/agents/chat.ts). It rides on the
+ * newest message, not the system prompt, so the system prompt and the history
+ * before it stay cached between messages.
  */
 export function withNewestParts(messages: ModelMessage[], texts: readonly string[]): ModelMessage[] {
   const i = messages.findLastIndex((m) => m.role === "user");
@@ -96,12 +95,13 @@ export function withNewestParts(messages: ModelMessage[], texts: readonly string
 /**
  * The conversation with its first message as the agent's record writes it
  * (the morning run's facts and the start of the day), in place of what the
- * page sent to start it (the Run button's "Run").
+ * page sent to start it (the Run button's "Run"). With up-front calls, the
+ * first message is the calls and the text (lib/agent/engine/calls.ts, firstMessages).
  */
-export function withFirstMessage(messages: ModelMessage[], text: string): ModelMessage[] {
+export function withFirstMessage(messages: ModelMessage[], first: string | ModelMessage[]): ModelMessage[] {
   const i = messages.findIndex((m) => m.role === "user");
   if (i < 0) return messages;
   const out = [...messages];
-  out[i] = { role: "user", content: [{ type: "text", text }] };
+  out.splice(i, 1, ...(typeof first === "string" ? [{ role: "user" as const, content: [{ type: "text" as const, text: first }] }] : first));
   return out;
 }

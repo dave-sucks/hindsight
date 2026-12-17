@@ -86,7 +86,7 @@ export interface FrameworkData {
 }
 
 /** What a stock's line of the stock table carries (lib/agent/stock-table.ts), by the sheet field it comes from. */
-export const LINE_KEYS = ["stock", "analyst", "price", "position", "triggers", "proposal_waiting"] as const;
+export const LINE_KEYS = ["stock", "analyst", "price", "position", "triggers", "waiting"] as const;
 /** What the Writer's prompt carries of the existing thesis (lib/agent/run-thesis-writer.ts). */
 export const WRITER_KEYS = ["stock", "company", "belief", "opinion", "kpis", "conviction_rationale", "triggers"] as const;
 
@@ -117,12 +117,12 @@ export const SHEET_FIELDS: ReadonlyArray<SheetField> = [
   { id: "stock", label: "Stock", value: "CRWD · held · long · Post-earnings drift · conviction MEDIUM", keys: ["stock", "id", "analyst"] },
   { id: "price", label: "Live price", value: "$418.20, +6.8% today, 2.1% from the buy", keys: ["price"] },
   { id: "position", label: "Position", value: "Bought 14 shares at $404.10 on Oct 15, now $418.20 (+3.5%)", keys: ["position"] },
-  { id: "proposal_waiting", label: "A trade waiting for you", value: "sell 14 sh, placed Oct 16 09:31 ET at $416.80: +0.3% since, $20 more on these shares; expires Oct 17 09:31 ET. Its reason: up 10% in a week, into more than the case can carry; take the gain and buy back under the 50-day.", keys: ["proposal_waiting", "waiting_elsewhere"] },
+  { id: "waiting", label: "A trade waiting for you", value: "Sell 14 sh; get_trades reads it in full: placed Oct 16 09:31 ET at $416.80, +0.3% since, waits until Oct 21", keys: ["waiting"] },
   { id: "last_report", label: "The last report", value: "Reported 2026-11-18 (after close): EPS $1.05 vs $0.99 est — beat by 6.1%. Report day 2026-11-19 (the report came after the close on 2026-11-18; 2 sessions ago): closed +6.4% against the S&P's -2.0%, opened +4.7%, 2.8× its 20-day volume; low $350.52 · middle $360.26 · high $370.00.", keys: ["last_report"] },
   { id: "chart", label: "Chart numbers", value: "20d $402 · 50d $388 · 200d $351 · RSI 64 · vs the S&P +9% over 3M", keys: ["chart"] },
   { id: "situations", label: "Situations", value: "ADD_FIRED: Possible add · up 10% on the day · REVIEW_DUE: Review · every 30 days · fired again, 3rd day", keys: ["situations", "repeat"] },
   { id: "triggers", label: "Every trigger, as a sentence", value: "Sell if below $384 on the close · Review if up 10% from what we paid · Review if above the Street's average target · Review if within 5 days before earnings · Review every 30 days", keys: ["triggers"] },
-  { id: "floor_risk", label: "The floor, its risk and flags", value: "$384, 8.2% under the price; at it the position loses $281 from cost, 0.3% of the account", keys: ["floor", "floor_risk", "buyBlockedByFull", "heldThroughFloor", "supersededBy"] },
+  { id: "floor_risk", label: "The floor, its risk and flags", value: "$384, 8.2% under the price; at it the position loses $281 from cost, 0.3% of the account", keys: ["floor", "floor_risk", "buyBlockedByFull", "supersededBy"] },
   { id: "expectation", label: "What the buy expected", value: "Bought Dec 3 at $108.49 on Pullback to a rising moving average, to $126.50 (+16.6%) in about 10 trading days; wrong under $94.61. So far +0.9%, 5% of the move, in 0 of 10 days.", keys: ["expectation"] },
   { id: "belief", label: "Core thesis", value: "The platform keeps taking share as security budgets consolidate; what has to stay true is net new ARR above $200M a quarter.", keys: ["belief"] },
   { id: "said", label: "Activity: the last 3 reviews, the news, your notes", value: "Review by its analyst, Oct 16, 9:31 AM at $418.20: stronger. The beat held and the floor was raised to $384…", keys: ["said"] },
@@ -183,7 +183,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     id: "full",
     chip: "Opened by name",
     title: "An agent opens the stock by its ticker",
-    body: "get_theses with a ticker: a trigger run's stock, the Writer's, a run that looks again at one stock.",
+    body: "get_stocks with a ticker: a trigger run's stock, the Writer's, a run that looks again at one stock.",
     points: [
       "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does, the bull case and the bear case.",
       "Its Activity from the last 45 days.",

@@ -59,18 +59,16 @@ import { etDateOf } from "@/lib/market-data/intraday-window";
 import { factsSentFirst, REQUEST_ROLE, type RequestRecord } from "@/lib/agent/run-requests";
 import type { DayFacts } from "@/lib/agent/yardstick/day-facts";
 import { caseToWrite } from "@/lib/agent/yardstick/made-up-account";
-import { bookTickers, inTodaysNames, snapshotOf, weekAsOf, type AccountAgent, type Holding, type Waiting } from "@/lib/agent/yardstick/account-cases";
+import { bookTickers, inTodaysNames, snapshotOf, type AccountAgent, type Holding, type Waiting } from "@/lib/agent/yardstick/account-cases";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
-import { openingOf, PIECE_OF } from "@/lib/agent/engine/engine";
-import type { ContextId, SentPartManifest } from "@/lib/agent/engine/types";
-import { FACTS } from "@/lib/agent/context";
-import { once, type ContextRun } from "@/lib/agent/context/fact";
+import { openingOf } from "@/lib/agent/engine/engine";
+import { MORNING_RUN } from "@/lib/agent/engine/agents/morning-run";
+import type { SentPartManifest } from "@/lib/agent/engine/types";
 import { bookAnalysts } from "@/lib/agent/analyst-scope";
-import { analystsText } from "@/lib/agent/system-prompts/chat";
+import { analystsTable } from "@/lib/agent/analyst-brief";
 import { LOOK_BACK } from "@/lib/agent/engine/agents/look-back";
 import { readsIn } from "@/lib/agent/yardstick/frozen-reads";
-import { BOOK_READ } from "@/lib/agent/context/the-book";
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import type { SlotRow } from "@/lib/agent/slots";
 
@@ -173,9 +171,10 @@ async function main() {
     const creds = (await resolveAlpacaCredentials(analyst.userId, env)) ?? undefined;
     promptArgs = { config: briefOf(analyst), runInput: await buildRunInput(analyst.id, analyst.userId, creds) };
     notes.push("promptArgs.runInput is the account as it is today, not on the run's day; the book the run was given is its first message, in sentFacts when the run kept it (a run from before Dec 5 read it with get_theses, and that read is in messages); the stocks it read after are in messages.");
-    // The book's read as the run's loader makes it (lib/agent/context/the-book.ts), saved raw so a rebuild (--rebuilt-facts) writes it at today's depths.
+    // The book's read as the run's up-front call makes it (its record's get_stocks at a line's depth), saved raw so a rebuild (--rebuilt-facts) writes it at today's depths.
     const tools = createResearchTools({ runId, userId: analyst.userId, accountId: analyst.accountId, analystId: analyst.id, runMode: "MORNING_PLAN", runEnvironment: env, alpacaCreds: creds, watchlist: watch, minConfidence: analyst.minConfidence, maxOpenPositions: analyst.maxOpenPositions } as never) as unknown as Record<string, { execute: (a: unknown, o: unknown) => Promise<{ ok: boolean; data?: Record<string, unknown> }> }>;
-    const book = await tools.get_theses.execute(BOOK_READ, { toolCallId: BOOK_CALL_ID, messages: [] });
+    const bookInput = { ...((MORNING_RUN.calls ?? []).find((x) => x.tool === "get_stocks" && (x.input as { detail?: string }).detail === "line")?.input as object), analyst: analyst.id };
+    const book = await tools.get_stocks.execute(bookInput, { toolCallId: BOOK_CALL_ID, messages: [] });
     if (book.ok) {
       // The screen's cards are the rows again; the model never reads them.
       promptArgs.book = { ...book, data: { ...book.data, cards: [] } };
@@ -192,9 +191,9 @@ async function main() {
     const firedPrice = (() => { const u = messages[0]; const text = Array.isArray(u?.content) ? u.content.map((p) => p.text ?? "").join(" ") : String(u?.content ?? ""); const m = text.match(/fired at \$([\d.]+)/); return m ? Number(m[1]) : null; })();
     // The stock as the trigger run reads it (step 10): get_theses on the ticker, saved as the tool saves it.
     const tools = createResearchTools({ runId, userId: analyst.userId, accountId: analyst.accountId, analystId: analyst.id, runMode: "INTRADAY_TACTICAL", runEnvironment: env, minConfidence: analyst.minConfidence, maxOpenPositions: analyst.maxOpenPositions } as never) as unknown as Record<string, { execute: (a: unknown, o: unknown) => Promise<{ ok: boolean; data?: { theses?: Array<Record<string, unknown>> } }> }>;
-    const read = await tools.get_theses.execute({ tickers: [ticker] }, { toolCallId: "case", messages: [] });
+    const read = await tools.get_stocks.execute({ tickers: [ticker] }, { toolCallId: "case", messages: [] });
     const savedRow = (read.data?.theses ?? []).find((r) => r.id === thesis.id) ?? null;
-    if (!savedRow) notes.push("get_theses returned no row for the stock; fill promptArgs.savedRow by hand");
+    if (!savedRow) notes.push("get_stocks returned no row for the stock; fill promptArgs.savedRow by hand");
     promptArgs = {
       analyst: briefOf(analyst),
       savedRow,
@@ -325,23 +324,11 @@ async function accountRun(runId: string, run: { mode: string; startedAt: Date; e
   const held = [...new Set(snap.held.map((h) => h.ticker))].sort();
   const tickers = schemaTickers.length ? [...schemaTickers] : [...new Set([...held, ...bookTickers(sentFacts.the_book ?? "")])].sort();
 
-  // The facts the run wasn't sent, written now as of its moment, on the day's stocks.
-  const ctxRun: ContextRun = { subject: { kind: "account", userId: run.userId, ...book }, now: run.startedAt, toolset: {} };
-  void once(ctxRun, `account-stocks:${book.accountId}:${env}`, async () => ({ held, theses: tickers, tickers, analystIds: [] as string[] }));
+  // The analysts, when the run wasn't sent them: get_analysts' reply written now, with each one's room as of its day.
   const cutFacts: DayFacts = {};
-  for (const e of record.context) {
-    const id = e as ContextId;
-    if (e === "message" || sentFacts[id] != null || PIECE_OF[id]) continue;
-    let text = id === "the_analyst" ? await dayRooms(book, run.startedAt, snap.held, snap.waiting, notes) : await (FACTS as Record<string, { account?: (r: ContextRun) => Promise<string | null> }>)[id]?.account?.(ctxRun);
-    // The vendors now carry what came after the run: a report or filing from after its moment is taken out.
-    if (text && id === "this_week") {
-      const asOf = weekAsOf(text, run.startedAt);
-      text = asOf.text;
-      if (asOf.dropped.length) notes.push(`cutFacts.this_week: taken out as after the run (a report after its moment; a filing dated its day, since EDGAR gives no time): ${asOf.dropped.join(", ")}`);
-    }
-    if (text && /couldn't be read|rate limited/.test(text)) console.warn(`WARNING: cutFacts.${id} has a failed read in it; cut the case again later: ${text.split("\n").find((l) => /couldn't be read|rate limited/.test(l))}`);
-    if (text) cutFacts[id] = text;
-    if (id !== "the_analyst") notes.push(`cutFacts.${id}: written at the cut by today's loader as of the run's moment, on the day's ${tickers.length} stocks${text ? "" : " (it had nothing to say)"}`);
+  if (sentFacts.the_analyst == null && record.calls?.some((c) => c.tool === "get_analysts")) {
+    const text = await dayRooms(book, run.startedAt, snap.held, snap.waiting, notes);
+    if (text) cutFacts.the_analyst = text;
   }
 
   const thread = await prisma.runMessage.findFirst({ where: { runId, role: "thread" }, select: { content: true } });
@@ -401,7 +388,8 @@ async function dayRooms(book: { accountId: string; environment: Book }, at: Date
   const unknown = [...new Set([...held, ...waiting].map((x) => x.analyst).filter((a) => !idOf.has(a)))];
   if (unknown.length) notes.push(`cutFacts.the_analyst: no analyst named ${unknown.join(", ")} today; its stocks take no slot`);
   notes.push(`cutFacts.the_analyst: the analysts on that day are those with a morning run on the book in the week before (${analysts.filter((a) => on.includes(a.id)).map((a) => a.name).join(", ") || "none"}); each one's room is counted from the day's snapshot (its holdings and its buys waiting), with its trade size and limits as they are today`);
-  return analystsText(await bookAnalysts(book, [...new Set(rows.map((r) => r.analystId).filter(Boolean))], { rows: rows.filter((r) => r.analystId), on }));
+  const analystsOn = await bookAnalysts(book, [...new Set(rows.map((r) => r.analystId).filter(Boolean))], { rows: rows.filter((r) => r.analystId), on });
+  return analystsOn.length ? analystsTable(analystsOn) : null;
 }
 
 /**

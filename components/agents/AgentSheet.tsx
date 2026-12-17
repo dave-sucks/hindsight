@@ -35,7 +35,6 @@ import { isDiscovery, picksOf, type AgentView, type CatalogRow, type DiscoveryVi
 
 export function AgentSheetBody({
   agent,
-  context,
   tools,
   discovery,
   setting,
@@ -43,7 +42,6 @@ export function AgentSheetBody({
   onClose,
 }: {
   agent: AgentView;
-  context: CatalogRow[];
   tools: CatalogRow[];
   discovery: DiscoveryView;
   setting: DiscoverySetting | undefined;
@@ -51,7 +49,6 @@ export function AgentSheetBody({
   /** Closes the sheet: the way to its runs calls it first. */
   onClose: () => void;
 }) {
-  const reads = new Set(agent.context);
   const given = new Set(agent.tools);
   return (
     <>
@@ -90,7 +87,7 @@ export function AgentSheetBody({
         </Section>
 
         <Section label="Context">
-          <Chips rows={context.filter((r) => reads.has(r.id))} />
+          <Chips rows={agent.context} />
         </Section>
 
         {isDiscovery(agent) && discovery && "settings" in discovery ? (
@@ -228,7 +225,7 @@ function Instructions({ agent }: { agent: AgentView }) {
   return <Textarea sizing="rows" rows={14} readOnly defaultValue={doc.text} aria-label={`${agent.name}'s instructions`} />;
 }
 
-/** The tools or context items the agent is given, each a chip; what it is, on hover. */
+/** The tools or up-front reads the agent is given, each a chip; what it is, on hover. */
 function Chips({ rows, extra = [] }: { rows: CatalogRow[]; extra?: CatalogRow[] }) {
   const all = [...rows, ...extra];
   if (!all.length) return <p className="text-sm text-muted-foreground">None.</p>;

@@ -161,7 +161,7 @@ export function summarize(grades: readonly PickGrade[]): Record<Horizon, Horizon
 
 const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
 
-/** The line over an agent's picks: per horizon, how many beat the S&P of those graded, and the average by how much. Its sheet on the Agents page and the look back's read of the hunters' picks say it the same way. */
+/** The line over an agent's picks: per horizon, how many beat the S&P of those graded, and the average by how much. Its sheet on the Agents page says it. */
 export function summaryLine(count: number, summary: Record<Horizon, HorizonSummary>): string {
   const parts = GRADE_HORIZONS.map((h) => {
     const s = summary[h];

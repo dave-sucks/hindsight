@@ -5,13 +5,12 @@ import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusa
 import { endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { checkWorkList, workListMissing, workListReminder } from "@/lib/agent/work-list-check";
 import { saveRunThread } from "@/lib/agent/run-thread";
-import { saveShown } from "@/lib/agent/book-card";
-import { bookOnScreen } from "@/lib/agent/context/the-book";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
 import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
 import { morningRunRequest } from "@/lib/agent/system-prompt";
 import { openingOf } from "@/lib/agent/engine/engine";
+import { callsThread, firstMessages, firstTurn } from "@/lib/agent/engine/calls";
 import { listOpenRefusalsForRun, recordOpenRefusalsEvent } from "@/lib/agent/gate-rejections";
 import { MODES } from "@/lib/agent/modes";
 import { addTokenUsage, emptyTokenUsage } from "@/lib/agent/token-usage";
@@ -306,23 +305,20 @@ export const morningResearch = inngest.createFunction(
           alpacaCreds,
           runEnvironment,
         });
-        // The run's scope, the one get_theses reads the book with: the work-list check reads the same.
+        // The run's scope, the one get_stocks reads the book with: the work-list check reads the same.
         const work = { userId: config.userId, runEnvironment, alpacaCreds, accountId: config.accountId, maxOpenPositions: config.maxOpenPositions };
         // By name (lib/agent/model.ts): `web_search` is the model's own search.
         const tools = toolsForModel(MODES["research-run"].model, undefined, toolsByName(MODES["research-run"].model, MODES["research-run"].toolAllowlist ?? [], allTools)) as ToolSet;
 
-        // 2c. The request: the analyst's facts read for it by the engine
-        // (lib/agent/context/: the analyst, the market and portfolio, its
-        // book as get_theses reads it, the week), its
-        // book through the run's own get_theses; the kickoff from the run input.
+        // 2c. The request: its up-front calls made by the engine through the
+        // run's own tools (the analyst, its playbooks, the market, its book,
+        // its trades, the week's filings and reports); the kickoff from the run input.
         const contextRun: Parameters<typeof morningRunRequest>[0] = {
           subject: { kind: "analyst", userId: config.userId, accountId: config.accountId, environment: runEnvironment, analystId: config.id },
           now: new Date(),
           toolset: allTools as ToolSet,
         };
         const request = await morningRunRequest(contextRun, runInput);
-        // The book its first message carries, saved for the top of the run's page.
-        await saveShown(run.id, await bookOnScreen(contextRun));
         const systemPrompt = request.instructions;
 
         // 2e. Run the agent (generateText, not streamText — no client to stream to)
@@ -356,7 +352,8 @@ export const morningResearch = inngest.createFunction(
         // model to treat cron runs like assistant-style conversations,
         // terminating on prose-style questions. The V2 string below makes
         // the lack of a human respondent explicit. V1 path deprecated.
-        const userPrompt = request.message;
+        // The first message, with the record's up-front calls before it as earlier calls (lib/agent/engine/calls.ts).
+        const opening = firstTurn(request);
 
         try {
           // The loop's time budget, shared by its turns.
@@ -453,7 +450,7 @@ export const morningResearch = inngest.createFunction(
             },
           });
 
-          const first = await turn({ prompt: userPrompt }, "Main", MODES["research-run"].maxSteps);
+          const first = await turn(opening, "Main", MODES["research-run"].maxSteps);
           let steps = first.steps;
           let said: ModelMessage[] = first.response.messages;
           // When the model stops, the runner checks the work list (work-list-check.ts): stocks still
@@ -463,7 +460,7 @@ export const morningResearch = inngest.createFunction(
           if (reminder) {
             const asked: ModelMessage = { role: "user", content: [{ type: "text", text: reminder }] };
             const second = await turn(
-              { messages: [{ role: "user", content: userPrompt }, ...said, asked] },
+              { messages: [...firstMessages(request), ...said, asked] },
               "Work list",
               MODES["research-run"].maxSteps - steps.length,
             );
@@ -550,7 +547,7 @@ export const morningResearch = inngest.createFunction(
           // The conversation for /runs/[id] (run-thread.ts). It opens with the start of the day and the book's card; the blocks the model read are on the Context panel.
           await saveRunThread(
             run.id,
-            { opening: [{ role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: said, steps },
+            { opening: [...callsThread(request), { role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: said, steps },
             "morning-research",
           );
 

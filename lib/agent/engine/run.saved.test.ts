@@ -52,13 +52,9 @@ jest.mock("ai", () => ({
   },
 }));
 
-// Its one fact, the Market Reviewer's notes (lib/agent/context/reviewer-notes.ts).
-const reviewerNotes = jest.fn(async () => "## Your notes in the last 5 days\n- none");
-jest.mock("@/lib/agent/market-reviewer/run", () => ({ reviewerNotes: () => reviewerNotes() }));
-
 import { runAgentAsRun, type AgentToRun, type RunAgentArgs } from "./run";
 import type { RunnableRecord } from "./types";
-import { BOOK_READ } from "@/lib/agent/context/the-book";
+import { BOOK_READ } from "@/lib/agent/engine/agents/morning-run";
 
 const RECORD: RunnableRecord = {
   id: "portfolio_manager",
@@ -72,7 +68,6 @@ const RECORD: RunnableRecord = {
   timeoutMs: 1_000,
   // Any agent's instruction file: the runner reads it as the engine does.
   instructions: ["portfolio-digest.md"],
-  context: ["reviewer_notes", "message"],
   tools: [],
   output: "A reply.",
 };
@@ -110,26 +105,34 @@ it("opens the run, saves its thread, token use and notes, and marks it COMPLETE 
   expect(run).toEqual(expect.objectContaining({ runId: "run_1", status: "COMPLETE", text: "Done." }));
 });
 
-it("a run whose first message carries the book saves the same read on the run for its page; its thread has no get_theses call", async () => {
+it("a run that reads its book up front: the model reads both reads before its message, and its page draws them from its thread, never a second table", async () => {
   // The book's table (every stock a line), and its stocks in a situation: none here.
   const onScreen = { ok: true, ui: "thesis-card", summary: "1 thesis (0 active, 1 watching).", data: { count: 1, detail: "line", stocks: { asOf: null, rows: [{ ticker: "CEG", status: "watch", situations: [] }] } }, sources: [] };
   const noWork = { ok: true, ui: "thesis-card", summary: "No theses match those filters.", data: { count: 0, detail: "row" }, sources: [] };
   const reads: unknown[] = [];
-  const get_theses = {
+  const get_stocks = {
     execute: async (input: { detail?: string }) => (reads.push(input), input.detail === "line" ? onScreen : noWork),
     toModelOutput: ({ output }: { output: { summary: string } }) => ({ type: "json", value: { summary: output.summary, data: {} } }),
   };
-  // Discovery's shape: an analyst's run whose context reads its book.
-  const record: RunnableRecord = { ...RECORD, id: "discovery_earnings_winners", subject: "analyst", instructions: ["discovery-earnings-winners.md"], context: ["the_book", "message"] };
+  // Discovery's shape: an analyst's run whose record reads its book up front, as the morning run's does.
+  const record: RunnableRecord = {
+    ...RECORD,
+    id: "discovery_earnings_winners",
+    subject: "analyst",
+    instructions: ["discovery-earnings-winners.md"],
+    calls: [
+      { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, detail: "line" } },
+      { tool: "get_stocks", input: { ...BOOK_READ, analyst: { fromRun: "analystId" } } },
+    ],
+  };
   const subject = { kind: "analyst" as const, userId: FOR.userId, accountId: FOR.accountId, environment: FOR.environment, analystId: FOR.analystId };
-  await runAgentAsRun(agent({ record, args: () => ({ ...args(), subject, toolset: { get_theses } as never }) }), FOR);
-  // The book reads the analyst's stocks as lines, then its stocks in a situation (lib/agent/context/the-book.ts, BOOK_READ).
+  await runAgentAsRun(agent({ record, args: () => ({ ...args(), subject, toolset: { get_stocks } as never }) }), FOR);
   expect(reads).toEqual([{ detail: "line", analyst: FOR.analystId }, { ...BOOK_READ, analyst: FOR.analystId }]);
-  expect(String(calls[0].prompt)).not.toContain("## Your stocks in a situation");
-  expect(String(calls[0].prompt)).toContain("## Your book, as of 10:00 AM ET\n1 thesis (0 active, 1 watching).");
-  expect(String(calls[0].prompt)).not.toContain('"cards"');
-  expect(threads[0].opening).toEqual([{ role: "user", content: [{ type: "text", text: "Go." }] }]);
-  expect(shownEvents).toEqual([{ runId: "run_1", type: "book_shown", title: expect.any(String), payload: onScreen }]);
+  // The model reads both replies, then the message.
+  const sent = JSON.stringify(calls[0].messages);
+  expect(sent).toContain("1 thesis (0 active, 1 watching).");
+  expect(sent.indexOf("No theses match those filters.")).toBeLessThan(sent.indexOf("Go."));
+  expect(shownEvents.filter((e) => e.type === "book_shown")).toEqual([]);
 });
 
 it("marks it FAILED when the call fails", async () => {
@@ -188,11 +191,10 @@ it("keeps its reply as its write-up when its record names one (lib/agent/writeup
   expect(shownEvents.filter((e) => e.type === "writeup")).toEqual([]);
 });
 
-it("marks it FAILED, with the thread saved, when a block can't be read", async () => {
-  reviewerNotes.mockRejectedValueOnce(new Error("no database"));
-  const run = await runAgentAsRun(agent(), FOR);
+it("marks it FAILED, with the thread saved, when an up-front call can't be made", async () => {
+  const run = await runAgentAsRun(agent({ record: { ...RECORD, calls: [{ tool: "get_positions", input: {} }] } }), FOR);
   expect(run.status).toBe("FAILED");
-  expect(run.error).toBe("no database");
+  expect(run.error).toBe("portfolio_manager calls get_positions, which the run's tools don't have");
   expect(threads).toHaveLength(1);
   expect(statusWrites).toHaveLength(1);
 });

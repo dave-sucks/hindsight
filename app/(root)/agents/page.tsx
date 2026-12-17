@@ -87,7 +87,7 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
     discoveryView(user.id, accountId),
   ]);
   const hasActiveFilter = analystFilter != null || modeFilter != null;
-  const { context, tools } = catalogs(AGENTS, allTools());
+  const { tools } = catalogs(AGENTS, allTools());
 
   return (
     <div className="mx-auto max-w-5xl space-y-3 px-4 py-6 sm:px-6">
@@ -138,7 +138,7 @@ export default async function AgentsPage({ searchParams }: { searchParams: Promi
             )}
           </div>
         }
-        agents={<AgentTable agents={AGENTS.map((a) => viewOf(a, stats))} context={context} tools={tools} discovery={discovery} />}
+        agents={<AgentTable agents={AGENTS.map((a) => viewOf(a, stats))} tools={tools} discovery={discovery} />}
       />
     </div>
   );

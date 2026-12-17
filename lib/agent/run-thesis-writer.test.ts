@@ -37,11 +37,7 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 // Keep the deep data-layer import chain out of the test runtime — the
-// idempotency fall-through cases exit on "analyst not found" before any
-// pull runs, so the module only needs to exist.
-jest.mock("@/lib/agent/thesis-research/pull-data", () => ({
-  pullThesisData: jest.fn(),
-}));
+// idempotency fall-through cases exit on "analyst not found" before any read.
 jest.mock("@/lib/agent/tools/record-thesis", () => ({
   recordThesis: jest.fn(),
 }));
@@ -61,12 +57,10 @@ import {
   type WriterResearchPromptOpts,
 } from "./run-thesis-writer";
 import { writerSent } from "./__fixtures__/writer-sent";
-import { otherAnalystsText } from "@/lib/agent/context/other-analysts";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
 import { WRITER } from "@/lib/agent/engine/agents/writer";
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { prisma } from "@/lib/prisma";
-import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
 
 const baseOpts: Omit<WriterResearchPromptOpts, "mode" | "existingThesis"> = {
   analyst: { name: "Test Analyst", analystPrompt: null },
@@ -89,26 +83,26 @@ function existingThesis(status: string) {
   };
 }
 
+/** An up-front call's reply as the model reads it. */
+const replyOf = (r: { calls?: Array<{ tool: string; forModel: unknown }> }, tool: string) => String((r.calls?.find((c) => c.tool === tool)?.forModel as { value?: unknown } | undefined)?.value ?? "");
+
 describe("buildWriterResearchPrompt — status branching", () => {
   describe("PROMOTED refresh", () => {
     const promoted = guidanceFor([{ code: "PROMOTED_AWAITING", held: false }]);
-    const prompt = writerSent({
-      ...baseOpts,
-      mode: "refresh",
-      existingThesis: existingThesis("PROMOTED"),
-      situations: { codes: ["PROMOTED_AWAITING"], guidance: promoted },
-    });
+    const opts = { ...baseOpts, mode: "refresh" as const, existingThesis: existingThesis("PROMOTED"), stockRow: { stock: "NVDA" }, situations: { codes: ["PROMOTED_AWAITING" as const], guidance: promoted } };
+    const prompt = writerSent(opts);
 
     it("is the Writer's, and its own text carries no promotion paragraph: the stock's situation does (g-promotion-skill)", () => {
       expect(writerRecordFor({ mode: "refresh", existingThesis: existingThesis("PROMOTED") }).id).toBe("writer");
       expect(writerSent({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") })).not.toContain("paper position");
-      expect(prompt).toContain("\n\nPromoted to live\n");
+      expect(prompt).toContain("What each situation asks:");
       expect(prompt).toContain(promoted.PROMOTED_AWAITING!);
     });
 
-    it("the situations end its instructions, after its playbooks", () => {
-      const { instructions } = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("PROMOTED"), situations: { codes: ["PROMOTED_AWAITING"], guidance: promoted } });
-      expect(instructions.trimEnd().endsWith(promoted.PROMOTED_AWAITING!.trimEnd())).toBe(true);
+    it("what the situations ask is in its get_stocks read, made before its first message, not in its instructions", () => {
+      const r = writerRequest(opts as never);
+      expect(replyOf(r, "get_stocks")).toContain(promoted.PROMOTED_AWAITING!.trimEnd());
+      expect(r.instructions).not.toContain(promoted.PROMOTED_AWAITING!.trimEnd());
     });
 
     it("does NOT include the holding's triggers", () => {
@@ -248,7 +242,6 @@ describe("runThesisWriterAgent — idempotency guard on Inngest retries (P1-17)"
   const researchRunUpdateMany = prisma.researchRun.updateMany as jest.Mock;
   const researchRunUpdate = prisma.researchRun.update as jest.Mock;
   const runEventCreate = prisma.runEvent.create as jest.Mock;
-  const pullData = pullThesisData as jest.Mock;
 
   // `agentConfig.findUnique` is the first DB read AFTER the guard (the
   // pull phase's analyst load). If the guard short-circuits it's never
@@ -281,7 +274,6 @@ describe("runThesisWriterAgent — idempotency guard on Inngest retries (P1-17)"
     expect(result.toolCalls).toBe(0);
     // Short-circuited BEFORE the pull phase's analyst load + model call.
     expect(agentConfigFindUnique).not.toHaveBeenCalled();
-    expect(pullData).not.toHaveBeenCalled();
     // Looked the minted thesis up by the child run id (uppercased ticker).
     expect(thesisFindFirst).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -311,7 +303,6 @@ describe("runThesisWriterAgent — idempotency guard on Inngest retries (P1-17)"
       }),
     );
     expect(agentConfigFindUnique).not.toHaveBeenCalled();
-    expect(pullData).not.toHaveBeenCalled();
   });
 
   it("does NOT short-circuit a genuinely FAILED first attempt — the retry re-runs", async () => {
@@ -415,8 +406,7 @@ describe("buildWriterResearchPrompt — setup first (DAV-249)", () => {
     setups: setupsForAnalyst(["PEAD", "EPISODIC_PIVOT", "MA_PULLBACK"]),
   });
 
-  it("lists the analyst's playbooks, each in its one text (expert review 1.16-6)", () => {
-    expect(prompt).toContain("## Your playbooks\n\n");
+  it("lists the analyst's playbooks, each in its one text, in its get_playbooks read (expert review 1.16-6)", () => {
     expect(prompt).not.toContain("YOUR SETUPS");
     expect(prompt).toMatch(/^Post-earnings drift \(PEAD\): /m);
     expect(prompt).toMatch(/^Pullback to a rising moving average \(MA_PULLBACK\): /m);
@@ -546,39 +536,28 @@ describe("the Holding refresh's context (expert review 5.5)", () => {
       },
       { dataBlock: "DATA", quality: "THE RETURNS" },
     );
-    expect(r.parts.map((p) => p.id)).toEqual(expect.arrayContaining(["the_playbook", "playbooks", "stock_data"]));
     expect(r.parts.map((p) => p.id)).not.toContain("quality");
-    // Its own playbook in its block, its lines for a holding marked; then the analyst's others, its own named once (expert review 1.16-6, F1-28).
-    expect(r.instructions).toContain("## $NVDA's playbook\nPullback to a rising moving average (MA_PULLBACK): ");
-    expect(r.instructions).toContain("Its lines for a stock we hold, each marked on the stock or not:");
-    expect(r.instructions).toContain("## Your other playbooks\nPullback to a rising moving average (MA_PULLBACK) is the stock's own, in its block.");
-    // The others in full, as the trigger run reads them (#1393, Dec 9).
-    expect(r.instructions).toContain("\nBase breakout (BASE_BREAKOUT): ");
-    expect(r.instructions).toContain("Its lines for a stock we hold:\n");
+    // Its playbooks are its up-front get_playbooks read: the analyst's in full, as the trigger run reads them (#1393, Dec 9), the stock's own among them.
+    const playbooks = replyOf(r, "get_playbooks");
+    expect(playbooks).toContain("Pullback to a rising moving average (MA_PULLBACK): ");
+    expect(playbooks).toContain("\nBase breakout (BASE_BREAKOUT): ");
+    expect(playbooks).toContain("Its lines for a stock we hold");
     // What a buy needs is said as a buy's (g-holding-none).
-    expect(r.instructions).not.toContain("What qualifies: ");
-    // The returns are a section of the stock's data (2.5-4).
-    expect(r.message).toContain("DATA\n\nTHE RETURNS");
+    expect(playbooks).not.toContain("What qualifies: ");
+    // The returns are a section of the stock's data, its get_stocks read (2.5-4).
+    expect(JSON.stringify(r.calls?.find((c) => c.tool === "get_stocks")?.forModel)).toContain("DATA\\n\\nTHE RETURNS");
   });
 
-  it("the Writer reads a watch's own playbook in its block, as every run with a stock does (expert review 1.16-6)", () => {
+  it("the Writer reads a watch's playbooks up front, as every run with a stock does (expert review 1.16-6)", () => {
     const r = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") }, { dataBlock: "DATA", quality: "THE RETURNS" });
-    const ids = r.parts.map((p) => p.id);
-    expect(ids).toContain("the_playbook");
+    expect(r.calls?.map((c) => c.tool)).toContain("get_playbooks");
   });
 
   // g-writer-move: CSCO, Dec 4, on the PEAD Specialist, belonged with Tech Leaders' base breakout, and no run could say so.
-  const others = [{ id: "tech_leaders", name: "Tech Leaders", enabled: true, description: "Buys the leaders of a new technology cycle.", setupIds: ["BASE_BREAKOUT", "MOMENTUM_FLAG"] }];
-  it("the Holding refresh reads the other analysts in the book last in its first message; the Writer doesn't", () => {
-    // The run's analyst trades PEAD alone; with none chosen it would trade the eight, Tech Leaders' two among them (ER-150 review).
-    const own = { ...baseOpts.analyst, setupIds: ["PEAD"] };
-    const held = writerRequest({ ...baseOpts, analyst: own, mode: "refresh", existingThesis: existingThesis("HOLDING"), otherAnalysts: others }, { dataBlock: "DATA" });
-    expect(held.parts.map((p) => p.id).at(-1)).toBe("other_analysts");
-    expect(held.message.trimEnd().endsWith(otherAnalystsText(others, { ticker: "NVDA", setupIds: ["PEAD"] })!)).toBe(true);
-    expect(held.message).toContain("## The other analysts in this book\n\nAnalyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\nTech Leaders (tech_leaders) | on | Buys the leaders of a new technology cycle. | not read | not set | not set | Base breakout (BASE_BREAKOUT), Momentum-leader flag (MOMENTUM_FLAG)\n\nTheir playbooks you don't trade:\n- Base breakout (BASE_BREAKOUT): ");
+  it("the Holding refresh reads every analyst in its book up front and may propose a move; the Writer does neither", () => {
+    const held = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("HOLDING") }, { dataBlock: "DATA" });
     expect(held.instructions).toContain("After the save, propose the move with propose_move");
-    const watch = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING"), otherAnalysts: others }, { dataBlock: "DATA" });
-    expect(watch.parts.map((p) => p.id)).not.toContain("other_analysts");
+    const watch = writerRequest({ ...baseOpts, mode: "refresh", existingThesis: existingThesis("WATCHING") }, { dataBlock: "DATA" });
     expect(watch.instructions).not.toContain("propose_move");
   });
 });

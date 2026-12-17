@@ -30,6 +30,9 @@ import {
   REPLAY_USER_ID,
 } from "@/lib/replay";
 
+/** The first turn as the model is sent it: the text, or its up-front reads and the message (lib/agent/engine/calls.ts). */
+const firstTurnText = (a: { prompt?: string; messages?: Array<{ content: unknown }> }) => a.prompt ?? (a.messages ?? []).map((m) => (typeof m.content === "string" ? m.content : JSON.stringify(m.content))).join("\n\n");
+
 const fx = raw as unknown as {
   run: { startedAt: string; parameters: { thesisId: string; triggerId: string; action: string; predicateKind: string } };
   kickoff: Array<{ type: string; text: string }>;
@@ -110,8 +113,6 @@ async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise
   await jest.isolateModulesAsync(async () => {
     let handler: ((ctx: unknown) => Promise<unknown>) | undefined;
     jest.doMock("@/lib/prisma", () => ({ prisma: db }));
-    // The stock's row and chart (lib/agent/stock-part.ts), stood in: its live quote is a network read.
-    jest.doMock("@/lib/agent/stock-part", () => ({ loadStockPart: async (t: string) => `## $${t}, its row and chart\n(a stand-in)` }));
     // The block's market numbers, stood in, so the run never asks a vendor for real.
     jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
     jest.doMock("@/lib/inngest/client", () => ({
@@ -124,16 +125,16 @@ async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise
       },
     }));
     // The model is the edge: capture what it is told, answer nothing.
-    jest.doMock("ai", () => ({
-      generateText: jest.fn(async (args: { prompt?: string; system?: string }) => {
-        if (args.prompt) prompts.push(args.prompt);
+    jest.doMock("ai", () => ({ ...jest.requireActual("ai"),
+      generateText: jest.fn(async (args: { prompt?: string; messages?: Array<{ content: unknown }>; system?: string }) => {
+        if (args.prompt || args.messages) prompts.push(firstTurnText(args));
         if (args.system) systems.push(args.system);
         return { steps: [], response: { messages: [] }, text: "" };
       }),
       stepCountIs: () => () => false,
     }));
     jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
-    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({}) }));
+    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ ...jest.requireActual("@/lib/agent/__fixtures__/up-front-stubs").UP_FRONT_STUBS, get_stocks: { execute: async () => ({ ok: false }) }, get_trades: { execute: async () => ({ ok: false }) } }) }));
     jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
     await import("@/lib/inngest/functions/tactical-run");
     await handler!({
@@ -178,9 +179,13 @@ describe("CORT 2026-09-29 — a pre-event buy 79 days out", () => {
     expect(kickoff).toMatch(/\n\nA trigger fired on \$CORT: "Buy if within 3% of the 50-day average" at \$[\d.]+ \(trigger [^)]+\)\. /);
     expect(kickoff.endsWith(` ${FIRED_CONTEXT} ${DATE_LINE}`)).toBe(true);
     expect(kickoff).not.toContain("buying window");
-    // The window is the playbook's rule, sent whole in the instructions.
-    // Review 1.8: the window is on the buy's own line ("within 70 to 21 days before the event date").
-    expect(system).toContain("Buy if above the 20-day high and within 70 to 21 days before the event date");
+    // The window is the playbook's rule: the run reads its playbooks before it starts (ER-189), and the
+    // analyst's playbook says the window on the buy's own line (review 1.8: "within 70 to 21 days before the event date").
+    expect(kickoff).toContain('"toolName":"get_playbooks"');
+    expect(system).not.toContain("## Your playbooks");
+    const { playbooksText, playbookTemplates } = jest.requireActual("@/lib/agent/knowledge/playbooks");
+    const { setupsForAnalyst } = jest.requireActual("@/lib/agent/knowledge/setups");
+    expect(playbooksText({ name: "Catalyst Event PM", setups: setupsForAnalyst(fx.analyst.setupIds) }, null, (id: string) => playbookTemplates(null, id))).toContain("Buy if above the 20-day high and within 70 to 21 days before the event date");
   });
 
   it("the buy's reply carries the same line, the proposal's reason is the run's words alone, and it is still a proposal", async () => {

@@ -38,9 +38,10 @@ it("who may lower a floor is a fact among the analyst's rules, from the owner's 
   expect(floorsLine(undefined)).toBe(floorsLine(true));
   expect(floorsLine(false)).toBe("Floors: you can raise or lower your own; one the owner set is theirs to move.");
   // Every run that works for an analyst reads it in the analyst's rules, once.
+  // The chat reads its analysts' rules with get_analysts before each message: its own text carries none.
   for (const name of ["daily", "tactical", "chat", "writer"] as const) {
     const prompt = SAMPLE_PROMPTS[name]();
-    expect([name, prompt.split(floorsLine(true)).length - 1]).toEqual([name, 1]);
+    expect([name, prompt.split(floorsLine(true)).length - 1]).toEqual([name, name === "chat" ? 0 : 1]);
     expect([name, /Only the owner lowers one|moves only up|only the owner moves a floor down|Agents can only tighten/.test(prompt)]).toEqual([name, false]);
   }
   expect(analystBrief({ name: "A", agentsOnlyRaiseStops: false })).toContain("- Floors: you can raise or lower your own; one the owner set is theirs to move.");

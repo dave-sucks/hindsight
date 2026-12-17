@@ -21,7 +21,7 @@ import { relativeTime } from "@/lib/runs/agent-runs";
 import { AgentSheetBody } from "./AgentSheet";
 import { isDiscovery, type AgentView, type CatalogRow, type DiscoveryView } from "./types";
 
-export function AgentTable({ agents, context, tools, discovery }: { agents: AgentView[]; context: CatalogRow[]; tools: CatalogRow[]; discovery: DiscoveryView }) {
+export function AgentTable({ agents, tools, discovery }: { agents: AgentView[]; tools: CatalogRow[]; discovery: DiscoveryView }) {
   const [shown, setShown] = useState<AgentView | null>(null);
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -89,7 +89,6 @@ export function AgentTable({ agents, context, tools, discovery }: { agents: Agen
               // Keyed on the agent, so the next one's instructions open at the top, not where the last one was scrolled to.
               key={shown.id}
               agent={shown}
-              context={context}
               tools={tools}
               discovery={discovery}
               setting={settings[shown.id]}

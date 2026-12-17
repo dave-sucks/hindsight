@@ -318,7 +318,7 @@ export interface QuoteResponse {
   resolved?: ResolvedEnvelope | null;
   /**
    * The stock's work list, lead first: why the daily run picks it up today
-   * (`computeNeedsAction`, the same pure function get_theses calls). The
+   * (`computeNeedsAction`, the same pure function get_stocks calls). The
    * sheet marks the triggers on it (lib/thesis/fired-triggers.ts).
    */
   needs?: NeedsAction[];

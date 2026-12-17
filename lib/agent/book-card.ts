@@ -1,11 +1,12 @@
 /**
- * The run page's table of what a run was given in its first message: an
- * analyst's book (lib/agent/context/the-book.ts), or a trigger run's one
- * stock (./context/the-stock.ts). The read is saved on the run as one event
- * when the run starts, and the run page draws it at the top of the thread
- * with ThesisCardRenderer, live and on replay (components/agent/AgentChat.tsx).
- * Display only: the model reads the book as text, and no tool call is made
- * or recorded for it (expert review 5.3-7).
+ * The run page's table of what a live morning run was given: its book, its
+ * up-front get_stocks reads (app/api/agent/[mode]/route.ts). Its live thread
+ * has no up-front calls, so the read is saved on the run as one event when the
+ * run starts, and the run page draws it at the top of the thread with
+ * ThesisCardRenderer, live and on replay (components/agent/AgentChat.tsx). A
+ * server-side run's thread opens with its up-front calls as tool rows
+ * (lib/agent/engine/calls.ts, callsThread), and saves no table: a stock is
+ * drawn once. Display only: the model reads the same read as its up-front call.
  */
 import type { UIMessage, UIMessageChunk } from "ai";
 
@@ -45,6 +46,18 @@ export function shownPayload(onScreen: unknown): unknown {
   return { ...envelope, data: kept };
 }
 
+export type OnScreen = { data?: { count?: number; stocks?: { rows?: Array<Record<string, unknown> & { id?: unknown }> } } & Record<string, unknown> } & Record<string, unknown>;
+
+/** The book as the screen draws it from two reads: its lines, then its stocks in a situation; either alone when the other is missing. */
+export function shownBook(lines: OnScreen | null, work: OnScreen | null): unknown {
+  if (!lines) return work ?? null;
+  const rows = lines.data?.stocks?.rows;
+  const more = (work?.data?.stocks?.rows ?? []).filter((r) => !rows?.some((x) => x.id === r.id));
+  if (!rows || more.length === 0) return lines;
+  const all = [...rows, ...more.map(({ thesis: _thesis, ...r }) => r)];
+  return { ...lines, data: { ...lines.data, count: all.length, stocks: { ...lines.data!.stocks, rows: all } } };
+}
+
 /**
  * The read as the screen gets it (`shownPayload`), saved on the run once: a
  * retry or a reload of the page keeps the first. A save that fails costs the
@@ -81,7 +94,7 @@ export function withShownFirst(stream: ReadableStream<UIMessageChunk>, onScreen:
 }
 
 /**
- * Runs saved before Dec 5 drew the book as a get_theses card in the thread
+ * Runs saved before Dec 5 drew the book as a get_stocks card in the thread
  * itself, under this call id. Those threads still replay as saved.
  */
 export const BOOK_CALL_ID = "read-the-book";

@@ -51,8 +51,8 @@ describe("any other tool's reply", () => {
   });
 
   it("with no rows is its sentence, then a refusal's note and the stock's line", () => {
-    const r = { ok: true, summary: "Dispatch refused for $NVDA: written 3 minutes ago.", data: { childRunId: null, status: "FAILED", note: "Read it with get_theses.", stock_line: STOCK } };
-    expect(itemsText(r)).toBe(`Dispatch refused for $NVDA: written 3 minutes ago.\nRead it with get_theses.\n${STOCK}`);
+    const r = { ok: true, summary: "Dispatch refused for $NVDA: written 3 minutes ago.", data: { childRunId: null, status: "FAILED", note: "Read it with get_stocks.", stock_line: STOCK } };
+    expect(itemsText(r)).toBe(`Dispatch refused for $NVDA: written 3 minutes ago.\nRead it with get_stocks.\n${STOCK}`);
   });
 });
 

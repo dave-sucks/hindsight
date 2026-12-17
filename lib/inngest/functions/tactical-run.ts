@@ -30,15 +30,12 @@ import { COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agen
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
-import { pullThesisData } from "@/lib/agent/thesis-research/pull-data";
 import { createToolContext } from "@/lib/agent/tool-context";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
-import { fireMessage, recordFor, stockDepth } from "@/lib/agent/system-prompts/intraday-tactical";
+import { fireMessage, recordFor, stockDepth, stockFromRead } from "@/lib/agent/system-prompts/intraday-tactical";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
-import type { ContextRun } from "@/lib/agent/context";
-import type { SubjectOf } from "@/lib/agent/context/bundles";
-import { readStock, stockOnScreen } from "@/lib/agent/context/the-stock";
-import { saveShown } from "@/lib/agent/book-card";
+import { callsThread, firstTurn, makeCalls, readOf } from "@/lib/agent/engine/calls";
+import type { UpFrontRun } from "@/lib/agent/engine/types";
 import { openingOf } from "@/lib/agent/engine/engine";
 import { conditionSentence, sentenceOf } from "@/lib/agent/triggers/condition";
 import { MODES } from "@/lib/agent/modes";
@@ -230,7 +227,7 @@ export const tacticalRun = inngest.createFunction(
 
       return {
         // What this run's own lines use; the stock itself is read below
-        // through get_theses, the same row every door reads.
+        // through get_stocks, the same row every door reads.
         thesis: {
           id: thesis.id,
           ticker: thesis.ticker,
@@ -587,29 +584,25 @@ export const tacticalRun = inngest.createFunction(
       // By name (lib/agent/model.ts): `web_search` is the model's own search.
       const tools = toolsByName(MODES["tactical"].model, recordFor({ autoTrade: auto }).tools, allTools) as ToolSet;
 
-      // What the run is about: the thesis. Its context (the analyst, the
-      // stock's playbook, its row and situations, the market numbers) is read
-      // for it by the engine (lib/agent/context/). The row is read the way
-      // every door reads it, get_theses on this ticker, after the fire's own
+      // What the run is about: the thesis. Its up-front calls (the analyst, its
+      // playbooks, the market numbers, the stock and its trades) are made for it
+      // by the engine (lib/agent/engine/calls.ts). The row is read the way
+      // every door reads it, get_stocks on this ticker, after the fire's own
       // line is written, so the fire and anything else true on the stock are
       // its situations. Fail-soft: a run that cannot read the row decides on
       // the fire.
       const record = recordFor({ autoTrade: auto });
       const environment = agentConfig.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER";
-      // The stock's data and chart (stock_data), pulled the way After the buy pulls it, for a record that reads it:
-      // the base, flag, swing, gap and report-day lines every playbook's buy is priced from. Fail-soft: none, and the run reads get_stocks.
-      const pull = record.context.includes("stock_data") ? await pullThesisData(thesis.ticker, await toolContext()).catch(() => null) : null;
-      const contextRun: ContextRun = {
+      const contextRun: UpFrontRun = {
         subject: { kind: "thesis", userId: agentConfig.userId, accountId: agentConfig.accountId, environment, analystId: agentConfig.id, ticker: thesis.ticker, thesisId: thesis.id },
         now: new Date(),
         toolset: allTools as ToolSet,
-        given: pull ? { stockData: pull.rawDataBlock } : undefined,
       };
-      // The stock read at the depth its record reads it (the trigger run's at a row's, the post-trade write-up's in
-      // full), once: its context reads the same. The fire's message names the trigger's note when the row doesn't.
-      const read = await readStock(contextRun as ContextRun<SubjectOf<"thesis">>, stockDepth(record));
-      // The stock as its row was read, saved for the top of the run's page.
-      await saveShown(run.id, await stockOnScreen(contextRun));
+      // Its up-front calls, made once, before the message: the stock (in full for the trigger run, at a row's depth for
+      // the post-trade write-up) and its trades. The fire's message names the trigger's note when the row doesn't.
+      contextRun.calls = await makeCalls(record, contextRun);
+      const stockRead = readOf(contextRun.calls, "get_stocks");
+      const read = stockRead ? stockFromRead(stockRead, thesis.id, stockDepth(record)) : null;
 
       // The message from the trigger check, so the run (and its page) starts
       // with WHY it fired: the trigger's sentence, its price, then these.
@@ -640,7 +633,6 @@ export const tacticalRun = inngest.createFunction(
       );
       const request = await buildAgentRequest(record, { now: contextRun.now, environment, message }, contextRun);
       const systemPrompt = request.instructions;
-      const userPrompt = request.message;
 
       // What this run read and wrote, every request counted, recorded on
       // the run row at the end (also on the failure path below).
@@ -655,7 +647,8 @@ export const tacticalRun = inngest.createFunction(
         const { steps, response } = await generateText({
           model: modelFor(MODES["tactical"].model, { runId: run.id, call: "Main", source: "tactical-run", parts: request.parts, agent: request.agent }),
           system: systemPrompt,
-          prompt: userPrompt,
+          // The first message, with the record's up-front calls before it as earlier calls.
+          ...firstTurn(request),
           tools: toolsForModel(MODES["tactical"].model, undefined, tools),
           providerOptions: { openai: openaiOptions },
           // The same refused call three times ends the loop (repeat-refusal.ts).
@@ -714,7 +707,7 @@ export const tacticalRun = inngest.createFunction(
         // Context panel.
         await saveRunThread(
           run.id,
-          { opening: [{ role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: responseMessages, steps },
+          { opening: [...callsThread(request), { role: "user", content: [{ type: "text", text: openingOf(request) }] }], messages: responseMessages, steps },
           "tactical-run",
         );
 

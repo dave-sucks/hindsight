@@ -404,7 +404,6 @@ function soldRowOf(t: Row, opened: Date, spMove: number | null): PositionRowFact
   return {
     id: "",
     symbol: String(t.symbol ?? "?"),
-    status: "sold",
     analyst: String(t.analyst ?? ""),
     playbook: String(t.setup ?? "none"),
     direction: String(t.direction ?? "LONG"),
@@ -412,9 +411,6 @@ function soldRowOf(t: Row, opened: Date, spMove: number | null): PositionRowFact
     avgCost: num(t.entry) ?? 0,
     openedAt: opened,
     closedAt: dateOf(t.closedAt),
-    price: null,
-    dayPct: null,
-    equity: null,
     peakPrice: null,
     closePrice: num(t.close),
     realizedPnl: num(t.realizedPnl),

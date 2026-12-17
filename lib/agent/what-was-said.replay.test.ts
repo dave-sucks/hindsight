@@ -115,7 +115,7 @@ async function morningRead(thesis: typeof fx.thesis0918 | typeof fl.thesisBefore
     doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
   });
   try {
-    const { result } = await replayTool("get-theses", "getTheses", {
+    const { result } = await replayTool("get-stocks", "getStocks", {
       seed: seed(thesis, at) as never,
       args: { detail },
       ctx: { runEnvironment: "LIVE", runMode: "MORNING_PLAN" },
@@ -145,7 +145,7 @@ describe("the fixture is the production case", () => {
   });
 });
 
-describe("the 09-18 morning run's read of CEG, through get_theses", () => {
+describe("the 09-18 morning run's read of CEG, through get_stocks", () => {
   it("the last 3 reviews and the owner's 09-14 decline, whole", async () => {
     const { full } = await morningRead(fx.thesis0918, fx.runs.morning0918.readAt, fx.runs.morning0918.price);
     expect(full).not.toBeNull();
@@ -178,11 +178,11 @@ describe("the 09-18 book of CEG, at a row's depth: since the last look (docs/pla
       "  Declined sell 30 shares by the owner, Sep 14, 11:43 AM",
     ]);
     expect(context).toContain(DECLINE_ENDS);
-    expect(context.split("\n").at(-1)).toBe('The 45 days and the raw log: get_theses(tickers: ["CEG"], detail: "full").');
+    expect(context.split("\n").at(-1)).toBe('The 45 days and the raw log: get_stocks(tickers: ["CEG"], detail: "full").');
   });
 });
 
-describe("the 09-30 morning read of CEG, through get_theses", () => {
+describe("the 09-30 morning read of CEG, through get_stocks", () => {
   it("the 09-28 15%-off-the-high review is still open: the principal's cleanup is not an agent's answer", async () => {
     const { full, quiet } = await morningRead(fl.thesisBefore, fx.runs.morning0930.readAt, fx.runs.morning0930.price);
     expect(full).not.toBeNull();
@@ -194,7 +194,7 @@ describe("the 09-30 morning read of CEG, through get_theses", () => {
     expect(context).not.toContain("Trailing 15% from high");
     expect(JSON.stringify(full!.inheritedTriggers)).toContain(RAISE_THE_FLOOR);
     expect(context).not.toContain("Trailing 8% from high");
-    expect(context).toContain('A line in full: get_theses(tickers: ["CEG"], note_ids: ["<its id>"]).');
+    expect(context).toContain('A line in full: get_stocks(tickers: ["CEG"], note_ids: ["<its id>"]).');
   });
 });
 
@@ -203,7 +203,7 @@ describe("the 09-14 trigger runs", () => {
     const rows = linesBefore(loadedAt);
     const context = stockContextFor({ ticker: "CEG", rows }).text;
     const trail = { id: "cacca7f6-ab5e-4f8c-9922-f2c2c94ce5d8", action: "EXIT", predicate: { watch: "move", is: "below", value: 8, variable: "peak" }, rationale: "Gave back 8% from the high." } as Trigger;
-    // Since step 10 the trigger run reads the stock as get_theses's short row with the setup's lines; what's been said is its `said`.
+    // Since step 10 the trigger run reads the stock as get_stocks's short row with the setup's lines; what's been said is its `said`.
     const prompt = triggerRunSent({
       analyst: { name: fl.analyst.name, analystPrompt: null },
       stock: {

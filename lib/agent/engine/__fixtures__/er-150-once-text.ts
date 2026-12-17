@@ -19,7 +19,7 @@ export const withOneSnapshot = (text: string): string =>
 export const withOnceManager = swapAll("manager", [
   [
     "The Portfolio snapshot and the stock table in your first message list every stock we own and every stock we watch and every trade waiting for the owner; above the table are the analysts, each one's room, sizes and playbooks.",
-    "The stock table in your first message lists every stock we own and every stock we watch, and Waiting for the owner every trade waiting for the owner, with its reason; the Portfolio snapshot gives the account's value, cash and sectors; above the table are the analysts, each one's room, sizes and playbooks.",
+    "The stock table in your first message lists every stock we own and every stock we watch, and Waiting for the owner every trade waiting for the owner, with its reason; the Portfolio snapshot gives the account's value, cash and sectors; the analysts, each one's room, sizes and playbooks, are in the read before your first message.",
   ],
 ]);
 

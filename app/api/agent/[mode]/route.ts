@@ -20,8 +20,9 @@ import { createResearchTools } from "@/lib/agent/tools";
 import { analystToolSettings, type AnalystToolSettings } from "@/lib/agent/tool-context";
 import { dailyRunRequest, morningRunRequest } from "@/lib/agent/system-prompt";
 import { buildConversation } from "@/lib/agent/engine/build";
+import { firstMessages, withNewestCalls } from "@/lib/agent/engine/calls";
+import type { SubjectOf } from "@/lib/agent/engine/types";
 import { CHAT } from "@/lib/agent/engine/agents/chat";
-import type { SubjectOf } from "@/lib/agent/context/bundles";
 import type { AgentId, SentPartManifest } from "@/lib/agent/engine/types";
 import type { BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
@@ -34,8 +35,7 @@ import { loadSavedThread, saveTurn, stamped, turnOnThread } from "@/lib/agent/ru
 import { CHAT_STATUS, COMPLETED, endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { checkWorkList, workListMissing, workListReminder, type WorkScope } from "@/lib/agent/work-list-check";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
-import { saveShown, withShownFirst } from "@/lib/agent/book-card";
-import { bookOnScreen } from "@/lib/agent/context/the-book";
+import { saveShown, shownBook, withShownFirst, type OnScreen } from "@/lib/agent/book-card";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 import { MODES, BUILDER_SYSTEM_PROMPT, buildEditorSystemPrompt } from "@/lib/agent/modes";
 import type { AgentMode } from "@/lib/agent/modes";
@@ -160,9 +160,9 @@ export async function POST(
     let runEnvironment: "PAPER" | "LIVE" = "PAPER";
     // The saved run's mode: a morning run's page (the cron's or the Run button's) sends the morning run's first message.
     let savedMode: string | null = null;
-    // What the chat is about, once its scope is known: its context is read for it when the newest message is built (lib/agent/context/).
+    // What the chat is about, once its scope is known: its up-front calls are made for it when the newest message is built.
     let chatSubject: SubjectOf<"chat"> | null = null;
-    // A morning run's analyst and run input: its request is built once the run's tools are made, since its book is their get_theses read.
+    // A morning run's analyst and run input: its request is built once the run's tools are made, since its book is their get_stocks read.
     let morning: { subject: SubjectOf<"analyst">; runInput: RunInput } | null = null;
     if (runId) {
       // This account's own run: another account's run id reads as not found.
@@ -199,7 +199,7 @@ export async function POST(
     // The agent whose record built them, kept with the request.
     let systemAgent: AgentId | undefined;
     // A morning run's first message (the analyst, the account, the book's week, the start of the day), sent in place of the Run button's "Run".
-    let firstMessage: string | undefined;
+    let firstMessage: string | ModelMessage[] | undefined;
     // The analyst's fence and limits the tools enforce: the body's when no
     // analyst row is loaded, else the row's (analystToolSettings).
     let agentConfig: AnalystToolSettings = (config as AnalystToolSettings) || {};
@@ -281,7 +281,7 @@ export async function POST(
 
       // Context follows the SCOPE, not the mode name (DAV-207 standing law):
       // pinned, the analyst and its book; at the portfolio level, each
-      // analyst's room (the chat's facts, lib/agent/context/).
+      // analyst's room (the chat's up-front calls, lib/agent/engine/agents/chat.ts).
       if (resolvedAnalystId) {
         const ac = await prisma.agentConfig.findFirst({
           where: { id: resolvedAnalystId, accountId },
@@ -319,7 +319,7 @@ export async function POST(
         // read that fails says so in one line and nothing else.
         //
         // 2026-08-25: a Catalyst triage run in this exact scope graded 13
-        // candidates without ever calling get_theses or
+        // candidates without ever calling get_stocks or
         // reading the portfolio, scored them on the scout's approval record
         // instead of our P&L, and wrote 20 PASS rows. A tool the agent MAY
         // call is not context — hand it over.
@@ -643,7 +643,7 @@ export async function POST(
             ? "PODCAST_SEGMENT_RUN"
             : undefined;
 
-    // The run's scope, the one get_theses reads the book with: the work-list check reads the same.
+    // The run's scope, the one get_stocks reads the book with: the work-list check reads the same.
     const work: WorkScope = { userId: user.id, runEnvironment, alpacaCreds, accountId, maxOpenPositions: (agentConfig.maxOpenPositions as number) ?? undefined };
     const workAnalystId = resolvedAnalystId;
     if (morning && runId && workAnalystId) owes = async () => workListMissing(await checkWorkList(runId!, workAnalystId, work));
@@ -694,15 +694,18 @@ export async function POST(
 
     // The book a morning run's first turn carries, saved for the top of its page and sent to the live page first.
     let bookShown: unknown = null;
-    // A morning run's request: its facts read for the analyst, its book through this run's own get_theses.
+    // A morning run's request: its facts read for the analyst, its book through this run's own get_stocks.
     if (morning) {
       const contextRun: Parameters<typeof morningRunRequest>[0] = { subject: morning.subject, now: new Date(), toolset: allTools as ToolSet };
       const daily = await morningRunRequest(contextRun, morning.runInput);
       systemPrompt = daily.instructions;
       // Another run's page (a trigger run, the Writer) keeps that run's own first message.
-      if (savedMode === "MORNING_PLAN") firstMessage = daily.message;
+      // Its up-front calls, when its record lists any, go before it as earlier calls (lib/agent/engine/calls.ts).
+      if (savedMode === "MORNING_PLAN") firstMessage = daily.calls?.length ? firstMessages(daily) : daily.message;
+      // The live page's thread has no up-front calls: the book it read is drawn at its top.
       if (firstMessage != null && !history.some((m) => m.role === "assistant")) {
-        bookShown = await bookOnScreen(contextRun);
+        const reads = (daily.calls ?? []).filter((c) => c.tool === "get_stocks" && (c.output as { ok?: boolean } | null)?.ok).map((c) => c.output as OnScreen);
+        bookShown = shownBook(reads[0] ?? null, reads[1] ?? null);
         await saveShown(runId, bookShown);
       }
       systemParts = firstMessage != null ? daily.parts : daily.parts.filter((p) => p.where === "instructions");
@@ -740,12 +743,12 @@ export async function POST(
     const askedAt = new Date();
     let modelMessages: ModelMessage[];
     if (agentMode === "principal" && chatSubject) {
-      // The chat's facts, read for its scope: the analyst in its instructions; the date line and the rest ride on the newest message, each part named with the instructions'. Pinned, its stocks are read through its own get_theses, as its morning run reads them.
+      // The chat's up-front calls, made for its scope on each message, go just before the newest one, the date line in front of it.
       const { request: chat, newest } = await buildConversation(CHAT, { now: askedAt, environment: runEnvironment }, { subject: chatSubject, now: askedAt, toolset: allTools as ToolSet });
       systemPrompt = chat.instructions;
       systemAgent = chat.agent;
       systemParts = [...chat.parts, ...newest.parts];
-      modelMessages = withNewestParts(await historyForModel(hideOldLookups(history, askedAt), tools as ToolSet), newest.texts);
+      modelMessages = withNewestCalls(withNewestParts(await historyForModel(hideOldLookups(history, askedAt), tools as ToolSet), newest.texts), newest.calls);
     } else {
       modelMessages = await historyForModel(history, tools as ToolSet);
       // The cron and the Run button send the morning run the same first message.

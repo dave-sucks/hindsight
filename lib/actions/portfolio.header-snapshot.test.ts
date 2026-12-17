@@ -165,18 +165,19 @@ describe("the 1D chart's Prev, the point the day is measured from", () => {
 
 describe("the week, month and year", () => {
   const PERIODS: [Period, "week" | "month" | "year"][] = [["1W", "week"], ["1M", "month"], ["1Y", "year"]];
+  // The header's figure, as DashboardClient works it out from what getDashboardData sends.
   const read = async () => {
     const data = await getDashboardData("LIVE");
-    const snapshot = await loadPortfolioSnapshot({ accountId: "acct", environment: "LIVE", now: NOW });
-    return { data, periods: snapshot!.periods! };
-  };
-
-  it("are the same numbers in the header and in the snapshot every agent reads: one function on the same curves", async () => {
-    const { data, periods } = await read();
-    // The header's figure, as DashboardClient works it out from what getDashboardData sends.
     const curves = { equity: data.equityCurve, pnl: data.pnlCurve, intradayEquity: data.intradayEquityCurve, intradayPnl: data.intradayPnlCurve };
     const account = { totalPnl: data.portfolio.totalPnl, netContributed: data.portfolio.netContributed };
-    for (const [period, key] of PERIODS) expect(periods[key]).toEqual(periodChange(period, curves, account, NOW.getTime()));
+    const periods = Object.fromEntries(PERIODS.map(([period, key]) => [key, periodChange(period, curves, account, NOW.getTime())])) as Record<"week" | "month" | "year", ReturnType<typeof periodChange>>;
+    return { data, periods };
+  };
+
+  it("are the header's alone: the snapshot agents read says the day and since the start (ER-189)", async () => {
+    const snapshot = await loadPortfolioSnapshot({ accountId: "acct", environment: "LIVE", now: NOW });
+    expect(snapshot).not.toBeNull();
+    expect(snapshot).not.toHaveProperty("periods");
   });
 
   it("the month is the deposit-adjusted curve's last day less its first: CEG's 10 shares from $267.76 to $274.73", async () => {

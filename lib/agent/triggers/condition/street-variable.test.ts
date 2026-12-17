@@ -16,7 +16,7 @@ import { refusalOf } from "./valid";
 import type { Condition, When } from "./types";
 
 const held = { level: "THESIS" as const, held: true };
-/** V's StreetConsensus row as get_theses read it on 2026-11-04: 25 buy / 2 hold / 0 sell, targets $405–$500, avg $454. */
+/** V's StreetConsensus row as get_stocks read it on 2026-11-04: 25 buy / 2 hold / 0 sell, targets $405–$500, avg $454. */
 const street = { targetAvg: 454, targetHigh: 500, targetLow: 405, asOf: "2026-11-04" };
 const ctx = (price: number, row: EvaluationContext["street"] = street): EvaluationContext => ({
   latestQuote: { price, changePct: 0 },

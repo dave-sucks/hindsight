@@ -13,8 +13,10 @@
  */
 import { prisma } from "@/lib/prisma";
 import { swatchOf, type PartId } from "@/components/docs/framework/swatch";
-import type { AgentId, ContextId, SentPartManifest, Where } from "@/lib/agent/engine/types";
-import { CONTEXT, GROUP_HEADINGS } from "@/lib/agent/engine/parts";
+import type { AgentId, SentPartManifest, Where } from "@/lib/agent/engine/types";
+
+/** The heading a run saved before ER-189 printed above its market and portfolio facts. */
+const OLD_GROUP_HEADING = "## Market and portfolio\n\n";
 
 export const REQUEST_ROLE = "request";
 
@@ -112,7 +114,18 @@ export function viewOfRecord(r: RequestRecord): CallView {
   // An item with no content (a Responses tool call or its output) is shown whole.
   const said = (m: Record<string, unknown>) => (m.content !== undefined ? textOf(m.content) : JSON.stringify(m));
   const isSystem = (m: Record<string, unknown>) => m.role === "system" || m.role === "developer";
-  const rest = items.filter((m) => !isSystem(m));
+  // A tool result rides on a user turn in Anthropic's body; the first message is the first user turn that isn't one.
+  const isToolResult = (m: Record<string, unknown>) => Array.isArray(m.content) && m.content.length > 0 && (m.content as Array<{ type?: string }>).every((p) => p?.type === "tool_result");
+  // Anthropic's body merges the up-front reads' results and the first message into one user turn: split them.
+  const split = (m: Record<string, unknown>) => {
+    const n = m.role === "user" && Array.isArray(m.content) ? (m.content as Array<{ type?: string }>).findIndex((p) => p?.type !== "tool_result") : -1;
+    return n > 0 ? [{ ...m, content: (m.content as unknown[]).slice(0, n) }, { ...m, content: (m.content as unknown[]).slice(n) }] : [m];
+  };
+  const talk = items.filter((m) => !isSystem(m)).flatMap(split);
+  // The record's up-front reads (lib/agent/engine/calls.ts) go before its first message: each call and its reply.
+  const opening = talk.findIndex((m) => m.role === "user" && !isToolResult(m));
+  const reads = opening > 0 ? talk.slice(0, opening) : [];
+  const rest = talk.slice(reads.length);
   const categories: SentCategory[] = [];
   const whole = (name: string, group: SentGroup, part: SentCategory["part"], text: string) => categories.push({ name, group, part, chars: text.length, sections: [{ label: name, chars: text.length, text }] });
   const named = (where: Where) => (r.parts ?? []).filter((p) => p.where === where);
@@ -126,6 +139,7 @@ export function viewOfRecord(r: RequestRecord): CallView {
   };
   const instructions = items.filter(isSystem).map(said).join("\n\n");
   if (instructions) show("instructions", instructions, "Instructions");
+  if (reads.length) whole("Its reads before it starts", "Context", "read", reads.map(said).join("\n\n"));
   const first = FIRST_MESSAGE[r.source] ?? "First message";
   if (rest.length) {
     // A conversation's only message carries what rides on its newest one.
@@ -202,7 +216,7 @@ function cutByParts(parts: SentPartManifest[], text: string): { texts: string[];
  * sends them in place of the facts as they are when it runs
  * (lib/agent/yardstick/day-facts.ts).
  */
-export function factsSentFirst(r: RequestRecord): Partial<Record<ContextId, string>> | null {
+export function factsSentFirst(r: RequestRecord): Partial<Record<string, string>> | null {
   const body = (r.requests[0] ?? null) as Record<string, unknown> | null;
   const first = [...listOf(body?.messages), ...listOf(body?.input)].find((m) => m.role !== "system" && m.role !== "developer");
   return first?.content !== undefined ? factsInMessage(r.parts ?? [], textOf(first.content)) : null;
@@ -210,19 +224,18 @@ export function factsSentFirst(r: RequestRecord): Partial<Record<ContextId, stri
 
 /**
  * A first message's facts by their ids, cut by its named parts, a group's
- * heading taken off (the engine prints it). Null when the text doesn't add
- * up to the parts.
+ * heading taken off (the engine prints it), a part kept under an id that is
+ * a call today (the market numbers) too. Null when the text doesn't add up
+ * to the parts.
  */
-export function factsInMessage(parts: SentPartManifest[], text: string): Partial<Record<ContextId, string>> | null {
+export function factsInMessage(parts: SentPartManifest[], text: string): Partial<Record<string, string>> | null {
   const named = parts.filter((p) => p.where === "message");
   const cut = cutByParts(named, text);
   if (!cut) return null;
-  const facts: Partial<Record<ContextId, string>> = {};
+  const facts: Partial<Record<string, string>> = {};
   named.forEach((p, i) => {
     if (p.kind !== "context") return;
-    const group = CONTEXT[p.id as ContextId]?.group;
-    const heading = group ? `${GROUP_HEADINGS[group]}\n\n` : null;
-    facts[p.id as ContextId] = heading && cut.texts[i].startsWith(heading) ? cut.texts[i].slice(heading.length) : cut.texts[i];
+    facts[p.id] = cut.texts[i].startsWith(OLD_GROUP_HEADING) ? cut.texts[i].slice(OLD_GROUP_HEADING.length) : cut.texts[i];
   });
   return facts;
 }

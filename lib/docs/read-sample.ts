@@ -1,6 +1,6 @@
 /**
  * The Framework page's sample read: CRWD as the read section's sheet shows
- * it, as one row shaped the way get_theses saves a real one, built through
+ * it, as one row shaped the way get_stocks saves a real one, built through
  * the one builder (lib/agent/row-for-model.ts) for each of the reads the
  * page explains. The page never hand-writes what the model reads; when the
  * builder changes, the page follows. Server-side: the page computes it in

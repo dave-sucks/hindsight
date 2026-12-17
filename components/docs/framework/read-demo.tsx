@@ -96,7 +96,7 @@ function FieldBody({ f }: { f: SheetField }) {
           ))}
         </div>
       );
-    case "proposal_waiting":
+    case "waiting":
       return (
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant="secondary" className="gap-1.5 font-normal">

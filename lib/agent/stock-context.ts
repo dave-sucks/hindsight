@@ -14,7 +14,7 @@
  *
  * The newest two of the runs' reviews and the news read in full (`FULL`);
  * an older one reads as its first sentence with its id, one read away by
- * that id (get_theses' note_ids). The owner's notes and answers are always
+ * that id (get_stocks' note_ids). The owner's notes and answers are always
  * whole (expert review 5.3-8).
  *
  * At a row's depth (docs/plans/TOOLS.md §2, §13) the same list is filtered to
@@ -273,7 +273,7 @@ export function activityRead(args: { ticker: string; feed: FeedItem[]; now?: Dat
     head,
     ...lines,
     // Where the rest is: a line whole by its id; at a row's depth, the stock read in full (a read by name), its 45 days and its raw log.
-    [cut ? `A line in full: get_theses(tickers: ["${T}"], note_ids: ["<its id>"]).` : null, args.sinceLastLook ? `${look != null ? `The ${READ_DAYS} days and the raw log` : "The raw log"}: get_theses(tickers: ["${T}"], detail: "full").` : null].filter(Boolean).join(" ") || null,
+    [cut ? `A line in full: get_stocks(tickers: ["${T}"], note_ids: ["<its id>"]).` : null, args.sinceLastLook ? `${look != null ? `The ${READ_DAYS} days and the raw log` : "The raw log"}: get_stocks(tickers: ["${T}"], detail: "full").` : null].filter(Boolean).join(" ") || null,
   ].filter((x): x is string => x != null).join("\n");
 }
 

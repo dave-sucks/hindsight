@@ -1,0 +1,170 @@
+/**
+ * get-stocks.row-facts.replay.test.ts — the facts the row lacked (step 8,
+ * the first pull request): the open position, the orders awaiting approval,
+ * the price with the day's change, the chart numbers the trigger check reads,
+ * and the rules the stock inherits. They land on the saved full row, off the
+ * one load (work-inputs.ts), and the one builder (rowForModel) writes the
+ * model's lines from them.
+ *
+ * Through the real get_stocks execute and its real model-output hook. The
+ * tool is imported after the replay has doubled the database, as the other
+ * read tests do: imported before, the real client is reached.
+ */
+import { replayTool, thesisRow, positionRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_USER_ID } from "@/lib/replay";
+import { thesesIn } from "@/lib/agent/stock-table";
+
+const AAA_POSITION = () => positionRow({ id: "pos_aaa", symbol: "AAA", avgCost: 100, quantity: 10, openedAt: ago(20), peakPrice: 112 });
+
+// A fixed clock inside the session (Wednesday 2026-10-07, 2 PM ET): the day's
+// change and its stamp are what a quote carries while the market is open, so
+// the test reads the same at any hour. Set before the dates below are made.
+jest.useFakeTimers({
+  now: new Date("2026-10-07T18:00:00Z"),
+  doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
+});
+afterAll(() => jest.useRealTimers());
+
+const DAY = 86_400_000;
+const ago = (days: number) => new Date(Date.now() - days * DAY);
+const day = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const rung = (id: string, action: string, predicate: unknown, cooldownDays = 1) => ({ id, action, predicate, rationale: "r", cooldownDays, source: "AGENT" });
+
+/** Sixty closes climbing to $89.50, so RSI and the 5- and 20-day moves have something to read. */
+const closes = Array.from({ length: 60 }, (_, i) => 60 + i * 0.5);
+const snapshot = {
+  asOf: day(ago(1)),
+  sma: { 20: 85.25, 50: 78.1, 150: null, 200: 70.4 },
+  high20: 90, low20: 80, high52w: 95, low52w: 50,
+  volumeAvg20: 1_200_000,
+  closes,
+  rsVsSpy: { "1M": 3.2, "3M": -1.1, "6M": null },
+  gaps: [],
+  atr14: 2.15,
+};
+
+/** AAA: held, its floor fired with an add waiting for approval, research stale, so it is in a situation (a waiting sale would leave it in none); BBB: watched and in none. */
+const seed = (more: { thesis?: Array<Record<string, unknown>>; order?: Array<Record<string, unknown>> } = {}) => ({
+  agentConfig: [agentConfigRow({ triggers: [rung("analyst-clock", "REVIEW", { watch: "repeat", value: 7 }, 7)] })],
+  thesis: [
+    thesisRow({ id: "t_aaa", ticker: "AAA", status: "HOLDING", lastReviewedAt: ago(1), researchUpdatedAt: ago(60), triggers: [rung("floor-aaa", "EXIT", { watch: "price", is: "below", value: 95 })] }),
+    thesisRow({ id: "t_bbb", ticker: "BBB", status: "WATCHING", createdAt: ago(5), lastReviewedAt: ago(1), researchUpdatedAt: ago(1), triggers: [rung("buy-bbb", "ENTER", { watch: "price", is: "above", value: 36 })] }),
+    ...(more.thesis ?? []),
+  ],
+  position: [AAA_POSITION()],
+  // Every order has its position in production; the waiting trade's line (get_trades') joins it.
+  order: [
+    { position: { ...AAA_POSITION(), analyst: { name: "Replay Analyst" } }, id: "o_add", positionId: "pos_aaa", userId: REPLAY_USER_ID, environment: "PAPER", symbol: "AAA", side: "BUY", quantity: 10, status: "AWAITING_APPROVAL", intent: "ADD", thesisId: "t_aaa", createdAt: ago(0.1), expiresAt: new Date(Date.now() + 0.9 * DAY), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [] },
+    { id: "o_old", positionId: "pos_aaa", userId: REPLAY_USER_ID, environment: "PAPER", symbol: "AAA", side: "SELL", quantity: 10, status: "EXPIRED", intent: "CLOSE", thesisId: "t_aaa", createdAt: ago(3), expiresAt: ago(2) },
+    ...(more.order ?? []),
+  ],
+  tickerIndicators: [{ id: "ind_aaa", ticker: "AAA", asOf: snapshot.asOf, computedAt: ago(0.5), volumeFeed: "sip", snapshot }],
+  thesisUpdate: [thesisUpdateRow({ id: "fire", thesisId: "t_aaa", type: "TRIGGER_FIRED", triggerId: "floor-aaa", runId: null, timestamp: ago(0.05) })],
+});
+
+type Tool = typeof import("@/lib/agent/tools/get-stocks");
+
+async function read(args: { limit?: number; tickers?: string[]; detail?: string } = { limit: 50, detail: "row" }, more: Parameters<typeof seed>[0] = {}) {
+  const { result, crashed, loaded } = await replayTool("get-stocks", "getStocks", { seed: seed(more), args, quotes: { AAA: 91, BBB: 33 } });
+  if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 2000)}`);
+  // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
+  const mod = loaded as Tool;
+  const tool = mod.getStocks({ runId: "r", userId: REPLAY_USER_ID, analystId: REPLAY_ANALYST_ID } as never) as unknown as {
+    toModelOutput: (o: { toolCallId: string; input: unknown; output: unknown }) => { type: string; value: unknown };
+  };
+  // What the model's text is written from (thesesText): the read at its depth.
+  const model = mod.thesesForModel(result.data as Record<string, unknown>, args as never);
+  // What the tool sends: that read as text, rows and all; no JSON (ER-150 item 7). A read in full ends with each stock's market read (ER-189).
+  const sent = tool.toModelOutput({ toolCallId: "c1", input: args, output: result });
+  const market = (result.data as { market?: unknown }).market;
+  expect(sent).toEqual({ type: "text", value: [mod.thesesText((result as { summary?: string }).summary, model), ...(typeof market === "string" ? [market] : [])].join("\n\n") });
+  const screen = result.data as Record<string, unknown>;
+  // The screen's row has a ticker; the model's row opens with its stock line.
+  const row = (rows: Array<Record<string, unknown>>, ticker: string) => rows.find((t) => t.ticker === ticker || String(t.stock ?? "").startsWith(`${ticker} ·`)) as Record<string, unknown>;
+  // Each thesis as the model reads it in its block, at the read's depth.
+  const modelRows = mod.rowsForModel(result.data as Record<string, unknown>, args as never);
+  return { mod, model, screen, screenRow: row(thesesIn(screen), "AAA"), modelRow: row(modelRows, "AAA") };
+}
+
+/** A stock's block in a read at row or full: its heading, its table cells, its thesis, its chart line. */
+const blockOf = (model: Record<string, unknown>, ticker: string) => ((model.stocks as string[]) ?? []).find((b) => b.startsWith(`### ${ticker}\n`)) ?? "";
+const chartIn = (block: string) => block.split("\n").filter((l) => l.startsWith("chart: "));
+
+describe("get_stocks — the facts on the saved row", () => {
+  it("the saved full row carries the position, the proposal, the price, the chart and the inherited rules", async () => {
+    const { screenRow } = await read();
+    expect(screenRow.position).toEqual({ quantity: 10, avgCost: 100, openedAt: expect.any(Date), peakPrice: 112 });
+    // Only the order still awaiting approval; the expired one is not a proposal.
+    expect(screenRow.proposals).toEqual([
+      {
+        id: "o_add", side: "BUY", intent: "ADD", direction: "LONG", quantity: 10, createdAt: expect.any(Date), expiresAt: expect.any(Date), rationale: "Adding on the reclaim of the 50-day.", proposedPrice: 95, triggerIds: [],
+      },
+    ]);
+    expect(screenRow.price).toEqual({ current: 91, dayChangePct: 0, asOf: expect.any(String) });
+    const chart = screenRow.chart as Record<string, unknown>;
+    expect(chart.asOf).toBe(snapshot.asOf);
+    expect(chart).toMatchObject({ sma20: 85.25, sma50: 78.1, sma200: 70.4, high52w: 95, low20: 80, volumeAvg20: 1_200_000, atr14: 2.15, rsVsSpy1M: 3.2, rsVsSpy3M: -1.1 });
+    // The live price against the closes: up from $87.50 five sessions back and $80 twenty back.
+    expect(chart.move5dPct).toBeCloseTo(4.0, 1);
+    expect(chart.move20dPct).toBeCloseTo(13.8, 1);
+    expect(typeof chart.rsi14).toBe("number");
+    // The analyst's clock is inherited; the stock's own floor is in `triggers`, not here.
+    const inherited = screenRow.inheritedTriggers as Array<{ id: string; says: string; level: string }>;
+    expect(inherited.map((x) => [x.id, x.level])).toEqual([["analyst-clock", "ANALYST"]]);
+    expect(inherited[0].says).toMatch(/review/i);
+    expect((screenRow.triggers as Array<{ id: string }>).map((x) => x.id)).toEqual(["floor-aaa"]);
+  });
+
+  it("the model's row is the short row written from them, never the raw facts", async () => {
+    const { mod, model, modelRow } = await read();
+    // The raw facts never reach the model; the position is the stock's table line's (Position), never the row's.
+    for (const k of ["proposals", "inheritedTriggers", "position"]) expect(modelRow).not.toHaveProperty(k);
+    // The price and the chart are the stock's: its table cells and its chart line, in its block (ER-150 item 3). AAA's
+    // block sends the chart line, as a read by name does.
+    for (const k of ["price", "chart"]) expect(modelRow).not.toHaveProperty(k);
+    const aaa = blockOf(model, "AAA");
+    const charts = chartIn(aaa);
+    const byName = await read({ tickers: ["AAA"], detail: "full" });
+    const named = byName.modelRow;
+    expect(charts).toEqual(chartIn(blockOf(byName.model, "AAA")));
+    expect(charts).toHaveLength(1);
+    expect(mod.ROW_FACTS).toContain("inheritedTriggers");
+    // The position, one fact a field, in the one writer's words: the shares, the cost, the gain, then the rest.
+    expect(aaa).toMatch(/^Shares: 10$/m);
+    expect(aaa).toMatch(/^Cost: \$100\.00$/m);
+    expect(aaa).toMatch(/^Gain: -9\.0%$/m);
+    expect(aaa).toMatch(/^Position: worth \$910 \(-\$90(, \+\$0 on the day)?\)(, [\d.]+% of the account)?; high since we bought \$112\.00, now 18\.8% under it$/m);
+    // The trade that waits is get_trades' line, not the row's (ER-189 PR E); the stock table's Waiting cell names it.
+    expect(modelRow).not.toHaveProperty("proposal_waiting");
+    // The price is the table's cell, for a read by name too.
+    expect(blockOf(byName.model, "AAA")).toMatch(/^Price: \$91\.00$/m);
+    expect(charts[0]).toMatch(/^chart: as of the \d{4}-\d\d-\d\d close: 20d \$85\.25 · 50d \$78\.10 · 200d \$70\.40 · RSI \d+ \(14-day, from the closes and the live price\) · ATR \$[\d.]+ \([\d.]+% of the price\) · 20d range \$80\.00–\$90\.00 · 52w range /);
+    const triggers = modelRow.triggers as string[];
+    expect(triggers).toHaveLength(2);
+    // The floor with where the price is against it, priced by the trigger check's reader.
+    expect(triggers[0]).toMatch(/^Sell if below \$95.* · met now, the price 4\.2% under it .*\[id floo\]$/);
+    // AAA holds nothing of its own but the floor, and its row says so.
+    expect(triggers[1]).toBe("No holding trigger besides the floor.");
+    // The analyst's clock has not fired on this stock: on the analyst's list it is said once above the rows, with no id.
+    expect(model.inherited).toEqual(["Every holding also inherits these rules from its analyst and the account: Review every 7 days."]);
+    // A read in full keeps it on the row: nothing a run could name to edit or remove.
+    expect((named.triggers as string[]).at(-1)).toBe("Review every 7 days · inherited");
+  });
+
+  it("a stock in no situation is a line of the stock table at line, and a block like any other at row", async () => {
+    const lines = await read({ limit: 50, detail: "line" });
+    expect((lines.model.stocks as string[]).find((l) => l.startsWith("BBB"))).toMatch(/^BBB \| watch \| \$33\.00 \| /);
+    expect(thesesIn(lines.screen)).toHaveLength(0);
+
+    const { model, screen } = await read();
+    const bbb = ((screen.stocks as { rows: Array<{ ticker: string; situations: string[]; thesis?: Record<string, unknown> }> }).rows).find((r) => r.ticker === "BBB")!;
+    expect(bbb.situations).toEqual([]);
+    expect(bbb.thesis).toBeDefined();
+    const block = blockOf(model, "BBB");
+    expect(block).toMatch(/^Status: watch$/m);
+    expect(block).toMatch(/^Industry: not classified$/m);
+    expect(block).toMatch(/^Price: \$33\.00$/m);
+    // An empty cell is left out of a block: no situation said.
+    expect(block).not.toMatch(/^Situation:/m);
+    expect(model).not.toHaveProperty("quiet_theses");
+  });
+});

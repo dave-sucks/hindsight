@@ -1,18 +1,17 @@
 /**
- * get_positions (positions design, PR 4): the positions, open or sold, a row each in the position writer's words, or
- * the totals by analyst or playbook. The database, the prices and the S&P's closes are stand-ins.
+ * get_positions (positions design, PR 4): the account in the snapshot's words, then the positions we sold, a row each
+ * in the position writer's words, or the totals by analyst or playbook. The database, the account and the S&P's closes
+ * are stand-ins.
  *
- * MU: 10 sh bought Dec 1 at $100, $120 now (+2% on the day), its high $125, on Base breakout.
- * NVDA: 5 sh bought Nov 2 at $200 with its floor at $180, sold Dec 2 at $240 on its stop, its high $250: +$200 on $1,000.
- * The S&P +5.0% over each one's days.
+ * NVDA: 5 sh bought Nov 2 at $200, sold Dec 2 at $240 on its stop, its high $250: +$200 on $1,000.
+ * AMD: 4 sh bought Nov 20 at $150, sold Dec 9 at $140, on Base breakout: −$40.
+ * The S&P over each one's days.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
-jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: jest.fn(async () => undefined) }));
-jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn(async () => ({ MU: { quote: { c: 120, dp: 2 } } })) }));
-jest.mock("@/lib/portfolio/load-account-value", () => ({ loadAccountValue: jest.fn(async () => 100_000) }));
-jest.mock("@/lib/trading/sale-result", () => ({ ...jest.requireActual("@/lib/trading/sale-result"), positionCosts: jest.fn(async () => new Map([["pos_mu", 1_000], ["pos_nvda", 1_000]])) }));
-jest.mock("@/lib/trading/position-thesis", () => ({ thesisOfPositions: jest.fn(async () => new Map([["pos_mu", "th_mu"]])) }));
 jest.mock("@/lib/agent/sold-review", () => ({ soldByWords: () => "sold on its floor trigger" }));
+jest.mock("@/lib/portfolio/load-snapshot", () => ({
+  loadPortfolioSnapshot: jest.fn(async () => jest.requireActual("@/lib/agent/__fixtures__/portfolio-snapshot-standin").STANDIN_SNAPSHOT),
+}));
 jest.mock("@/lib/discovery/pick-grades-load", () => ({
   BENCHMARK: "SPY",
   loadDailyBars: jest.fn(async () =>
@@ -27,36 +26,37 @@ jest.mock("@/lib/performance/load-setup-scorecard", () => ({
       entry: 200, initialStop: 180, close: 240, peak: 250, realizedPnl: 200, cost: 1_000, outcome: "WIN", closeReason: "STOP",
       openedAt: new Date("2026-11-02T15:00:00Z"), closedAt: new Date("2026-12-02T20:00:00Z"),
     },
+    {
+      id: "pos_amd", symbol: "AMD", quantity: 4, analyst: "Chip Swings", setupId: "BASE_BREAKOUT", environment: "PAPER", direction: "LONG",
+      entry: 150, initialStop: 140, close: 140, peak: 155, realizedPnl: -40, cost: 600, outcome: "LOSS", closeReason: "STOP",
+      openedAt: new Date("2026-11-20T15:00:00Z"), closedAt: new Date("2026-11-28T20:00:00Z"),
+    },
   ]),
 }));
 
 import { prisma } from "@/lib/prisma";
 import { getPositions, positionsText } from "./get-positions";
 import type { PositionGroupFacts, PositionRowFacts } from "@/lib/agent/position-line";
+import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
+import { snapshotText } from "@/lib/portfolio/snapshot";
 
 const db = prisma as unknown as Record<string, unknown>;
-const positionFind = jest.fn(async () => [
-  {
-    id: "pos_mu", symbol: "MU", direction: "LONG", quantity: 10, avgCost: 100, openedAt: new Date("2026-12-01T15:00:00Z"), peakPrice: 125,
-    realizedPnl: null, initialStop: 92, analyst: { name: "Tech Leaders" },
-  },
-]);
 beforeAll(() => jest.useFakeTimers({ now: new Date("2026-12-11T20:00:00Z"), doNotFake: ["nextTick", "setImmediate", "queueMicrotask"] }));
 afterAll(() => jest.useRealTimers());
 beforeEach(() => {
-  positionFind.mockClear();
-  db.position = { findMany: positionFind };
-  db.thesis = { findMany: jest.fn(async () => [{ id: "th_mu", setupId: "BASE_BREAKOUT" }]) };
-  db.order = {
-    findMany: jest.fn(async (q: { where: { intent: string } }) =>
-      q.where.intent === "OPEN"
-        ? [{ positionId: "pos_mu", filledQty: 10, quantity: 10, filledPrice: 100 }, { positionId: "pos_nvda", filledQty: 5, quantity: 5, filledPrice: 200 }]
-        : [{ positionId: "pos_nvda", closeSource: "price_monitor" }],
-    ),
-  };
+  db.agentConfig = { findMany: jest.fn(async () => [{ id: "a1", name: "Tech Leaders" }, { id: "a2", name: "Chip Swings" }]) };
+  db.order = { findMany: jest.fn(async () => [{ positionId: "pos_nvda", closeSource: "price_monitor" }]) };
 });
 
-type Data = { header: string; rows: PositionRowFacts[]; groups: PositionGroupFacts[]; detail: "line" | "full"; asOf: string; items: Array<{ kind: string; columns?: string[]; rows?: Array<{ ticker?: string; cells: unknown[] }> }> };
+type Data = {
+  account: string;
+  header: string;
+  rows: PositionRowFacts[];
+  groups: PositionGroupFacts[];
+  detail: "line" | "full";
+  asOf: string;
+  items: Array<{ kind: string; text?: string; columns?: string[]; rows?: Array<{ ticker?: string; cells: unknown[] }> }>;
+};
 const read = async (args: Record<string, unknown>): Promise<Data> => {
   const t = getPositions({ runId: "r", userId: "u", accountId: "a", runEnvironment: "PAPER", groupId: (g: string) => g } as never) as unknown as {
     execute: (a: unknown, o: unknown) => Promise<{ ok: boolean; data: Data }>;
@@ -66,57 +66,61 @@ const read = async (args: Record<string, unknown>): Promise<Data> => {
   return out.data;
 };
 
-const MU_LINE =
-  "MU · open · 10 sh at $100.00 → $120.00 (+20.0%), worth $1,200 (+$200, +$24 on the day), 1.2% of the account; bought Dec 1, 10 days ago; high since we bought $125.00, now 4.0% under it · S&P +5.0% over the same days · analyst Tech Leaders · playbook Base breakout [id pos_mu]";
 const NVDA_LINE =
-  "NVDA · sold · 5 sh, bought Nov 2 at $200.00, sold Dec 2 at $240.00, made +$200 (+20.0%), held 30 days · +2R · S&P +5.0% over the same days · 5.0 pts given back from the high · why it closed: stop · analyst Tech Leaders · playbook none [id pos_nvda]";
+  "NVDA · 5 sh, bought Nov 2 at $200.00, sold Dec 2 at $240.00, made +$200 (+20.0%), held 30 days · +2R · S&P +5.0% over the same days · 5.0 pts given back from the high · why it closed: stop · analyst Tech Leaders · playbook none [id pos_nvda]";
 
-describe("get_positions: a row each", () => {
-  it("reads the open ones priced now and the sold ones with their record, each in the position writer's words", async () => {
+describe("get_positions: the account, then a row each", () => {
+  it("opens with the account in the snapshot's words, then the record and the sold ones in the position writer's words", async () => {
     const data = await read({});
-    const lines = positionsText(data).split("\n");
-    expect(lines[0]).toMatch(/^1 open position, worth \$1,200 \(\+\$200\)\. 1 position sold since 2026-05-27 on the paper book · 100% win \(1 of 1\) · \+2R average/);
-    expect(lines.slice(1)).toEqual([MU_LINE, NVDA_LINE]);
+    expect(data.account).toBe(snapshotText(STANDIN_SNAPSHOT));
+    const text = positionsText(data);
+    expect(text.startsWith(`${snapshotText(STANDIN_SNAPSHOT)}\n\n`)).toBe(true);
+    const lines = text.slice(snapshotText(STANDIN_SNAPSHOT).length + 2).split("\n");
+    expect(lines[0]).toMatch(/^2 positions sold since 2026-05-27 on the paper book · 50% win \(1 of 2\)/);
+    expect(lines[1]).toBe(NVDA_LINE);
+    expect(lines[2]).toMatch(/^AMD · 4 sh, bought Nov 20 at \$150\.00, sold Nov 28 at \$140\.00, lost \$40/);
   });
 
-  it("draws the same rows as the run page's one table, the ticker first", async () => {
+  it("says neither the week, the month, the year nor the account's beta", async () => {
     const data = await read({});
+    expect(data.account).not.toMatch(/past week|past month|past year|for each 1% the S&P moves/i);
+  });
+
+  it("draws the account and the same rows as the run page's one table, the ticker first", async () => {
+    const data = await read({});
+    expect(data.items[0]).toEqual({ kind: "generic", text: snapshotText(STANDIN_SNAPSHOT) });
     const table = data.items.find((i) => i.kind === "table")!;
-    expect(table.columns).toEqual(["Status", "Position", "Trims banked", "R", "S&P same days", "Given back from the high", "Why it closed", "Analyst", "Playbook"]);
-    expect(table.rows!.map((r) => r.ticker)).toEqual(["MU", "NVDA"]);
+    expect(table.columns).toEqual(["Position", "R", "S&P same days", "Given back from the high", "Why it closed", "Analyst", "Playbook"]);
+    expect(table.rows!.map((r) => r.ticker)).toEqual(["NVDA", "AMD"]);
   });
 
-  it("in full adds the floor it opened with, the first buy, a sold one's high and who sold it", async () => {
-    const data = await read({ detail: "full", status: "sold" });
-    expect(positionFind).not.toHaveBeenCalled();
-    expect(positionsText(data).split("\n")[1]).toContain(
-      "· why it closed: stop · opened with its floor at $180.00 · first buy 5 sh at $200.00 · high while held $250.00 · sold on its floor trigger · analyst",
-    );
+  it("in full adds a sold one's high and who sold it", async () => {
+    const data = await read({ detail: "full" });
+    expect(positionsText(data)).toContain("· why it closed: stop · high while held $250.00 · sold on its floor trigger · analyst Tech Leaders");
   });
 
-  it("since and until are the day bought for an open one and the day sold for a sold one", async () => {
-    const data = await read({ since: "2026-12-02" });
+  it("since and until are the day it was sold", async () => {
+    const data = await read({ since: "2026-12-01" });
     expect(data.rows.map((r) => r.symbol)).toEqual(["NVDA"]);
-    expect(data.header).toMatch(/^No open positions\. 1 position sold from 2026-12-02 on the paper book/);
+    expect(data.header).toMatch(/^1 position sold from 2026-12-01 on the paper book/);
   });
 
-  it("a playbook reads the positions on its stocks' theses; none, the ones on no playbook", async () => {
-    expect((await read({ playbook: "Base breakout" })).rows.map((r) => r.symbol)).toEqual(["MU"]);
+  it("a playbook reads the positions on it; none, the ones on no playbook", async () => {
+    expect((await read({ playbook: "Base breakout" })).rows.map((r) => r.symbol)).toEqual(["AMD"]);
     expect((await read({ playbook: "none" })).rows.map((r) => r.symbol)).toEqual(["NVDA"]);
   });
 });
 
 describe("get_positions: the totals", () => {
-  it("by analyst: the open ones' worth and gain, the sold ones' record, one line each", async () => {
+  it("by analyst: the record, one line each", async () => {
     const data = await read({ group: "analyst" });
     expect(data.rows).toEqual([]);
-    expect(data.groups).toHaveLength(1);
-    expect(data.groups[0]).toMatchObject({ name: "Tech Leaders", open: 1, worth: 1_200, gain: 200, sold: 1, made: 200, winRatePct: 100 });
-    expect(positionsText(data).split("\n")[1]).toMatch(/^Tech Leaders · 1 open · worth \$1,200 · gain \+\$200 · 1 sold · made \+\$200 · 100% win · \+2R average · /);
+    expect(data.groups.map((g) => [g.name, g.sold, g.made])).toEqual([["Tech Leaders", 1, 200], ["Chip Swings", 1, -40]]);
+    expect(positionsText(data)).toMatch(/\nTech Leaders · 1 sold · made \+\$200 · 100% win · \+2R average · /);
   });
 
   it("by playbook names each playbook, none included", async () => {
     const data = await read({ group: "playbook" });
-    expect(data.groups.map((g) => [g.name, g.open, g.sold])).toEqual([["Base breakout", 1, 0], ["none", 0, 1]]);
+    expect(data.groups.map((g) => g.name).sort()).toEqual(["Base breakout", "none"]);
   });
 });

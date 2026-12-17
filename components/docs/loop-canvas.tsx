@@ -25,8 +25,7 @@ import { PriceChange } from "@/components/ui/price-change";
 import { rowLabel } from "@/lib/agent/triggers/condition";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
 import { swatchOf } from "@/components/docs/framework/swatch";
-import { CONTEXT } from "@/lib/agent/engine/parts";
-import type { AgentId, ContextId } from "@/lib/agent/engine/types";
+import type { AgentId } from "@/lib/agent/engine/types";
 import { partsByRarity } from "@/lib/docs/framework-content";
 import { factsOf, parseDoc } from "@/lib/docs/guide-parse";
 import { cn } from "@/lib/utils";
@@ -56,10 +55,10 @@ const WAKE: Record<Wake, { bar: string; label: string }> = {
  * 3 and 5; 2 and 4 are the gaps), and the read it writes for the others.
  * An agent with no doc of its own says when it starts and what it does here.
  */
-const AGENTS: Record<AgentNode, { name: string; doc: DocSlug; record: AgentId; wake: Wake; place: string; creates?: ContextId; starts?: string; blurb?: string }> = {
+const AGENTS: Record<AgentNode, { name: string; doc: DocSlug; record: AgentId; wake: Wake; place: string; creates?: { id: string; title: string }; starts?: string; blurb?: string }> = {
   discovery: { name: "Discovery", doc: "discovery", record: "discovery_earnings_winners", wake: "clock", place: "lg:col-start-1 lg:row-start-1 lg:mb-6", starts: "6:30 PM on its days" },
-  "portfolio-digest": { name: "Portfolio Digest", doc: "portfolio-digest", record: "portfolio_digest", wake: "clock", place: "lg:col-start-3 lg:row-start-1 lg:mb-6", creates: "portfolio_digest" },
-  "market-reviewer": { name: "Market Reviewer", doc: "market-reviewer", record: "market_reviewer", wake: "clock", place: "lg:col-start-5 lg:row-start-1 lg:mb-6", creates: "market_digest" },
+  "portfolio-digest": { name: "Portfolio Digest", doc: "portfolio-digest", record: "portfolio_digest", wake: "clock", place: "lg:col-start-3 lg:row-start-1 lg:mb-6", creates: { id: "portfolio_digest", title: "Its write-up (get_writeups)" } },
+  "market-reviewer": { name: "Market Reviewer", doc: "market-reviewer", record: "market_reviewer", wake: "clock", place: "lg:col-start-5 lg:row-start-1 lg:mb-6" },
   writer: { name: "The Writer", doc: "writer", record: "writer", wake: "asked", place: "lg:col-start-1 lg:row-start-2 lg:mb-10" },
   "holding-refresh": {
     name: "Holding refresh",
@@ -248,7 +247,7 @@ function AgentCard({ id, ref, onOpen }: { id: AgentNode; ref: (el: HTMLElement |
   const agents = useFrameworkData()?.agents;
   const record = agents?.find((r) => r.id === a.record);
   const chips = record && agents ? partsByRarity(record, agents).map((p) => ({ label: p.title, part: p.swatch })) : [];
-  const creates = a.creates ? { ...CONTEXT[a.creates], id: a.creates } : null;
+  const creates = a.creates ?? null;
   // The doc says the time zone; the card leaves it off.
   const starts = useMemo(() => a.starts ?? (source ? (factsOf(parseDoc(source)).Starts ?? "").replace(/ ET$/, "") : ""), [a.starts, source]);
   return (

@@ -3,13 +3,13 @@
  * saved thread keeps what the screen saw (docs/plans/AGENT_ARCHITECTURE.md,
  * step 4a).
  *
- * The model reads get_theses as text; the screen and a saved run keep the
+ * The model reads get_stocks as text; the screen and a saved run keep the
  * read itself (its one list, each stock's thesis beside its table row, and
  * an older read's cards). The restore was pasted into the morning run twice
  * and discovery once; the trigger run had none, so a trigger run that read
- * get_theses would have replayed without its card.
+ * get_stocks would have replayed without its card.
  *
- * Through the real get_theses execute, its real model-output hook, the SDK's
+ * Through the real get_stocks execute, its real model-output hook, the SDK's
  * own loop and the real save.
  */
 import { readFileSync, readdirSync, statSync } from "fs";
@@ -44,15 +44,15 @@ async function save(runId: string, thread: { opening: unknown[]; messages: unkno
 
 const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 1, text: 1, reasoning: 0 } };
 
-/** The SDK's loop over the real get_theses: one recorded call, then a closing line. */
+/** The SDK's loop over the real get_stocks: one recorded call, then a closing line. */
 async function runOver(callInput: unknown, toolCallId: string, result: unknown) {
   // Only the tool's description, schema and hook are used; its database is never reached.
-  let mod: typeof import("@/lib/agent/tools/get-theses") | undefined;
+  let mod: typeof import("@/lib/agent/tools/get-stocks") | undefined;
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
-    mod = await import("@/lib/agent/tools/get-theses");
+    mod = await import("@/lib/agent/tools/get-stocks");
   });
-  const real = mod!.getTheses({ runId: "r", userId: "u", analystId: "a" } as never) as { toModelOutput?: unknown; description?: string; inputSchema: unknown };
+  const real = mod!.getStocks({ runId: "r", userId: "u", analystId: "a" } as never) as { toModelOutput?: unknown; description?: string; inputSchema: unknown };
   const sent: unknown[] = [];
   let call = 0;
   const model = new MockLanguageModelV3({
@@ -60,7 +60,7 @@ async function runOver(callInput: unknown, toolCallId: string, result: unknown) 
       sent.push(opts.prompt);
       call++;
       return call === 1
-        ? { content: [{ type: "tool-call", toolCallId, toolName: "get_theses", input: JSON.stringify(callInput) }], finishReason: { unified: "tool-calls", raw: undefined }, usage, warnings: [] }
+        ? { content: [{ type: "tool-call", toolCallId, toolName: "get_stocks", input: JSON.stringify(callInput) }], finishReason: { unified: "tool-calls", raw: undefined }, usage, warnings: [] }
         : { content: [{ type: "text", text: "done" }], finishReason: { unified: "stop", raw: undefined }, usage, warnings: [] };
     },
   } as never);
@@ -70,7 +70,7 @@ async function runOver(callInput: unknown, toolCallId: string, result: unknown) 
     // The real description, schema and model-output hook; an execute that
     // returns the recorded result, so no database is needed here.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    tools: { get_theses: { ...real, execute: async () => result } } as any,
+    tools: { get_stocks: { ...real, execute: async () => result } } as any,
     stopWhen: stepCountIs(2),
   });
   return { out, sent };
@@ -92,9 +92,9 @@ const ceg = () =>
     ],
   });
 
-describe("get_theses: the read itself is for the screen", () => {
+describe("get_stocks: the read itself is for the screen", () => {
   it("execute returns the one list: the stock's table row, its thesis beside it", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"] }, quotes: { CEG: 260 } });
+    const { result } = await replayTool("get-stocks", "getStocks", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"] }, quotes: { CEG: 260 } });
     const data = result.data as { stocks?: { rows: Array<{ ticker: string; thesis?: unknown }> }; cards?: unknown[]; theses?: unknown[] };
     expect(data.stocks?.rows.map((r) => r.ticker)).toEqual(["CEG"]);
     expect(data.stocks?.rows[0].thesis).toBeDefined();
@@ -103,7 +103,7 @@ describe("get_theses: the read itself is for the screen", () => {
   });
 
   it("the model is sent the read as text, without the raw list, and the saved thread gets it back", async () => {
-    const { result } = await replayTool("get-theses", "getTheses", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"] }, quotes: { CEG: 260 } });
+    const { result } = await replayTool("get-stocks", "getStocks", { seed: { thesis: [ceg()] }, args: { tickers: ["CEG"] }, quotes: { CEG: 260 } });
     const { out, sent } = await runOver({ tickers: ["CEG"] }, "c1", result);
 
     const second = JSON.stringify(sent[1]);
@@ -119,7 +119,7 @@ describe("get_theses: the read itself is for the screen", () => {
 const callToday = { ...trigger.call.input, detail: "full" };
 
 describe("the trigger run's saved thread (CYTK, 2026-08-28)", () => {
-  it("keeps the card its get_theses read showed", async () => {
+  it("keeps the card its get_stocks read showed", async () => {
     const { out } = await runOver(callToday, trigger.call.toolCallId, trigger.result);
     expect(JSON.stringify(out.response.messages)).not.toContain('"cards"');
 
