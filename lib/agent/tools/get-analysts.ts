@@ -24,7 +24,8 @@ export const getAnalysts = defineTool({
   ui: "tool-ui" as const,
   groupId: "Reading",
 
-  progressLabel: (args) => (args.analyst ? `Reading ${args.analyst}` : "Reading your analysts"),
+  // The row under the label names the analyst; the argument may be its id.
+  progressLabel: (args) => (args.analyst ? "Reading the analyst" : "Reading your analysts"),
 
   forModel: (result) => (result.ok ? (result.data as { text: string }).text : result.error),
 

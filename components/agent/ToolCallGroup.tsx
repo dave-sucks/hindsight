@@ -147,7 +147,8 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         normalized?.ok &&
         (part.toolName === "dispatch_thesis_research" ||
           actedOnOneStock(deriveItems(normalized.data as Record<string, unknown> | null, part.args ?? part.input, normalized.summary)) != null);
-      const partGroupId = onOneStock ? STOCKS : normalized?.ok ? normalized.groupId ?? null : null;
+      // A stock read draws its own list under its own label (ThesisCardRenderer), never folded under another call's.
+      const partGroupId = onOneStock ? STOCKS : normalized?.ok && normalized.ui !== "thesis-card" ? normalized.groupId ?? null : null;
 
       if (partGroupId) {
         if (partGroupId === activeGroupId) {
