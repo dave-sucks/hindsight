@@ -37,10 +37,9 @@ import { namedPlaybooksText, playbooksText } from "@/lib/agent/knowledge/playboo
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief, analystsTable } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
-import { headlinesText } from "@/lib/agent/tools/get-news";
+import { defaultSince, headlinesText } from "@/lib/agent/tools/get-news";
 import { fundsBoardText } from "@/lib/market-data/funds-board";
 import { STANDIN_FUNDS_BOARD } from "@/lib/market-data/__fixtures__/funds-board-standin";
-import { priorSessionCloseAt } from "@/lib/market-hours";
 
 /** The case's analyst as the account's runs read it: its line (lib/agent/analyst-brief.ts). */
 const CASE_ANALYST_LINE = {
@@ -130,8 +129,8 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "the stand-in book, its two holdings and a watch",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
-        // What its calls read: the market and its last digest, the book, the headlines on it since the last close, then its filings and reports (each in the tool's own words).
-        calls: answered(record, {}, { get_market_context: MARKET_FULL, get_writeups: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\nStocks slipped on rates.", get_news: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)), get_sec_filings: "- CCC 2026-11-11: 8-K: entry into a material agreement · material", get_stocks: [OUR_STOCKS, "No reports in the last 5 sessions."] }),
+        // What its calls read: the market and its last digest, the book, the headlines on it since the last session's open, then its filings and reports (each in the tool's own words).
+        calls: answered(record, {}, { get_market_context: MARKET_FULL, get_writeups: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\nStocks slipped on rates.", get_news: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), defaultSince(SAMPLE_NOW)), get_sec_filings: "- CCC 2026-11-11: 8-K: entry into a material agreement · material", get_stocks: [OUR_STOCKS, "No reports in the last 5 sessions."] }),
       }),
     }),
   },
