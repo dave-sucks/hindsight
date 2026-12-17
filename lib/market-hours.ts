@@ -354,19 +354,9 @@ export function tradingDaysBetween(from: Date, to: Date): number {
 
 /** The Eastern day of the last session that has opened by `now` (YYYY-MM-DD): today once its bell has rung, else the trading day before. */
 export function lastSessionDay(now: Date): string {
-  return lastDayPast(sessionOpenAt, now);
-}
-
-/** The Eastern day of the last session that has closed by `now`: today after the closing bell, else the trading day before. */
-export function lastClosedSessionDay(now: Date): string {
-  return lastDayPast(sessionCloseAt, now);
-}
-
-/** Today's Eastern day once `bell` has rung on it, else the trading day before. */
-function lastDayPast(bell: (ymd: string) => Date, now: Date): string {
   const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
   const today = ymd(now);
-  if (isTradingDay(now) && now >= bell(today)) return today;
+  if (isTradingDay(now) && now >= sessionOpenAt(today)) return today;
   let cursor = new Date(new Date(`${today}T16:00:00Z`).getTime() - 86_400_000);
   while (!isTradingDay(cursor)) cursor = new Date(cursor.getTime() - 86_400_000);
   return ymd(cursor);

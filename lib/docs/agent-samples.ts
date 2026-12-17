@@ -129,7 +129,7 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "the stand-in book, its two holdings and a watch",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
-        // What its calls read: the market and its last digest, the book, the headlines on it since the last session's open, then its filings and reports (each in the tool's own words).
+        // What its calls read: the market and its last digest, the book, the headlines on it since the close before the last session, then its filings and reports (each in the tool's own words).
         calls: answered(record, {}, { get_market_context: MARKET_FULL, get_writeups: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\nStocks slipped on rates.", get_news: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), defaultSince(SAMPLE_NOW)), get_sec_filings: "- CCC 2026-11-11: 8-K: entry into a material agreement · material", get_stocks: [OUR_STOCKS, "No reports in the last 5 sessions."] }),
       }),
     }),

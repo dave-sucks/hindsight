@@ -273,7 +273,7 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
   get_news: [
     f("tickers", "IDENTITY"),
     f("ours", "CHOSEN", { note: "true for every stock we hold and watch." }),
-    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD, or a date and time with its offset; left out, the last full session's open." }),
+    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD, or a date and time with its offset; left out, the close before the last session." }),
     f("limit", "JUDGED", { note: "1 to 10, default 3." }),
   ],
   /** One list of companies (#771: no symbol beside symbols, no string-or-array union). */

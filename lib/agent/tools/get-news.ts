@@ -8,7 +8,7 @@
  * named as unread, so a failed read never looks like a quiet night. Titles only: a story's text is the web search's.
  * The Market Reviewer reads it before its model starts (its record's calls).
  */
-import { lastClosedSessionDay, sessionOpenAt } from "@/lib/market-hours";
+import { isTradingDay, priorSessionCloseAt, sessionCloseAt } from "@/lib/market-hours";
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import type { TableRow, ToolUIItem } from "@/lib/agent/tool-result";
@@ -146,8 +146,12 @@ export const HEADLINES_DEADLINE_MS = 30_000;
 /** The New York date of an instant, YYYY-MM-DD: the day a feed is asked from. */
 const ymd = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 
-/** Where a read starts when `since` is left out: the open of the last full session, so news published while it traded is in. */
-export const defaultSince = (now: Date) => sessionOpenAt(lastClosedSessionDay(now));
+/** Where a read starts when `since` is left out: the close before the last closed session, so the news ahead of its open is in. */
+export function defaultSince(now: Date): Date {
+  // Until today's bell the last closed session is yesterday's, so it is one close further back.
+  const stillTrading = isTradingDay(now) && now < sessionCloseAt(ymd(now));
+  return sessionCloseAt(ymd(priorSessionCloseAt(stillTrading ? priorSessionCloseAt(now) : now)));
+}
 
 /**
  * The one read of company news: each stock's feed since `since` (Finnhub), filed by the company a title names,
@@ -191,7 +195,7 @@ const schema = z.object({
   since: z
     .string()
     .optional()
-    .describe("Published after this time: a New York date, YYYY-MM-DD (from its midnight), or a date and time with its offset, e.g. 2026-12-14T16:00:00-05:00. Left out: since the open of the last full session."),
+    .describe("Published after this time: a New York date, YYYY-MM-DD (from its midnight), or a date and time with its offset, e.g. 2026-12-14T16:00:00-05:00. Left out: since the close before the last session."),
   limit: z.number().int().min(1).max(10).optional().describe(`Headlines a stock, newest first, 1 to 10: by default ${HEADLINES_A_STOCK}.`),
 });
 
@@ -209,7 +213,7 @@ const stamp = (d: Date) => d.toLocaleString("en-US", { weekday: "short", hour: "
 export const getNews = defineTool({
   description:
     "Headlines on stocks since a time, from Finnhub's company news: name the stocks (`tickers`) or take every stock we hold and watch (`ours`), " +
-    "and `since` (a New York date or a time with its offset; left out, since the open of the last full session). Each stock comes with the headlines whose title names its company, " +
+    "and `since` (a New York date or a time with its offset; left out, since the close before the last session). Each stock comes with the headlines whose title names its company, " +
     `newest first, up to ${HEADLINES_A_STOCK} (\`limit\`: up to 10), each with its outlet and time. A stock whose news couldn't be read is named as unread, never as quiet. ` +
     "Titles only: to read a story, search the web.",
   schema,

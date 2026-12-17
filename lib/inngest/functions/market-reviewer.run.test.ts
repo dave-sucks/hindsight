@@ -228,8 +228,8 @@ describe("the 7:30 Market Reviewer", () => {
     expect(replies[2]).toContain("Theses (2)");
     expect(replies[2]).toContain("MU | held | $650.00");
     // Expert review 5.8-2: each stock's headlines that name it, the stocks with none counted in one line (get_news).
-    // ER-204: on Wednesday's run they start at Tuesday's open, so what was published while Tuesday traded is in.
-    expect(replies[3]).toContain("News since Tue Nov 10 (9:30 AM ET)");
+    // ER-204: on Wednesday's run they start at Monday's close, the close before Tuesday's session.
+    expect(replies[3]).toContain("News since Mon Nov 9 (4:00 PM ET)");
     expect(replies[3]).toContain("- MU: Micron (MU) raises its quarter's outlook (Wire, Wed 6:05 AM)");
     // Its first message is the date line alone.
     expect(firstMessage).toBe("Wed, Nov 11, 2026, 7:30 AM ET, the LIVE account.");

@@ -57,7 +57,7 @@ export const MARKET_REVIEWER: RunnableRecord = {
   maxOutputTokens: 20_000,
   reply: { name: "market_review", schema: (input) => replySchema(input.stocks ?? []) },
   instructions: ["market-reviewer.md"],
-  // The market and its own last digest; the book, every stock a line; then the headlines since the last session's open, the week's material filings and the reports of the last 5 sessions (with their surprise against the estimates) on every stock we hold and watch.
+  // The market and its own last digest; the book, every stock a line; then the headlines since the close before the last session, the week's material filings and the reports of the last 5 sessions (with their surprise against the estimates) on every stock we hold and watch.
   calls: [
     { tool: "get_market_context", input: { detail: "full" } },
     { tool: "get_writeups", input: { agent: "market_reviewer" } },
