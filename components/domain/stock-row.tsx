@@ -182,8 +182,11 @@ export const StockRow = memo(function StockRow({
     </>
   );
 
+  const open = noteOpen && hasNote;
   const className = cn(
-    "group/row flex h-8 w-full items-center gap-3 rounded-md px-1 text-left transition-colors hover:bg-muted/70",
+    "group/row flex h-8 w-full items-center gap-3 rounded-md px-1 text-left transition-colors",
+    // Open, the row and its note share the hover's background as one block.
+    !open && "hover:bg-muted/70",
     (onClick || href) && "cursor-pointer",
   );
   let row: ReactNode;
@@ -217,9 +220,9 @@ export const StockRow = memo(function StockRow({
   } else {
     row = <div className={className}>{body}</div>;
   }
-  if (!noteOpen || !hasNote) return row;
+  if (!open) return row;
   return (
-    <div>
+    <div className="rounded-md bg-muted/70">
       {row}
       {/* Under the ticker, in the Activity notes' style; a click on it closes it. */}
       <p className={cn(READING_TEXT.body, "cursor-pointer pb-2 pl-6.5 pr-1 pt-0.5")} onClick={() => setNoteOpen(false)}>

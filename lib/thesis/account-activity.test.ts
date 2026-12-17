@@ -30,7 +30,7 @@ jest.mock("@/lib/prisma", () => ({
 }));
 
 import { loadAccountActivity, loadActivityPage } from "./account-activity.server";
-import { accountActivityKind, accountActivityLine, attemptActivityLine, type AccountActivityLine, type ActivityFilter } from "./account-activity";
+import { accountActivityKind, accountActivityLine, attemptActivityLine, withProposalReason, type AccountActivityLine, type ActivityFilter } from "./account-activity";
 import { activityFeed, type ProposalOrder } from "./activity-feed";
 import { tradeLabel } from "@/lib/trade-tag";
 
@@ -215,6 +215,29 @@ describe("the homepage Activity, from the live account's rows", () => {
     expect(where.fieldChanges.path).toEqual(["status"]);
     // A watch written on paper and bought live is on the live book.
     expect(where.OR[1].thesisId.in).toContain("cmoh5nfsg008m04jubqafc6c6");
+  });
+});
+
+describe("an expired proposal opens on the reason it was proposed (the owner, 2026-12-17)", () => {
+  const line = (id: string, kind: AccountActivityLine["kind"], orderId: string | null, detail: string | null): AccountActivityLine => ({
+    id, kind, ticker: "LLY", timestamp: "2026-12-17T14:30:00.000Z", text: "", detail, gain: null, waiting: false, positionId: null, orderId, thesisId: null, runId: null, label: null, trade: null,
+  });
+
+  it("its line carries its Proposed line's paragraph; a withdrawal keeps its own words or none (ER-157)", () => {
+    const lines = withProposalReason([
+      line("e", "expired", "o1", null),
+      line("p", "proposed", "o1", "Lilly held the gap."),
+      line("w", "withdrawn", "o2", null),
+      line("p2", "proposed", "o2", "Buying the dip."),
+      line("x", "expired", "o3", null),
+    ]);
+    expect(lines.map((l) => [l.id, l.detail])).toEqual([
+      ["e", "Lilly held the gap."],
+      ["p", "Lilly held the gap."],
+      ["w", null],
+      ["p2", "Buying the dip."],
+      ["x", null], // its proposal isn't in the list: none
+    ]);
   });
 });
 

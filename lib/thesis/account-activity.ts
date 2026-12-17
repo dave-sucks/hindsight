@@ -146,6 +146,16 @@ export function withoutTradeStatus(feed: FeedItem[]): FeedItem[] {
   });
 }
 
+/**
+ * An expired proposal says nothing of its own: nobody answered it. Its line carries the reason it was proposed (its
+ * Proposed line's paragraph), so the one line the homepage keeps per order still opens on it. A withdrawal or a
+ * decline keeps its own words or none (ER-157: a withdrawal read as the buy's reason). Pure.
+ */
+export function withProposalReason(lines: AccountActivityLine[]): AccountActivityLine[] {
+  const reason = new Map(lines.flatMap((l) => (l.kind === "proposed" && l.orderId && l.detail ? [[l.orderId, l.detail] as const] : [])));
+  return lines.map((l) => (l.kind === "expired" && !l.detail && l.orderId && reason.has(l.orderId) ? { ...l, detail: reason.get(l.orderId)! } : l));
+}
+
 /** A sale's gain: its fill against the position's cost, in dollars and percent. */
 export function saleGain(item: Pick<FeedItem, "priceAtTime" | "positionAtTime" | "fieldChanges">): AccountActivityLine["gain"] {
   const cost = item.positionAtTime as { qty?: number; avgCost?: number } | null;
