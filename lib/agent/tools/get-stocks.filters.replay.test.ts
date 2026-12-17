@@ -4,6 +4,7 @@
  * model-output hook, over the replay's stand-in database.
  */
 import { replayTool, thesisRow, positionRow } from "@/lib/replay";
+import { stockReaders } from "./__fixtures__/stock-readers";
 
 /** A watch whose review is due (the "review" situation), on the base breakout playbook. */
 const syk = () =>
@@ -31,8 +32,8 @@ async function read(args: Record<string, unknown>) {
     args,
     quotes: { SYK: 273, CEG: 280, NVDA: 180, AMD: 150 },
   });
-  // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
-  const { thesesForModel } = loaded as typeof import("@/lib/agent/tools/get-stocks");
+  void loaded;
+  const { thesesForModel } = await stockReaders();
   // What the model's text is written from (thesesText): the read at its depth.
   const model = result.ok ? thesesForModel(result.data as Record<string, unknown>, args as never) : {};
   // The stocks a list's table names, in its order.

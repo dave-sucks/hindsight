@@ -557,7 +557,8 @@ export function readGaps(calls: readonly MadeCall[]): string[] {
   return calls.flatMap((c) => {
     const out = c.output as { ok?: boolean } | null | undefined;
     if (!out?.ok) return [`${c.tool} failed`];
-    const text = typeof c.forModel?.value === "string" ? c.forModel.value : "";
+    const said = (c.forModel as { value?: unknown } | undefined)?.value;
+    const text = typeof said === "string" ? said : "";
     return [...new Set([...text.matchAll(/\(([^()]*unavailable[^()]*)\)/g)].map((m) => `${c.tool}: ${m[1]}`))];
   });
 }

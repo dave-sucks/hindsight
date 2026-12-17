@@ -9,6 +9,7 @@
  * Through the real get_stocks execute and its real model-output hook.
  */
 import { replayTool, thesisRow, thesisUpdateRow, REPLAY_USER_ID } from "@/lib/replay";
+import { stockReaders } from "./__fixtures__/stock-readers";
 
 const NOW = new Date("2026-12-09T22:00:00Z");
 const day = (date: string, close: number, ticker: string) => ({ id: `${ticker}_${date}`, ticker, date, open: close, close, high: close, low: close, volume: 1_000_000 });
@@ -43,8 +44,8 @@ async function read(args: Record<string, unknown>, ctx: Record<string, unknown>)
   try {
     const { result, crashed, loaded } = await replayTool("get-stocks", "getStocks", { seed: seed() as never, args, ctx: { userId: REPLAY_USER_ID, analystId: undefined, ...ctx }, quotes: {} });
     if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 1500)}`);
-    // From the module this case loaded: one loaded out here would keep this case's database for every case after it.
-    const { thesesForModel } = loaded as typeof import("@/lib/agent/tools/get-stocks");
+    void loaded;
+    const { thesesForModel } = await stockReaders();
     // What the model's text is written from (thesesText): the read at its depth.
     return { summary: (result as { summary?: string }).summary, data: thesesForModel(result.data as Record<string, unknown>, args as never) };
   } finally {

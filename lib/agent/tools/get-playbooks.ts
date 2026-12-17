@@ -22,7 +22,7 @@ import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { playbookLine, playbookSections, playbooksHeading, playbooksReply, type PlaybooksReply } from "@/lib/agent/knowledge/playbooks";
 import { SETUPS, getSetup, isNamedSetup, playbookTitle, setupsForAnalyst, type Setup } from "@/lib/agent/knowledge/setups";
-import { analystOf, analystsOf, isReply, playbookOf, said, type AnalystOf } from "@/lib/agent/tools/read-args";
+import { analystOf, analystsOf, isReply, playbookOf, said, type AnalystOf, type Reply } from "@/lib/agent/tools/read-args";
 
 const schema = z.object({
   names: z.array(z.string()).optional().describe("Playbooks by name or id (Base breakout, BASE_BREAKOUT)."),
@@ -52,7 +52,7 @@ function everyPlaybook(analysts: AnalystOf[], overrides: Parameters<typeof setup
   return { summary: text, data: { items: [table] }, sources: [] };
 }
 
-async function readPlaybooks(args: z.infer<typeof schema>, ctx: ToolContext): Promise<PlaybooksReply> {
+async function readPlaybooks(args: z.infer<typeof schema>, ctx: ToolContext): Promise<PlaybooksReply | Reply> {
   if (!ctx.accountId) return said("No account in scope.");
   const [overrides, templates] = await Promise.all([loadSetupOverrides(ctx.accountId), loadPlaybooks(ctx.accountId)]);
   const asked = await analystOf(args.analyst, ctx.accountId);

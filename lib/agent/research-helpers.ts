@@ -75,15 +75,15 @@ export function finnhub(
 ): Promise<{ data: unknown; error?: string }> {
   // Two readers asking for the same path at once (a stock's profile, its filed statements) share one request.
   if (isLiveQuote(path)) return finnhubOnce(path, retries, stats, caller);
-  const pending = finnhubInFlight.get(path);
+  const pending = finnhubPending.get(path);
   if (pending) return pending;
-  const read = finnhubOnce(path, retries, stats, caller).finally(() => finnhubInFlight.delete(path));
-  finnhubInFlight.set(path, read);
+  const read = finnhubOnce(path, retries, stats, caller).finally(() => finnhubPending.delete(path));
+  finnhubPending.set(path, read);
   return read;
 }
 
 /** The Finnhub reads under way, by path. */
-const finnhubInFlight = new Map<string, Promise<{ data: unknown; error?: string }>>();
+const finnhubPending = new Map<string, Promise<{ data: unknown; error?: string }>>();
 
 async function finnhubOnce(path: string, retries: number, stats: ApiCallStats, caller: QuoteCaller): Promise<{ data: unknown; error?: string }> {
   // Check cache first. Live quotes use the short TTL; everything else keeps
