@@ -6,6 +6,7 @@
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
+import { answered } from "@/lib/agent/engine/calls";
 import { MORNING_RUN } from "@/lib/agent/engine/agents/morning-run";
 import { TRIGGER_RUN } from "@/lib/agent/engine/agents/trigger-run";
 import { factsSentFirst, type RequestRecord } from "@/lib/agent/run-requests";
@@ -26,7 +27,8 @@ function morning(day: string, opts: { digest?: boolean; rules?: string; message?
       ...(opts.digest === false ? [] : [{ id: "market_digest" as const, text: `The digest of ${day}` }]),
       { id: "portfolio_snapshot", text: `The account on ${day}` },
     ],
-    context: { the_analyst: "The analyst.", analyst_room: null, the_book: `Our stocks on ${day}`, this_week: `The week of ${day}`, playbooks: opts.rules ?? "The rules.", other_analysts: OTHERS },
+    calls: answered(MORNING_RUN, { analystId: "a1" }, { get_analysts: "The analyst." }),
+    context: { the_book: `Our stocks on ${day}`, this_week: `The week of ${day}`, playbooks: opts.rules ?? "The rules.", other_analysts: OTHERS },
   });
 }
 
@@ -89,7 +91,8 @@ describe("a replay with the day's facts", () => {
   it("a trigger run's stock, its data and the market numbers are the day's", () => {
     const fire = (day: string) => composeAgentRequest(TRIGGER_RUN, { ...INPUT, message: "A trigger fired." }, {
       pieces: [{ id: "market_numbers", text: `S&P 500 on ${day}` }],
-      context: { the_analyst: "The analyst.", analyst_room: null, the_playbook: "Its playbook.", playbooks: "Its playbooks.", situations: null, the_stock_row: `## $MU, its row on ${day}`, stock_data: `## $MU's data on ${day}`, other_analysts: OTHERS },
+      calls: answered(TRIGGER_RUN, { analystId: "a1" }, { get_analysts: "The analyst." }),
+      context: { the_playbook: "Its playbook.", playbooks: "Its playbooks.", situations: null, the_stock_row: `## $MU, its row on ${day}`, stock_data: `## $MU's data on ${day}`, other_analysts: OTHERS },
     });
     const r = withDayFacts(fire("Dec 4"), TRIGGER_RUN, INPUT, factsSentFirst(recordOf(fire("Nov 20"), "responses"))!);
     expect(r.request.message).toBe(fire("Nov 20").message);

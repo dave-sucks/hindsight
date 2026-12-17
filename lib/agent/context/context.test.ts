@@ -1,8 +1,7 @@
 /**
  * Context read one way: one loader per fact, keyed to the run's subject
  * (./bundles.ts). Every record reads inside its subject's bundle; a thesis
- * brings its own playbook only; the analyst's room comes where a buy is a
- * choice; the analyst's book is its get_theses read as the model is handed
+ * brings its own playbook only; the analyst's book is its get_theses read as the model is handed
  * it, and a stock's row and situations are one read.
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
@@ -77,25 +76,6 @@ describe("a thesis brings its own playbook, and its analyst's to pick from", () 
     const text = await withDb(seed, async ({ FACTS }) => FACTS.playbooks.thesis!(thesisRun("NVDA", "t1") as never));
     expect(text).toContain("Post-earnings drift");
     expect(text).toContain("Pullback to a rising moving average");
-  });
-});
-
-describe("the analyst's room, where a buy is one of the choices", () => {
-  const seed = {
-    agentConfig: [analyst],
-    position: [positionRow({ id: "p1", analystId: REPLAY_ANALYST_ID, symbol: "NVDA", status: "OPEN" })],
-  };
-
-  // In the first message (docs/plans/TOOLS.md, the stable prefix): the analyst's text is the same on every run, with no room.
-  it("on a stock it doesn't hold", async () => {
-    const [room, text] = await withDb(seed, async ({ FACTS }) => Promise.all([FACTS.analyst_room.thesis!(thesisRun("WST", "t2") as never), FACTS.the_analyst.thesis!(thesisRun("WST", "t2") as never)]));
-    expect(room).toBe("Positions: 1 of 4 — 3 free. It holds $NVDA.");
-    expect(text).not.toContain("Positions:");
-  });
-
-  it("not on a stock it holds: an add takes no new slot", async () => {
-    const room = await withDb(seed, async ({ FACTS }) => FACTS.analyst_room.thesis!(thesisRun("NVDA", "t1") as never));
-    expect(room).toBeNull();
   });
 });
 
@@ -249,29 +229,6 @@ describe("this_week: what came out on the analyst's stocks", () => {
       withDb(seed, async ({ FACTS }) => FACTS.this_week.analyst!(analystRun as never)),
     );
     expect(text).toBe("## Your stocks this week\nThe filings couldn't be read: EDGAR timed out");
-  });
-});
-
-describe("the_analyst on the account: each analyst's line with its room, as the chat at the portfolio level reads it (expert review 5.7-5, ER-150)", () => {
-  it("lists every analyst of this book that is on, and a paused one only while it holds or watches a stock in it", async () => {
-    const inBook = (agentConfigId: string) => ({ researchRun: { agentConfigId, agentConfig: { accountId: REPLAY_ACCOUNT_ID, tradingEnvironment: "PAPER" } } });
-    const seed = {
-      agentConfig: [
-        agentConfigRow({ id: "a_on", name: "Tech Leaders", enabled: true, maxOpenPositions: 4 }),
-        agentConfigRow({ id: "a_paused", name: "Catalyst Event PM", enabled: false, maxOpenPositions: 5 }),
-        agentConfigRow({ id: "a_gone", name: "Old Desk", enabled: false }),
-        // The other book's analyst: a paper run lists no live analyst (the #1250 review).
-        agentConfigRow({ id: "a_live", name: "Live Desk", enabled: true, tradingEnvironment: "LIVE" }),
-      ],
-      thesis: [thesisRow({ id: "t1", ticker: "PRAX", status: "WATCHING", ...inBook("a_paused") }), thesisRow({ id: "t2", ticker: "OLD", status: "PASSED", ...inBook("a_gone") })],
-      position: [],
-    };
-    const text = await withDb(seed, async ({ FACTS }) => FACTS.the_analyst.account!({ subject: { kind: "account", ...IN_BOOK }, now: NOW } as never));
-    expect(text).toMatch(/^## The analysts\nAnalyst \| Status \| /);
-    expect(text).toContain("\nTech Leaders (a_on) | on · paper | ");
-    expect(text).toContain("\nCatalyst Event PM (a_paused) | paused: no new buys · paper | ");
-    expect(text).not.toContain("Old Desk");
-    expect(text).not.toContain("Live Desk");
   });
 });
 

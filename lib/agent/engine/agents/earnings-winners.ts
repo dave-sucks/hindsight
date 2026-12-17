@@ -28,8 +28,10 @@ export const EARNINGS_WINNERS: RunnableRecord = {
   maxSteps: 30,
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
-  instructions: ["the_analyst", "discovery-earnings-winners.md"],
-  context: ["analyst_room", "the_book_lines", "playbooks", "message"],
+  instructions: ["discovery-earnings-winners.md"],
+  context: ["the_book_lines", "playbooks", "message"],
+  // The analyst it works for, read before the model starts.
+  calls: [{ tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } }],
   tools: ["get_stocks", "get_sec_filings", "get_theses", "web_search", "dispatch_thesis_research"],
   output: "Its write-up: how many of the day's reports passed the screen, each stock it sent and why, and why it passed the rest near the top.",
 };

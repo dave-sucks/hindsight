@@ -125,15 +125,17 @@ async function triggerRunKickoff(extra: Record<string, unknown[]> = {}): Promise
     }));
     // The model is the edge: capture what it is told, answer nothing.
     jest.doMock("ai", () => ({
-      generateText: jest.fn(async (args: { prompt?: string; system?: string }) => {
-        if (args.prompt) prompts.push(args.prompt);
+      ...jest.requireActual("ai"),
+      generateText: jest.fn(async (args: { prompt?: string; messages?: Array<{ content: unknown }>; system?: string }) => {
+        const first = args.prompt ?? args.messages?.at(-1)?.content;
+        if (first) prompts.push(String(first));
         if (args.system) systems.push(args.system);
         return { steps: [], response: { messages: [] }, text: "" };
       }),
       stepCountIs: () => () => false,
     }));
     jest.doMock("@/lib/agent/model", () => ({ toolsByName: (_m: string, names: readonly string[], set: Record<string, unknown>) => Object.fromEntries(names.filter((n) => set[n] != null).map((n) => [n, set[n]])), toolsForModel: (_m: string, _a: unknown, t: unknown) => t, modelFor: () => ({}) }));
-    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({}) }));
+    jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_analysts: { execute: async () => "## Analyst: stand-in" } }) }));
     jest.doMock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
     await import("@/lib/inngest/functions/tactical-run");
     await handler!({

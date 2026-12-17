@@ -28,7 +28,9 @@ export const LOOK_BACK: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["look-back.md"],
-  context: ["market_numbers", "industries", "portfolio", "the_analyst", "the_book", "manager_writeup", "look_back_writeup", "discovery_picks", "message"],
+  context: ["market_numbers", "industries", "portfolio", "the_book", "manager_writeup", "look_back_writeup", "discovery_picks", "message"],
+  // The analysts, a line each, read before the model starts.
+  calls: [{ tool: "get_analysts", input: {} }],
   tools: [
     "get_trades",
     "get_positions",

@@ -1,9 +1,8 @@
 /**
- * get_analysts: the analysts on the account, at the depth the agent asks for.
+ * get_analysts: the analysts on the account, a line each, or one in full.
  *
- * One writer (lib/agent/analyst-brief.ts) for every analyst text: `line` is the analysts table, a line each, the
- * row the context blocks print; `full` is each analyst's brief with its Triggers tab. It reads AgentConfig and
- * counts the room as place_trade counts it; nothing new is stored.
+ * One writer (lib/agent/analyst-brief.ts) for every analyst text: the analysts table, a line each, or one analyst's
+ * brief with its Triggers tab. It reads AgentConfig and counts the room as place_trade counts it; nothing new is stored.
  */
 
 import { z } from "zod";
@@ -15,12 +14,11 @@ import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 
 export const getAnalysts = defineTool({
   description:
-    "The analysts on the account. detail line: a line each, its name and id, on or paused and its book, what it is for, its positions against its limit (its room), its trade size, the most in one stock and its playbooks by name. " +
-    "detail full: each one's strategy, its rules (direction, sizes, limit, who may move a floor, the stocks it may cover) and the rules on its Triggers tab. " +
-    "Pass analyst (its name or id) for one. Call it before you talk about one analyst: names and ids come from here. Its stocks are get_theses's.",
+    "The analysts on the account. With no analyst: a line each, its name and id, on or paused and its book, what it is for, its positions against its limit (its room), its trade size, the most in one stock and its playbooks by name. " +
+    "With analyst (its name or id): that one in full, its strategy, its rules (direction, sizes, limit, who may move a floor, the stocks it may cover), its room and the rules on its Triggers tab. " +
+    "Names and ids come from here. Its stocks are get_stocks'.",
   schema: z.object({
-    detail: z.enum(["line", "full"]).describe("line: to scan, a line each. full: its strategy, settings and Triggers-tab rules."),
-    analyst: z.string().optional().describe("One analyst, by its name (any case) or id. Omitted: every analyst."),
+    analyst: z.string().optional().describe("One analyst, by its name (any case) or id, in full. Omitted: every analyst, a line each."),
   }),
   ui: "tool-ui" as const,
   groupId: "Reading",
@@ -34,7 +32,7 @@ export const getAnalysts = defineTool({
     const q = args.analyst?.trim().toLowerCase();
     const analysts = q ? all.filter((a) => a.id.toLowerCase() === q || a.name.toLowerCase() === q) : all;
     if (q && !analysts.length) {
-      throw new Error(`No analyst "${args.analyst}" on this account. Call get_analysts line for the names and ids.`);
+      throw new Error(`No analyst "${args.analyst}" on this account. Call get_analysts with no analyst for the names and ids.`);
     }
 
     // Each analyst's slots in its own book: the count place_trade refuses a buy on.
@@ -50,7 +48,7 @@ export const getAnalysts = defineTool({
     const summary = `${lines.length} analyst${lines.length === 1 ? "" : "s"}`;
     if (!lines.length) return { summary, data: { items: [], text: "No analysts on this account." }, sources: [] };
     const items = [analystsTableItem(lines)];
-    if (args.detail === "line") return { summary, data: { items, text: analystsTable(lines) }, sources: [] };
+    if (!q) return { summary, data: { items, text: analystsTable(lines) }, sources: [] };
 
     // Who may move a floor is the account's setting.
     const account = await prisma.account.findUnique({ where: { id: ctx.accountId }, select: { agentsOnlyRaiseStops: true } });

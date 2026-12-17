@@ -40,7 +40,7 @@
  *   when its facts end.
  * - the stable prefix (docs/plans/TOOLS.md, PR 2, 2026-12-10): the analyst's
  *   room (its "Positions:" line) leaves its text, the same on every run, for
- *   the first message's analyst_room.
+ *   the first message's analyst_room (since ER-189 the analyst and its room are get_analysts' reply).
  * - each agent sent what its decisions need (the positions design, PRs 8 and
  *   9, 2026-12-11): the trigger run reads the portfolio snapshot (its cash and
  *   industries before a buy or an add); the Writer and the Holding refresh
@@ -71,6 +71,7 @@ import { chatNewest, chatRequest } from "@/lib/agent/system-prompts/chat";
 import { fenceLines, type UniverseAnalyst } from "@/lib/agent/analyst-brief";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import { writtenNote } from "@/lib/agent/triggers/note";
+import type { BuiltRequest } from "@/lib/agent/engine/types";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { dateLine } from "./engine";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
@@ -160,6 +161,9 @@ const withOutlook = (text: string) => {
 const house = (old: Record<string, string>) => withRules(`${old["instructions:house_rules"]}\n\n${MARKET_RULE}`);
 const count = (text: string, part: string) => text.split(part).length - 1;
 
+/** The analyst as the request's up-front get_analysts call reads it. */
+const analystReply = (built: BuiltRequest): string => (built.calls![0].forModel as { value: string }).value;
+
 /** The room line leaves the analyst's text for the first message (TOOLS.md, the stable prefix): [the text without it, the line]. */
 const roomMoved = (brief: string): [string, string | undefined] => {
   const line = brief.split("\n").find((l) => l.startsWith("- Positions: "));
@@ -190,13 +194,12 @@ describe("the morning run", () => {
 
   it.each(names)("%s: every part is the old one's, moved as the plan says", (name) => {
     const old = before(`morning.${name}`);
-    const now = partsOf(build(name));
+    const built = build(name);
+    const now = partsOf(built);
     const c = MORNING_CASES[name] as { analyst: UniverseAnalyst; runInput: { triggersMatchingNow?: Array<{ action: string; ticker: string }> } };
     // Gap g-sizing-ways: the brief's band is the trade size and most in one stock (./__fixtures__/sizing-text.ts).
-    // The room line moves after every older move (TOOLS.md, the stable prefix).
-    const [brief, room] = roomMoved(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.analyst), c.analyst))));
-    expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(brief)));
-    expect(now["message:analyst_room"]).toBe(room);
+    // The analyst is get_analysts' reply, its room on the end of its rules (ER-189).
+    expect(analystReply(built)).toBe(withPlaybookNames(withPlaybookShape(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.analyst), c.analyst))))));
     // Its own text is its file's (expert review F1's second read): the old steps, the list of what it can do and the regime's rules are not its words any more.
     expect(now["instructions:own"]).toBe(withPlaybookShape(MORNING_RUN_OWN));
     expect(now["instructions:house_rules"]).toBe(withPlaybookShape(house(old)));
@@ -220,7 +223,7 @@ describe("the morning run", () => {
     ));
     expect(now["message:line"]).toBe(withPlaybookShape(dateLine(NOW, "PAPER")));
     // Each playbook's Needs and rules come in the first message (gap g-style-rules-shared).
-    expect(Object.keys(now).filter((k) => k.startsWith("instructions:"))).toEqual(withPlaybookShape(["instructions:the_analyst", "instructions:own", "instructions:house_rules", "instructions:how_you_write"]));
+    expect(Object.keys(now).filter((k) => k.startsWith("instructions:"))).toEqual(withPlaybookShape(["instructions:own", "instructions:house_rules", "instructions:how_you_write"]));
     // Expert review 1.16-6: each playbook in its one text, where every old line is. Dec 9 (#1393): in full, as the trigger
     // run gets them, in place of the index (the analyst block already names them).
     expect(now["message:playbook_rules"]).toBeUndefined();
@@ -249,10 +252,8 @@ describe("a trigger fire: the trigger run and the post-trade write-up", () => {
     const built = triggerRunRequest(args(name), { more }, NOW);
     const now = partsOf(built);
     const a = args(name);
-    // The room line moves after every older move (TOOLS.md, the stable prefix).
-    const [brief, room] = roomMoved(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), a.analyst as UniverseAnalyst), a.analyst as UniverseAnalyst))));
-    expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(brief)));
-    expect(now["message:analyst_room"]).toBe(room);
+    // The analyst is get_analysts' reply, its room on the end of its rules (ER-189).
+    expect(analystReply(built)).toBe(withPlaybookNames(withPlaybookShape(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), a.analyst as UniverseAnalyst), a.analyst as UniverseAnalyst))))));
     // Each one's text is its file's: the trigger run's (unit 5.4), the write-up's (unit 5.6).
     expect(now["instructions:own"]).toBe(withPlaybookShape(a.autoTrade ? WRITEUP_OWN : TRIGGER_RUN_OWN));
     expect(now["instructions:house_rules"]).toBe(withPlaybookShape(house(old)));
@@ -316,11 +317,11 @@ describe("the Writer and the Holding refresh", () => {
   it.each(names)("%s: every part is the old one's, moved as the plan says", (name) => {
     const old = before(`writer.${name}`);
     const c = WRITER_CASES[name] as Parameters<typeof writerRequest>[0];
-    const now = partsOf(writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW));
-    // The room line moves after every older move (TOOLS.md, the stable prefix), and is the Writer's no more (the positions design, PR 9: neither agent buys).
+    const built = writerRequest({ ...c, stockRow: c.existingThesis ? { stock: "CASE" } : null }, WRITER_MESSAGE, NOW);
+    const now = partsOf(built);
+    // The room line is the Writer's no more (the positions design, PR 9: neither agent buys); the analyst is get_analysts' reply (ER-189).
     const [analystText] = roomMoved(withF1Floors(withF1PlaybookWords(withTradeSize(withFence(withPullbackReview(withoutHoldStyle(old["instructions:analyst_brief"])), c.analyst), c.analyst))));
-    expect(now["instructions:the_analyst"]).toBe(withPlaybookNames(withPlaybookShape(analystText)));
-    expect(now["message:analyst_room"]).toBeUndefined();
+    expect(analystReply(built)).toBe(withPlaybookNames(withPlaybookShape(analystText)));
     expect(now["instructions:house_rules"]).toBe(withFitsNowRules(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`))));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
     // Expert review 2.5-3: a plain heading, and each playbook ends with our record on it (./__fixtures__/review-2-5-text.ts).

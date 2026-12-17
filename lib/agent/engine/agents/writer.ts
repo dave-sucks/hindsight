@@ -43,9 +43,11 @@ export const WRITER: AgentRecord = {
   maxSteps: MODES["thesis-writer"].maxSteps,
   // The analyst's playbooks follow its document, as the trigger run's playbook does (moved there when the rules became its import; scored in PR 2).
   // The stock's situations end the instructions, as the trigger run's do: a promoted stock's text is its skill's, not the Writer's (expert review g-promotion-skill).
-  instructions: ["the_analyst", "writer.md", "playbooks", "the_playbook", "situations"],
+  instructions: ["writer.md", "playbooks", "the_playbook", "situations"],
   // The stock's data ends with the business's returns: the numbers a playbook's "Needs" is read against.
   context: WRITER_CONTEXT,
+  // The analyst it works for, read before the model starts.
+  calls: [{ tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } }],
   // submit_thesis is the Writer's own tool (makeSubmitThesisTool, lib/agent/run-thesis-writer.ts): it saves, and its reply is the stock's triggers as saved.
   // get_sec_filings reads the release and the 10-Q itself (`read`), so the thesis starts from the company's own numbers.
   // edit_triggers tailors the triggers in the same run, as every other agent edits them (ER-149: one loop, no second call).

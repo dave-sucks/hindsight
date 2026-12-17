@@ -27,7 +27,9 @@ export const PORTFOLIO_MANAGER: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["portfolio-manager.md"],
-  context: ["market_numbers", "industries", "market_digest", "portfolio", "the_analyst", "the_book", "waiting_trades", "manager_writeup", "look_back_writeup", "message"],
+  context: ["market_numbers", "industries", "market_digest", "portfolio", "the_book", "waiting_trades", "manager_writeup", "look_back_writeup", "message"],
+  // The analysts, a line each, read before the model starts.
+  calls: [{ tool: "get_analysts", input: {} }],
   // Three new stocks to research a run: its research budget (lib/agent/portfolio-manager/limits.ts).
   tools: ["get_theses", "get_stocks", "get_writeups", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"],
   output: "Its write-up, about 3,000 characters: the queue of trades waiting for you, ranked, where the money is, its ranking (a leader we only watch with why we don't own it), what it did, its open questions and what the account needs. Its next run and the look back read it.",

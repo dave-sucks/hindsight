@@ -38,8 +38,9 @@ async function fire(fireMode: string) {
     jest.doMock("@/lib/market-data/load-market-numbers", () => ({ loadMarketNumbers: async () => jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_MARKET_NUMBERS }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: (_c: unknown, _t: unknown, fn: typeof handler) => ((handler = fn), {}), send: jest.fn() } }));
     jest.doMock("ai", () => ({
-      generateText: jest.fn(async (a: { system?: string; prompt?: string }) => {
-        told.push(String(a.system), String(a.prompt));
+      ...jest.requireActual("ai"),
+      generateText: jest.fn(async (a: { system?: string; prompt?: string; messages?: Array<{ content: unknown }> }) => {
+        told.push(String(a.system), String(a.prompt ?? a.messages!.at(-1)!.content));
         return { steps: [], response: { messages: [] }, text: "" };
       }),
       stepCountIs: () => () => false,
@@ -50,7 +51,7 @@ async function fire(fireMode: string) {
       createResearchTools: (ctx: Record<string, unknown>) => {
         contexts.push(ctx);
         const tool = (name: string) => ({ execute: jest.fn(async (args: Record<string, unknown>) => (toolCalls.push({ tool: name, args }), { ok: true, summary: "Proposed" })) });
-        return { sell: tool("sell"), get_theses: { execute: async () => ({ ok: false }) } };
+        return { get_analysts: { execute: async () => "## Analyst: stand-in" }, sell: tool("sell"), get_theses: { execute: async () => ({ ok: false }) } };
       },
     }));
     await import("@/lib/inngest/functions/tactical-run");

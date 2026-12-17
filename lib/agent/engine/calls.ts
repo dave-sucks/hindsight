@@ -63,6 +63,15 @@ export async function makeCalls(record: Pick<AgentRecord, "id" | "calls">, run: 
   );
 }
 
+/** A record's up-front calls as a replay or a test has them: it has each reply's text (by tool) and no tool to run, and the record's arguments are filled from the run's ids it gives. */
+export function answered(record: Pick<AgentRecord, "id" | "calls">, subject: object, texts: Readonly<Record<string, string>>): MadeCall[] {
+  return (record.calls ?? []).map((c, i) => {
+    const text = texts[c.tool];
+    if (text == null) throw new Error(`${record.id}'s replay has no reply for ${c.tool}`);
+    return { toolCallId: `upfront-${i + 1}`, tool: c.tool, input: filled(c.input as CallArg, subject as Subject), output: text, forModel: { type: "text", value: text }, at: new Date().toISOString() };
+  });
+}
+
 /** The first message as the model is sent it: the record's up-front calls as an earlier turn, then the message; with none, the text as always. */
 export function firstTurn(request: BuiltRequest): { prompt: string } | { messages: ModelMessage[] } {
   const calls = request.calls ?? [];

@@ -184,7 +184,7 @@ export function analystsTableItem(analysts: readonly LineAnalyst[]): Extract<Too
 /**
  * The analyst in full, as every door reads it, the same on each of its runs. `room`
  * is how full it is, for the chat pinned to it and get_analysts at full; every other run reads its
- * room in its first message (analyst_room, lib/agent/context/the-analyst.ts).
+ * room, from get_analysts (lib/agent/tools/get-analysts.ts).
  */
 export function analystBrief(analyst: BriefAnalyst, room?: AnalystCapacity | null): string {
   const sizes = { tradeSize: amount(analyst.tradeSize), maxPositionTotal: amount(analyst.maxPositionTotal) };

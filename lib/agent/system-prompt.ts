@@ -13,9 +13,9 @@
 
 import type { RunInput } from "./run-input";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
-import { capacityLine } from "@/lib/agent/capacity";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
+import { answered } from "@/lib/agent/engine/calls";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
@@ -57,8 +57,7 @@ export async function morningRunRequest(run: ContextRun<SubjectOf<"analyst">>, r
 
 /**
  * The morning run's request from what a replay or a test has in hand,
- * written as the loaders write it (lib/agent/context/): the analyst with
- * its room, the recorded Market and portfolio reads, its book (the
+ * written as the loaders write it (lib/agent/context/), the analyst as get_analysts reads it with its room: the recorded Market and portfolio reads, its book (the
  * get_theses read a recorded run made first), the week, and its playbooks.
  */
 export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, otherAnalysts: string | null = null): BuiltRequest {
@@ -72,9 +71,8 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
   };
   return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput, runInput.portfolioPieces) }, {
     pieces: runInput.portfolioPieces ?? null,
+    calls: answered(MORNING_RUN, { analystId: analyst.id }, { get_analysts: analystBrief(analyst, capacity) }),
     context: {
-      the_analyst: analystBrief(analyst),
-      analyst_room: capacityLine(capacity),
       the_book: book,
       // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers; a replay has no record on them.
       playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id), null),

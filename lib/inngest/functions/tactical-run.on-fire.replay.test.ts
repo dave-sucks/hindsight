@@ -65,8 +65,10 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
     }));
     // The model writes its note the way write_note would: one row on the stock for this run.
     jest.doMock("ai", () => ({
-      generateText: jest.fn(async (a: { system: string; prompt: string; tools: Record<string, unknown> }) => {
-        asked.push({ system: a.system, prompt: a.prompt, tools: Object.keys(a.tools ?? {}) });
+      ...jest.requireActual("ai"),
+      generateText: jest.fn(async (a: { system: string; prompt?: string; messages?: Array<{ content: unknown }>; tools: Record<string, unknown> }) => {
+        // The first message is the last of the turn: its up-front calls, when it has any, come before it.
+        asked.push({ system: a.system, prompt: a.prompt ?? String(a.messages!.at(-1)!.content), tools: Object.keys(a.tools ?? {}) });
         if (model.fails) throw new Error("the model call failed");
         const run = (db.store.researchRun as Array<{ id: string }>)[0];
         await create("thesisUpdate", { thesisId: data.thesisId, type: "REVIEWED", summary: "Reviewed", rationale: NOTE, runId: run.id, timestamp: new Date() });
@@ -102,7 +104,7 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
             return { ok: true, summary: name === "place_trade" ? "Proposed: LONG 27 $TRV" : "Partial close proposed: IOT (-30%)" };
           }),
         });
-        return { place_trade: tool("place_trade"), add: tool("add"), sell: tool("sell"), get_theses: { execute: async () => ({ ok: false }) } };
+        return { get_analysts: { execute: async () => "## Analyst: stand-in" }, place_trade: tool("place_trade"), add: tool("add"), sell: tool("sell"), get_theses: { execute: async () => ({ ok: false }) } };
       },
     }));
     await import("@/lib/inngest/functions/tactical-run");
@@ -115,9 +117,9 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
   if (thrown && (thrown as Error).name !== "NonRetriableError") throw thrown;
   for (const m of ["@/lib/agent/portfolio-block", "ai", "@/lib/agent/model", "@/lib/agent/tools", "@/lib/actions/api-keys.actions", "@/lib/actions/closeTrade.actions", "@/lib/trading/manual-order", "@/lib/inngest/client", "@/lib/prisma"]) jest.dontMock(m);
   const rows = (m: string) => (db.store as Record<string, Array<Record<string, unknown>>>)[m] ?? [];
-  // The run page opens with the saved thread's first message (run-thread.ts).
+  // The run page opens with the saved thread's first message, after the run's up-front calls (run-thread.ts).
   const thread = rows("runMessage").find((m) => m.role === "thread");
-  const opening = thread ? (JSON.parse(String(thread.content))[0] as { content: Array<{ text: string }> }).content.map((p) => p.text).join("") : null;
+  const opening = thread ? (JSON.parse(String(thread.content)) as Array<{ role: string; content: Array<{ text: string }> }>).find((m) => m.role === "user")!.content.map((p) => p.text).join("") : null;
   return { asked, closes, sent, toolCalls, blockArgs, runs: rows("researchRun"), orders: rows("order"), updates: rows("thesisUpdate"), opening, thrown, onFailure };
 }
 
@@ -186,8 +188,8 @@ describe("the trigger run, by fire mode", () => {
     expect(r.asked[0].tools).not.toEqual(expect.arrayContaining(["place_trade"]));
     expect(r.asked[0].tools.some((t) => ["place_trade", "sell", "add"].includes(t))).toBe(false);
     // The post-trade write-up's own instructions, the same on every run.
-    // The analyst it works for, then its own fixed text.
-    expect(r.asked[0].system.startsWith("## Analyst:")).toBe(true);
+    // Its analyst is read before the model starts, not part of its instructions.
+    expect(r.asked[0].system).not.toContain("## Analyst:");
     expect(r.asked[0].system).toContain(instructionText(ownFile(POST_TRADE_WRITEUP)!));
     expect(r.asked[0].system).not.toContain("## Decision framework");
     expect(r.asked[0].prompt).not.toContain("AUTO_TRADE");

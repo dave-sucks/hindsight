@@ -22,7 +22,7 @@ import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { stockDataText } from "@/lib/agent/context/stock-data";
 import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
-import { callsThread } from "@/lib/agent/engine/calls";
+import { answered, callsThread } from "@/lib/agent/engine/calls";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
 import { otherAnalystsText, type OtherAnalyst } from "@/lib/agent/context/other-analysts";
@@ -399,7 +399,12 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
 export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
   // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).
   const t = writerTexts(opts, first);
-  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context });
+  const record = writerRecordFor(opts);
+  return composeAgentRequest(record, writerInput(opts, first, now), {
+    pieces: opts.portfolioPieces ?? null,
+    calls: answered(record, { analystId: opts.analyst.id }, { get_analysts: analystBrief(opts.analyst) }),
+    context: t.context,
+  });
 }
 
 /** The Writer's input for its run: the date, its account, and its message (the sender's brief). */
@@ -409,7 +414,7 @@ function writerInput(opts: WriterResearchPromptOpts, first: { chatFound?: string
 
 /**
  * The Writer's facts from what a replay or a test has in hand, each written by the same function its loader writes
- * it with (lib/agent/context/): the analyst and its playbooks, the stock's playbook, and its first message's reads.
+ * it with (lib/agent/context/): its playbooks, the stock's playbook, and its first message's reads.
  * Nothing here chooses what a fact says.
  */
 function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }) {
@@ -420,7 +425,6 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
   const setup = t?.setupId ? (opts.setups?.find((s) => s.id === t.setupId) ?? getSetup(t.setupId, opts.analyst.setupOverrides ?? undefined) ?? null) : null;
   return {
     context: {
-      the_analyst: analystBrief(opts.analyst),
       // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
       playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
       the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,

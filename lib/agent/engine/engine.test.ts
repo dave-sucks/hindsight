@@ -18,6 +18,8 @@ import { withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withF1ManagerOwn, withF1ReviewerOwn } from "./__fixtures__/review-f1-rules-text";
 import { withF3ReviewerMoves, withF3ReviewerRatings, withReviewerHeadlines, withReviewerPremarket, withReviewerStockTable } from "./__fixtures__/review-f3-reviewer-text";
 import { instructionText } from "./instructions";
+import { answered } from "./calls";
+import { z } from "zod";
 import { withReview25 } from "./__fixtures__/review-2-5-text";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withReview51Rules } from "./__fixtures__/review-5-1-text";
@@ -91,7 +93,8 @@ const withRules = (t: string) => withOwnersMoveRules(withReview45Rules(withRevie
 
 const NOW = new Date(GOLDEN.now);
 /** A run about the account, the stand-in book: its facts read by their loaders (lib/agent/context/). */
-const accountRun = (): ContextRun => ({ subject: { kind: "account", userId: "user_1", accountId: "acct", environment: "LIVE" }, now: NOW });
+// Its up-front reads are answered by a stand-in get_analysts.
+const accountRun = (): ContextRun => ({ subject: { kind: "account", userId: "user_1", accountId: "acct", environment: "LIVE" }, now: NOW, toolset: { get_analysts: { inputSchema: z.object({ analyst: z.string().optional() }), execute: async () => "The analysts" } } as never });
 
 beforeEach(() => {
   loadPortfolioSnapshot.mockReset().mockResolvedValue(STANDIN_SNAPSHOT);
@@ -135,7 +138,7 @@ describe("every agent is instructions, context and tools", () => {
       "portfolio_manager is about account, and its run is about analyst",
     );
     await expect(buildAgentRequest({ ...PORTFOLIO_MANAGER, context: ["the_stock", "message"] }, { now: NOW, environment: "LIVE" }, accountRun())).rejects.toThrow("reads the_stock, outside account's bundle");
-    expect(() => composeAgentRequest(MORNING_RUN, { now: NOW, environment: "PAPER" }, { pieces: [], context: {} })).toThrow("reads the_analyst but it wasn't read");
+    expect(() => composeAgentRequest(MORNING_RUN, { now: NOW, environment: "PAPER" }, { pieces: [], context: {}, calls: answered(MORNING_RUN, { analystId: "a1" }, { get_analysts: "x" }) })).toThrow("reads the_book but it wasn't read");
   });
 });
 
@@ -247,7 +250,8 @@ describe("the Portfolio Manager", () => {
   it("a Market and portfolio read that can't be read prints its one line under the heading, as before", async () => {
     const built = composeAgentRequest(PORTFOLIO_MANAGER, { now: NOW, environment: "LIVE" }, {
       pieces: [{ id: "unreadable", text: "The portfolio snapshot and the digest couldn't be read for this request." }],
-      context: { the_analyst: null, the_book: "## The stock table\nb", waiting_trades: "## Waiting for the owner\nw", industries: null, manager_writeup: "## Portfolio Manager's write-up\nw", look_back_writeup: "## Look back's write-up\nw" },
+      calls: answered(PORTFOLIO_MANAGER, {}, { get_analysts: "The analysts" }),
+      context: { the_book: "## The stock table\nb", waiting_trades: "## Waiting for the owner\nw", industries: null, manager_writeup: "## Portfolio Manager's write-up\nw", look_back_writeup: "## Look back's write-up\nw" },
     });
     expect(built.message).toContain("\n\n## Market and portfolio\n\nThe portfolio snapshot and the digest couldn't be read for this request.\n\n## The stock table\n");
   });

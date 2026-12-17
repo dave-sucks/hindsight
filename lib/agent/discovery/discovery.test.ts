@@ -1,6 +1,6 @@
 /**
  * Earnings winners, the first discovery agent (expert review 5.9-4): its
- * request from its record (the analyst opens its instructions, then its own
+ * request from its record (its own
  * text; the date line, its book and its playbooks' rules are its context,
  * and the schedule's kickoff its message), its five tools, and no number
  * that is a setting or a playbook's. Then every discovery agent's send under
@@ -13,6 +13,7 @@ import type { ToolSet } from "ai";
 import { readFileSync } from "fs";
 import { join } from "path";
 import { composeAgentRequest, dateLine } from "@/lib/agent/engine/engine";
+import { answered } from "@/lib/agent/engine/calls";
 import { EARNINGS_WINNERS } from "@/lib/agent/engine/agents/earnings-winners";
 import { SECOND_LOOK } from "@/lib/agent/engine/agents/second-look";
 import { LEADERS } from "@/lib/agent/engine/agents/leaders";
@@ -34,12 +35,13 @@ const RULES = analystPlaybooksText([getSetup("PEAD")!], TPL, null)!;
 
 describe("Earnings winners: its request", () => {
   const built = composeAgentRequest(EARNINGS_WINNERS, { now: NOW, environment: "PAPER", message: KICKOFF }, {
-    context: { the_analyst: "## Analyst: PEAD Specialist\n\nI buy the drift.", analyst_room: null, the_book_lines: BOOK, playbooks: RULES },
+    calls: answered(EARNINGS_WINNERS, { analystId: "a1" }, { get_analysts: "## Analyst: PEAD Specialist\n\nI buy the drift." }),
+    context: { the_book_lines: BOOK, playbooks: RULES },
   });
 
-  it("opens its instructions with the analyst, then its own text, with how to write imported", () => {
-    expect(built.instructions.startsWith("## Analyst: PEAD Specialist")).toBe(true);
-    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-earnings-winners.md"]);
+  it("opens with its own text, with how to write imported, and reads its analyst with get_analysts before its first message", () => {
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["discovery-earnings-winners.md"]);
+    expect(built.calls!.map((c) => c.tool)).toEqual(["get_analysts"]);
     expect(built.instructions).toContain("## How you write");
   });
 
@@ -64,11 +66,12 @@ describe("Second review: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_second_look")!.message!;
   const rules = analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], TPL, null)!;
   const built = composeAgentRequest(SECOND_LOOK, { now: NOW, environment: "PAPER", message: kickoff }, {
-    context: { the_analyst: "## Analyst: PEAD Specialist\n\nI buy the drift.", analyst_room: null, the_book_lines: BOOK, playbooks: rules },
+    calls: answered(SECOND_LOOK, { analystId: "a1" }, { get_analysts: "## Analyst: PEAD Specialist\n\nI buy the drift." }),
+    context: { the_book_lines: BOOK, playbooks: rules },
   });
 
-  it("opens with the analyst, then its own text; starts with the date line, its book and both playbooks (the report's test and the pullback's), then the kickoff", () => {
-    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-second-look.md"]);
+  it("opens with its own text; starts with the date line, its book and both playbooks (the report's test and the pullback's), then the kickoff", () => {
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["discovery-second-look.md"]);
     expect(built.instructions).toContain("## How you write");
     expect(kickoff).toBe("Take a second look at this analyst's recent earnings reports.");
     expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, rules, kickoff].join("\n\n"));
@@ -89,11 +92,12 @@ describe("Leaders: its request", () => {
   const kickoff = SCHEDULE.find((s) => s.agent === "discovery_leaders")!.message!;
   const rules = analystPlaybooksText(["BASE_BREAKOUT", "MOMENTUM_FLAG", "EPISODIC_PIVOT", "MA_PULLBACK", "SECTOR_SELLOFF_LEADER"].map((id) => getSetup(id)!), TPL, null)!;
   const built = composeAgentRequest(LEADERS, { now: NOW, environment: "PAPER", message: kickoff }, {
-    context: { the_analyst: "## Analyst: Tech Leaders\n\nI buy the leaders of a new technology cycle.", analyst_room: null, the_book_lines: BOOK, playbooks: rules },
+    calls: answered(LEADERS, { analystId: "a1" }, { get_analysts: "## Analyst: Tech Leaders\n\nI buy the leaders of a new technology cycle." }),
+    context: { the_book_lines: BOOK, playbooks: rules },
   });
 
-  it("opens with the analyst, then its own text; starts with the date line, its book and its playbooks (the uptrend test is theirs), then the kickoff", () => {
-    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-leaders.md"]);
+  it("opens with its own text; starts with the date line, its book and its playbooks (the uptrend test is theirs), then the kickoff", () => {
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["discovery-leaders.md"]);
     expect(built.instructions).toContain("## How you write");
     expect(kickoff).toBe("Find this analyst's leaders this week.");
     expect(built.message).toBe([dateLine(NOW, "PAPER"), BOOK, rules, kickoff].join("\n\n"));
@@ -115,11 +119,12 @@ describe("FDA dates: its request", () => {
   // Its playbooks in their one text (expert review 1.16-6): the run-up's buy line says the buying window.
   const playbooks = analystPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id), null)!;
   const built = composeAgentRequest(FDA_DATES, { now: NOW, environment: "PAPER", message: kickoff }, {
-    context: { the_analyst: "## Analyst: Catalyst Event PM\n\nI trade dated FDA decisions.", analyst_room: null, the_book_lines: BOOK, playbooks },
+    calls: answered(FDA_DATES, { analystId: "a1" }, { get_analysts: "## Analyst: Catalyst Event PM\n\nI trade dated FDA decisions." }),
+    context: { the_book_lines: BOOK, playbooks },
   });
 
-  it("opens with the analyst, then its own text; starts with the date line, its book and its playbooks, each in its one text (the buying window is the buy's), then the kickoff", () => {
-    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-fda-dates.md"]);
+  it("opens with its own text; starts with the date line, its book and its playbooks, each in its one text (the buying window is the buy's), then the kickoff", () => {
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["discovery-fda-dates.md"]);
     expect(built.instructions).toContain("## How you write");
     expect(kickoff).toBe("Find the FDA decisions coming up for this analyst.");
     const [closes, opens] = eventWindowOf(PLAYBOOK_TEMPLATES.PRE_CATALYST)!;
@@ -143,11 +148,12 @@ describe("Quality bench: its request", () => {
   // Its playbooks in their one text (expert review 1.16-6): the test of the business and where the price must be.
   const playbooks = analystPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id), null)!;
   const built = composeAgentRequest(QUALITY_BENCH, { now: NOW, environment: "PAPER", message: kickoff }, {
-    context: { the_analyst: "## Analyst: Secular Compounder\n\nI own great businesses riding long themes.", analyst_room: null, the_book_lines: BOOK, playbooks },
+    calls: answered(QUALITY_BENCH, { analystId: "a1" }, { get_analysts: "## Analyst: Secular Compounder\n\nI own great businesses riding long themes." }),
+    context: { the_book_lines: BOOK, playbooks },
   });
 
-  it("opens with the analyst, then its own text; starts with the date line, its book and its playbooks, each in its one text (the test of the business and where the price must be), then the kickoff", () => {
-    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["the_analyst", "discovery-quality-bench.md"]);
+  it("opens with its own text; starts with the date line, its book and its playbooks, each in its one text (the test of the business and where the price must be), then the kickoff", () => {
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["discovery-quality-bench.md"]);
     expect(built.instructions).toContain("## How you write");
     expect(kickoff).toBe("Refresh this analyst's bench of quality businesses.");
     expect(playbooks).toContain("Return on capital");

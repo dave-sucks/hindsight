@@ -110,7 +110,7 @@ describe("today's request from the day's facts", () => {
     expect(request.message).toContain("### Market numbers (Dec 1)");
     expect(request.message).toContain("PANW | watch");
     expect(request.message).toContain("Written Thu Nov 26");
-    expect(missing).toEqual(["industries", "market_digest", "the_analyst", "waiting_trades", "look_back_writeup"]);
+    expect(missing).toEqual(["industries", "market_digest", "waiting_trades", "look_back_writeup", "the_analyst"]);
   });
 
   it("carries the market trigger's line as the run's message", () => {
