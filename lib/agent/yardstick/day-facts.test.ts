@@ -6,6 +6,7 @@
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
+import { answered } from "@/lib/agent/engine/__fixtures__/answered";
 import { MORNING_RUN } from "@/lib/agent/engine/agents/morning-run";
 import { TRIGGER_RUN } from "@/lib/agent/engine/agents/trigger-run";
 import { factsSentFirst, type RequestRecord } from "@/lib/agent/run-requests";
@@ -26,6 +27,7 @@ function morning(day: string, opts: { digest?: boolean; rules?: string; message?
       ...(opts.digest === false ? [] : [{ id: "market_digest" as const, text: `The digest of ${day}` }]),
       { id: "portfolio_snapshot", text: `The account on ${day}` },
     ],
+    calls: answered(MORNING_RUN, {}, { get_sec_filings: "No filings.", get_stocks: "No reports." }),
     context: { the_analyst: "The analyst.", analyst_room: null, the_book: `Our stocks on ${day}`, playbooks: opts.rules ?? "The rules.", other_analysts: OTHERS },
   });
 }

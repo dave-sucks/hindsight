@@ -90,7 +90,7 @@ describe("the morning run", () => {
         describeEarningsReport: () => "",
       }));
       jest.doMock("@/lib/market-data/sec-filings", () => ({ fetchBookFilings: async () => ({ byTicker: new Map() }) }));
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_theses: tool({ description: "Read the book.", inputSchema: z.object({ tickers: z.array(z.string()).optional() }), execute: async () => ({ ok: true }) }) }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ get_sec_filings: tool({ description: "Filings.", inputSchema: z.object({ scope: z.string().optional() }).passthrough(), execute: async () => "No filings." }), get_stocks: tool({ description: "Stocks.", inputSchema: z.object({ ours: z.string().optional() }).passthrough(), execute: async () => "No reports." }), get_theses: tool({ description: "Read the book.", inputSchema: z.object({ tickers: z.array(z.string()).optional() }), execute: async () => ({ ok: true }) }) }) }));
       await import("@/lib/inngest/functions/morning-research");
       await handler!({ event: { name: "app/research.run", data: { agentConfigId: ANALYST } }, step }).catch(() => undefined);
       view = (await import("@/lib/agent/run-requests")).viewOfRecord;
@@ -112,6 +112,8 @@ describe("the morning run", () => {
     // Its instructions, one document, then the analyst under Context, sent with them.
     expect(names.slice(0, 2)).toEqual(["Its instructions (morning-run.md)", "The analyst"]);
     expect(names.slice(-2)).toEqual(["The message", "Tool menu"]);
+    // Its two up-front reads, before its message.
+    expect(names.filter((n) => n === "Read before it started")).toHaveLength(2);
     // The request opens with the first message, the book then the playbooks' rules; a coming report is on its stock's row, not in a week block (expert review 2.5-9).
     // The Responses API (ER-132): the first message is the input's first user item.
     const firstUser = (body: string) =>

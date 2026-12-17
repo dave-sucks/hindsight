@@ -56,7 +56,6 @@ describe("the morning run — the daily run as a portfolio manager", () => {
     expect(prompt).not.toContain("25% of equity");
   });
   it("filings on the book this week are listed, and a held name's review runs its setup's checklist", () => {
-    expect(prompt).toContain("## Your stocks this week\nSerious and material filings in the last 7 days:");
     expect(prompt).toContain("- PRAX 2026-07-02: 8-K — auditor change (4.01) · serious");
     // The playbook's checklist is the review skill's, and the filing's reading is the filing skill's.
     expect(situationText("REVIEW_DUE", true)).toContain("4. On a holding: how much of its expected move came in the days used?");
@@ -97,10 +96,11 @@ describe("the morning run — the analyst's room", () => {
 
 describe("the morning run — the Market and portfolio block", () => {
   const block = "## Market and portfolio\n\n### Portfolio snapshot\nThe account, stand-in";
-  it("prints the block in the first message, after the date line and before the book's week", () => {
+  it("prints the block in the first message, after the date line, and the week's reads are before it, not in it", () => {
     const now = new Date("2026-07-06T12:00:00Z");
     const r = dailyRunRequest({ name: "PEAD Specialist", tradeSize: 14000}, { ...runInput, portfolioPieces: [{ id: "portfolio_snapshot", text: "### Portfolio snapshot\nThe account, stand-in" }] }, now);
-    expect(r.message.startsWith(`Mon, Jul 6, 2026, 8:00 AM ET, the PAPER account.\n\n${block}\n\n## Your stocks this week`)).toBe(true);
+    expect(r.message.startsWith(`Mon, Jul 6, 2026, 8:00 AM ET, the PAPER account.\n\n${block}`)).toBe(true);
+    expect(r.message).not.toContain("## Your stocks this week");
     expect(r.instructions).not.toContain("## Market and portfolio");
   });
 });
