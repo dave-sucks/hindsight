@@ -258,7 +258,7 @@ Thirteen reads. Each has one job, takes a depth where it has one (the same three
 | `get_portfolio` | The account's money | none | One read: value and cash; the day and since the start; the account by sector and industry with its stocks; today's fills. For the chat, the PM, the digest and the morning run. Defined again (deleted Dec 10) with the snapshot's writer |
 | `get_positions` | Our holdings and sales, in money | as today | No change. `line` a holding each; `full` adds the first buy and floor; `group` gives the record by analyst or playbook |
 | `get_trades` | Trades: waiting, or the owner's answers | as today | `line`: the stock, side, shares and dollars, share of the account, analyst, when and at what price proposed, when it ends, the price now and the move since, how often proposed. `full` adds the reason. **One rule for what waits: a trade ends at its close.** The 50 cap goes. `get_theses`' "Waiting for you" is this line |
-| `get_stocks` | Any stock's market facts, ours or not | as today, `depth: line \| row \| full` | `line`: the screen's columns. **`row`, new**: the line, the chart's levels (averages, swings, gaps, base, report-day levels, pivot), Wall Street with its last month's change, the valuation, the last report and the next. `full`: the row, the 8 reports before and how each day traded, financials with the estimates, returns on capital, insider trades, an event date on file. One writer, which takes over the Writer's pull |
+| `get_stocks` | Any stock's market facts, ours or not | as today, `detail: line \| row \| full` (renamed from `depth`, PR 1) | `line`: the screen's columns. **`row`, new**: the line, the chart's levels (averages, swings, gaps, base, report-day levels, pivot), Wall Street with its last month's change, the valuation, the last report and the next. `full`: the row, the 8 reports before and how each day traded, financials with the estimates, returns on capital, insider trades, an event date on file. One writer, which takes over the Writer's pull |
 | `get_theses` | Our record on our stocks | as today | Each depth carries the stock as `get_stocks` gives it at the same depth, then: `line`, the table (§2.1); **`row`, the decision read** (§2.2): situations, floor, expectation, every trigger with id, distance and reason, the trade waiting, belief, the whole opinion, KPIs, conviction and its reason, Activity since the last look with the owner's notes and last answer; `full`, add bull, bear, company, the 45 days, paper record. A stock with no thesis returns the stock and says so |
 | `get_market_context` | The market | `detail: line \| full` | `line`: today's lines. `full` adds the industries against the S&P |
 | `get_writeups` | What an account agent last wrote | as today | Replaces the four write-up blocks and the digest piece. Links and headings kept, one writer |
@@ -303,7 +303,8 @@ Thirteen reads. Each has one job, takes a depth where it has one (the same three
 ## 6. Every new argument and tool, checked against the owner's rule
 
 No new stored field, no kind, no "only when". Each reads what is stored today.
-- **`get_stocks(depth: row)`.** A depth over data `get_stocks` and the Writer's pull already load. The same depth word means the same job in every read.
+- **One argument for depth, `detail`, in every read tool** (`get_stocks`, `get_theses`, `get_positions`, `get_trades`, `get_market_context`, `get_analysts`), with the same words for the same job: `line` to scan, `row` to decide, `full` to research. `get_stocks` takes `depth` today; PR 1 renames it.
+- **`get_stocks(detail: row)`.** A depth over data `get_stocks` and the Writer's pull already load.
 - **`get_theses` carrying the stock at the same depth.** It shows `get_stocks`' text, by its code. It replaces the first plan's `stock_data` argument: no argument at all.
 - **The id in the Triggers column, and the reason in a passed or dropped stock's line.** Both are stored: the trigger's id, and the closing note written when it was passed on or dropped.
 - **`write_note`'s opinion as edits.** The same stored text. The one refusal is the impossible case.
@@ -384,7 +385,7 @@ Every PR:
 
 | Round | PR | Layer | What | Needs | Files | Closes |
 |---|---|---|---|---|---|---|
-| 1 | 1 | Tool | `get_stocks`: `row` new; `full` takes the Writer's pull's sections (financials, returns, insiders, event date); the company paragraph, peers and filings list go. Measure vendor calls and seconds for `row` on 5 stocks and `full` on 1 | — | `lib/agent/tools/get-stocks.ts` and test, `lib/agent/tools/get-stock-data.ts`, `lib/agent/thesis-research/format-data-block.ts`, `lib/market-data/price-structure.ts` | — |
+| 1 | 1 | Tool | `get_stocks`: its `depth` argument renamed `detail`; `row` new; `full` takes the Writer's pull's sections (financials, returns, insiders, event date); the company paragraph, peers and filings list go. Measure vendor calls and seconds for `row` on 5 stocks and `full` on 1 | — | `lib/agent/tools/get-stocks.ts` and test, `lib/agent/tools/get-stock-data.ts`, `lib/agent/thesis-research/format-data-block.ts`, `lib/market-data/price-structure.ts` | — |
 | 1 | 2 | Tool | `get_trades`: one rule for what waits (it ends at its close), dollars and share of the account in the line, the cap lifted | — | `lib/agent/tools/get-trades.ts` and test, `lib/agent/proposal-line.ts` | — |
 | 1 | 3 | Tool | `write_note`: the opinion as edits | — | `lib/agent/tools/write-note.ts`, `thesis-fields.ts`, `field-contract.ts`, `lib/agent/engine/agents/how-a-review-ends.md` | — |
 | 2 | 4 | Tool | `get_theses`: each depth carries the stock at the same depth; `row` recut (§2.2); the line's columns cut, trigger ids in, the waiting cell as `get_trades`' line, a passed stock's reason; its own price, chart, street and last report go | 1, 2 | `lib/agent/tools/get-theses.ts` and tests, `lib/agent/row-for-model.ts`, `lib/agent/stock-table.ts`, `stock-table-load.ts`, `work-inputs.ts`, `theses-text.ts`, `lib/agent/shapes.guard.test.ts`, `lib/agent/engine/agents/reading-stocks.md` | — |
@@ -398,6 +399,10 @@ Every PR:
 | then | 12 | Context (R) | The chat: the two calls on every message; nothing else rides on a message | 11 | `lib/agent/engine/agents/chat.ts`, `chat.md`, `app/api/agent/[mode]/route.ts` | ER-200 |
 | then | 13 | Context (R) | Discovery: its playbook as a call, the send limit in the message, the book's lines go | 12 | the five `discovery-*.ts` and `.md`, `lib/agent/engine/schedule.ts` | — |
 | then | 14 | Docs + cleanup | The context catalog and bundles deleted; PRINCIPLES (§3, §4's order, "Never"'s situations line, §8's shapes), CLAUDE.md, the guide | 13 | `lib/agent/context/index.ts`, `bundles.ts`, `fact.ts`, `docs/PRINCIPLES.md`, `CLAUDE.md`, `docs/guide/` | ER-189 |
+
+**What PR 4's cut columns change.** Cost, 5-day, vs S&P 3-month, Mkt cap and Industry are cut from what agents read only. The owner's pages and their tables don't change, unless a page draws from the same code; then PR 4 names that page and keeps its columns.
+
+**PR 3 and the owner's open PR 1557 (ER-130)** both write `how-a-review-ends.md`. PR 3 rebases on 1557 once that merges.
 
 No two PRs in a round write the same file, except `lib/agent/tools/index.ts`: a new tool adds two lines there, and the second PR to merge rebases them. PRs 9 to 14 each change records and the shared files, so they go one at a time.
 
