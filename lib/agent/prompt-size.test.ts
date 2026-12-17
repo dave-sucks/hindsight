@@ -234,7 +234,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-14: +2, ER-130: How you write's note rule opens with the one-line case (nothing new, even on a repeat fire).
   // 2026-12-16: +126, ER-196: after the save and its triggers, the run ends with a sentence or two, not the thesis written out again.
   // 2026-12-17: +18, the playbooks are read by get_playbooks before the first message; the sample's one sentence about them changes.
-  writer: 15_243,
+  // 2026-12-17: +26, the stock's own playbook is read with its analyst's (the sample's says none).
+  writer: 15_269,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
