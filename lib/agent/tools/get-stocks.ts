@@ -84,7 +84,7 @@ const schema = z.object({
   tickers: z.array(z.string().min(1).max(10)).optional().describe(`Stocks by name, e.g. ["AAPL", "MSFT"]. At depth full, up to ${FULL_LIMIT}.`),
   depth: z.enum(["line", "full"]).optional().describe("line (default): a row a stock. full: the named stocks in full."),
   since: ymd.optional().describe("At depth full: each stock's move since that New York date against the S&P's."),
-  ours: z.enum(["keep", "leave_out"]).optional().describe("The stocks we hold or watch: kept (default) or left out."),
+  ours: z.enum(["keep", "leave_out", "only"]).optional().describe("The stocks we hold or watch: kept with the rest (default), left out, or the only ones."),
   filters: z
     .array(
       z.object({
@@ -193,6 +193,7 @@ function filtersSaid(args: Args, read: ReturnType<typeof readFilters>): string {
   if (args.reports_within_days != null) parts.push(`reports within ${args.reports_within_days} days`);
   if (args.analyst_universe) parts.push("in this analyst's universe");
   if (args.ours === "leave_out") parts.push("not ours");
+  if (args.ours === "only") parts.push("ours");
   return parts.join("; ");
 }
 
@@ -304,6 +305,7 @@ export const getStocksOver = (source: StocksSource) =>
       });
       const live = new Set([...ours].filter(([, o]) => LIVE_WORDS.has(o.status)).map(([t]) => t));
       if (args.ours === "leave_out") pool = pool.filter((s) => !live.has(s.ticker));
+      if (args.ours === "only") pool = pool.filter((s) => live.has(s.ticker));
 
       const sortBy = args.sort_by ?? (named.length ? "market_cap" : "strength_rank");
       const answer = runStockScreen(pool, {

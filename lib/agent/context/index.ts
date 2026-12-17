@@ -22,7 +22,6 @@ import { analystRoom, theAnalyst } from "./the-analyst";
 import { theBook, theBookLines } from "./the-book";
 import { waitingTrades } from "./waiting-trades";
 import { theStock, theStockRow } from "./the-stock";
-import { thisWeek } from "./this-week";
 import { industries } from "./industries";
 
 export type { ContextRun } from "./fact";
@@ -44,7 +43,6 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   the_book: theBook,
   the_book_lines: theBookLines,
   waiting_trades: waitingTrades,
-  this_week: thisWeek,
   industries,
   manager_writeup: managerWriteup,
   look_back_writeup: lookBackWriteup,

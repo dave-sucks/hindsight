@@ -20,7 +20,7 @@ import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import type { ContextRun } from "@/lib/agent/context";
 import type { SubjectOf } from "@/lib/agent/context/bundles";
 import { loadPieces } from "@/lib/agent/context/market-and-portfolio";
-import { thisWeekText } from "@/lib/agent/context/this-week";
+import { answered } from "@/lib/agent/engine/__fixtures__/answered";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
 import type { BuiltRequest } from "@/lib/agent/engine/types";
 import { analystPlaybooksText } from "@/lib/agent/context/playbooks";
@@ -72,13 +72,17 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
   };
   return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput, runInput.portfolioPieces) }, {
     pieces: runInput.portfolioPieces ?? null,
+    // What the run's calls read, as a recorded run has it: its filings, then its reports.
+    calls: answered(MORNING_RUN, {}, {
+      get_sec_filings: (runInput.filings?.recent ?? []).map((f) => `- ${f.ticker} ${f.date}: ${f.summary} · ${f.tier}`).join("\n") || "No filings.",
+      get_stocks: (runInput.earnings?.justReported ?? []).map((e) => `- ${e.ticker} ${e.date}: ${e.summary}`).join("\n") || "No reports.",
+    }),
     context: {
       the_analyst: analystBrief(analyst),
       analyst_room: capacityLine(capacity),
       the_book: book,
       // Its playbooks in full, as the live run's loader writes them (lib/agent/context/playbooks.ts), with the seed's triggers; a replay has no record on them.
       playbooks: analystPlaybooksText(setupsForAnalyst(analyst.setupIds ?? [], analyst.setupOverrides ?? undefined), (id) => playbookTemplates(null, id), null),
-      this_week: thisWeekText(runInput.earnings, runInput.filings),
       // The other analysts in the book, as their loader writes them (otherAnalystsText); a recorded case saved none.
       other_analysts: otherAnalysts,
     },

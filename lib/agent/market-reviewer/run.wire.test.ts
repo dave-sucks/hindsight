@@ -68,6 +68,11 @@ jest.mock("@/lib/agent/tools", () => {
         inputSchema: jsonSchema({ type: "object", properties: { scope: { type: "string" }, tier: { type: "string" }, items: { type: "array", items: { type: "string" } }, days: { type: "number" } } }),
         execute: async () => "No filings.",
       }),
+      get_stocks: tool({
+        description: "Stocks.",
+        inputSchema: jsonSchema({ type: "object", properties: { ours: { type: "string" }, filters: { type: "array", items: { type: "object" } }, sort_by: { type: "string" } } }),
+        execute: async () => "No stock of ours reported in the last 5 sessions.",
+      }),
       get_theses: tool({
         description: "Read stocks we hold and watch.",
         inputSchema: jsonSchema({ type: "object", properties: { tickers: { type: "array", items: { type: "string" } }, detail: { type: "string" } } }),

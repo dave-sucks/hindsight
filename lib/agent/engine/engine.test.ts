@@ -12,7 +12,7 @@
 import { withThreeNewStocks, withWaitingFirstSentence } from "./__fixtures__/tools-pr2-text";
 import { withToolsPr7Manager } from "./__fixtures__/tools-pr7-text";
 import { withNoWatchCapManager } from "./__fixtures__/no-watch-cap-text";
-import { answered } from "./calls";
+import { answered } from "./__fixtures__/answered";
 import { withAnalystsTableManager } from "./__fixtures__/analysts-table-text";
 import { withOneSnapshot, withOnceDigest, withOnceManager, withOnceReviewer } from "./__fixtures__/er-150-once-text";
 import { withOwnersMoveRules } from "./__fixtures__/holding-none-text";
@@ -291,7 +291,7 @@ describe("the portfolio digest", () => {
 describe("the Market Reviewer", () => {
   it("is sent its old instructions; its context is the market numbers, the portfolio, the stock table, its notes and its last digest whole; it opens a stock with get_theses (ER-138)", async () => {
     const built = composeAgentRequest(MARKET_REVIEWER, { now: NOW, environment: "LIVE" }, {
-      calls: answered(MARKET_REVIEWER, {}, { get_news: "News.", get_sec_filings: ["Filings.", "Reports."] }),
+      calls: answered(MARKET_REVIEWER, {}, { get_news: "News.", get_sec_filings: "Filings.", get_stocks: "Reports." }),
       pieces: [
         { id: "market_numbers", text: "### Market numbers (as of 9:30 AM ET)\nn" },
         { id: "portfolio_snapshot", text: "### Portfolio snapshot\ns" },

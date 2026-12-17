@@ -63,11 +63,12 @@ export const MARKET_REVIEWER: RunnableRecord = {
   reply: { name: "market_review", schema: (input) => replySchema(input.stocks ?? []) },
   instructions: ["market-reviewer.md"],
   context: ["market_numbers", "industries", "portfolio", "the_book", "reviewer_notes", "reviewer_writeup", "message"],
-  // The week's reports and filings and the headlines since the last close on every stock we hold and watch, read before the model starts.
+  // The headlines since the last close, the week's material filings and the reports of the last 5 sessions (with their surprise against the estimates) on every stock we hold and watch, read before the model starts.
   calls: [
     { tool: "get_news", input: { ours: true } },
     { tool: "get_sec_filings", input: { scope: "coverage", tier: "MATERIAL", days: 7 } },
-    { tool: "get_sec_filings", input: { scope: "coverage", items: ["2.02"], days: 5 } },
+    // The stocks that reported in the last 5 sessions, with their numbers against the estimates: the screen's last-report columns.
+    { tool: "get_stocks", input: { ours: "only", filters: [{ column: "sessions_since_report", max: 4 }, { column: "revenue_surprise", min: -1000 }], sort_by: "eps_surprise" } },
   ],
   tools: ["get_theses", "web_search", "get_news"],
   output: "One reply (JSON): the digest, saved for the day, and its notes (tickers: one of the stocks in this run's book), each saved on the stocks it names. A high note starts a review on a stock only through a trigger the owner saved for it (Review on a high note).",

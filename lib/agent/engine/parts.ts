@@ -114,11 +114,6 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "When the run pulls it: its dated levels (swings, the base, gaps, the report day), financials, earnings history, the Street's view, insiders, peers, filings, headlines, our history with the stock, and the business's returns over its last five filed fiscal years (return on capital, gross margin, free cash flow against net income).",
     source: "lib/agent/thesis-research/format-data-block.ts; lib/market-data/business-quality.ts",
   },
-  this_week: {
-    title: "Your stocks this week",
-    about: "The analyst's stocks that reported in the last 5 days, with their numbers, and the serious and material filings on them in the last 7 days, with what each is.",
-    source: "lib/agent/context/this-week.ts (the earnings calendar; filingsOnBook)",
-  },
   industries: {
     title: "Industries against the S&P",
     about: "Each industry fund in the GICS table, by its 3-month return against the S&P's, best to worst, under the market's heading after the market numbers. The sector funds are the market numbers' line; a stock's industry is on its own line.",

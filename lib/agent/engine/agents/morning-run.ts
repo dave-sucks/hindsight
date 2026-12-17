@@ -42,7 +42,13 @@ export const MORNING_RUN: AgentRecord = {
   // The analyst block already names them, so no index (the Dec 9 PEAD request had those names twice).
   // The other analysts after its own playbooks: a watch whose setup is a trade on another analyst's playbook, and on none
   // of its own, is handed to that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["analyst_room", "market_numbers", "market_digest", "portfolio", "the_book", "this_week", "playbooks", "other_analysts", "message"],
+  context: ["analyst_room", "market_numbers", "market_digest", "portfolio", "the_book", "playbooks", "other_analysts", "message"],
+  // What came out on its stocks, read before the model starts: the material and serious filings of the last 7 days, and the reports of the last 5
+  // sessions with their surprise against the estimates (the screen's last-report columns, the account's stocks).
+  calls: [
+    { tool: "get_sec_filings", input: { scope: "coverage", tier: "MATERIAL", days: 7 } },
+    { tool: "get_stocks", input: { ours: "only", filters: [{ column: "sessions_since_report", max: 4 }, { column: "revenue_surprise", min: -1000 }], sort_by: "eps_surprise" } },
+  ],
   tools: MODES["research-run"].toolAllowlist ?? [],
   output: "A note or a trade proposal on each stock on its work list (its runner checks the list when it stops), then a few plain lines on what it did.",
 };

@@ -23,13 +23,19 @@ import { researchAgeOf, type ResearchAge } from "@/lib/agent/thesis-research/res
 import { derivedNextReviewAt } from "@/lib/agent/triggers/defaults";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
 import type { FilingsOnBook } from "@/lib/agent/filings-on-book";
-import type { EarningsWeek } from "@/lib/agent/context/this-week";
 import {
   loadLevelSources,
   resolveThesisLadder,
 } from "@/lib/agent/triggers/load-levels";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
+
+/** A recorded run's reports of the last days, and a calendar that couldn't be read. */
+export interface EarningsWeek {
+  reportingSoon?: Array<{ ticker: string; date: string; hour: string | null }>;
+  justReported: Array<{ ticker: string; date: string; summary: string }>;
+  error?: string;
+}
 
 export interface RunInput {
   /** A recorded run's Market and portfolio reads (lib/agent/portfolio-block.ts), for a replay; a live run's are read for the analyst (lib/agent/context/). */
@@ -131,8 +137,8 @@ export interface RunInput {
     rationale: string;
     matchDetail: string;
   }>;
-  // A recorded run's earnings and filings, for a replay. A live run's are
-  // read for the analyst (lib/agent/context/this-week.ts).
+  // A recorded run's earnings and filings, for a replay. A live run reads
+  // them with its up-front calls (lib/agent/engine/agents/morning-run.ts).
   earnings?: EarningsWeek;
   filings?: FilingsOnBook;
 }
