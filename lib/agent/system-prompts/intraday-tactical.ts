@@ -10,13 +10,12 @@
 
 import { thesesIn } from "@/lib/agent/stock-table";
 import type { Trigger } from "@/lib/agent/triggers/types";
-import { capacityLine, type AnalystCapacity } from "@/lib/agent/capacity";
 import { analystBrief, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { isGroup, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
 import { fireModeLabel } from "@/lib/agent/triggers/fire-mode";
-import { guidanceCodes, type SituationCode } from "@/lib/agent/situations";
+import { guidanceCodes, situationSaid, type SituationCode } from "@/lib/agent/situations";
 import { guidanceFor } from "@/lib/agent/situation-skills";
-import { situationsText } from "@/lib/agent/context/situations";
+import { thesesText } from "@/lib/agent/theses-text";
 import { rowForModel, rowTriggerId, stripSourceTags, rowText } from "@/lib/agent/row-for-model";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
@@ -52,8 +51,6 @@ interface TacticalPromptArgs {
    * marked fired on the row's triggers lines.
    */
   fired?: { price: number | null } | null;
-  /** How full the analyst is, on a buy fire (DAV-292); the brief states it. Null = not a buy, or no limit. */
-  capacity?: AnalystCapacity | null;
   /**
    * The situations the stock is in and what each asks (lib/agent/situations.ts),
    * from the same functions as the morning read: the codes, and their
@@ -70,8 +67,6 @@ interface TacticalPromptArgs {
   analystPlaybooks?: string | null;
   /** The stock's data and chart, as the runner's pull writes it (lib/agent/context/stock-data.ts). Null: none (a recorded case saved none). */
   stockData?: string | null;
-  /** The other analysts in the book, as their loader writes them (lib/agent/context/other-analysts.ts, otherAnalystsText). Null: none (a recorded case saved none). */
-  otherAnalysts?: string | null;
   /** The analyst's account: paper or live. */
   environment?: "PAPER" | "LIVE";
 }
@@ -138,9 +133,11 @@ export function stockReadText(ticker: string, text: string | null): string {
   return `## $${T}, the stock and its thesis\n${text ?? `(not read on this pass: get_theses(tickers: ["${T}"]))`}`;
 }
 
-/** The stock's row as a replay or a test has it in hand, written as a read writes it (rowText), under the same heading. */
-export function stockRowText(stock: Pick<TacticalPromptArgs["stock"], "ticker" | "row">): string {
-  return stockReadText(stock.ticker, stock.row ? rowText(stock.row) : null);
+/** The stock's row as a replay or a test has it in hand, with what each of its situations asks, written as a read writes them (thesesText), under the same heading. */
+export function stockRowText(stock: Pick<TacticalPromptArgs["stock"], "ticker" | "row">, situations?: TacticalPromptArgs["situations"]): string {
+  const guidance = Object.fromEntries(Object.entries(situations?.guidance ?? {}).map(([code, text]) => [situationSaid(code as SituationCode), text]));
+  const read = stock.row || Object.keys(guidance).length ? thesesText(null, { detail: "row", guidance, stocks: stock.row ? [rowText(stock.row)] : [] }) : null;
+  return stockReadText(stock.ticker, read);
 }
 
 /**
@@ -202,14 +199,11 @@ export function triggerRunRequest(args: TacticalPromptArgs, facts: FireFacts = {
     pieces: args.portfolioPieces ?? null,
     context: {
       the_analyst: analystBrief(args.analyst),
-      analyst_room: capacityLine(args.capacity),
       the_playbook: args.playbooks || null,
       playbooks: args.analystPlaybooks || null,
       stock_data: args.stockData || null,
-      situations: situationsText(args.stock.ticker, args.situations),
-      the_stock: stockRowText(args.stock),
-      the_stock_row: stockRowText(args.stock),
-      other_analysts: args.otherAnalysts ?? null,
+      the_stock: stockRowText(args.stock, args.situations),
+      the_stock_row: stockRowText(args.stock, args.situations),
     },
   });
 }

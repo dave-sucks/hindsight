@@ -87,7 +87,7 @@ export interface AgentSample {
 }
 
 const triggerArgs = (c: object) => ({ ...(c as never as Parameters<typeof triggerRunRequest>[0]), portfolioPieces: PIECES });
-const writerOpts = (c: object) => ({ ...(c as never as Parameters<typeof writerRequest>[0]), portfolioPieces: PIECES });
+const writerOpts = (c: object) => c as never as Parameters<typeof writerRequest>[0];
 
 /** The stand-in book's trades waiting for the owner, as waiting_trades writes them (lib/agent/context/waiting-trades.ts): the line get_trades gives, with its reason. */
 const WAITING = `## Waiting for the owner\n${proposalsText(
@@ -151,7 +151,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           this_week: thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }),
           headlines: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
-          reviewer_notes: "## Your notes in the last 5 days\n- none",
           reviewer_writeup: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\nStocks slipped on rates.",
         },
       }),
@@ -228,7 +227,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
-          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PEAD")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -242,7 +240,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
-          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PEAD")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -256,7 +253,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
-          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("BASE_BREAKOUT")!, getSetup("MOMENTUM_FLAG")!, getSetup("MA_PULLBACK")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -270,7 +266,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
-          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("PRE_CATALYST")!], (id) => playbookTemplates(null, id), null),
         },
       }),
@@ -284,7 +279,6 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
           the_analyst: analystBrief(MORNING_CASES.full.analyst as never),
           // The sample counts no room: its runs' first message carries it when one is counted.
           analyst_room: null,
-          the_book_lines: OUR_STOCKS,
           playbooks: analystPlaybooksText([getSetup("COMPOUNDER_ACCUMULATION")!], (id) => playbookTemplates(null, id), null),
         },
       }),

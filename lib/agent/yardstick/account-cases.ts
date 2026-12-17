@@ -16,12 +16,12 @@ import type { DayFacts } from "./day-facts";
 export type AccountAgent = "portfolio_manager" | "market_reviewer" | "look_back";
 
 /** A fact a run was sent under a name it no longer has, and its name today. */
-const RENAMED: Readonly<Record<string, ContextId>> = { account_writeups: "manager_writeup", reviewer_last: "reviewer_notes" };
+const RENAMED: Readonly<Record<string, ContextId>> = { account_writeups: "manager_writeup", reviewer_last: "reviewer_writeup" };
 
 /** What a renamed fact held that today's fact of its name doesn't: said beside the case. */
 const FOLDED: Readonly<Record<string, string>> = {
   account_writeups: "account_writeups: the day's held the Portfolio Manager's and the look back's write-ups in one fact; sent whole as manager_writeup",
-  reviewer_last: "reviewer_last: the day's held its notes and its last digest in one fact; sent whole as reviewer_notes, its last digest inside it (today that is reviewer_writeup)",
+  reviewer_last: "reviewer_last: the day's held its notes and its last digest in one fact; sent whole as reviewer_writeup, its notes inside it (today each note is in its stock's Activity)",
 };
 
 /**
@@ -37,7 +37,7 @@ const FOLDED: Readonly<Record<string, string>> = {
  * from Dec 10 with the look back's in `account_writeups`) is today's
  * `manager_writeup` again, a fact per writer; the
  * Market Reviewer's `reviewer_last` held its notes and its last digest, and is
- * sent whole as today's `reviewer_notes` (its last digest is `reviewer_writeup`).
+ * sent whole as today's `reviewer_writeup` (each note is in its stock's Activity today).
  */
 export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>): { facts: DayFacts; notes: string[] } {
   const facts: DayFacts = {};
@@ -45,7 +45,7 @@ export function inTodaysNames(agent: AccountAgent, sent: Record<string, string>)
   for (const [id, text] of Object.entries(sent)) {
     if (id === "last_output" && agent === "portfolio_manager") facts.manager_writeup = text;
     else if (id === "last_output") {
-      facts.reviewer_notes = text;
+      facts.reviewer_writeup = text;
       notes.push(FOLDED.reviewer_last);
     } else if (id in RENAMED) {
       facts[RENAMED[id]] = text;

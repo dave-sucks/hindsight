@@ -505,7 +505,6 @@ function tacticalArgs(c: HeroCase): any {
     trigger: p.trigger,
     position: p.position ? { peakPrice: p.position.peakPrice ?? null } : null,
     fired: { price: p.fired?.price ?? null },
-    capacity: p.capacity ?? null,
     // A case that names its situations takes their text from today's
     // table, so a recorded case prints the guidance a live run prints.
     // The post-trade write-up writes up the trade; a situation asks for a decision it doesn't make (tactical-run.ts).

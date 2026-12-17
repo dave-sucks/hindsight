@@ -18,13 +18,11 @@
  */
 
 import { endRun, endingOf } from "@/lib/agent/run-end";
-import type { PortfolioPiece } from "@/lib/agent/portfolio-block";
 import { stockDataText } from "@/lib/agent/context/stock-data";
 import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playbooks";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
 import { WRITER, WRITER_GO } from "@/lib/agent/engine/agents/writer";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
-import { otherAnalystsText, type OtherAnalyst } from "@/lib/agent/context/other-analysts";
 import { HOLDING_REFRESH } from "@/lib/agent/engine/agents/holding-refresh";
 import type { AgentId, AgentRecord, BuiltRequest, RunnableRecord, SentPartManifest } from "@/lib/agent/engine/types";
 import { runAgent } from "@/lib/agent/engine/run";
@@ -66,7 +64,6 @@ import { recordThesis } from "@/lib/agent/tools/record-thesis";
 import { resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
 import { updateThesis } from "@/lib/agent/tools/update-thesis";
 import { stockRowText } from "@/lib/agent/system-prompts/intraday-tactical";
-import { situationsText } from "@/lib/agent/context/situations";
 import type { SituationCode } from "@/lib/agent/situations";
 import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -344,14 +341,10 @@ export interface WriterResearchPromptOpts {
   setupRecord?: Record<string, string> | null;
   /** The trade we're in on a holding (lib/agent/context/the-trade.ts), which the Holding refresh reads. */
   theTrade?: string | null;
-  /** The other analysts in the book (lib/agent/context/other-analysts.ts), which the Holding refresh reads. */
-  otherAnalysts?: readonly OtherAnalyst[] | null;
   /** The playbooks this analyst writes on (setupsForAnalyst) — the prompt lists each in its one text (playbookText). */
   setups?: Setup[];
   /** The account's playbooks (loadPlaybooks); null when they couldn't be read, and then no trigger is written from one. */
   playbooks?: ((setupId: string) => Template[]) | null;
-  /** The Market and portfolio reads (lib/agent/portfolio-block.ts): the Writer reads the market numbers. */
-  portfolioPieces?: PortfolioPiece[] | null;
   /** The analyst's account: paper or live. */
   environment?: "PAPER" | "LIVE";
 }
@@ -392,13 +385,12 @@ export function writerMessage(o: Pick<WriterResearchPromptOpts, "ticker" | "reas
  * The Writer's request, built by the agent engine from its record
  * (lib/agent/engine/agents/writer.ts, or the Holding refresh's for a stock we
  * own): its instructions, and with the stock's data its first message (the
- * market numbers, the stock on a refresh, the record by playbook, the data,
- * then the sender's brief).
+ * stock on a refresh, the data, then the sender's brief).
  */
 export function writerRequest(opts: WriterResearchPromptOpts, first?: { dataBlock: string; chatFound?: string | null; quality?: string | null }, now: Date = new Date()): BuiltRequest {
   // The facts from what the replay or test has in hand, each by its loader's own text (lib/agent/context/).
   const t = writerTexts(opts, first);
-  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { pieces: opts.portfolioPieces ?? null, context: t.context });
+  return composeAgentRequest(writerRecordFor(opts), writerInput(opts, first, now), { context: t.context });
 }
 
 /** The Writer's input for its run: the date, its account, and its message (the sender's brief). */
@@ -423,11 +415,9 @@ function writerTexts(opts: WriterResearchPromptOpts, first?: { dataBlock: string
       // The stock's own in its block, named among the analyst's (lib/agent/context/playbooks.ts).
       playbooks: analystPlaybooksText(opts.setups ?? [], opts.playbooks ?? null, opts.setupRecord ?? null, t ? (setup?.id ?? null) : null),
       the_playbook: t ? thePlaybookText({ ticker: T, held: t.status === "HOLDING", triggers: t.triggers }, setup, opts.playbooks ?? null) : null,
-      the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }) : null,
-      situations: refreshing ? situationsText(T, opts.situations) : null,
+      the_stock: refreshing ? stockRowText({ ticker: T, row: opts.stockRow ?? null }, opts.situations) : null,
       stock_data: first ? stockDataText(first.dataBlock, first.quality ?? null) : null,
       the_trade: opts.theTrade ?? null,
-      other_analysts: opts.otherAnalysts ? otherAnalystsText(opts.otherAnalysts, { ticker: T, setupIds: opts.analyst?.setupIds ?? [] }) : null,
     },
   };
 }

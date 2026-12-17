@@ -6,7 +6,7 @@
  * Its instructions: morning-run.md, the same on every run (the regime's
  * rules in it; it imports the rules); the analyst it works for is sent
  * before it. Its context, read for the analyst: the market and the
- * portfolio, its book, and the book's earnings and filings this week. Its message
+ * portfolio, its book and its playbooks. Its message
  * is the schedule's kickoff, with the watched stocks at their buy price.
  */
 import { MODES } from "@/lib/agent/modes";
@@ -40,9 +40,7 @@ export const MORNING_RUN: AgentRecord = {
   // Its playbooks in full, as the trigger run gets them: a run that reads each watch as it trades today and picks the playbook
   // that fits it reads each one's buy (0 of 247 trigger runs opened one from the index, docs/plans/MISSING_PLAYBOOKS_2026-12-09.md).
   // The analyst block already names them, so no index (the Dec 9 PEAD request had those names twice).
-  // The other analysts after its own playbooks: a watch whose setup is a trade on another analyst's playbook, and on none
-  // of its own, is handed to that analyst (hub row 1.16-8: PANW's Dec 3 gap, a Tech Leaders trade on a PEAD Specialist watch).
-  context: ["analyst_room", "market_numbers", "market_digest", "portfolio", "the_book", "this_week", "playbooks", "other_analysts", "message"],
+  context: ["market_numbers", "market_digest", "portfolio", "the_book", "playbooks", "message"],
   tools: MODES["research-run"].toolAllowlist ?? [],
   output: "A note or a trade proposal on each stock on its work list (its runner checks the list when it stops), then a few plain lines on what it did.",
 };

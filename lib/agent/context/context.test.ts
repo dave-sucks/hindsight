@@ -80,24 +80,6 @@ describe("a thesis brings its own playbook, and its analyst's to pick from", () 
   });
 });
 
-describe("the analyst's room, where a buy is one of the choices", () => {
-  const seed = {
-    agentConfig: [analyst],
-    position: [positionRow({ id: "p1", analystId: REPLAY_ANALYST_ID, symbol: "NVDA", status: "OPEN" })],
-  };
-
-  // In the first message (docs/plans/TOOLS.md, the stable prefix): the analyst's text is the same on every run, with no room.
-  it("on a stock it doesn't hold", async () => {
-    const [room, text] = await withDb(seed, async ({ FACTS }) => Promise.all([FACTS.analyst_room.thesis!(thesisRun("WST", "t2") as never), FACTS.the_analyst.thesis!(thesisRun("WST", "t2") as never)]));
-    expect(room).toBe("Positions: 1 of 4 — 3 free. It holds $NVDA.");
-    expect(text).not.toContain("Positions:");
-  });
-
-  it("not on a stock it holds: an add takes no new slot", async () => {
-    const room = await withDb(seed, async ({ FACTS }) => FACTS.analyst_room.thesis!(thesisRun("NVDA", "t1") as never));
-    expect(room).toBeNull();
-  });
-});
 
 describe("reads through the run's own tools", () => {
   // The stand-in get_theses: its table at a line's depth, its stocks in a situation (`inASituation` of them) at a row's.
@@ -136,18 +118,6 @@ describe("reads through the run's own tools", () => {
     expect(text).toBe("## Your book, as of 9:00 AM ET\n2 theses (1 active, 1 watching)\n\nNVDA | held\nWST | watch");
   });
 
-  it("a stock's row and its situations are one read", async () => {
-    let reads = 0;
-    const row = { id: "t1", ticker: "NVDA", status: "HOLDING", direction: "LONG", situations: ["SALE_FIRED"], triggers: [] };
-    // The read's one list: the stock's table row, its thesis beside it.
-    const data = { detail: "full", stocks: { asOf: null, rows: [{ id: "t1", ticker: "NVDA", status: "held", situations: ["Possible sell"], thesis: row }] } };
-    const toolset = { get_theses: { execute: async () => (reads++, { ok: true, data }) } } as unknown as ContextRun["toolset"];
-    const run = thesisRun("NVDA", "t1", toolset);
-    const [stock, situations] = await withDb({}, async ({ FACTS }) => Promise.all([FACTS.the_stock.thesis!(run as never), FACTS.situations.thesis!(run as never)]));
-    expect(reads).toBe(1);
-    expect(stock).toContain("## $NVDA, the stock and its thesis");
-    expect(situations).toContain("## Its situations\nThe situations $NVDA is in, and what each asks:\n\nPossible sell\n");
-  });
 });
 
 /** Vendor reads doubled for one test: each module is the real one with the named exports replaced, and put back after. */

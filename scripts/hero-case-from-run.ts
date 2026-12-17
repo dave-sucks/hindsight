@@ -201,7 +201,6 @@ async function main() {
       trigger,
       position: position ? { peakPrice: position.peakPrice != null ? Number(position.peakPrice) : null } : null,
       fired: { price: firedPrice },
-      capacity: null,
     };
     notes.push("promptArgs.savedRow is the stock as it is today: the playbook and situations are built from it; the stock's row the model reads is sentFacts.the_stock_row (the_stock before Dec 10), the run's own, when the run kept it.");
   } else if (run.mode === "PRINCIPAL_CHAT") {

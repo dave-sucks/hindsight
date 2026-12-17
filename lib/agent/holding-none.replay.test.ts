@@ -151,8 +151,8 @@ describe("read from the database for a run", () => {
 });
 
 describe("who reads it, and what they are told", () => {
-  it("the Holding refresh reads the trade before the other analysts; the Writer, on a stock we don't own, doesn't", () => {
-    expect(HOLDING_REFRESH.context.slice(-2)).toEqual(["the_trade", "other_analysts"]);
+  it("the Holding refresh reads the trade last; the Writer, on a stock we don't own, doesn't", () => {
+    expect(HOLDING_REFRESH.context.at(-1)).toBe("the_trade");
     expect(WRITER.context).not.toContain("the_trade");
     expect(BUNDLES.thesis).toContain("the_trade");
   });

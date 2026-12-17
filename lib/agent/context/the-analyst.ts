@@ -7,8 +7,8 @@
  * the most in one stock, its playbooks); so does the Portfolio Manager, on the account.
  *
  * analyst_room: its room (its slots, counted as place_trade counts them),
- * in the first message, wherever a buy is one of the run's choices: it moves
- * between two runs of the same analyst.
+ * in a discovery run's first message: it moves between two runs of the same
+ * analyst.
  */
 import { analystBrief, floorsLine } from "@/lib/agent/analyst-brief";
 import { capacityLine } from "@/lib/agent/capacity";
@@ -17,13 +17,6 @@ import type { Fact } from "./fact";
 import { accountStocksOf, analystOf, floorSettingOf, roomOf } from "./rows";
 
 export const analystRoom: Fact = {
-  // On a stock its analyst doesn't hold, a buy is one of the choices: its room. On a holding, an add takes no new slot.
-  thesis: async (run) => {
-    const a = await analystOf(run, run.subject.analystId);
-    if (!a) return null;
-    const room = await roomOf(a);
-    return room?.held.includes(run.subject.ticker.toUpperCase()) ? null : capacityLine(room);
-  },
   analyst: async (run) => {
     const a = await analystOf(run, run.subject.analystId);
     return a ? capacityLine(await roomOf(a)) : null;

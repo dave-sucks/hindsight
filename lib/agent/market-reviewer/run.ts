@@ -3,25 +3,20 @@
  * (lib/inngest/functions/market-reviewer.ts). Its record
  * (lib/agent/engine/agents/market-reviewer.ts) runs through the agent runner
  * (lib/agent/engine/run.ts): its instructions and one first message (the
- * market numbers, the portfolio snapshot, each stock's belief in a line, its
- * own last digest), with OpenAI's own web search as its one tool. The model
+ * market numbers, the industries, the stock table, its own last digest), with OpenAI's own web search as its one tool. The model
  * searches inside that one call; its reply is the digest and its notes on
  * the stocks its research touched (one JSON object, Structured Outputs), and
  * its own save keeps both.
  */
 import { prisma } from "@/lib/prisma";
 import { inngest } from "@/lib/inngest/client";
-import { etDateOf } from "@/lib/market-data/intraday-window";
 import { writeSharedNote } from "@/lib/agent/shared-notes.server";
 import { runAgent, type AgentRun, type AgentToRun, type RunAgentArgs, type RunFor } from "@/lib/agent/engine/run";
-import { MARKET_REVIEWER, reviewDay as day } from "@/lib/agent/engine/agents/market-reviewer";
-import { firstSentence } from "@/lib/portfolio/snapshot";
+import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
 import { createResearchTools } from "@/lib/agent/tools";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { accountCoverage } from "@/lib/agent/portfolio-manager/run";
 import type { ToolSet } from "ai";
-/** A belief is its first sentence, cut here. */
-const BELIEF_CHARS = 160;
 
 export interface ReviewBook {
   accountId: string;
@@ -46,14 +41,6 @@ const NOTES_SAVED = "app/market-notes.saved";
 
 export const REVIEWER_RUN_MODE = "MARKET_REVIEWER";
 
-/** A text's first sentence (lib/portfolio/snapshot.ts), cut at BELIEF_CHARS. */
-const firstOf = (text: string | null) => {
-  const first = firstSentence(text);
-  return !first ? "no belief written" : first.length > BELIEF_CHARS ? `${first.slice(0, BELIEF_CHARS).trimEnd()}…` : first;
-};
-/** How far back its own notes are shown to it, so it doesn't file the same story again. */
-const NOTES_SHOWN_MS = 5 * 86_400_000;
-
 /** The book's tickers: the stocks its notes may name. */
 export async function reviewTickers(book: Pick<ReviewBook, "accountId" | "environment">): Promise<string[]> {
   const theses = await prisma.thesis.findMany({
@@ -61,24 +48,6 @@ export async function reviewTickers(book: Pick<ReviewBook, "accountId" | "enviro
     select: { ticker: true },
   });
   return [...new Set(theses.map((t) => t.ticker.toUpperCase()))];
-}
-
-/** Its notes of the last 5 days (the context's reviewer_notes), so it writes on a story again only when something new happened. */
-export async function reviewerNotes(book: ReviewBook, now: Date): Promise<string> {
-  // A note has no book (SharedNote has no environment), so the user's PAPER and LIVE books are shown the same notes.
-  const notes = await prisma.sharedNote
-    .findMany({
-      where: { userId: book.userId, author: "MARKET_REVIEWER", createdAt: { gte: new Date(now.getTime() - NOTES_SHOWN_MS) } },
-      orderBy: { createdAt: "desc" },
-      select: { createdAt: true, tickers: true, impact: true, effect: true, body: true },
-    })
-    .catch(() => null);
-  const noteLines = !notes
-    ? ["Your notes couldn't be read this run."]
-    : notes.length
-      ? notes.map((n) => `- ${[day(etDateOf(n.createdAt)), n.tickers.join(", "), n.impact, n.effect, firstOf(n.body)].filter(Boolean).join(" · ")}`)
-      : ["- none"];
-  return `## Your notes in the last 5 days\n${noteLines.join("\n")}`;
 }
 
 /**

@@ -52,9 +52,9 @@ jest.mock("ai", () => ({
   },
 }));
 
-// Its one fact, the Market Reviewer's notes (lib/agent/context/reviewer-notes.ts).
-const reviewerNotes = jest.fn(async () => "## Your notes in the last 5 days\n- none");
-jest.mock("@/lib/agent/market-reviewer/run", () => ({ reviewerNotes: () => reviewerNotes() }));
+// Its one fact, the industries against the S&P (lib/agent/context/industries.ts).
+const industriesText = jest.fn(() => "### Industries against the S&P\n- none");
+jest.mock("@/lib/market-data/funds-board", () => ({ loadFundsBoard: async () => ({}), fundsBoardText: () => industriesText(), FUNDS_BOARD_HEADING: "### Industries against the S&P" }));
 
 import { runAgentAsRun, type AgentToRun, type RunAgentArgs } from "./run";
 import type { RunnableRecord } from "./types";
@@ -72,7 +72,7 @@ const RECORD: RunnableRecord = {
   timeoutMs: 1_000,
   // Any agent's instruction file: the runner reads it as the engine does.
   instructions: ["portfolio-digest.md"],
-  context: ["reviewer_notes", "message"],
+  context: ["industries", "message"],
   tools: [],
   output: "A reply.",
 };
@@ -189,7 +189,9 @@ it("keeps its reply as its write-up when its record names one (lib/agent/writeup
 });
 
 it("marks it FAILED, with the thread saved, when a block can't be read", async () => {
-  reviewerNotes.mockRejectedValueOnce(new Error("no database"));
+  industriesText.mockImplementationOnce(() => {
+    throw new Error("no database");
+  });
   const run = await runAgentAsRun(agent(), FOR);
   expect(run.status).toBe("FAILED");
   expect(run.error).toBe("no database");

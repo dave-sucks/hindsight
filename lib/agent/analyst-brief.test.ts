@@ -134,20 +134,14 @@ describe("every door reads the same brief, once", () => {
     for (const door of ["trigger", "chat", "writer"] as const) expect(count(prompts[door], brief)).toBe(1);
   });
 
-  // The room is in the first message (docs/plans/TOOLS.md, the stable prefix): the brief is the same on every run.
-  it("the morning run: the same brief, and its room line once, after it", () => {
-    const room = capacityLine({ open: 3, max: 5, held: ["MRNA", "IONS"], awaitingApproval: 1 })!;
+  // The brief is the same on every run (docs/plans/TOOLS.md, the stable prefix); the room is place_trade's to say (ER-189).
+  it("the morning run: the same brief, and no room line", () => {
     expect(count(prompts.daily, brief)).toBe(1);
-    expect(count(prompts.daily, room)).toBe(1);
-    expect(prompts.daily.indexOf(room)).toBeGreaterThan(prompts.daily.indexOf(brief));
-    expect(prompts.daily).not.toContain("## Regime and cash\nPositions:");
+    expect(prompts.daily).not.toContain("Positions:");
   });
 
-  it("the trigger run on a buy: the same brief, and its room line once", () => {
-    const room = { open: 5, max: 5, held: ["MRNA", "IONS", "XENE", "ARQT", "PRAX"] };
-    const text = tactical(CATALYST, { trigger: buy, position: null, capacity: room });
-    expect(count(text, brief)).toBe(1);
-    expect(count(text, capacityLine(room)!)).toBe(1);
+  it("the trigger run on a buy: the same brief", () => {
+    expect(count(tactical(CATALYST, { trigger: buy, position: null }), brief)).toBe(1);
   });
 
   it("each door names the analyst once and carries its strategy once", () => {

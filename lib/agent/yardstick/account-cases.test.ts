@@ -51,10 +51,10 @@ describe("a run's facts in today's names", () => {
     expect(notes.join(" ")).toMatch(/one-line list/);
   });
 
-  it("the Market Reviewer's book and cases are sent in the stock table's place (ER-138), and its last output is reviewer_notes", () => {
+  it("the Market Reviewer's book and cases are sent in the stock table's place (ER-138), and its last output is reviewer_writeup", () => {
     const { facts, notes } = inTodaysNames("market_reviewer", { the_book: "## The book\n- CEG · …", the_cases: "## What each thesis rests on\n- CEG", last_output: "## Your notes" });
     expect(facts.the_book).toBe("## The book\n- CEG · …\n\n## What each thesis rests on\n- CEG");
-    expect(facts.reviewer_notes).toBe("## Your notes");
+    expect(facts.reviewer_writeup).toBe("## Your notes");
     expect(notes.join(" ")).toMatch(/get_theses/);
     expect(notes.join(" ")).not.toMatch(/no fact of that name/);
   });

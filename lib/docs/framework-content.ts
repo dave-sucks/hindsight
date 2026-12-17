@@ -33,8 +33,6 @@ export interface FrameworkPart {
   about: string;
   /** The file its text comes from. */
   source: string;
-  /** Sent only on some runs (the stock's situations). */
-  someRuns?: boolean;
   /** Characters on what it is sized on (its run, or its sample); null when that didn't send it (it goes only on some runs). */
   chars: number | null;
   swatch: PartId;

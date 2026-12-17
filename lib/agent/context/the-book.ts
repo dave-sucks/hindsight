@@ -8,10 +8,6 @@
  *   stocks, printed as the tool gives them: every stock a line of the table,
  *   then its stocks in a situation at a row's depth (the rules every stock
  *   inherits and what each situation asks once, then a block a stock).
- * - the_book_lines: the same read at a line's depth, every stock a line of
- *   the table and nothing more, for an agent that only needs to know which
- *   stocks the analyst covers (the five discovery agents), the way
- *   the_stock_row is the_stock at a row's depth.
  * The run page draws the same read at its top (lib/agent/book-card.ts).
  */
 import { thesesText } from "@/lib/agent/theses-text";
@@ -139,9 +135,4 @@ export const theBook: Fact = {
   // Portfolio Manager reads it: every stock we own or watch, its trade waiting and its next report (the ER-150 review:
   // the market numbers named the reports until then, and the chat at the portfolio level read no stock of ours).
   chat: async (run) => (run.subject.analystId ? bookReadText(await readBook(run), run.now) : accountTableText(run)),
-};
-
-/** The analyst's stocks at a line's depth: the table's lines, no blocks, no rules, no situations. */
-export const theBookLines: Fact = {
-  analyst: async (run) => bookReadText((await read(run, "line"))?.forModel ?? null, run.now),
 };

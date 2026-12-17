@@ -11,12 +11,9 @@ import { TRIGGER_RUN } from "@/lib/agent/engine/agents/trigger-run";
 import { factsSentFirst, type RequestRecord } from "@/lib/agent/run-requests";
 import type { BuiltRequest } from "@/lib/agent/engine/types";
 import { withDayFacts } from "./day-facts";
-import { otherAnalystsText } from "@/lib/agent/context/other-analysts";
 
 const NOW = new Date("2026-11-20T15:00:00Z");
 const INPUT = { now: NOW, environment: "LIVE" as const };
-/** The other analysts in the book, as the analyst-subject loader writes them. */
-const OTHERS = otherAnalystsText([{ id: "tech_leaders", name: "Tech Leaders", description: "Leaders in software and chips." }]);
 
 /** The morning run's request on one day, from its texts. */
 function morning(day: string, opts: { digest?: boolean; rules?: string; message?: string } = {}): BuiltRequest {
@@ -26,7 +23,7 @@ function morning(day: string, opts: { digest?: boolean; rules?: string; message?
       ...(opts.digest === false ? [] : [{ id: "market_digest" as const, text: `The digest of ${day}` }]),
       { id: "portfolio_snapshot", text: `The account on ${day}` },
     ],
-    context: { the_analyst: "The analyst.", analyst_room: null, the_book: `Our stocks on ${day}`, this_week: `The week of ${day}`, playbooks: opts.rules ?? "The rules.", other_analysts: OTHERS },
+    context: { the_analyst: "The analyst.", the_book: `Our stocks on ${day}`, playbooks: opts.rules ?? "The rules." },
   });
 }
 
@@ -46,9 +43,7 @@ describe("the facts a run was sent, read back by id", () => {
       market_digest: "The digest of Nov 20",
       portfolio: "The account on Nov 20",
       the_book: "Our stocks on Nov 20",
-      this_week: "The week of Nov 20",
       playbooks: "The rules.",
-      other_analysts: OTHERS,
     });
   });
 
@@ -64,7 +59,7 @@ describe("a replay with the day's facts", () => {
     const r = withDayFacts(morning("Dec 4"), MORNING_RUN, INPUT, sent);
     expect(r.request.message).toBe(morning("Nov 20").message);
     expect(r.request.parts).toEqual(morning("Nov 20").parts);
-    expect(r.day).toEqual(["market_numbers", "market_digest", "portfolio", "the_book", "this_week", "other_analysts"]);
+    expect(r.day).toEqual(["market_numbers", "market_digest", "portfolio", "the_book"]);
     expect(r.today).toEqual([]);
   });
 
@@ -89,10 +84,10 @@ describe("a replay with the day's facts", () => {
   it("a trigger run's stock, its data and the market numbers are the day's", () => {
     const fire = (day: string) => composeAgentRequest(TRIGGER_RUN, { ...INPUT, message: "A trigger fired." }, {
       pieces: [{ id: "market_numbers", text: `S&P 500 on ${day}` }],
-      context: { the_analyst: "The analyst.", analyst_room: null, the_playbook: "Its playbook.", playbooks: "Its playbooks.", situations: null, the_stock_row: `## $MU, its row on ${day}`, stock_data: `## $MU's data on ${day}`, other_analysts: OTHERS },
+      context: { the_analyst: "The analyst.", the_playbook: "Its playbook.", the_stock_row: `## $MU, its row on ${day}`, stock_data: `## $MU's data on ${day}` },
     });
     const r = withDayFacts(fire("Dec 4"), TRIGGER_RUN, INPUT, factsSentFirst(recordOf(fire("Nov 20"), "responses"))!);
     expect(r.request.message).toBe(fire("Nov 20").message);
-    expect(r.day).toEqual(["market_numbers", "the_stock_row", "stock_data", "other_analysts"]);
+    expect(r.day).toEqual(["market_numbers", "the_stock_row", "stock_data"]);
   });
 });
