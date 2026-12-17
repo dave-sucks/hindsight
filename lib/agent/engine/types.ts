@@ -38,8 +38,6 @@ export type ContextId =
   | "portfolio_digest"
   | "the_book"
   | "the_book_lines"
-  | "this_week"
-  | "headlines"
   | "industries"
   | "manager_writeup"
   | "look_back_writeup"

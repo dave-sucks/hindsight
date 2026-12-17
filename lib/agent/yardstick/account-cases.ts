@@ -93,36 +93,6 @@ export function snapshotOf(portfolio: string): { held: Holding[]; waiting: Waiti
   return { held, waiting };
 }
 
-/**
- * "Your stocks this week" as a run at `at` could have read it, from a read
- * made later as of that moment: the vendors now carry what came after it.
- * A report dated after the run's day, or on its day after the close while the
- * run was before 4 PM, is taken out; so is a filing dated the run's day or
- * after, since EDGAR gives the day a filing was made, not its time. A
- * section left empty is taken out with its heading.
- */
-export function weekAsOf(text: string, at: Date): { text: string; dropped: string[] } {
-  const day = at.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
-  const afterClose = Number(at.toLocaleString("en-US", { hour: "numeric", hour12: false, timeZone: "America/New_York" })) >= 16;
-  const dropped: string[] = [];
-  const kept = text.split("\n").filter((line) => {
-    const m = /^- ([A-Z][A-Z.]*) (\d{4}-\d{2}-\d{2}): (.*)$/.exec(line);
-    if (!m) return true;
-    const [, ticker, date, rest] = m;
-    const report = rest.startsWith("Reported");
-    const later = date > day || (date === day && (report ? rest.includes("(after close)") && !afterClose : true));
-    if (later) dropped.push(`${ticker} ${date} ${report ? "report" : "filing"}`);
-    return !later;
-  });
-  const out: string[] = [];
-  kept.forEach((line, i) => {
-    const heading = !line.startsWith("- ") && !line.startsWith("## ") && line.endsWith(":");
-    if (heading && !(kept[i + 1] ?? "").startsWith("- ")) return;
-    out.push(line);
-  });
-  return { text: out.join("\n"), dropped };
-}
-
 /** The tickers of our stocks as the day's book printed them: the stock table's rows, or the older list's lines. */
 export function bookTickers(theBook: string): string[] {
   const out = new Set<string>();
@@ -156,9 +126,14 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
       if (text != null) pieces.push({ id: piece, text });
     } else context[id] = text;
   }
-  // A case's day keeps no up-front calls but its book, sent then as text: today it is the record's get_stocks read.
-  const bookCall = record.calls?.find((c) => c.tool === "get_stocks");
-  const calls = bookCall && facts.the_book != null ? [handCall("get_stocks", bookCall.input, facts.the_book)] : [];
+  // A case's day keeps no up-front calls, only what it printed under the old names: the book was the first get_stocks read, the headlines get_news's, the week get_sec_filings'.
+  const old = facts as Record<string, string | undefined>;
+  let book = old.the_book;
+  const calls = (record.calls ?? []).map((c) => {
+    const said = c.tool === "get_news" ? old.headlines : c.tool === "get_sec_filings" ? old.this_week : c.tool === "get_stocks" ? book : undefined;
+    if (c.tool === "get_stocks") book = undefined;
+    return handCall(c.tool, c.input, said ?? "Not recorded for this day.");
+  });
   return { request: composeAgentRequest(record, input, { pieces, context, calls }), missing };
 }
 

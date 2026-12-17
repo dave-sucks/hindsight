@@ -6,7 +6,7 @@
  * stocks. Its instructions are its own text, the same on every run. Its
  * context: the market numbers and the industry funds against the S&P, the
  * stock table (every stock a line, as the Portfolio Manager
- * reads it), its stocks' week and headlines, its notes of the last 5 days
+ * reads it), its stocks' headlines, filings and reports, its notes of the last 5 days
  * and its own last digest, whole, links included (`reviewer_writeup`). It opens the stocks a headline touches with get_stocks, together, at
  * a row's depth (Hindsight Issues ER-138: a news desk scans the book as lines,
  * then opens the cases a headline touches).
@@ -62,10 +62,15 @@ export const MARKET_REVIEWER: RunnableRecord = {
   maxOutputTokens: 20_000,
   reply: { name: "market_review", schema: (input) => replySchema(input.stocks ?? []) },
   instructions: ["market-reviewer.md"],
-  context: ["market_numbers", "industries", "this_week", "headlines", "reviewer_notes", "reviewer_writeup", "message"],
-  // The book: every stock we hold and watch, a line each.
-  calls: [{ tool: "get_stocks", input: { detail: "line" } }],
-  tools: ["get_stocks", "web_search"],
+  context: ["market_numbers", "industries", "reviewer_notes", "reviewer_writeup", "message"],
+  // The book, every stock a line; then the headlines since the last close, the week's material filings and the reports of the last 5 sessions (with their surprise against the estimates) on every stock we hold and watch.
+  calls: [
+    { tool: "get_stocks", input: { detail: "line" } },
+    { tool: "get_news", input: { ours: true } },
+    { tool: "get_sec_filings", input: { scope: "coverage", tier: "MATERIAL", days: 7 } },
+    { tool: "get_stocks", input: { ours: "only", filters: [{ column: "sessions_since_report", max: 4 }], sort_by: "eps_surprise" } },
+  ],
+  tools: ["get_stocks", "web_search", "get_news"],
   output: "One reply (JSON): the digest, saved for the day, and its notes (tickers: one of the stocks in this run's book), each saved on the stocks it names. A high note starts a review on a stock only through a trigger the owner saved for it (Review on a high note).",
   writeup: { field: "digest" },
 };

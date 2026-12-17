@@ -58,7 +58,6 @@ import { playbookTitle, setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { withF3WriterNeeds } from "./__fixtures__/review-f3-text";
 import { withReview25Playbooks } from "./__fixtures__/review-2-5-text";
 import { NO_RECORD_LINE } from "@/lib/performance/setup-scorecard";
-import { thisWeekText } from "@/lib/agent/context/this-week";
 import { before, partsOf } from "./__fixtures__/before";
 import { MORNING_CASES, asRunInput, type MorningCaseName } from "./__fixtures__/morning-run-cases";
 import { TRIGGER_CASES, TRIGGER_KICKOFF, type TriggerCaseName } from "./__fixtures__/trigger-run-cases";
@@ -209,7 +208,7 @@ describe("the morning run", () => {
     }
     // Expert review 2.5-9: the week's reports and filings are one block, what came out with no advice; a coming report is on its stock's row.
     const input = asRunInput((MORNING_CASES[name] as { runInput: unknown }).runInput);
-    expect(now["message:this_week"]).toBe(withPlaybookShape(thisWeekText(input.earnings, input.filings) ?? undefined));
+    expect(now["message:this_week"]).toBeUndefined();
     expect([now["message:earnings_this_week"], now["message:filings_this_week"]]).toEqual(withPlaybookShape([undefined, undefined]));
     // Expert review 2.3: the 8 PM portfolio digest retold the live snapshot a day older. ER-189: the snapshot went too; its trades are a get_trades call.
     expect(now["message:portfolio_digest"]).toBeUndefined();

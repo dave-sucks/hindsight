@@ -94,17 +94,6 @@ export const CONTEXT: Record<ContextId, ContextDef> = {
     about: "The analyst's stocks, held and watched, as its get_stocks read gives them at a line's depth: one line each of the stock table, and no rows, no rules every stock inherits and no situations. For an agent that needs to know which stocks the analyst covers, not to work them.",
     source: "lib/agent/stock-table.ts; lib/agent/context/the-book.ts (get_stocks, detail line)",
   },
-
-  this_week: {
-    title: "Your stocks this week",
-    about: "The analyst's stocks (for the account, every stock we hold and watch) that reported in the last 5 days, with their numbers, and the serious and material filings on them in the last 7 days, with what each is.",
-    source: "lib/agent/context/this-week.ts (the earnings calendar; filingsOnBook)",
-  },
-  headlines: {
-    title: "Headlines on our stocks",
-    about: "Each stock we hold and watch with its company headlines since the last close, up to 3 each, newest first: the title, the outlet and the time. One line counts the stocks with none, and one names those whose news couldn't be read.",
-    source: "lib/agent/context/headlines.ts (Finnhub company news)",
-  },
   industries: {
     title: "Industries against the S&P",
     about: "Each industry fund in the GICS table, by its 3-month return against the S&P's, best to worst, under the market's heading after the market numbers. The sector funds are the market numbers' line; a stock's industry is on its own line.",

@@ -59,7 +59,7 @@ import { etDateOf } from "@/lib/market-data/intraday-window";
 import { factsSentFirst, REQUEST_ROLE, type RequestRecord } from "@/lib/agent/run-requests";
 import type { DayFacts } from "@/lib/agent/yardstick/day-facts";
 import { caseToWrite } from "@/lib/agent/yardstick/made-up-account";
-import { bookTickers, inTodaysNames, snapshotOf, weekAsOf, type AccountAgent, type Holding, type Waiting } from "@/lib/agent/yardstick/account-cases";
+import { bookTickers, inTodaysNames, snapshotOf, type AccountAgent, type Holding, type Waiting } from "@/lib/agent/yardstick/account-cases";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
 import { openingOf, PIECE_OF } from "@/lib/agent/engine/engine";
@@ -332,13 +332,7 @@ async function accountRun(runId: string, run: { mode: string; startedAt: Date; e
   for (const e of record.context) {
     const id = e as ContextId;
     if (e === "message" || sentFacts[id] != null || PIECE_OF[id]) continue;
-    let text = id === "the_analyst" ? await dayRooms(book, run.startedAt, snap.held, snap.waiting, notes) : await (FACTS as Record<string, { account?: (r: ContextRun) => Promise<string | null> }>)[id]?.account?.(ctxRun);
-    // The vendors now carry what came after the run: a report or filing from after its moment is taken out.
-    if (text && id === "this_week") {
-      const asOf = weekAsOf(text, run.startedAt);
-      text = asOf.text;
-      if (asOf.dropped.length) notes.push(`cutFacts.this_week: taken out as after the run (a report after its moment; a filing dated its day, since EDGAR gives no time): ${asOf.dropped.join(", ")}`);
-    }
+    const text = id === "the_analyst" ? await dayRooms(book, run.startedAt, snap.held, snap.waiting, notes) : await (FACTS as Record<string, { account?: (r: ContextRun) => Promise<string | null> }>)[id]?.account?.(ctxRun);
     if (text && /couldn't be read|rate limited/.test(text)) console.warn(`WARNING: cutFacts.${id} has a failed read in it; cut the case again later: ${text.split("\n").find((l) => /couldn't be read|rate limited/.test(l))}`);
     if (text) cutFacts[id] = text;
     if (id !== "the_analyst") notes.push(`cutFacts.${id}: written at the cut by today's loader as of the run's moment, on the day's ${tickers.length} stocks${text ? "" : " (it had nothing to say)"}`);

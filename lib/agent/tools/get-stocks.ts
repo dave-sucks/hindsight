@@ -83,7 +83,7 @@ const schema = ourSchema.omit({ tickers: true, since: true, sort_by: true, limit
   since: ymd
     .optional()
     .describe("A New York date: our stocks passed on or dropped since then; at full, each named stock's move since then against the S&P's."),
-  ours: z.enum(["keep", "leave_out"]).optional().describe("On a screen, the stocks we hold or watch: kept (default) or left out."),
+  ours: z.enum(["keep", "leave_out", "only"]).optional().describe("On a screen, the stocks we hold or watch: kept with the rest (default), left out, or the only ones."),
   filters: z
     .array(
       z.object({
@@ -216,6 +216,7 @@ function filtersSaid(args: Args, read: ReturnType<typeof readFilters>): string {
   if (args.events_within_days != null) parts.push(`an FDA decision dated within ${args.events_within_days} days`);
   if (args.analyst_universe) parts.push("in this analyst's universe");
   if (args.ours === "leave_out") parts.push("not ours");
+  if (args.ours === "only") parts.push("ours");
   return parts.join("; ");
 }
 
@@ -365,6 +366,7 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
   });
   const live = new Set([...ours].filter(([, o]) => LIVE_WORDS.has(o.status)).map(([t]) => t));
   if (args.ours === "leave_out") pool = pool.filter((s) => !live.has(s.ticker));
+  if (args.ours === "only") pool = pool.filter((s) => live.has(s.ticker));
   // FDA decisions dated in the companies' own 8-Ks: the stocks with one in the window, each with its event.
   const events = args.events_within_days != null ? await searchCatalystEvents({ now, eventWindowDays: [0, args.events_within_days] }) : null;
   if (events?.error) return said(`FDA dates unavailable: ${events.error}. This is not "nothing scheduled".`);

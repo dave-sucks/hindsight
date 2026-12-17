@@ -18,8 +18,6 @@ import { lookBackWriteup, managerWriteup, reviewerWriteup } from "./writeups";
 import { situations } from "./situations";
 import { analystRoom, theAnalyst } from "./the-analyst";
 import { theBook, theBookLines } from "./the-book";
-import { thisWeek } from "./this-week";
-import { headlines } from "./headlines";
 import { industries } from "./industries";
 
 export type { ContextRun } from "./fact";
@@ -37,8 +35,6 @@ export const FACTS: Record<Exclude<ContextId, "market_numbers" | "market_digest"
   situations,
   the_book: theBook,
   the_book_lines: theBookLines,
-  this_week: thisWeek,
-  headlines,
   industries,
   manager_writeup: managerWriteup,
   look_back_writeup: lookBackWriteup,

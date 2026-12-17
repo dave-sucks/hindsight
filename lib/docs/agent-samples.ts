@@ -15,6 +15,7 @@
 import { bookReadText, stockTableText } from "@/lib/agent/context/the-book";
 import { STANDIN_MARKET_NUMBERS } from "@/lib/agent/__fixtures__/market-numbers-standin";
 import { STANDIN_SNAPSHOT } from "@/lib/agent/__fixtures__/portfolio-snapshot-standin";
+import { answered } from "@/lib/agent/engine/__fixtures__/answered";
 import { CHAT_CASES } from "@/lib/agent/engine/__fixtures__/chat-cases";
 import { MORNING_CASES, asRunInput } from "@/lib/agent/engine/__fixtures__/morning-run-cases";
 import { TRIGGER_CASES, TRIGGER_KICKOFF } from "@/lib/agent/engine/__fixtures__/trigger-run-cases";
@@ -33,8 +34,7 @@ import { analystPlaybooksText, thePlaybookText } from "@/lib/agent/context/playb
 import { marketNumbersText } from "@/lib/market-data/market-numbers";
 import { analystBrief } from "@/lib/agent/analyst-brief";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
-import { thisWeekText } from "@/lib/agent/context/this-week";
-import { headlinesText } from "@/lib/agent/context/headlines";
+import { headlinesText } from "@/lib/agent/tools/get-news";
 import { fundsBoardText } from "@/lib/market-data/funds-board";
 import { STANDIN_FUNDS_BOARD } from "@/lib/market-data/__fixtures__/funds-board-standin";
 import { priorSessionCloseAt } from "@/lib/market-hours";
@@ -125,10 +125,9 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
         pieces: PIECES,
-        calls: [],
+        // What its calls read: the book, the headlines on it since the last close, then its filings and reports (each in the tool's own words).
+        calls: answered(record, {}, { get_news: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)), get_sec_filings: "- CCC 2026-11-11: 8-K: entry into a material agreement · material", get_stocks: [OUR_STOCKS, "No reports in the last 5 sessions."] }),
         context: {
-          this_week: thisWeekText({ justReported: [] }, { recent: [{ ticker: "CCC", date: "2026-11-11", summary: "8-K: entry into a material agreement", tier: "material", url: "https://www.sec.gov/" }] }),
-          headlines: headlinesText(new Map([["AAA", [{ title: "AAA cuts its full-year outlook", source: "Wire", at: new Date("2026-11-12T11:30:00Z") }]], ["BBB", []], ["CCC", []]]), priorSessionCloseAt(SAMPLE_NOW)),
           industries: fundsBoardText(STANDIN_FUNDS_BOARD),
           reviewer_notes: "## Your notes in the last 5 days\n- none",
           reviewer_writeup: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\n### Market overview\nStocks slipped on rates.",

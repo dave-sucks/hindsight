@@ -86,6 +86,8 @@ export const MODES: Record<AgentMode, ModeConfig> = {
       "get_stocks",
       "web_search",
       "get_sec_filings",
+      // The headlines on stocks since a time.
+      "get_news",
       // Write: manage the existing book only, one job a tool
       "write_note",
       "edit_triggers",
