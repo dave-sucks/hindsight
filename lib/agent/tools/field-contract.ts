@@ -259,6 +259,13 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("limit", "JUDGED", { note: "1 to 10, default 1." }),
   ],
   get_market_context: [f("detail", "CHOSEN", { note: "line, the market's numbers; full adds the industry funds against the S&P." })],
+  /** The discovery agents and their graded picks, as the Agents page reads them. */
+  get_discovery: [
+    f("agent", "IDENTITY", { note: "A discovery agent by name or id; a miss names them." }),
+    f("since", "JUDGED", { note: "A New York date, YYYY-MM-DD." }),
+    f("detail", "CHOSEN"),
+    f("limit", "JUDGED", { note: "One agent's picks, 1 to 100, default 30; the reply says how many more." }),
+  ],
   /** The playbooks as Settings → Playbook shows them. */
   get_playbooks: [
     f("names", "IDENTITY", { note: "Playbooks by name or id; a miss names the playbooks there are." }),
