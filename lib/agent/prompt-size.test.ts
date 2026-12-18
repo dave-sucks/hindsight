@@ -101,7 +101,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +259, ER-189 H, every agent's context its up-front calls: its sentences name the reads made before the first message, and the house rule on them names no block.
   // 2026-12-17: +370, ER-208: the house rules say the trading call (whether, when, how much, where the stop goes) is the agent's, made and said why, inside the owner's settings: a setting that stops a trade gets the best trade inside it, never the setting changed; a size the owner names is theirs.
   // 2026-12-17: +276, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call (+356); the morning run's own line to say which stocks and what it is checking goes (−80).
-  daily: 42_541,
+  // 2026-12-17: +289, ER-201: the house rules say a trade you proposed that waits for the owner is a decision already made, like a trigger: kept unless something it didn't weigh came since or it breaks the strategy or its playbook (ORCL, Dec 16: a buy taken back 30 minutes later on the facts its reason had weighed).
+  daily: 42_830,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -185,7 +186,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +139, ER-189 H, every agent's context its up-front calls: the same, and what each situation asks is in its get_stocks read.
   // 2026-12-17: +370, ER-208: the same house rules.
   // 2026-12-17: +318, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call (+356); the trigger run's "every turn calls a tool; a turn with only text ends the run" is now said there, and its line is "decide without asking" (−38).
-  tactical: 17_086,
+  // 2026-12-17: +289, ER-201: the same house rules.
+  tactical: 17_375,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -247,7 +249,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +167, ER-189 H, every agent's context its up-front calls: the same, its analyst and playbooks are its reads.
   // 2026-12-17: +370, ER-208: the same house rules.
   // 2026-12-17: +356, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call.
-  writer: 16_149,
+  // 2026-12-17: +289, ER-201: the same house rules.
+  writer: 16_438,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -309,7 +312,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: −696, ER-189 H, every agent's context its up-front calls: the chat's analysts are its get_analysts read before each message, not its text.
   // 2026-12-17: +1,318, ER-208: the same house rules (+370); the chat imports how a buy's stop is weighed when it doesn't fit, the trigger run's own text (+930); its opening is the owner's stock expert, who leads a trading question with its call, and the hand-backs ("leave the decision with them", "leave the choice to them", ask what they want with a waiting trade) go (+18).
   // 2026-12-17: +356, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call.
-  chat: 20_890,
+  // 2026-12-17: +289, ER-201: the same house rules.
+  chat: 21_179,
 };
 
 /**
