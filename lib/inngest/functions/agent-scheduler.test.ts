@@ -59,7 +59,7 @@ async function load(schedule: ScheduledAgent[], opts: { tradingDay?: boolean; st
     }));
     jest.doMock("@/lib/auth/account", () => ({ getOwnerUserId: async (a: string) => (a === "acct_orphan" ? null : "user_1") }));
     jest.doMock("@/lib/market-hours", () => ({ isTradingDay: () => opts.tradingDay ?? true }));
-    jest.doMock("@/lib/agent/portfolio-manager/run", () => ({ PORTFOLIO_MANAGER_RUN: agentOf("portfolio_manager") }));
+    jest.doMock("@/lib/agent/portfolio-manager/run", () => ({ PORTFOLIO_MANAGER_RUN: agentOf("portfolio_manager"), accountAgentRun: (r: { id: AgentId }) => agentOf(r.id) }));
     jest.doMock("@/lib/agent/discovery/run", () => ({ DISCOVERY_RUNS: { discovery_earnings_winners: agentOf("discovery_earnings_winners"), discovery_second_look: agentOf("discovery_second_look"), discovery_leaders: agentOf("discovery_leaders"), discovery_fda_dates: agentOf("discovery_fda_dates"), discovery_quality_bench: agentOf("discovery_quality_bench") } }));
     const mod = await import("./agent-scheduler");
     scheduled = mod.SCHEDULED_RUNS;
@@ -224,6 +224,12 @@ describe("the schedule", () => {
     expect(whenItRuns({ id: "look_back" })).toBe("Friday at 5:00 PM ET, one run per traded book.");
   });
 
+  it("has the desk review on, the 1st of each month at 6:00 PM, per book, any day, with no message", () => {
+    const { SCHEDULE, whenItRuns } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
+    expect(SCHEDULE).toContainEqual({ agent: "desk_review", cron: "0 18 1 * *", per: "book", marketDaysOnly: false, on: true });
+    expect(whenItRuns({ id: "desk_review" })).toBe("The 1st of each month at 6:00 PM ET, one run per traded book.");
+  });
+
   it("has a way to run each agent on it", async () => {
     const { SCHEDULE } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
     const { scheduled } = await load([...SCHEDULE], { standIns: false });
@@ -271,8 +277,8 @@ describe("the schedule", () => {
   it("runs every scheduled agent as a run that takes no messages, so its page never starts a second agent on it", () => {
     const { SCHEDULE } = jest.requireActual("@/lib/agent/engine/schedule") as typeof import("@/lib/agent/engine/schedule");
     const { READ_ONLY_RUN_MODES } = jest.requireActual("@/lib/runs/modes") as typeof import("@/lib/runs/modes");
-    const MODES: Record<string, string> = { portfolio_manager: "PORTFOLIO_MANAGER", look_back: "LOOK_BACK" };
-    for (const s of SCHEDULE) expect([s.agent, READ_ONLY_RUN_MODES.has(s.per === "feeds" ? "DISCOVERY" : MODES[s.agent])]).toEqual([s.agent, true]);
+    const { runModeOf } = jest.requireActual("@/lib/runs/agent-runs") as typeof import("@/lib/runs/agent-runs");
+    for (const s of SCHEDULE) expect([s.agent, READ_ONLY_RUN_MODES.has(runModeOf(s.agent))]).toEqual([s.agent, true]);
   });
 
   it("is due by the minute in New York, in winter and in summer", () => {
@@ -285,6 +291,8 @@ describe("the schedule", () => {
     expect(agents("2026-06-01T18:30:00-05:00")).toEqual([]);
     expect(agents("2026-06-01T18:31:00-04:00")).toEqual([]);
     expect(agents("2026-12-19T18:30:00-05:00")).toEqual([]);
+    // Friday January 1, 2027, a market holiday: the desk review runs any day.
+    expect(agents("2027-01-01T18:00:00-05:00")).toEqual(["desk_review"]);
   });
 
   it("reads a cron's lists, ranges, steps and Sunday as 0 or 7, and a day of the month and of the week as either one", () => {

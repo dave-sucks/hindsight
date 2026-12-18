@@ -90,7 +90,7 @@ import { savedReply } from "@/lib/agent/run-thesis-writer";
 import { PORTFOLIO_MANAGER } from "@/lib/agent/engine/agents/portfolio-manager";
 import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
 import { accountRequest, gradeManager, gradeReviewer, type Graded, type ManagerGrade, type ReviewerGrade, type ReviewNoteLike } from "@/lib/agent/yardstick/account-cases";
-import { LOOK_BACK_RUN_MODE } from "@/lib/agent/look-back/run";
+import { runModeOf } from "@/lib/runs/agent-runs";
 import { LOOK_BACK } from "@/lib/agent/engine/agents/look-back";
 import { gradeLookBack, type LookBackGrade } from "@/lib/agent/yardstick/account-cases";
 import { answerRead, frozenState, readsIn, type FrozenState, type ModelHook, type ModelOutput, type RecordedRead } from "@/lib/agent/yardstick/frozen-reads";
@@ -945,7 +945,7 @@ function accountRequestOf(c: HeroCase, now: Date) {
 /** The Portfolio Manager's or the look back's tools as its run builds them (managerArgs): its record's, made for its run, described and never run. */
 function managerTools(c: HeroCase, record: AgentRecord, held: string[], book: string[]): ToolSet {
   const env = (c.promptArgs as { environment?: string }).environment === "PAPER" ? "PAPER" : "LIVE";
-  const runMode = record === LOOK_BACK ? LOOK_BACK_RUN_MODE : "PORTFOLIO_MANAGER";
+  const runMode = runModeOf(record.id);
   const all = createResearchTools({ runId: "hero-case", userId: "hero", accountId: "hero", runMode, subject: "account", runEnvironment: env, positionTickers: held, watchlist: book } as never) as Record<string, { description?: string; inputSchema: unknown; toModelOutput?: unknown }>;
   return Object.fromEntries(record.tools.filter((n) => all[n]).map((n) => [n, { description: all[n].description, inputSchema: all[n].inputSchema, toModelOutput: all[n].toModelOutput }])) as ToolSet;
 }

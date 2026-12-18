@@ -1,6 +1,6 @@
 /**
  * The look back: the desk's weekly review of what it has. Fridays after the
- * close, one run per traded book (lib/agent/look-back/run.ts), it goes over
+ * close, one run per traded book (accountAgentRun), it goes over
  * each stock we hold, watch, passed on or dropped, and each trade proposed and
  * how the owner answered it, grading each decision about four weeks on, and
  * writes the week by analyst and by playbook. Its findings are notes on stocks

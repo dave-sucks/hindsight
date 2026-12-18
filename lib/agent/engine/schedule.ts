@@ -39,6 +39,8 @@ export const SCHEDULE: readonly ScheduledAgent[] = [
   { agent: "portfolio_manager", cron: "30 10 * * 4", per: "book", marketDaysOnly: true, on: true },
   // The look back: Fridays after the close, the desk's weekly review of what it did and what happened after.
   { agent: "look_back", cron: "0 17 * * 5", per: "book", marketDaysOnly: true, on: true },
+  // The desk review: the 1st of each month, any day, the month's look at how the desk is set up.
+  { agent: "desk_review", cron: "0 18 1 * *", per: "book", marketDaysOnly: false, on: true },
   // Discovery agents: each runs only for the analysts the owner has it feed, while it is on Trial or On (its sheet on the Agents page).
   // Earnings winners: each trading evening, an hour after the 5:30 PM job builds the screen table (lib/inngest/functions/market-prices.ts).
   { agent: "discovery_earnings_winners", cron: "30 18 * * 1-5", per: "feeds", marketDaysOnly: true, on: true, message: "Work today's earnings reports for this analyst." },

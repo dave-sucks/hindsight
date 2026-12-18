@@ -125,6 +125,26 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       }),
     }),
   },
+  desk_review: {
+    from: "the stand-in book, with the month's look backs",
+    build: (record) => ({
+      request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
+        // What its calls read: the analysts with what each may cover, the market with its industries, the account with the record by analyst and by playbook, the month's look backs, its own last write-up (none on its first run).
+        calls: answered(record, { environment: "PAPER" }, {
+          get_analysts: analystsTable([CASE_ANALYST_LINE]),
+          get_market_context: MARKET_FULL,
+          get_positions: [
+            `${portfolioPieceText(STANDIN_SNAPSHOT)}\n\n4 positions sold. By analyst:\n- Momentum Leaders: 4 sold, 2 won, made $1,240, lost $910, average 0.4R, gave back 38% of the high; the S&P +2.1% over the same days`,
+            `${portfolioPieceText(STANDIN_SNAPSHOT)}\n\n4 positions sold. By playbook:\n- Base breakout: 3 sold, 2 won, made $1,240, lost $560, average 0.6R\n- none: 1 sold, lost $350`,
+          ],
+          get_writeups: [
+            "## Look back's write-ups\nWritten Fri, Nov 6:\n\n### Act on now\nCCC ran 12% past its buy line with no buy: a note for its analyst.",
+            "No Desk review write-up yet.",
+          ],
+        }),
+      }),
+    }),
+  },
   market_reviewer: {
     from: "the stand-in book, its two holdings and a watch",
     build: (record) => ({

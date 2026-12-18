@@ -13,7 +13,7 @@ This folder is the guide, and this page is where to start. The /docs pages in th
 
 The folders match the sidebar:
 
-- `agents/`: one doc per agent: Discovery, the Writer, the morning and trigger runs, After the buy, chat, the Market Reviewer, the Portfolio Digest, the Portfolio Manager, the look back and the analyst builder.
+- `agents/`: one doc per agent: Discovery, the Writer, the morning and trigger runs, After the buy, chat, the Market Reviewer, the Portfolio Digest, the Portfolio Manager, the look back, the desk review and the analyst builder.
 - `concepts/`: how an agent is built, theses, triggers, analysts, situations, how a review works, approvals and price targets.
 - `deep-dives/`: one mechanism or workflow end to end, like [saving a thesis](deep-dives/saving-a-thesis.md).
 - `reference/`: exact lists built from the code, like the [Situations library](reference/situations-library.md).
@@ -50,6 +50,7 @@ The agents that work on a stock have the same five sections, in the same order: 
 - **[The Portfolio Digest](agents/portfolio-digest.md):** at 8 PM, your account's day, written from one snapshot of your portfolio.
 - **[Portfolio Manager](agents/portfolio-manager.md):** once a week, reads the whole account and decides where the money belongs.
 - **[The look back](agents/look-back.md):** Fridays after the close, the weekly review of what we have: what to act on now, the decisions from four weeks back and what each answer made or cost, and the week by analyst and playbook.
+- **[The desk review](agents/desk-review.md):** on the 1st of each month, how the desk is set up: the market, how the money is split, each analyst and playbook, the discovery agents and what we lack, with one or two suggested changes, each a button away from being made.
 - **[The analyst builder](agents/analyst-builder.md):** interviews you and proposes a whole analyst, checked against today's market. It sets up the analysts the other agents work for.
 
 ## The concepts

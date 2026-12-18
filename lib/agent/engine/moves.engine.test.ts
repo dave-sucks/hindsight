@@ -85,6 +85,7 @@ const NEW: Record<string, string> = {
   "sample.discovery_fda_dates": "FDA dates is a new agent (review 5.9-7, 2026-12-09): main never sent it",
   "sample.discovery_quality_bench": "Quality bench is a new agent (review 5.9-8, 2026-12-09): main never sent it",
   "sample.look_back": "The look back is a new agent (review 12.1, 2026-12-09): main never sent it",
+  "sample.desk_review": "The desk review is a new agent (2026-12-17): main never sent it",
 };
 
 describe("instructions are markdown files: a move, not an edit", () => {
@@ -145,6 +146,8 @@ describe("the instruction files", () => {
       // It writes notes on stocks and suggests changes to the owner, so it reads the house rules and how to write (review 12.1).
       // The five agents with get_stocks read how a stock comes to them and when to read it in full (TOOLS.md PR 7, Dec 10).
       look_back: ["rules.md", "reading-stocks.md"],
+      // It decides no trade and writes the owner its suggestions, so it reads the house rules and how to write.
+      desk_review: ["rules.md"],
     });
     expect(instructionText("writer.md").startsWith(`${instructionText("rules.md")}\n\n${instructionText("research-rules.md")}\n\n## Your job`)).toBe(true);
     expect(instructionText("trigger-run.md").endsWith(`\n\n${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`)).toBe(true);
