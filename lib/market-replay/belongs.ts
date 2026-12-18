@@ -220,7 +220,18 @@ export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
   // No year worked out of the filings, or a year's free cash flow or net income not filed, is "no numbers":
   // a compounder investor reads the annual report then, and doesn't call the business bad.
   COMPOUNDER_ACCUMULATION: [
-    { need: 0, says: "Return on capital", known: (f) => !!f.quality, pass: (f) => !!f.quality && f.quality.years.length >= FIVE && f.quality.averageReturn >= 20 && f.quality.lowestReturn >= 15 },
+    // The bar on its capital as filed, or, where goodwill and intangibles are most of that capital, on its tangible capital.
+    {
+      need: 0,
+      says: "Return on capital",
+      known: (f) => !!f.quality,
+      pass: (f) => {
+        const q = f.quality;
+        if (!q || q.years.length < FIVE) return false;
+        if (q.averageReturn >= 20 && q.lowestReturn >= 15) return true;
+        return q.averageBoughtPct != null && q.averageBoughtPct > 50 && q.averageTangible != null && q.averageTangible >= 20 && q.lowestTangible != null && q.lowestTangible >= 15;
+      },
+    },
     {
       need: 1,
       says: "Free cash flow at least 80%",

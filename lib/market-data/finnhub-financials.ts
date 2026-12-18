@@ -47,6 +47,10 @@ export interface ReportedPeriod {
   totalAssets: number | null;
   currentLiabilities: number | null;
   equity: number | null;
+  /** Goodwill: what the company paid for companies it bought over their assets. */
+  goodwill: number | null;
+  /** Intangible assets other than goodwill, net (customer lists, brands, technology bought). */
+  intangibles: number | null;
 }
 
 interface ReportItem {
@@ -96,6 +100,8 @@ const CONCEPTS = {
   totalAssets: ["Assets"],
   currentLiabilities: ["LiabilitiesCurrent"],
   equity: ["StockholdersEquity", "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],
+  goodwill: ["Goodwill"],
+  intangibles: ["IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"],
 } as const;
 
 function bareConcept(c: string | undefined): string {
@@ -166,6 +172,8 @@ export function normalizeReport(r: FinnhubReport): ReportedPeriod | null {
     totalAssets: pickConcept(bs, CONCEPTS.totalAssets),
     currentLiabilities: pickConcept(bs, CONCEPTS.currentLiabilities),
     equity: pickConcept(bs, CONCEPTS.equity),
+    goodwill: pickConcept(bs, CONCEPTS.goodwill),
+    intangibles: pickConcept(bs, CONCEPTS.intangibles),
   };
 }
 

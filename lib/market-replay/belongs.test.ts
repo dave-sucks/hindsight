@@ -91,11 +91,16 @@ describe("the who-belongs checks", () => {
   it("the compounder needs five filed years: 20% average return, none under 15%, cash 80% of income, margin within 5 points", () => {
     const setup = getSetup("COMPOUNDER_ACCUMULATION")!;
     const chart = {} as PriceStructure;
-    const years = Array.from({ length: 5 }, (_, i) => ({ year: String(2021 + i), returnOnCapital: 25, from: "OPERATING" as const, grossMarginPct: 60, freeCashFlow: 1, netIncome: 1 }));
-    const q = (o: Partial<Quality>): Quality => ({ years, averageReturn: 25, lowestReturn: 18, cashPct: 100, marginUnderHigh: 1, ...o });
+    const years = Array.from({ length: 5 }, (_, i) => ({ year: String(2021 + i), returnOnCapital: 25, boughtPct: null, returnOnTangible: null, from: "OPERATING" as const, grossMarginPct: 60, freeCashFlow: 1, netIncome: 1 }));
+    const q = (o: Partial<Quality>): Quality => ({ years, averageReturn: 25, lowestReturn: 18, averageTangible: null, lowestTangible: null, averageBoughtPct: null, cashPct: 100, marginUnderHigh: 1, ...o });
     expect(belongs(setup, { chart, quality: q({}) })).toBe(true);
     expect(belongs(setup, { chart, quality: q({ marginUnderHigh: null }) })).toBe(true);
     expect(belongs(setup, { chart, quality: q({ lowestReturn: 14 }) })).toBe(false);
+    // Mostly goodwill and intangibles: the bar is read on tangible capital (ICE: 8.4% on capital, 84% on tangible capital, 87% of it bought).
+    const bought = { averageReturn: 8.4, lowestReturn: 7.2, averageTangible: 84, lowestTangible: 33.2, averageBoughtPct: 87 };
+    expect(belongs(setup, { chart, quality: q(bought) })).toBe(true);
+    expect(belongs(setup, { chart, quality: q({ ...bought, averageBoughtPct: 40 }) })).toBe(false);
+    expect(belongs(setup, { chart, quality: q({ ...bought, lowestTangible: 14 }) })).toBe(false);
     expect(belongs(setup, { chart, quality: q({ cashPct: 79 }) })).toBe(false);
     expect(belongs(setup, { chart, quality: q({ marginUnderHigh: 5.1 }) })).toBe(false);
     expect(belongs(setup, { chart, quality: q({ years: years.slice(1) }) })).toBe(false);
@@ -105,9 +110,9 @@ describe("the who-belongs checks", () => {
   it("a stock whose filings give no quality numbers has \"no numbers\", counted apart from a fail and never watched (expert review 1.0a-7)", () => {
     const setup = getSetup("COMPOUNDER_ACCUMULATION")!;
     const chart = {} as PriceStructure;
-    const good = { from: "OPERATING", returnOnCapital: 25, grossMarginPct: 60, freeCashFlow: 1, netIncome: 1 };
+    const good = { from: "OPERATING", returnOnCapital: 25, boughtPct: null, returnOnTangible: null, grossMarginPct: 60, freeCashFlow: 1, netIncome: 1 };
     const years = Array.from({ length: 5 }, (_, i) => ({ ...good, year: String(2021 + i) })) as Quality["years"];
-    const q = (o: Partial<Quality>): Quality => ({ years, averageReturn: 25, lowestReturn: 18, cashPct: 100, marginUnderHigh: 1, ...o });
+    const q = (o: Partial<Quality>): Quality => ({ years, averageReturn: 25, lowestReturn: 18, averageTangible: null, lowestTangible: null, averageBoughtPct: null, cashPct: 100, marginUnderHigh: 1, ...o });
     expect(verdict(setup, { chart, quality: q({}) })).toBe("passes");
     expect(verdict(setup, { chart, quality: null })).toBe("no numbers");
     // One year's free cash flow isn't filed: the cash line is unknown, the rest pass.
