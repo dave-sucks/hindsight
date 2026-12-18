@@ -97,7 +97,6 @@ function thesisRow(over: Record<string, unknown>) {
     status: "WATCHING",
     horizon: "TARGET",
     coreBelief: "Belief sentence.",
-    bullCase: { bullets: [{ text: "bull 1" }] },
     bearCase: { bullets: [{ text: "bear 1" }] },
     keyAssumptions: ["a1", "a2"],
     invalidationConds: ["i1", "i2"],
@@ -197,7 +196,7 @@ describe("get_stocks — one depth for every stock (MORNING_PLAN)", () => {
       expect(r.thesis).toBeDefined();
       expect(r.thesis!.ticker).toBe(r.ticker);
       // The raw row keeps the narrative payload; what the model reads of it is rowForModel's.
-      expect(r.thesis!.bullCase).toBeDefined();
+      expect(r.thesis!.bearCase).toBeDefined();
     }
     // Which one is in a situation is its row's own: the PROMOTED (must-resolve) stock, not the quiet one.
     expect(rowOf(rows, "PROMO")!.situations.length).toBeGreaterThan(0);
@@ -238,7 +237,7 @@ describe("get_stocks — one depth for every stock (MORNING_PLAN)", () => {
     const full = await run(makeCtx("MORNING_PLAN"), { tickers: ["QUIET"], detail: "full" });
     expect(full.data.detail).toBe("full");
     expect(thesesIn(full.data)).toHaveLength(1);
-    expect(thesesIn(full.data)[0].bullCase).toBeDefined();
+    expect(thesesIn(full.data)[0].bearCase).toBeDefined();
   });
 
   it("a list in full sends every stock in full, the quiet one too: the depth is every stock's", async () => {
@@ -249,7 +248,7 @@ describe("get_stocks — one depth for every stock (MORNING_PLAN)", () => {
     expect(res.data.detail).toBe("full");
     expect(rowOf(res, "QUIET")!.situations).toEqual([]);
     expect(rowOf(res, "QUIET")!.thesis).toBeDefined();
-    expect(rowOf(res, "QUIET")!.thesis!.bullCase).toBeDefined();
+    expect(rowOf(res, "QUIET")!.thesis!.bearCase).toBeDefined();
   });
 
   it("a ticker read at an explicit detail:\"row\" is read at row: the stock carries its thesis", async () => {
@@ -262,7 +261,7 @@ describe("get_stocks — one depth for every stock (MORNING_PLAN)", () => {
 
     expect(res.data.detail).toBe("row");
     expect(thesesIn(res.data)).toHaveLength(1);
-    expect(thesesIn(res.data)[0].bullCase).toBeDefined();
+    expect(thesesIn(res.data)[0].bearCase).toBeDefined();
   });
 
   it("a 40-day-old buy level on the live price is not a situation by itself", async () => {
@@ -335,7 +334,7 @@ describe("get_stocks — one depth for every stock (MORNING_PLAN)", () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const row = thesesIn(res.data)[0] as any;
     expect(row.ticker).toBe("HELD");
-    expect(row.bullCase).toBeDefined(); // full weight
+    expect(row.bearCase).toBeDefined(); // full weight
 
     // The standing order still fires: the trigger evaluator is untouched and
     // the sale is still proposed every day the price is past the line.
@@ -426,7 +425,7 @@ describe("get_stocks — one depth for every stock (MORNING_PLAN)", () => {
 
     expect(rowsOf(res)).toHaveLength(1);
     expect(rowOf(res, "QUIET")!.thesis).toBeDefined();
-    expect(rowOf(res, "QUIET")!.thesis!.bullCase).toBeDefined();
+    expect(rowOf(res, "QUIET")!.thesis!.bearCase).toBeDefined();
   });
 });
 

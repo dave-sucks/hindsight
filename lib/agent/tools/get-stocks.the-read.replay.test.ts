@@ -9,7 +9,7 @@
  * last visit.
  *
  * Now: a stock in a situation is the short row (the belief, the plan, the
- * snapshot's first paragraph, the score; no bull or bear case); the raw
+ * snapshot's first paragraph, the score; no bear case); the raw
  * history and the research essays come back on a read of named stocks; every
  * row says when its research was written and at what price. The screen gets
  * the whole result as before.
@@ -105,7 +105,7 @@ describe("get_stocks — the read", () => {
     expect(modelRow).toBeDefined();
     expect(modelRow.history).toBeUndefined();
     expect(modelRow.stock).toBe("SYK · watch · long · Base breakout · outlook bullish · conviction MEDIUM");
-    // The bull and bear cases come in full, with a read by name.
+    // The bear case comes in full, with a read by name.
     for (const k of ["snapshot", "bull_case", "bear_case"]) expect([k, k in modelRow]).toEqual([k, false]);
     expect(String(modelRow.research)).toMatch(/^Written \d{4}-\d{2}-\d{2} at \$348\.00, 51 days ago\.$/);
     expect(modelRow).not.toHaveProperty("triggerState");
@@ -121,7 +121,7 @@ describe("get_stocks — the read", () => {
     expect(ceg).toMatch(/^Price: \$280\.00$/m);
     // In no situation: its block says none, and its thesis comes in full all the same.
     expect(ceg).not.toMatch(/^Situation:/m);
-    expect(ceg).toMatch(/^bull_case:|^research:/m);
+    expect(ceg).toMatch(/^bear_case:|^research:/m);
     // What the columns mean, once above the blocks.
     expect(typeof model.about).toBe("string");
     expect(model).not.toHaveProperty("quiet_theses");
@@ -138,7 +138,8 @@ describe("get_stocks — the read", () => {
     const { modelRow } = await read({ tickers: ["SYK"], detail: "full" });
     expect("history" in modelRow).toBe(false);
     expect(modelRow).not.toHaveProperty("snapshot");
-    expect(modelRow.bull_case).toEqual(["Hyperscaler power deals reprice the fleet."]);
+    // A bull case saved before it left the save is never sent.
+    expect(modelRow).not.toHaveProperty("bull_case");
     expect(modelRow.bear_case).toEqual(["Capacity auction prices fall back."]);
     expect(String(modelRow.research)).toMatch(/at \$348\.00/);
   });

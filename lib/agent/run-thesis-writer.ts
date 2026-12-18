@@ -249,7 +249,6 @@ export async function loadExistingThesis(
       catalystDate: true,
       triggers: true,
       kpis: true,
-      bullCase: true,
       bearCase: true,
       conviction: true,
       convictionRationale: true,
@@ -260,7 +259,7 @@ export async function loadExistingThesis(
   if (!row) return null;
   const has: Array<[string, unknown]> = [
     ["company", row.company], ["core_belief", row.coreBelief], ["kpis", row.kpis?.length ? row.kpis : null],
-    ["bull_case", row.bullCase], ["bear_case", row.bearCase], ["conviction", row.conviction],
+    ["bear_case", row.bearCase], ["conviction", row.conviction],
     ["conviction_rationale", row.convictionRationale], ["outlook", row.outlook], ["opinion", row.outlookReason],
   ];
   return {
@@ -762,8 +761,8 @@ export async function writerResearchPhase(
     // stays narrowed to its `null` initializer here.
     const finalDecision = accepted as ValidatedThesisDecision | null;
     const savedNow = saved as WriterSaved | null;
-    // How many of the three research sections the decision carries (a count for the run's record).
-    const sectionCount = finalDecision ? [finalDecision.company, finalDecision.bull_case?.length, finalDecision.bear_case?.length].filter(Boolean).length : 0;
+    // How many of the two research sections the decision carries (a count for the run's record).
+    const sectionCount = finalDecision ? [finalDecision.company, finalDecision.bear_case?.length].filter(Boolean).length : 0;
 
     const result: WriterResearchPhaseOutput = {
       ok: finalDecision !== null,
@@ -795,7 +794,7 @@ export async function writerResearchPhase(
       args.childRunId,
       result.ok ? "Research complete" : "Research failed",
       result.ok && finalDecision
-        ? `${sectionCount}/3 sections, ${searchCount} web search${searchCount === 1 ? "" : "es"}, decision ${finalDecision.direction} (${finalDecision.conviction ?? "—"}), submit attempts: ${submitAttempts}.`
+        ? `${sectionCount}/2 research sections sent, ${searchCount} web search${searchCount === 1 ? "" : "es"}, decision ${finalDecision.direction} (${finalDecision.conviction ?? "—"}), submit attempts: ${submitAttempts}.`
         : result.error ?? "unknown",
       {
         ticker: T,
@@ -821,7 +820,6 @@ export async function writerResearchPhase(
 type SectionArgs = Partial<
   Record<
     | "company"
-    | "bull_case"
     | "bear_case",
     unknown
   >
@@ -854,7 +852,7 @@ export function toCitationObject(raw: string): {
 }
 
 
-/** A line of the bull or bear case, saved as a bullet with its first citation ([WEB:url] or [STRUCTURED:field]) as the chip. */
+/** A line of the bear case, saved as a bullet with its first citation ([WEB:url] or [STRUCTURED:field]) as the chip. */
 function toSchemaBulletSection(lines: string[] | undefined) {
   const kept = (lines ?? []).map((l) => l.trim()).filter(Boolean);
   if (!kept.length) return undefined;
@@ -867,12 +865,10 @@ function toSchemaBulletSection(lines: string[] | undefined) {
 }
 
 /** The research sections the save writes, from the decision: each one as the Writer sent it, or left as stored when it sent none. */
-export function sectionArgsFrom(d: Pick<ThesisDecisionInput, "company" | "bull_case" | "bear_case">): SectionArgs {
+export function sectionArgsFrom(d: Pick<ThesisDecisionInput, "company" | "bear_case">): SectionArgs {
   const out: SectionArgs = {};
   // The company line is saved without its source markers: a plain column, read on every row.
   if (d.company?.trim()) out.company = withoutCitationMarkers(d.company.trim());
-  const bull = toSchemaBulletSection(d.bull_case);
-  if (bull) out.bull_case = bull;
   const bear = toSchemaBulletSection(d.bear_case);
   if (bear) out.bear_case = bear;
   return out;
@@ -1284,6 +1280,13 @@ export type WriterSaveReply =
   | { saved: true; thesisId: string; decision: ValidatedThesisDecision; reply: string; savedWithout: DroppedItem[]; kpisNote?: string }
   | { saved: false; error: string; fixable: boolean };
 
+/**
+ * What follows an accepted save, said last in its reply: the model reads the reply when it decides its next turn, and
+ * the same ask in its instructions, far from that moment, left every run writing the thesis out again after saving.
+ */
+export const SAVED_THEN_END =
+  "Once the triggers fit and anything this reply or your instructions still ask for is done, end the run with one sentence on what you decided. The thesis is stored, and the owner reads it on the stock: don't write it out again.";
+
 /** The submit_thesis tool: the decision's own rules, the save's check, then the save; its reply is the stock's triggers as saved. */
 export function makeSubmitThesisTool(opts: {
   /** The decision's rules; a function when they change once the first save lands (a new stock is then refreshed). */
@@ -1303,7 +1306,7 @@ export function makeSubmitThesisTool(opts: {
   return tool({
     description:
       "Saves the thesis. If the reply names problems, fix those fields and call it again. " +
-      "Once it saves, the reply lists the stock's triggers as saved: tailor them with edit_triggers (add your own, such as a review after the next report, and change or remove any, each with a reason), or say in one line that they fit.",
+      "Once it saves, the reply lists the stock's triggers as saved: tailor them with edit_triggers (add your own, such as a review after the next report, and change or remove any, each with a reason).",
     // Not strict, on purpose: Anthropic's strict mode compiles the schema into a grammar and refuses one with more than
     // 24 optional or 16 union-typed parameters, and this schema has far more of each; making every key
     // required-and-nullable trades the first limit for the second. So the model reads the typed schema (every trigger
@@ -1361,8 +1364,8 @@ export function makeSubmitThesisTool(opts: {
         ...(without.length ? { saved_without: without.map((x) => `${x.why} — ${x.reason}`) } : {}),
         // Old KPIs the new list left out with no reason: saved as dropped, each an Activity line.
         ...(done?.kpisNote ? { kpis_dropped: `${done.kpisNote} They are saved as dropped, each on the stock's Activity; to keep one, send kpis again with it.` } : {}),
-        instruction: without.length ? "Saved, except the items listed with this reply; each is noted on the stock." : "Saved.",
         ...(done ? { stock_now: done.reply } : {}),
+        instruction: `${without.length ? "Saved, except the items listed with this reply; each is noted on the stock." : "Saved."} ${SAVED_THEN_END}`,
       };
     },
   });
@@ -1440,7 +1443,7 @@ export function savedReply(o: {
       ? "These stay as the owner's chat left them."
       : !o.triggers.length && o.status !== "HOLDING" && directional
         ? nothingCanFire(o.ticker, o.direction!)
-        : "Tailor them with edit_triggers where this stock needs it, with your reason for each change; if they fit, say so in one line.",
+        : "Tailor them with edit_triggers where this stock needs it, with your reason for each change.",
   ].join("\n");
 }
 

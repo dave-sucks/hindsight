@@ -77,7 +77,7 @@ describe("the company's filing fills a missing event date before the check, not 
   const decision = {
     direction: "LONG" as const, rationale: "A dated FDA decision; watch until a base forms above the range low.", setup_id: "PRE_CATALYST",
     company: "Dyne Therapeutics develops oligonucleotide therapies for muscle diseases, sold to neuromuscular specialists.",
-    core_belief: mint.core_belief, kpis: mint.kpis, bull_case: ["Accepted filing.", "Clean safety."], bear_case: ["A refusal.", "Delay."],
+    core_belief: mint.core_belief, kpis: mint.kpis, bear_case: ["A refusal.", "Delay."],
     conviction: "MEDIUM" as const, conviction_rationale: mint.conviction_rationale, outlook: "BULLISH" as const, opinion: "Worth a half-size run-up trade if a base forms.",
   };
 

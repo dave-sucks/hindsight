@@ -75,7 +75,6 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 | Field | What it is |
 |---|---|
 | `company` | What the company sells, to whom and how it makes money |
-| `bull_case` | The bull case |
 | `bear_case` | The bear case |
 | `supersededBy` | The newer thesis that replaced it |
 | `paper_record` | Its record on paper: days held, the gain, the reviews |

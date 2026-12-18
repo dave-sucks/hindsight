@@ -1,5 +1,5 @@
 /**
- * A thesis's bull or bear case as the page draws it: its bullets, each with
+ * A thesis's bear case (and an old row's bull case) as the page draws it: its bullets, each with
  * its source when it names one. The column is Json and older rows carry
  * other shapes (a bare string, string bullets); anything but a sentence is
  * dropped, never drawn as a blank. Pure.

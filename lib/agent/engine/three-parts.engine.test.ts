@@ -51,6 +51,9 @@
  *   stock's trades with get_trades before it starts, not the portfolio snapshot.
  * - ER-208 (2026-12-17): the house rules say the trading call is the agent's,
  *   made inside the owner's settings (./__fixtures__/er-208-text.ts).
+ * - ER-217 to ER-221 (2026-12-18): the Writer writes less: a refresh sends the
+ *   fields that changed, no bull case, a shorter opinion, and the line on
+ *   ending the run moved to the save's reply (./__fixtures__/writer-length-text.ts).
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { withEr189HResearch, withEr189HRules, withEr189HWriter } from "./__fixtures__/er-189-h-text";
@@ -81,6 +84,7 @@ import { withReviewWords } from "./__fixtures__/review-words-text";
 import { withFitsNowRefresh, withFitsNowRules, withFitsNowWriter } from "./__fixtures__/fits-now-text";
 import { withEr149Own, withEr149Research } from "./__fixtures__/er-149-text";
 import { withEr196Research } from "./__fixtures__/er-196-text";
+import { withWriterLengthOwn, withWriterLengthResearch } from "./__fixtures__/writer-length-text";
 import { withEr149Ask } from "./__fixtures__/er-149-ask-text";
 import { withHoldingNoneHeld, withHoldingLinesHeld, withHoldingThirdPass, withOwnersMoveRules } from "./__fixtures__/holding-none-text";
 import { withEr189ERefresh } from "./__fixtures__/er-189-e-text";
@@ -239,9 +243,9 @@ describe("the Writer and the Holding refresh", () => {
     expect(now["instructions:house_rules"]).toBe(withEr208Rules(withEr189HRules(withFitsNowRules(withPlaybookShape(withRules(`${old["instructions:house_rules"]}\n\n${old["instructions:market_block_rule"]}`))))));
     expect(now["instructions:how_you_write"]).toBe(withPlaybookShape(HOW_YOU_WRITE));
     // Its one document imports the rules and the research rules, each where it printed (T1's words applied, ./__fixtures__/t1-text.ts).
-    expect(now["instructions:research_rules"]).toBe(withEr189HResearch(withEr189FResearch(withEr196Research(withEr149Research(withReviewWords(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n")))))))))))))))))));
+    expect(now["instructions:research_rules"]).toBe(withWriterLengthResearch(withEr189HResearch(withEr189FResearch(withEr196Research(withEr149Research(withReviewWords(withPlaybookShape(withF1ResearchRules(withReview12Research(withReview51Research(withSizingResearch(withStyleResearch(withLeftovers(withReview111Research(withReview24(withThesisFields(withOutlook(withNewToolNames(RESEARCH.map((k) => old[`instructions:${k}`]).join("\n\n"))))))))))))))))))));
     // Expert review 5.5 rewrote both agents' words past their first paragraph (./__fixtures__/review-5-5-text.ts); its leftovers moved the promotion paragraph to its skill (./__fixtures__/review-leftovers-text.ts).
-    expect(now["instructions:own"]).toBe(withEr189HWriter(withEr189ERefresh(withEr149Own(withFitsNowRefresh(withFitsNowWriter(withReviewWords(withWatchWords(withPlaybookShape(withF3WriterNeeds(withF1WriterOwn(withF1HoldingRefresh(withDayOnlyBuyLines(withHoldingThirdPass(withHoldingLinesHeld(withHoldingNoneHeld(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"]))))))))))))))))))))))));
+    expect(now["instructions:own"]).toBe(withWriterLengthOwn(withEr189HWriter(withEr189ERefresh(withEr149Own(withFitsNowRefresh(withFitsNowWriter(withReviewWords(withWatchWords(withPlaybookShape(withF3WriterNeeds(withF1WriterOwn(withF1HoldingRefresh(withDayOnlyBuyLines(withHoldingThirdPass(withHoldingLinesHeld(withHoldingNoneHeld(withWriterMoveHeld(withWhoMovesHeld(withLeftovers(withReview24(withReview55(withThesisFields(withNewToolNames(own(old["instructions:job"], old["instructions:decision"])))))))))))))))))))))))));
     // The analyst, its playbooks and the stock are up-front calls (ER-189): no part of their own.
     expect(Object.keys(now).filter((k) => k.startsWith("message:")).sort()).toEqual(["message:line", "message:message"]);
     // Its message is the sender's brief as the old message had it, then the ask.

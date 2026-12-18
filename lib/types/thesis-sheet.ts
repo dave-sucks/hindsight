@@ -239,11 +239,10 @@ export interface ThesisDossier {
   conviction: "HIGH" | "MEDIUM" | "LOW" | null;
   convictionRationale: string | null;
   // ── V2 narrative dossier (PR-9 flat schema) ──────────────────────────
-  // The bull and bear cases (retypes of thesisBullets and riskFlags), each
-  // bullets-with-citations. The old summary (`snapshot`) left 2026-12-02;
-  // the six other research sections, which nothing wrote after Nov 18, left
-  // 2026-12-03.
-  bullCase: ResearchBulletSection | null;
+  // The bear case (a retype of riskFlags), bullets-with-citations. The bull
+  // case left 2026-12-18 (the belief and the opinion say why it can work); the
+  // old summary (`snapshot`) left 2026-12-02; the six other research sections,
+  // which nothing wrote after Nov 18, left 2026-12-03.
   bearCase: ResearchBulletSection | null;
   researchUpdatedAt: string | null;
   /** When the research writer last wrote this up, and the stock's price in its own pull (lib/thesis/written-up.ts). Null when no writer run saved it. */

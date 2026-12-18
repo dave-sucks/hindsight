@@ -92,7 +92,7 @@ ORDER BY child."startedAt";
    3 more chip stocks = the sourcing didn't change. That's the headline finding when it happens.
 4. **Writer quality (per dispatched thesis).** Apply the Section-A bar from the daily-run rubric:
    `conviction` set; `variantView` present + substantive for STRONG/HIGH; `convictionRationale`
-   is judgment not math-restatement; bull/bear bullets specific + adversarial; `keyAssumptions`
+   is judgment not math-restatement; bear bullets specific, adversarial and not a KPI restated; `keyAssumptions`
    falsifiable; R/R ≥ 2:1; all 9 research sections populated; **Sonar date sanity** (no "beat/
    printed" claim when the catalyst date is in the future).
 5. **Archetype fit of the scoring.** If triage scored a Compounder name through a momentum lens

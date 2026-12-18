@@ -88,7 +88,7 @@ export interface FrameworkData {
 /** What a stock's line of the stock table carries (lib/agent/stock-table.ts), by the sheet field it comes from. */
 export const LINE_KEYS = ["stock", "analyst", "price", "position", "triggers", "waiting"] as const;
 /** What the Writer's prompt carries of the existing thesis (lib/agent/run-thesis-writer.ts). */
-export const WRITER_KEYS = ["stock", "company", "belief", "opinion", "kpis", "conviction_rationale", "triggers"] as const;
+export const WRITER_KEYS = ["stock", "company", "belief", "opinion", "kpis", "conviction_rationale", "bear_case", "triggers"] as const;
 
 /** The page's CRWD row as its line of the stock table, under the column names (pinned to the builder by lib/docs/read-cases.test.ts). */
 export const EXAMPLE_LINE =
@@ -130,8 +130,7 @@ export const SHEET_FIELDS: ReadonlyArray<SheetField> = [
   { id: "company", label: "About CrowdStrike", value: "CrowdStrike sells cloud-delivered endpoint and identity security on one agent; revenue is subscription, growing about 30% a year.", keys: ["company"] },
   { id: "opinion", label: "Opinion", value: "Neutral at $432. A strong quarter, but at about 90 times this year's earnings the price already assumes years of 30% growth; I'd hold what we own and not add here. Then the reasoning: the report's numbers, what the price assumes, where I differ from the Street, what would change my mind.", keys: ["opinion"] },
   { id: "kpis", label: "KPIs", value: "Net new ARR: on track at $200M+ a quarter, broken under $180M, read at the Q3 report on December 2 · gross margin: on track at 78%+, broken under 75%", keys: ["kpis"] },
-  { id: "bull_case", label: "Bull case", value: "Five points: the beat and raise, Falcon Flex adoption, module attach, the margin step-up, the buyback.", keys: ["bull_case"] },
-  { id: "bear_case", label: "Bear case", value: "Four points: valuation at 90× earnings, the July outage's legal tail, a slowing net new ARR cohort, insider selling.", keys: ["bear_case"] },
+  { id: "bear_case", label: "Bear case", value: "Two points: valuation at 90× earnings, the July outage's legal tail.", keys: ["bear_case"] },
   { id: "conviction_rationale", label: "Conviction, with its reason", value: "MEDIUM: the business is compounding, but estimates have not moved in a month.", keys: ["conviction_rationale"] },
   { id: "research", label: "Research date", value: "Written 2026-10-05 at $39.55, 2 days ago", keys: ["research"] },
   { id: "catalyst", label: "Catalyst date", value: "2026-12-02, the next report", keys: ["catalyst"] },
@@ -185,7 +184,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     title: "An agent opens the stock by its ticker",
     body: "get_stocks with a ticker: a trigger run's stock, the Writer's, a run that looks again at one stock.",
     points: [
-      "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does, the bull case and the bear case.",
+      "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does and the bear case.",
       "Its Activity from the last 45 days.",
       "It is the longest read, so it comes for a stock the run is about.",
     ],
@@ -196,8 +195,8 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     title: "The Writer rewrites the thesis",
     body: "A rewrite was ordered: from your chat, because the write-up went stale, or the one-time rewrite of the old theses.",
     points: [
-      "The Writer gets the stock's row, the one every run reads: the company, the belief, the opinion, the KPIs, the conviction's reason and every trigger by id.",
-      "Not the old bull and bear cases: it writes them from this research. It pulls the quote, the financials, the filings, the news and the Street fresh.",
+      "The Writer gets the stock in full, as any run reads it by name: the company, the belief, the opinion, the KPIs, the conviction's reason, the bear case and every trigger by id.",
+      "It sends only what the research changed: a field it leaves out keeps what is saved. It pulls the quote, the financials, the filings, the news and the Street fresh."
     ],
   },
 ];

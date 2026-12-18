@@ -30,7 +30,6 @@ const belief = {
   opinion: "Buy the drift above the report day's middle.",
   kpis: ["Revenue growth above 30%", "Non-GAAP operating margin expanding"],
   company: "Navan sells a combined business travel booking and expense management platform to companies of every size.",
-  bull_case: ["Estimates keep rising after the report.", "Margins expand as the platform scales."],
   bear_case: ["Growth decelerates below 25%.", "The drift fails in a risk-off market."],
   conviction: "MEDIUM",
   conviction_rationale: "A clean beat in a risk-off tape.",

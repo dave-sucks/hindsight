@@ -102,7 +102,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +370, ER-208: the house rules say the trading call (whether, when, how much, where the stop goes) is the agent's, made and said why, inside the owner's settings: a setting that stops a trade gets the best trade inside it, never the setting changed; a size the owner names is theirs.
   // 2026-12-17: +276, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call (+356); the morning run's own line to say which stocks and what it is checking goes (−80).
   // 2026-12-17: +289, ER-201: the house rules say a trade you proposed that waits for the owner is a decision already made, like a trigger: kept unless something it didn't weigh came since or it breaks the strategy or its playbook (ORCL, Dec 16: a buy taken back 30 minutes later on the facts its reason had weighed).
-  daily: 42_830,
+  // 2026-12-18: +9, ER-217: the opinion is about 150 to 250 words, its reasoning a short paragraph or two; ER-218: a full read names the whole opinion and the bear case (the bull case is gone).
+  daily: 42_839,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -187,7 +188,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +370, ER-208: the same house rules.
   // 2026-12-17: +318, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call (+356); the trigger run's "every turn calls a tool; a turn with only text ends the run" is now said there, and its line is "decide without asking" (−38).
   // 2026-12-17: +289, ER-201: the same house rules.
-  tactical: 17_375,
+  // 2026-12-18: +9, the same.
+  tactical: 17_384,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -250,7 +252,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +370, ER-208: the same house rules.
   // 2026-12-17: +356, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call.
   // 2026-12-17: +289, ER-201: the same house rules.
-  writer: 16_438,
+  // 2026-12-18: −238, ER-217 to ER-221: the opinion 150 to 250 words, the bull case gone, the bear case two or three risks no KPI watches, a refresh sends only the fields that changed, and the ER-196 sentence and "if they fit, say so in one line" leave the instructions for the save's reply.
+  writer: 16_200,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -313,7 +316,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +1,318, ER-208: the same house rules (+370); the chat imports how a buy's stop is weighed when it doesn't fit, the trigger run's own text (+930); its opening is the owner's stock expert, who leads a trading question with its call, and the hand-backs ("leave the decision with them", "leave the choice to them", ask what they want with a waiting trade) go (+18).
   // 2026-12-17: +356, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call.
   // 2026-12-17: +289, ER-201: the same house rules.
-  chat: 21_179,
+  // 2026-12-18: +62, ER-217: the opinion is about 150 to 250 words, its reasoning a short paragraph or two (the shared opinion rules).
+  chat: 21_241,
 };
 
 /**
@@ -446,7 +450,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-17: −173, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes.
   // 2026-12-17: +2,228, ER-189 #1571, #1572 and H: get_analysts and get_playbooks join the list, and get_stocks says the stock table is read before the first message.
   // 2026-12-17: +38, ER-204: get_news says its default window, the close before the last session, in its description and on `since`.
-  "research-run": 35_179,
+  // 2026-12-18: +18, ER-218: get_stocks' full depth names the whole opinion and the bear case, not the bull case.
+  "research-run": 35_197,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -546,7 +551,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-14: −9, get_stocks by name defaults to a row: its description no longer says a read by ticker is in full.
   // 2026-12-17: −1,393, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes (its dates are get_stocks' events_within_days).
   // 2026-12-17: +1,029, ER-189 #1572 and H: get_playbooks joins the list, and get_stocks says the stock table is read before the first message.
-  tactical: 32_113,
+  // 2026-12-18: +18, the same.
+  tactical: 32_131,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -676,7 +682,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-17: +373, get_trades takes group: the totals by analyst, playbook or stage instead of a line each.
   // 2026-12-17: +71, get_analysts says each analyst's line names the stocks it may cover.
   // 2026-12-18: +17, get_writeups names the desk review among the agents that keep one.
-  principal: 45_529,
+  // 2026-12-18: +18, the same.
+  principal: 45_547,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 

@@ -57,16 +57,18 @@ describe("writer-only research fields", () => {
     const writerUpdate = updateThesis({ runId: "w", userId: "u", analystId: "a", runMode: "THESIS_WRITER" } as never) as unknown as { inputSchema: { safeParse: (v: unknown) => { success: boolean; data?: Record<string, unknown> } } };
     const all = createResearchTools({ runId: "m", userId: "u", accountId: "a", analystId: "an", runMode: "MORNING_PLAN", runEnvironment: "PAPER" } as never) as Record<string, unknown>;
     const agentEdit = all.edit_triggers as { inputSchema: { safeParse: (v: unknown) => { success: boolean; data?: Record<string, unknown> } } };
-    const args = { thesis_id: "t1", rationale: "Refreshed after the print.", bull_case: section };
+    const args = { thesis_id: "t1", rationale: "Refreshed after the print.", bear_case: section };
     const w = writerUpdate.inputSchema.safeParse(args);
     expect(w.success).toBe(true);
-    expect(w.data?.bull_case).toEqual(section);
-    expect(agentEdit.inputSchema.safeParse(args).data?.bull_case).toBeUndefined();
+    expect(w.data?.bear_case).toEqual(section);
+    expect(agentEdit.inputSchema.safeParse(args).data?.bear_case).toBeUndefined();
 
     const writerRecord = recordThesis({ runId: "w", userId: "u", analystId: "a", runMode: "THESIS_WRITER" } as never) as unknown as { inputSchema: { safeParse: (v: unknown) => { success: boolean; data?: Record<string, unknown>; error?: unknown } } };
-    const mint = { ticker: "CRWD", direction: "PASS", reasoning_summary: "Extended; no entry.", invalidation_conditions: ["A close back under the 50-day."], horizon: "COMPOUNDER", source_kind: "WEB_SEARCH", source_rationale: "Writer mint.", bull_case: { bullets: [{ text: "ARR re-accelerating." }] } };
+    const mint = { ticker: "CRWD", direction: "PASS", reasoning_summary: "Extended; no entry.", invalidation_conditions: ["A close back under the 50-day."], horizon: "COMPOUNDER", source_kind: "WEB_SEARCH", source_rationale: "Writer mint.", bear_case: { bullets: [{ text: "ARR growth slowing." }] } };
     const r = writerRecord.inputSchema.safeParse(mint);
     expect(r.success).toBe(true);
-    expect(r.data?.bull_case).toEqual(mint.bull_case);
+    expect(r.data?.bear_case).toEqual(mint.bear_case);
+    // The bull case left the save: the Writer's schemas drop it.
+    expect(writerUpdate.inputSchema.safeParse({ ...args, bull_case: section }).data).not.toHaveProperty("bull_case");
   });
 });

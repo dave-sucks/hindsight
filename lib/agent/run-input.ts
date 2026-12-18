@@ -16,7 +16,6 @@ import { prisma } from "@/lib/prisma";
 import { getLatestPrices, getAccount, type AlpacaCredentials } from "@/lib/alpaca";
 import {
   getThesisBearCaseBullets,
-  getThesisBullCaseBullets,
   opinionSummary,
 } from "@/lib/agent/thesis-narrative";
 import { researchAgeOf, type ResearchAge } from "@/lib/agent/thesis-research/research-age";
@@ -98,11 +97,10 @@ export interface RunInput {
     // Phase 1 read-side fix: deep-research excerpt surfaced into the
     // prompt's per-thesis block so the agent reads it on the first
     // turn without a get_stocks round-trip. snapshotText is the
-    // narrative paragraph; bullCase/bearCase are the top bullets
+    // narrative paragraph; bearCase is the top bullets
     // (capped per render to keep the prompt tight); researchAge is
     // when the research was written.
     snapshotText: string | null;
-    bullCaseBullets: string[];
     bearCaseBullets: string[];
     researchAge: ResearchAge;
   }>;
@@ -336,7 +334,7 @@ export async function buildRunInput(
   // semantics now include WATCHING.
   let activeTheses: Array<{
     id: string; ticker: string; direction: string | null;
-    outlookReason: string | null; bullCase: unknown; bearCase: unknown;
+    outlookReason: string | null; bearCase: unknown;
     createdAt: Date; researchRunId: string; status: string;
     setupId: string | null; coreBelief: string | null;
     lastReviewedAt: Date | null; triggers: unknown;
@@ -362,7 +360,7 @@ export async function buildRunInput(
         distinct: ["ticker"],
         select: {
           id: true, ticker: true, direction: true,
-          outlookReason: true, bullCase: true, bearCase: true,
+          outlookReason: true, bearCase: true,
           createdAt: true, researchRunId: true, status: true,
           // Durable-state fields drive the prompt's per-thesis exit-policy
           // hint + structural-belief preview. coreBelief is the durable
@@ -378,7 +376,7 @@ export async function buildRunInput(
           paperRealizedPnl: true, paperReviewCount: true,
           // Phase 1 read-side fix: timestamp drives the per-thesis
           // `researchAge` annotation rendered in the prompt's Live
-          // Theses block. bullCase/bearCase loaded above feed the
+          // Theses block. bearCase loaded above feeds the
           // top-bullet preview lines.
           researchUpdatedAt: true,
         },
@@ -578,12 +576,11 @@ export async function buildRunInput(
         // Phase 1: deep-research excerpt pre-loaded into per-thesis
         // context. snapshotText duplicates reasoningSummary (same
         // helper) so prompt renderers reading either field show the
-        // narrative; bullCase/bearCase bullet arrays let the prompt
+        // narrative; the bearCase bullet array lets the prompt
         // print the top 2-3 cited claims per thesis without a
         // get_stocks round-trip. researchAge is when the research was
         // written.
         snapshotText: snapshotText || null,
-        bullCaseBullets: getThesisBullCaseBullets(t),
         bearCaseBullets: getThesisBearCaseBullets(t),
         researchAge: researchAgeOf(t.researchUpdatedAt),
       };

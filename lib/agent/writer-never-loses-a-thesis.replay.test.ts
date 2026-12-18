@@ -36,12 +36,13 @@ const F = fixture as unknown as Record<"PRAX" | "AAOI" | "HTFL", Case>;
 let build: typeof Build;
 let makeSubmit: typeof MakeSubmit;
 let without: typeof Without;
+let savedThenEnd: string;
 let recordDoor: z.ZodTypeAny;
 beforeAll(async () => {
   await jest.isolateModulesAsync(async () => {
     jest.doMock("@/lib/prisma", () => ({ prisma: {} }));
     jest.doMock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
-    ({ buildWriterSaveCall: build, makeSubmitThesisTool: makeSubmit, withoutRefused: without } = await import("./run-thesis-writer"));
+    ({ buildWriterSaveCall: build, makeSubmitThesisTool: makeSubmit, withoutRefused: without, SAVED_THEN_END: savedThenEnd } = await import("./run-thesis-writer"));
     const { recordThesis } = await import("@/lib/agent/tools/record-thesis");
     recordDoor = (recordThesis({ runId: "r", userId: "u", accountId: "a", runMode: "THESIS_WRITER" } as never) as unknown as { inputSchema: z.ZodTypeAny }).inputSchema;
   });
@@ -54,7 +55,7 @@ const decide = (c: Case, d: Record<string, unknown> = c.decision) =>
 const submitTool = (c: Case, check: (d: ValidatedThesisDecision) => Promise<WriterSaveOutcome>, onAccept = jest.fn()) =>
   makeSubmit({ ticker: "T", validate: { mode: "mint", currentPrice: c.price }, check, onAttempt: () => 1, onAccept }) as unknown as {
     inputSchema: Parameters<typeof asSchema>[0];
-    execute: (raw: unknown) => Promise<{ accepted: boolean; errors?: string[]; saved_without?: string[] }>;
+    execute: (raw: unknown) => Promise<{ accepted: boolean; errors?: string[]; saved_without?: string[]; instruction?: string }>;
   };
 
 
@@ -78,6 +79,16 @@ describe("the model is sent the same submit_thesis schema as before", () => {
   it("byte for byte: the JSON schema of the decision schema itself", async () => {
     const sent = await asSchema(submitTool(F.PRAX, async () => ({ thesisId: null, wouldSave: true, fixable: false, error: null })).inputSchema).jsonSchema;
     expect(JSON.stringify(sent)).toBe(JSON.stringify(await zodSchema(thesisDecisionSchema).jsonSchema));
+  });
+});
+
+describe("an accepted save", () => {
+  it("asks for one closing sentence in its reply, which the model reads as it decides its next turn", async () => {
+    const reply = await submitTool(F.AAOI, async () => ({ thesisId: null, wouldSave: true, fixable: false, error: null })).execute(ratedNow(F.AAOI.decision as never));
+    expect(reply.accepted).toBe(true);
+    expect(reply.instruction).toBe(`Saved. ${savedThenEnd}`);
+    // Said last, after the triggers as saved.
+    expect(Object.keys(reply).at(-1)).toBe("instruction");
   });
 });
 

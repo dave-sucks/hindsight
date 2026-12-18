@@ -7,7 +7,7 @@
  * - `lead`: the one large paragraph of a tab: the opinion's first paragraph
  *   on Thesis, the company on Company.
  * - `body`: every other paragraph and bullet: the rest of the opinion, the
- *   core belief, the KPIs, the conviction, the playbook, bull and bear, and
+ *   core belief, the KPIs, the conviction, the playbook, the bear case, and
  *   each Activity note (Agent insights draws the same rows).
  */
 export const READING_TEXT = {

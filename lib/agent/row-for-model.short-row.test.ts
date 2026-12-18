@@ -1,6 +1,6 @@
 /**
  * The row carries the view (the KPIs, the conviction rationale) on every
- * stock an agent decides on; the bull and bear cases, the company and the raw log come in full, on a read by name. Fixture: CEG's held row from scripts/hero-cases/ceg-plan-stands, cut short, with every field set.
+ * stock an agent decides on; the bear case, the company and the raw log come in full, on a read by name. Fixture: CEG's held row from scripts/hero-cases/ceg-plan-stands, cut short, with every field set.
  */
 import fixture from "@/lib/agent/__fixtures__/short-row-ceg-2026-09-25.json";
 import { rowForModel } from "@/lib/agent/row-for-model";
@@ -23,7 +23,7 @@ it("a read in full adds the full-only fields, and nothing else", () => {
   const row = Object.keys(rowForModel(saved(), { depth: "row" }) as Row);
   const full = Object.keys(rowForModel(saved()) as Row);
   // The seven research sections the Writer stopped writing on 2026-11-03 are on the saved row and never sent.
-  expect([...full].sort()).toEqual([...row, "supersededBy", "bull_case", "bear_case"].sort());
+  expect([...full].sort()).toEqual([...row, "supersededBy", "bear_case"].sort());
   expect(full.filter((k) => row.includes(k))).toEqual(row);
 });
 

@@ -54,6 +54,9 @@ const EVENT_DAY = "The day the dated event lands, only when the company or a reg
 const EVENT_WINDOW =
   "Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required on the before-an-event playbook.";
 
+const CONVICTION_WHY =
+  "Why you are this confident, in a few plain sentences: the evidence for the belief. A move in the price or the chart is not evidence; what the price already reflects can be part of the belief.";
+
 export function thesisFields() {
   // The four notes went 2026-11-03: nothing read them. A sent note is kept; none is asked for.
   return {
@@ -77,7 +80,8 @@ export function thesisFields() {
       .string()
       .describe(
         "Why the business is worth owning, in two or three plain sentences: what it does well and what has to stay true. " +
-          "About the business, never the trade: no stock price, no target, no dates. The opinion holds the price.",
+          "About the business, never the trade: no stock price, no target, no dates. The opinion holds the price. " +
+          "On a refresh, leave it out unless the belief has changed: the saved text stays.",
       ),
     company: z
       .string()
@@ -97,9 +101,9 @@ export function thesisFields() {
         "The KPIs: two to four lines that tell us whether the belief is right. Each is one number the company reports or one named event that would end the case, " +
           "in one line of about 120 characters: what it is, the reading that says we are on track with the last reading and its period in brackets, the reading that says we are wrong, and when it is read " +
           "(\"Northwind freight bookings: on track at 10%+ a year (12% in Q3), broken under 5%. Read at each report.\"). " +
-          "Every agent that reads the stock reads these lines, so what a miss would mean and where the number comes from go in the opinion and the bear case, not here. " +
+          "Every agent that reads the stock reads these lines, so what a miss would mean and where the number comes from go in the opinion, not here. " +
           "Choose what the case truly rests on: a look after the next report finds exactly these numbers and judges the case by them. Allow for what the company has already told us: a line its own guide will cross is the wrong line. " +
-          "Business readings only, never a stock price: the triggers hold the price. Replaces the stored list whole; on a refresh, leave it out to keep the saved list.",
+          "Business readings only, never a stock price: the triggers hold the price. Replaces the stored list whole; on a refresh, leave it out unless a line changed: the saved list stays.",
       ),
     kpis_struck: z
       .array(
@@ -129,7 +133,9 @@ export function thesisFields() {
       .describe(
         "How sure you are of the belief as written: HIGH with a NEUTRAL outlook is a real view. Comes with conviction_rationale.",
       ),
-    conviction_rationale: z.string().describe("Why you are this confident, in a few plain sentences: the evidence for the belief. A move in the price or the chart is not evidence; what the price already reflects can be part of the belief."),
+    conviction_rationale: z.string().describe(CONVICTION_WHY),
+    // The Writer's saves refresh a thesis; a run's note (write_note, set_conviction) never does.
+    conviction_rationale_on_save: z.string().describe(`${CONVICTION_WHY} On a refresh, leave it out unless it or the conviction changed: the saved one stays.`),
     live_price: z
       .number()
       .describe(
@@ -152,15 +158,11 @@ export function thesisFields() {
         "The id of the earlier Activity line this note answers, when it answers one (the pre-report note, after the report): the [id …] at the end of that Activity line, a note or a report. Never a trigger's id: a fired trigger goes in trigger_id, and a trigger run fills in its own.",
       ),
 
-    // The writer's research note, saved section by section.
-    bull_case: sectionBullets.describe("Bull case: three to five cited bullets."),
-    bear_case: sectionBullets.describe("Bear case: three to five cited bullets, on a LONG too."),
+    // The writer's research note: the bear case, saved as cited bullets. Why the stock can work is the belief and the opinion.
+    bear_case: sectionBullets.describe("Bear case: two or three cited bullets, on a LONG too."),
     // The Writer's own: plain lines, saved as the bullets above.
-    bull_points: z
-      .array(z.string())
-      .describe("The bull case: three to five reasons it could work, each one claim with its number and a citation ([WEB:url] or [STRUCTURED:field]). Replaces the stored bull case whole."),
     bear_points: z
       .array(z.string())
-      .describe("The bear case: three to five risks, each one claim with its number, then the sign that would show it is happening, and a citation. Name the rival or the number; \"competition\" or \"volatility\" alone is not a risk. Required on a LONG too. Replaces the stored bear case whole."),
+      .describe("The bear case: two or three risks that no KPI already watches (a rival, a rule, a deal), one line each: the claim with its number and a citation. Name the rival or the number; \"competition\" or \"volatility\" alone is not a risk. Required on a LONG too. Replaces the stored bear case whole; on a refresh, leave it out unless a risk changed: the saved one stays."),
   };
 }

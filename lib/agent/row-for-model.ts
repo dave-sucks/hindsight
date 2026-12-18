@@ -395,7 +395,6 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "research", from: "row", what: "When the research was written and at what price", when: ALWAYS, read: (r) => researchLine(r) },
   { key: "kpis", from: "row", what: "The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read", when: ALWAYS, read: (r) => strings(r.kpis) },
   { key: "conviction_rationale", from: "row", atRow: "its first sentence", what: "Why the conviction is what it is", when: ALWAYS, read: (r, d) => sentenceAtRow(r.convictionRationale, d) },
-  { key: "bull_case", from: "full", what: "The bull case", when: ALWAYS, read: (r) => bullets(r.bullCase) },
   { key: "bear_case", from: "full", what: "The bear case", when: ALWAYS, read: (r) => bullets(r.bearCase) },
   { key: "supersededBy", from: "full", what: "The newer thesis that replaced it", when: "one did", read: (r) => obj(r.resolved)?.supersededBy },
   { key: "paper_record", from: "full", what: "Its record on paper: days held, the gain, the reviews", when: "it was promoted to live", read: (r) => paperRecord(r) },

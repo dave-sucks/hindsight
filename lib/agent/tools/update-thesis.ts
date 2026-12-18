@@ -111,7 +111,7 @@ const updateSchema = z.object({
   outlook: F.outlook.optional(),
   opinion: F.opinion.optional(),
   conviction: F.conviction.optional(),
-  conviction_rationale: F.conviction_rationale.optional(),
+  conviction_rationale: F.conviction_rationale_on_save.optional(),
   direction: F.direction.optional(),
   catalyst_date: F.catalyst_date.nullable().optional(),
 
@@ -122,7 +122,6 @@ const updateSchema = z.object({
   // The Writer's save fills this (writerPlaybookWrites); no agent sends it, so no agent rule gates the removal.
   playbook_off_ids: z.array(z.string()).optional().describe("The old playbook's watch triggers, by id, that come off when the stock's playbook changes."),
   company: F.company.optional(),
-  bull_case: F.bull_case.optional(),
   bear_case: F.bear_case.optional(),
 
   // ── Status transitions ──
@@ -147,7 +146,6 @@ type UpdatePatch = Partial<{
   // LONG | SHORT | null only. A PASS patch writes null here and carries the pass fact on status=PASSED.
   direction: string | null;
   company: string;
-  bullCase: object;
   bearCase: object;
   researchUpdatedAt: Date;
   coreBelief: string | null;
@@ -288,7 +286,7 @@ const FIELD_COLUMNS: Array<[keyof UpdateArgs, string]> = [
   ["direction", "direction"], ["core_belief", "coreBelief"], ["company", "company"], ["kpis", "kpis"],
   ["outlook", "outlook"], ["opinion", "outlookReason"], ["conviction", "conviction"],
   ["conviction_rationale", "convictionRationale"], ["setup_id", "setupId"],
-  ["bull_case", "bullCase"], ["bear_case", "bearCase"],
+  ["bear_case", "bearCase"],
 ];
 /** Every field a hand edit can have set, with its column (the fields compared above). */
 const HAND_FIELDS: Array<[keyof UpdateArgs, string]> = [...FIELD_COLUMNS, ["catalyst_date", "catalystDate"]];
@@ -433,7 +431,6 @@ export async function saveThesis(
       // direction is read by the shape gate below.
       direction: true,
       researchRun: { select: { agentConfigId: true } },
-      bullCase: true,
       bearCase: true,
       company: true,
       coreBelief: true,
@@ -863,19 +860,14 @@ export async function saveThesis(
   const patch: UpdatePatch = {};
 
   // ── Narrative section reconciliation ──
-  // The section args (bull_case / bear_case) take precedence over the legacy plain-string args (thesis_bullets /
-  // risk_flags), which are wrapped in the JSONB shape.
-  if (args.bull_case !== undefined) {
-    patch.bullCase = args.bull_case;
-  }
   if (args.bear_case !== undefined) {
     patch.bearCase = args.bear_case;
   }
   if (args.company !== undefined) patch.company = args.company;
-  // Stamp researchUpdatedAt if any V2 section was touched (drives the daily-run staleness gate).
+  // Stamp researchUpdatedAt on any Writer save (drives the daily-run staleness gate): a refresh sends only what changed.
   if (
+    ctx.runMode === "THESIS_WRITER" ||
     args.company !== undefined ||
-    args.bull_case !== undefined ||
     args.bear_case !== undefined
   ) {
     patch.researchUpdatedAt = new Date();
@@ -1172,10 +1164,9 @@ export async function saveThesis(
   // changed, so it is classified REVIEWED like an empty patch. Otherwise every closeout lands as UPDATED and the
   // audit log can no longer separate "agent reviewed it" from "agent changed something". Status transitions stay
   // STATUS_CHANGED; this only reclassifies the default UPDATED bucket.
-  // The set must name the keys that actually land in the patch (bullCase / bearCase). `researchUpdatedAt` rides
+  // The set must name the keys that actually land in the patch (bearCase). `researchUpdatedAt` rides
   // along: it is auto-stamped whenever a narrative section arrives and must not make the patch look structural.
   const NARRATIVE_KEYS = new Set([
-    "bullCase",
     "bearCase",
     "researchUpdatedAt",
   ]);
@@ -1263,7 +1254,6 @@ export async function saveThesis(
   const diffFields = [
     // Narrative
     "company",
-    "bullCase",
     "bearCase",
     // Belief
     "coreBelief",
@@ -1284,7 +1274,6 @@ export async function saveThesis(
   // trigger list is not diffed: the ops the caller sent are the change, stored verbatim below, and the Activity
   // feed renders those lines ("Entry $183 → $190").
   const BULKY_DIFF_KEYS = [
-    "bullCase",
     "bearCase",
   ] as const;
   const prevSnapshot = Object.fromEntries(
@@ -1317,7 +1306,6 @@ export async function saveThesis(
   }
   if (
     fieldChanges.coreBelief ||
-    fieldChanges.bullCase ||
     fieldChanges.bearCase ||
     fieldChanges.kpis
   ) {
@@ -1395,11 +1383,9 @@ export async function saveThesis(
         errMsg.includes("Unknown arg") ||
         errMsg.includes("Unknown argument") ||
         (errMsg.includes("researchUpdatedAt") && errMsg.includes("does not exist")) ||
-        (errMsg.includes("bullCase") && errMsg.includes("does not exist")) ||
         (errMsg.includes("bearCase") && errMsg.includes("does not exist"));
       const hasV2Field =
         "researchUpdatedAt" in patch ||
-        "bullCase" in patch ||
         "bearCase" in patch;
       if (isUnknownArgError && hasV2Field) {
         console.error(
@@ -1407,12 +1393,10 @@ export async function saveThesis(
         );
         const {
           researchUpdatedAt: _rupdated,
-          bullCase: _bcase,
           bearCase: _xcase,
           ...fallbackPatch
         } = patch;
         void _rupdated;
-        void _bcase;
         void _xcase;
         await writePatch(prisma, fallbackPatch);
       } else {

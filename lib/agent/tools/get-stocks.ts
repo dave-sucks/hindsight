@@ -114,7 +114,7 @@ const schema = ourSchema.omit({ tickers: true, since: true, sort_by: true, limit
     .enum(DEPTHS)
     .optional()
     .describe(
-      "How much of every stock. line: a line each, one table. row: our stocks a block each, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the bull and bear cases, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for a list or a screen.",
+      "How much of every stock. line: a line each, one table. row: our stocks a block each, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the whole opinion, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for a list or a screen.",
     ),
   sort_by: z
     .string()
@@ -283,7 +283,7 @@ export const getStocksOver = (source: StocksSource) =>
     description:
       "Any US stock, ours or not, at a depth (detail): a line, a row, or full. " +
       "Our stocks: with no screen filter it reads the ones we hold and watch, a part of them (status for the ones we passed on or dropped, analyst, playbook, situation, sort_by), or stocks by ticker or thesis id, several in one call; a run that starts from the book has its stock table in the reads made before its first message. A named stock we have no thesis on is its market row. " +
-      "At row a stock's block has its table line's cells (its position, the move since its status began, its triggers) and its chart line, then its situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bull and bear cases, every trigger's reason, the whole 45 days of Activity and, for up to " +
+      "At row a stock's block has its table line's cells (its position, the move since its status began, its triggers) and its chart line, then its situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the whole opinion, the bear case, every trigger's reason, the whole 45 days of Activity and, for up to " +
       `${FULL_LIMIT} named stocks, the market whole (the chart's levels, swings, base and gaps; the company; its last eight reports and the next; the valuation). A stock sold in the last two weeks that no run has answered for is in the just sold situation, at its retired status. ` +
       "A screen: any of filters, trends, sectors, industry_groups, industries, reports_within_days, events_within_days, analyst_universe, exclude or ours searches every US stock, a row each in the market columns our stocks' rows carry, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
       "A row in your message is as of the time it gives: read again for a later price. " +

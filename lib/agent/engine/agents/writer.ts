@@ -54,5 +54,5 @@ export const WRITER: AgentRecord = {
   // edit_triggers tailors the triggers in the same run, as every other agent edits them (ER-149: one loop, no second call).
   tools: ["web_search", "submit_thesis", "get_sec_filings", "edit_triggers"],
   searchesPerCall: WEB_SEARCH_MAX_USES,
-  output: "Research (the latest earnings release and filings first), then submit_thesis with every field: the company, the belief, the opinion, the KPIs, the bull and bear cases and the playbook. The save writes the thesis and the playbook's watch triggers, and its reply lists them; edit_triggers tailors them, or one line says they fit.",
+  output: "Research (the latest earnings release and filings first), then submit_thesis with every field on a new stock (the company, the belief, the opinion, the KPIs, the bear case and the playbook), only the fields that changed on a refresh. The save writes the thesis and the playbook's watch triggers, and its reply lists them; edit_triggers tailors them, and the run ends with one sentence on what it decided.",
 };
