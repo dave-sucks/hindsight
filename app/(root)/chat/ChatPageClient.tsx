@@ -50,7 +50,7 @@ interface Props {
    */
   kickoffAnalystId?: string | null;
   kickoffMessage?: string | null;
-  /** ?message=: put in the composer of a fresh chat, not sent (a suggested chat's "Open in chat"). */
+  /** ?message=: put in the composer of a fresh chat, not sent. */
   draftMessage?: string | null;
 }
 
