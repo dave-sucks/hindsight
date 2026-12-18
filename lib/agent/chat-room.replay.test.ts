@@ -27,8 +27,8 @@ describe("the chat's up-front read carries each analyst's room", () => {
 
   it("unpinned: one line per analyst (its row, ER-150), the full one named", async () => {
     const read = await analystsRead();
-    expect(read).toContain("Analyst | Status | For | Positions | Trade size | Most in one stock | Playbooks\n");
-    expect(read).toMatch(/\nSecular Compounder \(cmmqxola3000004lbj7c11bfn\) \| on · live \| [^|]*\| 8 of 8 — this analyst is FULL\. place_trade will refuse any new buy until one closes\. \| \$10,000 \| \$20,000 \| /);
-    expect(read).toMatch(/\nPEAD Specialist \([^)]+\) \| on · live \| [^|]*\| 1 of 6 — 5 free\. \| \$14,000 \| \$28,000 \| /);
+    expect(read).toContain("Analyst | Status | For | May cover | Positions | Trade size | Most in one stock | Playbooks\n");
+    expect(read).toMatch(/\nSecular Compounder \(cmmqxola3000004lbj7c11bfn\) \| on · live \| [^|]*\| [^|]*\| 8 of 8 — this analyst is FULL\. place_trade will refuse any new buy until one closes\. \| \$10,000 \| \$20,000 \| /);
+    expect(read).toMatch(/\nPEAD Specialist \([^)]+\) \| on · live \| [^|]*\| [^|]*\| 1 of 6 — 5 free\. \| \$14,000 \| \$28,000 \| /);
   });
 });
