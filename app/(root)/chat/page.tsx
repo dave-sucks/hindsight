@@ -37,7 +37,7 @@ interface ChatPageProps {
      */
     analyst?: string;
     kickoff?: string;
-    /** A message put in the composer, not sent: a suggested chat's "Open in chat" (lib/agent/tools/suggest-chat.ts). */
+    /** A message put in the composer, not sent:. */
     message?: string;
   }>;
 }

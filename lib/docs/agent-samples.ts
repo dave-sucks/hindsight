@@ -115,11 +115,11 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "the stand-in book, with its last write-up",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
-        // What its calls read: the analysts, the market, its own last write-up, the book.
+        // What its calls read: the analysts, the market's numbers, its own last write-up, the book.
         calls: answered(record, { environment: "PAPER" }, {
           get_analysts: analystsTable([CASE_ANALYST_LINE]),
-          get_market_context: MARKET_FULL,
-          get_writeups: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### What the week showed\nCCC ran 12% from its buy line with no buy.",
+          get_market_context: MARKET,
+          get_writeups: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### Act on now\nCCC ran 12% past its buy line with no buy: a note for its analyst.",
           get_stocks: OUR_STOCKS,
         }),
       }),

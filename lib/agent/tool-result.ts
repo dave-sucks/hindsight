@@ -71,7 +71,7 @@ export type ToolUIItem =
   | {
       kind: "generic";
       text: string;
-      /** A link under the text, drawn as a button: where it opens, and its label (suggest_chat's "Open in chat"). */
+      /** A link under the text, drawn as a button: where it opens, and its label (a write-up's "Open the run"). */
       link?: { href: string; label: string };
     }
   /**

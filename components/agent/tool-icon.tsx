@@ -31,7 +31,6 @@ const WRITES = new Set([
   "record_thesis",
   "update_thesis",
   "dispatch_thesis_research",
-  "suggest_chat",
   "write_segment_transcript",
 ]);
 

@@ -290,7 +290,7 @@ Calls are the last 30 days, every agent. "Keep" with few calls says why.
 | `submit_thesis` | 162 | Keep | The Writer's hand-in |
 | `record_thesis`, `update_thesis` | 39, 183 | Keep | On no list: code runs them as the Writer's save |
 | `ask_question` | 7 | Keep | Chat and the set-up chats |
-| `suggest_chat` | 0 (new Dec 9) | Keep | The look back's suggestion (T-39) |
+| `suggest_chat` | 0 (new Dec 9) | Deleted Dec 17 | The look back suggests no changes now; the monthly desk review's suggestion replaces it (ER-214) |
 | `suggest_config` | 0 on chat | Edit | Off chat if the owner agrees (§9 Q1); the set-up chats keep it. 3.3k characters on every chat step |
 | `suggest_podcast_config`, `write_segment_transcript`, `read_past_transcripts` | 0 | Keep | The podcast feature's own; on no trading run |
 

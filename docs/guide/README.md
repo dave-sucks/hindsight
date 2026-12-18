@@ -49,7 +49,7 @@ The agents that work on a stock have the same five sections, in the same order: 
 - **[Market Reviewer](agents/market-reviewer.md):** every weekday at 9:00, researches the market on the web, opens the stocks the news touches with `get_stocks`, and writes the market digest and notes on those stocks.
 - **[The Portfolio Digest](agents/portfolio-digest.md):** at 8 PM, your account's day, written from one snapshot of your portfolio.
 - **[Portfolio Manager](agents/portfolio-manager.md):** once a week, reads the whole account and decides where the money belongs.
-- **[The look back](agents/look-back.md):** Fridays after the close, reads what the desk did and what happened after, and suggests what to change.
+- **[The look back](agents/look-back.md):** Fridays after the close, the weekly review of what we have: what to act on now, the decisions from four weeks back and what each answer made or cost, and the week by analyst and playbook.
 - **[The analyst builder](agents/analyst-builder.md):** interviews you and proposes a whole analyst, checked against today's market. It sets up the analysts the other agents work for.
 
 ## The concepts
