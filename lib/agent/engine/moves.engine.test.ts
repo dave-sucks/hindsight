@@ -152,7 +152,7 @@ describe("the instruction files", () => {
     expect(instructionText("writer.md").startsWith(`${instructionText("rules.md")}\n\n${instructionText("research-rules.md")}\n\n## Your job`)).toBe(true);
     expect(instructionText("trigger-run.md").endsWith(`\n\n${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`)).toBe(true);
     // Only how the stop is weighed is shared: what to do then names withdraw_trade, which the chat lacks, so it stays in buying.md.
-    expect(instructionText("buying.md")).toContain(`\n\n${instructionText("stop-doesnt-fit.md")}\n\nWhen the reply to a buy says either, decide again`);
+    expect(instructionText("buying.md")).toContain(`\n\n${instructionText("stop-doesnt-fit.md")}\n\nWhen the reply to a buy says a normal day can reach its stop`);
     expect(instructionText("stop-doesnt-fit.md")).not.toContain("withdraw_trade");
   });
 

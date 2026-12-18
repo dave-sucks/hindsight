@@ -104,7 +104,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +289, ER-201: the house rules say a trade you proposed that waits for the owner is a decision already made, like a trigger: kept unless something it didn't weigh came since or it breaks the strategy or its playbook (ORCL, Dec 16: a buy taken back 30 minutes later on the facts its reason had weighed).
   // 2026-12-18: +9, ER-217: the opinion is about 150 to 250 words, its reasoning a short paragraph or two; ER-218: a full read names the whole opinion and the bear case (the bull case is gone).
   // 2026-12-18: +386, ER-230: buying.md opens with what a waiting buy is: the order its trigger already placed, proposed at the price past that trigger's line, judged from that price and what came since (WOR and ORCL, Dec 18: two buys taken back to clear "the same standing order" on no new fact).
-  daily: 43_225,
+  // 2026-12-18: +1,072, ER-226: When the stop doesn't fit the buy says the stop goes where the idea is wrong, at least the playbook's distance under the buy, and half size, never a nearer stop, keeps the dollars small; a closer stop is said why in numbers (+800); buying.md withdraws a waiting buy to move its stop (+162); the compounder's floor line says why it gets room (+110).
+  daily: 44_297,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -192,7 +193,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: +9, the same.
   // 2026-12-18: +35, ER-229 (context): the stock's latest headlines and filings are up-front calls, and its first line names them among its reads.
   // 2026-12-18: +386, ER-230: the same buying.md.
-  tactical: 17_805,
+  // 2026-12-18: +962, ER-226: the same two texts through buying.md.
+  tactical: 18_767,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -320,7 +322,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +356, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call.
   // 2026-12-17: +289, ER-201: the same house rules.
   // 2026-12-18: +62, ER-217: the opinion is about 150 to 250 words, its reasoning a short paragraph or two (the shared opinion rules).
-  chat: 21_241,
+  // 2026-12-18: +800, ER-226: the same When the stop doesn't fit the buy.
+  chat: 22_041,
 };
 
 /**

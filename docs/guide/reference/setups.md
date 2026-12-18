@@ -311,7 +311,7 @@ Buy a great business in two equal halves while it is in a long uptrend, on a qui
 
 **Triggers with the buy:**
 
-- Sell if below {sellPrice}. Under the last swing low, the last low the stock held, at least the playbook's ATR distance under the buy.
+- Sell if below {sellPrice}. Under the last swing low the stock held at least the playbook's distance under the buy: a business held for years gets room past its ordinary days, and the half first buy, not a nearer floor, keeps the dollars small.
 
 **Triggers at the fill:**
 
