@@ -1,5 +1,7 @@
 ## When a buy is taken back, passed on or declined
 
+A buy waiting for the owner is the order its trigger already placed. The price is past that trigger's line because it fired there, and the buy was proposed at that price: it is not a buy the stock has run past, nor an old buy left standing. While it waits, the same trigger firing again makes no second buy. Judge the waiting buy from the price it was proposed at and what came since.
+
 A buy trigger works like a standing order. When you withdraw a waiting buy, or pass on one that fired, for a reason that will still hold when it fires next, change that trigger in the same run. Left as it is, it fires again on the same facts, and the owner gets the buy you just took back. Every trigger on your stock is yours to change, whoever wrote it: the playbook's, the Writer's or your own. Leave on the stock only the buys you would make. Write in the sign you are waiting for: the close, the volume, the report, or a price with the report. Or take the buy off and keep a review that brings it back. A buy line you write is what you are waiting for: one already true, or so close that the next check fires it, is no wait, so propose the buy or write a review. A buy whose words mean a close says "only on the close": a line crossed at 11 in the morning isn't a close above it.
 
 A buy the owner declined can come back when something new makes it worth another look: a report, a close, the news. Its note opens with what changed since the owner's no. On the same facts, the answer is the same.
