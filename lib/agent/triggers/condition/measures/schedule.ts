@@ -125,6 +125,14 @@ export const fromDate: MeasureDef = {
     },
   ],
   timed: true,
+  // A window says both its ends on the pill: "after · 30–60 days from buy".
+  pillSays: (c) => {
+    const until = untilOf(c) ?? afterBuyUntilOf(c);
+    if (until == null || namedDayOf(c)) return null;
+    const n = c.value ?? 0;
+    const from = c.variable ? (variableDef(c.variable).pill ?? variableDef(c.variable).chip) : "a date";
+    return { label: c.is ?? "after", value: `${Math.min(n, until)}–${Math.max(n, until)} days from ${from}` };
+  },
   says: (c) => {
     const day = namedDayOf(c);
     if (day) return `on ${dayWords(day)}`;

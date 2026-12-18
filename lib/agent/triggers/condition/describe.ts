@@ -5,8 +5,10 @@
  *
  *   below · $868        below · 15% from the high        every · 30 days
  *
- * The pill, the popover and the dialog all say it this way; there is no
- * second vocabulary to keep in step. docs/plans/TRIGGER_TYPES.md §6.
+ * The pill, the popover and the dialog all say it this way. The pill says it
+ * shortest, from each word's `pill` beside it ("50d avg", "from high", the
+ * close an icon); the popover and every sentence an agent reads say it whole.
+ * docs/plans/TRIGGER_TYPES.md §6.
  *
  * Pure and client-safe.
  */
@@ -68,24 +70,33 @@ export function triggerLabel(t: { action: string; trimPct?: number | null }): st
   return t.action === "TRIM" ? `Trim ${trimPctOf(t)}% if` : actionLabel(t.action);
 }
 
-/** The two halves: "below" and "$868". `short` is the pill's own, with the measure's usual variable left off. */
+/**
+ * The two halves: "below" and "$868". `short` is the pill's own: its shorter words, the measure's usual
+ * variable left off, and the close an icon (`close`) instead of "· only on the close".
+ */
 export function conditionParts(c: Condition, short = false): PillPart {
   const m = measureOf(c);
-  // The button's label mid-sentence: its first letter down, a name inside it ("the S&P") kept.
-  const said = m.buttons?.find((b) => b.is === c.is)?.label ?? m.word ?? "";
-  const label = said.charAt(0).toLowerCase() + said.slice(1);
-  return { label, value: valueText(c, "chip", short) };
+  const button = m.buttons?.find((b) => b.is === c.is);
+  // The button's label mid-sentence: its first letter down, a name inside it ("the S&P") kept. A pill word is written as shown.
+  const said = button?.label ?? m.word ?? "";
+  const label = (short ? (button?.pill ?? m.pillWord) : undefined) ?? said.charAt(0).toLowerCase() + said.slice(1);
+  const value = valueText(c, "chip", short);
+  if (!short) return { label, value };
+  const part = m.pillSays?.(c, value) ?? { label, value };
+  return c.settings?.close === true ? { ...part, close: true } : part;
 }
 
-/** The value half. `say` is "chip" on the pill and "words" in a sentence (the variable's own words). */
+/** The value half. `say` is "chip" in the popover and "words" in a sentence (the variable's own words); `short`, the pill's. */
 function valueText(c: Condition, say: "chip" | "words" = "chip", short = false): string {
   const m = measureOf(c);
   const v = m.value;
+  const pill = short ? v.pill : undefined;
   const vars = m.variables;
-  const chip = c.variable ? variableDef(c.variable)[say] : undefined;
+  const def = c.variable ? variableDef(c.variable) : undefined;
+  const chip = def ? (short ? (def.pill ?? def.chip) : def[say]) : undefined;
   let text: string;
   if (vars?.mode === "replace" && chip) text = chip;
-  else if (v.none) text = chip ?? v.placeholder;
+  else if (v.none) text = chip ?? pill?.placeholder ?? v.placeholder;
   // A named day has no number: its date setting says the day.
   else if (c.is != null && v.noneFor?.includes(c.is)) text = "";
   // A playbook template's chart level ("{pivot}") reads as written (lib/agent/knowledge/playbook-templates).
@@ -93,9 +104,11 @@ function valueText(c: Condition, say: "chip" | "words" = "chip", short = false):
   else if ((c.value ?? 0) === 0 && v.zero) text = v.zero;
   else {
     const n = c.value ?? 0;
-    const number = v.prefix === "$" ? money(n) : `${v.prefix ? `${v.prefix} ` : ""}${n}`;
-    const suffix = n === 1 && v.suffix === "days" ? "day" : v.suffix;
-    text = number + (suffix ? (/^[%×]/.test(suffix) ? suffix : ` ${suffix}`) : "");
+    const prefix = pill?.prefix ?? v.prefix;
+    const said = pill?.suffix ?? v.suffix;
+    const number = prefix === "$" ? money(n) : `${prefix ? `${prefix} ` : ""}${n}`;
+    const suffix = n === 1 && said === "days" ? "day" : said;
+    text = number + (suffix ? (/^[%×+]/.test(suffix) ? suffix : ` ${suffix}`) : "");
   }
   if (vars?.mode === "from" && chip && !(short && c.variable === vars.usual)) text += ` ${vars.word ? vars.word(c) : "from"} ${chip}`;
   // A setting shows only when it isn't the default: "· only on the close", ", counting from the day after".
@@ -104,8 +117,9 @@ function valueText(c: Condition, say: "chip" | "words" = "chip", short = false):
     const value = set[s.key];
     if (value === undefined || value === s.default) continue;
     const option = s.options?.find((o) => o.value === value);
-    if (option) text += ` · ${option.label.toLowerCase()}`;
-    else if (s.words) text += s.words(value, set);
+    const optionText = option ? (short && option.pill !== undefined ? option.pill : option.label.toLowerCase()) : null;
+    if (optionText) text += ` · ${optionText}`;
+    else if (!option && s.words) text += s.words(value, set);
   }
   return text;
 }
