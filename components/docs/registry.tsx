@@ -35,6 +35,7 @@ export type DocSlug =
   | "portfolio-digest"
   | "portfolio-manager"
   | "look-back"
+  | "desk-review"
   | "analyst-builder"
   | "analysts"
   | "theses"
@@ -80,7 +81,8 @@ export const DOCS: readonly DocMeta[] = [
   { slug: "chat", title: "Chat", group: "Agents", icon: MessageCircle, blurb: "Talk to one analyst, or to the whole account." },
   { slug: "portfolio-digest", title: "The Portfolio Digest", group: "Agents", icon: FileText, blurb: "At 8 PM, your account's day, written from one snapshot of your portfolio." },
   { slug: "portfolio-manager", title: "Portfolio Manager", group: "Agents", icon: FileText, blurb: "Once a week, reads the whole account and decides where the money belongs." },
-  { slug: "look-back", title: "The look back", group: "Agents", icon: Eye, blurb: "Fridays after the close, reads what the desk did and what happened after, and suggests what to change." },
+  { slug: "look-back", title: "The look back", group: "Agents", icon: Eye, blurb: "Fridays after the close, grades what the desk did four weeks back and names what to act on now." },
+  { slug: "desk-review", title: "The desk review", group: "Agents", icon: Layers, blurb: "On the 1st of each month, reads how the desk is set up and suggests one or two changes, each a button away." },
   { slug: "analyst-builder", title: "Analyst builder", group: "Agents", icon: UserRound, blurb: "Interviews you and proposes a whole analyst, checked against today's market." },
   { slug: "theses", title: "Theses", group: "Concepts", icon: FileText, blurb: "A belief we can be wrong about, and the triggers that act on it." },
   { slug: "triggers", title: "Triggers", group: "Concepts", icon: Zap, blurb: "One sentence each: sell below, add above, review every 30 days." },

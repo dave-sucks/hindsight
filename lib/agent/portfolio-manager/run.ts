@@ -11,7 +11,8 @@
  * agents' next runs read (get_writeups, lib/agent/writeups.ts).
  */
 import type { ToolSet } from "ai";
-import type { SubjectKind } from "@/lib/agent/engine/types";
+import type { RunnableRecord, SubjectKind } from "@/lib/agent/engine/types";
+import { runModeOf } from "@/lib/runs/agent-runs";
 import { createResearchTools } from "@/lib/agent/tools";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import type { TokenUsage } from "@/lib/agent/token-usage";
@@ -52,8 +53,8 @@ export interface ManagerResult {
  * subject, the account, whose up-front calls the engine makes (lib/agent/engine/calls.ts),
  * and the tools made for the run, under its limits. `tools` lets a dry run swap the
  * writes for ones that save nothing. Any run across the whole account takes the
- * same (the look back, lib/agent/look-back/run.ts), under its own `mode`: its
- * tools know the run by its mode and act as an account run by its subject.
+ * same (accountAgentRun), under its own `mode`: its tools know the run by its
+ * mode and act as an account run by its subject.
  */
 export async function managerArgs(
   book: ManagerBook,
@@ -82,6 +83,16 @@ export async function managerArgs(
     ...(opts.tools ? { wrapTools: opts.tools } : {}),
     source: "portfolio-manager",
   };
+}
+
+/**
+ * Another agent across the whole account (the look back, the desk review) as the runner runs it on its own, one saved
+ * run per book: its tools made as the Portfolio Manager's, under its own run mode, so a note it writes is not an
+ * analyst's review and its reads have the account runs' budgets (lib/agent/portfolio-manager/limits.ts).
+ */
+export function accountAgentRun(record: RunnableRecord): AgentToRun {
+  const mode = runModeOf(record.id);
+  return { record, mode, args: async (book, runId) => ({ ...(await managerArgs(book, runId, { mode, record })), source: record.id.replace(/_/g, "-") }) };
 }
 
 /** The Portfolio Manager as the runner runs it on its own, one saved run per book (runAgentAsRun). */

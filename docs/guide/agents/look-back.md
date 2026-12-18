@@ -46,7 +46,7 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 
 - **A note on a stock**, where what it found should change what its analyst does next: a holding past its floor, a watch the price ran away from, a holding whose case it doubts, a watch to drop. Its analyst and the Portfolio Manager read a stock's notes. Its note is not the analyst's review: the stock's review clock keeps counting.
 
-It doesn't send stocks to research, search the web, or suggest a change to an analyst, a playbook, a setting or how the money is split. Those change on months of evidence, not a week's; what it gives them is the record, each week, by analyst and by playbook. What your answers made or cost goes in its write-up with its numbers; it never asks you to answer differently or faster.
+It doesn't send stocks to research, search the web, or suggest a change to an analyst, a playbook, a setting or how the money is split. Those change on months of evidence, not a week's; what it gives them is the record, each week, by analyst and by playbook, which the [desk review](desk-review.md) reads on the 1st of each month to suggest them. What your answers made or cost goes in its write-up with its numbers; it never asks you to answer differently or faster.
 
 ## Its write-up
 
@@ -60,7 +60,7 @@ The desk proposes, you answer, and until now nothing looked back at both. Most o
 <summary>Technical details</summary>
 
 #### Runs as
-Its line in the schedule (`SCHEDULE`, `lib/agent/engine/schedule.ts`): `0 17 * * 5`, one run per traded book, market days only. The one scheduler (`agent-scheduler`, `lib/inngest/functions/agent-scheduler.ts`) runs it through the runner (`runAgentAsRun`, `lib/agent/engine/run.ts`) as `LOOK_BACK_RUN` (`lib/agent/look-back/run.ts`), mode `LOOK_BACK`. The run takes no messages afterwards (`READ_ONLY_RUN_MODES`, `lib/runs/modes.ts`).
+Its line in the schedule (`SCHEDULE`, `lib/agent/engine/schedule.ts`): `0 17 * * 5`, one run per traded book, market days only. The one scheduler (`agent-scheduler`, `lib/inngest/functions/agent-scheduler.ts`) runs it through the runner (`runAgentAsRun`, `lib/agent/engine/run.ts`) as `accountAgentRun(LOOK_BACK)` (`lib/agent/portfolio-manager/run.ts`), mode `LOOK_BACK`. The run takes no messages afterwards (`READ_ONLY_RUN_MODES`, `lib/runs/modes.ts`).
 
 #### Its record
 `LOOK_BACK` (`lib/agent/engine/agents/look-back.ts`): the Portfolio Manager's model, 40 steps, 770 seconds; subject the account; instructions `look-back.md`; up-front calls `get_analysts` (every analyst, a line each), `get_market_context` (the market's numbers), `get_writeups` for its own last one, and `get_stocks` at a line's depth (the book: every stock we hold and watch, a line each); tools `get_trades`, `get_positions`, `get_stocks`, `get_writeups`, `get_analysts`, `get_playbooks`, `write_note`. No trade tool, no `withdraw_trade`, no `propose_move`, no `edit_triggers`, no `dispatch_thesis_research`, no web search.

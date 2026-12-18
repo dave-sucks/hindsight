@@ -20,6 +20,7 @@ const BY_AGENT: Partial<Record<AgentId, string>> = {
   chat: "PRINCIPAL_CHAT",
   after_buy: "AFTER_BUY",
   look_back: "LOOK_BACK",
+  desk_review: "DESK_REVIEW",
 };
 
 /** The run mode an agent's runs are saved under. */
