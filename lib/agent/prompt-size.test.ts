@@ -105,7 +105,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: +9, ER-217: the opinion is about 150 to 250 words, its reasoning a short paragraph or two; ER-218: a full read names the whole opinion and the bear case (the bull case is gone).
   // 2026-12-18: +386, ER-230: buying.md opens with what a waiting buy is: the order its trigger already placed, proposed at the price past that trigger's line, judged from that price and what came since (WOR and ORCL, Dec 18: two buys taken back to clear "the same standing order" on no new fact).
   // 2026-12-18: +1,072, ER-226: When the stop doesn't fit the buy says the stop goes where the idea is wrong, at least the playbook's distance under the buy, and half size, never a nearer stop, keeps the dollars small; a closer stop is said why in numbers (+800); buying.md withdraws a waiting buy to move its stop (+162); the compounder's floor line says why it gets room (+110).
-  daily: 44_297,
+  // 2026-12-18: +296, ER-222: the compounder's return test says that where most of a business's capital is goodwill and intangibles from companies it bought, the bar is read on tangible capital, and the return with them says what its purchases earn.
+  daily: 44_593,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.

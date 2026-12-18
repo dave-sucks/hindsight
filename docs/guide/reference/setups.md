@@ -284,7 +284,7 @@ Buy a great business in two equal halves while it is in a long uptrend, on a qui
 
 **What qualifies:**
 
-- Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%
+- Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%. Where most of that capital is goodwill and intangibles, what it paid for the companies it bought, the bar is read on tangible capital (the same without them): what the business itself earns. The return with them is what its purchases earn, and the case says whether they are earning their price
 - Free cash flow at least 80% of net income over those five years
 - The latest gross margin within 5 points of its five-year high, where the company reports one
 - A business that will be structurally more valuable in 3–5 years

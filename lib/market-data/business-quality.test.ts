@@ -11,7 +11,7 @@ const periods = (rows: Row[]): ReportedPeriod[] =>
   rows.map(([period, filed, revenue, grossProfit, operatingIncome, netIncome, freeCashFlow, totalAssets, currentLiabilities]) => ({
     period, filed, revenue, grossProfit, operatingIncome, netIncome, freeCashFlow, totalAssets, currentLiabilities,
     periodStart: null, year: Number(period.slice(0, 4)), quarter: null, form: "10-K", costOfRevenue: null, dilutedEps: null,
-    depreciation: null, operatingCashFlow: null, capex: null, cash: null, equity: null, pretaxIncome: null, interestExpense: null,
+    depreciation: null, operatingCashFlow: null, capex: null, cash: null, equity: null, pretaxIncome: null, interestExpense: null, goodwill: null, intangibles: null,
   }));
 
 /** Filings with no operating income line (expert review 1.0a-8): period, filed, revenue, gross profit, operating income, income before tax, interest expense, net income, free cash flow, total assets, current liabilities. */
@@ -20,7 +20,7 @@ const standIn = (rows: StandInRow[]): ReportedPeriod[] =>
   rows.map(([period, filed, revenue, grossProfit, operatingIncome, pretaxIncome, interestExpense, netIncome, freeCashFlow, totalAssets, currentLiabilities]) => ({
     period, filed, revenue, grossProfit, operatingIncome, pretaxIncome, interestExpense, netIncome, freeCashFlow, totalAssets, currentLiabilities,
     periodStart: null, year: Number(period.slice(0, 4)), quarter: null, form: "10-K", costOfRevenue: null, dilutedEps: null,
-    depreciation: null, operatingCashFlow: null, capex: null, cash: null, equity: null,
+    depreciation: null, operatingCashFlow: null, capex: null, cash: null, equity: null, goodwill: null, intangibles: null,
   }));
 // As Finnhub returned them on 2026-12-03.
 const LLY = standIn([
@@ -73,6 +73,20 @@ const WST = periods([
 ]);
 const DEC_2 = new Date("2026-12-02T12:00:00Z");
 
+/** An exchange that grew by buying others, as Finnhub returned it on 2026-12-18: period, filed, revenue, operating income, net income, free cash flow, total assets, current liabilities (its members' margin among them), goodwill, intangibles. */
+type BoughtRow = [string, string, number, number, number, number, number, number, number, number];
+const ICE: ReportedPeriod[] = ([
+  ["2021-12-31", "2022-02-03", 9168000000, 3449000000, 4058000000, 2944000000, 193502000000, 153411000000, 21123000000, 13736000000],
+  ["2022-12-31", "2023-02-02", 9636000000, 3638000000, 1446000000, 3329000000, 194338000000, 149171000000, 21111000000, 13090000000],
+  ["2023-12-31", "2024-02-08", 9903000000, 3694000000, 2368000000, 3352000000, 136084000000, 84626000000, 30553000000, 17317000000],
+  ["2024-12-31", "2025-02-06", 11761000000, 4309000000, 2754000000, 4203000000, 139428000000, 89553000000, 30595000000, 16306000000],
+  ["2025-12-31", "2026-02-05", 12640000000, 4929000000, 3315000000, 4289000000, 136887000000, 84116000000, 30646000000, 15353000000],
+] as BoughtRow[]).map(([period, filed, revenue, operatingIncome, netIncome, freeCashFlow, totalAssets, currentLiabilities, goodwill, intangibles]) => ({
+  period, filed, revenue, operatingIncome, netIncome, freeCashFlow, totalAssets, currentLiabilities, goodwill, intangibles,
+  periodStart: null, year: Number(period.slice(0, 4)), quarter: null, form: "10-K", costOfRevenue: null, grossProfit: null, dilutedEps: null,
+  depreciation: null, operatingCashFlow: null, capex: null, cash: null, equity: null, pretaxIncome: null, interestExpense: null,
+}));
+
 describe("the compounder test's numbers, from the filed statements", () => {
   it("ACN meets all three: returns averaged 26.9%, never under 22.7%; cash 132% of net income; margin 0.7 points under its high", () => {
     expect(businessQuality(ACN, DEC_2)).toMatchObject({ averageReturn: 26.9, lowestReturn: 22.7, cashPct: 132, marginUnderHigh: 0.7 });
@@ -108,6 +122,27 @@ describe("the compounder test's numbers, from the filed statements", () => {
       "The years together: return on capital averaged 26.9%, lowest 22.7%; free cash flow was 132% of net income; the latest gross margin is 0.7 points under the years' high.",
     ]);
     expect(text).not.toMatch(/meets|misses|pass|fail/i);
+  });
+
+  it("ICE, mostly goodwill and intangibles from the companies it bought: its return on tangible capital beside the return on capital", () => {
+    const q = businessQuality(ICE, new Date("2026-12-18T12:00:00Z"))!;
+    expect(q).toMatchObject({ averageReturn: 8.4, lowestReturn: 7.2, averageTangible: 84, lowestTangible: 33.2, averageBoughtPct: 87.4 });
+    expect(q.years.map((y) => y.returnOnTangible)).toEqual([65.9, 33.2, 103, 144.9, 72.8]);
+    const text = businessQualityText("ICE", q).split("\n");
+    expect(text[1]).toBe(
+      "Fiscal years 2021–2025. Return on capital is operating income ÷ (total assets − current liabilities). Return on tangible capital is the same without goodwill and intangible assets, what the company paid for the companies it bought.",
+    );
+    expect(text).toContain("Goodwill and intangibles           87%     76%     93%     94%     87%");
+    expect(text).toContain("Return on tangible capital       65.9%   33.2%  103.0%  144.9%   72.8%");
+    expect(text.at(-1)).toContain("return on capital averaged 8.4%, lowest 7.2%; on tangible capital it averaged 84.0%, lowest 33.2%, and goodwill and intangibles were 87% of its capital;");
+  });
+
+  it("a year whose goodwill and intangibles are all its capital has no tangible return, and the text says which", () => {
+    const heavy = ICE.map((p, i) => (i === 4 ? { ...p, goodwill: 50000000000 } : p));
+    const q = businessQuality(heavy, new Date("2026-12-18T12:00:00Z"))!;
+    expect(q.years[4].returnOnTangible).toBeNull();
+    expect(q.lowestTangible).toBe(33.2);
+    expect(businessQualityText("ICE", q)).toContain("goodwill and intangibles were all its capital or more in 2025, so there is no tangible return then");
   });
 
   it("ZTS files no operating income: income before tax plus interest expense stands in, and the text says so (expert review 1.0a-8)", () => {
