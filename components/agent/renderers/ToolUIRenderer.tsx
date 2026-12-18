@@ -20,7 +20,8 @@
  */
 
 import { StockRow, StockRows } from "@/components/domain/stock-row";
-import { actedOn, itemCount, type ToolResult, type ToolUIItem } from "@/lib/agent/tool-result";
+import { actedOn, itemCount, type ToolResult } from "@/lib/agent/tool-result";
+import { actedOnOneStock, deriveItems } from "@/lib/agent/tool-call-blocks";
 import { getTradeStatusDisplay } from "@/lib/trade-status";
 import {
   ToolProgress,
@@ -75,35 +76,6 @@ function ReferenceLine({ icon: Icon, label, text, link }: { icon: typeof ReadLin
   );
 }
 
-type TableItem = Extract<ToolUIItem, { kind: "table" }>;
-
-/**
- * A reply that is a sentence or two and one stock's row: the row, led by the sentence's first clause with the stock's
- * own name taken out ("Note saved on GEV." → "Note saved"); the whole reply goes in the row's hover when it says more.
- */
-export function actedOnOneStock(items: readonly ToolUIItem[]): { ticker: string; lead: string; detail?: string; status?: string; price?: number; dayPct?: number } | null {
-  const tables = items.filter((it): it is TableItem => it.kind === "table");
-  const texts = items.filter((it) => it.kind === "generic" && !it.link && it.text);
-  if (tables.length !== 1 || texts.length === 0 || tables.length + texts.length !== items.length) return null;
-  const table = tables[0];
-  const ticker = table.rows.length === 1 ? table.rows[0].ticker : undefined;
-  if (!ticker) return null;
-  const whole = texts.map((t) => (t.kind === "generic" ? t.text : "")).join(" ").trim();
-  const first = whole.split(/(?<=\.)\s/)[0].replace(/\.$/, "");
-  const lead = first.replace(new RegExp(`\\s+(?:on|for|to)\\s+\\$?${ticker}\\b`, "i"), "").trim();
-  const rest = whole.slice(first.length).replace(/^\.\s*/, "").trim();
-  const cellOf = (...names: string[]) => {
-    const at = table.columns.findIndex((c) => names.includes(c));
-    const cell = at >= 0 ? table.rows[0].cells[at] : undefined;
-    return (typeof cell === "string" ? cell : cell?.text) || undefined;
-  };
-  const num = (text?: string) => {
-    const n = text ? Number.parseFloat(text.replace(/[$,%+]/g, "")) : Number.NaN;
-    return Number.isFinite(n) ? n : undefined;
-  };
-  return { ticker, lead, detail: rest || undefined, status: cellOf("Status", "Ours"), price: num(cellOf("Price")), dayPct: num(cellOf("Day")) };
-}
-
 /** A row's text past four lines: the four, and a click for the rest. */
 function Clamped({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
@@ -127,48 +99,6 @@ interface Props {
   loading: boolean;
   /** When true, render flat rows only — the group supplies the ToolProgress wrapper */
   inGroup?: boolean;
-}
-
-type LegacyTicker = { ticker: string; tag?: string; summary?: string; text?: string };
-
-export function deriveItems(
-  data: Record<string, unknown> | null,
-  args: Record<string, unknown> | undefined,
-  summary: string,
-): ToolUIItem[] {
-  if (!data) return [];
-
-  // Preferred path: tool already returns the canonical items array
-  if (Array.isArray(data.items)) return data.items as ToolUIItem[];
-
-  // Legacy replay path: { tickers: [{ticker, tag, summary}] }
-  if (Array.isArray(data.tickers)) {
-    const tickers = data.tickers as LegacyTicker[];
-    return tickers.map((t) => ({
-      kind: "ticker" as const,
-      ticker: t.ticker,
-      tag: t.tag,
-      text: t.text ?? t.summary ?? "",
-    }));
-  }
-
-  // Legacy replay path: { content: "..." } (old GenericRenderer)
-  if (typeof data.content === "string" && data.content.trim()) {
-    return [{ kind: "generic", text: data.content }];
-  }
-
-  // Legacy single-ticker callsites (old TickerRenderer fallback)
-  if (typeof args?.ticker === "string" && summary) {
-    return [
-      {
-        kind: "ticker" as const,
-        ticker: args.ticker as string,
-        text: summary,
-      },
-    ];
-  }
-
-  return [];
 }
 
 export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Props) {

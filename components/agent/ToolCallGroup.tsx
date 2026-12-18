@@ -6,7 +6,7 @@ import { toolIcon } from "@/components/agent/tool-icon";
 /**
  * ToolCallGroup — generic collapsible group.
  *
- * Groups consecutive tool-call parts with the same groupId into one
+ * Groups consecutive calls of the same tool (lib/agent/tool-call-blocks.ts) into one
  * ToolProgress block. Every child renders via <ToolCallRow inGroup />.
  * Solo parts (no groupId) render via <ToolCallRow /> directly.
  *
@@ -18,29 +18,10 @@ import { useMemo, type ReactNode } from "react";
 import { ToolCallRow, type OwnersCall } from "./ToolCallRow";
 import { asksIn, type OwnersAsk } from "@/lib/agent/owners-yes";
 import { actedOn, itemCount, normalizeToolResult, type ToolUIItem } from "@/lib/agent/tool-result";
-import { actedOnOneStock, deriveItems } from "./renderers/ToolUIRenderer";
-
-/** The group of calls that each acted on one stock. */
-const STOCKS = "__stocks";
-
-/** The Writer runs a message's calls started, by the run's id. */
-function writerRunsIn(content: readonly unknown[]): Set<string> {
-  const ids = new Set<string>();
-  for (const p of content as ToolCallPartLike[]) {
-    if (p?.type !== "tool-call" || p.toolName !== "dispatch_thesis_research") continue;
-    const raw = p.result ?? p.output;
-    if (raw == null) continue;
-    const n = normalizeToolResult(p.toolName, raw);
-    const id = n.ok ? (n.data as { childRunId?: unknown } | null)?.childRunId : undefined;
-    if (typeof id === "string") ids.add(id);
-  }
-  return ids;
-}
-
-type ToolCallPartLike = { type?: string; toolName: string; result?: unknown; output?: unknown; args?: Record<string, unknown>; input?: Record<string, unknown> };
+import { actedOnOneStock, callBlocks, deriveItems, STOCKS, writerRunsIn, type Block } from "@/lib/agent/tool-call-blocks";
 
 /** The stock a call acted on, by its row. */
-function stockOf(part: { toolName: string; result?: unknown; output?: unknown; args?: Record<string, unknown>; input?: Record<string, unknown> }): string | undefined {
+function stockOf(part: ToolCallPart): string | undefined {
   const raw = part.result ?? part.output;
   if (raw == null) return undefined;
   const n = normalizeToolResult(part.toolName, raw);
@@ -89,10 +70,6 @@ function ownersOf(part: ToolCallPart, asks: Map<string, OwnersAsk>): OwnersCall 
   return undefined;
 }
 
-type Block =
-  | { kind: "solo"; part: ToolCallPart; index: number }
-  | { kind: "group"; groupId: string; parts: Array<{ part: ToolCallPart; index: number }> };
-
 interface ToolGroupProps {
   startIndex: number;
   endIndex: number;
@@ -115,91 +92,12 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
   // holds the previous message's last key.
   const dedupeCursor = useToolDedupeCursor();
 
-  const blocks = useMemo<Block[]>(() => {
-    const result: Block[] = [];
-    let groupBuffer: Array<{ part: ToolCallPart; index: number }> | null = null;
-    let activeGroupId: string | null = null;
-
-    const flushGroup = () => {
-      if (groupBuffer && groupBuffer.length > 0) {
-        result.push({ kind: "group", groupId: activeGroupId!, parts: groupBuffer });
-        groupBuffer = null;
-        activeGroupId = null;
-      }
-    };
-
-    const stableArgKey = (part: ToolCallPart): string => {
-      const args = part.args ?? part.input ?? {};
-      try {
-        return `${part.toolName}::${JSON.stringify(args)}`;
-      } catch {
-        return part.toolName;
-      }
-    };
-
-    // Seed local cursor from the cross-message cursor. This way dedup
-    // catches BOTH (a) duplicates inside this message's parts and (b)
-    // a duplicate at the top of this message that matches the last
-    // call of the PREVIOUS message.
-    //
-    // IMPORTANT: prevArgKey persists across non-tool-call parts. If the
-    // model emits `tool-call X → reasoning/text → tool-call X`, we
-    // still want to skip the second. Only the *grouping* breaks on
-    // non-tool-call boundaries (via flushGroup), NOT the dedup key.
-    let prevArgKey: string | null = dedupeCursor.current.lastKey;
-
-    for (let i = startIndex; i <= endIndex; i++) {
-      const part = (content as unknown[])[i] as ToolCallPart | undefined;
-      if (!part || part.type !== "tool-call") {
-        flushGroup();
-        continue;
-      }
-
-      const waitedOn = (part.args ?? part.input)?.child_run_id;
-      if (part.toolName === "wait_for_thesis_refresh" && typeof waitedOn === "string" && sentToWriter.has(waitedOn)) continue;
-
-      const argKey = stableArgKey(part);
-      if (argKey === prevArgKey) {
-        // Skip duplicate consecutive tool call with identical args.
-        continue;
-      }
-      prevArgKey = argKey;
-
-      const rawResult = part.result ?? part.output;
-      const normalized = rawResult != null
-        ? normalizeToolResult(part.toolName, rawResult)
-        : null;
-
-      // Calls side by side that each did one thing to one stock (notes, a conviction set) are one step: one parent, a
-      // stock row each (the owner, Dec 13, 2026).
-      const onOneStock =
-        normalized?.ok && actedOnOneStock(deriveItems(normalized.data as Record<string, unknown> | null, part.args ?? part.input, normalized.summary)) != null;
-      // A stock read and a stock sent to the Writer draw their own list under their own label (ThesisCardRenderer), never folded under another call's.
-      const partGroupId = onOneStock ? STOCKS : normalized?.ok && normalized.ui !== "thesis-card" ? normalized.groupId ?? null : null;
-
-      if (partGroupId) {
-        if (partGroupId === activeGroupId) {
-          groupBuffer!.push({ part, index: i });
-        } else {
-          flushGroup();
-          activeGroupId = partGroupId;
-          groupBuffer = [{ part, index: i }];
-        }
-      } else {
-        flushGroup();
-        result.push({ kind: "solo", part, index: i });
-      }
-    }
-
-    flushGroup();
-
-    // Publish this message's last key back to the cross-message cursor
-    // so the NEXT message's ToolCallGroup sees it. Done in the render
-    // pass, not a useEffect, so the next message renders with correct
-    // state on this same pass.
-    dedupeCursor.current.lastKey = prevArgKey;
-
-    return result;
+  const blocks = useMemo<Block<ToolCallPart>[]>(() => {
+    const laid = callBlocks<ToolCallPart>(content as readonly unknown[], startIndex, endIndex, dedupeCursor.current.lastKey, sentToWriter);
+    // Publish this message's last key back to the cross-message cursor so the NEXT message's ToolCallGroup sees it.
+    // Done in the render pass, not a useEffect, so the next message renders with correct state on this same pass.
+    dedupeCursor.current.lastKey = laid.lastKey;
+    return laid.blocks;
   }, [content, startIndex, endIndex, dedupeCursor, sentToWriter]);
 
   if (blocks.length === 0) return null;
