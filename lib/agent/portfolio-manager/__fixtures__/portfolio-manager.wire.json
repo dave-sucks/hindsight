@@ -1318,7 +1318,7 @@
       },
       {
        "label": "@stop-doesnt-fit.md",
-       "chars": 928
+       "chars": 1728
       },
       {
        "label": "portfolio-manager.md",
@@ -1339,7 +1339,7 @@
      ],
      "where": "instructions",
      "sep": "",
-     "chars": 15565
+     "chars": 16365
     },
     {
      "id": "line",
