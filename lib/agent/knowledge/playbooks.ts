@@ -580,9 +580,10 @@ export function missingPlaybookTriggers(templates: Template[] | null, on: Trigge
 /** What a read of playbooks hands back: its text, and a row each for the page. */
 export type PlaybooksReply = { summary: string; data: { items: ToolUIItem[] }; sources: [] };
 
-
-/** Where the owner reads and edits them. */
-const PLAYBOOK_PAGE = { href: "/settings/playbook", label: "Open the playbook" };
+/** Playbooks as the page lists them: a row each, its name and what it is for. */
+export function playbooksTable(playbooks: readonly Setup[]): ToolUIItem {
+  return { kind: "table", columns: ["Playbook", "What it is"], rows: playbooks.map((s) => ({ cells: [s.words.name, s.words.about] })) };
+}
 
 /** A section of the reply: its heading, then the playbooks in full or a line. */
 export interface Section {
@@ -593,14 +594,14 @@ export interface Section {
 
 /**
  * The reply's text and rows: each section under its heading, each playbook in its one text, the playbooks a blank
- * line apart. A row per playbook on the page, its text and the page it lives on. Pure.
+ * line apart. On the page, a section's playbooks are a table, a row each with its name and what it is for. Pure.
  */
 export function playbooksReply(sections: Section[], templates: ((setupId: string) => Template[]) | null): PlaybooksReply {
   const text = (s: Setup) => playbookText(s, templates ? templates(s.id) : null);
   const summary = sections.map((sec) => `## ${sec.heading}\n${[...(sec.line ? [sec.line] : []), ...sec.playbooks.map(text)].join("\n\n")}`).join("\n\n");
   const items: ToolUIItem[] = sections.flatMap((sec) => [
     ...(sec.line ? [{ kind: "generic" as const, text: sec.line }] : []),
-    ...sec.playbooks.map((s) => ({ kind: "generic" as const, text: text(s), link: PLAYBOOK_PAGE })),
+    ...(sec.playbooks.length ? [playbooksTable(sec.playbooks)] : []),
   ]);
   return { summary, data: { items }, sources: [] };
 }
