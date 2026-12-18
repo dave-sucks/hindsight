@@ -100,7 +100,7 @@ const f = (field: string, kind: FieldKind, extra: Omit<FieldContract, "field" | 
 
 /** The thesis body the writer copies through — the same nine on record and update. */
 const RESEARCH_BLOCKS: FieldContract[] = [
-  "bull_case", "bear_case",
+  "bear_case",
 ].map((k) => f(k, "CARRIED", { note: "A research section, copied from the writer's note." }));
 
 const BELIEF: FieldContract[] = [
@@ -197,7 +197,6 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("direction", "CHOSEN"),
     f("rationale", "TEXT"),
     f("company", "TEXT"),
-    f("bull_case", "TEXT", { note: "Plain lines, saved as the stock's bull case." }),
     f("bear_case", "TEXT", { note: "Plain lines, saved as the stock's bear case." }),
     ...BELIEF,
     f("kpis_struck", "TEXT", { note: "Each old KPI left out of kpis, with why: one Activity line each. One left out with no reason is named in the reply; nothing is refused (g-kpi-dropped)." }),

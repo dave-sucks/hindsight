@@ -573,8 +573,8 @@ function changeSets(u: TimelineUpdate): Array<Pick<TimelineUpdate, "fieldChanges
   return [u, ...(note ? [{ fieldChanges: note }] : []), ...(u.folded ?? [])];
 }
 
-// `snapshot` (the old summary) is on audit rows written before it left the
-// schema (2026-12-02).
+// `snapshot` (the old summary) and `bullCase` are on audit rows written before
+// they left (2026-12-02 and 2026-12-18).
 const RESEARCH_KEYS = [
   "snapshot",
   "bullCase",

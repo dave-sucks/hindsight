@@ -22,7 +22,7 @@ describe("writtenBy, on today's calls", () => {
     { toolName: "sell", input: { thesis_id: "t2", note: "The owner sells NVDA: the report broke the belief." } },
     { toolName: "stop_watching", input: { thesis_id: "t3", reason: "GD broke below its 200-day and the shipbuilding case has no catalyst this year." } },
     { toolName: "place_trade", input: { thesis_id: "t4", size: "half", sell_reason: "Under the swing low the base has failed." } },
-    { toolName: "submit_thesis", input: { bull_case: ["Bookings up 12% [WEB:x]", "Margins up 3 points [WEB:y]"], kpis: ["Bookings: on track at 10%+."], kpis_struck: [{ kpi: "Old line", reason: "It missed at 4%." }] } },
+    { toolName: "submit_thesis", input: { bear_case: ["A rival cut prices 12% [WEB:x]", "Margins down 3 points [WEB:y]"], kpis: ["Bookings: on track at 10%+."], kpis_struck: [{ kpi: "Old line", reason: "It missed at 4%." }] } },
     { toolName: "get_stock_data", input: { ticker: "MU" } },
   ];
   const w = writtenBy(calls);
@@ -40,10 +40,10 @@ describe("writtenBy, on today's calls", () => {
     for (const x of w.filter((y) => y.tool === "edit_triggers" || y.tool === "place_trade")) expect(kindOf(x)).toBe("reason");
   });
 
-  it("reads a list field line by line: the Writer's bull case, its KPIs and a struck KPI's reason", () => {
+  it("reads a list field line by line: the Writer's bear case, its KPIs and a struck KPI's reason", () => {
     expect(by("submit_thesis")).toEqual([
-      ["bull_case[]", "Bookings up 12% [WEB:x]"],
-      ["bull_case[]", "Margins up 3 points [WEB:y]"],
+      ["bear_case[]", "A rival cut prices 12% [WEB:x]"],
+      ["bear_case[]", "Margins down 3 points [WEB:y]"],
       ["kpis[]", "Bookings: on track at 10%+."],
       ["kpis_struck[].kpi", "Old line"],
       ["kpis_struck[].reason", "It missed at 4%."],

@@ -29,7 +29,6 @@ const validLong: ThesisDecisionInput = {
     "NVDA prints ≥$50B data-center revenue by Q4 FY26 as Blackwell replaces Hopper at hyperscalers.",
   company: "Sells the chips most AI data centers run on, and the software that runs them; data-center revenue is most of the total.",
   kpis: ["Data-center revenue: on track at $50B+ a quarter by Q4, broken under $40B. Read at each report.", "Gross margin: on track at 70%+, broken under 68%. Read at each report."],
-  bull_case: ["Blackwell replaces Hopper at every hyperscaler [WEB:https://e.com/a]", "Cloud spending guides keep rising [WEB:https://e.com/b]", "Software attach grows [WEB:https://e.com/c]"],
   bear_case: ["Customers build their own chips; sign: a hyperscaler cuts orders", "Export rules tighten; sign: a new rule names Blackwell", "Margins dip in the ramp; sign: gross margin under 70%"],
   outlook: "BULLISH",
   opinion: "The data-center ramp is not in the price yet.",

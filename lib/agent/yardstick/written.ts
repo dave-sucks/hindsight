@@ -6,7 +6,7 @@
  * The fields are the tools' own registry's (lib/agent/tools/field-contract.ts):
  * every TEXT field, and the chat's own note on a trade, so a renamed or new
  * tool is scanned without a list here to keep. A list of lines (the Writer's
- * bull and bear cases, its KPIs) is each of its lines; each trigger's reason
+ * bear case, its KPIs) is each of its lines; each trigger's reason
  * is its own entry.
  */
 import { FIELD_CONTRACT } from "@/lib/agent/tools/field-contract";

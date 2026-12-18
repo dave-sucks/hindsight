@@ -88,7 +88,7 @@ describe("the row in full", () => {
       // Expert review 2.1 (Dec 2): the numbers first, then the case, then the Activity.
       "stock", "id", "situations", "triggers",
       "repeat", "catalyst",
-      "belief", "research", "kpis", "conviction_rationale", "bull_case", "bear_case", "said",
+      "belief", "research", "kpis", "conviction_rationale", "bear_case", "said",
     ]);
   });
 
@@ -159,9 +159,9 @@ describe("the row in full", () => {
 });
 
 describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () => {
-  it("in full carries the bull and bear cases (the retired research summary is never sent) and the history", () => {
+  it("in full carries the bear case (the retired research summary and a bull case saved before it left are never sent) and the history", () => {
     const row = rowForModel(held()) as Row;
-    expect(row.bull_case).toEqual(["Clean beat: EPS +25%", "Upgrades"]);
+    expect("bull_case" in row).toBe(false);
     expect(row.bear_case).toEqual(["FCF margin guided lower"]);
     expect(row.conviction_rationale).toBe("All four signals clean.");
     expect("snapshot" in row).toBe(false);
@@ -169,9 +169,9 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     // Each line its time, what changed and the price then: no ids, no stored fields.
     // The Activity is said once, as `said` (activityRead); the raw log is no second read of it (ER-150, PR 5).
     expect("history" in row).toBe(false);
-    // The cases sit with the view, after the numbers.
-    expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("catalyst"));
-    expect(Object.keys(row).indexOf("bull_case")).toBeGreaterThan(Object.keys(row).indexOf("conviction_rationale"));
+    // The bear case sits with the view, after the numbers.
+    expect(Object.keys(row).indexOf("bear_case")).toBeGreaterThan(Object.keys(row).indexOf("catalyst"));
+    expect(Object.keys(row).indexOf("bear_case")).toBeGreaterThan(Object.keys(row).indexOf("conviction_rationale"));
   });
 
   it("at a row's depth leaves the full-only fields out, cuts the long texts and drops the trigger reasons", () => {
@@ -182,7 +182,7 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
       proposals: [{ id: "o2", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: null, proposedPrice: 40.75, triggerIds: ["t_floor"], rationale: "The shelf broke on volume. A second sentence." }],
     };
     const row = rowForModel(long, { depth: "row" }) as Row;
-    for (const k of ["bull_case", "bear_case", "history", "company", "supersededBy", "paper_record"]) expect([k, k in row]).toEqual([k, false]);
+    for (const k of ["bear_case", "history", "company", "supersededBy", "paper_record"]) expect([k, k in row]).toEqual([k, false]);
     // A cut text ends "…": the row says it is short of the whole.
     expect(row.belief).toBe("IOT drifts to $47 within 60 days. …");
     expect(row.opinion).toBe("Bullish at $40.51: the drift holds. …");

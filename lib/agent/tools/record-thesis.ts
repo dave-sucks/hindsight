@@ -33,7 +33,7 @@ const recordFields = z.object({
   direction: F.direction,
   // reasoning_summary is the note (the Activity line and the run event's
   // message); no Thesis column stores it. The research sections come as
-  // `company`, `bull_case` and `bear_case` below.
+  // `company` and `bear_case` below.
   reasoning_summary: z
     .string()
     .optional()
@@ -77,7 +77,6 @@ const recordFields = z.object({
   // the exit.
   acknowledge_prior_exit: F.prior_exit.optional(),
   company: F.company.optional(),
-  bull_case: F.bull_case.optional(),
   bear_case: F.bear_case.optional(),
 });
 
@@ -358,7 +357,6 @@ export const recordThesis = defineTool({
       const priceNow = freshPrice ?? quoteForEntrySide ?? null;
 
       // The research sections, as the Writer sent them.
-      const bullCasePayload: object | undefined = args.bull_case;
       const bearCasePayload: object | undefined = args.bear_case;
 
       // Narrative text for downstream consumers (ThesisUpdate.rationale, RunEvent.message, TradeDecision.reasoning): the
@@ -370,7 +368,6 @@ export const recordThesis = defineTool({
       // researchUpdatedAt stamps whenever any section landed: the daily-run staleness gate keys off it.
       const v2SectionSupplied =
         args.company ||
-        args.bull_case ||
         args.bear_case;
 
       // A pass stores `direction=null`; the pass fact lives entirely on status=PASSED (effectiveStatusForTriggers resolves
@@ -412,7 +409,6 @@ export const recordThesis = defineTool({
         // ── The research sections ──
         // Use `undefined` for missing sections (Prisma omits the field; Json? defaults to NULL).
         company: args.company ?? undefined,
-        bullCase: bullCasePayload,
         bearCase: bearCasePayload,
         researchUpdatedAt: v2SectionSupplied ? new Date() : undefined,
       };
@@ -685,7 +681,6 @@ export const recordThesis = defineTool({
           (errMsg.includes("sourceKind") && errMsg.includes("does not exist")) ||
           (errMsg.includes("sourceRationale") && errMsg.includes("does not exist")) ||
           (errMsg.includes("researchUpdatedAt") && errMsg.includes("does not exist")) ||
-          (errMsg.includes("bullCase") && errMsg.includes("does not exist")) ||
           (errMsg.includes("bearCase") && errMsg.includes("does not exist"));
 
         if (isUnknownArgError) {
@@ -705,7 +700,6 @@ export const recordThesis = defineTool({
             catalystDate: _cdate,
             // V2-era research columns: strip them all if the Prisma client predates them.
             researchUpdatedAt: _rupdated,
-            bullCase: _bcase,
             bearCase: _xcase,
             ...fallbackData
           } = coreData;
@@ -716,7 +710,6 @@ export const recordThesis = defineTool({
           void _triggers;
           void _cdate;
           void _rupdated;
-          void _bcase;
           void _xcase;
           thesis = await prisma.thesis.create({
             data: { ...fallbackData, status: effectiveStatus },
@@ -798,7 +791,6 @@ export const recordThesis = defineTool({
                 ticker: args.ticker,
                 direction: args.direction,
                 // The event payload mirrors the flat schema: the section blocks (the note is the event's message).
-                bull_case: bullCasePayload,
                 bear_case: bearCasePayload,
               },
               ...(evType === "skip" ? { reason: narrativeText } : {}),

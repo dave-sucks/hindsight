@@ -42,7 +42,6 @@ const CHAT_LINKS = [
 const RUBRIC = [
   "Fundamentals specificity (exact $ figures, %, dates)",
   "Earnings detail (transcript-derived bullets with numbers)",
-  "Bull case substance (cited claims, not vapor)",
   "Bear case substance (real risks, cited)",
   "Analyst consensus depth (firm + analyst names, target deltas)",
   "Citation quality (working URLs, primary sources)",

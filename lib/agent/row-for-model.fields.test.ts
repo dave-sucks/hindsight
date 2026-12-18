@@ -33,9 +33,11 @@ describe("the row", () => {
 
   it("carries the long research in full, never at a row's depth, and the Activity once, as said (ER-150, PR 5)", () => {
     const row = rowForModel(mu(), { depth: "row" });
-    for (const k of ["bull_case", "bear_case", "history", "company"]) expect([k, k in row]).toEqual([k, false]);
+    for (const k of ["bear_case", "history", "company"]) expect([k, k in row]).toEqual([k, false]);
     const full = rowForModel(mu());
-    expect(full).toMatchObject({ bull_case: ["Contracted pricing."], bear_case: ["Cycle rolls over."] });
+    expect(full).toMatchObject({ bear_case: ["Cycle rolls over."] });
+    // A bull case saved before it left the save is never sent.
+    expect("bull_case" in full).toBe(false);
     expect("history" in full).toBe(false);
     expect("snapshot" in full).toBe(false);
   });
@@ -60,7 +62,7 @@ describe("the row", () => {
     for (const f of ROW_FIELDS) expect([f.key, f.what.length > 0 && f.when.length > 0]).toEqual([f.key, true]);
     // Each field's depth (docs/plans/TOOLS.md §2): what a line, a row and only the full read carry.
     expect(ROW_FIELDS.filter((f) => f.from === "line").map((f) => f.key)).toEqual(["stock", "id", "analyst", "situations"]);
-    expect(ROW_FIELDS.filter((f) => f.from === "full").map((f) => f.key)).toEqual(["company", "bull_case", "bear_case", "supersededBy", "paper_record"]);
+    expect(ROW_FIELDS.filter((f) => f.from === "full").map((f) => f.key)).toEqual(["company", "bear_case", "supersededBy", "paper_record"]);
     expect(ROW_FIELDS.filter((f) => f.atRow).map((f) => f.key)).toEqual(["triggers", "belief", "opinion", "conviction_rationale", "said"]);
   });
 });

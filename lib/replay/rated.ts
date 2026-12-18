@@ -2,7 +2,7 @@
  * A Writer decision saved before the thesis fields (2026-11-24), as the Writer
  * sends it now. Its assumptions and what would prove it wrong are its KPIs, in
  * that order, as the migration copied them. Its outlook's reason is its opinion.
- * The company and the bull and bear cases, which were the research note's
+ * The company and the bear case, which were the research note's
  * sections, come with it as this replay's own lines. A field it already has
  * is left as it is.
  */
@@ -13,7 +13,6 @@ export function writtenNow<T>(decision: T): T {
   const kpis = [...lines(key_assumptions), ...lines(invalidation_conditions)];
   return {
     company: "The company this replay saved; its business was in the research note's Company section, which the save now takes as a field.",
-    bull_case: ["The first bull line this replay's note carried.", "The second bull line this replay's note carried."],
     bear_case: ["The first risk this replay's note carried; the sign is the next report.", "The second risk this replay's note carried; the sign is the next report."],
     ...(kpis.length ? { kpis } : {}),
     ...(typeof outlook_reason === "string" && outlook_reason.trim() ? { opinion: outlook_reason } : {}),

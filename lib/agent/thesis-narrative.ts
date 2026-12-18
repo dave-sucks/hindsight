@@ -1,5 +1,5 @@
 /**
- * Read-side helpers for a thesis's written parts: the bull and bear cases
+ * Read-side helpers for a thesis's written parts: the bear case
  * (stored as `{ bullets: [{ text, citation }] }`) as plain lines, and the
  * opinion's summary where a place shows one paragraph of the view (the
  * emails, the proposals list, the watchlist, the cards). The old research
@@ -41,14 +41,6 @@ export function getSectionBullets(section: Unknown): string[] {
  */
 export function opinionSummary(t: { outlookReason: string | null; coreBelief: string | null }): string {
   return firstParagraph(t.outlookReason) ?? t.coreBelief ?? "";
-}
-
-/**
- * Convenience: returns the bull case bullets as a plain string[] (legacy
- * `thesisBullets` equivalent).
- */
-export function getThesisBullCaseBullets(t: { bullCase?: Unknown }): string[] {
-  return getSectionBullets(t.bullCase);
 }
 
 /**

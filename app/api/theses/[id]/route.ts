@@ -117,8 +117,7 @@ export async function GET(
       coreBelief: true,
       kpis: true,
       fullResearch: true,
-      // The bull and bear cases (PR-9 flat schema).
-      bullCase: true,
+      // The bear case (PR-9 flat schema).
       bearCase: true,
       researchUpdatedAt: true,
       sourceKind: true,
@@ -477,7 +476,6 @@ export async function GET(
     company: thesis.company,
     coreBelief: thesis.coreBelief,
     kpis: thesis.kpis ?? [],
-    bullCase: thesis.bullCase,
     bearCase: thesis.bearCase,
     researchUpdatedAt: thesis.researchUpdatedAt
       ? thesis.researchUpdatedAt.toISOString()

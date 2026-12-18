@@ -2,7 +2,7 @@
  * trigger-run-reads-the-row.replay.test.ts — the trigger run reads its stock
  * the way every door reads it (step 10, docs/plans/AGENT_ARCHITECTURE.md
  * §11.6): get_stocks on the ticker, at a row's depth since Dec 10 (ER-139,
- * docs/plans/TOOLS.md §2): no trigger reasons, no bull or bear case, no raw
+ * docs/plans/TOOLS.md §2): no trigger reasons, no bear case, no raw
  * log; the rest is get_stocks by name. The fire is the lead situation. Before
  * step 10 it read the stock a second way, through its own THESIS, THE SETUP
  * and DEEP-RESEARCH EXCERPT blocks and a ladder of its own.
@@ -30,7 +30,7 @@ const NEVER = ["recentCatalysts", "fundamentals", "latestEarnings", "catalystsAn
 /** Keys on every fire's row (ROW_FIELDS at a row's depth). */
 const STANDING_KEYS = ["stock", "id", "situations", "triggers", "research"];
 /** What a row leaves for the read by name (ROW_FIELDS' `full`). */
-const IN_FULL_ONLY = ["company", "bull_case", "bear_case", "history"];
+const IN_FULL_ONLY = ["company", "bear_case", "history"];
 const rowDepth = (row: Record<string, unknown>, saved: Record<string, unknown>, withIt: string[], without: string[]) => {
   for (const k of [...STANDING_KEYS, ...withIt]) expect([k, k in row]).toEqual([k, true]);
   for (const k of [...NEVER, ...IN_FULL_ONLY, ...without]) expect([k, k in row]).toEqual([k, false]);

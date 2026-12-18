@@ -615,7 +615,6 @@ function savedRowFromOldCase(p: Record<string, any>): Record<string, unknown> {
     paid: held ? p.position.avgCost : null,
     position: held ? { quantity: p.position.quantity, avgCost: p.position.avgCost, peakPrice: p.position.peakPrice ?? null } : null,
     triggers: ((t.allTriggers ?? []) as Trigger[]).map((x) => ({ id: x.id, says: sentenceOf(x), rationale: x.rationale })),
-    bullCase: { bullets: ((t.bullCaseBullets ?? []) as string[]).map((text) => ({ text })) },
     bearCase: { bullets: ((t.bearCaseBullets ?? []) as string[]).map((text) => ({ text })) },
     researchAge: t.researchAge ?? null,
     researchUpdatedAt: t.researchAge?.lastWrittenAt ?? null,

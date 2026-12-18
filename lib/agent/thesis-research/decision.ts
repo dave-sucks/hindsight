@@ -4,7 +4,7 @@
  *
  * The research model researches the stock and finishes by calling
  * submit_thesis with THIS object: every thesis field (the company, the
- * belief, the opinion, the KPIs, the bull and bear cases) and the playbook
+ * belief, the opinion, the KPIs, the bear case) and the playbook
  * it names, no trigger. The save writes the playbook's watch triggers,
  * priced from the chart, and the writer tailors them with edit_triggers
  * after it. Nothing is parsed out of prose: a field the model leaves out is
@@ -50,10 +50,10 @@ export const thesisDecisionSchema = z.object({
   opinion: W.opinion.optional(),
   kpis: W.kpis.optional(),
   kpis_struck: W.kpis_struck.optional(),
-  bull_case: W.bull_points.optional(),
   bear_case: W.bear_points.optional(),
   conviction: W.conviction.optional(),
-  conviction_rationale: W.conviction_rationale.optional(),
+  // The trading runs' tools share the field; only the Writer's save refreshes a thesis.
+  conviction_rationale: W.conviction_rationale.describe(`${W.conviction_rationale.description} On a refresh, leave it out unless it changed: the saved one stays.`).optional(),
   prior_exit_acknowledgment: W.prior_exit.optional(),
   // Three flat fields, not one object: Claude wrote the object's fields as nested parameter tags and the call failed
   // (TMO, MP, NAVN, AVAV; 4 of 15 Writer runs that set it), as watch_stock's review_* fields never do.
@@ -255,11 +255,8 @@ export function validateThesisDecision(
     if (!kept("kpis") && (!d.kpis || d.kpis.filter((a) => a.trim().length > 0).length < 2)) {
       errors.push("kpis: at least two lines required for LONG/SHORT (two to four is the aim). Each is a number the company reports or a named event, with the reading that says we are on track, the reading that says we are wrong, and when it is read.");
     }
-    if (!kept("bull_case") && (!d.bull_case || d.bull_case.filter((b) => b.trim().length > 0).length < 2)) {
-      errors.push("bull_case: at least two lines required for LONG/SHORT (three to five is the aim).");
-    }
     if (!kept("bear_case") && (!d.bear_case || d.bear_case.filter((b) => b.trim().length > 0).length < 2)) {
-      errors.push("bear_case: at least two lines required for LONG/SHORT, on a LONG too (three to five is the aim).");
+      errors.push("bear_case: at least two lines required for LONG/SHORT, on a LONG too: two or three risks no KPI already watches.");
     }
 
     // ── Conviction Expression v4 ──────────────────────────────────────
@@ -267,7 +264,7 @@ export function validateThesisDecision(
       errors.push("conviction: required for LONG/SHORT — HIGH, MEDIUM or LOW: how confident you are in the outlook and its reasons.");
     }
     if (!kept("conviction_rationale") && (!d.conviction_rationale || d.conviction_rationale.trim().length === 0)) {
-      errors.push("conviction_rationale: required — the judgment in plain speech, not a paraphrase of the bull case.");
+      errors.push("conviction_rationale: required — the judgment in plain speech.");
     }
     // What it expects of the stock is the Writer's main judgment: never left out, never guessed from the direction.
     if (!kept("outlook") && !d.outlook) {

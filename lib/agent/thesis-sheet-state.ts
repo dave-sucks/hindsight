@@ -26,8 +26,7 @@ export const thesisSheetStateSelect = {
   coreBelief: true,
   kpis: true,
   fullResearch: true,
-  // The bull and bear cases (PR-9 flat schema)
-  bullCase: true,
+  // The bear case (PR-9 flat schema)
   bearCase: true,
   researchUpdatedAt: true,
   sourceKind: true,

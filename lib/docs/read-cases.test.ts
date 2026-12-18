@@ -13,7 +13,7 @@ describe("the framework's read section follows row-for-model.ts", () => {
     const keys = readKeys();
     expect(fieldsLit(keys.row).size).toBeGreaterThan(fieldsLit(keys.line).size);
     expect(fieldsLit(keys.full).size).toBeGreaterThan(fieldsLit(keys.row).size);
-    expect(keys.full.filter((k) => !keys.row.includes(k))).toEqual(["company", "bull_case", "bear_case", "supersededBy", "paper_record"]);
+    expect(keys.full.filter((k) => !keys.row.includes(k))).toEqual(["company", "bear_case", "supersededBy", "paper_record"]);
     expect(READ_CASES.map((c) => c.id)).toEqual(["line", "row", "full", "writer"]);
   });
   it("the page's example line and its samples are what the builder makes of the CRWD row, never hand-written", () => {
@@ -25,6 +25,7 @@ describe("the framework's read section follows row-for-model.ts", () => {
     expect(samples.row).toMatch(/^street: .*avg \$/m);
     expect(samples.row).toMatch(/^kpis: /m);
     expect(samples.row).not.toMatch(/^(bull_case|bear_case|snapshot|history): /m);
-    expect(samples.full).toMatch(/^bull_case: /m);
+    expect(samples.full).toMatch(/^bear_case: /m);
+    expect(samples.full).not.toMatch(/^bull_case: /m);
   });
 });

@@ -8,7 +8,7 @@
  * (executeThroughSchema), and a schema without a field drops it without a
  * word. So this goes through the real save step, writerPersistPhase, with the
  * context it builds itself (buildWriterToolCtx, runMode THESIS_WRITER), a
- * decision carrying the company line and the bull and bear cases, and checks
+ * decision carrying the company line and the bear case, and checks
  * they reach the row. Decision: DOCU's 2026-09-15 refresh as the model sent it.
  */
 
@@ -102,11 +102,10 @@ const storedRow = {
 
 
 function research(): WriterResearchPhaseOutput {
-  // The company line and the cases come on the decision since 2026-11-24; before, they were the note's sections.
+  // The company line and the bear case come on the decision since 2026-11-24; before, they were the note's sections.
   const v = validateThesisDecision(ratedNow({
     ...fx.submit,
     company: "DocuSign sells e-signature and agreement software by subscription [STRUCTURED:profile].",
-    bull_case: ["eSignature renewals are expanding into the IAM suite.", "Buybacks shrink the share count."],
     bear_case: ["Q2 billings grew 9% against a 6% guide; a slip under the guide breaks the drift.", "Seat cuts at renewals; sign: net retention under 100%."],
   }), {
     mode: "refresh",
@@ -123,7 +122,7 @@ function research(): WriterResearchPhaseOutput {
     stepCount: 3,
     toolCallCount: 1,
     submitAttempts: 1,
-    sectionCount: 3,
+    sectionCount: 2,
   };
 }
 
@@ -139,13 +138,13 @@ beforeEach(() => {
   );
 });
 
-it("the writer's real save writes the company line, the bull case and the bear case to the row", async () => {
+it("the writer's real save writes the company line and the bear case to the row, and no bull case", async () => {
   const result = await writerPersistPhase(args, pullOutput, research(), Date.now());
 
   expect(result.status).toBe("COMPLETE");
   expect(mockThesisUpdate).toHaveBeenCalledTimes(1);
   const data = (mockThesisUpdate.mock.calls[0][0] as { data: Record<string, unknown> }).data;
   expect(data.company).toBe("DocuSign sells e-signature and agreement software by subscription.");
-  expect(JSON.stringify(data.bullCase)).toContain("expanding into the IAM suite");
+  expect("bullCase" in data).toBe(false);
   expect(JSON.stringify(data.bearCase)).toContain("billings grew 9%");
 });

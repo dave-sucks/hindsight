@@ -457,14 +457,13 @@ function CompanyView({
   cards?: ReactNode;
 }) {
   const company = clean(state.company);
-  const bull = caseBullets(state.bullCase);
   const bear = caseBullets(state.bearCase);
   return (
     <>
       <div className="space-y-2">
         {company ? (
           <p className={READING_TEXT.lead}>{company}</p>
-        ) : bull.length === 0 && bear.length === 0 ? (
+        ) : bear.length === 0 ? (
           <p className="text-sm text-muted-foreground">No research on this company yet.</p>
         ) : null}
         {chips}
@@ -476,12 +475,6 @@ function CompanyView({
             <RangeBar key={r.label} {...r} />
           ))}
         </div>
-      ) : null}
-
-      {bull.length > 0 ? (
-        <Section label="Bull case">
-          <Bullets items={bull} />
-        </Section>
       ) : null}
 
       {bear.length > 0 ? (

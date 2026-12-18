@@ -205,8 +205,8 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     // The company line and the belief: a company page. The opinion: a buy-side analyst's view at today's price (2026-11-24).
     expect(OPINION_RULES).toContain("The company line and the belief read like a research site's company page: what the company does, and what has to stay true. Sourced, never a trade formula.");
     expect(OPINION_RULES).toContain("The opinion is your full view of the stock at today's price, and the owner and every later run on the stock start from it.");
-    // 2026-11-30: every run reads the whole opinion, so it has a length and says each thing once.
-    expect(OPINION_RULES).toContain("in about 300 to 450 words, because every run on the stock reads all of it");
+    // 2026-11-30: every run reads the whole opinion, so it has a length and says each thing once; 2026-12-18 (ER-219): shorter, since a later look writes its own view over it.
+    expect(OPINION_RULES).toContain("in about 150 to 250 words, because every run on the stock reads all of it and a run that looks later writes its own view over it");
     expect(OPINION_RULES).toContain("- Say each thing once.");
     expect(VOICE_RULES).not.toContain("The opinion is your full view");
   });

@@ -184,7 +184,7 @@ describe("buildWriterResearchPrompt — status branching", () => {
 
     it("sends every field in the one save, and lists none of them: each field says what it holds (expert review F1-7)", () => {
       expect(prompt).toContain("A new thesis carries every field, on a LONG or a SHORT; each field says what it holds.");
-      for (const field of ["**company**", "**core_belief**", "**opinion**", "**kpis**", "**bull_case**", "**bear_case**"]) {
+      for (const field of ["**company**", "**core_belief**", "**opinion**", "**kpis**", "**bear_case**"]) {
         expect(prompt).not.toContain(field);
       }
     });
@@ -382,18 +382,18 @@ describe("sectionArgsFrom — citation objects, not strings", () => {
   it("converts text and bullet sections to the persist schema shape", () => {
     const args = sectionArgsFrom({
       company: "Sells widgets [STRUCTURED:profile]; revenue is subscription [WEB:https://e.com/x].",
-      bull_case: ["b1 [WEB:https://e.com/y]", "b2"],
+      bear_case: ["b1 [WEB:https://e.com/y]", "b2"],
     });
     // The company line is a plain column: its source markers are stripped, not kept as citations.
     expect(args.company).toBe("Sells widgets; revenue is subscription.");
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const bull = args.bull_case as any;
-    expect(bull.bullets[0].citation).toEqual({
+    const bear = args.bear_case as any;
+    expect(bear.bullets[0].citation).toEqual({
       kind: "WEB",
       url: "https://e.com/y",
       domain: "e.com",
     });
-    expect(bull.bullets[1].citation).toBeUndefined();
+    expect(bear.bullets[1].citation).toBeUndefined();
   });
 });
 
