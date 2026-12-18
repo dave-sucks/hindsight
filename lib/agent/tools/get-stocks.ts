@@ -251,6 +251,8 @@ export type InFull = Omit<StockDataEntry, "text">;
 
 /** The arguments that make a read a screen of the market rather than a read of our stocks. */
 const SCREEN_ARGS = ["filters", "trends", "sectors", "industry_groups", "industries", "reports_within_days", "events_within_days", "analyst_universe", "exclude", "ours"] as const;
+/** The arguments that pick which of our stocks a read is about, on a list or a screen alike. */
+const OUR_FILTERS = ["analyst", "status", "playbook", "situation", "ids"] as const;
 const isScreen = (args: Args) => SCREEN_ARGS.some((k) => args[k] != null) || (args.sort_by != null && !(STOCK_SORTS as readonly string[]).includes(args.sort_by));
 
 /** A stock with no market facts read: every market cell empty. */
@@ -316,7 +318,10 @@ export const getStocksOver = (source: StocksSource) =>
     },
 
     execute: async (args, ctx) => {
-      if (!source.our || isScreen(args)) return screen(source, args, ctx);
+      if (!source.our || isScreen(args)) {
+        const scoped = await scopeToOurs(source, args, ctx);
+        return "reply" in scoped ? scoped.reply : screen(source, scoped.args, ctx);
+      }
       const ours = await source.our(args as OurArgs, ctx);
       const named = tickersOf(args.tickers);
       const rows = (ours.data as { stocks?: StockTable }).stocks?.rows ?? [];
@@ -335,6 +340,25 @@ export const getStocksOver = (source: StocksSource) =>
       return { ...ours, ui: "thesis-card" as const, data: { ...ours.data, ...(market ? { market } : {}), ...(inFull.length ? { inFull } : {}) } };
     },
   });
+
+/**
+ * A screen narrowed by our stocks' own filters (analyst, status, playbook, situation, ids): those pick the stocks
+ * searched, the same stocks the list of ours would read, so a sort or a market filter never widens them to the market.
+ * They come back as the tickers the screen reads, by name; a read of ours that finds none is its own answer.
+ */
+async function scopeToOurs(source: StocksSource, args: Args, ctx: ToolContext): Promise<{ args: Args } | { reply: Awaited<ReturnType<typeof screen>> }> {
+  if (!OUR_FILTERS.some((k) => (Array.isArray(args[k]) ? (args[k] as unknown[]).length > 0 : args[k]?.toString().trim()))) return { args };
+  const said = (text: string) => ({ reply: { summary: text, data: { text, items: [{ kind: "generic" as const, text }] }, sources: [] } });
+  if (!source.our) return said("Nothing read. This table has no analyst, status, playbook or situation of ours: leave them out, or name the tickers.");
+  const { analyst, status, playbook, situation, ids, ...rest } = args;
+  const mine = await source.our({ analyst, status, playbook, situation, ids, detail: "line", limit: MAX_STOCKS }, ctx);
+  const ofOurs = ((mine.data as { stocks?: StockTable }).stocks?.rows ?? []).map((r) => r.ticker.toUpperCase());
+  if (ofOurs.length === 0) return said(mine.summary);
+  const asked = tickersOf(rest.tickers);
+  const tickers = asked.length ? asked.filter((t) => ofOurs.includes(t)) : ofOurs;
+  if (tickers.length === 0) return said(`Nothing read. ${asked.join(", ")} ${asked.length === 1 ? "is" : "are"} not among the stocks of ours asked for (${ofOurs.join(", ")}).`);
+  return { args: { ...rest, tickers } };
+}
 
 /** A screen of the market, or named stocks' market rows: the evening table's rows and each shown stock's market facts. */
 async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
@@ -395,7 +419,7 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
     exclude: args.exclude,
     sort: { by: sortBy, direction: args.sort ?? "desc" },
     // Named stocks are each shown unless a filter leaves one out: the limit is how many were named.
-    limit: asked.length || Math.min(args.limit ?? SCREEN_LIMIT, SCREEN_LIMIT),
+    limit: asked.length ? Math.min(asked.length, args.limit ?? asked.length) : Math.min(args.limit ?? SCREEN_LIMIT, SCREEN_LIMIT),
     today,
   });
 

@@ -162,7 +162,7 @@ describe("a trigger run", () => {
       const read = tool({ description: "Read the stock.", inputSchema: z.object({ ids: z.array(z.string()), status: z.array(z.string()), detail: z.string() }), execute: async () => ({ ok: false }) });
       // Its up-front read (the record's calls): the stock's trades.
       const trades = tool({ description: "Read the trades.", inputSchema: z.object({ ticker: z.string().nullish(), stage: z.string().optional() }), execute: async () => "No trades on $V." });
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ ...readTools(["get_analysts", "get_playbooks", "get_market_context"]), get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: review }) }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ ...readTools(["get_analysts", "get_playbooks", "get_market_context", "get_news", "get_sec_filings"]), get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: review }) }) }));
       await import("@/lib/inngest/functions/tactical-run");
       await handler!({ event: { data: { thesisId: "v", triggerId: FLOOR.id, analystId: ANALYST, ticker: "V", action: "EXIT", firedPrice: 394.5 } }, step });
       view = (await import("@/lib/agent/run-requests")).viewOfRecord;
@@ -209,7 +209,7 @@ describe("a trigger run", () => {
       const read = tool({ description: "Read the stock.", inputSchema: z.object({ ids: z.array(z.string()), status: z.array(z.string()), detail: z.string() }), execute: async () => ({ ok: false }) });
       // Its up-front read (the record's calls): the stock's trades.
       const trades = tool({ description: "Read the trades.", inputSchema: z.object({ ticker: z.string().nullish(), stage: z.string().optional() }), execute: async () => "No trades on $V." });
-      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ ...readTools(["get_analysts", "get_playbooks", "get_market_context"]), get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: async () => ({ ok: true }) }) }) }));
+      jest.doMock("@/lib/agent/tools", () => ({ createResearchTools: () => ({ ...readTools(["get_analysts", "get_playbooks", "get_market_context", "get_news", "get_sec_filings"]), get_stocks: read, get_trades: trades, write_note: tool({ description: "Write the review.", inputSchema: z.object({ note: z.string() }), execute: async () => ({ ok: true }) }) }) }));
       await import("@/lib/inngest/functions/tactical-run");
       ended = await handler!({ event: { data: { thesisId: "v", triggerId: FLOOR.id, analystId: ANALYST, ticker: "V", action: "EXIT", firedPrice: 394.5 } }, step }).catch((e: Error) => e);
     });

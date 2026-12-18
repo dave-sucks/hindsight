@@ -190,8 +190,9 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +318, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call (+356); the trigger run's "every turn calls a tool; a turn with only text ends the run" is now said there, and its line is "decide without asking" (−38).
   // 2026-12-17: +289, ER-201: the same house rules.
   // 2026-12-18: +9, the same.
+  // 2026-12-18: +35, ER-229 (context): the stock's latest headlines and filings are up-front calls, and its first line names them among its reads.
   // 2026-12-18: +386, ER-230: the same buying.md.
-  tactical: 17_770,
+  tactical: 17_805,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
