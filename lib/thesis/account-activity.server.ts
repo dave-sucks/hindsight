@@ -29,7 +29,7 @@ import { prisma } from "@/lib/prisma";
 import { activityFeed, type ProposalOrder, type StoredLine } from "@/lib/thesis/activity-feed";
 import { FEED_LINE_SELECT, FEED_ORDER_SELECT } from "@/lib/thesis/activity-feed.server";
 import {
-  ACCOUNT_ITEMS, ACTIVITY_PAGE, accountActivityKind, accountActivityLine, activityPage, attemptActivityLine, inActivityFilter, withoutTradeStatus,
+  ACCOUNT_ITEMS, ACTIVITY_PAGE, accountActivityKind, accountActivityLine, activityPage, attemptActivityLine, inActivityFilter, withProposalReason, withoutTradeStatus,
   type AccountActivityLine, type ActivityFilter, type ActivityPage, type ActivitySource,
 } from "@/lib/thesis/account-activity";
 import { attemptOutcomes, refusalReason, tradeOfTool, TRADE_TOOLS } from "@/lib/portfolio/attempt-outcomes";
@@ -144,7 +144,7 @@ async function loadStockLines(book: Book, before: Date | null, take: number, fil
     if (of && !seen.has(n.id) && seen.add(n.id)) stock(of.thesisId, of.symbol).updates.push(n);
   }
   return {
-    lines: [...stocks.entries()].flatMap(([thesisId, s]) => withoutTradeStatus(activityFeed(s)).flatMap((item) => accountActivityLine(item, s.ticker, thesisId) ?? [])),
+    lines: withProposalReason([...stocks.entries()].flatMap(([thesisId, s]) => withoutTradeStatus(activityFeed(s)).flatMap((item) => accountActivityLine(item, s.ticker, thesisId) ?? []))),
     floor: latest(ordersFloor, lines.length === take ? lines[take - 1].timestamp : null),
   };
 }

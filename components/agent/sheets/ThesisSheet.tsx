@@ -15,10 +15,12 @@ import { PlaybookSheet } from "@/components/settings/PlaybookSetupsForm";
 import { toast } from "sonner";
 import { expectationLine } from "@/lib/thesis/expectation-line";
 import { getPlaybookSettings, type PlaybookSetupView } from "@/lib/actions/playbook-settings.actions";
-import { useLivePoll } from "@/hooks/useLivePoll";
+import { LIVE_POLL_MS, useLivePoll } from "@/hooks/useLivePoll";
+import { isTradingDay } from "@/lib/market-hours";
 import { EarningsCard } from "@/components/domain/earnings-card";
 import { ThesisChart } from "@/components/domain/thesis-chart";
 import { PriceChange } from "@/components/ui/price-change";
+import { StockPrice } from "@/components/stocks/StockPrice";
 import {
   Sheet,
   SheetContent,
@@ -202,8 +204,8 @@ function titleCase(v: string): string {
   return `${v.charAt(0)}${v.slice(1).toLowerCase()}`;
 }
 
-/** How tall the fold stands closed, and how much more it must hold to fold at all (a line or two shows whole). */
-const FOLD_CLOSED_PX = 480;
+/** How tall the fold stands closed (the playbook banner under the opinion included), and how much more it must hold to fold at all (a line or two shows whole). */
+const FOLD_CLOSED_PX = 600;
 const FOLD_SLACK_PX = 48;
 
 /**
@@ -212,12 +214,13 @@ const FOLD_SLACK_PX = 48;
  * price then, with the outlook and the conviction at the right; the opinion is
  * the outlook's reason, so neither chip has a tooltip. Under it: the opinion,
  * its first paragraph in the tab's one large style and the rest in the body
- * style (READING_TEXT); the core belief and the KPIs that test it; the
+ * style (READING_TEXT); the stock's playbook, the strategy the opinion trades by
+ * (the owner, 2026-12-17); the core belief and the KPIs that test it; the
  * conviction's reason under its level, all in the body style. Closed, it shows its first part over a
  * fade; the fade and the button under it open the rest, the height easing open,
  * and Show less brings the label back into view. Every paragraph is the analyst's own.
  */
-function ThesisFold({ state }: { state: ThesisDossier }) {
+function ThesisFold({ state, playbook }: { state: ThesisDossier; playbook: ReactNode }) {
   const [lead, ...rest] = (state.outlookReason ?? "").split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
   const belief = clean(state.coreBelief);
   const kpis = (state.kpis ?? []).filter(Boolean).map((text) => ({ text }));
@@ -288,6 +291,8 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
             </div>
           ) : null}
 
+          {playbook}
+
           {belief ? (
             <div className="space-y-2">
               <SectionLabel>
@@ -332,8 +337,8 @@ function ThesisFold({ state }: { state: ThesisDossier }) {
 }
 
 /**
- * The stock's playbook, as a banner under its triggers (the owner, 2026-12-09): the triggers are the lines, the playbook
- * is the strategy they work together for. A frame (a border, a fading tint) around the banner. Its title in the section
+ * The stock's playbook, as a banner under the opinion, above the core belief (the owner, 2026-12-17): the strategy the
+ * opinion trades by and the triggers work together for. A frame (a border, a fading tint) around the banner. Its title in the section
  * labels' style, "Playbook · its name on its analyst", with a button at the right on hover that opens the playbook
  * (read-only). Then one line: what this trade is going for (on a holding, how far it has come toward what its buy
  * expected, else what a buy on it expects), then the playbook's paragraph, muted; a click on the line opens the rest,
@@ -386,16 +391,19 @@ function PlaybookBanner({ playbook, analystName, price }: { playbook: NonNullabl
  * The Thesis tab, first (the owner's order, 2026-12-04), the same on the
  * sheet, the trade page and the stock page: our view of the stock, top to
  * bottom. The work flag; the fold (the opinion with its outlook and
- * conviction, the core belief, the KPIs, why the conviction); the triggers;
- * with the playbook they work together for under them; the Agent insights. What is about the company,
+ * conviction, the playbook it trades by, the core belief, the KPIs, why the
+ * conviction); the triggers; the Agent insights. What is about the company,
  * whatever we think of it, is the Company tab.
  */
 function ThesisView({
   state,
+  playbook,
   triggers,
   insights,
 }: {
   state: ThesisDossier;
+  /** The stock's playbook banner, under the opinion. */
+  playbook: ReactNode;
   /** The stock's triggers. */
   triggers: ReactNode;
   /** The newest Activity lines with a paragraph. */
@@ -406,7 +414,14 @@ function ThesisView({
   return (
     <>
       <div className="space-y-4">
-        {viewed ? <ThesisFold state={state} /> : <p className="text-sm text-muted-foreground">No research on this stock yet.</p>}
+        {viewed ? (
+          <ThesisFold state={state} playbook={playbook} />
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">No research on this stock yet.</p>
+            {playbook}
+          </>
+        )}
       </div>
 
       {triggers}
@@ -584,6 +599,15 @@ export function useThesisSheetData(
   // The header price re-pulls on the live cadence while the sheet is open.
   const [liveTick, setLiveTick] = useState(0);
   useLivePoll(() => setLiveTick((n) => n + 1));
+  // While the market is shut on a trading day, the price beside the close still trades, so it re-pulls on the same cadence.
+  const tradingOffHours = quote?.sinceClose != null && isTradingDay(new Date());
+  useEffect(() => {
+    if (!tradingOffHours) return;
+    const id = setInterval(() => {
+      if (document.visibilityState === "visible") setLiveTick((n) => n + 1);
+    }, LIVE_POLL_MS);
+    return () => clearInterval(id);
+  }, [tradingOffHours]);
 
   // Re-gate (show the skeletons) only when a DIFFERENT thesis opens — NOT on a
   // refreshKey bump from a trigger edit, which swaps the dossier in place. Clear
@@ -896,12 +920,12 @@ export function ThesisBody({
       onChanged={refresh}
       streetMissing={!coverageLoading && coverage?.priceTargets == null}
       fired={firedMarks(quote?.needs ?? [], state.triggers)}
-      banner={state.playbook ? <PlaybookBanner playbook={state.playbook} analystName={state.analystName} price={quote?.currentPrice ?? null} /> : null}
     />
   ) : null;
   const thesisContent = (
     <ThesisView
       state={state}
+      playbook={state.playbook ? <PlaybookBanner playbook={state.playbook} analystName={state.analystName} price={quote?.currentPrice ?? null} /> : null}
       triggers={triggers}
       insights={
         // Agent insights: the newest 5 Activity lines with a written paragraph, in the Activity tab's own design.
@@ -974,14 +998,7 @@ export function ThesisBody({
         {quoteLoading ? (
           <Skeleton className="h-7 w-32 sm:h-8" />
         ) : quote?.currentPrice != null ? (
-          <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
-            <span className="text-xl font-medium tabular-nums sm:text-2xl">
-              {formatCurrency(quote.currentPrice)}
-            </span>
-            {shownMove ? (
-              <PriceChange dollarChange={shownMove.dollars} percentChange={shownMove.pct} size="xl" className="sm:text-2xl sm:[&_svg]:size-6" />
-            ) : null}
-          </div>
+          <StockPrice price={quote.currentPrice} move={shownMove} sinceClose={quote.sinceClose} large />
         ) : null}
       </div>
       {tradeBanner}

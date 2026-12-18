@@ -175,7 +175,7 @@ function tradeWords(tag: TradeTag, text: string): { label: string; text: string 
 
 /**
  * One line as the app's one row (StockRow): the ticker with the line's dot, then what happened and the sentence, muted;
- * the gain at the end. Words, not a badge: the dot carries the trade's state, as on the trades table.
+ * the gain at the end; on hover, the control that opens its note (disabled on a line with none). Words, not a badge: the dot carries the trade's state, as on the trades table.
  */
 function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () => void }) {
   const look = item.trade ? tradeLook(item.trade) : null;
@@ -190,6 +190,7 @@ function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () 
       ticker={item.ticker}
       dot={dot}
       text={`${label} · ${words?.text ?? item.text}`}
+      note={item.detail}
       active={look?.shimmer}
       end={
         gain || traded ? (

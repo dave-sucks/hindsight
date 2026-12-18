@@ -8,6 +8,9 @@
  * function get_stocks calls, so the sheet shows what the morning read shows.
  * All of it needs a live price, so it lives here rather than in the durable
  * dossier (/api/theses/:id), which is pure DB and gates the sheet's first paint.
+ * While the market is shut, how it has traded since the close (`sinceClose`,
+ * the move the agents read, with the last trade the header shows beside the
+ * close): shown, never the price anything trades on.
  * Also where the price sits today and over the year (`ranges`, the Company
  * tab's bars on every surface; the 52-week ends are Finnhub's metrics, cached).
  *
@@ -20,6 +23,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getStockMetrics, getStockProfile, getStockQuote } from "@/lib/actions/finnhub.actions";
+import { sinceCloseMoves } from "@/lib/agent/stock-table-load";
 import { getStockInfo } from "@/lib/actions/stock-info";
 import { getStockGics, gicsChip } from "@/lib/universe/stock-gics";
 import { rangeBars } from "@/lib/stocks/stock-stats";
@@ -97,6 +101,7 @@ export async function GET(
     slots: "positions",
   });
   const openPosition = facts.load.positions.get(thesis.id) ?? null;
+  const sinceClose = (await sinceCloseMoves(facts.load, [thesis.ticker])).get(thesis.ticker.toUpperCase()) ?? null;
 
   // PnL math for held theses — quantity + avgCost from the open Position,
   // currentPrice from the quote. Null when the quote failed or nothing's held.
@@ -123,6 +128,7 @@ export async function GET(
     currentPrice,
     dayChange,
     dayChangePct,
+    sinceClose,
     positionPnl,
     companyName: identity.companyName,
     exchange: identity.exchange,

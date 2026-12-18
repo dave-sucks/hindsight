@@ -12,10 +12,10 @@ import type { FillFacts } from "@/lib/stocks/stock-history";
 import { useEffect, useState, type ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ThesisChart } from "@/components/domain/thesis-chart";
-import { PriceChange } from "@/components/ui/price-change";
+import { StockPrice } from "@/components/stocks/StockPrice";
 import type { RangeMove } from "@/components/stocks/StockPriceChart";
 import type { StockCandle } from "@/lib/actions/finnhub.actions";
-import { formatCurrency } from "@/lib/format";
+import type { OffHoursMove } from "@/lib/market-data/off-hours-move";
 
 export type StockOverviewProps = {
   ticker: string;
@@ -23,6 +23,8 @@ export type StockOverviewProps = {
   price: number | null;
   dayChange: number | null;
   dayChangePct: number | null;
+  /** While the market is shut, how it has traded since the close (`price`), its last trade included. */
+  sinceClose?: OffHoursMove | null;
   /** The open position, for the entry marker and the average-cost line. */
   held: { avgCost: number; openedAt: string; direction: "LONG" | "SHORT" } | null;
   /** The stock's orders, each a circle on the chart; the Transactions tab's list. */
@@ -35,6 +37,7 @@ export function StockOverview({
   price,
   dayChange,
   dayChangePct,
+  sinceClose,
   held,
   fills,
   sidebar,
@@ -54,14 +57,7 @@ export function StockOverview({
 
   return (
     <div className="space-y-5">
-      {price != null ? (
-        <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
-          <span className="text-xl font-medium tabular-nums">{formatCurrency(price)}</span>
-          {shownMove ? (
-            <PriceChange dollarChange={shownMove.dollars} percentChange={shownMove.pct} size="xl" />
-          ) : null}
-        </div>
-      ) : null}
+      {price != null ? <StockPrice price={price} move={shownMove} sinceClose={sinceClose} /> : null}
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_320px]">
         <div className="min-w-0 space-y-8">

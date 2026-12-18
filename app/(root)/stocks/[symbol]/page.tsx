@@ -23,6 +23,7 @@ import {
 } from "@/lib/actions/finnhub.actions";
 import { getAnalystCoverageData } from "@/lib/actions/analyst-coverage";
 import { getStockInfo } from "@/lib/actions/stock-info";
+import { sinceCloseMoves } from "@/lib/agent/stock-table-load";
 import { getStockGics } from "@/lib/universe/stock-gics";
 import { getWatchlistStatusForSymbol } from "@/lib/actions/watchlist.actions";
 import { getEarningsForSymbol } from "@/lib/market-data/earnings-calendar";
@@ -105,6 +106,11 @@ export default async function StockDetailPage({ params }: Props) {
     ]);
 
   const price = quote?.c ?? null;
+  // While the market is shut, how it has traded since that close: the move the agents read, and its last trade.
+  const sinceClose =
+    price != null && quote && quote.t > 0
+      ? ((await sinceCloseMoves({ livePrice: { [upperSymbol]: price }, priceAsOf: { [upperSymbol]: new Date(quote.t * 1000).toISOString() } }, [upperSymbol])).get(upperSymbol) ?? null)
+      : null;
   const marketCap = profile?.marketCap
     ? profile.marketCap * 1_000_000
     : metrics?.["marketCapitalization"]
@@ -260,6 +266,7 @@ export default async function StockDetailPage({ params }: Props) {
               price,
               dayChange: quote?.d ?? null,
               dayChangePct: quote?.dp ?? null,
+              sinceClose,
               held: open
                 ? { avgCost: Number(open.avgCost), openedAt: open.openedAt.toISOString(), direction: open.direction === "SHORT" ? "SHORT" : "LONG" }
                 : null,
