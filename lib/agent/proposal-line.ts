@@ -200,18 +200,24 @@ const ANSWER_WORDS: Readonly<Record<string, string>> = {
 };
 
 /**
- * What the answer made or lost on the proposal's own shares, at the price now: a filled trade against its fill (shares
- * bought gain as the price rises, shares sold as it falls), one not made against its price then, the other way round.
+ * What the answer made or lost on the proposal's own shares, at the price now, in dollars: a filled trade against its
+ * fill (shares bought gain as the price rises, shares sold as it falls), one not made against its price then, the
+ * other way round. Null while it waits or sits at the broker, or with no price.
  */
-function dollarsOf(p: ProposalFacts, then: number | null): string | null {
-  const who = ANSWER_WORDS[p.status];
+export function answerDollars(p: ProposalFacts): number | null {
   const filled = p.status === "FILLED";
-  const from = filled ? p.filledPrice : then;
+  const from = filled ? p.filledPrice : priceThen(p).price;
   // An order that was never a card had no answer: only its fill made or lost anything.
-  if (!who || from == null || !p.now || (!p.proposed && !filled)) return null;
+  if (!ANSWER_WORDS[p.status] || from == null || !p.now || (!p.proposed && !filled)) return null;
   const bought = String(p.side).toUpperCase() === "BUY";
-  const made = (bought === filled ? 1 : -1) * p.quantity * (p.now.price - from);
-  return `${filled && !p.proposed ? "the trade" : who} ${made >= 0 ? "made" : "lost"} ${money(Math.abs(made))}`;
+  return (bought === filled ? 1 : -1) * p.quantity * (p.now.price - from);
+}
+
+/** What the answer made or lost, in words: "declining it lost $108.00". */
+function dollarsOf(p: ProposalFacts): string | null {
+  const made = answerDollars(p);
+  if (made == null) return null;
+  return `${p.status === "FILLED" && !p.proposed ? "the trade" : ANSWER_WORDS[p.status]} ${made >= 0 ? "made" : "lost"} ${money(Math.abs(made))}`;
 }
 
 /** A waiting sale or trim: what it would realize on its shares at the price now, against the position's cost. */
@@ -222,10 +228,10 @@ function wouldRealize(p: ProposalFacts): number | null {
 }
 
 /** What the answer made or lost, or what a waiting sale would realize, in words; null when neither applies. */
-function dollarsWords(p: ProposalFacts, then: number | null): { words: string; n: number } | null {
+function dollarsWords(p: ProposalFacts): { words: string; n: number } | null {
   const realize = wouldRealize(p);
   if (realize != null) return { words: `would realize ${realize >= 0 ? "+" : "−"}${money(Math.abs(realize))}`, n: realize };
-  const words = dollarsOf(p, then);
+  const words = dollarsOf(p);
   return words ? { words, n: words.includes(" lost ") ? -1 : 1 } : null;
 }
 
@@ -256,7 +262,7 @@ export function proposalLine(p: ProposalFacts, detail: ProposalDetail = "line"):
     ? `${p.now.close ? `${money(p.now.price)} at ${day(p.now.close)}'s close` : `now ${money(p.now.price)}`}${from ? `, ${signed(p.now.price / from - 1)} since${filled ? " the fill" : ""}` : ""}`
     : "no price now";
   const sp = `S&P ${p.spSince != null ? signed(p.spSince) : "not priced"}`;
-  const dollars = dollarsWords(p, then.price)?.words;
+  const dollars = dollarsWords(p)?.words;
   const history = historyWords(p);
   const line = [p.symbol, what, p.analyst ?? "no analyst", ...playbookOf(p), `${proposed} at ${then.words}`, answerOf(p, detail), ...(history ? [history] : []), `${now}; ${sp}`, ...(dollars ? [dollars] : []), `id ${p.id}`].join(" · ");
   return detail === "full" && p.rationale?.trim() ? `${line}\n  Reason: ${p.rationale.trim()}` : line;
@@ -282,7 +288,7 @@ export function proposalsTable(proposals: readonly ProposalFacts[]): Omit<Extrac
       const filled = p.status === "FILLED" && p.filledPrice != null;
       const from = filled ? p.filledPrice : then.price;
       const since = p.now && from ? p.now.price / from - 1 : null;
-      const dollars = dollarsWords(p, then.price);
+      const dollars = dollarsWords(p);
       return {
         ticker: p.symbol,
         actionIcon: markOf(p),
@@ -336,4 +342,75 @@ export function proposalsText(o: { proposals: readonly ProposalFacts[]; status: 
 export function isProposalFacts(v: unknown): v is ProposalFacts {
   const p = v as Partial<ProposalFacts> | null;
   return !!p && typeof p.id === "string" && typeof p.symbol === "string" && typeof p.createdAt === "string" && "spSince" in p;
+}
+
+/** What a trades read totals by: the trade's analyst, its playbook, or where it stands (the owner's answer). */
+export const TRADE_GROUPS = ["analyst", "playbook", "stage"] as const;
+export type TradeGroup = (typeof TRADE_GROUPS)[number];
+
+/** A stage as the reply says it: the status filter's words ("expired unanswered"). */
+const stageWord = (status: string) => STATUS_WORDS[status] ?? status.toLowerCase();
+
+/** One group's totals: how many trades, how many at each stage, and what the answers made and lost at the price now. */
+export interface TradeGroupFacts {
+  name: string;
+  trades: number;
+  /** How many at each stage, by the Order's own status. */
+  stages: Record<string, number>;
+  /** The dollars the answers made, and lost, on their own shares at the price now (`answerDollars`). */
+  made: number;
+  lost: number;
+}
+
+/** The trades totalled by analyst, playbook or stage, the most trades first. A move or a trade still waiting adds no dollars. */
+export function tradeGroups(by: TradeGroup, proposals: readonly ProposalFacts[]): TradeGroupFacts[] {
+  const nameOf = (p: ProposalFacts) => (by === "analyst" ? (p.analyst ?? "no analyst") : by === "playbook" ? (p.playbook ?? "none") : stageWord(p.status));
+  const groups = new Map<string, TradeGroupFacts>();
+  for (const p of proposals) {
+    const name = nameOf(p);
+    const g = groups.get(name) ?? { name, trades: 0, stages: {}, made: 0, lost: 0 };
+    g.trades += 1;
+    g.stages[p.status] = (g.stages[p.status] ?? 0) + 1;
+    const dollars = tradeActionOf(p.intent, p.side, p.direction) === "MOVE" ? null : answerDollars(p);
+    if (dollars != null) {
+      if (dollars >= 0) g.made += dollars;
+      else g.lost -= dollars;
+    }
+    groups.set(name, g);
+  }
+  return [...groups.values()].sort((a, b) => b.trades - a.trades || a.name.localeCompare(b.name));
+}
+
+const net = (g: TradeGroupFacts) => g.made - g.lost;
+const netWords = (g: TradeGroupFacts) => `${net(g) >= 0 ? "+" : "−"}${money(Math.abs(net(g)))}`;
+/** How many at each stage, in the Order's own order: "5 filled, 4 let run out, 1 waiting". */
+const stagesWords = (g: TradeGroupFacts) => ORDER_STATUSES.filter((s) => g.stages[s]).map((s) => `${g.stages[s]} ${stageWord(s)}`).join(", ");
+
+/** A group's line: "PEAD Specialist: 12 trades (5 filled, 4 let run out, 3 declined); made $3,210.00 and lost $1,950.00 at the price now, net +$1,260.00". */
+export function tradeGroupLine(g: TradeGroupFacts, by: TradeGroup): string {
+  const counts = by === "stage" ? "" : ` (${stagesWords(g)})`;
+  return `${g.name}: ${g.trades} trade${g.trades === 1 ? "" : "s"}${counts}; made ${money(g.made)} and lost ${money(g.lost)} at the price now, net ${netWords(g)}`;
+}
+
+/** The totals as the run page draws them: one row a group, the group's name last, as get_positions' totals are. */
+export function tradeGroupsTable(groups: readonly TradeGroupFacts[], by: TradeGroup): Omit<Extract<ToolUIItem, { kind: "table" }>, "kind"> {
+  return {
+    columns: ["Trades", ...(by === "stage" ? [] : ["Stages"]), "Made", "Lost", "Net", by === "analyst" ? "Analyst" : by === "playbook" ? "Playbook" : "Stage"],
+    align: by === "stage" ? [0, 1, 2, 3] : [0, 2, 3, 4],
+    rows: groups.map((g) => ({
+      cells: [String(g.trades), ...(by === "stage" ? [] : [stagesWords(g)]), money(g.made), money(g.lost), toned(net(g), netWords(g)), g.name],
+    })),
+  };
+}
+
+/** The totals' first line: what they total, and how many trades the read counted. */
+export function tradeGroupsHeader(o: { by: TradeGroup; status: string; counted: number; more: number }): string {
+  if (o.counted === 0) return proposalsHeader(0, o.status, 0);
+  const which = STATUS_WORDS[o.status] ?? o.status.toLowerCase();
+  return `Totals by ${o.by} of ${o.counted} trade${o.counted === 1 ? "" : "s"} ${which}.${o.more > 0 ? ` The newest ${o.counted} are counted, ${o.more} more are not: narrow with since or until.` : ""}`;
+}
+
+/** The totals as the model reads them: the header, then a line a group. */
+export function tradeGroupsText(o: { by: TradeGroup; status: string; counted: number; more: number; groups: readonly TradeGroupFacts[] }): string {
+  return [tradeGroupsHeader(o), ...o.groups.map((g) => tradeGroupLine(g, o.by))].join("\n");
 }

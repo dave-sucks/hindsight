@@ -4,7 +4,7 @@ jest.mock("@/lib/market-data/live-quote", () => ({ getLiveQuotes: jest.fn() }));
 jest.mock("@/lib/agent/proposal-facts-load", () => ({ ORDER_WITH_ANALYST: { position: true }, proposalFactsOf: jest.fn(async () => []) }));
 
 import { prisma } from "@/lib/prisma";
-import { getTrades, isPlaybook, playbookOf } from "./get-trades";
+import { GROUP_LIMIT, getTrades, isPlaybook, playbookOf } from "./get-trades";
 
 describe("get_trades' playbook filter", () => {
   it("reads a playbook by its name or id, and none for a stock never filed under one or filed under none fits", () => {
@@ -43,5 +43,25 @@ describe("get_trades is orders only (positions design, PR 4)", () => {
     const t = getTrades({ runId: "r", groupId: (g: string) => g } as never) as unknown as { inputSchema: { safeParse: (x: unknown) => { success: boolean } } };
     expect(t.inputSchema.safeParse({ stage: "CLOSED" }).success).toBe(false);
     expect(t.inputSchema.safeParse({ stage: "FILLED", position: "pos_1" }).success).toBe(true);
+  });
+});
+
+describe("get_trades' totals (group)", () => {
+  const db = prisma as unknown as Record<string, unknown>;
+  const findMany = jest.fn(async (_q: { take?: number }) => []);
+  beforeEach(() => {
+    findMany.mockClear();
+    db.order = { findMany, count: jest.fn(async () => 0) };
+  });
+  const tool = () => getTrades({ runId: "r", userId: "u", accountId: "a", runEnvironment: "PAPER", groupId: (g: string) => g } as never) as unknown as { execute: (a: unknown, o: unknown) => Promise<unknown>; inputSchema: { safeParse: (x: unknown) => { success: boolean } } };
+
+  it("takes analyst, playbook or stage", () => {
+    expect(["analyst", "playbook", "stage"].every((group) => tool().inputSchema.safeParse({ group }).success)).toBe(true);
+    expect(tool().inputSchema.safeParse({ group: "ticker" }).success).toBe(false);
+  });
+
+  it("totals every trade in the dates, past the line limit", async () => {
+    await tool().execute({ stage: "all", group: "analyst", limit: 10 }, { toolCallId: "x", messages: [] });
+    expect(findMany.mock.calls[0][0].take).toBe(GROUP_LIMIT);
   });
 });
