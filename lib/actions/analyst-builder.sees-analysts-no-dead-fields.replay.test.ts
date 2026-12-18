@@ -67,8 +67,8 @@ it("the builder lists the analysts already there, with their playbooks, as its l
   const tool = (getAnalysts as unknown as (c: unknown) => { execute: (a: unknown) => Promise<{ data: { text: string } }> })({ accountId: "acct-1", groupId: (p: string) => p });
   const { data } = await tool.execute({ detail: "line" });
   const lines = data.text.split("\n");
-  expect(lines[0]).toBe("Analyst | Status | For | Positions | Trade size | Most in one stock | Playbooks");
-  expect(lines.slice(1).map((l) => [l.split(" | ")[0], l.split(" | ")[6].split(", ")[0]])).toEqual([
+  expect(lines[0]).toBe("Analyst | Status | For | May cover | Positions | Trade size | Most in one stock | Playbooks");
+  expect(lines.slice(1).map((l) => [l.split(" | ")[0], l.split(" | ")[7].split(", ")[0]])).toEqual([
     ["Catalyst Event PM (catalyst)", expect.stringContaining("(PRE_CATALYST)")],
     ["PEAD Specialist (pead)", expect.stringContaining("(PEAD)")],
     ["Secular Compounder (compounder)", expect.stringContaining("(COMPOUNDER_ACCUMULATION)")],

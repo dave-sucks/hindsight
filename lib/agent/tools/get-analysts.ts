@@ -14,7 +14,7 @@ import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 
 export const getAnalysts = defineTool({
   description:
-    "The analysts on the account. With no analyst: a line each, its name and id, on or paused and its book, what it is for, its positions against its limit (its room), its trade size, the most in one stock and its playbooks by name. " +
+    "The analysts on the account. With no analyst: a line each, its name and id, on or paused and its book, what it is for, the stocks it may cover (its sectors, market-cap band and exclusions), its positions against its limit (its room), its trade size, the most in one stock and its playbooks by name. " +
     "With analyst (its name or id): that one in full, its strategy, its rules (direction, sizes, limit, who may move a floor, the stocks it may cover), its room and the rules on its Triggers tab. " +
     "Names and ids come from here. Its stocks are get_stocks'.",
   schema: z.object({

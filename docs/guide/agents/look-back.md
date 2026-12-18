@@ -20,7 +20,7 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 
 - **Its instructions:** one document, `look-back.md`: its job, then the rules it imports (the house rules and how it writes).
 - **What it reads before it starts** (its record's up-front calls, in this order):
-  1. **The analysts** (`get_analysts`): every analyst in the book, a line each with its room, sizes and playbooks (the lines the Portfolio Manager gets).
+  1. **The analysts** (`get_analysts`): every analyst in the book, a line each with the stocks it may cover, its room, sizes and playbooks (the lines the Portfolio Manager gets).
   2. **The market's numbers** (`get_market_context`): the S&P 500 and the Nasdaq 100, the market's reading and the sector funds. Not the industries against the S&P: what the market rewards that we don't cover isn't its part of the review.
   3. **Its own last write-up** (`get_writeups` for the look back), with the day it was written. The Portfolio Manager's, and older ones of any agent's, are `get_writeups`' to read when it wants them.
   4. **The stock table** (`get_stocks`, a line each): every stock you hold and watch with its analyst, playbook, price, its moves against the S&P, a watch's buy line and the move since the watch began.

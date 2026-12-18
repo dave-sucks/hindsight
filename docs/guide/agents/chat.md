@@ -49,7 +49,7 @@ When you type. With an [analyst](../concepts/analysts.md) selected, chat works f
 <!-- asset: context chat -->
 
 Before each message you send, it reads (its record's up-front calls, in this order, made again for every message so each answer reads them as they are now):
-1. **The analysts** (`get_analysts`): pinned, the analyst in full (its strategy, its rules with its room, the stocks it may cover, its playbooks by name; `get_playbooks` reads one in full); at the portfolio level, every analyst a line with its room.
+1. **The analysts** (`get_analysts`): pinned, the analyst in full (its strategy, its rules with its room, the stocks it may cover, its playbooks by name; `get_playbooks` reads one in full); at the portfolio level, every analyst a line with the stocks it may cover and its room.
 2. **The account** (`get_positions`): the [portfolio snapshot](portfolio-digest.md#the-portfolio-snapshot), written by code for that message, then each position we sold.
 3. **The stocks we hold** (`get_stocks`, held stocks a line each): pinned, the analyst's; at the portfolio level, every analyst's.
 4. **The market** (`get_market_context`): the [market numbers](market-reviewer.md#the-market-numbers).
