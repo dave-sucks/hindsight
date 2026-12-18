@@ -22,6 +22,14 @@ import { actedOnOneStock, deriveItems } from "./renderers/ToolUIRenderer";
 
 /** The group of calls that each acted on one stock. */
 const STOCKS = "__stocks";
+
+/** The stock a call acted on, by its row. */
+function stockOf(part: { toolName: string; result?: unknown; output?: unknown; args?: Record<string, unknown>; input?: Record<string, unknown> }): string | undefined {
+  const raw = part.result ?? part.output;
+  if (raw == null) return undefined;
+  const n = normalizeToolResult(part.toolName, raw);
+  return n.ok ? actedOnOneStock(deriveItems(n.data as Record<string, unknown> | null, part.args ?? part.input, n.summary))?.ticker : undefined;
+}
 import { useToolDedupeCursor } from "./tool-dedupe-context";
 import {
   ToolProgress,
@@ -141,13 +149,11 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         ? normalizeToolResult(part.toolName, rawResult)
         : null;
 
-      // Calls side by side that each did one thing to one stock (notes, a thesis sent to the Writer, a conviction set)
-      // are one step: one parent, a stock row each (the owner, Dec 13, 2026).
+      // Calls side by side that each did one thing to one stock (notes, a conviction set) are one step: one parent, a
+      // stock row each (the owner, Dec 13, 2026).
       const onOneStock =
-        normalized?.ok &&
-        (part.toolName === "dispatch_thesis_research" ||
-          actedOnOneStock(deriveItems(normalized.data as Record<string, unknown> | null, part.args ?? part.input, normalized.summary)) != null);
-      // A stock read draws its own list under its own label (ThesisCardRenderer), never folded under another call's.
+        normalized?.ok && actedOnOneStock(deriveItems(normalized.data as Record<string, unknown> | null, part.args ?? part.input, normalized.summary)) != null;
+      // A stock read and a stock sent to the Writer draw their own list under their own label (ThesisCardRenderer), never folded under another call's.
       const partGroupId = onOneStock ? STOCKS : normalized?.ok && normalized.ui !== "thesis-card" ? normalized.groupId ?? null : null;
 
       if (partGroupId) {
@@ -258,9 +264,15 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
           header = tickers.length > 0 ? `${block.groupId} ${tickers.join(", ")}` : block.groupId;
         }
         if (block.groupId === STOCKS) {
-          // One kind of call says its own label; a mix says how many stocks it worked on.
+          // One kind of call says its own label; a mix says the stocks it worked on, each once.
           const kinds = new Set(progressLabels);
-          header = kinds.size <= 1 && progressLabels.length > 0 ? `${progressLabels[0]} · ${block.parts.length}` : `Working on ${block.parts.length} stocks`;
+          const stocks = [...new Set(block.parts.map(({ part }) => stockOf(part)).filter((t): t is string => !!t))];
+          header =
+            kinds.size <= 1 && progressLabels.length > 0
+              ? `${progressLabels[0]} · ${block.parts.length}`
+              : stocks.length === 1
+                ? `Working on $${stocks[0]}`
+                : `Working on ${stocks.length || block.parts.length} stocks`;
         } else if (!groupActedOn && !loadingAny && groupCount > 1) header = `${header} · ${groupCount}`;
 
         // Every source the group's calls cited, de-duplicated by url and shown

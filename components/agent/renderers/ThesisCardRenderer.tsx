@@ -193,7 +193,7 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
     const writers = collectDispatched(dispatchParts);
     if (writers.length === 0) return null;
     return (
-      <Fold label={counted("Writing theses", writers.length)} inGroup={inGroup} open bare={writers.length === 1}>
+      <Fold label={writers.length === 1 ? `Sending $${writers[0].ticker} to the Writer` : counted("Sending to the Writer", writers.length)} inGroup={inGroup} open bare={writers.length === 1}>
         <WritingThesesTable writers={writers} />
       </Fold>
     );

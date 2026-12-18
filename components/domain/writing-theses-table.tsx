@@ -15,8 +15,9 @@
  * names. It also never changed: the writer takes three or four minutes and the
  * row said the same thing whether it was reading filings, finished, or dead.
  *
- * Each row's state is its run's status, polled: "Written" once it completes,
- * "Failed" if it fails, "Writing" otherwise (waiting in line or running). A
+ * Each row's state is its run's status, polled: "Written" (a refresh's
+ * "Refreshed") once it completes, "Failed" if it fails, "Writing" otherwise
+ * (waiting in line or running). A
  * row opens the Writer's run while it writes, the stock once there is a
  * thesis.
  */
@@ -37,7 +38,14 @@ export function WritingThesesTable({ writers }: { writers: DispatchedWriter[] })
         // The run's own status says where the writing stands: a Writer still in line or running, or not polled yet, is
         // writing. Never the poll's own state: a Writer can wait in line past any window the poll keeps.
         const status = runs[w.childRunId]?.status;
-        const [action, tone] = status === "COMPLETE" ? ["Thesis written", "pos" as const] : status === "FAILED" ? ["Thesis failed", "neg" as const] : ["Writing the thesis", undefined];
+        // A refresh rewrites a thesis we have; a mint writes the first.
+        const refresh = w.mode !== "mint";
+        const [action, tone] =
+          status === "COMPLETE"
+            ? [refresh ? "Thesis refreshed" : "Thesis written", "pos" as const]
+            : status === "FAILED"
+              ? [refresh ? "Refresh failed" : "Thesis failed", "neg" as const]
+              : [refresh ? "Refreshing the thesis" : "Writing the thesis", undefined];
         return (
           <StockRow
             key={w.childRunId}
