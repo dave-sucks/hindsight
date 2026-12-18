@@ -10,7 +10,7 @@
  *
  * Its instructions: look-back.md, which imports the rules. Its up-front
  * calls: the analysts, a line each; the market's numbers; its own last
- * write-up (the Portfolio Manager's and older ones are get_writeups'); our
+ * write-up and the desk review's (the Portfolio Manager's and older ones are get_writeups'); our
  * stocks (the stock table). The schedule writes it no message: the date line is its start.
  */
 import { MODES } from "@/lib/agent/modes";
@@ -28,11 +28,12 @@ export const LOOK_BACK: RunnableRecord = {
   // 30 seconds inside the 800 the function it runs in may take (app/api/inngest/route.ts).
   timeoutMs: 770_000,
   instructions: ["look-back.md"],
-  // The analysts, the market's numbers, its own last write-up, then the book: every stock we hold and watch, a line each.
+  // The analysts, the market's numbers, its own last write-up and the desk review's, then the book: every stock we hold and watch, a line each.
   calls: [
     { tool: "get_analysts", input: { environment: { fromRun: "environment" } } },
     { tool: "get_market_context", input: {} },
     { tool: "get_writeups", input: { agent: "look_back" } },
+    { tool: "get_writeups", input: { agent: "desk_review" } },
     { tool: "get_stocks", input: { detail: "line" } },
   ],
   tools: [
