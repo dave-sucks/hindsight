@@ -5,7 +5,9 @@
  *
  * 1. The list: every US common stock on Nasdaq's screener at or above the
  *    lowest market-cap floor among the enabled analysts (none if any has none),
- *    written over yesterday's (lib/market-data/stock-list.ts).
+ *    written over yesterday's (lib/market-data/stock-list.ts). When Nasdaq
+ *    doesn't answer, the night fills the stored list as it stands and says so
+ *    in its log line.
  * 2. What to fill: those stocks, SPY and the sector funds, and every stock on
  *    the book (a held stock below every floor still has its prices).
  * 3. Splits in the last 30 days: a split stock whose stored closes no longer
@@ -48,6 +50,7 @@ import {
   saveBars,
   saveListings,
   storedCloses,
+  storedListings,
   storedMatches,
 } from "@/lib/market-data/market-prices";
 import {
@@ -84,10 +87,25 @@ export const marketPrices = inngest.createFunction(
     const list = await step.run("stock-list", async () => {
       const analysts = await prisma.agentConfig.findMany({ where: { enabled: true }, select: { marketCapMin: true } });
       const floor = marketCapFloor(analysts.map((a) => a.marketCapMin));
-      const listed = parseListings(await fetchNasdaqListings());
-      const kept = inUniverse(listed, floor);
-      await saveListings(kept, today);
-      return { floor, listed: listed.length, symbols: kept.map((l) => l.symbol) };
+      let rows: unknown[] | null = null;
+      let nasdaqError = "";
+      try {
+        rows = await fetchNasdaqListings();
+      } catch (err) {
+        nasdaqError = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+        console.warn(`[market-prices] nasdaq screener failed, filling the stored list: ${nasdaqError}`);
+      }
+      if (rows) {
+        const listed = parseListings(rows);
+        const kept = inUniverse(listed, floor);
+        await saveListings(kept, today);
+        return { floor, listed: listed.length, symbols: kept.map((l) => l.symbol), usedStored: null as string | null, nasdaqError };
+      }
+      // Nasdaq didn't answer: tonight fills last night's list, which changes slowly, and the prices, reports and screen table still land.
+      const stored = await storedListings();
+      if (!stored.seenOn) throw new Error(`nasdaq screener failed and no stored list: ${nasdaqError}`);
+      const kept = inUniverse(stored.listings, floor);
+      return { floor, listed: stored.listings.length, symbols: kept.map((l) => l.symbol), usedStored: stored.seenOn, nasdaqError };
     });
 
     const symbols = await step.run("what-to-fill", async () =>
@@ -181,7 +199,9 @@ export const marketPrices = inngest.createFunction(
     const table = await step.run("screen-finish", () => finishScreenTable(new Date(startedAt)));
 
     console.log(
-      `[market-prices] ${today}: list ${list.symbols.length}/${list.listed} (floor ${list.floor ?? "none"}); ` +
+      `[market-prices] ${today}: list ${list.symbols.length}/${list.listed} (floor ${list.floor ?? "none"})` +
+        (list.usedStored ? ` from the stored list of ${list.usedStored}, Nasdaq failed (${list.nasdaqError})` : "") +
+        `; ` +
         `filled ${symbols.length} symbols, ${written} rows, ${filledFull} whole years, ${refetch.length} refetched after a split` +
         (missing.length ? `; no bars for ${missing.length} (${missing.slice(0, 20).join(", ")}${missing.length > 20 ? ", …" : ""})` : "") +
         `; pruned ${pruned}` +
@@ -194,6 +214,7 @@ export const marketPrices = inngest.createFunction(
     return {
       today,
       listed: list.symbols.length,
+      listFrom: list.usedStored ?? "nasdaq",
       symbols: symbols.length,
       written,
       filledFull,

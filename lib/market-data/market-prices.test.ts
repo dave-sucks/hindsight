@@ -1,5 +1,6 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
-import { daysBefore, HISTORY_DAYS, nyDate, planFill, storedMatches } from "./market-prices";
+import { prisma } from "@/lib/prisma";
+import { daysBefore, HISTORY_DAYS, nyDate, planFill, storedListings, storedMatches } from "./market-prices";
 
 describe("daysBefore / nyDate", () => {
   it("counts calendar days across a month and a year", () => {
@@ -56,5 +57,24 @@ describe("storedMatches", () => {
   it("is no evidence of a change when no day is shared", () => {
     expect(storedMatches([{ date: "2026-11-01", close: 100 }], fresh)).toBe(true);
     expect(storedMatches([], fresh)).toBe(true);
+  });
+});
+
+describe("storedListings", () => {
+  const db = prisma as unknown as { stockListing: { aggregate: jest.Mock; findMany: jest.Mock } };
+  it("reads only the newest night's list, so a stock that left earlier is not filled", async () => {
+    db.stockListing = {
+      aggregate: jest.fn(async () => ({ _max: { seenOn: "2026-12-16" } })),
+      findMany: jest.fn(async () => [{ symbol: "MU", name: "Micron", marketCap: 1e11, vendorSector: null, vendorIndustry: null, ipoYear: null, seenOn: "2026-12-16" }]),
+    };
+    const r = await storedListings();
+    expect(db.stockListing.findMany).toHaveBeenCalledWith({ where: { seenOn: "2026-12-16" } });
+    expect(r.seenOn).toBe("2026-12-16");
+    expect(r.listings.map((l) => l.symbol)).toEqual(["MU"]);
+  });
+  it("is empty when no list was ever written", async () => {
+    db.stockListing = { aggregate: jest.fn(async () => ({ _max: { seenOn: null } })), findMany: jest.fn() };
+    expect(await storedListings()).toEqual({ listings: [], seenOn: null });
+    expect(db.stockListing.findMany).not.toHaveBeenCalled();
   });
 });

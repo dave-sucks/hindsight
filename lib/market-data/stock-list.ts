@@ -11,6 +11,9 @@
 
 const URL = "https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=10000&download=true";
 
+/** The reply is one 7,000-row JSON body; the site is slow some evenings (Dec 17: three 30-second timeouts). */
+const NASDAQ_TIMEOUT_MS = 60_000;
+
 const HEADERS = {
   "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
   Accept: "application/json",
@@ -29,7 +32,7 @@ export interface Listing {
 
 /** Nasdaq's raw rows. Throws on a non-200, a timeout or a reply without rows. */
 export async function fetchNasdaqListings(): Promise<unknown[]> {
-  const res = await fetch(URL, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(30_000) });
+  const res = await fetch(URL, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(NASDAQ_TIMEOUT_MS) });
   if (!res.ok) throw new Error(`nasdaq screener HTTP ${res.status}`);
   const body = (await res.json()) as { data?: { rows?: unknown } };
   const rows = body?.data?.rows;
