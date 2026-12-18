@@ -242,6 +242,7 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("analyst", "IDENTITY", { note: "By name or id; a miss names the analysts there are." }),
     f("playbook", "IDENTITY", { note: "By name or id; a miss names the playbooks there are." }),
     f("detail", "CHOSEN"),
+    f("group", "CHOSEN", { note: "analyst, playbook or stage: the totals instead of a line each, up to 500 trades." }),
     f("limit", "JUDGED", { note: "1 to 100, default 50; the reply says how many more and how to narrow." }),
   ],
   /** The positions design, PR 4: the positions, open or sold (read_trade_results' closed trades are its sold ones). */

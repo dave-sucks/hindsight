@@ -19,7 +19,24 @@ import { prisma } from "@/lib/prisma";
 import type { ToolUIItem } from "@/lib/agent/tool-result";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { ORDER_WITH_ANALYST, proposalFactsOf } from "@/lib/agent/proposal-facts-load";
-import { ORDER_INTENTS, ORDER_STATUSES, dayBound, isProposalFacts, proposalsHeader, proposalsTable, proposalsText, type ProposalDetail, type ProposalFacts } from "@/lib/agent/proposal-line";
+import {
+  ORDER_INTENTS,
+  ORDER_STATUSES,
+  TRADE_GROUPS,
+  dayBound,
+  isProposalFacts,
+  proposalsHeader,
+  proposalsTable,
+  proposalsText,
+  tradeGroups,
+  tradeGroupsHeader,
+  tradeGroupsTable,
+  tradeGroupsText,
+  type ProposalDetail,
+  type ProposalFacts,
+  type TradeGroup,
+  type TradeGroupFacts,
+} from "@/lib/agent/proposal-line";
 import { NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
 
 const ymd = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD");
@@ -45,9 +62,16 @@ const schema = z.object({
   analyst: z.string().optional().describe("One analyst's trades, by its name or id."),
   playbook: z.string().optional().describe("One playbook's trades, by its name or id; none, the trades on stocks with no playbook."),
   detail: z.enum(["line", "full"]).optional().describe("line (the default): one line each. full: a proposal's reason and how it ended too."),
+  group: z
+    .enum(TRADE_GROUPS)
+    .optional()
+    .describe("Totals by analyst, by playbook or by stage (the owner's answer) instead of a line each: how many at each stage, and what the answers made and lost at the price now. With stage all, every proposal in the dates."),
   limit: z.number().int().min(1).max(100).optional().describe("Newest first: default 50."),
 });
 type Args = z.infer<typeof schema>;
+
+/** The most trades one read totals: far more than a month of proposals. */
+export const GROUP_LIMIT = 500;
 
 /** What the screen and the model read of proposals: the line's facts, the header's counts, and the screen's rows. */
 interface ProposalsData {
@@ -55,6 +79,9 @@ interface ProposalsData {
   status: string;
   proposals: ProposalFacts[];
   more: number;
+  /** With group: what the totals are by, and each group's; the proposals themselves aren't kept. */
+  group?: TradeGroup;
+  groups?: TradeGroupFacts[];
 }
 
 type Reply = { summary: string; data: Record<string, unknown>; sources: [] };
@@ -90,7 +117,7 @@ export const isReply = (x: unknown): x is Reply => !!x && typeof x === "object" 
 /** The proposals: waiting, answered or every one, a line each. */
 async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | null, setupId: string | null) {
     const status = args.stage ?? "AWAITING_APPROVAL";
-    const take = args.limit ?? 50;
+    const take = args.group ? GROUP_LIMIT : (args.limit ?? 50);
     const since = dayBound(args.since, false);
     const until = dayBound(args.until, true);
 
@@ -133,6 +160,14 @@ async function proposalsRead(args: Args, ctx: ToolContext, analystId: string | n
     const proposals = await proposalFactsOf(orders, ctx);
     const more = Math.max(0, total - proposals.length);
 
+    if (args.group) {
+      const groups = tradeGroups(args.group, proposals);
+      const header = tradeGroupsHeader({ by: args.group, status, counted: proposals.length, more });
+      const items: ToolUIItem[] = [{ kind: "generic", text: header }, ...(groups.length ? [{ kind: "table" as const, ...tradeGroupsTable(groups, args.group) }] : [])];
+      const data: ProposalsData = { items, status, proposals: [], more, group: args.group, groups };
+      return { summary: header, data, sources: [] as [] };
+    }
+
     const header = proposalsHeader(proposals.length, status, more);
     // The run page's one table, from the same facts and in the same words as the model's lines; how many is its label.
     const items: ToolUIItem[] = proposals.length
@@ -147,12 +182,14 @@ export const getTrades = defineTool({
   description:
     "The trades, a buy, add, trim or sale each, one line each. Left out, the ones waiting for the owner now: the stock, side and shares, analyst, the date and price proposed, when it ends, the price now, the move since and the S&P over the same days, and its id. " +
     "A stage reads his answers: the fill's price, and what his answer made or lost in dollars on its shares. A position's trades, by its id; the positions themselves, open or sold, and how each did are get_positions'. " +
-    "The filters combine. It reads the run's own account (PAPER unless the run is LIVE), and only reads: approving or declining a proposal is the owner's alone.",
+    "group gives the totals by analyst, by playbook or by stage instead of a line each. The filters combine. It reads the run's own account (PAPER unless the run is LIVE), and only reads: approving or declining a proposal is the owner's alone.",
   schema,
   ui: "tool-ui" as const,
   groupId: "Reading",
   progressLabel: (args) =>
-    args.ticker
+    args.group
+      ? `Reading the trades' totals by ${args.group}`
+      : args.ticker
         ? `Reading the trades on $${args.ticker.toUpperCase()}`
         : (args.stage ?? "AWAITING_APPROVAL") === "AWAITING_APPROVAL"
           ? "Reading the trades waiting for you"
@@ -162,6 +199,9 @@ export const getTrades = defineTool({
   forModel: (result, input) => {
     if (!result.ok) return result;
     const data = result.data as Partial<ProposalsData> | undefined;
+    if (data?.group && Array.isArray(data.groups)) {
+      return tradeGroupsText({ by: data.group, status: data.status ?? "AWAITING_APPROVAL", counted: data.groups.reduce((n, g) => n + g.trades, 0), more: data.more ?? 0, groups: data.groups });
+    }
     if (!data || !Array.isArray(data.proposals) || !data.proposals.every(isProposalFacts)) return result;
     return proposalsText({ proposals: data.proposals, status: data.status ?? "AWAITING_APPROVAL", more: data.more ?? 0 }, (input?.detail ?? "line") as ProposalDetail);
   },

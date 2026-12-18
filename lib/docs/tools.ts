@@ -143,7 +143,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "Trades",
     kind: "book",
     sources: ["hindsight"],
-    summary: "The trades, a line each: the ones waiting for you (and when each ends) and your answers (the price it was proposed at, the price now, the move since and the S&P since, what your answer made or lost), or one position's buy, adds, trims and sale. Read only: approving is yours.",
+    summary: "The trades, a line each: the ones waiting for you (and when each ends) and your answers (the price it was proposed at, the price now, the move since and the S&P since, what your answer made or lost), or one position's buy, adds, trims and sale. Or the totals by analyst, by playbook or by your answer. Read only: approving is yours.",
   },
   get_positions: {
     name: "Positions",

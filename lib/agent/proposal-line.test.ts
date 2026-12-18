@@ -2,7 +2,7 @@
  * A proposal's line, as get_trades gives it to the model and a replayed
  * case reads it (docs/plans/TOOLS.md §2). Made-up figures.
  */
-import { fillLine, proposalLine, proposalPrices, proposalsTable, proposalsText, type ProposalFacts } from "./proposal-line";
+import { answerDollars, fillLine, proposalLine, proposalPrices, proposalsTable, proposalsText, tradeGroups, tradeGroupsTable, tradeGroupsText, type ProposalFacts } from "./proposal-line";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 
 const bar = (date: string, close: number): DayBar => ({ date, open: close, close });
@@ -197,5 +197,53 @@ describe("a proposal's prices", () => {
     const spy = [bar("2026-12-03", 600), bar("2026-12-04", 610)];
     // Proposed Dec 4, filled 10:00 AM ET Dec 5: the S&P from the Dec 4 close.
     expect(proposalPrices(new Date("2026-12-04T15:00:00Z"), [], spy, null, 612, new Date("2026-12-05T15:00:00Z")).spSince).toBeCloseTo(612 / 610 - 1);
+  });
+});
+
+describe("a trades read's totals (group)", () => {
+  // Declining the NVDA sale lost $108; approving a buy that rose made $109.20; a buy let run out that fell made $108.
+  const declined = { ...sale, playbook: "Base breakout" };
+  const filled: ProposalFacts = { ...sale, id: "ord2", intent: "OPEN", side: "BUY", status: "FILLED", filledPrice: 182, now: { price: 191.1, close: null }, playbook: "Base breakout" };
+  const ranOut: ProposalFacts = { ...sale, id: "ord3", intent: "OPEN", side: "BUY", status: "EXPIRED", analyst: "PEAD", analystId: "a2", playbook: null };
+  const waiting: ProposalFacts = { ...sale, id: "ord4", status: "AWAITING_APPROVAL", answeredAt: null, analyst: "PEAD", analystId: "a2", playbook: "Earnings drift" };
+  const all = [declined, filled, ranOut, waiting];
+
+  it("adds each answer's dollars from the same numbers as its line, and none while it waits", () => {
+    expect(answerDollars(declined)).toBeCloseTo(-108);
+    expect(answerDollars(filled)).toBeCloseTo(109.2);
+    expect(answerDollars(ranOut)).toBeCloseTo(108);
+    expect(answerDollars(waiting)).toBeNull();
+  });
+
+  it("totals by analyst: trades, each stage, made, lost", () => {
+    expect(tradeGroups("analyst", all)).toEqual([
+      { name: "PEAD", trades: 2, stages: { EXPIRED: 1, AWAITING_APPROVAL: 1 }, made: 108, lost: 0 },
+      { name: "Tech Leaders", trades: 2, stages: { REJECTED: 1, FILLED: 1 }, made: expect.closeTo(109.2), lost: expect.closeTo(108) },
+    ]);
+  });
+
+  it("totals by playbook, none for a trade on a stock with none, and by stage", () => {
+    expect(tradeGroups("playbook", all).map((g) => [g.name, g.trades])).toEqual([["Base breakout", 2], ["Earnings drift", 1], ["none", 1]]);
+    expect(tradeGroups("stage", all).map((g) => g.name)).toEqual(["declined", "expired unanswered", "filled", "waiting for the owner"]);
+  });
+
+  it("says each group in a line, the most trades first, with its net", () => {
+    expect(tradeGroupsText({ by: "analyst", status: "all", counted: 4, more: 0, groups: tradeGroups("analyst", all) })).toBe(
+      [
+        "Totals by analyst of 4 trades of every status.",
+        "PEAD: 2 trades (1 waiting for the owner, 1 expired unanswered); made $108.00 and lost $0.00 at the price now, net +$108.00",
+        "Tech Leaders: 2 trades (1 filled, 1 declined); made $109.20 and lost $108.00 at the price now, net +$1.20",
+      ].join("\n"),
+    );
+  });
+
+  it("says when the read counted only the newest", () => {
+    expect(tradeGroupsText({ by: "stage", status: "all", counted: 500, more: 20, groups: [] })).toContain("The newest 500 are counted, 20 more are not: narrow with since or until.");
+  });
+
+  it("draws a row a group, its name last", () => {
+    const t = tradeGroupsTable(tradeGroups("analyst", all), "analyst");
+    expect(t.columns).toEqual(["Trades", "Stages", "Made", "Lost", "Net", "Analyst"]);
+    expect(t.rows[1].cells).toEqual(["2", "1 filled, 1 declined", "$109.20", "$108.00", { text: "+$1.20", tone: "pos" }, "Tech Leaders"]);
   });
 });
