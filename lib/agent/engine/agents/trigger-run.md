@@ -10,7 +10,7 @@ Leave the stock's triggers saying what you now wait for. When nothing went stale
 
 ## How the run ends
 
-This run is about this one stock, and it makes at most one trade. No one answers during it, so every turn calls a tool; a turn with only text ends the run.
+This run is about this one stock, and it makes at most one trade. No one answers during it, so decide without asking.
 
 Your note becomes the reason the owner reads on any trade you make.
 
