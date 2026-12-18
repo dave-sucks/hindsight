@@ -6,12 +6,12 @@
  * check for every way a buy is made: an agent's place_trade and add, the
  * owner's chat, an Auto trigger, the Trade button, and the approval that
  * sends a waiting proposal (lib/proposals/execute.ts), since cash can be spent
- * while a proposal waits. The buys Alpaca's cash hasn't paid for yet (waiting
- * for approval on other stocks, or sent and not filled) are counted against
- * the cash first: each passed alone, and together they can't all be paid. The
- * refusal says what can be done instead. A short is a sale, not a buy: it is
- * never checked here. On, nothing here checks; the broker's buying power
- * decides.
+ * while a proposal waits. The buys sent to the broker and not yet filled are
+ * counted against the cash first: Alpaca's cash hasn't paid for them yet. A
+ * proposal waiting for the owner spends nothing until the owner approves it,
+ * and its approval is checked then. The refusal says what can be done
+ * instead. A short is a sale, not a buy: it is never checked here. On, nothing
+ * here checks; the broker's buying power decides.
  */
 
 import { prisma } from "@/lib/prisma";
@@ -41,15 +41,14 @@ export async function readCash(p: { userId: string; environment: "PAPER" | "LIVE
   }
 }
 
-/** The buys not yet paid for: their count and cost. */
+/** The buys sent and not yet paid for: their count and cost. */
 export type Waiting = { count: number; cost: number };
 
 /**
- * The buys and adds Alpaca's `cash` hasn't paid for yet, in this book: those waiting for approval on other stocks,
- * and those sent and not yet filled (PENDING) on any stock, the part not filled. A waiting buy on the stock being
- * bought is left out: one trade per stock waits (lib/proposals/one-card.ts), and at approval the waiting one is the
- * buy being checked. Each costs its shares × the price proposed, or the position's cost. A sell (a short) spends no
- * cash and isn't counted.
+ * The buys and adds Alpaca's `cash` hasn't paid for yet, in this book: those sent and not yet filled (PENDING), on
+ * any stock, the part not filled. A proposal waiting for approval isn't one: the owner may never approve it, and
+ * approving it runs this check. Each costs its shares × the price proposed, or the position's cost. A sell (a short)
+ * spends no cash and isn't counted.
  */
 export async function waitingBuys(p: { userId: string; environment: "PAPER" | "LIVE"; symbol: string }): Promise<Waiting> {
   const rows = await prisma.order.findMany({
@@ -58,7 +57,7 @@ export async function waitingBuys(p: { userId: string; environment: "PAPER" | "L
       environment: p.environment,
       side: "BUY",
       intent: { in: ["OPEN", "ADD"] },
-      OR: [{ status: "AWAITING_APPROVAL", NOT: { symbol: p.symbol.toUpperCase() } }, { status: "PENDING" }],
+      status: "PENDING",
     },
     select: { quantity: true, filledQty: true, proposedPrice: true, position: { select: { avgCost: true } } },
   });
@@ -76,12 +75,12 @@ export function overCash(cost: number, cash: number | null, waiting: Waiting = {
   if (cost <= left) return null;
   const held =
     waiting.count > 0
-      ? `; ${usd(waiting.cost)} of it is held for ${waiting.count === 1 ? "a buy" : `${waiting.count} buys`} waiting for approval or not yet filled, which leaves ${usd(left)},`
+      ? `; ${usd(waiting.cost)} of it is held for ${waiting.count === 1 ? "a buy" : `${waiting.count} buys`} sent and not yet filled, which leaves ${usd(left)},`
       : "";
   const next =
     opts.canHalve && cost / 2 <= left
       ? `Half (${usd(cost / 2)}) fits: propose it at half, or wait for cash.`
-      : "Wait for cash: a sale, or a waiting buy withdrawn or declined.";
+      : "Wait for cash from a sale.";
   return `The account has ${usd(cash)} in cash${held} and this buy is ${usd(cost)}. Use margin is off (the owner's setting), so a buy is paid from cash only. ${next} Or the owner turns Use margin on (Settings → Trade approvals).`;
 }
 

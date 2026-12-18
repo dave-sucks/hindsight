@@ -78,7 +78,7 @@ describe("approving a waiting buy, with Use margin off", () => {
     const err = await approve({ cash: 5_000 });
     expect(err).toMatchObject({ code: "NOT_ENOUGH_CASH" });
     expect(err?.message).toBe(
-      "The account has $5,000.00 in cash and this buy is $12,826.50. Use margin is off (the owner's setting), so a buy is paid from cash only. Wait for cash: a sale, or a waiting buy withdrawn or declined. Or the owner turns Use margin on (Settings → Trade approvals). Nothing was bought.",
+      "The account has $5,000.00 in cash and this buy is $12,826.50. Use margin is off (the owner's setting), so a buy is paid from cash only. Wait for cash from a sale. Or the owner turns Use margin on (Settings → Trade approvals). Nothing was bought.",
     );
     expect(mockPlace).not.toHaveBeenCalled();
     expect(iot()).toMatchObject({ status: "AWAITING_APPROVAL" });
@@ -92,7 +92,7 @@ describe("approving a waiting buy, with Use margin off", () => {
   it("three buys approved before the open on $40,000: the two sent and not filled hold their $40,000, so the third is refused", async () => {
     const err = await approve({ cash: 40_000, others: [sentBuy("NVDA"), sentBuy("AVGO")] });
     expect(err).toMatchObject({ code: "NOT_ENOUGH_CASH" });
-    expect(err?.message).toContain("The account has $40,000.00 in cash; $40,000.00 of it is held for 2 buys waiting for approval or not yet filled, which leaves $0.00,");
+    expect(err?.message).toContain("The account has $40,000.00 in cash; $40,000.00 of it is held for 2 buys sent and not yet filled, which leaves $0.00,");
     expect(mockPlace).not.toHaveBeenCalled();
   });
 
