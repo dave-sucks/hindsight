@@ -60,6 +60,9 @@ export interface EvaluationContext {
    */
   market?: { changePct: number; closes?: readonly number[] | null } | null;
 
+  /** A normal day's move for this ticker in dollars (its 14-day ATR), read for a reply's words about a line's distance; no trigger reads it. */
+  atr?: number | null;
+
   /**
    * This ticker's most recently reported quarter, when it reported inside
    * the evaluator's lookback window. Read by earnings beat / miss.

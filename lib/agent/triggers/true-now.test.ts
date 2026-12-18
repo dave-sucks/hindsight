@@ -205,3 +205,28 @@ describe("buyTriggersNow, the buy tool's line (review 0.3, change 3)", () => {
     expect(buyTriggersNow({ ticker: "MU", triggers: [], read: at(100) })).toBe("MU has no buy trigger of its own: nothing on the stock was waiting to buy it.");
   });
 });
+
+describe("a line says how many normal days it is from the price", () => {
+  it("GEV 12-17: the floor moved to $765 at $802 reads 4.6% under, 0.8 of GEV's $46 normal day", () => {
+    const triggers = [t("floor", "EXIT", { watch: "price", is: "below", value: 765 })];
+    expect(triggersNow({ ticker: "GEV", status: "HOLDING", direction: "LONG", triggers, read: at(802, { atr: 46 }) })).toEqual([
+      "GEV now, $802.00:",
+      "Sell if below $765: $765.00, $37.00 (4.6%) under the price, 0.8 of a normal day's $46.00 move.",
+    ]);
+  });
+
+  it("PLTR 12-17: the floor moved to $185 at $195.40 reads 5.3% under, 1.2 normal days", () => {
+    const triggers = [t("floor", "EXIT", { watch: "price", is: "below", value: 185 })];
+    expect(triggersNow({ ticker: "PLTR", status: "HOLDING", direction: "LONG", triggers, read: at(195.4, { atr: 8.8 }) })).toEqual([
+      "PLTR now, $195.40:",
+      "Sell if below $185: $185.00, $10.40 (5.3%) under the price, 1.2 of a normal day's $8.80 move.",
+    ]);
+  });
+
+  it("is the chart's ATR when the read carries the snapshot, and says nothing when no ATR was read", () => {
+    const triggers = [t("floor", "EXIT", { watch: "price", is: "below", value: 765 })];
+    const indicators = { atr14: 46 } as unknown as IndicatorSnapshot;
+    expect(triggersNow({ ticker: "GEV", status: "HOLDING", direction: "LONG", triggers, read: at(802, { indicators }) })[1]).toContain("0.8 of a normal day's $46.00 move");
+    expect(triggersNow({ ticker: "GEV", status: "HOLDING", direction: "LONG", triggers, read: at(802) })[1]).toBe("Sell if below $765: $765.00, $37.00 (4.6%) under the price.");
+  });
+});
