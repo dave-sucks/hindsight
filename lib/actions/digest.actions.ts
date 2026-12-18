@@ -11,7 +11,7 @@ import { prisma } from "@/lib/prisma";
 import { getAccountId } from "@/lib/auth/account";
 import type { AlpacaEnvironment } from "@/lib/actions/api-keys.actions";
 import { getSessionUser } from "@/lib/auth/session";
-import { newestWriteups, type Writeup } from "@/lib/agent/writeups";
+import { SUGGESTION_EVENT, newestWriteups, suggestionOf, type Suggestion, type Writeup } from "@/lib/agent/writeups";
 import { AGENTS } from "@/lib/agent/engine/agents";
 import type { AgentId } from "@/lib/agent/engine/types";
 import { runModeOf } from "@/lib/runs/agent-runs";
@@ -28,6 +28,8 @@ export interface LatestDigest {
   createdAt: string;
   /** The notes its run wrote on our stocks, high first. */
   notes: DigestNote[];
+  /** The changes its run suggested to the owner, in the order made, each with its button. */
+  suggestions: Suggestion[];
 }
 
 /** One note a write-up's run wrote beside it (lib/agent/shared-notes.ts). */
@@ -56,8 +58,8 @@ export interface LatestWriteup {
 }
 
 /** A write-up as the card shows it, with the notes its run wrote. */
-function digestOf(w: Writeup, notes: DigestNote[]): LatestDigest {
-  return { id: w.runId, date: `${etDateOf(w.createdAt)}T00:00:00.000Z`, narrative: w.text, createdAt: w.createdAt.toISOString(), notes };
+function digestOf(w: Writeup, notes: DigestNote[], suggestions: Suggestion[] = []): LatestDigest {
+  return { id: w.runId, date: `${etDateOf(w.createdAt)}T00:00:00.000Z`, narrative: w.text, createdAt: w.createdAt.toISOString(), notes, suggestions };
 }
 
 /**
@@ -78,12 +80,18 @@ export async function getLatestWriteups(environment: AlpacaEnvironment = "PAPER"
         .findMany({ where: { runId: { in: kept.map((k) => k.runId) } }, orderBy: { createdAt: "asc" }, select: { id: true, runId: true, tickers: true, impact: true, effect: true } })
         .catch(() => [])
     : [];
+  const suggested = kept.length
+    ? await prisma.runEvent
+        .findMany({ where: { runId: { in: kept.map((k) => k.runId) }, type: SUGGESTION_EVENT }, orderBy: { createdAt: "asc" }, select: { runId: true, payload: true } })
+        .catch(() => [])
+    : [];
   return writers.map((w) => {
     const k = kept.find((x) => x.mode === w.mode);
     const its = notes
       .filter((n) => n.runId === k?.runId)
       .map(({ id, tickers, impact, effect }) => ({ id, tickers, impact, effect }))
       .sort((a, b) => (IMPACT_ORDER[a.impact ?? ""] ?? 3) - (IMPACT_ORDER[b.impact ?? ""] ?? 3));
-    return { agent: w.agent, name: w.name, writeup: k ? digestOf(k, its) : null };
+    const suggestions = suggested.filter((x) => x.runId === k?.runId).flatMap((x) => suggestionOf(x.payload) ?? []);
+    return { agent: w.agent, name: w.name, writeup: k ? digestOf(k, its, suggestions) : null };
   });
 }

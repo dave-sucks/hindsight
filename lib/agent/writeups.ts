@@ -12,6 +12,23 @@ import { prisma } from "@/lib/prisma";
 
 /** The RunEvent type a write-up is kept as. */
 export const WRITEUP_EVENT = "writeup";
+/** A change an agent suggested to the owner (suggest_change), kept on its run beside its write-up. */
+export const SUGGESTION_EVENT = "suggestion";
+
+/** A suggestion as it is kept: what it changes, from what to what, why, and where its button opens. */
+export interface Suggestion {
+  what: string;
+  now: string;
+  to: string;
+  why: string;
+  link: { href: string; label: string };
+}
+
+/** A kept suggestion's payload, or null for one in another shape. */
+export function suggestionOf(payload: unknown): Suggestion | null {
+  const s = payload as Partial<Suggestion> | null;
+  return s && typeof s.what === "string" && typeof s.now === "string" && typeof s.to === "string" && typeof s.why === "string" && typeof s.link?.href === "string" && typeof s.link?.label === "string" ? (s as Suggestion) : null;
+}
 
 export interface Writeup {
   runId: string;

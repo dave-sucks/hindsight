@@ -11,7 +11,8 @@ import { getSessionUser } from "@/lib/auth/session";
  * distance numbers (DAV-273). The catalog is the default; a number changed
  * here changes what the next sale is held to.
  */
-export default async function PlaybookSettingsPage() {
+export default async function PlaybookSettingsPage({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
+  const { open } = await searchParams;
   const user = await getSessionUser();
   if (!user) redirect("/sign-in");
   const accountId = await getAccountId(user.id);
@@ -30,7 +31,7 @@ export default async function PlaybookSettingsPage() {
         title="Setups"
         description={`${settings.setups.length} setups${changed > 0 ? ` · ${changed} changed` : ""}. Open one to read it, see its triggers and set its numbers.`}
       >
-        <PlaybookSetupsForm initial={settings.setups} canEdit={settings.canEdit} />
+        <PlaybookSetupsForm initial={settings.setups} canEdit={settings.canEdit} openFirst={open} />
       </SettingsSection>
     </div>
   );

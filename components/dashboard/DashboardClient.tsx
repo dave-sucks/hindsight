@@ -43,6 +43,7 @@ import { StockLogo } from '@/components/StockLogo';
 import { getThesisStatusDisplay, type ThesisStatus } from '@/lib/thesis-status';
 import { OnboardingChecklist } from '@/components/domain/onboarding-checklist';
 import type { DigestNote, LatestDigest, LatestWriteup } from '@/lib/actions/digest.actions';
+import type { Suggestion } from '@/lib/agent/writeups';
 import type { AgentId } from '@/lib/agent/engine/types';
 import { DigestMarkdown } from '@/components/ui/ticker-markdown';
 import { FlameIcon } from '@/components/ui/flame-icon';
@@ -440,6 +441,29 @@ function emptyWriteupLine(w: LatestWriteup | undefined): string {
 }
 
 /**
+ * The changes a write-up's run suggested, under it in the dialog: each says
+ * what, from what to what and why, and its button opens where the owner makes
+ * it. The suggestion changes nothing itself.
+ */
+function DigestSuggestions({ suggestions }: { suggestions: Suggestion[] }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {suggestions.map((s, i) => (
+        <div key={i} className="flex flex-col items-start gap-1">
+          <p className="text-sm font-medium">
+            {s.what}: {s.now} → {s.to}
+          </p>
+          <p className="text-sm text-muted-foreground">{s.why}</p>
+          <Button variant="outline" size="sm" nativeButton={false} render={<Link href={s.link.href} prefetch={false} />}>
+            {s.link.label}
+          </Button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/**
  * The stocks a write-up's run wrote a note on, in the dialog
  * only (the owner, 2026-11-16): each a ghost button, its logo and ticker,
  * that opens the stock. The flame marks a stock with a high-impact note;
@@ -483,6 +507,7 @@ function DigestPreviewCard({ writeups }: { writeups: LatestWriteup[] | undefined
   const shownStamp = shown ? formatDigestStamp(shown) : null;
   // The notes its run wrote on our stocks, under the write-up in the dialog.
   const notes = shown?.notes ?? [];
+  const suggestions = shown?.suggestions ?? [];
 
   return (
     <>
@@ -548,6 +573,12 @@ function DigestPreviewCard({ writeups }: { writeups: LatestWriteup[] | undefined
             ) : (
               <p className="text-sm text-muted-foreground">{emptyWriteupLine(chosen)}</p>
             )}
+            {suggestions.length > 0 ? (
+              <div className="mt-4 pt-4 border-t flex flex-col gap-2">
+                <SectionLabel>Suggested changes</SectionLabel>
+                <DigestSuggestions suggestions={suggestions} />
+              </div>
+            ) : null}
             {notes.length > 0 ? (
               <div className="mt-4 pt-4 border-t flex flex-col gap-2">
                 <SectionLabel>Agent notes</SectionLabel>
