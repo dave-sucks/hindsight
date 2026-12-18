@@ -42,7 +42,7 @@ export function WritingThesesTable({ writers }: { writers: DispatchedWriter[] })
         const refresh = w.mode !== "mint";
         const [action, tone] =
           status === "COMPLETE"
-            ? [refresh ? "Thesis refreshed" : "Thesis written", "pos" as const]
+            ? [refresh ? "Thesis refreshed" : "Thesis written", undefined]
             : status === "FAILED"
               ? [refresh ? "Refresh failed" : "Thesis failed", "neg" as const]
               : [refresh ? "Refreshing the thesis" : "Writing the thesis", undefined];
@@ -50,6 +50,8 @@ export function WritingThesesTable({ writers }: { writers: DispatchedWriter[] })
           <StockRow
             key={w.childRunId}
             ticker={w.ticker}
+            // An action's row, as the others: what it did, no status dot (the owner, Dec 18, 2026).
+            dot={null}
             text={w.analystName ? `${action} for ${w.analystName}` : action}
             tone={tone}
             active={status !== "COMPLETE" && status !== "FAILED"}
