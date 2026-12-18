@@ -11,7 +11,7 @@ Its lines for a stock we watch:
 - W2 · Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average — A pullback to a rising 50-day average, in a long uptrend.
 - W3 · Review every 30 days — A monthly Review of the business between reports.
 Its lines for a stock we hold, each marked on the stock or not:
-- H1 · Sell if below {sellPrice} (the sell price) — Under the last swing low, the last low the stock held, at least the playbook's ATR distance under the buy. On the stock: Sell if below $868.
+- H1 · Sell if below {sellPrice} (the sell price) — Under the last swing low the stock held at least the playbook's distance under the buy: a business held for years gets room past its ordinary days, and the half first buy, not a nearer floor, keeps the dollars small. On the stock: Sell if below $868.
 - H2 · Review every 30 days — The watch's clock, kept on the holding. Not on it.
 - H3 · Review 42 trading days after the buy — The business checkpoint. Not on it.
 - H4 · Add if up 7% from what we paid and within 10% of the 52-week high — The second half, once the stock proves itself near its high, never on a bounce inside a fall. Not on it.
