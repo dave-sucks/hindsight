@@ -141,7 +141,7 @@ export function cashShortfall(cost: number, cash: number | null, waiting: { coun
   if (cost <= cash - waiting.cost) return null;
   if (waiting.count === 0) return `You have ${usd(cash)} in cash; this buy is ${usd(cost)}.`;
   const buys = waiting.count === 1 ? "a buy" : `${waiting.count} buys`;
-  return `You have ${usd(cash)} in cash, ${usd(waiting.cost)} of it held for ${buys} waiting for your approval or not yet filled (${usd(cash - waiting.cost)} left); this buy is ${usd(cost)}.`;
+  return `You have ${usd(cash)} in cash, ${usd(waiting.cost)} of it held for ${buys} sent and not yet filled (${usd(cash - waiting.cost)} left); this buy is ${usd(cost)}.`;
 }
 
 /**
