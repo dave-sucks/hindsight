@@ -16,6 +16,7 @@ import { getStocks } from "./get-stocks";
 import { getTrades } from "./get-trades";
 import { getPositions } from "./get-positions";
 import { getWriteups } from "./get-writeups";
+import { getSettings } from "./get-settings";
 import { getNews } from "./get-news";
 import { getPlaybooks } from "./get-playbooks";
 import { getSecFilings } from "./get-sec-filings";
@@ -110,6 +111,7 @@ export function createResearchTools(ctx: ToolCtx) {
     get_trades: getTrades(newCtx),
     get_positions: getPositions(newCtx),
     get_writeups: getWriteups(newCtx),
+    get_settings: getSettings(newCtx),
     get_news: getNews(newCtx),
     get_playbooks: getPlaybooks(newCtx),
     get_sec_filings: getSecFilings(newCtx),
@@ -155,6 +157,7 @@ export { getStocks } from "./get-stocks";
 export { getTrades } from "./get-trades";
 export { getPositions } from "./get-positions";
 export { getWriteups } from "./get-writeups";
+export { getSettings } from "./get-settings";
 export { getNews } from "./get-news";
 export { getPlaybooks } from "./get-playbooks";
 export { getSecFilings } from "./get-sec-filings";

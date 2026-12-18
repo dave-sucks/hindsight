@@ -43,6 +43,14 @@ export function parseLevelTriggers(raw: unknown, label: string): Trigger[] {
 }
 
 /**
+ * The account's own sell rules, the level every holding inherits from. A seeded account's array is authoritative,
+ * an empty one included (the owner deleted every rule); only a never-seeded account falls back to the code constants.
+ */
+export function accountRules(a: { id: string; triggers: unknown; triggersSeededAt: Date | null }): Trigger[] {
+  return a.triggersSeededAt == null ? unseededAccountFallback(a.id) : parseLevelTriggers(a.triggers, `account=${a.id}`);
+}
+
+/**
  * Load the analyst + account trigger arrays for a set of analysts, keyed
  * by analyst id. One query for the batch — the evaluator resolves up to
  * 200 theses per tick and must not issue a query per thesis.
@@ -72,17 +80,7 @@ export async function loadLevelSources(
         select: { id: true, triggers: true, triggersSeededAt: true },
       })
     : [];
-  // A seeded account's array is authoritative — including when it is
-  // empty, which means the principal deleted every rule. Only a NEVER
-  // seeded account falls back to the code constants.
-  const accountTriggers = new Map(
-    accounts.map((a) => [
-      a.id,
-      a.triggersSeededAt == null
-        ? unseededAccountFallback(a.id)
-        : parseLevelTriggers(a.triggers, `account=${a.id}`),
-    ]),
-  );
+  const accountTriggers = new Map(accounts.map((a) => [a.id, accountRules(a)]));
 
   for (const c of configs) {
     out.set(c.id, {
