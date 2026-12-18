@@ -91,11 +91,9 @@ const counted = (label: string, n: number) => `${label} · ${n}`;
  * read and starts folded, its count in its label. Inside a group of calls the
  * group's label is the fold, so the list draws flat under it.
  */
-// A read of theses carries its table, shown and never behind the fold (the owner, Dec 13, 2026). A fold of one
-// stock's line is that line alone.
-function Fold({ label, inGroup, children, open = false, bare = false }: { label: string; inGroup?: boolean; children?: ReactNode; open?: boolean; bare?: boolean }) {
+// A read of theses carries its table, shown and never behind the fold (the owner, Dec 13, 2026).
+function Fold({ label, inGroup, children, open = false }: { label: string; inGroup?: boolean; children?: ReactNode; open?: boolean }) {
   if (inGroup) return <>{children}</>;
-  if (bare && children) return <div className="not-prose my-1">{children}</div>;
   return (
     <ToolProgress defaultOpen={open}>
       <ToolProgressHeader>{label}</ToolProgressHeader>
@@ -193,7 +191,7 @@ function ThesisCards({ toolName, toolCallId, loading, content, given, inGroup }:
     const writers = collectDispatched(dispatchParts);
     if (writers.length === 0) return null;
     return (
-      <Fold label={writers.length === 1 ? `Sending $${writers[0].ticker} to the Writer` : counted("Sending to the Writer", writers.length)} inGroup={inGroup} open bare={writers.length === 1}>
+      <Fold label={writers.length === 1 ? `${writers[0].mode === "mint" ? "Writing" : "Refreshing"} $${writers[0].ticker}'s thesis` : counted("Writing theses", writers.length)} inGroup={inGroup} open>
         <WritingThesesTable writers={writers} />
       </Fold>
     );
