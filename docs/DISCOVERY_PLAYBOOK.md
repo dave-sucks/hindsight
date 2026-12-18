@@ -47,8 +47,7 @@ Don't ask the Hindsight Discovery agent to do everything. **You scout, the agent
 ```
 STEP 0 — The account, then the app's own lists
    → read the latest 8 PM Portfolio Reviewer digest: what the account is
-     crowded in, the cash (once roadmap 5.4 ships: the weekly review's
-     "what the account needs" lines)
+     crowded in, the cash, and the monthly desk review's "What we lack"
    → in the analyst's chat: its calendar or screen first, against its
      watchlist and free slots
    → output: the gap, and the in-app candidates

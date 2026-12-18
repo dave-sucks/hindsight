@@ -23,6 +23,7 @@ import { withReview25 } from "./__fixtures__/review-2-5-text";
 import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withEr189A } from "./__fixtures__/er-189-a-text";
 import { withEr189HDigest, withEr189HManager, withEr189HReviewer } from "./__fixtures__/er-189-h-text";
+import { withDeskReviewManager } from "./__fixtures__/desk-review-move-text";
 import { withEr189FManager, withEr189FReviewer } from "./__fixtures__/er-189-f-text";
 import { withEr204Reviewer } from "./__fixtures__/er-204-news-text";
 import { withEr205Reviewer } from "./__fixtures__/er-205-reviewer-text";
@@ -189,7 +190,8 @@ describe("the Portfolio Manager", () => {
     expect(built.calls?.map((c) => c.tool)).toEqual(["get_analysts", "get_market_context", "get_writeups", "get_writeups", "get_positions", "get_stocks", "get_trades"]);
     // ER-189 H: each sentence names the read made before its first message (./__fixtures__/er-189-h-text.ts).
     // ER-208: it weighs a buy whose stop doesn't fit as the two runs that trade do, from their own file, before the rules.
-    expect(built.instructions).toBe(withEr189HManager(withEr189FManager(withEr189A(`${withEr189EManager(withRowByName(withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))))}${instructionText("stop-doesnt-fit.md")}\n\n${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`))));
+    // ER-214: what the account is missing is the desk review's (./__fixtures__/desk-review-move-text.ts).
+    expect(built.instructions).toBe(withDeskReviewManager(withEr189HManager(withEr189FManager(withEr189A(`${withEr189EManager(withRowByName(withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))))}${instructionText("stop-doesnt-fit.md")}\n\n${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`)))));
     expect(built.message).toBe(dateLine(NOW, "LIVE"));
   });
 

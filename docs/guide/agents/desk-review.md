@@ -42,7 +42,7 @@ The 1st of each month at 6:00 PM ET, one run per traded book, any day of the wee
 
 In this order:
 1. **The market:** what it pays for now, by sector and industry against the S&P; how much of the account belongs in stocks; which of our styles fit it.
-2. **The book:** the split by industry, analyst and playbook, the cash, how much rides on one bet (stocks in different industries that rise and fall together count as one), where analysts overlap, and the leading industries where we own and watch nothing.
+2. **The book:** the split by industry, analyst and playbook, the cash, how much rides on one bet (stocks in different industries that rise and fall together count as one), where analysts overlap, and the leading sectors and industries where we own and watch nothing, each with the stock it would start it with; a leader we already watch counts first. This was the Portfolio Manager's part until Dec 2026: one agent screens the market for gaps, once a month.
 3. **Each analyst:** whether it hunts where its style works now; whether its universe keeps out the stocks its style would win on; which discovery agents feed it and how their picks did; its record.
 4. **Each playbook:** whether its buys work, and whether its triggers sit in the right places (a floor that sells near the low before the stock comes back, a holding that gives back most of its gain before any sale, a buy line stocks run away from).
 5. **What we lack:** a style the market pays for that no analyst trades, a kind of stock no discovery agent looks for, a fact no tool reads.

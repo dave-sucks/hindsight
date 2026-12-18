@@ -38,6 +38,6 @@ export const PORTFOLIO_MANAGER: RunnableRecord = {
   ],
   // Three new stocks to research a run: its research budget (lib/agent/portfolio-manager/limits.ts).
   tools: ["get_stocks", "get_writeups", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"],
-  output: "Its write-up, about 3,000 characters: the queue of trades waiting for you, ranked, where the money is, its ranking (a leader we only watch with why we don't own it), what it did, its open questions and what the account needs. Its next run and the look back read it.",
+  output: "Its write-up, about 3,000 characters: the queue of trades waiting for you, ranked, where the money is, its ranking (a leader we only watch with why we don't own it), what it did and its open questions. Its next run and the look back read it.",
   writeup: {},
 };

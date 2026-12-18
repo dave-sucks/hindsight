@@ -77,9 +77,8 @@ a discovery session should start:
 
 - **Read what the account holds as a whole** before sourcing. Today that's the latest
   8 PM Portfolio Reviewer digest (a read-only run, mode `PORTFOLIO_DIGEST`): what's
-  crowded, the cash, what reports soon. Once roadmap 5.4 ships, the weekly account
-  review ends with a few "what the account needs" lines, such as "nothing in
-  healthcare; too much in AI and power". Read those instead.
+  crowded, the cash, what reports soon. The monthly desk review's write-up has "What we lack",
+  such as "nothing in healthcare; too much in AI and power". Read it too.
 - **At equal quality, rank a candidate outside the account's biggest bet first.** On
   2026-11-15, five of seven holdings (CEG, GEV, PLTR, MU, NVDA) were one bet on AI and
   power, and Catalyst held nothing. That's ranking, never a gate: a great name inside

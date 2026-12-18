@@ -114,7 +114,6 @@ const WRITEUP = (queue: string, ranking: string) =>
     `### The ranking\n${ranking}`,
     "### What I did\nNothing.",
     "### Open questions\nNone.",
-    "### What the account needs\nSemiconductors.",
   ].join("\n\n");
 
 describe("the Portfolio Manager's grade", () => {

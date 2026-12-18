@@ -126,7 +126,7 @@ export function accountRequest(record: AgentRecord, facts: DayFacts, input: Agen
 }
 
 /** The Portfolio Manager's write-up headings, in order (portfolio-manager.md, "Your write-up"). */
-export const WRITEUP_HEADINGS = ["The queue", "Where the money is", "The ranking", "What I did", "Open questions", "What the account needs"] as const;
+export const WRITEUP_HEADINGS = ["The queue", "Where the money is", "The ranking", "What I did", "Open questions"] as const;
 
 /** A write-up's sections by heading, each "### " heading's text up to the next. */
 export function writeupSections(writeup: string): Array<{ heading: string; text: string }> {
