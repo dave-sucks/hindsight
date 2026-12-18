@@ -47,7 +47,6 @@ import { writeSegmentTranscript } from "./write-segment-transcript";
 import { readPastTranscripts } from "./read-past-transcripts";
 // Principal-chat cross-cutting read tools
 import { getAnalysts } from "./get-analysts";
-import { suggestChat } from "./suggest-chat";
 
 interface ToolCtx {
   runId: string;
@@ -144,7 +143,6 @@ export function createResearchTools(ctx: ToolCtx) {
     // because the per-mode allowlist filters them out everywhere else.
     get_analysts: getAnalysts(newCtx),
     // The look back's suggested change: a message the owner can send the chat (expert review 12.1).
-    suggest_chat: suggestChat(newCtx),
   };
 
   return toolsBase;
@@ -187,4 +185,3 @@ export { suggestPodcastConfigTool } from "./suggest-podcast-config";
 export type { SuggestedPodcastConfig } from "./suggest-podcast-config";
 // Principal-chat tools
 export { getAnalysts } from "./get-analysts";
-export { suggestChat } from "./suggest-chat";
