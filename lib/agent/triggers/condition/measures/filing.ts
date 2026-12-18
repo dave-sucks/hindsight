@@ -53,8 +53,9 @@ export const insiders: MeasureDef = {
   type: "filing",
   label: "Insider buying",
   word: "At least",
+  pillWord: "insiders buying",
   why: (_c, words) => `at least ${words.replace(" · in ", " in ")}`,
-  value: { suffix: "insiders buying", placeholder: "3", range: { what: "Insider buying", unit: " insiders", integer: true, min: 1, max: 10 } },
+  value: { suffix: "insiders buying", pill: { suffix: "+" }, placeholder: "3", range: { what: "Insider buying", unit: " insiders", integer: true, min: 1, max: 10 } },
   settings: [
     {
       key: "days",
@@ -63,8 +64,8 @@ export const insiders: MeasureDef = {
       // The snapshot keeps 90 days of buys.
       range: { what: "Insider buying's look-back (days)", unit: " days", integer: true, min: 1, max: 90, why: "The snapshot keeps 90 days." },
       options: [
-        { value: 30, label: "In the last 30 days" },
-        { value: 90, label: "In the last 90 days" },
+        { value: 30, label: "In the last 30 days", pill: "30d" },
+        { value: 90, label: "In the last 90 days", pill: "90d" },
       ],
     },
   ],

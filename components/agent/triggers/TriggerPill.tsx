@@ -2,7 +2,8 @@
 
 /**
  * A trigger on the sheet: the pill, and the popover it opens. Both read the
- * trigger the way the form is built, direction · value ("below · $868").
+ * trigger the way the form is built, direction · value ("below · $868"): the
+ * pill in its shortest words ("50d avg", the close a sunset), the popover whole.
  * The popover is the read version: the trigger, the analyst's note, one line
  * of facts, and its actions (Edit opens the Add trigger dialog filled in;
  * Delete; or, for an inherited rule, a link to where it lives).
@@ -11,10 +12,11 @@
 
 import { Fragment, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Pencil, Trash2 } from "lucide-react";
+import { ArrowUpRight, Pencil, Sunset, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SendToAgentIcon } from "@/components/ui/send-to-agent-icon";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   conditionsOf,
   shapeOf,
@@ -71,6 +73,16 @@ function readTrigger(trigger: Trigger, short = false) {
 /** The mark on a trigger that put the stock in front of its analyst: the Proposal badge's breathing dot, in the flag's blue (yellow is a trade's). */
 const firedDot = <span className="proposal-dot size-1.5 shrink-0 rounded-full bg-brand-blue" aria-label="Fired, waiting for its analyst" />;
 
+/** A condition that waits for the close: a sunset on the pill (the 4 PM bell), its words in the popover. */
+function CloseMark() {
+  return (
+    <Tooltip>
+      <TooltipTrigger render={<span className="inline-flex shrink-0 text-muted-foreground" aria-label="Only on the close"><Sunset className="size-3" /></span>} />
+      <TooltipContent>Only on the close</TooltipContent>
+    </Tooltip>
+  );
+}
+
 export function TriggerPill(props: TriggerPillProps) {
   const { trigger, held, level } = props;
   const [open, setOpen] = useState(false);
@@ -108,9 +120,10 @@ export function TriggerPill(props: TriggerPillProps) {
                   {timed[i] ? <SendToAgentIcon className="size-3" /> : null}
                   {p.label}
                 </span>
-                {p.value ? (
-                  <span className="flex min-w-0 grow items-center border-l border-border px-2 text-foreground tabular-nums">
-                    <span className="truncate">{p.value}</span>
+                {p.value || p.close ? (
+                  <span className="flex min-w-0 grow items-center gap-1 border-l border-border px-2 text-foreground tabular-nums">
+                    {p.value ? <span className="truncate">{p.value}</span> : null}
+                    {p.close ? <CloseMark /> : null}
                   </span>
                 ) : null}
               </span>
