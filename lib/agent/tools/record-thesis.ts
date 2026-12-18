@@ -60,7 +60,7 @@ const recordFields = z.object({
   outlook: F.outlook.optional(),
   opinion: F.opinion.optional(),
   conviction: F.conviction.optional(),
-  conviction_rationale: F.conviction_rationale.optional(),
+  conviction_rationale: F.conviction_rationale_on_save.optional(),
   triggers: triggersInputArraySchema
     .optional()
     .describe(
@@ -368,7 +368,9 @@ export const recordThesis = defineTool({
       // researchUpdatedAt stamps whenever any section landed: the daily-run staleness gate keys off it.
       const v2SectionSupplied =
         args.company ||
-        args.bear_case;
+        args.bear_case ||
+        args.core_belief ||
+        args.kpis?.length;
 
       // A pass stores `direction=null`; the pass fact lives entirely on status=PASSED (effectiveStatusForTriggers resolves
       // PASS to "PASSED" above). The agent still sends direction:"PASS" as the call signal. LONG/SHORT store as-is; PENDING

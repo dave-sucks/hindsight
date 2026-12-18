@@ -88,7 +88,7 @@ export interface FrameworkData {
 /** What a stock's line of the stock table carries (lib/agent/stock-table.ts), by the sheet field it comes from. */
 export const LINE_KEYS = ["stock", "analyst", "price", "position", "triggers", "waiting"] as const;
 /** What the Writer's prompt carries of the existing thesis (lib/agent/run-thesis-writer.ts). */
-export const WRITER_KEYS = ["stock", "company", "belief", "opinion", "kpis", "conviction_rationale", "triggers"] as const;
+export const WRITER_KEYS = ["stock", "company", "belief", "opinion", "kpis", "conviction_rationale", "bear_case", "triggers"] as const;
 
 /** The page's CRWD row as its line of the stock table, under the column names (pinned to the builder by lib/docs/read-cases.test.ts). */
 export const EXAMPLE_LINE =
@@ -195,8 +195,8 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     title: "The Writer rewrites the thesis",
     body: "A rewrite was ordered: from your chat, because the write-up went stale, or the one-time rewrite of the old theses.",
     points: [
-      "The Writer gets the stock's row, the one every run reads: the company, the belief, the opinion, the KPIs, the conviction's reason and every trigger by id.",
-      "Not the old bear case: it writes it from this research. It pulls the quote, the financials, the filings, the news and the Street fresh.",
+      "The Writer gets the stock in full, as any run reads it by name: the company, the belief, the opinion, the KPIs, the conviction's reason, the bear case and every trigger by id.",
+      "It sends only what the research changed: a field it leaves out keeps what is saved. It pulls the quote, the financials, the filings, the news and the Street fresh."
     ],
   },
 ];

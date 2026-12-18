@@ -111,7 +111,7 @@ const updateSchema = z.object({
   outlook: F.outlook.optional(),
   opinion: F.opinion.optional(),
   conviction: F.conviction.optional(),
-  conviction_rationale: F.conviction_rationale.optional(),
+  conviction_rationale: F.conviction_rationale_on_save.optional(),
   direction: F.direction.optional(),
   catalyst_date: F.catalyst_date.nullable().optional(),
 
@@ -864,8 +864,9 @@ export async function saveThesis(
     patch.bearCase = args.bear_case;
   }
   if (args.company !== undefined) patch.company = args.company;
-  // Stamp researchUpdatedAt if any V2 section was touched (drives the daily-run staleness gate).
+  // Stamp researchUpdatedAt on any Writer save (drives the daily-run staleness gate): a refresh sends only what changed.
   if (
+    ctx.runMode === "THESIS_WRITER" ||
     args.company !== undefined ||
     args.bear_case !== undefined
   ) {

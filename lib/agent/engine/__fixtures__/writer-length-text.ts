@@ -1,12 +1,12 @@
 /**
  * Dec 18, 2026 (Expert Review ER-217 to ER-221): the Writer writes less. A refresh sends the fields that changed, the
  * bull case is gone, the opinion is about 150 to 250 words, and the line on ending the run moved from the research rules
- * to the accepted save's reply. The old text, then the new.
+ * to the accepted save's reply, said last. The old text, then the new.
  */
 const swap = (text: string, pairs: ReadonlyArray<readonly [string, string]>) => pairs.reduce((t, [was, now]) => t.split(was).join(now), text);
 
 /** The research rules, and the opinion rules they import, since ER-217 to ER-221. */
-export const withEr216Research = (text: string) =>
+export const withWriterLengthResearch = (text: string) =>
   swap(text, [
     [
       "A refresh is an edit: send what changed, and a field you leave out keeps what is saved. The company line usually stays the same for years.",
@@ -26,9 +26,10 @@ export const withEr216Research = (text: string) =>
   ]);
 
 /** The Writer's and the Holding refresh's own text since ER-217. */
-export const withEr216Own = (text: string) =>
+export const withWriterLengthOwn = (text: string) =>
   swap(text, [
     ["(on a refresh, what changed); its reply lists the stock's triggers", "(on a refresh, the fields that changed); its reply lists the stock's triggers"],
+    ["each with your reason. If they fit, say so in one line.", "each with your reason."],
     [
       "leave out the company and the KPIs unless the business or the case changed.",
       "leave out the company, the belief, the KPIs and the bear case unless the business or the case changed.",

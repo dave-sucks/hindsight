@@ -87,11 +87,11 @@ Each part has its writers, and each agent gets what its job needs. An agent that
 |---|---|---|---|
 | **Company** | The Writer, the Holding refresh | A new write-up; a refresh leaves it out unless the business changed, and the saved one stays | Every row |
 | **Belief** | The Writer, the Holding refresh | A new write-up; a refresh only when the belief changed | Every row; the trade's grade at a sale |
-| **KPIs** | The Writer, the Holding refresh | Each write-up: each old KPI is kept, struck with its reason (a line on the stock's Activity) or replaced | Every row; the Market Reviewer; the trade's grade. A review starts its verdict from them |
+| **KPIs** | The Writer, the Holding refresh | A new write-up; a refresh only when a KPI changed, and then each old KPI is kept, struck with its reason (a line on the stock's Activity) or replaced | Every row; the Market Reviewer; the trade's grade. A review starts its verdict from them |
 | **Bear case** | The Writer, the Holding refresh | A new write-up, from its research; a refresh only when a risk changed. Two or three risks no KPI watches. (The bull case was dropped Dec 18, 2026: the belief and the opinion are the case for the stock.) | The stock's page; a read that asks for the research |
 | **Opinion** | The Writer and the Holding refresh; a review; chat at your word | Each write-up; a review whose call changed (always with a broken case or a new outlook) | Every row; the first paragraph in the portfolio snapshot, on the proposals list and in the emails; the trade's grade |
 | **Outlook** | The same as the opinion, always with it | The same | The stock table, every row, the pill |
-| **Conviction** | The Writer and the Holding refresh; a review; chat at your word | Each write-up; a review whose evidence moved it, with its reason | The stock table, every row; it sizes a buy |
+| **Conviction** | The Writer and the Holding refresh; a review; chat at your word | A new write-up; a refresh or a review whose evidence moved it, with its reason | The stock table, every row; it sizes a buy |
 | **Verdict** | A review's note | Every review | The next review, in the stock's Activity |
 | **Notes** | Every run on the stock, and you | Each run that acts on the stock | The stock's Activity, and the next run |
 | **Playbook** | The playbook's own words and triggers, the same text everywhere (`lib/agent/knowledge/setups.ts`) | | You, on the Thesis tab (its name and what it is); every agent that works the stock |

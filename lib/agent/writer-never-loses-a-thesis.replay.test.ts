@@ -87,6 +87,8 @@ describe("an accepted save", () => {
     const reply = await submitTool(F.AAOI, async () => ({ thesisId: null, wouldSave: true, fixable: false, error: null })).execute(ratedNow(F.AAOI.decision as never));
     expect(reply.accepted).toBe(true);
     expect(reply.instruction).toBe(`Saved. ${savedThenEnd}`);
+    // Said last, after the triggers as saved.
+    expect(Object.keys(reply).at(-1)).toBe("instruction");
   });
 });
 

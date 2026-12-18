@@ -43,7 +43,7 @@ cap at HIGH?), any sourcing/sizing pattern visible across seats.
 ## Per-analyst findings + recommended tweaks
 
 For each seat: **the finding(s)**, then **recommended lever** (lever + **layer** per PRINCIPLES.md
-+ evidence + expected effect). Read the actual thesis bull/bear cases for quality — not just P&L.
++ evidence + expected effect). Read the actual opinions and bear cases for quality — not just P&L.
 State explicitly when the recommendation is **NONE / hold** (and why). One lever per analyst.
 
 ### <Analyst> — Lever: <lever or NONE>. Metric: <metric>.
@@ -104,4 +104,4 @@ exact `UPDATE` and show it before running.
 - Per-trade detail (entry/exit/% move/size/hold) → spot legacy oversizing.
 - Approvals/execution from the **`Order`** table only (never `ThesisUpdate PROPOSAL_*`).
 - Thesis conviction/composite/rationale via `Thesis` JOIN `ResearchRun` ON `researchRunId`
-  JOIN `AgentConfig` ON `agentConfigId` → conversion-failure + sourcing + bull/bear-quality.
+  JOIN `AgentConfig` ON `agentConfigId` → conversion-failure + sourcing + opinion and bear-case quality.

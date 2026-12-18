@@ -98,7 +98,7 @@ export interface FieldContract {
 
 const f = (field: string, kind: FieldKind, extra: Omit<FieldContract, "field" | "kind"> = {}): FieldContract => ({ field, kind, ...extra });
 
-/** The thesis body the writer copies through — the same nine on record and update. */
+/** The thesis body the writer copies through, the same on record and update. */
 const RESEARCH_BLOCKS: FieldContract[] = [
   "bear_case",
 ].map((k) => f(k, "CARRIED", { note: "A research section, copied from the writer's note." }));

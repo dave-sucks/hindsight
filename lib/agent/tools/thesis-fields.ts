@@ -54,6 +54,9 @@ const EVENT_DAY = "The day the dated event lands, only when the company or a reg
 const EVENT_WINDOW =
   "Never the next earnings report: the report's own lines read that from the earnings calendar. A window the company guides to (\"the first half of 2027\", \"by year end\") is not a date: leave this out and name the window in the opinion. Required on the before-an-event playbook.";
 
+const CONVICTION_WHY =
+  "Why you are this confident, in a few plain sentences: the evidence for the belief. A move in the price or the chart is not evidence; what the price already reflects can be part of the belief.";
+
 export function thesisFields() {
   // The four notes went 2026-11-03: nothing read them. A sent note is kept; none is asked for.
   return {
@@ -130,7 +133,9 @@ export function thesisFields() {
       .describe(
         "How sure you are of the belief as written: HIGH with a NEUTRAL outlook is a real view. Comes with conviction_rationale.",
       ),
-    conviction_rationale: z.string().describe("Why you are this confident, in a few plain sentences: the evidence for the belief. A move in the price or the chart is not evidence; what the price already reflects can be part of the belief."),
+    conviction_rationale: z.string().describe(CONVICTION_WHY),
+    // The Writer's saves refresh a thesis; a run's note (write_note, set_conviction) never does.
+    conviction_rationale_on_save: z.string().describe(`${CONVICTION_WHY} On a refresh, leave it out unless it or the conviction changed: the saved one stays.`),
     live_price: z
       .number()
       .describe(

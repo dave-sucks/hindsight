@@ -1,7 +1,7 @@
 /**
  * Prisma `select` block for the durable thesis fields that server pages
  * (stocks/[symbol], trades/[id]) read to build their ThesisRowData — status,
- * triggers, bull/bear case, etc. Spread it into a
+ * triggers, bear case, etc. Spread it into a
  * `prisma.thesis.find*({ select: { ...thesisSheetStateSelect, ... } })`.
  *
  * (The old `buildThesisSheetState` builder + its `sheetState` forward-to-sheet

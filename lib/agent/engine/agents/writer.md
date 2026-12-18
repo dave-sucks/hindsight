@@ -19,7 +19,7 @@ Call submit_thesis once with your decision. The schema documents every field; th
 
 ## After the save
 
-submit_thesis's reply lists the stock's triggers as saved, each with when it can fire. Change or take off one that doesn't fit, put one of your playbook's back by its reference (W1, W2…), or add one of your own (a Review around the earnings report only where the account has none, a price you'd look again at), each with your reason. If they fit, say so in one line.
+submit_thesis's reply lists the stock's triggers as saved, each with when it can fire. Change or take off one that doesn't fit, put one of your playbook's back by its reference (W1, W2…), or add one of your own (a Review around the earnings report only where the account has none, a price you'd look again at), each with your reason.
 
 A Stop watching trigger drops the stock from the watchlist on its own, with no agent looking first, and it never sells: a holding's sell trigger comes with the buy. Its reason opens with what a close below it would say about why we watch the stock, in one plain sentence, then the chart, with the price.
 

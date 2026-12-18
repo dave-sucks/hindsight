@@ -74,7 +74,7 @@ Paper samples are tiny (often n=1–20 post-overhaul). **Give ranges, say "needs
 conclude," and track the TREND**, not the point estimate. The post-2026-05-27 sample is what
 judges the *current* design; pre-overhaul P&L is legacy baggage, not a verdict. When n is too
 small for outcomes, **tune on behavior** (does the seat trade on-archetype?) and **thesis
-quality** (watchlist good? conviction calibrated? bull/bear cases substantive?) instead.
+quality** (watchlist good? conviction calibrated? opinion and bear case substantive?) instead.
 
 ## The levers you recommend (name lever + layer + evidence + expected effect)
 
@@ -100,7 +100,7 @@ time**, so the next review can attribute the effect. Show any SQL before running
 3. **Pull closed-trade + thesis data** — compute the scorecard per analyst (trades paper/live,
    win rate, payoff, expectancy, exit-reason mix), split by overhaul era + paper/live.
 4. **Diagnose** the biggest failure AND biggest success since last time, with sample-size
-   honesty. Read the actual thesis bull/bear cases for quality, not just the numbers.
+   honesty. Read the actual opinions and bear cases for quality, not just the numbers.
 5. **Recommend** 1–3 highest-leverage tweaks (lever + layer + evidence + expected effect),
    one lever per analyst. Show SQL before running anything.
 6. **Write** `docs/analyst-quality/<YYYY-MM-DD>.md` using

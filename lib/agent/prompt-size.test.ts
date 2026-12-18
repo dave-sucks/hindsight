@@ -252,8 +252,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +370, ER-208: the same house rules.
   // 2026-12-17: +356, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call.
   // 2026-12-17: +289, ER-201: the same house rules.
-  // 2026-12-18: −205, ER-217 to ER-221: the opinion 150 to 250 words, the bull case gone, the bear case two or three risks no KPI watches, a refresh sends only the fields that changed, and the ER-196 sentence leaves the research rules for the save's reply.
-  writer: 16_233,
+  // 2026-12-18: −238, ER-217 to ER-221: the opinion 150 to 250 words, the bull case gone, the bear case two or three risks no KPI watches, a refresh sends only the fields that changed, and the ER-196 sentence and "if they fit, say so in one line" leave the instructions for the save's reply.
+  writer: 16_200,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.

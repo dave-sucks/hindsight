@@ -52,8 +52,7 @@ export const thesisDecisionSchema = z.object({
   kpis_struck: W.kpis_struck.optional(),
   bear_case: W.bear_points.optional(),
   conviction: W.conviction.optional(),
-  // The trading runs' tools share the field; only the Writer's save refreshes a thesis.
-  conviction_rationale: W.conviction_rationale.describe(`${W.conviction_rationale.description} On a refresh, leave it out unless it changed: the saved one stays.`).optional(),
+  conviction_rationale: W.conviction_rationale_on_save.optional(),
   prior_exit_acknowledgment: W.prior_exit.optional(),
   // Three flat fields, not one object: Claude wrote the object's fields as nested parameter tags and the call failed
   // (TMO, MP, NAVN, AVAV; 4 of 15 Writer runs that set it), as watch_stock's review_* fields never do.
