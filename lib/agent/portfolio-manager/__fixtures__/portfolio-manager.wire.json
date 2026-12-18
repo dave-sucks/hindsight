@@ -319,7 +319,7 @@
        "properties": {
         "agent": {
          "type": "string",
-         "description": "Whose, by the agent's name or id: the Market Reviewer (its morning market digest), the Portfolio digest (the evening summary), the Portfolio Manager or the look back."
+         "description": "Whose, by the agent's name or id: the Market Reviewer (its morning market digest), the Portfolio digest (the evening summary), the Portfolio Manager, the look back or the desk review."
         },
         "since": {
          "description": "Written on or after this New York date, YYYY-MM-DD.",
@@ -975,7 +975,7 @@
         "properties": {
          "agent": {
           "type": "string",
-          "description": "Whose, by the agent's name or id: the Market Reviewer (its morning market digest), the Portfolio digest (the evening summary), the Portfolio Manager or the look back."
+          "description": "Whose, by the agent's name or id: the Market Reviewer (its morning market digest), the Portfolio digest (the evening summary), the Portfolio Manager, the look back or the desk review."
          },
          "since": {
           "description": "Written on or after this New York date, YYYY-MM-DD.",

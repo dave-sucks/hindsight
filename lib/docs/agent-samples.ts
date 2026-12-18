@@ -115,11 +115,14 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
     from: "the stand-in book, with its last write-up",
     build: (record) => ({
       request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER" }, {
-        // What its calls read: the analysts, the market's numbers, its own last write-up, the book.
+        // What its calls read: the analysts, the market's numbers, its own last write-up and the desk review's, the book.
         calls: answered(record, { environment: "PAPER" }, {
           get_analysts: analystsTable([CASE_ANALYST_LINE]),
           get_market_context: MARKET,
-          get_writeups: "## Look back's write-up\nWritten Fri, Nov 6:\n\n### Act on now\nCCC ran 12% past its buy line with no buy: a note for its analyst.",
+          get_writeups: [
+            "## Look back's write-up\nWritten Fri, Nov 6:\n\n### Act on now\nCCC ran 12% past its buy line with no buy: a note for its analyst.",
+            "## Desk review's write-up\nWritten Sun, Nov 1:\n\n### Suggestions\nMomentum Leaders: trade size $5,000 → $4,000. Its last six buys lost 2% each while the S&P rose.",
+          ],
           get_stocks: OUR_STOCKS,
         }),
       }),

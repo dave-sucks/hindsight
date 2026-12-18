@@ -17,7 +17,7 @@ import { said } from "@/lib/agent/tools/get-trades";
 const schema = z.object({
   agent: z
     .string()
-    .describe("Whose, by the agent's name or id: the Market Reviewer (its morning market digest), the Portfolio digest (the evening summary), the Portfolio Manager or the look back."),
+    .describe("Whose, by the agent's name or id: the Market Reviewer (its morning market digest), the Portfolio digest (the evening summary), the Portfolio Manager, the look back or the desk review."),
   since: z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, "a New York date, YYYY-MM-DD")

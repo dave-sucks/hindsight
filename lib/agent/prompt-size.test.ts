@@ -671,7 +671,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-17: +610, ER-208: ask_question says the advice comes first, in the message before it, the recommended answer is the first option, marked "(Recommended)" with why, each other option says what it costs or gains, and no option changes a setting to fit one trade.
   // 2026-12-17: +373, get_trades takes group: the totals by analyst, playbook or stage instead of a line each.
   // 2026-12-17: +71, get_analysts says each analyst's line names the stocks it may cover.
-  principal: 45_512,
+  // 2026-12-18: +17, get_writeups names the desk review among the agents that keep one.
+  principal: 45_529,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 
