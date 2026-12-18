@@ -99,6 +99,7 @@ function makeToolPart(opts: {
   input: unknown;
   output?: unknown;
   state: string;
+  providerExecuted?: boolean;
 }): UIMessage["parts"][number] {
   return {
     type: `tool-${opts.toolName}`,
@@ -106,6 +107,8 @@ function makeToolPart(opts: {
     state: opts.state,
     input: opts.input,
     ...(opts.output !== undefined ? { output: opts.output } : {}),
+    // The model's own web search: its result rides in the assistant message, and without this flag it is sent back as a call with no result.
+    ...(opts.providerExecuted ? { providerExecuted: true } : {}),
   } as unknown as UIMessage["parts"][number];
 }
 
@@ -163,6 +166,7 @@ export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
             ...(p.output !== undefined ? { output: p.output } : {}),
             ...(p.result !== undefined && p.output === undefined ? { output: p.result } : {}),
             ...(typeof p.errorText === "string" ? { errorText: p.errorText } : {}),
+            ...(p.providerExecuted === true ? { providerExecuted: true } : {}),
             // The owner's yes: the approval it waits on or the answer he gave.
             ...(p.approval && typeof p.approval === "object" ? { approval: p.approval } : {}),
           } as unknown as UIMessage["parts"][number]);
@@ -226,8 +230,16 @@ export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
                 toolCallId: p.toolCallId as string,
                 input: p.input ?? p.args ?? {},
                 state: "input-available",
+                providerExecuted: p.providerExecuted === true,
               }),
             );
+          } else if (p.type === "tool-result") {
+            // The model's own web search answers inside the assistant message, not in a tool message.
+            const toolPart = toolPartOf([uiMsg], p.toolCallId);
+            if (toolPart) {
+              toolPart.state = "output-available";
+              toolPart.output = unwrapToolOutput(p.output ?? p.result);
+            }
           } else if (p.type === "tool-approval-request") {
             // The call waits for the owner's yes: asking, until a result answers it. Its question goes beside it.
             const toolPart = toolPartOf([uiMsg], p.toolCallId);
