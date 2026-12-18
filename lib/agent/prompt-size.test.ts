@@ -106,7 +106,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: +386, ER-230: buying.md opens with what a waiting buy is: the order its trigger already placed, proposed at the price past that trigger's line, judged from that price and what came since (WOR and ORCL, Dec 18: two buys taken back to clear "the same standing order" on no new fact).
   // 2026-12-18: +1,072, ER-226: When the stop doesn't fit the buy says the stop goes where the idea is wrong, at least the playbook's distance under the buy, and half size, never a nearer stop, keeps the dollars small; a closer stop is said why in numbers (+800); buying.md withdraws a waiting buy to move its stop (+162); the compounder's floor line says why it gets room (+110).
   // 2026-12-18: +296, ER-222: the compounder's return test says that where most of a business's capital is goodwill and intangibles from companies it bought, the bar is read on tangible capital, and the return with them says what its purchases earn.
-  daily: 44_593,
+  // 2026-12-18: +261, ER-223: How a review ends says your call is what you would do with the stock, and the same call at a new price leaves the opinion as it is (it shows its date and price; the note gives today's).
+  daily: 44_854,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -195,7 +196,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: +35, ER-229 (context): the stock's latest headlines and filings are up-front calls, and its first line names them among its reads.
   // 2026-12-18: +386, ER-230: the same buying.md.
   // 2026-12-18: +962, ER-226: the same two texts through buying.md.
-  tactical: 18_767,
+  // 2026-12-18: +261, ER-223: the same How a review ends.
+  tactical: 19_028,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
