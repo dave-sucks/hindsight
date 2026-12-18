@@ -101,7 +101,7 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
         });
         // Its up-front reads answer nothing here; the market's numbers are a stand-in.
         const read = (out: unknown) => ({ execute: async () => out });
-        return { place_trade: tool("place_trade"), add: tool("add"), sell: tool("sell"), get_analysts: read({ ok: false }), get_playbooks: read({ ok: false }), get_market_context: read("### Market numbers\nSTAND-IN"), get_stocks: read({ ok: false }), get_trades: read({ ok: false }) };
+        return { place_trade: tool("place_trade"), add: tool("add"), sell: tool("sell"), get_analysts: read({ ok: false }), get_playbooks: read({ ok: false }), get_market_context: read("### Market numbers\nSTAND-IN"), get_stocks: read({ ok: false }), get_news: read({ ok: false }), get_sec_filings: read({ ok: false }), get_trades: read({ ok: false }) };
       },
     }));
     await import("@/lib/inngest/functions/tactical-run");
