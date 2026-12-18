@@ -366,12 +366,15 @@ export function PlaybookSheet({
 export function PlaybookSetupsForm({
   initial,
   canEdit,
+  openFirst,
 }: {
   initial: PlaybookSetupView[];
   canEdit: boolean;
+  /** A playbook to open on arrival: a suggestion's button names the one it would change. */
+  openFirst?: string;
 }) {
   const [setups, setSetups] = useState(initial);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(() => (openFirst && initial.some((s) => s.id === openFirst) ? openFirst : null));
   const open = setups.find((s) => s.id === openId) ?? null;
 
   return (

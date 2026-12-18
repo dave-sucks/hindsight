@@ -32,6 +32,7 @@ import { passOnStock } from "./pass-on-stock";
 import { watchStock } from "./watch-stock";
 import { updateThesis } from "./update-thesis";
 import { writeNoteTool } from "./write-note";
+import { suggestChange } from "./suggest-change";
 import { editTriggers } from "./edit-triggers";
 import { setConviction } from "./set-conviction";
 import { setCatalystDate } from "./set-catalyst-date";
@@ -126,6 +127,7 @@ export function createResearchTools(ctx: ToolCtx) {
     update_thesis: updateThesis(newCtx),
     // An agent's edits to a stock, one job each (2026-11-18).
     write_note: writeNoteTool(newCtx),
+    suggest_change: suggestChange(newCtx),
     edit_triggers: editTriggers(newCtx),
     set_conviction: setConviction(newCtx),
     set_catalyst_date: setCatalystDate(newCtx),
@@ -171,6 +173,7 @@ export { passOnStock } from "./pass-on-stock";
 export { watchStock } from "./watch-stock";
 export { updateThesis } from "./update-thesis";
 export { writeNoteTool } from "./write-note";
+export { suggestChange } from "./suggest-change";
 export { editTriggers } from "./edit-triggers";
 export { setConviction } from "./set-conviction";
 export { setCatalystDate } from "./set-catalyst-date";

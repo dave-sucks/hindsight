@@ -225,6 +225,16 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("pinned_until", "JUDGED", { note: "At most two weeks; a later date is moved in and said (shared-notes.server.ts)." }),
     f("about_date", "TEXT"),
   ],
+  /** A change suggested to the owner, kept on the run with its button (lib/agent/tools/suggest-change.ts); it changes nothing. */
+  suggest_change: [
+    f("analyst", "IDENTITY", { note: "By name or id; a miss names the analysts there are. Exactly one of the four targets, or refused with what to send." }),
+    f("playbook", "IDENTITY", { note: "By name or id; a miss names the playbooks there are." }),
+    f("discovery_agent", "IDENTITY", { note: "By name or id; a miss names the discovery agents there are." }),
+    f("account", "CHOSEN", { note: "settings or triggers: the page the change is made on." }),
+    f("now", "TEXT"),
+    f("to", "TEXT"),
+    f("why", "TEXT"),
+  ],
   /** A read the tools plan reshaped (docs/plans/TOOLS.md, PR 1): its filters, each a closed list, an identity or a date. */
   /** ER-150, PR 3: list_proposals, one read of the trades; the positions design, PR 4: orders only, a position's by its id. */
   get_trades: [
@@ -350,6 +360,7 @@ export const WRITE_TOOL_EXPORTS: Record<string, string> = {
   watch_again: "watchAgain",
   pass_on_stock: "passOnStock",
   dispatch_thesis_research: "dispatchThesisResearch",
+  suggest_change: "suggestChange",
 };
 
 export const MODE_PROMPTS: Array<{ mode: string; runMode: string; prompt: PromptName }> = [
