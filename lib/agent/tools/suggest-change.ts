@@ -22,7 +22,7 @@ export const ACCOUNT_PAGES = {
 
 const schema = z.object({
   analyst: z.string().optional().describe("The analyst to change, by its name or id: its strategy, the stocks it may cover, its sizes or its playbooks. The button opens its editor with the change asked."),
-  playbook: z.string().optional().describe("The playbook to change, by its name or id: its triggers or its numbers. The button opens it on Settings → Playbook."),
+  playbook: z.string().optional().describe("The playbook to change, by its name or id: its words or its triggers. The button opens it on Settings → Playbook."),
   discovery_agent: z.string().optional().describe("The discovery agent to change, by its name or id: on, on trial or off, the analysts it feeds, or how many a run sends. The button opens the Agents page."),
   account: z
     .enum(["settings", "triggers"])
