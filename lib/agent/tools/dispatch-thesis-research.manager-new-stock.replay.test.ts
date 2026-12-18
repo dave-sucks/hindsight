@@ -73,7 +73,7 @@ describe("the Portfolio Manager's send on a stock no analyst holds or watches", 
     expect(third.writer).toMatchObject({ agentConfigId: SECULAR });
     const fourth = await send({ ticker: "PG", analyst_id: "Secular Compounder" }, { runs: [sentCost, sentOne("KO", 36), sentOne("CL", 38)] });
     expect(fourth.r.result.summary).toMatch(
-      /^Dispatch refused for \$PG: You have sent 3 new stocks to research this run, the most a run may \((COST|KO|CL), (COST|KO|CL), (COST|KO|CL)\)\. Name \$PG under "What the account needs" in your write-up\.$/,
+      /^Dispatch refused for \$PG: You have sent 3 new stocks to research this run, the most a run may \((COST|KO|CL), (COST|KO|CL), (COST|KO|CL)\)\. Name \$PG in your write-up, for your next run\.$/,
     );
     expect(fourth.writer).toBeUndefined();
 

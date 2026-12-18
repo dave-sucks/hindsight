@@ -11,7 +11,7 @@ describe("an account run", () => {
 
   it("sends up to three new stocks to research a run, and says so in the plural (ER-129)", () => {
     expect(NEW_STOCKS_A_RUN).toBe(3);
-    expect(newStockRefusal(["A", "B", "C"], "D")).toBe('You have sent 3 new stocks to research this run, the most a run may (A, B, C). Name $D under "What the account needs" in your write-up.');
+    expect(newStockRefusal(["A", "B", "C"], "D")).toBe('You have sent 3 new stocks to research this run, the most a run may (A, B, C). Name $D in your write-up, for your next run.');
   });
 
   it("gets a holding and a watch with the same fields, the row every agent gets, without the long research", () => {

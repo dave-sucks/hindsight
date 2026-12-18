@@ -88,8 +88,7 @@ ORDER BY child."startedAt";
 2. **Convergence honesty.** The prep flagged triple-sourced names (3+ trusted scouts). Did those
    get priority / dispatch? A triple-sourced name that PASSed needs a clear reason.
 3. **Did it fill the gap?** Cross-check against the account read the prep started from (the
-   Portfolio Reviewer digest, or the weekly review's "what the account needs" lines once
-   roadmap 5.4 ships). "The account needed names outside AI and power" + the session dispatched
+   Portfolio Reviewer digest, or the monthly desk review's "What we lack"). "The account needed names outside AI and power" + the session dispatched
    3 more chip stocks = the sourcing didn't change. That's the headline finding when it happens.
 4. **Writer quality (per dispatched thesis).** Apply the Section-A bar from the daily-run rubric:
    `conviction` set; `variantView` present + substantive for STRONG/HIGH; `convictionRationale`
