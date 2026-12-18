@@ -19,9 +19,9 @@ function stretchOf(at: string): string {
 type Move = { dollars: number; pct: number | null };
 
 /**
- * The stock's price and the move beside it: one row for the thesis header and
- * the stock page. While the market is shut, the last trade since the close sits
- * at the row's far right (under it on a phone): a filled moon and the price,
+ * The stock's price and the move beside it, on one line: the thesis header's and
+ * the stock page's. While the market is shut, the last trade since the close is
+ * a second line at the row's far right (under it on a phone): a filled moon and the price,
  * muted, glinting now and then, and its move from the close in percent. The
  * moon's tooltip says which stretch and when.
  */
@@ -38,11 +38,16 @@ export function StockPrice({
   large?: boolean;
 }) {
   const priceText = cn("text-xl font-medium tabular-nums", large && "sm:text-2xl");
-  const changeText = large ? "sm:text-2xl sm:[&_svg]:size-6" : undefined;
+  // A move is a size under its price where the two rows stack (below sm), its price's size beside it.
+  const changeText = cn("text-lg sm:text-xl", large && "sm:text-2xl");
   const close = (
-    <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
+    <div className="flex items-center gap-2">
       <span className={priceText}>{formatCurrency(price)}</span>
-      {move ? <PriceChange dollarChange={move.dollars} percentChange={move.pct} size="xl" className={changeText} /> : null}
+      {move ? (
+        <span className={changeText}>
+          <PriceChange dollarChange={move.dollars} percentChange={move.pct} size="inherit" />
+        </span>
+      ) : null}
     </div>
   );
   if (!sinceClose) return close;
@@ -67,7 +72,9 @@ export function StockPrice({
             {lastPrice}
           </span>
         </span>
-        <PriceChange dollarChange={last.change} percentChange={last.changePct} percentOnly size="xl" className={changeText} />
+        <span className={changeText}>
+          <PriceChange dollarChange={last.change} percentChange={last.changePct} percentOnly size="inherit" />
+        </span>
       </div>
     </div>
   );
