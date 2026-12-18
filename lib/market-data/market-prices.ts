@@ -119,6 +119,25 @@ export async function saveListings(listings: Listing[], seenOn: string): Promise
   }
 }
 
+/** The list as the last night it was written left it: the fill's list when Nasdaq doesn't answer. Empty when none was ever written. */
+export async function storedListings(): Promise<{ listings: Listing[]; seenOn: string | null }> {
+  const latest = await prisma.stockListing.aggregate({ _max: { seenOn: true } });
+  const seenOn = latest._max.seenOn;
+  if (!seenOn) return { listings: [], seenOn: null };
+  const rows = await prisma.stockListing.findMany({ where: { seenOn } });
+  return {
+    listings: rows.map((r) => ({
+      symbol: r.symbol,
+      name: r.name,
+      marketCap: r.marketCap,
+      vendorSector: r.vendorSector,
+      vendorIndustry: r.vendorIndustry,
+      ipoYear: r.ipoYear,
+    })),
+    seenOn,
+  };
+}
+
 /** Each symbol's latest stored date. */
 export async function lastStoredDates(symbols: string[]): Promise<Map<string, string>> {
   if (symbols.length === 0) return new Map();
