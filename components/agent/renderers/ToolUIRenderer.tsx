@@ -121,13 +121,14 @@ export function ToolUIRenderer({ toolName, args, result, loading, inGroup }: Pro
   }
   // A call that did one thing to one stock (a note saved, a conviction set, a trigger edit refused) is that stock's
   // line, led by what it did: one line, not a fold with a sentence and the stock under it (the owner, Dec 13, 2026).
+  // Its status is left to the reads: what an action did, a change of status included, is its sentence (the owner, Dec 18, 2026).
   const stockLine = loading ? null : actedOnOneStock(items);
   if (stockLine) {
     const did = stockLine.detail ? `${stockLine.lead}: ${stockLine.detail}` : stockLine.lead;
     const line = (
       <StockRow
         ticker={stockLine.ticker}
-        status={stockLine.status}
+        dot={null}
         text={did}
         note={stockLine.detail ?? null}
         price={stockLine.price}
