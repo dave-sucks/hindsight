@@ -23,6 +23,22 @@ import { actedOnOneStock, deriveItems } from "./renderers/ToolUIRenderer";
 /** The group of calls that each acted on one stock. */
 const STOCKS = "__stocks";
 
+/** The Writer runs a message's calls started, by the run's id. */
+function writerRunsIn(content: readonly unknown[]): Set<string> {
+  const ids = new Set<string>();
+  for (const p of content as ToolCallPartLike[]) {
+    if (p?.type !== "tool-call" || p.toolName !== "dispatch_thesis_research") continue;
+    const raw = p.result ?? p.output;
+    if (raw == null) continue;
+    const n = normalizeToolResult(p.toolName, raw);
+    const id = n.ok ? (n.data as { childRunId?: unknown } | null)?.childRunId : undefined;
+    if (typeof id === "string") ids.add(id);
+  }
+  return ids;
+}
+
+type ToolCallPartLike = { type?: string; toolName: string; result?: unknown; output?: unknown; args?: Record<string, unknown>; input?: Record<string, unknown> };
+
 /** The stock a call acted on, by its row. */
 function stockOf(part: { toolName: string; result?: unknown; output?: unknown; args?: Record<string, unknown>; input?: Record<string, unknown> }): string | undefined {
   const raw = part.result ?? part.output;
@@ -89,6 +105,8 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
   const content = useMessage((m) => m.content);
   // The questions this message's calls asked the owner, by call id.
   const asks = useMemo(() => asksIn(content as readonly unknown[]), [content]);
+  // The Writer runs this message started: waiting on one is the same step as sending it, drawn by the send's row.
+  const sentToWriter = useMemo(() => writerRunsIn(content as readonly unknown[]), [content]);
   // Cross-message dedup cursor. Each ToolCallGroup renders for ONE
   // message only, so within-message dedup can't catch the same tool
   // call repeated across adjacent messages. The cursor here is a
@@ -137,6 +155,9 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         continue;
       }
 
+      const waitedOn = (part.args ?? part.input)?.child_run_id;
+      if (part.toolName === "wait_for_thesis_refresh" && typeof waitedOn === "string" && sentToWriter.has(waitedOn)) continue;
+
       const argKey = stableArgKey(part);
       if (argKey === prevArgKey) {
         // Skip duplicate consecutive tool call with identical args.
@@ -179,7 +200,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
     dedupeCursor.current.lastKey = prevArgKey;
 
     return result;
-  }, [content, startIndex, endIndex, dedupeCursor]);
+  }, [content, startIndex, endIndex, dedupeCursor, sentToWriter]);
 
   if (blocks.length === 0) return null;
 
