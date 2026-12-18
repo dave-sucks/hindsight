@@ -14,7 +14,7 @@ import { trailFireLevel } from "./trail";
 import type { Trigger } from "./types";
 
 /** What pricing a line reads: the live quote, the chart, Street and position, and the side. A check's context is one. */
-export type LineContext = Pick<EvaluationContext, "latestQuote" | "indicators" | "street" | "position"> & {
+export type LineContext = Pick<EvaluationContext, "latestQuote" | "indicators" | "street" | "position" | "atr"> & {
   thesis: Pick<EvaluationContext["thesis"], "direction">;
 };
 
@@ -86,6 +86,12 @@ export function distanceWords(line: number, price: number): string {
   return `${Math.abs(pct).toFixed(1)}% ${pct > 0 ? "above" : "under"} the price`;
 }
 
+/** How many of the stock's normal days' moves (its 14-day ATR) a gap in dollars is: "0.8"; null when the ATR can't be read. */
+export function normalDays(gap: number, atr: number | null | undefined, digits = 1): string | null {
+  if (atr == null || !(atr > 0) || !Number.isFinite(gap)) return null;
+  return (Math.abs(gap) / atr).toFixed(digits);
+}
+
 export interface TriggerLine {
   /** The price the line sits at today. */
   line: number;
@@ -95,11 +101,16 @@ export interface TriggerLine {
   words: string;
 }
 
-/** A written line's distance from the price in dollars and percent: "$0.03 (0.3%) under the price", or "at the price". */
-function awayWords(line: number, price: number): string {
+/**
+ * A written line's distance from the price in dollars and percent, and in the stock's normal days' moves when its
+ * ATR is known: "$37.00 (4.6%) under the price, 0.8 of a normal day's $46.00 move", or "at the price".
+ */
+function awayWords(line: number, price: number, atr: number | null | undefined): string {
   const pct = pctFromPrice(line, price);
   if (Math.abs(pct) < 0.05) return "at the price";
-  return `${money(Math.abs(line - price))} (${Math.abs(pct).toFixed(1)}%) ${pct > 0 ? "above" : "under"} the price`;
+  const days = normalDays(line - price, atr);
+  const normal = days != null && atr != null ? `, ${days} of a normal day's ${money(atr)} move` : "";
+  return `${money(Math.abs(line - price))} (${Math.abs(pct).toFixed(1)}%) ${pct > 0 ? "above" : "under"} the price${normal}`;
 }
 
 /** Every price line a trigger's conditions draw today, against the live price; none with no line or no price. */
@@ -107,12 +118,13 @@ export function triggerLines(t: Pick<Trigger, "predicate">, read: LineContext): 
   const price = read.latestQuote?.price;
   const w = shapeOf(t.predicate);
   if (price == null || price <= 0 || !w) return [];
+  const atr = read.atr ?? read.indicators?.atr14;
   return conditionsOf(w).flatMap((c) => {
     const line = lineToday(c, read);
     if (line == null || !Number.isFinite(line) || line <= 0) return [];
     // A line that moves (an average, a trail) says its number is today's.
     const today = c.watch === "price" && !c.variable ? "" : " today";
-    return [{ line, pct: pctFromPrice(line, price), words: `$${line.toFixed(2)}${today}, ${awayWords(line, price)}` }];
+    return [{ line, pct: pctFromPrice(line, price), words: `$${line.toFixed(2)}${today}, ${awayWords(line, price, atr)}` }];
   });
 }
 
