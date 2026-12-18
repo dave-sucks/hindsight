@@ -340,6 +340,32 @@
 @media (prefers-reduced-motion: reduce) {
   .shimmer-text-periodic { animation: none; }
 }
+
+/* Glint — the price after hours. A mask over a brighter copy of what sits
+ * under it: a faint band sweeps it once, slowly, then a long rest. Slower and
+ * rarer than the periodic shimmer: the market is asleep, nothing waits on
+ * you. A mask, not a text gradient, so the moon icon glints with the text.
+ * Between sweeps the band sits off the right edge and the copy is hidden. */
+@keyframes shimmer-glint {
+  0%        { -webkit-mask-position: 100% 0; mask-position: 100% 0; }
+  30%, 100% { -webkit-mask-position: 0% 0; mask-position: 0% 0; }
+}
+
+.shimmer-glint {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 40%, rgb(0 0 0 / 0.6) 50%, transparent 60%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, transparent 40%, rgb(0 0 0 / 0.6) 50%, transparent 60%, transparent 100%);
+  -webkit-mask-size: 300% 100%;
+  mask-size: 300% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: 0% 0;
+  mask-position: 0% 0;
+  animation: shimmer-glint 10s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-glint { animation: none; }
+}
 /* ── Agent Watch — a name the agent reviews on its own schedule ────────── */
 /* Slow on purpose: this is ambient state, not activity. It should read as a
  * heartbeat you notice once, never as something demanding attention. */
