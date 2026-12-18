@@ -4,6 +4,8 @@ export const UP_FRONT_STUBS = {
   get_playbooks: { execute: async () => "The playbooks." },
   get_market_context: { execute: async () => "The market." },
   get_writeups: { execute: async () => "The write-up." },
+  get_news: { execute: async () => "The headlines." },
+  get_sec_filings: { execute: async () => "The filings." },
 };
 
 /** What a generateText call was asked: its prompt, or the text of its messages when it opens with up-front calls. */

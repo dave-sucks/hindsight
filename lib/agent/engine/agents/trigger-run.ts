@@ -8,7 +8,7 @@
  * Its instructions: trigger-run.md, the same on every run (it imports the
  * rules). Its up-front calls: the analyst it works for, its playbooks, the market's numbers, the stock in full
  * (its row with its situations and what each asks, its data and chart: the base, flag, swing, gap and report-day lines
- * every playbook's buy is priced from) and its trades. Another analyst it reads itself (get_analysts), so a stock that
+ * every playbook's buy is priced from), its latest headlines and filings, and its trades. Another analyst it reads itself (get_analysts), so a stock that
  * is another analyst's trade can be handed to it (hub row 1.16-8). Its message is the fire, from the trigger check.
  */
 import { MODES } from "@/lib/agent/modes";
@@ -30,12 +30,16 @@ export const TRIGGER_RUN: AgentRecord = {
   instructions: ["trigger-run.md"],
   // No digest, no portfolio snapshot (the account is the Portfolio Manager's, ER-189). The stock's position is on its row, the room first (it moves between two runs); code sizes a buy.
   // The stock in full (its row, then its data and chart: the base, flag, swing, gap and report-day lines every playbook's buy
-  // is priced from), at any status: a sale's fill retires it. Then its trades, waiting and answered, with the owner's words.
+  // is priced from), at any status: a sale's fill retires it. Then what is new on it, as a trader looks before deciding: its
+  // headlines since the close before the last session, and its filings of the last week with their links. Then its trades,
+  // waiting and answered, with the owner's words.
   calls: [
     { tool: "get_analysts", input: { analyst: { fromRun: "analystId" } } },
     { tool: "get_playbooks", input: { stock: { fromRun: "ticker" } } },
     { tool: "get_market_context", input: {} },
     { tool: "get_stocks", input: { ids: [{ fromRun: "thesisId" }], status: [...THESIS_STATUSES], detail: "full" } },
+    { tool: "get_news", input: { tickers: [{ fromRun: "ticker" }], limit: 5 } },
+    { tool: "get_sec_filings", input: { symbols: [{ fromRun: "ticker" }], days: 7 } },
     { tool: "get_trades", input: { ticker: { fromRun: "ticker" }, stage: "all" } },
   ],
   tools: MODES["tactical"].toolAllowlist ?? [],
