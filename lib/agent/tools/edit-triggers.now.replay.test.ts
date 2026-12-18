@@ -74,3 +74,16 @@ describe("a removal says why", () => {
     expect(schema.safeParse({ remove: [{ id: "buy", reason: "The base broke." }] }).success).toBe(true);
   });
 });
+
+describe("a line's distance in normal days", () => {
+  it("GEV 12-17: a line saved at $765 under $802 comes back 4.6% under, 0.8 of GEV's $46 normal day", async () => {
+    const r = await replayTool("edit-triggers", "editTriggers", {
+      seed: { thesis: [thesisRow({ id: "gev_watch", ticker: "GEV", status: "WATCHING", direction: "LONG", analystId: REPLAY_ANALYST_ID, triggers: [] })] },
+      args: { add: [{ action: "ENTER", predicate: { watch: "price", is: "below", value: 765 }, rationale: "The pullback to the breakout shelf." }] },
+      ctx: { ...RUN, runStock: { ticker: "GEV", thesisId: "gev_watch", triggerId: "" } },
+      quotes: { GEV: 802 },
+      mocks: { "@/lib/market-data/load-indicators": () => ({ loadIndicatorSnapshots: async () => new Map([["GEV", { atr14: 46 }]]) }) },
+    });
+    expect(data(r).now?.[1]).toBe("Buy if below $765: $765.00, $37.00 (4.6%) under the price, 0.8 of a normal day's $46.00 move.");
+  });
+});

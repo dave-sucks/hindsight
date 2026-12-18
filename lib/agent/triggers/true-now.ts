@@ -19,6 +19,7 @@ import type { AlpacaCredentials } from "@/lib/alpaca";
 import { parseTriggersResilient } from "./schema";
 import { conditionHolds, firedWords, waitsForAFalseClose, type EvaluationContext } from "./evaluate";
 import { readStocks } from "./check-read";
+import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { MEASURES, conditionsOf, firedSinceFalseClose, isGroup, readsSource, sentenceOf, shapeOf } from "./condition";
 import { dayMoveWords, distanceWords, triggerLine, triggerLines } from "./distance";
 import { protectiveExitCloseReason, type Trigger } from "./types";
@@ -39,12 +40,22 @@ export async function readNow(
   const thesis = await prisma.thesis.findUnique({ where: { id: thesisId }, select: { id: true, ticker: true, status: true, direction: true, triggers: true, userId: true, createdAt: true, lastReviewedAt: true, catalystDate: true } });
   if (!thesis || thesis.userId !== who.userId) return null;
   const stored = parseTriggersResilient(thesis.triggers).triggers as Trigger[];
-  const read = (
+  const ctx = (
     await readStocks([{ thesis, triggers: [...triggers, ...stored.filter((t) => storedIds === "all" || storedIds.includes(t.id))] }], {
       now: new Date(),
       creds: who.alpacaCreds ?? undefined,
     })
   ).get(thesisId)?.ctx;
+  // The chart is read only for a trigger that reads it; a line's distance in normal days needs the ATR whatever the line is.
+  let atr = ctx?.indicators?.atr14 ?? null;
+  if (ctx?.latestQuote && atr == null) {
+    try {
+      atr = (await loadIndicatorSnapshots([thesis.ticker]))?.get(thesis.ticker)?.atr14 ?? null;
+    } catch {
+      atr = null;
+    }
+  }
+  const read = ctx ? { ...ctx, atr } : undefined;
   return read?.latestQuote ? { read, stored, direction: thesis.direction, status: thesis.status, ticker: thesis.ticker } : null;
 }
 

@@ -13,6 +13,7 @@ import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
 import { sentenceOf } from "@/lib/agent/triggers/condition";
+import { normalDays } from "@/lib/agent/triggers/distance";
 import { autoTradeLine } from "@/lib/agent/triggers/do-it";
 import { CAME_OFF_AT_FILL } from "@/lib/agent/triggers/filled";
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -181,7 +182,8 @@ export function floorDistance(f: Pick<AfterBuyFacts, "floor" | "fillPrice" | "at
   if (gap <= 0) {
     return ` It is ${money(Math.abs(gap))} (${pct.toFixed(1)}%) ${short ? "under" : "above"} the ${money(f.fillPrice)} just paid: the price is already past it, so the stock has no working floor.`;
   }
-  const days = f.atr != null && f.atr > 0 ? `, about ${(gap / f.atr).toFixed(1)} normal days' moves (${money(f.atr)} a day)` : "";
+  const inDays = normalDays(gap, f.atr);
+  const days = inDays != null && f.atr != null ? `, about ${inDays} normal days' moves (${money(f.atr)} a day)` : "";
   return ` It is ${pct.toFixed(1)}% ${short ? "above" : "under"} the ${money(f.fillPrice)} just paid${days}.`;
 }
 

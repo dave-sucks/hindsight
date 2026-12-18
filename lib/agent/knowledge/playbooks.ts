@@ -24,6 +24,7 @@ import { autoStopPrice } from "@/lib/agent/position-sizing";
 import { parseTriggersResilient, triggerInputSchema } from "@/lib/agent/triggers/schema";
 import { levelSlotOf, typedPricesOf } from "@/lib/agent/triggers/price-levels";
 import { etDay } from "@/lib/agent/triggers/condition/read";
+import { normalDays } from "@/lib/agent/triggers/distance";
 
 /** A template: a stored trigger's own fields, a condition that may name a chart level, and when it is written. */
 const floorSchema = z.object({
@@ -479,7 +480,7 @@ export function normalDayLine(p: { setup: Setup; entry: number; stop: number; at
   const dist = Math.abs(p.entry - p.stop);
   if (dist >= minAtr * p.atr) return null;
   const pct = (n: number) => `${((n / p.entry) * 100).toFixed(1)}%`;
-  return `A normal day can reach this stop: ${usd(p.stop)} is ${pct(dist)} (${(dist / p.atr).toFixed(2)} ATR) from the ${usd(p.entry)} buy, the stock moves ${usd(p.atr)} on a normal day (1 ATR, ${pct(p.atr)}), and ${p.setup.words.name} puts its stop at least ${minAtr} ATR (${usd(minAtr * p.atr)}, ${pct(minAtr * p.atr)}) under the buy.`;
+  return `A normal day can reach this stop: ${usd(p.stop)} is ${pct(dist)} (${normalDays(dist, p.atr, 2)} ATR) from the ${usd(p.entry)} buy, the stock moves ${usd(p.atr)} on a normal day (1 ATR, ${pct(p.atr)}), and ${p.setup.words.name} puts its stop at least ${minAtr} ATR (${usd(minAtr * p.atr)}, ${pct(minAtr * p.atr)}) under the buy.`;
 }
 
 /**
