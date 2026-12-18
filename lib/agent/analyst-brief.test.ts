@@ -232,14 +232,15 @@ describe("a playbook's words, in its one text (expert review 1.16-6)", () => {
 
 describe("the analyst's line: one row, the model's text and the page's table from the same columns (ER-150)", () => {
   const { ANALYST_COLUMNS, analystCells, analystsTable, analystsTableItem } = jest.requireActual<typeof import("@/lib/agent/analyst-brief")>("@/lib/agent/analyst-brief");
-  const on = { id: "tech", name: "Tech Leaders", enabled: true, tradingEnvironment: "LIVE", description: "Buys the leaders\n of a new cycle.", tradeSize: "10000", maxPositionTotal: 20000, setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"], room: { open: 4, max: 5, held: ["NVDA"], awaitingApproval: 1 } };
+  const on = { id: "tech", name: "Tech Leaders", enabled: true, tradingEnvironment: "LIVE", description: "Buys the leaders\n of a new cycle.", tradeSize: "10000", maxPositionTotal: 20000, setupIds: ["BASE_BREAKOUT", "MA_PULLBACK"], room: { open: 4, max: 5, held: ["NVDA"], awaitingApproval: 1 }, sectors: ["Information Technology"], marketCapMin: BigInt(500_000_000), exclusionList: ["INTC"] };
   const paused = { id: "cat", name: "Catalyst Event PM", enabled: false, tradingEnvironment: "PAPER", setupIds: [], room: { open: 0, max: null, held: [] } };
 
-  it("names it with its id, says on or paused and its book, and its room in the room's own words, without the stocks", () => {
+  it("names it with its id, says on or paused and its book, the stocks it may cover, and its room in the room's own words, without the stocks", () => {
     expect(analystCells(on)).toEqual([
       "Tech Leaders (tech)",
       "on · live",
       "Buys the leaders of a new cycle.",
+      "Sectors: Information Technology; Market cap: $0.5B – no ceiling; Exclusions: INTC",
       "4 of 5 — 1 free. 1 buy waiting for the owner's approval counts in that.",
       "$10,000",
       "$20,000",
@@ -248,9 +249,9 @@ describe("the analyst's line: one row, the model's text and the page's table fro
     expect(capacityLine(on.room)).toBe("Positions: 4 of 5 — 1 free. It holds $NVDA. 1 buy waiting for the owner's approval counts in that.");
   });
 
-  it("a paused analyst, no For, no limit and no sizes, each in its one word; with no playbooks chosen, the eight it trades", () => {
-    expect(analystCells(paused)).toEqual(["Catalyst Event PM (cat)", "paused: no new buys · paper", "none", "No position limit.", "not set", "not set", setupsForAnalyst([]).map(playbookTitle).join(", ")]);
-    expect(analystCells({ ...paused, room: null })[3]).toBe("not read");
+  it("a paused analyst, no For, no fence, no limit and no sizes, each in its one word; with no playbooks chosen, the eight it trades", () => {
+    expect(analystCells(paused)).toEqual(["Catalyst Event PM (cat)", "paused: no new buys · paper", "none", "any stock", "No position limit.", "not set", "not set", setupsForAnalyst([]).map(playbookTitle).join(", ")]);
+    expect(analystCells({ ...paused, room: null })[4]).toBe("not read");
   });
 
   it("the model reads the columns, then a line each; the page draws the same columns and cells, by name: the ids are the model's", () => {

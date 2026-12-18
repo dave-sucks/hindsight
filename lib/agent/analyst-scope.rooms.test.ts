@@ -27,7 +27,7 @@ it("a run names a paused analyst as paused", async () => {
 it("a past day's case reads who was on that day, not today's pause, and counts the day's slots", async () => {
   findMany.mockResolvedValue([analyst("cat", "Catalyst Event PM", false)]);
   const [a] = await bookAnalysts(BOOK, ["cat"], { rows: [{ analystId: "cat", symbol: "PRAX", status: "PENDING_APPROVAL" }], on: ["cat"] });
-  const [, status, , positions] = analystCells(a);
+  const [, status, , , positions] = analystCells(a);
   expect(status).toBe("on · live");
   expect(positions).toBe("1 of 5 — 4 free. 1 buy waiting for the owner's approval counts in that.");
   expect(findMany.mock.calls[0][0].where).toEqual({ accountId: "acct", id: { in: ["cat"] } });

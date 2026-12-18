@@ -138,7 +138,7 @@ export const PAUSED = "paused: no new buys";
  * `analystsTableItem`, both from these columns (ER-150: it was JSON in one tool, four lines in another, a room
  * line up front and a block each in the other analysts).
  */
-export interface LineAnalyst {
+export interface LineAnalyst extends UniverseAnalyst {
   id: string;
   name: string;
   /** False when the owner has paused it. */
@@ -154,7 +154,7 @@ export interface LineAnalyst {
   room?: AnalystCapacity | null;
 }
 
-export const ANALYST_COLUMNS = ["Analyst", "Status", "For", "Positions", "Trade size", "Most in one stock", "Playbooks"] as const;
+export const ANALYST_COLUMNS = ["Analyst", "Status", "For", "May cover", "Positions", "Trade size", "Most in one stock", "Playbooks"] as const;
 
 
 /** One analyst's cells, in ANALYST_COLUMNS' order: with its id and its playbooks' ids for the model, by name on the page. */
@@ -166,6 +166,7 @@ export function analystCells(a: LineAnalyst, ids = true): string[] {
     ids ? `${a.name} (${a.id})` : a.name,
     `${a.enabled === false ? PAUSED : "on"}${book}`,
     forCell(a.description),
+    fenceLines(a).join("; ") || "any stock",
     roomCell(a.room) || "not read",
     trade != null ? dollars(trade) : "not set",
     most != null ? dollars(most) : "not set",
