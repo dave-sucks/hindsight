@@ -279,11 +279,10 @@ export function stockRowOf(ticker: string, market: MarketCells, opts: { ours: Ou
 /** The asked tickers, cleaned and each once. */
 const tickersOf = (asked: string[] | undefined) => [...new Set((asked ?? []).map((t) => t.trim().toUpperCase().replace(/^\$/, "")).filter(Boolean))];
 
-/** What a row and a full read hold, and what's always true of a read: said once, in both descriptions. */
+/** What a row and a full read hold: said once, in both descriptions. When to read a stock again is the instructions' (reading-stocks.md). */
 const AT_A_DEPTH =
-  "At row a stock's block has its table line's cells (its position, the move since its status began, its triggers) and its chart line, then its situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the whole opinion, the bear case, every trigger's reason, the whole 45 days of Activity and, for up to " +
+  "At row a stock's block has its table line's cells (its position, the move since its status began) and its chart line, then its situations, any trade waiting, every trigger with its id and its distance from the price (a holding's floor says so on its own line, with what the position risks at it), the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the whole opinion, the bear case, every trigger's reason, the whole 45 days of Activity and, for up to " +
   `${FULL_LIMIT} named stocks, the market whole (the chart's levels, swings, base and gaps; the company; its last eight reports and the next; the valuation). A stock sold in the last two weeks that no run has answered for is in the just sold situation, at its retired status. `;
-const AS_OF = "A row in your message is as of the time it gives: read again for a later price. ";
 const NO_NEWS = " No news: the web search has it.";
 
 /**
@@ -299,7 +298,6 @@ const DESCRIPTION =
   "Our stocks: with no screen filter it reads the ones we hold and watch, a part of them (status for the ones we passed on or dropped, analyst, playbook, situation, sort_by), or stocks by ticker or thesis id, several in one call; a run that starts from the book has its stock table in the reads made before its first message. A named stock we have no thesis on is its market row. " +
   AT_A_DEPTH +
   "A screen: any of filters, trends, sectors, industry_groups, industries, reports_within_days, events_within_days, analyst_universe, exclude or ours searches every US stock, a row each in the market columns our stocks' rows carry, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
-  AS_OF +
   "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Filters combine: different ones narrow, several values in one widen. Columns (pts = points vs the S&P):\n" +
   columnLines() +
   "\nsectors, industry_groups, industries: the saved GICS place. " +
@@ -316,7 +314,6 @@ export const getStocksOver = (source: StocksSource) =>
       onOneStock(ctx)
         ? "Any US stock, ours or not, by ticker or thesis id, several in one call, at a depth (detail): a line, a row, or full. A named stock we have no thesis on is its market row. " +
           AT_A_DEPTH +
-          AS_OF +
           ABSENT +
           NO_NEWS
         : DESCRIPTION,
