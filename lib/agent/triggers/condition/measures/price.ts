@@ -37,7 +37,7 @@ export const price: MeasureDef = {
       default: false,
       options: [
         { value: false, label: "Any time in the day" },
-        { value: true, label: "Only on the close" },
+        { value: true, label: "Only on the close", pill: "" },
       ],
     },
   ],
@@ -99,6 +99,7 @@ export const move: MeasureDef = {
   },
   // Read at the high since we bought, it is a fact about the past, and says so (expert review F1-25).
   says: (c, words) => (atPeak(c) ? bestGainWords(words) : null),
+  pillSays: (c, value) => (atPeak(c) ? { label: "was up", value } : null),
   past: (c) => atPeak(c),
   variables: {
     mode: "from",
@@ -117,7 +118,7 @@ export const move: MeasureDef = {
       default: false,
       options: [
         { value: false, label: "Any time in the day" },
-        { value: true, label: "Only on the close" },
+        { value: true, label: "Only on the close", pill: "" },
       ],
     },
     {
@@ -128,7 +129,7 @@ export const move: MeasureDef = {
       default: "price",
       options: [
         { value: "price", label: "Today's price" },
-        { value: "peak", label: "At the high since we bought" },
+        { value: "peak", label: "At the high since we bought", pill: "" },
       ],
       means: '"peak" reads our best gain since the buy, up from entry only, not a trail; a trail is variable "peak".',
     },

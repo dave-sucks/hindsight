@@ -27,6 +27,8 @@ export interface ValueDef {
   missing?: string;
   /** How 0 reads ("any amount" for a beat of 0%). */
   zero?: string;
+  /** The pill's own, where the form's words are too long for it ("× avg volume" for "× normal volume or more"). */
+  pill?: { prefix?: string; suffix?: string; placeholder?: string };
   /** The buttons that take no number: their day is a setting (a named day, "on Dec 7, 2026"). */
   noneFor?: readonly Direction[];
 }
@@ -56,6 +58,8 @@ export interface CheckContext {
 export interface PillPart {
   label: string;
   value?: string;
+  /** On the pill: it waits for the close, which the pill shows as an icon instead of words. */
+  close?: boolean;
 }
 
 /** Where a condition sits on the chart: its price now (null until it has one), which side of the trade, and whether the price moves. */
@@ -91,9 +95,13 @@ export interface MeasureDef {
    * Two or three choices: the button group. `means` is what each fires on, in
    * plain words: the agents' tools describe `is` with it, and the guide prints it.
    */
-  buttons?: readonly { is: Direction; label: string; means: string }[];
+  buttons?: readonly { is: Direction; label: string; means: string; /** The pill's own, when shorter ("S&P down"). */ pill?: string }[];
   /** One choice: the form's first place holds it alone ("Above", "Every", "Files"). */
   word?: string;
+  /** The pill's own for `word`, when shorter ("ahead of S&P"). */
+  pillWord?: string;
+  /** The pill, where its two halves don't say it ("was up" · "10% from entry"). `value` is the value half as the pill says it. Null: the halves. */
+  pillSays?: (c: Condition, value: string) => PillPart | null;
   /**
    * What it takes, in one line: what each field holds and in what unit ("value: today's volume so far as a
    * multiple of normal…"). The agents' one condition form lists it, one line per measure (expert review F2-1;

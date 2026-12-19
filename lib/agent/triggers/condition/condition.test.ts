@@ -28,6 +28,7 @@ import {
   conditionProblem,
   pillParts,
   rowLabel,
+  sentenceOf,
   shapeOf,
   triggerText,
   variableOptions,
@@ -125,13 +126,51 @@ describe("what people read: the form's words, direction · value", () => {
     expect(pillParts(day, true)).toEqual([{ label: "up", value: "6%" }]);
     expect(pillParts(day)).toEqual([{ label: "up", value: "6% from yesterday's close" }]);
     expect(triggerText("REVIEW", day)).toBe("Review if up 6% from yesterday's close");
-    // Every other reference changes what the number means, so the pill says it.
-    for (const variable of ["peak", "entry", "sma50"] as const) {
-      const w: When = { watch: "move", is: "below", value: 6, variable };
-      expect(pillParts(w, true)).toEqual(pillParts(w));
-    }
-    const date: When = { watch: "from_date", is: "before", value: 10, variable: "event" };
-    expect(pillParts(date, true)).toEqual(pillParts(date));
+    // Every other reference changes what the number means, so the pill says it, by its short name.
+    expect(pillParts({ watch: "move", is: "below", value: 6, variable: "peak" }, true)).toEqual([{ label: "down", value: "6% from high" }]);
+    expect(pillParts({ watch: "from_date", is: "before", value: 10, variable: "event" }, true)).toEqual([{ label: "before", value: "10 days from event" }]);
+  });
+
+  it("the pill says each trigger in its shortest words; the popover and every sentence an agent reads say it whole (the owner, 2026-12-18)", () => {
+    const pill = (c: Condition) => pillParts(c, true).map((p) => `${p.label} · ${p.value ?? ""}${p.close ? " (close)" : ""}`).join(" and ");
+    const cases: [Condition, string][] = [
+      [{ watch: "price", is: "above", variable: "sma50", settings: { close: true } }, "above · 50d avg (close)"],
+      [{ watch: "price", is: "below", variable: "prev_close" }, "below · prev close"],
+      [{ watch: "price", is: "below", variable: "high52" }, "below · 52w high"],
+      [{ watch: "price", is: "above", variable: "street_avg" }, "above · Street avg"],
+      [{ watch: "price", is: "below", value: 710 }, "below · $710"],
+      [{ watch: "move", is: "above", value: 1, variable: "entry" }, "up · 1% from entry"],
+      [{ watch: "move", is: "below", value: 20, variable: "peak" }, "down · 20% from high"],
+      [{ watch: "move", is: "near", value: 2, variable: "sma50" }, "within · 2% of 50d avg"],
+      [{ watch: "move", is: "below", value: 5, variable: "close_5d" }, "down · 5% from 5d ago"],
+      [{ watch: "move", is: "above", value: 10, variable: "entry", settings: { at: "peak" } }, "was up · 10% from entry"],
+      [{ watch: "market", is: "below", value: 2 }, "S&P down · 2%"],
+      [{ watch: "market_turn", value: 8 }, "S&P back over 20d avg · after 8% drop"],
+      [{ watch: "volume", value: 1.5 }, "on · 1.5× avg volume"],
+      [{ watch: "strength", value: 10, settings: { window: "1M" } }, "ahead of S&P · 10 pts · 1M"],
+      [{ watch: "gap", value: 4 }, "gapped up · 4%"],
+      [{ watch: "trend", is: "above", variable: "sma200" }, "rising · 200d avg"],
+      [{ watch: "higher_low", value: 3 }, "higher low · 3% over 60d low"],
+      [{ watch: "fund", is: "above", variable: "sma20", settings: { close: true } }, "group above · 20d avg (close)"],
+      [{ watch: "group_move", is: "below", value: 4 }, "behind group · 4 pts"],
+      [{ watch: "report", is: "before", value: 1 }, "before earnings · 1 day"],
+      [{ watch: "filing", variable: "tier:MATERIAL" }, "files · material"],
+      [{ watch: "filing", variable: "item:5.02" }, "files · 8-K 5.02"],
+      [{ watch: "insiders", value: 3, settings: { days: 90 } }, "insiders buying · 3+ · 90d"],
+      [{ watch: "note" }, "on · high note"],
+      [{ watch: "repeat", value: 7 }, "every · 7 days"],
+      [{ watch: "from_date", is: "after", value: 5, variable: "buy" }, "after · 5 days from buy"],
+      [{ watch: "from_date", is: "after", value: 30, variable: "buy", settings: { until: 60 } }, "after · 30–60 days from buy"],
+      [{ watch: "from_date", is: "before", value: 70, variable: "event", settings: { until: 21 } }, "before · 21–70 days from event"],
+      [{ watch: "from_date", is: "on", settings: { date: "2027-01-15" } }, "on · Jan 15, 2027"],
+    ];
+    expect(cases.map(([c]) => pill(c))).toEqual(cases.map(([, said]) => said));
+    // The popover and the sentences keep every word.
+    expect(pillParts({ watch: "volume", value: 1.5 })).toEqual([{ label: "on", value: "1.5× normal volume or more" }]);
+    expect(pillParts({ watch: "price", is: "above", variable: "sma50", settings: { close: true } })).toEqual([{ label: "above", value: "50-day average · only on the close" }]);
+    expect(sentenceOf({ action: "EXIT", predicate: { match: "all", conditions: [{ watch: "move", is: "below", value: 20, variable: "peak" }, { watch: "move", is: "above", value: 1, variable: "entry" }] } })).toBe(
+      "Sell if down 20% from the high since we bought and up 1% from what we paid",
+    );
   });
 
   it("volume, strength and a gap read the way a trader says them (expert review 1.2-3): the form, the pill and the sentence", () => {
