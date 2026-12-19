@@ -177,22 +177,27 @@ function triggerLines(row: Row, depth: Depth): string[] {
   };
   // Each id cut to its short form among the row's triggers (triggers/short-id.ts): the tools take either.
   const idOf = (t: TriggerLine) => (t.id ? rowTriggerId(row, t.id) : t.id);
+  const floorId = row.status === "HOLDING" ? str(row.floorId) : null;
+  const floor = (t: TriggerLine) => (floorId && t.id === floorId ? floorWords(row, t) : null);
   const own = list<TriggerLine>(row.triggers).map((t) => {
     const fired = date(t.lastFiredAt);
-    return [t.says ?? "", where(t), fired ? `fired ${etStamp(fired)}` : null, fired ? (t.firesNext ?? null) : null, whoSet(t), note(t)]
+    return [t.says ?? "", where(t), floor(t), fired ? `fired ${etStamp(fired)}` : null, fired ? (t.firesNext ?? null) : null, whoSet(t), note(t)]
       .filter(Boolean)
       .join(" · ") + ` [id ${idOf(t)}]`;
   });
   const inherited = list<TriggerLine>(row.inheritedTriggers).flatMap((t) => {
     const fired = date(t.lastFiredAt);
-    if (row_ && !fired) return [];
+    // An inherited floor is this holding's line, priced for it, so it stays on the row like one that fired.
+    if (row_ && !fired && !floor(t)) return [];
     return [
-      [t.says ?? "", where(t), "inherited", fired ? `fired ${etStamp(fired)}` : null, fired ? (t.firesNext ?? null) : null, fired ? note(t) : null]
+      [t.says ?? "", where(t), "inherited", floor(t), fired ? `fired ${etStamp(fired)}` : null, fired ? (t.firesNext ?? null) : null, fired ? note(t) : null]
         .filter(Boolean)
         .join(" · ") + (fired ? ` [id ${idOf(t)}]` : ""),
     ];
   });
-  // A holding with nothing of its own beyond the floor, and a watch with no buy, said as facts.
+  // A holding with no sale protecting it, one with nothing of its own beyond the floor, and a watch with no buy, said as facts.
+  // A row read before the floor was a fact (a recorded case, floorId undefined) says nothing of it.
+  const noFloor = row.status === "HOLDING" && row.floorId !== undefined && !floorId ? ["No sale trigger protects this holding."] : [];
   const bare =
     row.status === "HOLDING"
       ? row.beyondTheFloor !== 0
@@ -203,7 +208,7 @@ function triggerLines(row: Row, depth: Depth): string[] {
       : row.hasBuy === false
         ? ["No buy trigger."]
         : [];
-  return [...own, ...bare, ...inherited];
+  return [...own, ...noFloor, ...bare, ...inherited];
 }
 
 /** The rules every stock of one status inherits and that haven't fired, by sentence, once: a read at row depth says them above its rows. */
@@ -228,34 +233,20 @@ export function inheritedOnce(rows: Row[]): string[] {
 const readAt = (row: Row) => date(obj(row.resolved)?.resolvedAt) ?? date(obj(row.price)?.asOf) ?? new Date();
 
 /**
- * A holding's floor: the tightest protective sale on its ladder, its line in
- * dollars today, who set it, how far the price is from it, and what the
- * position loses (or keeps) from what we paid if it fires, against the account.
+ * The words a holding's floor (the tightest protective sale on its ladder) adds to its own trigger's line: that it is
+ * the floor, and what the position loses (or keeps) from what we paid if it fires, against the account. Its price,
+ * how far the price is from it and who set it are the line's already.
  */
-function floorLine(row: Row): string | null {
-  // A row read before the floor was a fact (a recorded case) says nothing; null is a holding with no floor.
-  if (row.status !== "HOLDING" || row.floorId === undefined) return null;
-  const id = str(row.floorId);
-  if (!id) return "None: no sale trigger protects this holding.";
-  const t = [...list<TriggerLine>(row.triggers), ...list<TriggerLine>(row.inheritedTriggers)].find((x) => x.id === id);
-  const line = list<LineState>(obj(row.lines)?.[id])[0];
-  if (!t || !line) return t?.says ?? null;
+function floorWords(row: Row, t: TriggerLine): string {
+  const line = t.id ? list<LineState>(obj(row.lines)?.[t.id])[0] : undefined;
   const pos = obj(row.position);
   const qty = num(pos?.quantity);
   const avg = num(pos?.avgCost);
-  const equity = num(row.equity);
-  const who = t.level && t.level !== "THESIS" ? "inherited" : whoSet(t);
-  const away = line.met
-    ? `the price ${line.pastPct != null ? `${Math.abs(line.pastPct).toFixed(1)}% under it` : "past it"}`
-    : `${Math.abs(line.toLinePct).toFixed(1)}% ${line.toLinePct < 0 ? "below" : "above"} the price`;
-  let atIt = "";
-  if (qty != null && avg != null) {
-    const short = row.direction === "SHORT";
-    const result = (short ? avg - line.low : line.low - avg) * qty;
-    const share = shareOf(result, equity);
-    atIt = `; at it the position ${result < 0 ? "loses" : "keeps"} ${money0(Math.abs(result))} ${result < 0 ? "from cost" : "of gain"}${share ? `, ${share}` : ""}`;
-  }
-  return `${money(line.low)}${who ? `, ${who}` : ""}: ${away}${atIt}.`;
+  if (!line || qty == null || avg == null) return "the floor";
+  const short = row.direction === "SHORT";
+  const result = (short ? avg - line.low : line.low - avg) * qty;
+  const share = shareOf(result, num(row.equity));
+  return `the floor: at it the position ${result < 0 ? "loses" : "keeps"} ${money0(Math.abs(result))} ${result < 0 ? "from cost" : "of gain"}${share ? `, ${share}` : ""}`;
 }
 
 
@@ -368,8 +359,8 @@ const bullets = (v: unknown) => strings(list<{ text?: unknown }>(obj(v)?.bullets
 
 /**
  * The row, field by field, in reading order: who it is (the company under
- * the stock line in full); the numbers (the floor, the triggers with
- * where each line is today, a trade waiting); then the case
+ * the stock line in full); the numbers (the triggers with where each line
+ * is today, the floor among them, a trade waiting); then the case
  * (the belief, the opinion beside when and at what price it was written, the
  * KPIs, the conviction); then its Activity and Wall Street's view. The price,
  * the day and the chart are the stock's, said beside the row by their own
@@ -382,10 +373,9 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "id", from: "line", what: "The thesis id a note or a trade names", when: ALWAYS, read: (r) => r.id },
   { key: "analyst", from: "line", what: "The analyst that covers it", when: "the read covers more than one analyst", read: (r) => str(r.analyst) },
   { key: "situations", from: "line", what: "Each situation it is in, as its tag: the decision on the table, then why", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => str(obj(r.situationText)?.[c]) ?? situationSaid(c)) },
-  { key: "floor", from: "row", what: "The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account", when: "it is held", read: (r) => floorLine(r) },
   { key: "expectation", from: "row", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", from: "row", what: "How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
-  { key: "triggers", from: "row", atRow: "each of its own as its sentence with its id, no reason; an inherited rule only when it fired, the rest said once above the rows", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits", when: ALWAYS, read: (r, d) => triggerLines(r, d) },
+  { key: "triggers", from: "row", atRow: "each of its own as its sentence with its id, no reason; an inherited rule only when it fired or is the floor, the rest said once above the rows", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits. On a holding, its floor says it is the floor and what the position loses or keeps from cost at it, against the account; a holding with no sale protecting it says so", when: ALWAYS, read: (r, d) => triggerLines(r, d) },
   { key: "buyBlockedByFull", from: "row", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },
   { key: "repeat", from: "row", what: "That the same trigger has fired again with nothing changed since", when: "it has", read: (r) => str(obj(r.needsAction)?.repeatLine) },
   { key: "catalyst", from: "row", what: "Its event date", when: "its thesis has one, or its playbook needs one and it is missing", read: (r) => { const d = date(r.catalystDate); return d ? isoDay(d) : catalystDateMissing(r) ? "date missing" : null; } },

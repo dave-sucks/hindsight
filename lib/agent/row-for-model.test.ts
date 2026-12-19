@@ -263,17 +263,28 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
 
   it("says each price trigger's distance, and an average's or a trail's dollars today", () => {
     expect((rowForModel(priced()) as Row).triggers).toEqual([
-      'Sell if below $40.80 · met now, the price 0.7% under it · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_fl]',
+      'Sell if below $40.80 · met now, the price 0.7% under it · the floor: at it the position keeps $521 of gain, 0.4% of the account · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_fl]',
       'Review if above $47 · 16.0% above the price · set by hand · "The objective." [id t_ta]',
       "Sell if 12% below the high since we bought · today $37.70, 6.9% under the price · inherited",
       'Review if it files something material with the SEC · inherited · fired 10-01 09:00 ET · "Read the filing first." [id acct]',
     ]);
   });
 
-  it("gives a holding its floor with the loss at it against the account", () => {
+  // ER-236 (Dec 19, 2026): the floor was a line of its own beside its trigger, its price, distance and setter said twice.
+  it("says the floor on its own trigger's line, with the loss at it against the account, and no line of its own", () => {
     const row = rowForModel(priced()) as Row;
-    expect(row.floor).toBe("$40.80: the price 0.7% under it; at it the position keeps $521 of gain, 0.4% of the account.");
-    expect(rowForModel({ ...priced(), floorId: null }) as Row).toHaveProperty("floor", "None: no sale trigger protects this holding.");
+    expect(row).not.toHaveProperty("floor");
+    expect((row.triggers as string[]).filter((t) => t.includes("the floor:"))).toEqual([
+      'Sell if below $40.80 · met now, the price 0.7% under it · the floor: at it the position keeps $521 of gain, 0.4% of the account · fired 10-07 10:40 ET · "Under the breakout shelf." [id t_fl]',
+    ]);
+    expect((rowForModel({ ...priced(), floorId: null }) as Row).triggers).toContain("No sale trigger protects this holding.");
+    // A recorded row read before the floor was a fact says nothing of it.
+    expect((rowForModel({ ...priced(), floorId: undefined }) as Row).triggers).not.toContain("No sale trigger protects this holding.");
+  });
+
+  it("keeps an inherited floor on a row's triggers at row depth, priced for the stock", () => {
+    const trail = rowForModel({ ...priced(), floorId: "a_trail" }, { depth: "row" }) as Row;
+    expect(trail.triggers).toContain("Sell if 12% below the high since we bought · today $37.70, 6.9% under the price · inherited · the floor: at it the position loses $409 from cost, 0.3% of the account");
   });
 
   it("says no position and no watch start: the stock's table line says them, in Position and Since (positions design, PR 7b)", () => {
@@ -286,7 +297,7 @@ describe("where the lines are (expert review 2.1, 2.2)", () => {
     const watch = { ...priced(), status: "WATCHING", position: null, floorId: null, triggers: [{ id: "t_rev", says: "Review every 30 days", setBy: "DEFAULT" }], hasBuy: false };
     expect((rowForModel(watch) as Row).triggers).toContain("No buy trigger.");
     expect((rowForModel({ ...watch, hasBuy: true }) as Row).triggers).not.toContain("No buy trigger.");
-    expect(rowForModel(watch) as Row).not.toHaveProperty("floor");
+    expect((rowForModel(watch) as Row).triggers).not.toContain("No sale trigger protects this holding.");
   });
 
   it("at a row's depth, leaves the company to a read in full and says an unfired inherited rule once, above the rows", () => {
