@@ -13,7 +13,8 @@ import type { z } from "zod";
 /** A trigger run on the fixture's stock: its thesis and the trigger that fired are code's. */
 const tactical = (thesisId: string, triggerId: string, ticker: string) => ({ runMode: "INTRADAY_TACTICAL", runStock: { thesisId, triggerId, ticker } });
 /** A restated close-out as the note it is now: the old call's rationale is the note. */
-const asNote = (call: Record<string, unknown>) => ({ ...call, note: call.rationale });
+// A look's schema now requires its verdict (ER-237); these Oct 7–8 runs predate verdicts (the first saved one is Nov 3) and saved no note, so they are sent with UNCHANGED.
+const asNote = (call: Record<string, unknown>) => ({ verdict: "UNCHANGED", ...call, note: call.rationale });
 const written = (db: { store: Record<string, Row[]> }) => (db.store.thesisUpdate ?? []).filter((u) => u.type !== "TRIGGER_FIRED");
 
 /** The trigger run's real note schema, read without a database. */
