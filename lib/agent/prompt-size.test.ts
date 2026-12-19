@@ -561,7 +561,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-17: −1,393, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes (its dates are get_stocks' events_within_days).
   // 2026-12-17: +1,029, ER-189 #1572 and H: get_playbooks joins the list, and get_stocks says the stock table is read before the first message.
   // 2026-12-18: +18, the same.
-  tactical: 32_131,
+  // 2026-12-19: −720, measured as the trigger run is sent its tools, with its stock (runStock, tactical-run.ts): the fields code fills leave sell, add, withdraw_trade, propose_move, stop_watching, write_note and edit_triggers.
+  // 2026-12-19: −5,570, ER-238: a run on one stock is sent get_stocks' read by ticker or id at a depth, not the screen's filters and sorts (8,967 → 3,397).
+  tactical: 25_841,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -695,9 +697,11 @@ const RECORDED_TOOLS: Record<string, number> = {
   principal: 45_547,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
+/** The trigger run is sent its tools with its stock set (tactical-run.ts), so it is measured that way. */
+const RUN_CTX: Record<string, object> = { tactical: { runStock: { ticker: "X", thesisId: "t", triggerId: "g" } } };
 
 function toolDefinitionChars(mode: string): number {
-  const all = createResearchTools({ runId: "size", userId: "u", accountId: "a", analystId: "an", runMode: RUN_MODE[mode], runEnvironment: "PAPER" } as never) as Record<string, { description?: string; inputSchema: unknown }>;
+  const all = createResearchTools({ runId: "size", userId: "u", accountId: "a", analystId: "an", runMode: RUN_MODE[mode], runEnvironment: "PAPER", ...RUN_CTX[mode] } as never) as Record<string, { description?: string; inputSchema: unknown }>;
   const allow = (MODES[mode as keyof typeof MODES] as { toolAllowlist?: readonly string[] }).toolAllowlist ?? Object.keys(all);
   return allow.filter((n) => all[n]).reduce((sum, n) => sum + (all[n].description ?? "").length + JSON.stringify(zodSchema(all[n].inputSchema as never).jsonSchema).length, 0);
 }

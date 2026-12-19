@@ -88,7 +88,7 @@ The holding is guarded by its triggers from here: the trigger check reads them e
 
 ## Tools
 
-`get_stocks` (a stock in full, its reports included), `web_search`, `edit_triggers` and `write_note`. No trade tools.
+`get_stocks` (a stock in full, its reports included, by ticker or thesis id: a run on one stock gets no screen), `web_search`, `edit_triggers` and `write_note`. No trade tools.
 
 <details>
 <summary>Technical details</summary>
