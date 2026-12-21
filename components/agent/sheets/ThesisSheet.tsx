@@ -873,7 +873,7 @@ export function ThesisBody({
   const stockCards = (
     <div className="space-y-3">
       {wallStreet}
-      {earnings ? <EarningsCard data={earnings} /> : null}
+      {earnings ? <EarningsCard data={earnings} estimate={coverage?.epsEstimate} /> : null}
     </div>
   );
 

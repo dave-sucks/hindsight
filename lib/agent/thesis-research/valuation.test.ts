@@ -14,11 +14,15 @@ describe("valuationLines", () => {
   it("works out each multiple at today's price and names what it divides by", () => {
     expect(valuationLines(ACN)).toBe(
       [
-        "Earnings: 17.7× the last four quarters' EPS ($13.96) · 15.9× next quarter's EPS estimate on the reported basis × 4 ($15.60)",
+        "Earnings: 17.7× the last four quarters' EPS ($13.96) · 15.9× next quarter's EPS estimate × 4 ($15.60)",
         "Sales: 2.0× 2026 revenue ($74.18B), on the market cap above",
         "Free cash flow: 7.9% yield on 2026's $11.62B",
       ].join("\n"),
     );
+  });
+
+  it("adds this fiscal year's estimate when there is one", () => {
+    expect(valuationLines({ ...ACN, yearEstimate: 14.68 })).toContain("($13.96) · 16.9× this fiscal year's EPS estimate ($14.68) · 15.9× next quarter's");
   });
 
   it("gives no multiple on a loss, and says so", () => {
@@ -29,7 +33,7 @@ describe("valuationLines", () => {
 
   it("leaves out what it can't work out: fewer than four quarters, no market cap", () => {
     const out = valuationLines({ ...ACN, quarterlyEps: [3.29, 3.8], marketCap: null });
-    expect(out).toBe("Earnings: 15.9× next quarter's EPS estimate on the reported basis × 4 ($15.60)");
+    expect(out).toBe("Earnings: 15.9× next quarter's EPS estimate × 4 ($15.60)");
   });
 
   it("works out nothing on the figures of a company that reports in another currency (ASML in euros)", () => {

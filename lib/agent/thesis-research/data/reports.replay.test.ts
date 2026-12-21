@@ -14,6 +14,7 @@
  * it, each day's EPS the row whose period ended within a quarter of it.
  */
 import type { DailyBar } from "@/lib/market-data/price-structure";
+import type { EpsEstimateFacts } from "@/lib/market-data/street-consensus";
 
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/agent/research-helpers", () => ({
@@ -78,14 +79,14 @@ function bars(): DailyBar[] {
   return out;
 }
 
-async function readJbl(windowed: Record<string, unknown> = WINDOWED, at: Date = AT) {
+async function readJbl(windowed: Record<string, unknown> = WINDOWED, at: Date = AT, estimate?: EpsEstimateFacts) {
   doubles.windowed = windowed;
   jest.useFakeTimers({
     now: at,
     doNotFake: ["hrtime", "nextTick", "performance", "queueMicrotask", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout"],
   });
   try {
-    const r = await loadReports("JBL", bars(), at);
+    const r = await loadReports("JBL", bars(), at, estimate);
     return { ...r, said: [r.lastLine, r.nextLine, r.countLine, r.moveLine, ...r.notes].filter(Boolean).join(" ") };
   } finally {
     jest.useRealTimers();
@@ -98,6 +99,14 @@ describe("a stock's reports — JBL as read on 2026-10-07", () => {
     expect(result.nextReport).toMatchObject({ date: "2026-12-15", epsEstimate: 3.6822, revenueEstimate: 10143582802 });
     expect(result.said).toContain("Next report 2026-12-15");
     expect(result.said).not.toMatch(/Next report 2026-09-30/);
+  });
+
+  it("the stored EPS estimate stands in for the calendar's, never one pulled before the last report", async () => {
+    const estimate = { ticker: "JBL", asOf: "2026-10-07", currency: "USD", quarterEnd: "2026-11-30", quarterEps: 4.05, quarterEpsMonthAgo: 3.7, yearEnd: "2027-08-31", yearEps: 17.69, yearEpsMonthAgo: 16.1 };
+    const result = await readJbl(WINDOWED, AT, estimate);
+    expect(result.nextReport?.epsEstimate).toBe(4.05);
+    expect(result.said).toContain("EPS est $4.05");
+    expect((await readJbl(WINDOWED, AT, { ...estimate, asOf: "2026-09-29", quarterEnd: "2026-08-31" })).nextReport?.epsEstimate).toBe(3.6822);
   });
 
   it("today is Eastern: at 21:30 ET a report dated today and not yet out is still the next one", async () => {

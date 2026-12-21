@@ -101,3 +101,91 @@ describe("streetFor: one stock read", () => {
     expect(calls).toEqual([]);
   });
 });
+
+describe("the EPS estimates", () => {
+  const DAY_KEY = process.env.ALPHA_VANTAGE_API_KEY;
+  afterAll(() => {
+    if (DAY_KEY) process.env.ALPHA_VANTAGE_API_KEY = DAY_KEY;
+    else delete process.env.ALPHA_VANTAGE_API_KEY;
+  });
+  const estimate = (ticker: string, daysOld: number) => ({
+    ticker, asOf: nyDay(new Date(NOW.getTime() - daysOld * DAY)), currency: "USD",
+    quarterEnd: "2026-12-31", quarterEps: 1, quarterEpsMonthAgo: 0.9, yearEnd: "2026-12-31", yearEps: 4, yearEpsMonthAgo: 3.9,
+  });
+  const REPLY = {
+    estimates: [
+      { date: "2027-12-31", horizon: "fiscal year", eps_estimate_average: "57.03", eps_estimate_average_30_days_ago: "56.94" },
+      { date: "2026-12-31", horizon: "fiscal year", eps_estimate_average: "41.46", eps_estimate_average_30_days_ago: "41.38" },
+      { date: "2026-12-31", horizon: "fiscal quarter", eps_estimate_average: "15.39", eps_estimate_average_30_days_ago: "15.17" },
+    ],
+  };
+
+  /** The store on `rows`, Alpha Vantage answering `reply`, the next report on Feb 2 and the company reporting in `profile`'s currency. */
+  async function withEstimates<T>(rows: ReturnType<typeof estimate>[], use: (store: Store) => Promise<T>, opts: { reply?: unknown; calendarDown?: boolean; reported?: string; profile?: { data: unknown; error?: string } } = {}) {
+    process.env.ALPHA_VANTAGE_API_KEY = "test";
+    const db: PrismaDouble = prismaDouble({ epsEstimate: rows, reportResult: opts.reported ? [{ symbol: "ASML", reportDate: opts.reported }] : [] });
+    let out!: T;
+    jest.spyOn(global, "fetch").mockImplementation(async (url) => {
+      calls.push(new URL(String(url)).searchParams.get("symbol") ?? "");
+      return new Response(JSON.stringify(opts.reply ?? REPLY), { status: 200 });
+    });
+    await jest.isolateModulesAsync(async () => {
+      jest.doMock("@/lib/prisma", () => ({ prisma: db }));
+      jest.doMock("@/lib/agent/research-helpers", () => ({ finnhub: async () => opts.profile ?? { data: { currency: "USD" } } }));
+      jest.doMock("@/lib/market-data/earnings-calendar", () => ({
+        getCalendarForSymbol: async () => (opts.calendarDown ? { next: null, latest: null, failed: true } : { next: { reportDate: "2027-02-02" }, latest: null, failed: false }),
+      }));
+      out = await use(await import("./street-consensus-store"));
+    });
+    return { out, rows: db.store.epsEstimate as ReturnType<typeof estimate>[] };
+  }
+
+  it("each morning takes the 20 pulled longest ago, one with no row first", async () => {
+    const { out } = await withEstimates([estimate("AAA", 1), estimate("BBB", 4), estimate("CCC", 2)], (s) => s.estimatesDue(["AAA", "BBB", "CCC", "NEW"], NOW));
+    expect(out).toEqual(["NEW", "BBB", "CCC", "AAA"]);
+    const book = Array.from({ length: 200 }, (_, i) => `T${i}`);
+    expect((await withEstimates([], (s) => s.estimatesDue(book, NOW))).out).toHaveLength(20);
+  });
+
+  it("reads a stored row without a call, and pulls over one older than 14 days in the company's own currency", async () => {
+    expect((await withEstimates([estimate("AAA", 13)], (s) => s.estimateFor("aaa", NOW))).out?.quarterEps).toBe(1);
+    expect(calls).toEqual([]);
+    const { out, rows } = await withEstimates([estimate("ASML", 15)], (s) => s.estimateFor("ASML", NOW), { profile: { data: { currency: "EUR" } } });
+    expect(calls).toEqual(["ASML"]);
+    expect(out).toEqual({ ticker: "ASML", asOf: "2027-01-27", currency: "EUR", quarterEnd: "2026-12-31", quarterEps: 15.39, quarterEpsMonthAgo: 15.17, yearEnd: "2026-12-31", yearEps: 41.46, yearEpsMonthAgo: 41.38 });
+    expect(rows).toEqual([out]);
+  });
+
+  it("pulls the new stocks of one read a second apart", async () => {
+    const at: number[] = [];
+    await withEstimates([], (s) => {
+      const answer = global.fetch;
+      global.fetch = ((...args: Parameters<typeof fetch>) => (at.push(Date.now()), answer(...args))) as typeof fetch;
+      return Promise.all(["AAA", "BBB"].map((t) => s.estimateFor(t, NOW)));
+    });
+    expect(calls).toEqual(["AAA", "BBB"]);
+    expect(at[1] - at[0]).toBeGreaterThanOrEqual(1_000);
+  });
+
+  it("stores a stock the source has none for as that, so it waits its turn instead of coming first every morning", async () => {
+    const { out, rows } = await withEstimates([], async (s) => [await s.estimateFor("ETF", NOW), await s.estimateFor("ETF", NOW), await s.estimatesDue(["NEW", "ETF"], NOW)], { reply: {} });
+    expect(calls).toEqual(["ETF"]);
+    expect(rows).toMatchObject([{ ticker: "ETF", asOf: "2027-01-27", quarterEps: null, yearEps: null }]);
+    expect(out[2]).toEqual(["NEW", "ETF"]);
+  });
+
+  it("reads the last report from the nightly rows when the calendar no longer has it", async () => {
+    // Reported Jan 5, after the quarter to December ended: the next report is not for that quarter.
+    const { out } = await withEstimates([], (s) => s.estimateFor("ASML", NOW), { reported: "2027-01-05" });
+    expect(out).toMatchObject({ quarterEnd: null, quarterEps: null });
+  });
+
+  it("keeps the last row when the vendor refuses, or the calendar or the currency can't be read", async () => {
+    const last = estimate("AAA", 3);
+    for (const opts of [{ reply: { Information: "25 requests per day" } }, { calendarDown: true }, { profile: { data: null, error: "finnhub 429" } }]) {
+      const { out, rows } = await withEstimates([last], (s) => s.pullMany(["AAA"], (t) => s.pullEstimate(t, NOW), 0), opts);
+      expect(out).toMatchObject({ written: 0, missed: [expect.stringContaining("AAA(")] });
+      expect(rows).toEqual([last]);
+    }
+  });
+});

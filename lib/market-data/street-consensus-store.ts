@@ -1,11 +1,13 @@
 /**
- * The stored side of Wall Street's targets and ratings (street-consensus.ts):
- * one StreetConsensus row per stock per day. A failed pull writes nothing, so
+ * The stored side of Wall Street's numbers (street-consensus.ts): the targets
+ * and ratings, one StreetConsensus row per stock per day, and the EPS
+ * estimates, one EpsEstimate row per stock. A failed pull writes nothing, so
  * the last row stands.
  */
 import { prisma } from "@/lib/prisma";
 import { finnhub } from "@/lib/agent/research-helpers";
-import { nyDay, readRatings, sentisenseStocks, sentisenseTargets, type StreetFacts } from "@/lib/market-data/street-consensus";
+import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
+import { alphaVantageEstimates, nyDay, readEstimates, readRatings, sentisenseStocks, sentisenseTargets, type EpsEstimateFacts, type StreetFacts } from "@/lib/market-data/street-consensus";
 
 const ONE_DAY_MS = 86_400_000;
 /** A stock's last row is read this long, then reads as absent. */
@@ -18,6 +20,8 @@ const KEEP_DAYS = 14;
  * first time. At 30 a morning, 300 stocks stay inside KEEP_DAYS.
  */
 const MORNING_PULLS = 30;
+/** The same for EPS estimates: Alpha Vantage's free plan gives 25 calls a day, and the probe takes one, which leaves 4 for stocks read for the first time. */
+const MORNING_ESTIMATES = 20;
 /** The last day of Nasdaq's rows. SentiSense counts other analysts, so a move is never read from one to the other. */
 const NASDAQ_LAST_DAY = "2026-12-17";
 
@@ -44,14 +48,14 @@ export async function streetDue(tickers: string[], now: Date = new Date()): Prom
   return tickers.filter((t) => followed.has(t.toUpperCase())).sort((a, b) => pulledAt(a) - pulledAt(b)).slice(0, MORNING_PULLS);
 }
 
-/** Pull each stock in turn, `gapMs` apart (the free plan allows 30 a minute); one stock's failure never stops the others. */
-export async function pullStreetMany(tickers: string[], gapMs = 2_500): Promise<{ written: number; missed: string[] }> {
+/** Pull each stock in turn, `gapMs` apart; one stock's failure never stops the others. */
+export async function pullMany(tickers: string[], pull: (ticker: string) => Promise<unknown>, gapMs: number): Promise<{ written: number; missed: string[] }> {
   let written = 0;
   const missed: string[] = [];
   for (const [i, ticker] of tickers.entries()) {
     if (i > 0) await new Promise((r) => setTimeout(r, gapMs));
     try {
-      await pullStreet(ticker);
+      await pull(ticker);
       written++;
     } catch (err) {
       missed.push(`${ticker}(${err instanceof Error ? err.message.slice(0, 60) : "error"})`);
@@ -94,6 +98,65 @@ export async function streetFor(ticker: string, now: Date = new Date()): Promise
     return (await sentisenseStocks()).has(T) ? await pullStreet(T, now) : null;
   } catch (err) {
     console.warn(`[street-consensus] ${T}: pull failed, nothing stored: ${err instanceof Error ? err.message : err}`);
+    return null;
+  }
+}
+
+/** Pull a stock's EPS estimates and write them over its row. Throws, writing nothing, when the source refuses, or the report calendar or the company's currency can't be read; a stock it has none for is stored as that, so it waits its turn like the rest. */
+export async function pullEstimate(ticker: string, now: Date = new Date()): Promise<EpsEstimateFacts> {
+  const T = ticker.toUpperCase();
+  const today = nyDay(now);
+  const [rows, calendar, stored, profile] = await Promise.all([
+    alphaVantageEstimates(T),
+    getCalendarForSymbol(T, now),
+    // The calendar goes back about a month; the nightly reports go further.
+    prisma.reportResult.findFirst({ where: { symbol: T, reportDate: { lt: today } }, orderBy: { reportDate: "desc" }, select: { reportDate: true } }),
+    finnhub(`/stock/profile2?symbol=${T}`, 2),
+  ]);
+  if (calendar.failed || profile.error) throw new Error(profile.error ?? "finnhub: no earnings calendar");
+  const next = calendar.next?.reportDate ?? null;
+  const last = [calendar.latest?.reportDate, stored?.reportDate].filter((d) => d != null).sort().at(-1) ?? (next ? null : today);
+  const company = profile.data as { currency?: string; estimateCurrency?: string } | null;
+  const facts = {
+    ticker: T,
+    asOf: today,
+    currency: company?.estimateCurrency || company?.currency || "USD",
+    ...readEstimates(rows, next, last),
+  };
+  await prisma.epsEstimate.upsert({ where: { ticker: T }, create: facts, update: facts });
+  return facts;
+}
+
+/** Each ticker's stored estimates, when pulled in the last 14 New York days. */
+export async function newestEstimates(tickers: string[], now: Date = new Date()): Promise<Map<string, EpsEstimateFacts>> {
+  if (tickers.length === 0) return new Map();
+  const rows = await prisma.epsEstimate.findMany({
+    where: { ticker: { in: tickers.map((t) => t.toUpperCase()) }, asOf: { gte: nyDay(new Date(now.getTime() - KEEP_DAYS * ONE_DAY_MS)) } },
+  });
+  return new Map(rows.map((r) => [r.ticker, r]));
+}
+
+/** This morning's stocks for estimates: the 20 pulled longest ago, one with no row first. */
+export async function estimatesDue(tickers: string[], now: Date = new Date()): Promise<string[]> {
+  const rows = await newestEstimates(tickers, now);
+  const pulledOn = (t: string) => rows.get(t.toUpperCase())?.asOf ?? "";
+  return [...tickers].sort((a, b) => pulledOn(a).localeCompare(pulledOn(b))).slice(0, MORNING_ESTIMATES);
+}
+
+/** The last pull asked for by a read. The next waits for it: Alpha Vantage refuses a second call in the same second, and one read can cover ten stocks. */
+let lastPull: Promise<unknown> = Promise.resolve();
+
+/** The stored estimates. A stock with none in 14 days is pulled now; null when that fails. */
+export async function estimateFor(ticker: string, now: Date = new Date()): Promise<EpsEstimateFacts | null> {
+  const T = ticker.toUpperCase();
+  const stored = (await newestEstimates([T], now)).get(T);
+  if (stored) return stored;
+  try {
+    const pull = lastPull.then(() => pullEstimate(T, now));
+    lastPull = pull.catch(() => {}).then(() => new Promise((r) => setTimeout(r, 1_100)));
+    return await pull;
+  } catch (err) {
+    console.warn(`[street-consensus] ${T}: no estimates stored: ${err instanceof Error ? err.message : err}`);
     return null;
   }
 }

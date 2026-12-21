@@ -37,6 +37,7 @@ const STREET = {
   ticker: "CRWD",
   consensus: { buy: 23, hold: 7, sell: 0, unknown: 0, total: 30, period: "2026-10-16" },
   priceTargets: { low: 380, average: 451, median: 450, high: 520, numAnalysts: 30, asOf: "2026-10-16" },
+  epsEstimate: null,
 };
 
 /** The chart numbers, in the stock page's stat grid. */

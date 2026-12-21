@@ -151,13 +151,25 @@ describe("formatStockData — the valuation at today's price (blind test 2026-11
     ...inputs(null),
     stockData: { ticker: "ACN", quote: { current: 247.7, changePercent: -1.1, marketCap: 247.7 * 590.74e6 } } as never,
     reports: { quarterlyEps: [3.29, 3.8, 2.93, 3.94], nextReport: { epsEstimate: 3.9 } as never, latest: null, reports: [], averageMovePct: null, lastLine: "", nextLine: "", countLine: null, moveLine: null, notes: [] },
-    analystCoverage: { consensus: null, priceTargets: null },
+    analystCoverage: { consensus: null, priceTargets: null, epsEstimate: { ticker: "ACN", asOf: "2026-12-21", currency: "USD", quarterEnd: "2026-11-30", quarterEps: 3.9, quarterEpsMonthAgo: 3.85, yearEnd: "2027-08-31", yearEps: 14.68, yearEpsMonthAgo: 14.68 } },
   });
   it("prints each multiple with what it divides by", () => {
-    expect(out).toContain("## Valuation at $247.70\n\nEarnings: 17.7× the last four quarters' EPS ($13.96) · 15.9× next quarter's EPS estimate on the reported basis × 4 ($15.60)");
+    expect(out).toContain("## Valuation at $247.70\n\nEarnings: 17.7× the last four quarters' EPS ($13.96) · 16.9× this fiscal year's EPS estimate ($14.68) · 15.9× next quarter's EPS estimate × 4 ($15.60)");
   });
-  it("says estimate revisions are unknown, never that none were made", () => {
-    expect(out).toContain("## Analyst Coverage\n\nEstimate revisions and this fiscal year's EPS estimate: unknown, no source we hold has them.");
+  it("works out no multiple on a year's estimate pulled before the last report", () => {
+    const estimate = { ticker: "ACN", asOf: "2026-09-20", currency: "USD", quarterEnd: "2026-08-31", quarterEps: 3.9, quarterEpsMonthAgo: null, yearEnd: "2026-08-31", yearEps: 13.96, yearEpsMonthAgo: null };
+    const after = formatStockData({
+      ...inputs(null),
+      stockData: { ticker: "ACN", quote: { current: 247.7, changePercent: -1.1, marketCap: null } } as never,
+      reports: { quarterlyEps: [3.29, 3.8, 2.93, 3.94], nextReport: null, latest: { reportDate: "2026-09-24" } as never, reports: [], averageMovePct: null, lastLine: "", nextLine: "", countLine: null, moveLine: null, notes: [] },
+      analystCoverage: { consensus: null, priceTargets: null, epsEstimate: estimate },
+    });
+    expect(after).not.toContain("this fiscal year's EPS estimate (");
+    expect(after).toContain("year to Aug 2026 $13.96 (as of 09-20;");
+  });
+  it("gives the EPS estimates with how each moved, and says when none are stored", () => {
+    expect(out).toContain("## Analyst Coverage\n\nEPS estimates: quarter to Nov 2026 $3.90, from $3.85 30 days ago; year to Aug 2027 $14.68, unchanged in 30 days (as of 12-21;");
+    expect(formatStockData({ ...inputs(null), analystCoverage: { consensus: null, priceTargets: null } })).toContain("## Analyst Coverage\n\nEPS estimates: none on file");
   });
   it("prints no P/E of Finnhub's in the snapshot", () => {
     expect(out).not.toMatch(/P\/E/);

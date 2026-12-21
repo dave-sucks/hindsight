@@ -19,6 +19,8 @@
  * report's date/bell/estimates, and EPS actual vs estimate for the last FOUR
  * quarters. No past report dates, no revenue history, no post-report price
  * move — so none of those are designed for here. See docs/plans/MARKET_DATA.md.
+ * `estimate` is the analysts' average for that next report and its fiscal
+ * year, each with how it moved in 30 days, on the upcoming column's hover.
  */
 
 import { SectionLabel } from "@/components/domain/section-label";
@@ -27,6 +29,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import { cn } from "@/lib/utils";
 import type { EarningsResponse } from "@/lib/types/thesis-sheet";
 import { daysUntilReport, earningsSoon } from "@/lib/market-data/earnings-window";
+import { currentEstimate, estimateMoves, type EpsEstimateFacts } from "@/lib/market-data/street-consensus";
 
 /** $13.1B / $68.0M / $113.9K — the compact money the earnings surfaces use. */
 export function compactMoney(n: number): string {
@@ -76,7 +79,7 @@ interface Column {
   actual: number | null;
   surprisePct: number | null;
   /** The upcoming report — estimate only, no verdict yet. */
-  upcoming?: { when: string; revenueEstimate: number | null };
+  upcoming?: { when: string; revenueEstimate: number | null; moves: ReturnType<typeof estimateMoves> | null };
 }
 
 // ── The dot plot ─────────────────────────────────────────────────────────────
@@ -157,16 +160,18 @@ function DotPlot({ columns }: { columns: Column[] }) {
  */
 function QuarterDetail({ column: c }: { column: Column }) {
   if (c.upcoming) {
-    const expected = [
-      c.estimate != null ? `${eps(c.estimate)} EPS` : null,
-      c.upcoming.revenueEstimate != null ? `${compactMoney(c.upcoming.revenueEstimate)} revenue` : null,
-    ].filter(Boolean);
+    const { moves, revenueEstimate } = c.upcoming;
+    const revenue = revenueEstimate != null ? `${compactMoney(revenueEstimate)} revenue` : null;
+    const expected = moves?.quarter ? [] : [c.estimate != null ? `${eps(c.estimate)} EPS` : null, revenue].filter(Boolean);
     return (
       <div className="space-y-0.5 tabular-nums">
         <p className="font-medium">
           {c.label} · Reports {c.upcoming.when}
         </p>
         {expected.length > 0 ? <p>Expected {expected.join(", ")}</p> : null}
+        {moves?.quarter ? <p>Expected EPS {moves.quarter}</p> : null}
+        {moves?.quarter && revenue ? <p>Expected {revenue}</p> : null}
+        {moves?.year ? <p>Fiscal year EPS {moves.year}</p> : null}
       </div>
     );
   }
@@ -187,9 +192,11 @@ function QuarterDetail({ column: c }: { column: Column }) {
 
 export function EarningsCard({
   data,
+  estimate = null,
   className,
 }: {
   data: EarningsResponse;
+  estimate?: EpsEstimateFacts | null;
   className?: string;
 }) {
   const scored = data.recent.filter((q) => q.actual != null || q.estimate != null).slice(0, 4);
@@ -209,15 +216,17 @@ export function EarningsCard({
       surprisePct: q.surprisePct,
     }));
   if (data.next) {
+    const current = currentEstimate(estimate, data.latest?.reportDate);
     columns.push({
       key: `next-${data.next.reportDate}`,
       label: quarterLabel(data.next.reportDate, data.next.quarter, data.next.year),
-      estimate: data.next.epsEstimate,
+      estimate: current?.quarterEps ?? data.next.epsEstimate,
       actual: null,
       surprisePct: null,
       upcoming: {
         when: reportWhen(data.next.reportDate, data.next.hour),
         revenueEstimate: data.next.revenueEstimate,
+        moves: current ? estimateMoves(current) : null,
       },
     });
   }

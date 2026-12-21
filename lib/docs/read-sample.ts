@@ -51,6 +51,7 @@ export const CRWD_ROW: Row = {
   chart: { asOf: "2026-10-15", sma20: 402, sma50: 388, sma50Slope: "RISING", sma200: 351, rsi14: 64, low20: 371, high20: 421, high52w: 421, atr14: 9.8, rsVsSpy1M: 4, rsVsSpy3M: 9, volumeAvg20: 4_200_000, move5dPct: 3.1, move20dPct: 7.9 },
   street: { ticker: "CRWD", asOf: "2026-10-16", targetLow: 380, targetAvg: 451, targetHigh: 520, analysts: 30, buy: 23, hold: 7, sell: 0 },
   streetMonthAgo: { targetAvg: 432 },
+  epsEstimate: { ticker: "CRWD", asOf: "2026-10-15", currency: "USD", quarterEnd: "2026-10-31", quarterEps: 1.04, quarterEpsMonthAgo: 0.98, yearEnd: "2027-01-31", yearEps: 4.02, yearEpsMonthAgo: 3.9 },
   resolved: {
     currentPrice: 418.2,
     floorRisk: { line: "At the $384 floor, 14 shares lose $281 — 0.3% of the account." },

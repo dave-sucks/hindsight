@@ -1521,6 +1521,28 @@ model StreetConsensus {
   @@unique([ticker, asOf])
 }
 
+/// The analysts' average EPS estimate for a stock's next quarter to report and
+/// for the fiscal year that quarter is in, each now and a month ago, from Alpha
+/// Vantage (lib/market-data/street-consensus.ts). Pulled at 06:30 ET for the 20
+/// of the book's stocks pulled longest ago, and on demand for a stock with no
+/// row in 14 days. One row per stock, written over; a failed pull writes nothing,
+/// and a stock the source has no estimate for gets a row with none.
+model EpsEstimate {
+  ticker             String @id
+  /// New York date of the pull (YYYY-MM-DD).
+  asOf               String
+  /// What the company reports in; its estimates are in the same currency.
+  currency           String
+  /// The quarter's last day (YYYY-MM-DD).
+  quarterEnd         String?
+  quarterEps         Float?
+  quarterEpsMonthAgo Float?
+  /// The fiscal year's last day (YYYY-MM-DD).
+  yearEnd            String?
+  yearEps            Float?
+  yearEpsMonthAgo    Float?
+}
+
 /// A note written once and read on every stock in its audience: the whole
 /// account, one analyst, or a list of stocks (lib/agent/shared-notes.ts).
 /// The owner's note on one stock is a NOTE line in its Activity instead.

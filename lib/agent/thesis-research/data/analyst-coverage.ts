@@ -2,7 +2,7 @@
  * A stock's Wall Street coverage as get_stocks in full and the Writer's block
  * give it: the rating split and the price-target range, stored in
  * StreetConsensus. No vendor we hold serves the firm-by-firm rating actions
- * (DAV-191) or estimate revisions, so it never names a firm or a revision.
+ * (DAV-191), so it never names a firm.
  */
 
 import { readRatings, type StreetFacts } from "@/lib/market-data/street-consensus";

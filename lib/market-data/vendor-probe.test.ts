@@ -37,6 +37,7 @@ const healthy: ProbeDeps = {
   getStockAssets: jest.fn(async () => [{ symbol: "SMMT", name: "Summit Therapeutics Inc. Common Stock", exchange: "NASDAQ" }]) as never,
   getIntradayCandles: jest.fn(async () => [{ date: "2026-09-09T19:59:00Z", open: 15.5, high: 15.5, low: 15.48, close: 15.48, volume: 12_000 }]) as never,
   sentisenseTargets: jest.fn(async () => ({ asOf: "2026-12-21", targetLow: 8.1546, targetAvg: 31.0897, targetHigh: 64.347, analysts: 13 })),
+  alphaVantageEstimates: jest.fn(async () => [{ date: "2026-12-31", horizon: "fiscal quarter", eps_estimate_average: "-0.2216", eps_estimate_average_30_days_ago: "-0.2015" }]),
 };
 
 const NOW = new Date("2026-09-10T10:25:00Z");
@@ -44,12 +45,13 @@ const NOW = new Date("2026-09-10T10:25:00Z");
 describe("runVendorProbe", () => {
   it("every source answering with a body is ok — an empty calendar week is still an answer", async () => {
     const out = await runVendorProbe("smmt", { now: NOW, deps: healthy });
-    expect(out).toHaveLength(13);
+    expect(out).toHaveLength(14);
     expect(out.every((r) => r.status === "ok")).toBe(true);
     expect(out.find((r) => r.source === "Finnhub earnings calendar")?.detail).toBe("0 reports in 7 days");
     expect(out.find((r) => r.source === "Alpaca intraday bars")).toMatchObject({ status: "ok", detail: "1 one-minute bars, last 19:59Z" });
     expect(out.find((r) => r.source === "SentiSense targets (SMMT)")?.detail).toBe("$8.15–$64.35, avg $31.09, 13 analysts, as of 2026-12-21");
-    expect(summarizeProbe("smmt", out)).toBe("ok=13 empty=0 error=0 (SMMT)");
+    expect(out.find((r) => r.source === "Alpha Vantage EPS estimates (SMMT)")?.detail).toBe("1 quarters and years");
+    expect(summarizeProbe("smmt", out)).toBe("ok=14 empty=0 error=0 (SMMT)");
   });
 
   it("the live price is probed on Alpaca with the mid-cap: before the open it is the last close, with its prior close", async () => {
