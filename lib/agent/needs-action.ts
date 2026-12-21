@@ -454,7 +454,8 @@ export function computeNeedsAction(
   // `openFires` already reads from the newest answer; a declined sale carries its date. What still holds is back tomorrow.
   if (reviewedToday(thesis, now)) {
     const declinedSince = d && new Date(d.lastDeclinedAt) > thesis.lastReviewedAt! ? declined : null;
-    return [promoted, declinedSince, firedEntry].filter((x): x is NeedsAction => x != null);
+    const since: Array<NeedsAction | null> = [promoted, declinedSince, firedEntry];
+    return since.filter((x): x is NeedsAction => x != null);
   }
 
   // 2) TRIGGER_MATCHING_NOW: server-side eval against the fresh quote + time-based predicates. Same `shouldFire` the
