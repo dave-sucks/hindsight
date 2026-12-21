@@ -108,7 +108,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: +296, ER-222: the compounder's return test says that where most of a business's capital is goodwill and intangibles from companies it bought, the bar is read on tangible capital, and the return with them says what its purchases earn.
   // 2026-12-18: +261, ER-223: How a review ends says your call is what you would do with the stock, and the same call at a new price leaves the opinion as it is (it shows its date and price; the note gives today's).
   // 2026-12-21: +175, ER-242: the breakout's rules say a stock up 20% within 3 weeks is held 8 weeks, its floor included (its trim's reason no longer does); ER-243: the gap's buy carries its 5% limit in the trigger, not the words.
-  daily: 45_029,
+  // 2026-12-21: +71, ER-244: the sell-off leader's add asks for a day the stock is up 1% or more, in its trigger and its words.
+  daily: 45_100,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.

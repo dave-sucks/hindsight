@@ -182,8 +182,8 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "EXIT", predicate: sell, rationale: "Under the higher low, the low the stock held as the selling ended, at least a normal day's move (1 ATR) under the buy and never wider than the analyst's stop.", writtenOn: "PROPOSAL", floor: { line: { key: "{higherLow}" }, closestAtr: 1 } },
     {
       action: "ADD",
-      predicate: { match: "all", conditions: [onCloseOver("sma50"), { watch: "volume", value: 1.5 }, afterBuy(5), { watch: "move", is: "above", value: 1, variable: "entry" }] },
-      rationale: "Half again on the first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it: the big buyers are back. The floor stays where the buy put it.",
+      predicate: { match: "all", conditions: [onCloseOver("sma50"), { watch: "volume", value: 1.5 }, upOnTheDay, afterBuy(5), { watch: "move", is: "above", value: 1, variable: "entry" }] },
+      rationale: "Half again on the first close back over the 50-day on heavy volume, on a day it rises, 5 or more trading days after the buy and above it: the big buyers are back. The floor stays where the buy put it.",
       writtenOn: "FILL",
     },
     {

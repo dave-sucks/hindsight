@@ -342,7 +342,7 @@ Buy at half size, on the close, the day a leader knocked down with its whole gro
 **Its rules:**
 
 - Buys half the analyst's trade size: the playbook is still proving itself here
-- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, above the buy; the floor stays where the buy put it
+- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, on a day it rises, above the buy; the floor stays where the buy put it
 - A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
 - Back over its 50-day, the analyst's own sale rules for a leader take over
 - A broken floor sells at the floor, a market flush included
@@ -361,5 +361,5 @@ Buy at half size, on the close, the day a leader knocked down with its whole gro
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Add if above the 50-day average · only on the close and on 1.5× normal volume or more and 5 trading days after the buy and up 1% from what we paid. Half again on the first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it: the big buyers are back. The floor stays where the buy put it.
+- Add if above the 50-day average · only on the close and on 1.5× normal volume or more and up 1% from yesterday's close and 5 trading days after the buy and up 1% from what we paid. Half again on the first close back over the 50-day on heavy volume, on a day it rises, 5 or more trading days after the buy and above it: the big buyers are back. The floor stays where the buy put it.
 - Review if 30 trading days after the buy and below the 50-day average · only on the close. Not back over its 50-day 30 trading days after the buy: the turn is taking too long.
