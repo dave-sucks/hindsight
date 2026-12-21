@@ -37,7 +37,7 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 |---|---|
 | `stock` | The ticker, held or watch, the direction, the playbook by name (or that it has none), the outlook and conviction |
 | `id` | The thesis id a note or a trade names |
-| `triggers` | Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits |
+| `triggers` | Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits. On a holding, its floor says it is the floor and what the position loses or keeps from cost at it, against the account; a holding with no sale protecting it says so |
 | `belief` | The belief |
 | `opinion` | The analyst's full view of the stock at today's price; its first paragraph is the summary |
 | `research` | When the research was written and at what price |
@@ -52,7 +52,6 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 |---|---|---|
 | `analyst` | The analyst that covers it | the read covers more than one analyst |
 | `situations` | Each situation it is in, as its tag: the decision on the table, then why | it is in one |
-| `floor` | The floor: its price today, who set it, how far the price is from it, and what the position loses or keeps from cost at it, against the account | it is held |
 | `expectation` | What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price | its playbook names an expectation |
 | `floor_risk` | How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price | it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell |
 | `buyBlockedByFull` | Its buy can't go through: its analyst holds its limit of stocks | it is watched, its buy fired and its analyst is full |
@@ -64,7 +63,7 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 
 | Field | At a row |
 |---|---|
-| `triggers` | each of its own as its sentence with its id, no reason; an inherited rule only when it fired, the rest said once above the rows |
+| `triggers` | each of its own as its sentence with its id, no reason; an inherited rule only when it fired or is the floor, the rest said once above the rows |
 | `belief` | its first sentence |
 | `opinion` | its first paragraph, the summary |
 | `conviction_rationale` | its first sentence |

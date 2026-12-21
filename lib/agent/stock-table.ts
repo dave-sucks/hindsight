@@ -328,7 +328,7 @@ export function stockTableNote(table: StockTable, blocks = false): string {
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
     `${blocks ? "Each thesis a block, the same fields" : "Each thesis a line, the same columns"} whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. Triggers: the stock's own, each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. ${blocks ? "triggers: the stock's own with their ids, then the ones it inherits," : "Triggers: the stock's own,"} each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
   ].join(" ");
 }
 
@@ -361,11 +361,12 @@ export function thesesIn(data: unknown): Array<Record<string, unknown>> {
 /**
  * Each stock as a block, the way a read at row or full is written: its ticker as a heading, then each cell under its
  * column's name, one a line, a cell with nothing in it left out. `more` adds the lines of the stock's own (its thesis).
+ * The Triggers cell is the line's: in a block the thesis's triggers list says each trigger once, with its id.
  */
 export function stockBlocks(table: StockTable, more: (row: StockTableRow) => string[] = () => []): string[] {
   return groupsOf(table).flatMap((g) =>
     g.rows.map((r) => {
-      const cells = g.columns.filter((c) => c.key !== "ticker").map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE && v !== "");
+      const cells = g.columns.filter((c) => c !== STOCK && c !== TRIGGERS).map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE && v !== "");
       return [`### ${r.ticker}`, ...cells.map(([k, v]) => `${k}: ${v}`), ...more(r)].join("\n");
     }),
   );
