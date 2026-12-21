@@ -18,7 +18,7 @@ import { prisma } from "@/lib/prisma";
 import { writeNote, NOTE_CHARS } from "@/lib/agent/notes";
 import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { withTriggersNow, withoutCard } from "@/lib/agent/tools/thesis-reply";
-import { thesisFields } from "@/lib/agent/tools/thesis-fields";
+import { thesisFields, VERDICTS } from "@/lib/agent/tools/thesis-fields";
 import { reviewProblem } from "@/lib/agent/thesis-review";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { SHARED_NOTE_CHARS, type NoteAudience } from "@/lib/agent/shared-notes";
@@ -86,8 +86,9 @@ function schemaFor(ctx: { runMode?: string; runStock?: unknown; afterAutoTrade?:
   const ticker = z.string().describe("The stock's ticker.");
   // A run across the account (the Portfolio Manager) names whose stock when two analysts have it, as withdraw_trade does.
   if (!isLook(ctx)) return schema.pick(ctx.analystId ? A_RUNS : { ...A_RUNS, analyst: true }).extend({ ticker });
-  // A review ends with its verdict: a note sent without one comes back with what to send (reviewProblem), not a schema error.
-  const look = schema.pick(A_LOOKS).extend({ ticker });
+  // A review ends with its verdict, so its schema requires one of the four: a note sent without one was refused and
+  // sent again, a request each time. A caller that skips the schema still gets reviewProblem's words.
+  const look = schema.pick(A_LOOKS).extend({ ticker, verdict: z.enum(VERDICTS).describe(F.verdict.description ?? "") });
   return ctx.runStock ? look.omit({ ticker: true, trigger_id: true }) : look;
 }
 

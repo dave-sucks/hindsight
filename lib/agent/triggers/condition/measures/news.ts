@@ -8,7 +8,7 @@ export const note: MeasureDef = {
   type: "news",
   label: "News note",
   word: "On",
-  value: { none: true, placeholder: "a high note from the Market Reviewer" },
+  value: { none: true, placeholder: "a high note from the Market Reviewer", pill: { placeholder: "high note" } },
   says: () => "the Market Reviewer writes a high note on it",
   why: () => "a high note from the Market Reviewer",
   wakes: () => "NEWS",

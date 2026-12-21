@@ -42,9 +42,8 @@ describe("the row", () => {
     expect("snapshot" in full).toBe(false);
   });
 
-  it("includes a field the stock has and leaves off one it doesn't: the floor on a holding, the paper record on a promoted stock", () => {
+  it("includes a field the stock has and leaves off one it doesn't: the paper record on a promoted stock", () => {
     const watch = rowForModel(mu({ status: "WATCHING", position: null, floorId: "t_floor" }));
-    expect("floor" in watch).toBe(false);
     expect("paper_record" in watch).toBe(false);
     expect(rowForModel(mu({ status: "PROMOTED", position: null, paperTenureDays: 41, paperRealizedPnl: 812.5, paperReviewCount: 3 })).paper_record).toBe("held 41 days on paper, realized $812.50, 3 reviews");
     // The row names its playbook on the stock line and carries none of its text: that is the playbook's own, up front

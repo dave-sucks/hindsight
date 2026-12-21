@@ -16,7 +16,7 @@ export const volume: MeasureDef = {
   label: "Volume",
   // "on 2× normal volume or more"
   word: "On",
-  value: { suffix: "× normal volume or more", placeholder: "2", range: { what: "Volume", unit: "×", over: 0, max: 50 } },
+  value: { suffix: "× normal volume or more", pill: { suffix: "× avg volume" }, placeholder: "2", range: { what: "Volume", unit: "×", over: 0, max: 50 } },
   // Heavy volume is a sign something happened: its review is news.
   wakes: () => "NEWS",
   fresh: () => ({ watch: "volume" }),
@@ -31,13 +31,14 @@ export const strength: MeasureDef = {
   type: "indicator",
   label: "vs. S&P",
   word: "Ahead of the S&P by",
+  pillWord: "ahead of S&P",
   // "ahead of the S&P by 5 points or more over 3 months"; behind it is legal: "no more than 5 points behind the S&P over 3 months".
   says: (c) => {
     const n = c.value ?? 0;
     const over = WINDOW_WORDS[window(c)] ?? "3 months";
     return n < 0 ? `no more than ${-n} points behind the S&P over ${over}` : `ahead of the S&P by ${n} points or more over ${over}`;
   },
-  value: { suffix: "points or more", placeholder: "0", range: { what: "Strength vs the S&P", unit: " points", min: -100, max: 500 } },
+  value: { suffix: "points or more", pill: { suffix: "pts" }, placeholder: "0", range: { what: "Strength vs the S&P", unit: " points", min: -100, max: 500 } },
   settings: [
     {
       key: "window",
@@ -45,9 +46,9 @@ export const strength: MeasureDef = {
       default: "3M",
       identity: true,
       options: [
-        { value: "1M", label: "Over 1 month" },
-        { value: "3M", label: "Over 3 months" },
-        { value: "6M", label: "Over 6 months" },
+        { value: "1M", label: "Over 1 month", pill: "1M" },
+        { value: "3M", label: "Over 3 months", pill: "3M" },
+        { value: "6M", label: "Over 6 months", pill: "6M" },
       ],
     },
   ],
@@ -66,7 +67,7 @@ export const gap: MeasureDef = {
   label: "Gap up",
   // "gapped up 8% or more"
   word: "Gapped up",
-  value: { suffix: "% or more", placeholder: "4", range: { what: "A gap", unit: "%", over: 0, max: 100 } },
+  value: { suffix: "% or more", pill: { suffix: "%" }, placeholder: "4", range: { what: "A gap", unit: "%", over: 0, max: 100 } },
   rises: () => true,
   wakes: () => "NEWS",
   fresh: () => ({ watch: "gap" }),
@@ -110,8 +111,10 @@ export const higherLow: MeasureDef = {
   label: "Higher low",
   // "holding a higher low 3% or more above the 60-day low"
   word: "Holding a higher low",
+  pillWord: "higher low",
   value: {
     suffix: `% or more above the ${FLUSH_LOOKBACK}-day low`,
+    pill: { suffix: `% over ${FLUSH_LOOKBACK}d low` },
     placeholder: "3",
     range: { what: "A higher low", unit: "%", min: 0, max: 50 },
   },
@@ -132,8 +135,8 @@ export const groupFund: MeasureDef = {
   type: "indicator",
   label: "Group's fund",
   buttons: [
-    { is: "above", label: "Above", means: "the stock's group fund (its GICS industry's, else its sector's) is above the average" },
-    { is: "below", label: "Below", means: "it is below the average" },
+    { is: "above", label: "Above", means: "the stock's group fund (its GICS industry's, else its sector's) is above the average", pill: "group above" },
+    { is: "below", label: "Below", means: "it is below the average", pill: "group below" },
   ],
   value: { none: true, placeholder: "Choose an average" },
   variables: {
@@ -150,7 +153,7 @@ export const groupFund: MeasureDef = {
       default: false,
       options: [
         { value: false, label: "Any time in the day" },
-        { value: true, label: "Only on the close" },
+        { value: true, label: "Only on the close", pill: "" },
       ],
     },
   ],
@@ -177,10 +180,10 @@ export const groupMove: MeasureDef = {
   type: "indicator",
   label: "vs. its group",
   buttons: [
-    { is: "below", label: "Behind", means: "the stock's move on the day is that many points or more under its group fund's (its GICS industry's, else its sector's)" },
-    { is: "above", label: "Ahead", means: "the stock's move on the day is that many points or more over its group fund's" },
+    { is: "below", label: "Behind", means: "the stock's move on the day is that many points or more under its group fund's (its GICS industry's, else its sector's)", pill: "behind group" },
+    { is: "above", label: "Ahead", means: "the stock's move on the day is that many points or more over its group fund's", pill: "ahead of group" },
   ],
-  value: { suffix: "points on the day", placeholder: "4", range: { what: "The move against its group", unit: " points", over: 0, max: 50 } },
+  value: { suffix: "points on the day", pill: { suffix: "pts" }, placeholder: "4", range: { what: "The move against its group", unit: " points", over: 0, max: 50 } },
   // "behind its group's fund by 4 points or more on the day"
   says: (c) => `${c.is === "above" ? "ahead of" : "behind"} its group's fund by ${c.value ?? 0} points or more on the day`,
   why: (c) => `${c.is === "above" ? "ahead of" : "behind"} its group by ${c.value ?? 0} points on the day`,

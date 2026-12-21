@@ -139,7 +139,7 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_stoc
     for (const k of ["playbook_checks", "setup"]) expect([k, k in full]).toEqual([k, false]);
     // A sale signal reads the position and the KPIs, not the Street or the writer's dated read.
     rowDepth(row, saved, ["kpis"], ["position", "watched"]);
-    expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.nvda.fire.triggerId.slice(0, 4)}`))).toMatch(/^Sell if below \$236 · met now, the price 0\.7% under it · fired 10-08 13:31 ET/);
+    expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.nvda.fire.triggerId.slice(0, 4)}`))).toMatch(/^Sell if below \$236 · met now, the price 0\.7% under it · the floor: at it the position keeps \$587 of gain, 0\.6% of the account · fired 10-08 13:31 ET/);
     expect(prompt).toContain(rowText(row));
     expect(prompt).toContain(situationText("SALE_FIRED", true));
     expect(prompt).toContain(`(trigger ${fx.nvda.fire.triggerId.slice(0, 4)}).`);

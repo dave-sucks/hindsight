@@ -460,8 +460,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-17: +2,228, ER-189 #1571, #1572 and H: get_analysts and get_playbooks join the list, and get_stocks says the stock table is read before the first message.
   // 2026-12-17: +38, ER-204: get_news says its default window, the close before the last session, in its description and on `since`.
   // 2026-12-18: +18, ER-218: get_stocks' full depth names the whole opinion and the bear case, not the bull case.
-  // 2026-12-19: −43, ER-238 review: get_stocks' row says a block's cells and the floor as #1619 (ER-236) leaves them (the floor on its own trigger's line), and no longer says when to read a stock again (#1617, ER-232, says it in the instructions).
-  "research-run": 35_154,
+  // 2026-12-19: +60, ER-237: a look's write_note requires its verdict, one of the four (five notes refused for leaving it out, Dec 14–18).
+  // 2026-12-19: +37, ER-238 review: get_stocks' row says a block's cells and the floor as #1619 (ER-236) leaves them (the floor on its own trigger's line).
+  "research-run": 35_294,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -564,8 +565,9 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-18: +18, the same.
   // 2026-12-19: −720, measured as the trigger run is sent its tools, with its stock (runStock, tactical-run.ts): the fields code fills leave sell, add, withdraw_trade, propose_move, stop_watching, write_note and edit_triggers.
   // 2026-12-19: −5,570, ER-238: a run on one stock is sent get_stocks' read by ticker or id at a depth, not the screen's filters and sorts (8,967 → 3,397).
-  // 2026-12-19: −43, ER-238 review: the same get_stocks words.
-  tactical: 25_798,
+  // 2026-12-19: −43, ER-238 review: the same get_stocks words, without when to read a stock again (trigger-run.md says it).
+  // 2026-12-19: +60, ER-237: the same write_note verdict.
+  tactical: 25_858,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -696,8 +698,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-17: +71, get_analysts says each analyst's line names the stocks it may cover.
   // 2026-12-18: +17, get_writeups names the desk review among the agents that keep one.
   // 2026-12-18: +18, the same.
-  // 2026-12-19: −43, ER-238 review: get_stocks' row says a block's cells and the floor as #1619 (ER-236) leaves them (the floor on its own trigger's line), and no longer says when to read a stock again (#1617, ER-232, says it in the instructions).
-  principal: 45_504,
+  // 2026-12-19: +37, ER-238 review: get_stocks' row says a block's cells and the floor as #1619 (ER-236) leaves them (the floor on its own trigger's line).
+  principal: 45_584,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 /** The trigger run is sent its tools with its stock set (tactical-run.ts), so it is measured that way. */

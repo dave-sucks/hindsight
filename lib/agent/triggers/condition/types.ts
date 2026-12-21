@@ -95,8 +95,11 @@ export interface SettingDef {
   key: string;
   /** Where its number may sit, when it is a number. */
   range?: Range;
-  /** The select above the input. A setting with no options is one only an agent writes; the form carries it unchanged. */
-  options?: readonly { value: SettingValue; label: string }[];
+  /**
+   * The select above the input. A setting with no options is one only an agent writes; the form carries it unchanged.
+   * `pill` is the pill's own word for a choice ("1M"), "" when the pill says it without words (the close's icon).
+   */
+  options?: readonly { value: SettingValue; label: string; pill?: string }[];
   /** The select's name, for screen readers. */
   label?: string;
   default?: SettingValue;
