@@ -836,9 +836,12 @@ export function ThesisBody({
       <AnalystCards coverage={coverage} currentPrice={quote?.currentPrice ?? null} entry={holding ? holding.avgCost : null} />
     );
 
+  // What a two-column page has in its sidebar and a one-column page shows in the body, where the sheet does.
+  const oneColumnOnly = surface === "page" ? "lg:hidden" : undefined;
+
   // The active position, one element in two looks (the owner's design,
-  // 2026-11-05): the banner under the price on the sheet, the card at the top
-  // of a page's sidebar, each in every state. On a page its click opens the
+  // 2026-11-05): the banner under the price on the sheet and on a one-column
+  // page, the card at the top of a page's sidebar, each in every state. On a page its click opens the
   // Transactions tab; on the sheet it opens the trade's page.
   // The Transactions tab's fills: the stock page hands in the stock's; the sheet and the trade page have the thesis's.
   const fills: FillFacts[] = transactions ?? state.fills ?? [];
@@ -857,11 +860,15 @@ export function ThesisBody({
         fills,
       }
     : null;
-  const tradeBanner = tradeProps && surface === "sheet" ? <TradeSummary look="banner" {...tradeProps} /> : null;
+  const tradeBanner = tradeProps ? (
+    <div className={oneColumnOnly}>
+      <TradeSummary look="banner" {...tradeProps} />
+    </div>
+  ) : null;
   const tradeCard = tradeProps && surface === "page" ? <TradeSummary look="card" {...tradeProps} /> : null;
   // The stock cards — Wall Street, the earnings record — built once. With a
-  // sidebar (the page) they go there; without one (the sheet) they close the
-  // Company tab.
+  // sidebar (a two-column page) they go there; without one (the sheet, a
+  // one-column page) they close the Company tab.
   // One tight group (the owner, 2026-11-06): the three cards sit close, apart from the section gap around them.
   const stockCards = (
     <div className="space-y-3">
@@ -927,7 +934,7 @@ export function ThesisBody({
     />
   );
   const companyContent = (
-    <CompanyView state={state} ticker={ticker} chips={factChips} ranges={quote?.ranges ?? []} cards={surface === "sheet" ? stockCards : null} />
+    <CompanyView state={state} ticker={ticker} chips={factChips} ranges={quote?.ranges ?? []} cards={<div className={oneColumnOnly}>{stockCards}</div>} />
   );
   const activityContent = (
     <>

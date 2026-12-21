@@ -7,8 +7,9 @@
  * once sold), and it reads one way on the sheet and one way on a page, in
  * every state — proposal waiting, holding, closed.
  *
- *   • "banner" — the sheet's: a plain muted card under the price, a step
- *     less rounded, a link to the stock's page; the title row (the answer
+ *   • "banner" — the sheet's, and a page's in one column: a plain muted card
+ *     under the price, a step less rounded, a link to the stock's page (on a
+ *     page its click opens the Transactions tab); the title row (the answer
  *     buttons at its right while a proposal waits), then the sentence with
  *     the gain, a hair below; a waiting proposal's reason under them on a
  *     click, in which case the card is not a link.
@@ -78,7 +79,7 @@ export type TradeSummaryProps = {
   pnl: TradeSummaryPnl;
   pendingProposal: ThesisPendingProposal | null;
   direction: "LONG" | "SHORT" | null;
-  /** Given (a page), the card's click opens the Transactions tab. The sheet's banner is a link to the stock's page instead. */
+  /** Given (a page), the click opens the Transactions tab. The sheet's banner is a link to the stock's page instead. */
   onOpen?: () => void;
   /** The thesis's trades all in; the page card's footnote counts the past ones. */
   trades?: { count: number; realized: number } | null;
@@ -416,7 +417,7 @@ function NoteClamp({ text }: { text: string }) {
 // buttons are a row of their own at the foot, the reason's first two lines sit
 // above them, and a click anywhere else opens or closes the rest of it.
 function TradeBanner(props: TradeSummaryProps) {
-  const { ticker, position, header } = props;
+  const { ticker, position, header, onOpen } = props;
   const { pp, sentence, gain, title, action, dotClass, reviewSlot, proposal, reason, proposed, legs, settled, noShares } = describeTrade(props);
   const [expanded, setExpanded] = useState(false);
   const proposedBuy = noShares;
@@ -468,6 +469,13 @@ function TradeBanner(props: TradeSummaryProps) {
   if (proposal) {
     return (
       <Card className={cn(card, "cursor-pointer")} onClick={() => setExpanded((v) => !v)}>
+        {body}
+      </Card>
+    );
+  }
+  if (onOpen) {
+    return (
+      <Card className={cn(card, "cursor-pointer transition-colors hover:bg-muted/60")} onClick={onOpen}>
         {body}
       </Card>
     );
