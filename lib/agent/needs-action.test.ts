@@ -239,6 +239,57 @@ describe("computeNeedsAction — a sale waiting for the principal silences nothi
   });
 });
 
+// MU, 2026-12-21: its sell trigger fired at 10:00 and a trigger run reviewed it; the 10:03 morning run was handed
+// "Possible sell" and "Floor to fix" again and wrote the same note. A review answers every situation for the day.
+describe("computeNeedsAction — a review answers the stock for the day", () => {
+  const at = (iso: string) => new Date(iso);
+  const morning = at("2026-12-21T15:03:00Z"); // 10:03 ET
+  const SELL: Trigger = { id: "sell", predicate: { watch: "price", is: "below", value: 792 }, action: "EXIT", rationale: "r", lastFiredAt: "2026-12-21T15:00:00.000Z" };
+  const FLOOR: Trigger = { id: "floor", predicate: { watch: "price", is: "below", value: 710 }, action: "EXIT", rationale: "r" };
+  const DAILY: Trigger = { id: "daily", predicate: { watch: "repeat", value: 1 }, action: "REVIEW", rationale: "r" };
+  const mu = (reviewed: string | null, over: Record<string, unknown> = {}) => ({
+    thesis: {
+      ...baseThesis, status: "HOLDING", triggers: [SELL, FLOOR, DAILY], avgCost: 689.05, quantity: 31, peakPrice: 990, floorWidthPct: 8,
+      lastReviewedAt: reviewed ? at(reviewed) : null,
+    },
+    activity: [] as Array<{ type: string; triggerId?: string; timestamp: Date }>,
+    latestQuote: { price: 783.09, changePct: -2.9 },
+    now: morning,
+    ...over,
+  });
+  const kinds = (i: Parameters<typeof computeNeedsAction>[0]) => computeNeedsAction(i).map((f) => f.kind);
+
+  it("lists nothing when an agent reviewed it minutes ago and nothing came after", () => {
+    expect(kinds(mu("2026-12-21T15:01:00Z"))).toEqual([]);
+  });
+
+  it("lists what still holds the next morning, and on a stock never reviewed", () => {
+    const all = ["TRIGGER_MATCHING_NOW", "UNPROTECTED_GAIN", "REVIEW_DUE"];
+    expect(kinds(mu("2026-12-18T21:30:00Z"))).toEqual(all);
+    expect(kinds(mu(null))).toEqual(all);
+  });
+
+  it("the day is New York's: a review at 8 PM ET the evening before is not today's", () => {
+    expect(kinds(mu("2026-12-21T01:00:00Z"))).toContain("TRIGGER_MATCHING_NOW");
+  });
+
+  it("a trigger that fired after the review lists it the same day, alone", () => {
+    const filing = { type: "TRIGGER_FIRED", triggerId: "floor", timestamp: at("2026-12-21T15:02:00Z") };
+    expect(kinds(mu("2026-12-21T14:35:00Z", { activity: [filing] }))).toEqual(["TRIGGER_FIRED"]);
+  });
+
+  it("a sale the owner declined after the review comes back, one declined before it does not", () => {
+    const declined = (lastDeclinedAt: string) => ({ declinedSale: { declineCount: 1, lapseCount: 0, lastDeclinedAt, rejectMessage: "not yet", floorPrice: 792, recentLow: 764 } });
+    expect(kinds(mu("2026-12-21T14:35:00Z", declined("2026-12-21T14:50:00.000Z")))).toEqual(["SALE_DECLINED"]);
+    expect(kinds(mu("2026-12-21T14:35:00Z", declined("2026-12-18T14:50:00.000Z")))).toEqual([]);
+  });
+
+  it("a promoted stock stays until it is decided", () => {
+    const i = mu("2026-12-21T14:35:00Z");
+    expect(kinds({ ...i, thesis: { ...i.thesis, status: "PROMOTED" } })).toEqual(["PROMOTED_AWAITING_RESOLUTION"]);
+  });
+});
+
 describe("computeNeedsAction — TRIGGER_FIRED precedence", () => {
   it("returns TRIGGER_FIRED when latest ThesisUpdate is an unanswered fire", () => {
     const result = leadOf({

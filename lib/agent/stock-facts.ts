@@ -9,7 +9,7 @@
 import { capacityFrom, slotRows, slotsWhere } from "@/lib/agent/slots";
 import { prisma } from "@/lib/prisma";
 import { analystOf } from "@/lib/agent/analyst-scope";
-import { computeNeedsAction, type NeedsAction } from "@/lib/agent/needs-action";
+import { computeNeedsAction, reviewedToday, type NeedsAction } from "@/lib/agent/needs-action";
 import { loadWorkInputs, type WorkContext, type WorkLoad } from "@/lib/agent/work-inputs";
 import type { StockContext } from "@/lib/agent/stock-context";
 import { stockContextFor } from "@/lib/agent/stock-context-for";
@@ -215,12 +215,14 @@ export async function loadStockFacts(theses: FactsRow[], ctx: FactsContext): Pro
   const sources = new Map<string, SituationSources>();
   for (const t of theses) {
     const r = resolved.get(t.id);
+    // Today's review answers a buy still true, or one a full analyst can't take, as it answers the flags.
+    const answered = reviewedToday({ lastReviewedAt: load.inputs.get(t.id)?.thesis.lastReviewedAt }, now);
     sources.set(t.id, {
       needs: needs.get(t.id) ?? [],
       triggers: load.ladders.get(t.id) ?? [],
       status: t.status,
-      actionability: r?.actionability ?? null,
-      buyBlockedByFull: blocked.has(t.id),
+      actionability: answered ? null : (r?.actionability ?? null),
+      buyBlockedByFull: blocked.has(t.id) && !answered,
     });
   }
 

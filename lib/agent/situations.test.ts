@@ -19,7 +19,7 @@ const fire = (triggerId: string, hoursAgo = 2) => ({ type: "TRIGGER_FIRED", time
 
 function input(thesis: Partial<NeedsActionInput["thesis"]>, over: Partial<NeedsActionInput> = {}): NeedsActionInput {
   return {
-    thesis: { id: "t", direction: "LONG", status: "HOLDING", triggers: [], createdAt: new Date("2026-04-01T00:00:00Z"), lastReviewedAt: NOW, ...thesis },
+    thesis: { id: "t", direction: "LONG", status: "HOLDING", triggers: [], createdAt: new Date("2026-04-01T00:00:00Z"), lastReviewedAt: new Date(NOW.getTime() - 24 * 3_600_000), ...thesis },
     latestQuote: { price: 100, changePct: 0 },
     now: NOW,
     ...over,

@@ -88,7 +88,7 @@ describe("the daily run's 'matching now' respects the close", () => {
         status: "WATCHING",
         triggers: [closeBuy],
         createdAt: new Date("2026-09-01T00:00:00Z"),
-        lastReviewedAt: new Date(now),
+        lastReviewedAt: new Date("2026-09-09T14:00:00Z"), // the day before: today's review would answer it
       },
       latestQuote: { price: 520, changePct: 1 },
       now: new Date(now),
