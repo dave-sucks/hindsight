@@ -98,11 +98,12 @@ export async function finnhub(
       try {
         t0 = Date.now();
         const res = await fetch(url, {
-          // Quotes, company news and the earnings calendar bypass the Data
-          // Cache outright (it outlives a run: a retry could be handed the
-          // morning's copy, and a close pass a calendar from before the
-          // reports posted); slower endpoints keep it.
-          ...(liveQuote || endpoint === "/company-news" || endpoint === "/calendar/earnings"
+          // Quotes, company news, the earnings calendar and the company
+          // profile bypass the Data Cache outright (it outlives a run: a retry
+          // could be handed the morning's copy, a close pass a calendar from
+          // before the reports posted, and the evening's market cap last
+          // month's); slower endpoints keep it.
+          ...(liveQuote || endpoint === "/company-news" || endpoint === "/calendar/earnings" || endpoint === "/stock/profile2"
             ? { cache: "no-store" as const }
             : { next: { revalidate: 300 } }),
           signal: AbortSignal.timeout(API_TIMEOUT_MS),

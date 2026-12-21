@@ -20,7 +20,7 @@
 
 import { finnhub } from "@/lib/agent/research-helpers";
 import { getAlpacaMovers } from "@/lib/market-data/alpaca-screener";
-import { getBars, getSnapshots, type AlpacaCredentials } from "@/lib/alpaca";
+import { getBars, getSnapshots, getStockAssets, type AlpacaCredentials } from "@/lib/alpaca";
 import { quoteFromSnapshot } from "@/lib/market-data/live-quote";
 import { getIntradayCandles } from "@/lib/actions/finnhub.actions";
 import { nasdaqAnalyst, readTargets } from "@/lib/market-data/street-consensus";
@@ -41,11 +41,12 @@ export interface ProbeDeps {
   getAlpacaMovers: typeof getAlpacaMovers;
   getBars: typeof getBars;
   getSnapshots: typeof getSnapshots;
+  getStockAssets: typeof getStockAssets;
   getIntradayCandles: typeof getIntradayCandles;
   nasdaq: typeof nasdaqAnalyst;
 }
 
-const DEFAULT_DEPS: ProbeDeps = { finnhub, getAlpacaMovers, getBars, getSnapshots, getIntradayCandles, nasdaq: nasdaqAnalyst };
+const DEFAULT_DEPS: ProbeDeps = { finnhub, getAlpacaMovers, getBars, getSnapshots, getStockAssets, getIntradayCandles, nasdaq: nasdaqAnalyst };
 
 /** The mid-cap used when the book has nothing held. */
 export const DEFAULT_PROBE_TICKER = "SMMT";
@@ -144,6 +145,15 @@ export async function runVendorProbe(
         }),
       ),
     );
+    // The market caps the evening asks for (stock-list.ts).
+    out.push(
+      await timed("Finnhub company profile", async () =>
+        classify(await d.finnhub(`/stock/profile2?symbol=${T}`, 1), (data) => {
+          const cap = (data as { marketCapitalization?: number }).marketCapitalization;
+          return { ok: typeof cap === "number" && cap > 0, detail: cap ? `market cap ${Math.round(cap)} million` : "no market cap" };
+        }),
+      ),
+    );
     // A quiet calendar week is a real state: the key being an array is the
     // "answered" test, not the count.
     out.push(
@@ -195,7 +205,9 @@ export async function runVendorProbe(
         ? { status: "ok" as const, detail: `${n} most-active names` }
         : { status: "empty" as const, detail: "empty movers list" };
     });
-    return [quote, bars, minutes, screener];
+    // The evening's list of every stock; it throws on an empty one.
+    const list = await timed("Alpaca stock list", async () => ({ status: "ok" as const, detail: `${(await d.getStockAssets()).length} listings` }));
+    return [quote, bars, minutes, screener, list];
   };
 
   // Nasdaq's website feed behind the Street targets, always on SMMT (a held

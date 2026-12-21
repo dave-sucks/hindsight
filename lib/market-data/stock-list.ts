@@ -1,119 +1,145 @@
 /**
- * The whole market's stock list, from Nasdaq's website screener JSON (no key;
- * the same site as street-consensus.ts, so the same browser User-Agent). One
- * call returns every US listing (7,334 on 2026-12-07). This file is the call,
- * the parser and which listings count as a common stock; the store is
- * market-prices.ts. Review 5.9-1.
+ * The whole market's stock list: every company's common stock Alpaca lists on
+ * a US exchange. This file is which of Alpaca's assets count, and what
+ * Finnhub's company profile says a stock is worth; the store is
+ * market-prices.ts, the call for the list getStockAssets (lib/alpaca.ts).
  *
- * The sector and industry words are Nasdaq's, kept only as hints: a stock's
- * sector in Hindsight is its GICS sector (lib/universe/stock-gics.ts).
+ * Nobody we hold a plan with sends the whole market's caps in one call, so a
+ * stock's cap is the stored one moved by our own prices each evening
+ * (movedCaps, market-prices.ts), and one stock in twenty is asked of Finnhub
+ * again each evening, for the shares issued, bought back or merged in since.
  */
 
-const URL = "https://api.nasdaq.com/api/screener/stocks?tableonly=true&limit=10000&download=true";
-
-/** The reply is one 7,000-row JSON body; the site is slow some evenings (Dec 17: three 30-second timeouts). */
-const NASDAQ_TIMEOUT_MS = 60_000;
-
-const HEADERS = {
-  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-  Accept: "application/json",
-};
+import type { AlpacaAsset } from "@/lib/alpaca";
+import { finnhub } from "@/lib/agent/research-helpers";
 
 export interface Listing {
-  /** Alpaca's spelling: a share class is BRK.B, never Nasdaq's BRK/B. */
   symbol: string;
-  name: string;
-  /** Dollars, or null when Nasdaq has none. */
+  /** Dollars, or null when nobody has said. */
   marketCap: number | null;
-  vendorSector: string | null;
-  vendorIndustry: string | null;
-  ipoYear: number | null;
 }
 
-/** Nasdaq's raw rows. Throws on a non-200, a timeout or a reply without rows. */
-export async function fetchNasdaqListings(): Promise<unknown[]> {
-  const res = await fetch(URL, { headers: HEADERS, cache: "no-store", signal: AbortSignal.timeout(NASDAQ_TIMEOUT_MS) });
-  if (!res.ok) throw new Error(`nasdaq screener HTTP ${res.status}`);
-  const body = (await res.json()) as { data?: { rows?: unknown } };
-  const rows = body?.data?.rows;
-  if (!Array.isArray(rows) || rows.length === 0) throw new Error("nasdaq screener: no rows");
-  return rows;
-}
+/** Where a company's stock lists. Alpaca's ARCA is funds, its OTC isn't an exchange. */
+const EXCHANGES = new Set(["NYSE", "NASDAQ", "AMEX", "BATS"]);
 
-// A listing that is not a company's common stock, by its name: a SPAC's
-// warrants, units and rights; preferreds, notes and baby bonds (a coupon rate
-// in the name); a depositary share on a preferred; a closed-end fund. "American Depositary
-// Shares" (ADRs) and a partnership's common units are stocks.
+// A listing that is not a company's common stock: by its symbol, a preferred,
+// warrant, unit or right; by its name, a SPAC's warrants, units and rights,
+// notes and baby bonds (a coupon rate in the name), a preferred or a
+// depositary share on one, a fund. "American Depositary Shares" (ADRs), on a
+// preferred too (Bradesco's), and a partnership's common units are stocks.
+const NOT_A_STOCK_SYMBOL = /\.(PR[A-Z]*|WS[A-Z]*|U|RT?)$/;
 const NOT_A_STOCK = [
   /\bwarrants?\b/i,
   /\brights?\b/i,
   /\d(\.\d+)?\s*%/,
   /\bnotes?\b[^]*\bdue\b/i,
   /\bdebentures?\b/i,
-  /\bpreferred (stock|shares)\b/i,
   /\bperpetual\b/i,
   /\bfunds?\b/i,
+  /\bET[FN]s?\b/,
 ];
 const UNITS = /\bunits?\b/i;
 const PARTNERSHIP_UNITS = /\b(common units|partnership units|l\.?p\.?|limited partnership)\b/i;
-const DEPOSITARY = /\bdepositary shares?\b/i;
-const ADR = /\bamerican depositary\b/i;
+const PREFERRED_OR_DEPOSITARY = /\b(preferred (stock|shares)|depositary shares?)\b/i;
+// No word boundary before it: Alpaca runs some names together ("Banco de ChileAmerican Depositary Shares").
+const ADR = /american depositary/i;
 
 /** Is this listing a company's common stock (or an ADR, or a partnership's units)? */
 export function isCommonStock(symbol: string, name: string): boolean {
-  if (!symbol || symbol.includes("^")) return false;
+  if (!symbol || NOT_A_STOCK_SYMBOL.test(symbol)) return false;
   if (NOT_A_STOCK.some((re) => re.test(name))) return false;
   if (UNITS.test(name) && !PARTNERSHIP_UNITS.test(name)) return false;
-  if (DEPOSITARY.test(name) && !ADR.test(name)) return false;
-  return true;
+  return ADR.test(name) || !PREFERRED_OR_DEPOSITARY.test(name);
 }
 
-function numberOrNull(v: unknown): number | null {
-  if (typeof v !== "string" && typeof v !== "number") return null;
-  const n = Number(String(v).replace(/[$,]/g, ""));
-  return Number.isFinite(n) && n > 0 ? n : null;
+/**
+ * Alpaca's assets → the common stocks, by symbol. `inSec` is whether the SEC's
+ * company list has the ticker: a fund isn't on it, whatever its name (QQQ),
+ * and neither are the few banks that report to their bank's regulator instead
+ * (TOWN), whose names say Common Stock.
+ */
+export function commonStocks(assets: AlpacaAsset[], inSec: (symbol: string) => boolean): string[] {
+  const out = new Set<string>();
+  for (const { symbol, name, exchange } of assets) {
+    if (!EXCHANGES.has(exchange) || !isCommonStock(symbol, name)) continue;
+    if (inSec(symbol) || /\bcommon stock\b/i.test(name)) out.add(symbol);
+  }
+  return [...out].sort();
 }
 
-function wordOrNull(v: unknown): string | null {
-  return typeof v === "string" && v.trim() ? v.trim() : null;
+// ── The caps asked of Finnhub ───────────────────────────────────────────────
+
+/** Every stock is asked once in this many weekday evenings: about 280 stocks an evening. */
+export const CAP_EVENINGS = 20;
+
+/** The stocks whose cap is asked this evening: one in twenty, each on its own evening whatever else joins the list. */
+export function capsDueOn(symbols: string[], today: string): string[] {
+  const day = Date.parse(`${today}T12:00:00Z`) / 86_400_000;
+  // 1970-01-01 was a Thursday: count whole weeks from a Monday, five evenings each.
+  const sinceMonday = Math.floor(day) + 3;
+  const evening = Math.floor(sinceMonday / 7) * 5 + Math.min(sinceMonday % 7, 4);
+  const slot = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9_973, 0) % CAP_EVENINGS;
+  return symbols.filter((s) => slot(s) === evening % CAP_EVENINGS);
 }
 
-/** Nasdaq's rows → the common stocks on the list, in Alpaca's spelling. A malformed row is skipped. */
-export function parseListings(rows: unknown[]): Listing[] {
-  const out: Listing[] = [];
-  const seen = new Set<string>();
-  for (const raw of rows) {
-    if (!raw || typeof raw !== "object") continue;
-    const r = raw as Record<string, unknown>;
-    const symbol = typeof r.symbol === "string" ? r.symbol.trim().toUpperCase().replace("/", ".") : "";
-    const name = typeof r.name === "string" ? r.name.trim() : "";
-    if (!symbol || !name || !isCommonStock(symbol, name) || seen.has(symbol)) continue;
-    seen.add(symbol);
-    const ipo = numberOrNull(r.ipoyear);
-    out.push({
-      symbol,
-      name,
-      marketCap: numberOrNull(r.marketCap),
-      vendorSector: wordOrNull(r.sector),
-      vendorIndustry: wordOrNull(r.industry),
-      ipoYear: ipo != null && Number.isInteger(ipo) ? ipo : null,
-    });
+/** What Finnhub says a stock is worth, in dollars, and the price its cap was worked out at (its cap over its shares). */
+export interface FinnhubCap {
+  symbol: string;
+  marketCap: number;
+  price: number;
+}
+
+/**
+ * One company profile → its cap, or null when it isn't this listing's. Asked
+ * for a foreign company's US shares, Finnhub answers for the home listing, its
+ * cap in the home currency (TSM as 2330.TW in Taiwan dollars) and its currency
+ * field no guide (ENIC's says USD on a cap in Chilean pesos): only an answer
+ * under the ticker asked is in dollars.
+ */
+export function capFromProfile(symbol: string, profile: unknown): FinnhubCap | null {
+  const p = profile as { ticker?: unknown; marketCapitalization?: unknown; shareOutstanding?: unknown } | null;
+  if (!p || p.ticker !== symbol) return null;
+  const { marketCapitalization: cap, shareOutstanding: shares } = p;
+  if (typeof cap !== "number" || typeof shares !== "number" || !(cap > 0) || !(shares > 0)) return null;
+  return { symbol, marketCap: cap * 1e6, price: cap / shares };
+}
+
+/** 40 calls a minute of the plan's 60: chat and the runs share the key. */
+const ASK_GAP_MS = 1_500;
+
+/** Ask Finnhub for some stocks' caps, one at a time; one it has no answer for is left out. */
+export async function askCaps(symbols: string[], gapMs = ASK_GAP_MS): Promise<FinnhubCap[]> {
+  const out: FinnhubCap[] = [];
+  for (const [i, symbol] of symbols.entries()) {
+    if (i > 0) await new Promise((r) => setTimeout(r, gapMs));
+    const cap = capFromProfile(symbol, (await finnhub(`/stock/profile2?symbol=${encodeURIComponent(symbol)}`, 1)).data);
+    if (cap) out.push(cap);
   }
   return out;
 }
 
+type Closes = ReadonlyMap<string, { date: string; close: number }[]>;
+
 /**
- * The market-cap floor the list follows: the lowest `marketCapMin` among the
- * analysts, or none (null) when any analyst has none, or there are no analysts.
- * The table covers every stock any analyst could buy.
+ * The session Finnhub's caps are from: the one whose stored close is the price
+ * most of them were worked out at. Finnhub doesn't say, and its caps can be a
+ * session behind ours. The newest on a tie; null when no price matches one.
  */
-export function marketCapFloor(floors: (number | bigint | null)[]): number | null {
-  if (floors.length === 0 || floors.some((f) => f == null)) return null;
-  return Math.min(...floors.map((f) => Number(f)));
+export function sessionOf(caps: FinnhubCap[], closes: Closes): string | null {
+  const votes = new Map<string, number>();
+  for (const { symbol, price } of caps)
+    for (const { date, close } of closes.get(symbol) ?? []) if (Math.abs(price / close - 1) < 0.002) votes.set(date, (votes.get(date) ?? 0) + 1);
+  return [...votes].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0]?.[0] ?? null;
 }
 
-/** The listings at or above the floor; with a floor, one with no market cap is left out. */
-export function inUniverse(listings: Listing[], floor: number | null): Listing[] {
-  if (floor == null) return listings;
-  return listings.filter((l) => l.marketCap != null && l.marketCap >= floor);
+/** Finnhub's caps brought from their own session to each stock's newest stored close; one without a close that session is left out. */
+export function capsTonight(caps: FinnhubCap[], closes: Closes): { session: string | null; listings: Listing[] } {
+  const session = sessionOf(caps, closes);
+  const listings = caps.flatMap(({ symbol, marketCap }) => {
+    const own = closes.get(symbol) ?? [];
+    const then = own.find((c) => c.date === session);
+    const newest = own.reduce<{ date: string; close: number } | null>((a, c) => (a == null || c.date > a.date ? c : a), null);
+    return then && newest && then.close > 0 ? [{ symbol, marketCap: (marketCap * newest.close) / then.close }] : [];
+  });
+  return { session, listings };
 }

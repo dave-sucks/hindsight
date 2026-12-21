@@ -1,6 +1,6 @@
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { prisma } from "@/lib/prisma";
-import { daysBefore, HISTORY_DAYS, nyDate, planFill, storedListings, storedMatches } from "./market-prices";
+import { daysBefore, HISTORY_DAYS, movedCaps, nyDate, planFill, storedList, storedMatches } from "./market-prices";
 
 describe("daysBefore / nyDate", () => {
   it("counts calendar days across a month and a year", () => {
@@ -60,21 +60,32 @@ describe("storedMatches", () => {
   });
 });
 
-describe("storedListings", () => {
+describe("storedList", () => {
   const db = prisma as unknown as { stockListing: { aggregate: jest.Mock; findMany: jest.Mock } };
   it("reads only the newest night's list, so a stock that left earlier is not filled", async () => {
     db.stockListing = {
       aggregate: jest.fn(async () => ({ _max: { seenOn: "2026-12-16" } })),
-      findMany: jest.fn(async () => [{ symbol: "MU", name: "Micron", marketCap: 1e11, vendorSector: null, vendorIndustry: null, ipoYear: null, seenOn: "2026-12-16" }]),
+      findMany: jest.fn(async () => [{ symbol: "MU" }, { symbol: "AAPL" }]),
     };
-    const r = await storedListings();
-    expect(db.stockListing.findMany).toHaveBeenCalledWith({ where: { seenOn: "2026-12-16" } });
-    expect(r.seenOn).toBe("2026-12-16");
-    expect(r.listings.map((l) => l.symbol)).toEqual(["MU"]);
+    expect(await storedList()).toEqual({ symbols: ["AAPL", "MU"], seenOn: "2026-12-16" });
+    expect(db.stockListing.findMany).toHaveBeenCalledWith({ where: { seenOn: "2026-12-16" }, select: { symbol: true } });
   });
   it("is empty when no list was ever written", async () => {
     db.stockListing = { aggregate: jest.fn(async () => ({ _max: { seenOn: null } })), findMany: jest.fn() };
-    expect(await storedListings()).toEqual({ listings: [], seenOn: null });
+    expect(await storedList()).toEqual({ symbols: [], seenOn: null });
     expect(db.stockListing.findMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("movedCaps", () => {
+  it("moves a cap by the stock's price, keeps one it can't move, and names the stocks new to the list", async () => {
+    (prisma as unknown as { $queryRawUnsafe: jest.Mock }).$queryRawUnsafe = jest.fn(async () => [
+      { symbol: "MU", marketCap: 100e9, was: 100, now: 110 },
+      { symbol: "HALTED", marketCap: 5e9, was: null, now: null },
+      { symbol: "NOCAP", marketCap: null, was: 10, now: 11 },
+    ]);
+    const { listings, added } = await movedCaps(["HALTED", "MU", "NEW", "NOCAP"]);
+    expect(listings.map((l) => [l.symbol, l.marketCap && Math.round(l.marketCap / 1e6)])).toEqual([["HALTED", 5_000], ["MU", 110_000], ["NEW", null], ["NOCAP", null]]);
+    expect(added).toEqual(["NEW"]);
   });
 });
