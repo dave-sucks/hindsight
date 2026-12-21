@@ -30,7 +30,9 @@
  *    trigger reads it yet.
  * 9. Finnhub's market cap for one stock in twenty and every one new to the
  *    list, for the shares issued, bought back or merged in since it was last
- *    asked. Last, because at 40 calls a minute it takes about eight minutes.
+ *    asked; not a stock that split in the last 30 days, whose count there is
+ *    still the old one. Last, because at 40 calls a minute it takes about
+ *    eight minutes.
  *
  * Alpaca's daily bars, consolidated tape, split-adjusted; no live quote and no
  * Data Cache. Calls go through the quote budget as "other", so the trigger
@@ -110,11 +112,10 @@ export const marketPrices = inngest.createFunction(
       Array.from(new Set([...list.symbols, ...MARKET_FUNDS, ...(await bookTickers())])).sort(),
     );
 
-    const refetch = await step.run("splits", async () => {
+    const { split, refetch } = await step.run("splits", async () => {
       const splits = await getSplits(daysBefore(today, SPLIT_LOOKBACK_DAYS), today, { caller: "other" });
       const wanted = new Set(symbols);
       const split = Object.keys(splits).filter((s) => wanted.has(s));
-      if (split.length === 0) return [] as string[];
       const from = daysBefore(today, SPLIT_LOOKBACK_DAYS + 10);
       const out: string[] = [];
       for (let i = 0; i < split.length; i += BATCH) {
@@ -122,7 +123,7 @@ export const marketPrices = inngest.createFunction(
         const [fresh, stored] = await Promise.all([getDailyBarsMany(chunk, from, { caller: "other" }), storedCloses(chunk, from)]);
         for (const s of chunk) if (!storedMatches(stored.get(s) ?? [], fresh[s] ?? [])) out.push(s);
       }
-      return out;
+      return { split, refetch: out };
     });
     const refetchSet = new Set(refetch);
 
@@ -154,12 +155,13 @@ export const marketPrices = inngest.createFunction(
 
     const pruned = await step.run("prune", () => pruneOldDays(today));
 
-    // Saving moves `seenOn` to tonight, so a night on the stored list leaves the caps for the next good one to move.
-    const added = await step.run("market-caps", async () => {
-      if (list.usedStored) return [] as string[];
+    // Saving moves `seenOn` to the newest session, so a night on the stored list leaves the caps for the next good one to move.
+    const { added, session } = await step.run("market-caps", async () => {
+      if (list.usedStored) return { added: [] as string[], session: today };
       const moved = await movedCaps(list.symbols);
-      await saveListings(moved.listings, today);
-      return moved.added;
+      const session = moved.session ?? today;
+      await saveListings(moved.listings, session);
+      return { added: moved.added, session };
     });
 
     const reports = await step.run("reports", async () => {
@@ -204,13 +206,14 @@ export const marketPrices = inngest.createFunction(
     }
     const table = await step.run("screen-finish", () => finishScreenTable(new Date(startedAt)));
 
-    const due = list.usedStored ? [] : Array.from(new Set([...added, ...capsDueOn(list.symbols, today)]));
+    // For days after a split Finnhub's cap is the old share count at the new price (COOT, 1 for 80, came back 80 times too big).
+    const due = list.usedStored ? [] : Array.from(new Set([...added, ...capsDueOn(list.symbols, today)])).filter((s) => !split.includes(s));
     const answers: FinnhubCap[] = [];
     for (let i = 0; i < due.length; i += CAP_BATCH) answers.push(...(await step.run(`finnhub-caps-${i / CAP_BATCH}`, () => askCaps(due.slice(i, i + CAP_BATCH)))));
     const caps = await step.run("finnhub-caps-save", async () => {
-      const { session, listings } = capsTonight(answers, await storedCloses(answers.map((a) => a.symbol), daysBefore(today, 10)));
-      await saveListings(listings, today);
-      return { session, saved: listings.length };
+      const tonight = capsTonight(answers, await storedCloses(answers.map((a) => a.symbol), daysBefore(today, 10)));
+      await saveListings(tonight.listings, session);
+      return { session: tonight.session, saved: tonight.listings.length };
     });
 
     console.log(

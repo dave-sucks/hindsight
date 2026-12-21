@@ -80,12 +80,14 @@ describe("storedList", () => {
 describe("movedCaps", () => {
   it("moves a cap by the stock's price, keeps one it can't move, and names the stocks new to the list", async () => {
     (prisma as unknown as { $queryRawUnsafe: jest.Mock }).$queryRawUnsafe = jest.fn(async () => [
-      { symbol: "MU", marketCap: 100e9, was: 100, now: 110 },
-      { symbol: "HALTED", marketCap: 5e9, was: null, now: null },
-      { symbol: "NOCAP", marketCap: null, was: 10, now: 11 },
+      { symbol: "MU", marketCap: 100e9, was: 100, now: 110, date: "2026-12-18" },
+      { symbol: "HALTED", marketCap: 5e9, was: null, now: null, date: null },
+      { symbol: "NOCAP", marketCap: null, was: 10, now: 11, date: "2026-12-17" },
     ]);
-    const { listings, added } = await movedCaps(["HALTED", "MU", "NEW", "NOCAP"]);
+    const { session, listings, added } = await movedCaps(["HALTED", "MU", "NEW", "NOCAP"]);
     expect(listings.map((l) => [l.symbol, l.marketCap && Math.round(l.marketCap / 1e6)])).toEqual([["HALTED", 5_000], ["MU", 110_000], ["NEW", null], ["NOCAP", null]]);
     expect(added).toEqual(["NEW"]);
+    // Saved under the newest close's session: a run by hand at noon on the 21st still has only the 18th's.
+    expect(session).toBe("2026-12-18");
   });
 });

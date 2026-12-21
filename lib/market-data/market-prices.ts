@@ -98,7 +98,7 @@ export function storedMatches(stored: { date: string; close: number }[], fresh: 
 
 const WRITE_CHUNK = 5_000;
 
-/** Some stocks' caps on the list, written over what is stored: one statement per 1,000 rows. */
+/** Some stocks' caps on the list, written over what is stored: one statement per 1,000 rows. `seenOn` is the session whose close the caps are at. */
 export async function saveListings(listings: Listing[], seenOn: string): Promise<void> {
   for (let i = 0; i < listings.length; i += 1_000) {
     const chunk = listings.slice(i, i + 1_000);
@@ -115,16 +115,18 @@ export async function saveListings(listings: Listing[], seenOn: string): Promise
 
 /**
  * Each stock's stored cap moved to its newest stored close: the cap times that
- * close over the one on the evening the cap was saved (`seenOn`). The closes
+ * close over the one on the session the cap was saved at (`seenOn`). The closes
  * are one split-adjusted series, so a split changes nothing. A cap with no
  * close to move it by stays; a stock never on the list has none, and is in
- * `added`. Run twice on one evening it gives the same caps.
+ * `added`. `session` is the newest close's date, to save them under: not the
+ * day of the run, whose close isn't in yet when the job is run by hand before
+ * the bell. Run twice on one evening it gives the same caps.
  */
-export async function movedCaps(symbols: string[]): Promise<{ listings: Listing[]; added: string[] }> {
-  const rows = await prisma.$queryRawUnsafe<{ symbol: string; marketCap: number | null; was: number | null; now: number | null }[]>(
-    `SELECT l."symbol", l."marketCap", w."close" AS was, n."close" AS now FROM "StockListing" l
+export async function movedCaps(symbols: string[]): Promise<{ session: string | null; listings: Listing[]; added: string[] }> {
+  const rows = await prisma.$queryRawUnsafe<{ symbol: string; marketCap: number | null; was: number | null; now: number | null; date: string | null }[]>(
+    `SELECT l."symbol", l."marketCap", w."close" AS was, n."close" AS now, n."date" FROM "StockListing" l
        LEFT JOIN LATERAL (SELECT "close" FROM "DailyPrice" WHERE "ticker" = l."symbol" AND "date" <= l."seenOn" ORDER BY "date" DESC LIMIT 1) w ON true
-       LEFT JOIN LATERAL (SELECT "close" FROM "DailyPrice" WHERE "ticker" = l."symbol" ORDER BY "date" DESC LIMIT 1) n ON true
+       LEFT JOIN LATERAL (SELECT "close", "date" FROM "DailyPrice" WHERE "ticker" = l."symbol" ORDER BY "date" DESC LIMIT 1) n ON true
      WHERE l."symbol" = ANY($1::text[])`,
     symbols,
   );
@@ -134,7 +136,8 @@ export async function movedCaps(symbols: string[]): Promise<{ listings: Listing[
     const cap = r?.marketCap ?? null;
     return { symbol, marketCap: cap != null && r?.was && r.now ? (cap * r.now) / r.was : cap };
   });
-  return { listings, added: symbols.filter((s) => !stored.has(s)) };
+  const session = rows.reduce<string | null>((last, r) => (r.date && (!last || r.date > last) ? r.date : last), null);
+  return { session, listings, added: symbols.filter((s) => !stored.has(s)) };
 }
 
 /** The list as the last night it was written left it: the fill's list when tonight's can't be read. Empty when none was ever written. */

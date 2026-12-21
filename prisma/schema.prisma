@@ -1577,7 +1577,7 @@ model StockListing {
   /// Dollars, at the close on `seenOn`: last evening's moved by our own
   /// prices, asked of Finnhub again about once a month. Null when nobody has said.
   marketCap Float?
-  /// New York date the list last carried it (YYYY-MM-DD).
+  /// The last session the list carried it (YYYY-MM-DD).
   seenOn    String
 }
 
