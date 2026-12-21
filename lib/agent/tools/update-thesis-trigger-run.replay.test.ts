@@ -13,7 +13,8 @@ import type { z } from "zod";
 /** A trigger run on the fixture's stock: its thesis and the trigger that fired are code's. */
 const tactical = (thesisId: string, triggerId: string, ticker: string) => ({ runMode: "INTRADAY_TACTICAL", runStock: { thesisId, triggerId, ticker } });
 /** A restated close-out as the note it is now: the old call's rationale is the note. */
-const asNote = (call: Record<string, unknown>) => ({ ...call, note: call.rationale });
+// A look's schema now requires its verdict (ER-237); these Oct 7–8 runs predate verdicts (the first saved one is Nov 3) and saved no note, so they are sent with UNCHANGED.
+const asNote = (call: Record<string, unknown>) => ({ verdict: "UNCHANGED", ...call, note: call.rationale });
 const written = (db: { store: Record<string, Row[]> }) => (db.store.thesisUpdate ?? []).filter((u) => u.type !== "TRIGGER_FIRED");
 
 /** The trigger run's real note schema, read without a database. */
@@ -46,7 +47,7 @@ describe("sent verbatim, a real call lands on the first try", () => {
   it("NVDA: its change_status WATCHING is not a field of the note, so the call lands once with the note", async () => {
     const fx = fixture.NVDA;
     // Saved before a review needed its verdict (2026-11-19): sent with UNCHANGED.
-    const verbatim = { verdict: "UNCHANGED", ...asNote(fx.call as Record<string, unknown>) };
+    const verbatim = asNote(fx.call as Record<string, unknown>);
     const usage = { inputTokens: { total: 1, noCache: 1, cacheRead: 0, cacheWrite: 0 }, outputTokens: { total: 1, text: 1, reasoning: 0 } };
     const call = (n: number, input: unknown) => ({ content: [{ type: "tool-call", toolCallId: `c${n}`, toolName: "write_note", input: JSON.stringify(input) }], finishReason: { unified: "tool-calls", raw: undefined }, usage, warnings: [] });
     let turn = 0;

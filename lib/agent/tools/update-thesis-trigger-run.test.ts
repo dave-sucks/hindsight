@@ -30,7 +30,8 @@ const ctx = (runMode: string) => ({ runId: "r", userId: "u", accountId: "a", ana
 const noteSchema = (runMode: string) => (writeNoteTool(ctx(runMode)) as unknown as { inputSchema: z.ZodObject<z.ZodRawShape> }).inputSchema;
 const editSchema = (runMode: string) => (editTriggers(ctx(runMode)) as unknown as { inputSchema: z.ZodObject<z.ZodRawShape> }).inputSchema;
 /** A restated close-out as the note it is now: the old call's rationale is the note. */
-const asNote = (call: Record<string, unknown>): Record<string, unknown> => ({ ...call, note: call.rationale });
+// A look's schema now requires its verdict (ER-237); these Oct 7–8 runs predate verdicts (the first saved one is Nov 3) and saved no note, so they are sent with UNCHANGED.
+const asNote = (call: Record<string, unknown>): Record<string, unknown> => ({ verdict: "UNCHANGED", ...call, note: call.rationale });
 const CALLS = (["ASML", "NVDA", "CEG", "MU"] as const).map((t) => [t, asNote(fixture[t].call as Record<string, unknown>)] as const);
 
 describe("the trigger run's save", () => {

@@ -460,7 +460,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-17: +2,228, ER-189 #1571, #1572 and H: get_analysts and get_playbooks join the list, and get_stocks says the stock table is read before the first message.
   // 2026-12-17: +38, ER-204: get_news says its default window, the close before the last session, in its description and on `since`.
   // 2026-12-18: +18, ER-218: get_stocks' full depth names the whole opinion and the bear case, not the bull case.
-  "research-run": 35_197,
+  // 2026-12-19: +60, ER-237: a look's write_note requires its verdict, one of the four (five notes refused for leaving it out, Dec 14–18).
+  "research-run": 35_257,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -561,7 +562,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-17: −1,393, ER-189 PR A: get_theses folds into get_stocks; the calendar tool goes (its dates are get_stocks' events_within_days).
   // 2026-12-17: +1,029, ER-189 #1572 and H: get_playbooks joins the list, and get_stocks says the stock table is read before the first message.
   // 2026-12-18: +18, the same.
-  tactical: 32_131,
+  // 2026-12-19: +60, ER-237: the same write_note verdict.
+  tactical: 32_191,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
