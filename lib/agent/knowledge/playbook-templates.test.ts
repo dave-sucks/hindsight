@@ -26,7 +26,7 @@ const LETTERS: Record<string, Record<string, string>> = {
   BASE_BREAKOUT: { "{pivot}": "$P", "{pivotChase}": "$C", "{pivotExpected}": "$E", "{baseLow}": "$L", "{sellPrice}": "$S" },
   MA_PULLBACK: { "{sellPrice}": "$S", "{priorHigh}": "$H" },
   PEAD: { "{reportDayMid}": "$M", "{reportDayLow}": "$L", "{sellPrice}": "$S" },
-  EPISODIC_PIVOT: { "{gapDayHigh}": "$H", "{gapDayMid}": "$M", "{gapDayLow}": "$L", "{sellPrice}": "$L" },
+  EPISODIC_PIVOT: { "{gapDayHigh}": "$H", "{gapDayHighChase}": "$C", "{gapDayMid}": "$M", "{gapDayLow}": "$L", "{sellPrice}": "$L" },
   COMPOUNDER_ACCUMULATION: { "{pivot}": "$P", "{pivotChase}": "$C", "{sellPrice}": "$S" },
 };
 
@@ -244,7 +244,7 @@ describe("the gap keys read the newest gap up (review 0.3, change 2)", () => {
   } as unknown as PriceStructure;
   it("skips a gap down for the gap up behind it", () => {
     const at = { chart, buy: null, sale: null };
-    expect([fillValue("{gapDayHigh}", at), fillValue("{gapDayMid}", at), fillValue("{gapDayLow}", at)]).toEqual([260, 255, 250]);
+    expect([fillValue("{gapDayHigh}", at), fillValue("{gapDayHighChase}", at), fillValue("{gapDayMid}", at), fillValue("{gapDayLow}", at)]).toEqual([260, 273, 255, 250]);
   });
   it("has no number when every gap is down", () => {
     expect(fillValue("{gapDayMid}", { chart: { swings: {}, range: {}, gaps: [chart.gaps[0]] } as unknown as PriceStructure, buy: null, sale: null })).toBeUndefined();

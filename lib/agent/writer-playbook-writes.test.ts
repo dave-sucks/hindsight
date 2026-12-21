@@ -32,7 +32,7 @@ describe("a new watch gets every one of its playbook's watch triggers, priced fr
     const w = writerPlaybookWrites({ direction: "LONG", setup_id: "EPISODIC_PIVOT" }, pull, null, playbooks);
     expect(said(w.add)).toEqual([
       "Review if gapped up 8% or more and on 3× normal volume or more",
-      "Buy if above $1153.19",
+      "Buy if above $1153.19 and below $1210.85",
       "Review every 7 days",
       "Stop watching if below $1100.53 · only on the close",
     ]);

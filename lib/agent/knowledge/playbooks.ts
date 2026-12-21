@@ -329,6 +329,7 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
     "{flagHigh}": c?.range.high20,
     "{flagHighChase}": c?.range.high20 != null ? c.range.high20 * (1 + CHASE_LIMIT_PCT / 100) : null,
     "{gapDayHigh}": gapUp?.high,
+    "{gapDayHighChase}": gapUp ? gapUp.high * (1 + CHASE_LIMIT_PCT / 100) : null,
     "{gapDayMid}": gapUp?.mid,
     "{gapDayLow}": gapUp?.low,
     "{reportDayMid}": c?.reportDay?.mid,

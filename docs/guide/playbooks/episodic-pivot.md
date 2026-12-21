@@ -6,7 +6,7 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-Buy above the gap day's high, sell under its low, take a third off after a week; held for weeks. A real news gap on heavy volume starts a move of months, because big funds need weeks to buy in.
+Buy above the gap day's high, at most 5% past it, sell under its low, take a third off after a week; held for weeks. A real news gap on heavy volume starts a move of months, because big funds need weeks to buy in.
 
 **What qualifies:**
 
@@ -17,7 +17,6 @@ Buy above the gap day's high, sell under its low, take a third off after a week;
 **How to read it:**
 
 - It trades above the gap day's high within 10 trading days, without a close under the gap day's low
-- A buy more than 5% past the gap day's high is a chase
 - A breakaway earnings gap fills within a month less than 30% of the time: the gap filling is the gap failing
 
 **Its rules:**
@@ -32,7 +31,7 @@ Buy above the gap day's high, sell under its low, take a third off after a week;
 **Triggers on a watch:**
 
 - Review if gapped up 8% or more and on 3× normal volume or more. The run reads the news and writes the triggers below.
-- Buy if above {gapDayHigh}. The gap day's high.
+- Buy if above {gapDayHigh} and below {gapDayHighChase}. The gap day's high, and at most 5% past it.
 - Review every 7 days. The first Review moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.
 - Stop watching if below {gapDayLow} · only on the close. The gap day's low.
 
@@ -50,7 +49,7 @@ Buy above the gap day's high, sell under its low, take a third off after a week;
 
 **Who belongs.** Pradeep Bonde's episodic pivot is three things: a stock nobody was watching, a surprise that changes what the business will earn, and volume that says institutions are moving. So the playbook asks for three facts. The stock is not up 30% or more in the 3 months before the news. It gaps 8% or more at the open on at least 3× normal volume. And the news changes next year's numbers: a report with sales up 15% or more from a year earlier and guidance raised, an approval, or a contract large against sales. An offer to buy the company is never one, since that stock pins to the offer price. Of these, only the neglect line showed up in the market data: from Sep 2025 to Dec 2026, gaps that had already run 30% in 3 months lost a median 12.7% a buy, against 8.4% for the rest. The news is the agent's judgment, read on the day of the gap.
 
-**One buy, above the gap day's high.** Kristjan Kullamägi buys the opening-range high on the gap day or the gap day's high in the days after, never a fill of the gap. The gap day's high is the market's own line: the stock clears it once the day's sellers are done. On the whole market, buying a day-2 hold or the gap day's close did no better than the high, and the high kept us out of gaps that failed at once. The two gaps T3 asked about, META in 2023 and CRDO in 2025, didn't rest above the gap: both closed under the gap day's low within five days and rose later from new bases. That is the base breakout's buy, not a second gap entry.
+**One buy, above the gap day's high.** Kristjan Kullamägi buys the opening-range high on the gap day or the gap day's high in the days after, never a fill of the gap. The gap day's high is the market's own line: the stock clears it once the day's sellers are done. More than 5% past it, the floor under the gap day is too far away, so the buy stays quiet until the price comes back into range. On the whole market, buying a day-2 hold or the gap day's close did no better than the high, and the high kept us out of gaps that failed at once. The two gaps T3 asked about, META in 2023 and CRDO in 2025, didn't rest above the gap: both closed under the gap day's low within five days and rose later from new bases. That is the base breakout's buy, not a second gap entry.
 
 **What it expects.** +25% from the buy within 30 trading days, wrong under the gap day's low. A real gap works early: the buys that made +25% before their floor took a median 14 trading days, and three in four took under 27. The stock's row shows it in numbers at the buy; nothing trades on it.
 
@@ -64,6 +63,7 @@ Buy above the gap day's high, sell under its low, take a third off after a week;
 
 ## Decisions
 
+- **Dec 21, 2026 (Expert Review ER-243, the owner's yes, training).** The buy carries its own limit, "and below 5% past it", as the breakout's and the flag's do. The words called a buy past 5% a chase and the trigger still fired there: ORCL's fired on Dec 17 at $120.01, 8.8% past its $110.29. The sentence left the words, since the trigger says it. An agent may still propose a buy past the limit by its own call.
 - **Dec 9, 2026 (the playbook reviews, the owner's yes: words and triggers say the same thing).** "Buys half until 20 of our own gap buys beat the market" is now "Buys half: the playbook is still proving itself here". No agent is sent a count of our own gap buys, so the words promised a check nothing could make; when it is full size again is your call.
 - **Dec 9, 2026 (expert review 1.16, your yes: the playbooks' words).** Every playbook's "What it is" opens with its plan, how it is bought, how it is sold and how long it is held, then one sentence on why it works; its rules keep only size, adds, reports, how the floor moves and after a sale. Where a buy after a report sits is now the first words of Post-earnings drift and Episodic pivot. The sentence on a % move from yesterday's close left their rules: the trigger tool's reply still gives such a buy its line today and tomorrow.
 - **Dec 4, 2026 (g-sizing-ways, the owner's yes).** A buy is the analyst's trade size, full or half, no longer sized by risk. The half for a playbook still proving itself is now this playbook's first rule, "Buys half until 20 of our own gap buys beat the market", which the run reads and follows, in place of the code's × 0.5 on the risk.

@@ -40,7 +40,7 @@ describe("a Writer mint replayed on T1's flow", () => {
     expect(saved).toMatchObject({ status: "WATCHING", direction: "LONG" });
     expect(saved.triggers.map((t) => sentenceOf(t))).toEqual([
       "Review if gapped up 8% or more and on 3× normal volume or more",
-      "Buy if above $1153.19",
+      "Buy if above $1153.19 and below $1210.85",
       "Review every 7 days",
       "Stop watching if below $1100.53 · only on the close",
     ]);
@@ -56,7 +56,7 @@ describe("a Writer mint replayed on T1's flow", () => {
     } }];
     const final = afterTailoring(saved, submit.input, wc, tailor);
     expect(final.map((t) => sentenceOf(t))).toEqual([
-      "Buy if above $1153.19",
+      "Buy if above $1153.19 and below $1210.85",
       "Review every 7 days",
       "Stop watching if below $1100.53 · only on the close",
       "Review if above $1733.28",
