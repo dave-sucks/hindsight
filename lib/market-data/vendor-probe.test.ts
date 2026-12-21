@@ -6,7 +6,6 @@
 
 import { runVendorProbe, summarizeProbe } from "./vendor-probe";
 import type { ProbeDeps } from "./vendor-probe";
-import smmtStreet from "./__fixtures__/nasdaq-street-SMMT-2026-11-02.json";
 
 jest.mock("@/lib/agent/research-helpers", () => ({ finnhub: jest.fn() }));
 jest.mock("@/lib/market-data/alpaca-screener", () => ({ getAlpacaMovers: jest.fn() }));
@@ -37,7 +36,7 @@ const healthy: ProbeDeps = {
   getSnapshots: jest.fn(async () => ({ SMMT: smmtBefore0930 })) as never,
   getStockAssets: jest.fn(async () => [{ symbol: "SMMT", name: "Summit Therapeutics Inc. Common Stock", exchange: "NASDAQ" }]) as never,
   getIntradayCandles: jest.fn(async () => [{ date: "2026-09-09T19:59:00Z", open: 15.5, high: 15.5, low: 15.48, close: 15.48, volume: 12_000 }]) as never,
-  nasdaq: jest.fn(async () => smmtStreet.targetprice) as never,
+  sentisenseTargets: jest.fn(async () => ({ asOf: "2026-12-21", targetLow: 8.1546, targetAvg: 31.0897, targetHigh: 64.347, analysts: 13 })),
 };
 
 const NOW = new Date("2026-09-10T10:25:00Z");
@@ -49,7 +48,7 @@ describe("runVendorProbe", () => {
     expect(out.every((r) => r.status === "ok")).toBe(true);
     expect(out.find((r) => r.source === "Finnhub earnings calendar")?.detail).toBe("0 reports in 7 days");
     expect(out.find((r) => r.source === "Alpaca intraday bars")).toMatchObject({ status: "ok", detail: "1 one-minute bars, last 19:59Z" });
-    expect(out.find((r) => r.source === "Nasdaq Street targets (SMMT)")?.detail).toBe("$11.90–$43.00, avg $27.49, 13 analysts");
+    expect(out.find((r) => r.source === "SentiSense targets (SMMT)")?.detail).toBe("$8.15–$64.35, avg $31.09, 13 analysts, as of 2026-12-21");
     expect(summarizeProbe("smmt", out)).toBe("ok=13 empty=0 error=0 (SMMT)");
   });
 
@@ -133,15 +132,11 @@ describe("runVendorProbe", () => {
     expect(out.find((r) => r.source === "Alpaca stock list")).toMatchObject({ status: "error", detail: "Alpaca getStockAssets 403" });
   });
 
-  it("Nasdaq's Street feed: no record is empty, a moved key is error", async () => {
-    const run = (body: unknown) =>
-      runVendorProbe("SMMT", { now: NOW, deps: { ...healthy, nasdaq: jest.fn(async () => body) as never } });
-    const none = await run({ data: null, status: { rCode: 200, bCodeMessage: [{ code: 1002, errorMessage: "No record found." }] } });
-    expect(none.find((r) => r.source === "Nasdaq Street targets (SMMT)")).toMatchObject({ status: "empty", detail: "no record" });
-    const moved = await run({ data: { symbol: "smmt", consensus: smmtStreet.targetprice.data.consensusOverview } });
-    expect(moved.find((r) => r.source === "Nasdaq Street targets (SMMT)")).toMatchObject({
-      status: "error",
-      detail: "nasdaq targetprice: no data.consensusOverview",
-    });
+  it("no SentiSense key, or a refusal, is error and says which", async () => {
+    const run = (message: string) =>
+      runVendorProbe("SMMT", { now: NOW, deps: { ...healthy, sentisenseTargets: jest.fn(async () => { throw new Error(message); }) as never } });
+    for (const detail of ["SENTISENSE_API_KEY is not set", "sentisense /analyst/SMMT/consensus HTTP 429"]) {
+      expect((await run(detail)).find((r) => r.source === "SentiSense targets (SMMT)")).toMatchObject({ status: "error", detail });
+    }
   });
 });

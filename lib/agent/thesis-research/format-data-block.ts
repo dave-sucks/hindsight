@@ -5,7 +5,6 @@
  */
 
 import { FLUSH_LOOKBACK, type PriceStructure, type ReportDay } from "@/lib/market-data/price-structure";
-import { epsDetail, type StreetFacts } from "@/lib/market-data/street-consensus";
 import { valuationLines } from "@/lib/agent/thesis-research/valuation";
 import type { StockGics } from "@/lib/universe/stock-gics";
 import { insiderDays } from "@/lib/agent/thesis-research/data/insider-activity";
@@ -93,8 +92,6 @@ export interface AnalystCoverageInput {
     numAnalysts: number | null;
     asOf?: string;
   } | null;
-  /** The newest StreetConsensus row (the coverage loader's `street`). */
-  street?: StreetFacts | null;
   errors?: string[];
 }
 
@@ -441,8 +438,7 @@ function buildAnalystCoverage(a: AnalystCoverageInput | null): string {
       `Targets: Low $${a.priceTargets.low?.toFixed(2) ?? "—"} · Avg $${a.priceTargets.average.toFixed(2)} · Median $${a.priceTargets.median?.toFixed(2) ?? "—"} · High $${a.priceTargets.high?.toFixed(2) ?? "—"}${upText}${a.priceTargets.asOf ? ` · as of ${a.priceTargets.asOf}` : ""}`,
     );
   }
-  const eps = a.street ? epsDetail(a.street) : null;
-  if (eps) lines.push(`EPS consensus: ${eps}`);
+  lines.push("Estimate revisions and this fiscal year's EPS estimate: unknown, no source we hold has them.");
   if (a.errors && a.errors.length > 0) lines.push(`(partial — ${a.errors.join("; ")})`);
   return lines.join("\n");
 }
@@ -451,7 +447,6 @@ function buildAnalystCoverage(a: AnalystCoverageInput | null): string {
 function buildValuation(v: {
   price: number | null;
   marketCap: number | null;
-  street: StreetFacts | null;
   quarterlyEps: number[];
   nextReportEps: number | null;
   reportingCurrency: string | null;
@@ -461,8 +456,6 @@ function buildValuation(v: {
     price: v.price,
     marketCap: v.marketCap,
     quarterlyEps: v.quarterlyEps,
-    epsFiscalYear: v.street?.epsFiscalYear ?? null,
-    epsNextQuarter: v.street?.epsNextQuarter ?? null,
     nextQuarterEstimate: v.nextReportEps,
     reportingCurrency: v.reportingCurrency,
     lastYear: v.lastYear,
@@ -601,7 +594,6 @@ export function formatStockData(inputs: StockDataReplyInputs): string {
   const valuation = buildValuation({
     price: stockData.quote?.current ?? null,
     marketCap: stockData.quote?.marketCap ?? null,
-    street: inputs.analystCoverage?.street ?? null,
     quarterlyEps: inputs.reports?.quarterlyEps ?? [],
     nextReportEps: inputs.reports?.nextReport?.epsEstimate ?? null,
     reportingCurrency: inputs.reportingCurrency ?? inputs.financials?.reportingCurrency ?? null,

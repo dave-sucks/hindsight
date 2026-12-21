@@ -1,20 +1,34 @@
 /**
- * The stored side of the Street feed (street-consensus.ts): one
- * StreetConsensus row per stock per day. A failed or malformed pull writes
- * nothing, so yesterday's row stands.
+ * The stored side of Wall Street's targets and ratings (street-consensus.ts):
+ * one StreetConsensus row per stock per day. A failed pull writes nothing, so
+ * the last row stands.
  */
 import { prisma } from "@/lib/prisma";
-import { STREET_ENDPOINTS, nasdaqAnalyst, nyDay, parseStreet, type StreetFacts } from "@/lib/market-data/street-consensus";
+import { finnhub } from "@/lib/agent/research-helpers";
+import { nyDay, readRatings, sentisenseStocks, sentisenseTargets, type StreetFacts } from "@/lib/market-data/street-consensus";
 
 const ONE_DAY_MS = 86_400_000;
-/** A stock the feed stops serving shows its last row this long, then reads as absent. */
+/** A stock's last row is read this long, then reads as absent. */
 const KEEP_DAYS = 14;
+/**
+ * Stocks pulled each weekday morning, the ones pulled longest ago first, so a
+ * longer watchlist waits longer for its turn and costs no more. SentiSense's
+ * free plan gives 1,000 calls a month: 30 on up to 23 weekdays is 690, its
+ * list 31 and the probe 23, which leaves about 250 for stocks read for the
+ * first time. At 30 a morning, 300 stocks stay inside KEEP_DAYS.
+ */
+const MORNING_PULLS = 30;
+/** The last day of Nasdaq's rows. SentiSense counts other analysts, so a move is never read from one to the other. */
+const NASDAQ_LAST_DAY = "2026-12-17";
 
-/** Pull the three calls and store today's row. Throws, writing nothing, on any failure. */
+/** Pull a stock's targets and ratings and store them. Throws, writing nothing, when either is missing. */
 export async function pullStreet(ticker: string, now: Date = new Date()): Promise<StreetFacts> {
   const T = ticker.toUpperCase();
-  const [targetprice, forecast, momentum] = await Promise.all(STREET_ENDPOINTS.map((e) => nasdaqAnalyst(T, e)));
-  const facts = parseStreet(T, { targetprice, "earnings-forecast": forecast, "estimate-momentum": momentum }, nyDay(now));
+  const [targets, recs] = await Promise.all([sentisenseTargets(T), finnhub(`/stock/recommendation?symbol=${T}`, 2)]);
+  const ratings = readRatings(recs.data);
+  if (!ratings) throw new Error(recs.error ?? "finnhub: no ratings");
+  const { buy, hold, sell } = ratings;
+  const facts = { ticker: T, ...targets, buy, hold, sell };
   await prisma.streetConsensus.upsert({
     where: { ticker_asOf: { ticker: T, asOf: facts.asOf } },
     create: { ...facts, fetchedAt: now },
@@ -23,8 +37,15 @@ export async function pullStreet(ticker: string, now: Date = new Date()): Promis
   return facts;
 }
 
-/** Pull each stock in turn, `gapMs` apart; one stock's failure never stops the others. */
-export async function pullStreetMany(tickers: string[], gapMs = 500): Promise<{ written: number; missed: string[] }> {
+/** This morning's stocks: of those SentiSense follows, the 30 pulled longest ago, one with no row first. */
+export async function streetDue(tickers: string[], now: Date = new Date()): Promise<string[]> {
+  const [followed, rows] = await Promise.all([sentisenseStocks(), newestStreetRows(tickers, now)]);
+  const pulledAt = (t: string) => rows.get(t.toUpperCase())?.fetchedAt.getTime() ?? 0;
+  return tickers.filter((t) => followed.has(t.toUpperCase())).sort((a, b) => pulledAt(a) - pulledAt(b)).slice(0, MORNING_PULLS);
+}
+
+/** Pull each stock in turn, `gapMs` apart (the free plan allows 30 a minute); one stock's failure never stops the others. */
+export async function pullStreetMany(tickers: string[], gapMs = 2_500): Promise<{ written: number; missed: string[] }> {
   let written = 0;
   const missed: string[] = [];
   for (const [i, ticker] of tickers.entries()) {
@@ -56,7 +77,7 @@ export async function monthAgoStreetRows(tickers: string[], now: Date = new Date
   const rows = await prisma.streetConsensus.findMany({
     where: {
       ticker: { in: tickers.map((t) => t.toUpperCase()) },
-      asOf: { lte: nyDay(new Date(now.getTime() - 30 * ONE_DAY_MS)), gte: nyDay(new Date(now.getTime() - 45 * ONE_DAY_MS)) },
+      asOf: { gt: NASDAQ_LAST_DAY, lte: nyDay(new Date(now.getTime() - 30 * ONE_DAY_MS)), gte: nyDay(new Date(now.getTime() - 45 * ONE_DAY_MS)) },
     },
     orderBy: { asOf: "desc" },
     distinct: ["ticker"],
@@ -64,15 +85,15 @@ export async function monthAgoStreetRows(tickers: string[], now: Date = new Date
   return new Map(rows.map((r) => [r.ticker, r]));
 }
 
-/** The newest row, pulled fresh first when it is missing or more than a day old. A failed pull keeps the old row. */
+/** The newest row. A stock with none in 14 days is pulled now, when SentiSense follows it; null when that fails or it doesn't. */
 export async function streetFor(ticker: string, now: Date = new Date()): Promise<StreetFacts | null> {
   const T = ticker.toUpperCase();
-  const newest = (await newestStreetRows([T], now)).get(T) ?? null;
-  if (newest && now.getTime() - new Date(newest.fetchedAt).getTime() <= ONE_DAY_MS) return newest;
+  const newest = (await newestStreetRows([T], now)).get(T);
+  if (newest) return newest;
   try {
-    return await pullStreet(T, now);
+    return (await sentisenseStocks()).has(T) ? await pullStreet(T, now) : null;
   } catch (err) {
-    console.warn(`[street-consensus] ${T}: pull failed, ${newest ? `keeping ${newest.asOf}` : "nothing stored"}: ${err instanceof Error ? err.message : err}`);
-    return newest;
+    console.warn(`[street-consensus] ${T}: pull failed, nothing stored: ${err instanceof Error ? err.message : err}`);
+    return null;
   }
 }

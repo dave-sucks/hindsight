@@ -1,176 +1,83 @@
 /**
- * Wall Street price targets and EPS consensus, from Nasdaq's own website JSON
- * (no key). It is a website's feed, not a licensed API: it can change or block
- * without notice, so the 06:25 vendor probe reads it every weekday. This file
- * is the calls, the parser and the words, with no database; the store is
- * street-consensus-store.ts.
+ * Wall Street's price targets and ratings: the targets from SentiSense's free
+ * API, the buys, holds and sells from Finnhub's recommendation trends. This
+ * file is the calls, the parser and the words, with no database; the store is
+ * street-consensus-store.ts. No source we hold has estimate revisions or a
+ * full year's EPS estimate, and the words say so.
  */
-
-/** The three calls per stock, under https://api.nasdaq.com/api/analyst/{SYM}/. */
-export const STREET_ENDPOINTS = ["targetprice", "earnings-forecast", "estimate-momentum"] as const;
-export type StreetEndpoint = (typeof STREET_ENDPOINTS)[number];
-export type StreetResponses = Record<StreetEndpoint, unknown>;
 
 /** One StreetConsensus row as stored, and as get_stocks carries it on `row.street`. */
 export interface StreetFacts {
   ticker: string;
+  /** New York date SentiSense last refreshed the targets, not the day we asked. */
   asOf: string;
   targetLow: number;
   targetAvg: number;
   targetHigh: number;
+  /** How many analysts set a target; the ratings are a separate, larger group. */
   analysts: number;
   buy: number;
   hold: number;
   sell: number;
-  epsNextQuarter: number | null;
-  epsNextQuarterEstimates: number | null;
-  epsNextQuarterUp: number | null;
-  epsNextQuarterDown: number | null;
-  epsNextQuarterFiscalEnd: string | null;
-  epsFiscalYear: number | null;
-  epsFiscalYearUp: number | null;
-  epsFiscalYearDown: number | null;
-  epsNextQuarter1wAgo: number | null;
-  epsNextQuarter1mAgo: number | null;
 }
 
-// The site hangs up on a request without a browser User-Agent.
-const HEADERS = {
-  "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
-  Accept: "application/json",
-};
-
-/** One call's JSON body. Throws on a non-200 or a timeout. */
-export async function nasdaqAnalyst(ticker: string, endpoint: StreetEndpoint): Promise<unknown> {
-  const res = await fetch(`https://api.nasdaq.com/api/analyst/${encodeURIComponent(ticker.toUpperCase())}/${endpoint}`, {
-    headers: HEADERS,
-    cache: "no-store",
-    signal: AbortSignal.timeout(10_000),
+/** One SentiSense call. Throws with no key, on a non-200, or after 2 seconds; the error never holds the key. */
+async function sentisense(path: string, caching: Pick<RequestInit, "cache" | "next">): Promise<unknown> {
+  const key = process.env.SENTISENSE_API_KEY;
+  if (!key) throw new Error("SENTISENSE_API_KEY is not set");
+  const res = await fetch(`https://app.sentisense.ai/api/v1${path}`, {
+    headers: { "X-SentiSense-API-Key": key },
+    signal: AbortSignal.timeout(2_000),
+    ...caching,
   });
-  if (!res.ok) throw new Error(`nasdaq ${endpoint} HTTP ${res.status}`);
+  if (!res.ok) throw new Error(`sentisense ${path} HTTP ${res.status}`);
   return res.json();
 }
 
-/** The value at a dotted path; a missing key throws, a null value is returned. */
-function at(json: unknown, path: string, where: StreetEndpoint): unknown {
-  let v: unknown = json;
-  for (const k of path.split(".")) {
-    if (v == null || typeof v !== "object" || !(k in v)) throw new Error(`nasdaq ${where}: no ${path}`);
-    v = (v as Record<string, unknown>)[k];
-  }
-  return v;
+/** The stocks SentiSense follows, one call kept for a day: asking for one it doesn't costs a call and answers 404. */
+export async function sentisenseStocks(): Promise<Set<string>> {
+  const list = await sentisense("/stocks", { next: { revalidate: 86_400 } });
+  if (!Array.isArray(list) || list.length === 0) throw new Error("sentisense /stocks: no list");
+  return new Set(list as string[]);
 }
 
-function num(json: unknown, path: string, where: StreetEndpoint): number {
-  const v = at(json, path, where);
-  if (typeof v !== "number" || !Number.isFinite(v)) throw new Error(`nasdaq ${where}: ${path} is not a number`);
-  return v;
+/** A stock's targets now. Throws when any of them is missing. */
+export async function sentisenseTargets(ticker: string) {
+  return readTargets(await sentisense(`/analyst/${encodeURIComponent(ticker.toUpperCase())}/consensus`, { cache: "no-store" }));
 }
 
-function numOrNull(json: unknown, path: string, where: StreetEndpoint): number | null {
-  return at(json, path, where) == null ? null : num(json, path, where);
-}
-
-/** Nasdaq's mark for an estimate it doesn't have: APMD's month-ago quarter came back as 999.0 (expert review gap g-street-999). */
-export const NASDAQ_NO_ESTIMATE = 999;
-
-/** An EPS estimate, or null when Nasdaq has none: missing, or its 999 mark. A real EPS of $999 a share doesn't exist on our book. */
-function epsOrNull(json: unknown, path: string, where: StreetEndpoint): number | null {
-  const v = numOrNull(json, path, where);
-  return v === NASDAQ_NO_ESTIMATE ? null : v;
-}
-
-/** The targets and the rating counts. Throws when a key is gone, or there are no analysts or no target. */
-export function readTargets(json: unknown) {
-  const w = "targetprice";
-  const o = at(json, "data.consensusOverview", w);
-  const t = {
-    low: num(o, "lowPriceTarget", w),
-    avg: num(o, "priceTarget", w),
-    high: num(o, "highPriceTarget", w),
-    buy: num(o, "buy", w),
-    hold: num(o, "hold", w),
-    sell: num(o, "sell", w),
+export function readTargets(json: unknown): Pick<StreetFacts, "asOf" | "targetLow" | "targetAvg" | "targetHigh" | "analysts"> {
+  const data = (json as { data?: Record<string, unknown> | null } | null)?.data;
+  const num = (key: string) => {
+    const v = data?.[key];
+    if (typeof v !== "number" || !(v > 0)) throw new Error(`sentisense consensus: no ${key}`);
+    return v;
   };
-  if (t.buy + t.hold + t.sell <= 0 || t.avg <= 0) throw new Error("nasdaq targetprice: no analysts or no target");
-  return t;
+  const updated = new Date(String(data?.updatedAt));
+  if (Number.isNaN(updated.getTime())) throw new Error("sentisense consensus: no updatedAt");
+  return { asOf: nyDay(updated), targetLow: num("targetLow"), targetAvg: num("targetMean"), targetHigh: num("targetHigh"), analysts: num("numberOfAnalysts") };
 }
 
-/** A forecast table's first row; null when Nasdaq has no estimates for the stock. */
-function firstRow(json: unknown, table: "quarterlyForecast" | "yearlyForecast"): unknown {
-  const w = "earnings-forecast";
-  if (at(json, `data.${table}`, w) == null) return null;
-  const rows = at(json, `data.${table}.rows`, w);
-  if (!Array.isArray(rows)) throw new Error(`nasdaq ${w}: ${table}.rows is not a list`);
-  return rows[0] ?? null;
+/** Finnhub's /stock/recommendation, one row a month: the newest month as buys, holds and sells; null when it has none. */
+export function readRatings(rows: unknown): { buy: number; hold: number; sell: number; period: string | null } | null {
+  type Month = Partial<Record<"strongBuy" | "buy" | "hold" | "sell" | "strongSell", number>> & { period?: string };
+  const [m] = (Array.isArray(rows) ? (rows as Month[]) : []).slice().sort((a, b) => (b.period ?? "").localeCompare(a.period ?? ""));
+  if (!m) return null;
+  const buy = (m.strongBuy ?? 0) + (m.buy ?? 0);
+  const hold = m.hold ?? 0;
+  const sell = (m.sell ?? 0) + (m.strongSell ?? 0);
+  return buy + hold + sell > 0 ? { buy, hold, sell, period: m.period ?? null } : null;
 }
 
-/** New York's date (YYYY-MM-DD), the day a row belongs to. */
+/** New York's date (YYYY-MM-DD). */
 export function nyDay(now: Date = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
 }
 
-/** One day's row from the three replies. Throws, and so writes nothing, when the targets are missing or a key moved. */
-export function parseStreet(ticker: string, r: StreetResponses, asOf: string): StreetFacts {
-  const t = readTargets(r.targetprice);
-  const ef = "earnings-forecast";
-  const q = firstRow(r[ef], "quarterlyForecast");
-  const y = firstRow(r[ef], "yearlyForecast");
-  // "No record found" comes back as data: null; the move then reads as unknown.
-  const em = "estimate-momentum";
-  const moved = at(r[em], "data", em) == null ? null : at(r[em], "data.changeInConsensus", em);
-  const fiscalEnd = q == null ? null : at(q, "fiscalEnd", ef);
-  return {
-    ticker: ticker.toUpperCase(),
-    asOf,
-    targetLow: t.low,
-    targetAvg: t.avg,
-    targetHigh: t.high,
-    analysts: t.buy + t.hold + t.sell,
-    buy: t.buy,
-    hold: t.hold,
-    sell: t.sell,
-    epsNextQuarter: q == null ? null : epsOrNull(q, "consensusEPSForecast", ef),
-    epsNextQuarterEstimates: q == null ? null : numOrNull(q, "noOfEstimates", ef),
-    epsNextQuarterUp: q == null ? null : numOrNull(q, "up", ef),
-    epsNextQuarterDown: q == null ? null : numOrNull(q, "down", ef),
-    epsNextQuarterFiscalEnd: typeof fiscalEnd === "string" ? fiscalEnd : null,
-    epsFiscalYear: y == null ? null : epsOrNull(y, "consensusEPSForecast", ef),
-    epsFiscalYearUp: y == null ? null : numOrNull(y, "up", ef),
-    epsFiscalYearDown: y == null ? null : numOrNull(y, "down", ef),
-    epsNextQuarter1wAgo: moved == null ? null : epsOrNull(moved, "weekData.qtrMean", em),
-    epsNextQuarter1mAgo: moved == null ? null : epsOrNull(moved, "monthData.qtrMean", em),
-  };
-}
-
-/** An EPS figure in dollars, the sign before the dollar sign: "-$0.28". */
-export const epsMoney = (v: number) => `${v < 0 ? "-" : ""}$${Math.abs(v).toFixed(2)}`;
 /** Whole dollars when the range tops $100, cents below: one format per line. */
 const usdBy = (high: number) => (v: number) => (high >= 100 ? `$${Math.round(v).toLocaleString("en-US")}` : `$${v.toFixed(2)}`);
 
-/** "next-quarter EPS $4.85, 6 up / 3 down in 4 weeks": the card's words and the row's. */
-export function epsWords(value: number | null, up: number | null, down: number | null): string | null {
-  if (value == null) return null;
-  return `next-quarter EPS ${epsMoney(value)}${up != null && down != null ? `, ${up} up / ${down} down in 4 weeks` : ""}`;
-}
-
-/** The EPS consensus in full: next quarter with its revisions and moves, then the fiscal year. */
-export function epsDetail(s: StreetFacts): string | null {
-  const next = epsWords(s.epsNextQuarter, s.epsNextQuarterUp, s.epsNextQuarterDown);
-  if (!next) return null;
-  const was = [
-    s.epsNextQuarter1wAgo != null ? `${epsMoney(s.epsNextQuarter1wAgo)} a week ago` : null,
-    s.epsNextQuarter1mAgo != null ? `${epsMoney(s.epsNextQuarter1mAgo)} a month ago` : null,
-  ].filter(Boolean);
-  const about = [
-    s.epsNextQuarterFiscalEnd ? `quarter ending ${s.epsNextQuarterFiscalEnd}, ${s.epsNextQuarterEstimates ?? "?"} estimates` : null,
-    was.length ? `was ${was.join(", ")}` : null,
-  ].filter(Boolean);
-  const year = s.epsFiscalYear != null ? ` · fiscal-year EPS ${epsMoney(s.epsFiscalYear)}, ${s.epsFiscalYearUp ?? "?"} up / ${s.epsFiscalYearDown ?? "?"} down` : "";
-  return `${next}${about.length ? ` (${about.join("; ")})` : ""}${year}`;
-}
-
-/** The row's Street line, from `row.street` (and `row.streetMonthAgo` when a month of rows exists): ratings, the target range and average, which way the average moved, the EPS consensus. Wall Street's numbers only; the house has no target to set beside them. */
+/** The row's Street line, from `row.street` (and `row.streetMonthAgo` when a month of rows exists): ratings, the target range and average, which way the average moved. Wall Street's numbers only; the house has no target to set beside them. */
 export function streetLine(row: Record<string, unknown>): string | null {
   const s = row.street as StreetFacts | null | undefined;
   if (!s || typeof s !== "object" || typeof s.targetAvg !== "number") return null;
@@ -180,7 +87,6 @@ export function streetLine(row: Record<string, unknown>): string | null {
   return [
     `${s.buy} buy / ${s.hold} hold / ${s.sell} sell`,
     `targets ${usd(s.targetLow)}–${usd(s.targetHigh)}, avg ${usd(s.targetAvg)}${moved} (as of ${String(s.asOf).slice(5)})`,
-    epsWords(s.epsNextQuarter, s.epsNextQuarterUp, s.epsNextQuarterDown),
-  ].filter(Boolean).join(" · ");
+    "EPS estimate revisions: unknown, no source",
+  ].join(" · ");
 }
-

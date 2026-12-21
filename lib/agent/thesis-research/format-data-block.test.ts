@@ -150,11 +150,14 @@ describe("formatStockData — the valuation at today's price (blind test 2026-11
   const out = formatStockData({
     ...inputs(null),
     stockData: { ticker: "ACN", quote: { current: 247.7, changePercent: -1.1, marketCap: 247.7 * 590.74e6 } } as never,
-    reports: { quarterlyEps: [3.29, 3.8, 2.93, 3.94], nextReport: null, latest: null, reports: [], averageMovePct: null, lastLine: "", nextLine: "", countLine: null, moveLine: null, notes: [] },
-    analystCoverage: { consensus: null, priceTargets: null, street: { epsFiscalYear: 14.68, epsNextQuarter: 3.9 } as never },
+    reports: { quarterlyEps: [3.29, 3.8, 2.93, 3.94], nextReport: { epsEstimate: 3.9 } as never, latest: null, reports: [], averageMovePct: null, lastLine: "", nextLine: "", countLine: null, moveLine: null, notes: [] },
+    analystCoverage: { consensus: null, priceTargets: null },
   });
   it("prints each multiple with what it divides by", () => {
-    expect(out).toContain("## Valuation at $247.70\n\nEarnings: 17.7× the last four quarters' EPS ($13.96) · 16.9× this fiscal year's EPS consensus ($14.68)");
+    expect(out).toContain("## Valuation at $247.70\n\nEarnings: 17.7× the last four quarters' EPS ($13.96) · 15.9× next quarter's EPS estimate on the reported basis × 4 ($15.60)");
+  });
+  it("says estimate revisions are unknown, never that none were made", () => {
+    expect(out).toContain("## Analyst Coverage\n\nEstimate revisions and this fiscal year's EPS estimate: unknown, no source we hold has them.");
   });
   it("prints no P/E of Finnhub's in the snapshot", () => {
     expect(out).not.toMatch(/P\/E/);
