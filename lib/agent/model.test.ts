@@ -272,7 +272,7 @@ describe("the chat", () => {
     const [only, ...more] = kept(db);
     expect(more).toEqual([]);
     expect(only.runId).toBe(runs[0].id);
-    expect(only.record).toMatchObject({ call: "Message", agent: "chat", source: "agent/principal", model: "claude-sonnet-4-6" });
+    expect(only.record).toMatchObject({ call: "Message", agent: "chat", source: "agent/principal", model: "claude-sonnet-5-5" });
     expect(asSent(only.record)).toEqual([net.sent[1]]);
     const categories = view!(only.record).categories;
     // Its instructions are its file; the conversation as it was, with the reads made before each message (its record's calls) as tool rows; then the newest message: the date line, then your words.
