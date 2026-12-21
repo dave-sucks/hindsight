@@ -508,7 +508,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
       rules: [
         // The owner's call: half.
         "Buys half the analyst's trade size: the playbook is still proving itself here",
-        "Adds once, half the trade size, on its first close back over the 50-day on heavy volume, above the buy; the floor stays where the buy put it",
+        "Adds once, half the trade size, on its first close back over the 50-day on heavy volume, on a day it rises, above the buy; the floor stays where the buy put it",
         "A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it",
         "Back over its 50-day, the analyst's own sale rules for a leader take over",
         "A broken floor sells at the floor, a market flush included",

@@ -25,7 +25,7 @@ Buy at half size, on the close, the day a leader knocked down with its whole gro
 **Its rules:**
 
 - Buys half the analyst's trade size: the playbook is still proving itself here
-- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, above the buy; the floor stays where the buy put it
+- Adds once, half the trade size, on its first close back over the 50-day on heavy volume, on a day it rises, above the buy; the floor stays where the buy put it
 - A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
 - Back over its 50-day, the analyst's own sale rules for a leader take over
 - A broken floor sells at the floor, a market flush included
@@ -44,7 +44,7 @@ Buy at half size, on the close, the day a leader knocked down with its whole gro
 **Triggers at the fill:**
 
 - Review every 7 days. The watch's clock, kept on the holding.
-- Add if above the 50-day average · only on the close and on 1.5× normal volume or more and 5 trading days after the buy and up 1% from what we paid. Half again on the first close back over the 50-day on heavy volume, 5 or more trading days after the buy and above it: the big buyers are back. The floor stays where the buy put it.
+- Add if above the 50-day average · only on the close and on 1.5× normal volume or more and up 1% from yesterday's close and 5 trading days after the buy and up 1% from what we paid. Half again on the first close back over the 50-day on heavy volume, on a day it rises, 5 or more trading days after the buy and above it: the big buyers are back. The floor stays where the buy put it.
 - Review if 30 trading days after the buy and below the 50-day average · only on the close. Not back over its 50-day 30 trading days after the buy: the turn is taking too long.
 
 ## Why
@@ -75,12 +75,13 @@ The engine buys again after every floor, where the review allowed two tries per 
 
 **What it expects.** +20% from the buy within about 40 trading days, wrong under the higher low. A holding that isn't back over its 50-day 30 trading days after the buy gets a Review. The stock's row shows the expectation in numbers at the buy; nothing trades on it.
 
-**The add.** Half the trade size, once, on the first close back over the 50-day on 1.5 times normal volume, 5 or more trading days after the buy and above it. That close is where a corrected leader shows the big buyers are back. In the review's replay, the add lifted the average buy from +2.7% to +4.5%.
+**The add.** Half the trade size, once, on the first close back over the 50-day on 1.5 times normal volume, on a day it is up 1% or more, 5 or more trading days after the buy and above it. That close is where a corrected leader shows the big buyers are back; a heavy day it falls is big holders selling. In the review's replay, the add lifted the average buy from +2.7% to +4.5%, before the up day was asked for.
 
 **Half size.** The edge rests on a few huge runs: LITE made +1,268% from Apr 2025, CIEN +766%, SMCI +242%. Without the best and worst 5 buys, the average fell to +1.4%. In 2022, every buy lost its 8% floor. So a buy is half the trade size until 20 of our own buys on it beat the market, as the gap playbook's are.
 
 ## Decisions
 
+- **Dec 21, 2026 (Expert Review ER-244, the owner's yes, training).** The add asks for a day the stock is up 1% or more. MU's add fired on Dec 18 on a 6.2% fall, on 1.67 times normal volume. Replayed on 192 chip and AI-hardware stocks, Sep 2021 to Dec 18, 2026 (478 buys, Tech Leaders' rules): the up day makes about the same money with fewer adds. For each $100 first bought, the profit was $5.55 with no add, $7.18 with the add as it was (187 adds) and $7.26 with the up day (153 adds). 34 adds never came; those had averaged −11.1%. 38 came on a later day, at a higher price, and averaged +15.1% where they had averaged +24.7%. So it is chosen for saying what the add means and for asking less often, not for more profit.
 - **Dec 9, 2026 (the playbook reviews, the owner's yes: words and triggers say the same thing).** "Buys half until 20 of our own buys on it beat the market" is now "Buys half: the playbook is still proving itself here", for the same reason as the gap playbook's: no agent is sent that count.
 - **Dec 5, 2026 (expert review 1.15, the owner's yes).** The playbook was added with its buy, floor, add and look (1.15-1, 1.15-2), and half size until 20 of our own buys beat the market (1.15-3). Two new trigger measures were built for it: the higher low (`higher_low`, with the chart keys `{flushLow}` and `{higherLow}`) and the group's fund against its own average (`fund`). Tech Leaders trades it as its fifth playbook (1.15-4), and MU moved onto it (1.15-5).
 
