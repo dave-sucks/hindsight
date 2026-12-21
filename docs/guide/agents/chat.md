@@ -63,7 +63,7 @@ Then your message, after the date line. Not the 8 PM [digest](portfolio-digest.m
 - **The account and our record:** `get_positions`, the portfolio snapshot, then each position we sold, a row each: what it made (its trims included), R, the S&P over the same days, what it gave back from its high and why it closed. Or the record by analyst or by playbook. A stock we hold is its row in `get_stocks`. A position's own buy, adds, trims and sale are `get_trades` by its id. What an analyst did on a stock is in the stock's Activity, on its row.
 - **Research:** the market data, filings, earnings and the web, the same tools as every other agent.
 
-Every message you send reaches chat after the date line: the day, the time and whether the account is paper or live. A lookup older than 15 minutes is hidden from it, so it looks again before it quotes a price. A conversation picked up days later never answers from the old numbers. What chat changed (a trade, an edit, a note) stays visible, so it never does it twice.
+Every message you send reaches chat after the date line: the day, the time and whether the account is paper or live. A lookup older than 15 minutes is hidden from it, so it looks again before it quotes a price; it reads as a lookup that worked and ran then, never as one that failed. A conversation picked up days later never answers from the old numbers. What chat changed (a trade, an edit, a note) stays visible, so it never does it twice.
 
 ## How it advises
 

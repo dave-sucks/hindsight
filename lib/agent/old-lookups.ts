@@ -8,8 +8,9 @@
  * was or when a lookup ran.
  *
  * So: every message from the owner reaches the model with the time on it, and a
- * lookup older than LOOKUP_SHELF_LIFE_MS reaches it as one line saying when it
- * ran and to look again. A change the chat made (a trade, an edit, a note)
+ * lookup older than LOOKUP_SHELF_LIFE_MS reaches it as one line saying it worked,
+ * when it ran, and to look again. Not as an error: on Dec 21 the chat read
+ * hidden Dec 18 lookups as failures and took back numbers that were true. A change the chat made (a trade, an edit, a note)
  * keeps its result, so the chat never redoes one it already made.
  */
 import type { ModelMessage, UIMessage } from "ai";
@@ -63,14 +64,9 @@ export function hideOldLookups<M extends Omit<UIMessage, "id">>(messages: M[], n
       if (ran && !Number.isNaN(ran.getTime()) && now.getTime() - ran.getTime() <= LOOKUP_SHELF_LIFE_MS) return part;
       changed = true;
       const when = ran
-        ? `This ${tool} lookup ran ${whenET(ran)}, ${howLongAgo(now.getTime() - ran.getTime())} ago.`
-        : `This ${tool} lookup ran in an earlier session.`;
-      return {
-        ...part,
-        state: "output-error",
-        output: undefined,
-        errorText: `${when} Its numbers are out of date and hidden. Call ${tool} again for current ones.`,
-      } as typeof part;
+        ? `This ${tool} lookup worked. It ran ${whenET(ran)}, ${howLongAgo(now.getTime() - ran.getTime())} ago.`
+        : `This ${tool} lookup worked. It ran in an earlier session.`;
+      return { ...part, output: `${when} Its numbers are out of date, so they are hidden here. Call ${tool} again for current ones.` } as typeof part;
     });
     return changed ? { ...m, parts } : m;
   });
