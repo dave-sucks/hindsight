@@ -22,10 +22,7 @@
  *     key; Entry sits in the header (with its hollow dot) when we hold the
  *     stock, the current price is the filled dot and its hover. Under a
  *     divider that runs the card's full width, one line that never wraps:
- *     when the row was pulled, then how many analysts raised (green chevron)
- *     and lowered (red chevron) their next-quarter EPS estimate in the last
- *     four weeks.
- *     The EPS consensus itself is on the Earnings card. The old "Price
+ *     when the targets were last refreshed. The old "Price
  *     targets" card drew our own plan here; the plan is the triggers and
  *     the chart's lines, and the word "target" means what the Street expects.
  *
@@ -163,8 +160,6 @@ export function AnalystTargetsCard({
   const run = entryIdx != null && currentIdx != null && entryIdx !== currentIdx ? { lo: Math.min(entryIdx, currentIdx), hi: Math.max(entryIdx, currentIdx), color: currentPrice! >= entry! ? "bg-positive/40" : "bg-negative/40" } : null;
   const ticks: Tick[] = Array.from({ length: COUNT }, (_, i) => ({ color: run && i > run.lo && i < run.hi ? run.color : "bg-muted-foreground/25" }));
   const asOf = new Date(`${t.asOf}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  const up = coverage?.eps?.up ?? null;
-  const down = coverage?.eps?.down ?? null;
   return (
     <Card className={className ?? "bg-muted/40 p-3 gap-4"}>
       <SectionLabel
@@ -232,20 +227,12 @@ export function AnalystTargetsCard({
           </span>
         </div>
       </div>
-      {/* A divider the full width of the card, then one sentence: when the row was pulled, and the revisions. */}
+      {/* A divider the full width of the card, then when the targets were last refreshed. */}
       <div className="-mx-3">
         <Separator />
       </div>
-      {/* One line, never two: the date, then how many analysts raised and lowered their next-quarter estimate, as one plain sentence (the owner, 2026-11-05: no icons, no colors). */}
       <p className="whitespace-nowrap text-xs text-muted-foreground tabular-nums">
         Updated {asOf}
-        {up != null && down != null
-          ? ` · ${up} ${up === 1 ? "analyst" : "analysts"} moved up, ${down} down`
-          : up != null
-            ? ` · ${up} ${up === 1 ? "analyst" : "analysts"} moved up`
-            : down != null
-              ? ` · ${down} ${down === 1 ? "analyst" : "analysts"} moved down`
-              : ""}
       </p>
     </Card>
   );

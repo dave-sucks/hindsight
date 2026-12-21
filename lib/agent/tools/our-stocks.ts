@@ -573,7 +573,7 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
       // chart numbers the trigger check reads, and the rules the stock inherits from the analyst and the account. Saved
       // for the screen and the run; rowForModel decides what the model reads of them.
       ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, reads.get(t.id), resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, watchExpect.get(t.id) ?? null),
-      // Wall Street's ratings, target range and EPS consensus (StreetConsensus).
+      // Wall Street's ratings and target range (StreetConsensus).
       street: streetByTicker.get(t.ticker.toUpperCase()) ?? null,
       streetMonthAgo: streetMonthAgoByTicker.get(t.ticker.toUpperCase()) ?? null,
     };

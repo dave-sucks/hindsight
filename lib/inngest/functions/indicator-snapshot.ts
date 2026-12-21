@@ -18,15 +18,15 @@
  * Fail-open per ticker: a name whose bars don't come back is skipped and
  * named in the log line; the rest are written.
  *
- * Then the Wall Street targets and EPS consensus for the same stocks
- * (lib/market-data/street-consensus-store.ts), one StreetConsensus row each.
+ * Then Wall Street's targets and ratings for the 30 of the book's stocks
+ * pulled longest ago (lib/market-data/street-consensus-store.ts).
  */
 
 import { inngest } from "@/lib/inngest/client";
 import { getDailyBars } from "@/lib/alpaca";
 import { CHART_SESSIONS } from "@/lib/market-data/benchmark-bars";
 import { computeAndStoreSnapshot } from "@/lib/market-data/ensure-snapshots";
-import { pullStreetMany } from "@/lib/market-data/street-consensus-store";
+import { pullStreetMany, streetDue } from "@/lib/market-data/street-consensus-store";
 import { MARKET_FUNDS } from "@/lib/market-data/market-numbers";
 import { bookTickers } from "@/lib/market-data/book-tickers";
 
@@ -75,13 +75,17 @@ export const indicatorSnapshot = inngest.createFunction(
       skipped.push(...result.missed);
     }
 
-    // Wall Street targets and EPS consensus for the same stocks, half a second
-    // apart; a stock whose pull fails keeps yesterday's row.
-    const book = tickers.filter((t) => !MARKET_FUNDS.includes(t));
+    // Wall Street's targets and ratings; a stock whose pull fails keeps its last row.
+    const due = await step.run("street-due", () =>
+      streetDue(tickers.filter((t) => !MARKET_FUNDS.includes(t))).catch((err) => {
+        console.warn(`[indicator-snapshot] no targets pulled: ${err instanceof Error ? err.message : err}`);
+        return [] as string[];
+      }),
+    );
     let street = 0;
     const streetMissed: string[] = [];
-    for (let i = 0; i < book.length; i += CHUNK) {
-      const result = await step.run(`street-${i / CHUNK}`, () => pullStreetMany(book.slice(i, i + CHUNK)));
+    for (let i = 0; i < due.length; i += CHUNK) {
+      const result = await step.run(`street-${i / CHUNK}`, () => pullStreetMany(due.slice(i, i + CHUNK)));
       street += result.written;
       streetMissed.push(...result.missed);
     }
@@ -89,7 +93,7 @@ export const indicatorSnapshot = inngest.createFunction(
     console.log(
       `[indicator-snapshot] wrote ${written}/${tickers.length}` +
         (skipped.length ? `; skipped ${skipped.join(", ")}` : "") +
-        `; street ${street}/${book.length}` +
+        `; street ${street}/${due.length}` +
         (streetMissed.length ? `; street missed ${streetMissed.join(", ")}` : ""),
     );
     return { written, skipped, street, streetMissed };

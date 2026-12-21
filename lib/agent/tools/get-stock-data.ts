@@ -11,9 +11,9 @@
  * through the same session. No headlines: news is the web search's.
  *
  * Vendor calls a stock: Finnhub's profile, its EPS history, its as-filed quarters and annual statements, its earnings
- * calendar, its insider transactions and open-market buys (its recommendation trends only when the stored Street row
- * has no rating split); Alpaca's daily bars; EDGAR's filing index, its 8-K event search and the company's SIC code;
- * Nasdaq's Street row when the stored one is a day old. Per reply: one batched Alpaca quote (the S&P's in it), one
+ * calendar, its insider transactions and open-market buys (its recommendation trends only when no Street row is
+ * stored); Alpaca's daily bars; EDGAR's filing index, its 8-K event search and the company's SIC code; SentiSense's
+ * targets only for a stock with no Street row in 14 days. Per reply: one batched Alpaca quote (the S&P's in it), one
  * batched read of today's session, and SPY's and the group funds' bars from their cache.
  */
 
@@ -31,7 +31,7 @@ import { checkUniverse, type UniverseCheck } from "@/lib/agent/universe";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 import { gicsFundFor } from "@/lib/universe/gics";
 import { loadReports, REPORT_SESSIONS, type Reports } from "@/lib/agent/thesis-research/data/reports";
-import { coverageFrom, streetHasSplit } from "@/lib/agent/thesis-research/data/analyst-coverage";
+import { coverageFrom } from "@/lib/agent/thesis-research/data/analyst-coverage";
 import { formatStockData } from "@/lib/agent/thesis-research/format-data-block";
 import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
@@ -133,10 +133,10 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
   // A dated event, else "none dated" where the filings speak of the FDA, else nothing: a company that never does gets no FDA line.
   const picked = events && !events.error ? pickCatalystOnFile(events.events) : null;
   const onFile: CatalystOnFileInput = !events || events.error ? { failed: true } : (picked ?? (events.matched > 0 ? null : undefined));
-  // Finnhub's monthly trend only where the stored row has no rating split.
+  // Finnhub's monthly trend only without a Street row, which holds the same ratings.
   const [reports, recs] = await Promise.all([
     loadReports(T, own?.bars ?? null, now).catch(() => null),
-    streetHasSplit(street) ? Promise.resolve({ data: null as unknown }) : finnhub(`/stock/recommendation?symbol=${T}`, 2),
+    street ? Promise.resolve({ data: null as unknown }) : finnhub(`/stock/recommendation?symbol=${T}`, 2),
   ]);
 
   const profile = profileResult.data as Record<string, unknown> | null;

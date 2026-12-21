@@ -24,7 +24,7 @@ The holding's sale comes with the buy. By default it sits on the playbook's char
 
 ## Wall Street's targets
 
-Every stock on the book has Wall Street's 12-month targets, pulled each morning: the low, the average and the high, with the ratings split and the EPS revisions. They are shown as the Analyst targets card on the stock's page and read by every agent on the stock's row, as Wall Street's numbers alone.
+A stock on the book has Wall Street's 12-month targets, refreshed every few days: the low, the average and the high, with the ratings split and the day they are from. A few small stocks have no targets, only ratings. How analysts have revised their earnings estimates is on no source we hold, and the row says so. They are shown as the Analyst targets card on the stock's page and read by every agent on the stock's row, as Wall Street's numbers alone.
 
 A rule can watch them. The Street's average, high and low are [trigger](triggers.md) variables, reached from below only: "Review if above the Street average" moves when analysts move. The Street is never a floor: "Sell if below the Street average" cannot be saved.
 
