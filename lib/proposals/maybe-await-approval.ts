@@ -382,7 +382,7 @@ export function proposedLine(p: {
 }
 
 /** What follows every proposal line: how long the card waits. */
-export const AWAITING_WORDS = "Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or a close finds the trigger behind it false.";
+export const AWAITING_WORDS = "Awaiting your approval: it waits until you answer it, its analyst withdraws or replaces it, or its time runs out.";
 
 export function awaitingApprovalEnvelope(opts: {
   awaiting: AwaitingApprovalResult;
