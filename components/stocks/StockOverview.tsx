@@ -4,7 +4,7 @@
  * The stock page's Overview: the price with the chart's selected-range move
  * above the two columns, then the same live chart the thesis sheet and the
  * trade page draw, with whatever the page puts under it (the history) and
- * the sidebar beside it. 1D is the quote's own day change; every other range
+ * the sidebar beside it (under it all in one column). 1D is the quote's own day change; every other range
  * is the chart's move over it, the same rule as the thesis body.
  */
 
@@ -81,7 +81,7 @@ export function StockOverview({
           ) : null}
           {children}
         </div>
-        <div className="hidden lg:block space-y-4">{sidebar}</div>
+        <div className="space-y-4">{sidebar}</div>
       </div>
     </div>
   );
