@@ -279,24 +279,54 @@ export function stockRowOf(ticker: string, market: MarketCells, opts: { ours: Ou
 /** The asked tickers, cleaned and each once. */
 const tickersOf = (asked: string[] | undefined) => [...new Set((asked ?? []).map((t) => t.trim().toUpperCase().replace(/^\$/, "")).filter(Boolean))];
 
+/** What a row and a full read hold: said once, in both descriptions. */
+const AT_A_DEPTH =
+  "At row a stock's block has its table line's cells (its position, the move since its status began) and its chart line, then its situations, any trade waiting, every trigger with its id and its distance from the price (a holding's floor says so on its own line, with what the position risks at it), the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the whole opinion, the bear case, every trigger's reason, the whole 45 days of Activity and, for up to " +
+  `${FULL_LIMIT} named stocks, the market whole (the chart's levels, swings, base and gaps; the company; its last eight reports and the next; the valuation). A stock sold in the last two weeks that no run has answered for is in the just sold situation, at its retired status. `;
+const NO_NEWS = " No news: the web search has it.";
+
+/**
+ * A run on one stock (a trigger run, its Auto write-up, After the buy, the Writer: `runStock`) reads stocks by
+ * ticker or id at a depth, and screens nothing: it is sent those fields and their words, not the screen's.
+ */
+const READ_FIELDS = { tickers: true, ids: true, status: true, since: true, detail: true, note_ids: true } as const;
+const onOneStock = (ctx: ToolContext) => ctx.runStock != null;
+
+/** What every caller that screens is told. */
+const DESCRIPTION =
+  "Any US stock, ours or not, at a depth (detail): a line, a row, or full. " +
+  "Our stocks: with no screen filter it reads the ones we hold and watch, a part of them (status for the ones we passed on or dropped, analyst, playbook, situation, sort_by), or stocks by ticker or thesis id, several in one call; a run that starts from the book has its stock table in the reads made before its first message. A named stock we have no thesis on is its market row. " +
+  AT_A_DEPTH +
+  "A screen: any of filters, trends, sectors, industry_groups, industries, reports_within_days, events_within_days, analyst_universe, exclude or ours searches every US stock, a row each in the market columns our stocks' rows carry, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
+  "A row in your message is as of the time it gives: read again for a later price. " +
+  "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Filters combine: different ones narrow, several values in one widen. Columns (pts = points vs the S&P):\n" +
+  columnLines() +
+  "\nsectors, industry_groups, industries: the saved GICS place. " +
+  `sort_by on a screen: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} rows, the rest counted. A column you filter or sort on is added to the row. ` +
+  "Filters read the evening table of the last close (the count names it); a named stock's move_today is its live move, the one its row shows. " +
+  ABSENT +
+  NO_NEWS;
+
 /** The tool over a source: tonight's table and the live account, or a past evening's. */
 export const getStocksOver = (source: StocksSource) =>
   defineTool({
-    description:
-      "Any US stock, ours or not, at a depth (detail): a line, a row, or full. " +
-      "Our stocks: with no screen filter it reads the ones we hold and watch, a part of them (status for the ones we passed on or dropped, analyst, playbook, situation, sort_by), or stocks by ticker or thesis id, several in one call; a run that starts from the book has its stock table in the reads made before its first message. A named stock we have no thesis on is its market row. " +
-      "At row a stock's block has its table line's cells (its position, the move since its status began, its triggers) and its chart line, then its situations, the floor and what it risks, any trade waiting, every trigger with its id and its distance from the price, the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the whole opinion, the bear case, every trigger's reason, the whole 45 days of Activity and, for up to " +
-      `${FULL_LIMIT} named stocks, the market whole (the chart's levels, swings, base and gaps; the company; its last eight reports and the next; the valuation). A stock sold in the last two weeks that no run has answered for is in the just sold situation, at its retired status. ` +
-      "A screen: any of filters, trends, sectors, industry_groups, industries, reports_within_days, events_within_days, analyst_universe, exclude or ours searches every US stock, a row each in the market columns our stocks' rows carry, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
-      "A row in your message is as of the time it gives: read again for a later price. " +
-      "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Filters combine: different ones narrow, several values in one widen. Columns (pts = points vs the S&P):\n" +
-      columnLines() +
-      "\nsectors, industry_groups, industries: the saved GICS place. " +
-      `sort_by on a screen: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} rows, the rest counted. A column you filter or sort on is added to the row. ` +
-      "Filters read the evening table of the last close (the count names it); a named stock's move_today is its live move, the one its row shows. " +
-      ABSENT +
-      " No news: the web search has it.",
+    description: DESCRIPTION,
+    descriptionFor: (ctx) =>
+      onOneStock(ctx)
+        ? "Any US stock, ours or not, by ticker or thesis id, several in one call, at a depth (detail): a line, a row, or full. A named stock we have no thesis on is its market row. " +
+          AT_A_DEPTH +
+          ABSENT +
+          NO_NEWS
+        : DESCRIPTION,
     schema,
+    schemaFor: (ctx, all) =>
+      onOneStock(ctx)
+        ? all.pick(READ_FIELDS).extend({
+            detail: all.shape.detail.describe(
+              "How much of every stock. line: a line each, one table. row: a block each, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the whole opinion, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for the rest.",
+            ),
+          })
+        : all,
     ui: "tool-ui" as const,
     groupId: "Researching",
     progressLabel: (args) => {
