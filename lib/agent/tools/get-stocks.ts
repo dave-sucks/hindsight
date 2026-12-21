@@ -375,8 +375,10 @@ export const getStocksOver = (source: StocksSource) =>
  * A screen narrowed by our stocks' own filters (analyst, status, playbook, situation, ids): those pick the stocks
  * searched, the same stocks the list of ours would read, so a sort or a market filter never widens them to the market.
  * They come back as the tickers the screen reads, by name; a read of ours that finds none is its own answer.
+ * With ours left out the search is the rest of the market, so naming one analyst's stocks narrows nothing.
  */
 async function scopeToOurs(source: StocksSource, args: Args, ctx: ToolContext): Promise<{ args: Args } | { reply: Awaited<ReturnType<typeof screen>> }> {
+  if (args.ours === "leave_out") return { args };
   if (!OUR_FILTERS.some((k) => (Array.isArray(args[k]) ? (args[k] as unknown[]).length > 0 : args[k]?.toString().trim()))) return { args };
   const said = (text: string) => ({ reply: { summary: text, data: { text, items: [{ kind: "generic" as const, text }] }, sources: [] } });
   if (!source.our) return said("Nothing read. This table has no analyst, status, playbook or situation of ours: leave them out, or name the tickers.");
