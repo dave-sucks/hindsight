@@ -147,9 +147,9 @@ export function defineTool<TSchema extends z.ZodTypeAny, TData = unknown>(
       inputSchema: (options.schemaFor ? options.schemaFor(ctx, options.schema) : options.schema) as any,
       ...(options.forModel
         ? {
-            // A string is sent as text, anything else as JSON.
-            toModelOutput: ({ output, input }: { output: ToolResult<TData>; input: unknown }) => {
-              const value = options.forModel!(output, input as z.infer<TSchema> | undefined, ctx);
+            // A string is sent as text, anything else as JSON. A string in place of the result is an old lookup's note (hideOldLookups).
+            toModelOutput: ({ output, input }: { output: ToolResult<TData> | string; input: unknown }) => {
+              const value = typeof output === "string" ? output : options.forModel!(output, input as z.infer<TSchema> | undefined, ctx);
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               return typeof value === "string" ? { type: "text" as const, value } : { type: "json" as const, value: value as any };
             },

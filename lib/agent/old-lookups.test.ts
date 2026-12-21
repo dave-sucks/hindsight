@@ -31,10 +31,12 @@ describe("the chat never reads an old lookup as today's numbers", () => {
   it("the Oct 27 portfolio lookup reaches the model on Nov 4 as 'look again', with no price in it", async () => {
     const mm = read(await historyForModel(hideOldLookups(messages, NOV_4), tools));
     const portfolio = resultOf(mm, "get_portfolio_context");
-    expect(portfolio.output!.type).toBe("error-text");
+    // A result, not an error: on Dec 21 the chat read hidden lookups as failed and took back true numbers.
+    expect(portfolio.output!.type).toBe("text");
     expect(portfolio.output!.value).toBe(
-      "This get_portfolio_context lookup ran in an earlier session. Its numbers are out of date and hidden. Call get_portfolio_context again for current ones.",
+      "This get_portfolio_context lookup worked. It ran in an earlier session. Its numbers are out of date, so they are hidden here. Call get_portfolio_context again for current ones.",
     );
+    expect(JSON.stringify(results(mm))).not.toMatch(/error/);
     expect(JSON.stringify(results(mm))).not.toContain("932.24");
   });
 
@@ -47,7 +49,15 @@ describe("the chat never reads an old lookup as today's numbers", () => {
     const dated = structuredClone(messages);
     (dated[1].parts[0] as unknown as { output: { at: string } }).output.at = "2026-10-27T21:18:40Z";
     const portfolio = resultOf(await historyForModel(hideOldLookups(dated, NOV_4), tools), "get_portfolio_context");
-    expect(portfolio.output!.value).toMatch(/^This get_portfolio_context lookup ran Oct 27, 5:18 PM ET, 8 days ago\./);
+    expect(portfolio.output!.value).toMatch(/^This get_portfolio_context lookup worked\. It ran Oct 27, 5:18 PM ET, 8 days ago\./);
+  });
+
+  it("a tool that writes its own reply for the model sends the note as it is", async () => {
+    const asStocks = structuredClone(messages);
+    (asStocks[1].parts[0] as unknown as { type: string }).type = "tool-get_stocks";
+    expect(tools.get_stocks).toBeDefined();
+    const stocks = resultOf(await historyForModel(hideOldLookups(asStocks, NOV_4), tools), "get_stocks");
+    expect(stocks.output).toEqual({ type: "text", value: expect.stringMatching(/^This get_stocks lookup worked\. /) });
   });
 
   it("a lookup from five minutes ago reaches the model whole", async () => {
