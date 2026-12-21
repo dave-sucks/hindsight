@@ -228,7 +228,7 @@ export function AgentChat({
   const api = `/api/agent/${mode}`;
 
   // Model override — meaningful for research-run and principal. Both
-  // expose Claude Sonnet 4.6 and GPT-4o via the composer dropdown; the
+  // expose Claude Sonnet 5.5 and GPT-4o via the composer dropdown; the
   // selection persists per-mode in localStorage.
   const supportsModelSwitch = mode === "research-run" || mode === "principal";
   const defaultModel = MODES[mode].model;
@@ -588,7 +588,7 @@ function AgentChatInner({
       modelLabel:
         RESEARCH_MODEL_OPTIONS.find((o) => o.value === selectedModel)?.label ??
         selectedModel ??
-        "Claude Sonnet 4.6",
+        "Claude Sonnet 5.5",
       modelOptions: RESEARCH_MODEL_OPTIONS,
       onModelChange,
       // Muted, dismissible chip. Standard pill: small dot + analyst name

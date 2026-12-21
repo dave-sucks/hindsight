@@ -65,6 +65,15 @@ export function toolsForModel<T extends Record<string, unknown>>(modelId: string
   ) as T;
 }
 
+/**
+ * A Claude model's thinking: it decides how much, up to `effort`; its summary is the thinking the chat shows. An
+ * edited or reloaded message changes the conversation its earlier thinking came from, which Claude can refuse: that
+ * thinking is dropped instead.
+ */
+export function anthropicThinking(effort: "low" | "medium" | "high") {
+  return { anthropic: { thinking: { type: "adaptive" as const, display: "summarized" as const, blockBinding: { prefixMismatchBehavior: "drop_block" as const } }, effort } };
+}
+
 /** The model for `modelId`, the same one each call site built before, keeping its call's first request on the run. */
 export function modelFor(modelId: string, use: ModelUse): LanguageModel {
   let kept = false;

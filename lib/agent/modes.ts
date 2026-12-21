@@ -17,7 +17,7 @@ export const RESEARCH_MODEL_OPTIONS: ModelOption[] = [
   // gpt-5.4: about half the price of 5.5 (input $2.50 vs $5, output $15 vs $30/M) and near-frontier; the cost-optimized default for the agent fleet.
   { label: "GPT-5.4", value: "gpt-5.4", provider: "openai" },
   { label: "GPT-4o", value: "gpt-4o", provider: "openai" },
-  { label: "Claude Sonnet 4.6", value: "claude-sonnet-4-6", provider: "anthropic" },
+  { label: "Claude Sonnet 5.5", value: "claude-sonnet-5-5", provider: "anthropic" },
 ];
 
 // ── Mode type ────────────────────────────────────────────────────────────────
@@ -51,11 +51,8 @@ export interface ModeConfig {
   model: string;
   /** AI SDK provider: "openai" | "anthropic" */
   provider: "openai" | "anthropic";
-  /**
-   * Extended thinking budget in tokens (Anthropic only).
-   * undefined = extended thinking disabled.
-   */
-  thinkingBudget?: number;
+  /** How hard a Claude model thinks (anthropicThinking, lib/agent/model.ts). Left out: the model's own default. */
+  effort?: "low" | "medium" | "high";
   /** stepCountIs limit */
   maxSteps: number;
   /**
@@ -197,9 +194,9 @@ export const MODES: Record<AgentMode, ModeConfig> = {
   // ResearchRun(mode="PRINCIPAL_CHAT", agentConfigId=<id>) so every write tool's FK into runId works as in the daily
   // run. Unscoped, it is the Master Chat: each write acts for the stock's own analyst.
   "principal": {
-    model: "claude-sonnet-4-6",
+    model: "claude-sonnet-5-5",
     provider: "anthropic",
-    thinkingBudget: 4000,
+    effort: "medium",
     maxSteps: 45,
     toolAllowlist: [
       // ── Cross-cutting reads (principal-only) ────────────────────────

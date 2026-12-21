@@ -5,7 +5,7 @@
 It reads the same theses and runs the same research as every other agent, and it can change a stock's triggers or propose a trade while you watch.
 
 ```facts
-Model: claude-sonnet-4-6
+Model: claude-sonnet-5-5
 Starts: When you type
 Steps: Up to 45
 Tools: 24
@@ -113,6 +113,7 @@ The analysts never see this conversation. What reaches them is a note on the sto
 
 ## Decisions
 
+- **Dec 20, 2026 (your yes, a tool).** Chat moved from Claude Sonnet 4.6 to Sonnet 5.5, at medium effort in place of a 4,000-token thinking budget, which 5.5 refuses. List prices: $3 to $2 a million tokens in, $15 to $10 out, $0.30 to $0.10 read from the cache; 5.5 counts up to about 30% more tokens for the same text, so about 17% less on the week of Dec 12's 28 messages ($4.90). Its instructions didn't change. Not scored: you judge its answers in the chat.
 - **Dec 17, 2026 (Expert Review ER-208, training and a tool).** Chat opens as your stock expert, not an advisor who leaves every decision with you: a trading question gets its call (the trade, its size, its stop) and why. The house rules every agent reads say the trading call is the agent's, made inside your settings: a setting that stops a trade gets the best trade inside it, never the setting changed; a size you name is yours. `ask_question` asks for the advice before the question and the recommended answer first, marked Recommended. Chat and the Portfolio Manager read how a buy's stop is weighed when it doesn't fit, the morning and trigger runs' own text, from its own file (`stop-doesnt-fit.md`, which `buying.md` imports); what to do with a buy already proposed stays in `buying.md`, since it names `withdraw_trade`, which chat doesn't have. Not scored: judged on live chats, where questions with no recommended answer and settings offered to fit a trade should be none.
 - **Dec 10, 2026 (the tools plan, `docs/plans/TOOLS.md` PR 5; your yes on ER-126).** `suggest_config` left chat: changing an analyst is the builder's and the editor's, which keep it. `get_portfolio_context` is deleted: the portfolio on each message carries the book.
 - **Dec 3, 2026 (expert review unit 5.2).** The instructions were rewritten whole, from 28,300 to about 8,600 characters: chat opens as your advisor; a call changes only on a new fact; every buy, add, hold or named trade comes with its stake, the share of your money in stocks that move with it, and the loss at its floor, then your trade is placed without asking twice; a sale a trigger proposed is judged against the plan made at the buy; in a sharp move it puts the plan next to what you're about to do. Your authority is unchanged: you name the size, nothing is refused, and every trade waits for your approval.
@@ -133,7 +134,7 @@ Everything chat can call, read from `lib/agent/modes.ts`.
 <summary>Technical details</summary>
 
 #### Mode
-`principal` in `lib/agent/modes.ts`: `claude-sonnet-4-6` with a 4,000-token thinking budget, up to 45 steps. The model can be switched in the chat.
+`principal` in `lib/agent/modes.ts`: `claude-sonnet-5-5` at medium effort (it decides how much to think), up to 45 steps. The model can be switched in the chat.
 
 #### Scope
 With an analyst selected, the chat is a `PRINCIPAL_CHAT` run on that analyst, so its edits and trades are recorded like a morning run's.

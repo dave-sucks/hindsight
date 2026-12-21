@@ -85,7 +85,7 @@ Some data isn't on any plan we hold: forward revenue estimates, an economic cale
 
 - **Morning runs, trigger runs, After the buy, the trade write-up, the Portfolio Manager, the look back, the desk review, the Market Reviewer, the Portfolio Digest and the discovery agents:** GPT-5.4. Up to 65 steps for a morning run and 15 for a trigger run. The prompt is cached under the agent and the analyst (the account for an agent of the whole account), kept 24 hours, so a run reuses what the same agent's last run sent; each run keeps its token use step by step.
 - **The Writer and the Holding refresh:** Claude Sonnet 4.6. Won a side-by-side test on grounded research and getting fiscal years right.
-- **Chat:** Claude Sonnet 4.6. With thinking on, for the questions that need a careful answer.
+- **Chat:** Claude Sonnet 5.5. With thinking on, for the questions that need a careful answer.
 - **Analyst builder:** GPT-4o. Fast, because you're waiting on it in a conversation.
 
 ## The agents side by side
