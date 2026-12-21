@@ -12,7 +12,7 @@
 import { createUIMessageStream, createUIMessageStreamResponse, streamText, stepCountIs, hasToolCall, type ModelMessage, type ToolSet, type UIMessage } from "ai";
 import { cachedMessages, cachedSystem, cachedTools, historyForModel } from "@/lib/agent/prompt-cache";
 import { hideOldLookups, withFirstMessage, withNewestParts } from "@/lib/agent/old-lookups";
-import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
+import { anthropicThinking, modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { waitUntil } from "@vercel/functions";
 import { prisma } from "@/lib/prisma";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
@@ -651,7 +651,7 @@ export async function POST(
     // Allow client to override model (validated to known model IDs).
     // gpt-5.5 added 2026-05-15 alongside the research-run / tactical model
     // swap. The in-chat model switcher uses this list to gate selections.
-    const ALLOWED_OVERRIDES = ["gpt-5.5", "gpt-4o", "gpt-4o-mini", "claude-sonnet-4-6", "claude-opus-4-6"];
+    const ALLOWED_OVERRIDES = ["gpt-5.5", "gpt-4o", "gpt-4o-mini", "claude-sonnet-5-5"];
     const effectiveModel = (modelOverride && ALLOWED_OVERRIDES.includes(modelOverride))
       ? modelOverride
       : modeConfig.model;
@@ -771,17 +771,7 @@ export async function POST(
     // One turn of the loop: the first from the messages, a second from the work-list message.
     const turn = (msgs: ModelMessage[], model: typeof resolvedModel, maxSteps: number) => streamText({
       model,
-      // Anthropic gets its thinking budget.
-      ...(effectiveProvider === "anthropic" &&
-      modeConfig.thinkingBudget != null
-        ? {
-            providerOptions: {
-              anthropic: {
-                thinking: { type: "enabled", budgetTokens: modeConfig.thinkingBudget },
-              },
-            },
-          }
-        : {}),
+      ...(effectiveProvider === "anthropic" && modeConfig.effort ? { providerOptions: anthropicThinking(modeConfig.effort) } : {}),
       // Low temperature for research-run consistency — the agent should follow
       // the stage contract deterministically, not riff on it.
       ...(agentMode === "research-run" && { temperature: 0.2 }),

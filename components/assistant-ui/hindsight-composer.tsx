@@ -82,7 +82,7 @@ export interface HindsightComposerFeatures {
   tickerSearch?: boolean;
   plusMenu?: boolean;
   placeholder?: string;
-  /** Display name for the AI model, e.g. "Claude Sonnet 4.6" or "GPT-4o" */
+  /** Display name for the AI model, e.g. "Claude Sonnet 5.5" or "GPT-4o" */
   modelLabel?: string;
   /** If provided, the model item becomes a submenu to switch models */
   modelOptions?: Array<{ label: string; value: string; provider: "openai" | "anthropic" }>;
