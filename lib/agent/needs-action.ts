@@ -26,6 +26,9 @@
  *                         and then fire a trigger run 90 min later doing the same work. Weekend gaps are caught as
  *                         overdue on Monday's run.
  *
+ * An agent's review answers all of them for the day (`reviewedToday`): what is new since it, a fire or a declined sale,
+ * lists the stock again the same day, and what still holds is back the next day.
+ *
  * When several are true, they rank as computeNeedsAction says. With none true it returns an empty list: yesterday's
  * thesis stands and the agent doesn't need to touch it.
  *
@@ -43,6 +46,7 @@ import type { DeclinedSaleWork } from "@/lib/agent/declined-sale";
 import { fireStreak, type FireStreakUpdate } from "@/lib/agent/fire-streak";
 import { openFires, type ActivityRow } from "@/lib/agent/stock-context";
 import type { When } from "@/lib/agent/triggers/condition";
+import { etDay } from "@/lib/agent/triggers/condition/read";
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -284,6 +288,11 @@ export function reviewDue(
   return null;
 }
 
+/** Whether its analyst reviewed the stock today, New York time. */
+export function reviewedToday(thesis: { lastReviewedAt?: Date | null }, now: Date): boolean {
+  return thesis.lastReviewedAt != null && etDay(thesis.lastReviewedAt) === etDay(now);
+}
+
 /**
  * Every kind true on the stock, as a list. [0] is the lead: the one flag a screen and the work-list check show, by the
  * precedence below. The rest follow in a fixed rank (SALE_DECLINED, PROMOTED_AWAITING_RESOLUTION, TRIGGER_FIRED,
@@ -439,6 +448,14 @@ export function computeNeedsAction(
           : {}),
       };
     }
+  }
+
+  // Reviewed today: the review answered everything true when it was written, so only what came after it is left.
+  // `openFires` already reads from the newest answer; a declined sale carries its date. What still holds is back tomorrow.
+  if (reviewedToday(thesis, now)) {
+    const declinedSince = d && new Date(d.lastDeclinedAt) > thesis.lastReviewedAt! ? declined : null;
+    const since: Array<NeedsAction | null> = [promoted, declinedSince, firedEntry];
+    return since.filter((x): x is NeedsAction => x != null);
   }
 
   // 2) TRIGGER_MATCHING_NOW: server-side eval against the fresh quote + time-based predicates. Same `shouldFire` the

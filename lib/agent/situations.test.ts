@@ -19,7 +19,7 @@ const fire = (triggerId: string, hoursAgo = 2) => ({ type: "TRIGGER_FIRED", time
 
 function input(thesis: Partial<NeedsActionInput["thesis"]>, over: Partial<NeedsActionInput> = {}): NeedsActionInput {
   return {
-    thesis: { id: "t", direction: "LONG", status: "HOLDING", triggers: [], createdAt: new Date("2026-04-01T00:00:00Z"), lastReviewedAt: NOW, ...thesis },
+    thesis: { id: "t", direction: "LONG", status: "HOLDING", triggers: [], createdAt: new Date("2026-04-01T00:00:00Z"), lastReviewedAt: new Date(NOW.getTime() - 24 * 3_600_000), ...thesis },
     latestQuote: { price: 100, changePct: 0 },
     now: NOW,
     ...over,
@@ -296,8 +296,10 @@ describe("the live book after the close, replayed", () => {
   const LISTED_BY_A_PLAN_CHECK = new Set(["SMCI", "SYK", "GD", "GEV", "MSFT"]);
   // MU's ADD_FIRED came from three quarters of the way to its target, which went with the target (2026-11-16).
   const NEAR_TARGET = new Set(["MU"]);
-  // MU's floor had fired and no close has found it false since: a sale that fired stays on the morning's list (2026-11-17).
-  const FIRED_SALE = new Set(["MU"]);
+  // A review answers a stock for the day (2026-12-21), and both were reviewed that morning. ASML's sale was declined
+  // the day before and fired again after the review, so the fire leads; MU's floor had fired before it, so only the
+  // review that fired after it is left.
+  const LEADS_NOW: Record<string, Stored["lead"]> = { ASML: ["TRIGGER_FIRED", "EXIT", "t2"] };
   // MU's review fired on "up 4% from yesterday's close": a review woken by a % move is news (expert review 3.3, 2026-12-03).
   const MOVE_IS_NEWS = new Set(["MU"]);
   it.each(stocks.map((s) => [s.ticker, s] as const))("%s: listed as main listed it, with main's lead and its situations", (_t, s) => {
@@ -306,13 +308,13 @@ describe("the live book after the close, replayed", () => {
     const i = revive(s);
     const needs = computeNeedsAction(i);
     const lead = needs[0];
-    expect(lead ? [lead.kind, "action" in lead ? lead.action : null, "triggerId" in lead ? lead.triggerId : null] : null).toEqual(s.lead);
+    expect(lead ? [lead.kind, "action" in lead ? lead.action : null, "triggerId" in lead ? lead.triggerId : null] : null).toEqual(LEADS_NOW[s.ticker] ?? s.lead);
     const src: SituationSources = { ...s.src, needs, triggers: i.thesis.triggers };
     expect(listsTheStock(src)).toBe(s.listed && !LISTED_BY_A_PLAN_CHECK.has(s.ticker));
     // Recorded before the merge (2026-11-15): each saved code is the one it is now.
     const codes = s.codes.filter((c) => !DELETED.has(c) && !(c === "ADD_FIRED" && NEAR_TARGET.has(s.ticker)));
     const expected = [...new Set(codes.map((c) => MERGED_CODE[c] ?? c).map((c) => (c === "REVIEW_DUE" && MOVE_IS_NEWS.has(s.ticker) ? "NEWS" : c)))];
-    expect(situationsFor(src)).toEqual(FIRED_SALE.has(s.ticker) && !expected.includes("SALE_FIRED") ? [...expected, "SALE_FIRED"] : expected);
+    expect(situationsFor(src)).toEqual(expected);
   });
 });
 

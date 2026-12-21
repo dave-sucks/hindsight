@@ -207,7 +207,7 @@ describe("CEG 2026-08-13 — the fill at $280.33 with June's $220 floor", () => 
           status: "WATCHING",
           triggers: fx.fill0813.triggersBefore,
           createdAt: new Date(fx.thesisBefore.createdAt),
-          lastReviewedAt: FILL_AT,
+          lastReviewedAt: new Date(FILL_AT.getTime() - 86_400_000), // a fill is not a review
           researchUpdatedAt: FILL_AT,
           researchRun: onAnalyst,
         }),

@@ -197,7 +197,9 @@ describe("the field texts ask for the standard, and carry none of our shorthand"
     // One example, the note the replay scores (voice.msft-replay.test.ts).
     expect(VOICE_RULES.split("A note, for an invented company:").length - 1).toBe(1);
     // 2026-12-17: +356, the owner reads a run as it goes: a sentence or two with each tool call, and they are the one place to say what you are checking.
-    expect(instructionText("how-you-write.md").length).toBeLessThan(2_700);
+    // 2026-12-21: the one-line note has its example too: none of 103 notes since Dec 14 was the line the rule asks for.
+    expect(VOICE_RULES).toContain('With nothing new, the whole note: "Northwind is at $41,');
+    expect(instructionText("how-you-write.md").length).toBeLessThan(2_850);
     expect(VOICE_RULES).toContain("With each tool call, write a sentence or two: what you just learned, what you will check next and why, and the view you are forming.");
     expect(VOICE_RULES).toContain("These lines may be about your own checking; a note and a trade's reason never are.");
     expect(instructionText("how-a-review-ends.md")).toContain('With nothing new, the one line is the note and "unchanged" is its verdict.');

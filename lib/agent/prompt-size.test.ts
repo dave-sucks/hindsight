@@ -109,7 +109,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: +261, ER-223: How a review ends says your call is what you would do with the stock, and the same call at a new price leaves the opinion as it is (it shows its date and price; the note gives today's).
   // 2026-12-21: +175, ER-242: the breakout's rules say a stock up 20% within 3 weeks is held 8 weeks, its floor included (its trim's reason no longer does); ER-243: the gap's buy carries its 5% limit in the trigger, not the words.
   // 2026-12-21: +71, ER-244: the sell-off leader's add asks for a day the stock is up 1% or more, in its trigger and its words.
-  daily: 45_100,
+  // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
+  daily: 45_254,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -199,7 +200,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: +386, ER-230: the same buying.md.
   // 2026-12-18: +962, ER-226: the same two texts through buying.md.
   // 2026-12-18: +261, ER-223: the same How a review ends.
-  tactical: 19_028,
+  // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
+  tactical: 19_182,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -263,7 +265,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +356, How you write says what the agent writes with each tool call as it works (a sentence or two: what it just learned, what it will check next and why, the view it is forming), in the same turn as the call.
   // 2026-12-17: +289, ER-201: the same house rules.
   // 2026-12-18: −238, ER-217 to ER-221: the opinion 150 to 250 words, the bull case gone, the bear case two or three risks no KPI watches, a refresh sends only the fields that changed, and the ER-196 sentence and "if they fit, say so in one line" leave the instructions for the save's reply.
-  writer: 16_200,
+  // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
+  writer: 16_354,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -328,7 +331,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-17: +289, ER-201: the same house rules.
   // 2026-12-18: +62, ER-217: the opinion is about 150 to 250 words, its reasoning a short paragraph or two (the shared opinion rules).
   // 2026-12-18: +800, ER-226: the same When the stop doesn't fit the buy.
-  chat: 22_041,
+  // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
+  chat: 22_195,
 };
 
 /**

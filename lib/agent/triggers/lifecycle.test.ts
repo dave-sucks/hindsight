@@ -302,7 +302,7 @@ describe("8. a watchlist seed surfaces for its first research", () => {
       thesis: recycled,
       activity: [],
       latestQuote: null,
-      now: daysLater(10.5), // the next daily run
+      now: daysLater(10.9), // the next morning
     });
     expect(result?.kind).toBe("REVIEW_DUE");
   });
