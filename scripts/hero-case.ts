@@ -76,7 +76,7 @@ import { analystFull } from "@/lib/agent/analyst-brief";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { BOOK_CALL_ID } from "@/lib/agent/book-card";
 import { cachedSystem, cachedTools, toolsForHistory } from "@/lib/agent/prompt-cache";
-import { toolsForModel } from "@/lib/agent/model";
+import { anthropicThinking, toolsForModel } from "@/lib/agent/model";
 import { prisma } from "@/lib/prisma";
 import { isMarketOpen } from "@/lib/market-hours";
 import { grade, saleLoosened, salePricesShown } from "@/lib/agent/yardstick/grade";
@@ -746,8 +746,8 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
   let tokensIn = 0, tokensCached = 0, tokensOut = 0;
   const providerOptions: Parameters<typeof generateText>[0]["providerOptions"] =
     mode.provider === "anthropic"
-      ? mode.thinkingBudget != null
-        ? { anthropic: { thinking: { type: "enabled", budgetTokens: mode.thinkingBudget } } }
+      ? mode.effort
+        ? anthropicThinking(mode.effort)
         : undefined
       : { openai: { promptCacheKey: `hero-${name}` } };
   // A refused call gets the refusal back and one more turn, as it does in production.
