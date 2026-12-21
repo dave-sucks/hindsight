@@ -3,19 +3,19 @@
  * daily prices and reports, and the evening screen table built from them
  * (review 5.9-1).
  *
- * 1. The list: every US common stock on Nasdaq's screener at or above the
- *    lowest market-cap floor among the enabled analysts (none if any has none),
- *    written over yesterday's (lib/market-data/stock-list.ts). When Nasdaq
- *    doesn't answer, the night fills the stored list as it stands and says so
- *    in its log line.
+ * 1. The list: every company's common stock Alpaca lists on a US exchange,
+ *    funds left out by the SEC's company list (lib/market-data/stock-list.ts).
+ *    When either doesn't answer, the night fills the stored list as it stands
+ *    and says so in its log line.
  * 2. What to fill: those stocks, SPY and the sector funds, and every stock on
- *    the book (a held stock below every floor still has its prices).
+ *    the book.
  * 3. Splits in the last 30 days: a split stock whose stored closes no longer
  *    match Alpaca's adjusted ones gets its whole year fetched again.
  * 4. 200 symbols a step: a stock with nothing stored gets about 13 months, the
  *    rest everything since their last stored day (lib/market-data/market-prices.ts).
  *    The first run fills the year; a missed night heals the next.
- * 5. Days older than the window go.
+ * 5. Days older than the window go. Then each stock's market cap, last
+ *    evening's moved by its own prices.
  * 6. Every company's reports, past and coming, from Finnhub's calendar
  *    (lib/market-data/report-results.ts).
  * 7. Every company's reported figures from the SEC's XBRL frames: twelve
@@ -28,6 +28,11 @@
  *    over last evening's, with its growth and margins from those figures, then
  *    the strength ranks across it (lib/market-data/screen-table.ts). No
  *    trigger reads it yet.
+ * 9. Finnhub's market cap for one stock in twenty and every one new to the
+ *    list, for the shares issued, bought back or merged in since it was last
+ *    asked; not a stock that split in the last 30 days, whose count there is
+ *    still the old one. Last, because at 40 calls a minute it takes about
+ *    eight minutes.
  *
  * Alpaca's daily bars, consolidated tape, split-adjusted; no live quote and no
  * Data Cache. Calls go through the quote budget as "other", so the trigger
@@ -35,22 +40,23 @@
  */
 
 import { inngest } from "@/lib/inngest/client";
-import { prisma } from "@/lib/prisma";
-import { getDailyBarsMany, getSplits } from "@/lib/alpaca";
-import { fetchNasdaqListings, inUniverse, marketCapFloor, parseListings } from "@/lib/market-data/stock-list";
+import { getDailyBarsMany, getSplits, getStockAssets } from "@/lib/alpaca";
+import { askCaps, capsDueOn, capsTonight, commonStocks, type FinnhubCap } from "@/lib/market-data/stock-list";
+import { loadCompanyList } from "@/lib/market-data/sec-filings";
 import { MARKET_FUNDS } from "@/lib/market-data/market-numbers";
 import { bookTickers } from "@/lib/market-data/book-tickers";
 import {
   daysBefore,
   HISTORY_DAYS,
   lastStoredDates,
+  movedCaps,
   nyDate,
   planFill,
   pruneOldDays,
   saveBars,
   saveListings,
   storedCloses,
-  storedListings,
+  storedList,
   storedMatches,
 } from "@/lib/market-data/market-prices";
 import {
@@ -70,6 +76,8 @@ import { pruneOldFrames, refreshFrame, tickersByCik } from "@/lib/market-data/se
 const BATCH = 200;
 /** Stocks per screen-table step: a year each read from the table and charted twice. */
 const SCREEN_BATCH = 400;
+/** Caps asked of Finnhub per step, a minute and a half of calls. */
+const CAP_BATCH = 60;
 /** How far back a split is looked for. */
 const SPLIT_LOOKBACK_DAYS = 30;
 
@@ -85,38 +93,29 @@ export const marketPrices = inngest.createFunction(
     const { today, startedAt } = await step.run("today", () => ({ today: nyDate(), startedAt: new Date().toISOString() }));
 
     const list = await step.run("stock-list", async () => {
-      const analysts = await prisma.agentConfig.findMany({ where: { enabled: true }, select: { marketCapMin: true } });
-      const floor = marketCapFloor(analysts.map((a) => a.marketCapMin));
-      let rows: unknown[] | null = null;
-      let nasdaqError = "";
       try {
-        rows = await fetchNasdaqListings();
+        const [assets, companies] = await Promise.all([getStockAssets(), loadCompanyList()]);
+        if (!companies) throw new Error("SEC company list unavailable");
+        // The SEC writes BRK-B, Alpaca BRK.B.
+        return { symbols: commonStocks(assets, (s) => companies.byTicker.has(s.replace(/\./g, "-"))), usedStored: null as string | null, error: "" };
       } catch (err) {
-        nasdaqError = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-        console.warn(`[market-prices] nasdaq screener failed, filling the stored list: ${nasdaqError}`);
+        // No list tonight: fill last night's, which changes slowly, and the prices, reports and screen table still land.
+        const error = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+        console.warn(`[market-prices] tonight's stock list failed, filling the stored one: ${error}`);
+        const stored = await storedList();
+        if (!stored.seenOn) throw new Error(`no stock list tonight and none stored: ${error}`);
+        return { symbols: stored.symbols, usedStored: stored.seenOn, error };
       }
-      if (rows) {
-        const listed = parseListings(rows);
-        const kept = inUniverse(listed, floor);
-        await saveListings(kept, today);
-        return { floor, listed: listed.length, symbols: kept.map((l) => l.symbol), usedStored: null as string | null, nasdaqError };
-      }
-      // Nasdaq didn't answer: tonight fills last night's list, which changes slowly, and the prices, reports and screen table still land.
-      const stored = await storedListings();
-      if (!stored.seenOn) throw new Error(`nasdaq screener failed and no stored list: ${nasdaqError}`);
-      const kept = inUniverse(stored.listings, floor);
-      return { floor, listed: stored.listings.length, symbols: kept.map((l) => l.symbol), usedStored: stored.seenOn, nasdaqError };
     });
 
     const symbols = await step.run("what-to-fill", async () =>
       Array.from(new Set([...list.symbols, ...MARKET_FUNDS, ...(await bookTickers())])).sort(),
     );
 
-    const refetch = await step.run("splits", async () => {
+    const { split, refetch } = await step.run("splits", async () => {
       const splits = await getSplits(daysBefore(today, SPLIT_LOOKBACK_DAYS), today, { caller: "other" });
       const wanted = new Set(symbols);
       const split = Object.keys(splits).filter((s) => wanted.has(s));
-      if (split.length === 0) return [] as string[];
       const from = daysBefore(today, SPLIT_LOOKBACK_DAYS + 10);
       const out: string[] = [];
       for (let i = 0; i < split.length; i += BATCH) {
@@ -124,7 +123,7 @@ export const marketPrices = inngest.createFunction(
         const [fresh, stored] = await Promise.all([getDailyBarsMany(chunk, from, { caller: "other" }), storedCloses(chunk, from)]);
         for (const s of chunk) if (!storedMatches(stored.get(s) ?? [], fresh[s] ?? [])) out.push(s);
       }
-      return out;
+      return { split, refetch: out };
     });
     const refetchSet = new Set(refetch);
 
@@ -155,6 +154,15 @@ export const marketPrices = inngest.createFunction(
     }
 
     const pruned = await step.run("prune", () => pruneOldDays(today));
+
+    // Saving moves `seenOn` to the newest session, so a night on the stored list leaves the caps for the next good one to move.
+    const { added, session } = await step.run("market-caps", async () => {
+      if (list.usedStored) return { added: [] as string[], session: today };
+      const moved = await movedCaps(list.symbols);
+      const session = moved.session ?? today;
+      await saveListings(moved.listings, session);
+      return { added: moved.added, session };
+    });
 
     const reports = await step.run("reports", async () => {
       const from = readFrom(today, await newestStoredReport(today));
@@ -198,9 +206,20 @@ export const marketPrices = inngest.createFunction(
     }
     const table = await step.run("screen-finish", () => finishScreenTable(new Date(startedAt)));
 
+    // For days after a split Finnhub's cap is the old share count at the new price (COOT, 1 for 80, came back 80 times too big).
+    const due = list.usedStored ? [] : Array.from(new Set([...added, ...capsDueOn(list.symbols, today)])).filter((s) => !split.includes(s));
+    const answers: FinnhubCap[] = [];
+    for (let i = 0; i < due.length; i += CAP_BATCH) answers.push(...(await step.run(`finnhub-caps-${i / CAP_BATCH}`, () => askCaps(due.slice(i, i + CAP_BATCH)))));
+    const caps = await step.run("finnhub-caps-save", async () => {
+      const tonight = capsTonight(answers, await storedCloses(answers.map((a) => a.symbol), daysBefore(today, 10)));
+      await saveListings(tonight.listings, session);
+      return { session: tonight.session, saved: tonight.listings.length };
+    });
+
     console.log(
-      `[market-prices] ${today}: list ${list.symbols.length}/${list.listed} (floor ${list.floor ?? "none"})` +
-        (list.usedStored ? ` from the stored list of ${list.usedStored}, Nasdaq failed (${list.nasdaqError})` : "") +
+      `[market-prices] ${today}: list ${list.symbols.length}` +
+        (list.usedStored ? ` from the stored list of ${list.usedStored}, tonight's failed (${list.error})` : `, ${added.length} new`) +
+        `; market caps asked of Finnhub ${due.length}, saved ${caps.saved}, as of ${caps.session ?? "no session matched"}` +
         `; ` +
         `filled ${symbols.length} symbols, ${written} rows, ${filledFull} whole years, ${refetch.length} refetched after a split` +
         (missing.length ? `; no bars for ${missing.length} (${missing.slice(0, 20).join(", ")}${missing.length > 20 ? ", …" : ""})` : "") +
@@ -214,7 +233,8 @@ export const marketPrices = inngest.createFunction(
     return {
       today,
       listed: list.symbols.length,
-      listFrom: list.usedStored ?? "nasdaq",
+      listFrom: list.usedStored ?? "alpaca",
+      caps,
       symbols: symbols.length,
       written,
       filledFull,

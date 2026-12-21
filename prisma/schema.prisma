@@ -1566,25 +1566,19 @@ model SharedNote {
 
 // ── The whole market's stock list and daily prices (review 5.9-1) ───────
 // Filled each trading evening by lib/inngest/functions/market-prices.ts:
-// the list from Nasdaq's screener JSON, then a year of daily bars per stock
-// from Alpaca (split-adjusted, consolidated tape). The evening screen table
+// the list and a year of daily bars per stock from Alpaca (split-adjusted,
+// consolidated tape). The evening screen table
 // is built from these.
 
-/// Every listed US common stock any analyst could buy (the lowest market-cap
-/// floor among the analysts; none if any analyst has none). Refreshed nightly;
-/// a stock that leaves the list keeps its row with an older `seenOn`.
+/// Every US common stock Alpaca lists on an exchange. Refreshed nightly; a
+/// stock that leaves the list keeps its row with an older `seenOn`.
 model StockListing {
-  symbol         String    @id
-  name           String
-  /// Dollars, from Nasdaq's list on `seenOn`. Null when Nasdaq has none.
-  marketCap      Float?
-  /// Nasdaq's sector and industry words: hints only, never shown as a
-  /// sector. Our sector is GICS (lib/universe/stock-gics.ts).
-  vendorSector   String?
-  vendorIndustry String?
-  ipoYear        Int?
-  /// New York date the list last carried it (YYYY-MM-DD).
-  seenOn         String
+  symbol    String @id
+  /// Dollars, at the close on `seenOn`: last evening's moved by our own
+  /// prices, asked of Finnhub again about once a month. Null when nobody has said.
+  marketCap Float?
+  /// The last session the list carried it (YYYY-MM-DD).
+  seenOn    String
 }
 
 /// One completed trading day for one stock (and SPY, the sector funds and

@@ -369,6 +369,27 @@ async function marketDataGet<T>(
   });
 }
 
+/** One listing on Alpaca's asset list. */
+export interface AlpacaAsset {
+  symbol: string;
+  name: string;
+  /** "NYSE" | "NASDAQ" | "AMEX" | "ARCA" | "BATS" | "OTC" | … */
+  exchange: string;
+}
+
+/** Every active US listing Alpaca has, stocks and funds alike (14,471 on 2026-12-21, one reply). Throws when it is refused, slow or empty. */
+export async function getStockAssets(): Promise<AlpacaAsset[]> {
+  const res = await fetch(`${process.env.ALPACA_BASE_URL ?? PAPER_BASE_URL}/v2/assets?status=active&asset_class=us_equity`, {
+    headers: { "APCA-API-KEY-ID": process.env.ALPACA_API_KEY!, "APCA-API-SECRET-KEY": process.env.ALPACA_API_SECRET! },
+    cache: "no-store",
+    signal: AbortSignal.timeout(30_000),
+  });
+  if (!res.ok) throw new Error(`Alpaca getStockAssets ${res.status}`);
+  const rows = (await res.json()) as AlpacaAsset[];
+  if (!Array.isArray(rows) || rows.length === 0) throw new Error("Alpaca getStockAssets: no listings");
+  return rows;
+}
+
 export interface AlpacaSnapshotBar {
   /** Daily bars are stamped at midnight ET — the first ten characters are the session date. */
   t?: string;

@@ -75,7 +75,7 @@ export async function newStockStop(analyst: AnalystSettings, ticker: string): Pr
     exclusionList: analyst.exclusionList ?? [],
   };
   if (!fence.sectors.length && fence.marketCapMin == null && fence.marketCapMax == null && !fence.exclusionList.length) return null;
-  // The saved GICS sector and Nasdaq's market cap: a stock with neither on file, or a read that fails, passes that
+  // The saved GICS sector and market cap: a stock with neither on file, or a read that fails, passes that
   // part, as checkUniverse reads a missing fact.
   const orNull = async <T,>(read: () => Promise<T>): Promise<T | null> => {
     try {
