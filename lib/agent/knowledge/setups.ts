@@ -25,7 +25,7 @@ import { PLAYBOOK_TEMPLATES, type Template } from "./playbook-templates";
 // here, because a chart key carries them (the {names} table below, code's way to price a line), and each trigger
 // sentence that names the key says the number.
 
-/** Do not buy more than this far past the base's or the flag's high: priced into {pivotChase} and {flagHighChase}. */
+/** Do not buy more than this far past the base's, the flag's or the gap day's high: priced into {pivotChase}, {flagHighChase} and {gapDayHighChase}. */
 export const CHASE_LIMIT_PCT = 5;
 /** A breakout buy expects the stock this far above its pivot (O'Neil's 20–25%): priced into {pivotExpected}, the trim's line. */
 export const BREAKOUT_EXPECTED_PCT = 20;
@@ -128,6 +128,7 @@ export const PLACEHOLDERS: Record<Placeholder, string> = {
   "{flagHigh}": "the 20-day high on the chart's Range line",
   "{flagHighChase}": `the flag's high × ${1 + CHASE_LIMIT_PCT / 100}, the most a buy chases`,
   "{gapDayHigh}": "the high of the gap up the stock's own lines were priced from, else the newest gap up on the chart's Gaps line",
+  "{gapDayHighChase}": `that gap day's high × ${1 + CHASE_LIMIT_PCT / 100}, the most a buy chases`,
   "{gapDayMid}": "the middle of that gap day",
   "{gapDayLow}": "the low of that gap day, the market's own line",
   "{reportDayMid}": "the middle of the report day (the first session that traded the last report) on the chart's Report day line",
@@ -154,6 +155,7 @@ export const PLACEHOLDER_NAMES: Record<Placeholder, string> = {
   "{flagHigh}": "the flag's high",
   "{flagHighChase}": `the chase limit (${CHASE_LIMIT_PCT}% above the flag's high)`,
   "{gapDayHigh}": "the gap day's high",
+  "{gapDayHighChase}": `the chase limit (${CHASE_LIMIT_PCT}% above the gap day's high)`,
   "{gapDayMid}": "the gap day's middle",
   "{gapDayLow}": "the gap day's low",
   "{reportDayMid}": "the report day's middle",
@@ -305,6 +307,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "Adds on strength only: a second buy on a new base above the first, never below what we paid",
         "A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it",
         "As it works, the floor moves up under each new tight stretch, keeping part of the gain",
+        "A stock up 20% within 3 weeks of the buy is a leader: it is held 8 weeks, untrimmed, and its floor moves only under a new tight stretch",
         "A broken floor sells at the floor, a market flush included",
         "After a sale, it is watched again for a new base",
       ],
@@ -345,7 +348,7 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Episodic pivot / earnings gap",
       about:
-        "Buy above the gap day's high, sell under its low, take a third off after a week; held for weeks. A real news gap on heavy volume starts a move of months, because big funds need weeks to buy in.",
+        "Buy above the gap day's high, at most 5% past it, sell under its low, take a third off after a week; held for weeks. A real news gap on heavy volume starts a move of months, because big funds need weeks to buy in.",
       qualifies: [
         "Not up 30% or more in the 3 months before the news",
         "A gap of 8% or more at the open, on at least 3× normal volume",
@@ -353,7 +356,6 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
       ],
       howToRead: [
         "It trades above the gap day's high within 10 trading days, without a close under the gap day's low",
-        "A buy more than 5% past the gap day's high is a chase",
         "A breakaway earnings gap fills within a month less than 30% of the time: the gap filling is the gap failing",
       ],
       rules: [

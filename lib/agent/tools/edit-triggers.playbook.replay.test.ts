@@ -48,14 +48,14 @@ const stored = (r: Awaited<ReturnType<typeof edit>>) => r.db.store.thesis.find((
 const ops = (r: Awaited<ReturnType<typeof edit>>) => ((r.result.data?.trigger_ops ?? []) as Array<{ ok: boolean; text: string; reason?: string }>);
 
 describe("a playbook trigger by its reference", () => {
-  it("W2, the episodic pivot's buy, is priced at the gap day's high and marked the playbook's", async () => {
+  it("W2, the episodic pivot's buy, is priced from the gap day's high to 5% past it and marked the playbook's", async () => {
     const r = await edit({ add: [{ playbook_trigger: "W2" }] });
     expect(r.refused).toBe(false);
-    expect(triggerSentences(stored(r))).toEqual(["Buy if above $1153.19"]);
-    expect((stored(r).triggers as Trigger[])[0]).toMatchObject({ action: "ENTER", playbook: "WATCH", rationale: "The gap day's high." });
+    expect(triggerSentences(stored(r))).toEqual(["Buy if above $1153.19 and below $1210.85"]);
+    expect((stored(r).triggers as Trigger[])[0]).toMatchObject({ action: "ENTER", playbook: "WATCH", rationale: "The gap day's high, and at most 5% past it." });
     // One Activity line, as every edit.
     const lines = r.db.store.thesisUpdate.flatMap((u) => ((u.fieldChanges as { triggerOps?: { to: Array<{ text: string }> } })?.triggerOps?.to ?? []).map((o) => o.text));
-    expect(lines).toEqual(["Added: Buy if above $1153.19"]);
+    expect(lines).toEqual(["Added: Buy if above $1153.19 and below $1210.85"]);
   });
 
   it("a reference the playbook doesn't have is refused with its references", async () => {
@@ -115,7 +115,7 @@ describe("a chart key in an agent's own trigger", () => {
   it("a refused add leaves the rest of the call to land", async () => {
     const r = await edit({ add: [review("{pivot}"), { playbook_trigger: "W2" }] });
     expect(ops(r).map((o) => o.ok)).toEqual([false, true]);
-    expect(triggerSentences(stored(r))).toEqual(["Buy if above $1153.19"]);
+    expect(triggerSentences(stored(r))).toEqual(["Buy if above $1153.19 and below $1210.85"]);
   });
 });
 

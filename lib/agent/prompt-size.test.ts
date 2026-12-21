@@ -107,7 +107,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: +1,072, ER-226: When the stop doesn't fit the buy says the stop goes where the idea is wrong, at least the playbook's distance under the buy, and half size, never a nearer stop, keeps the dollars small; a closer stop is said why in numbers (+800); buying.md withdraws a waiting buy to move its stop (+162); the compounder's floor line says why it gets room (+110).
   // 2026-12-18: +296, ER-222: the compounder's return test says that where most of a business's capital is goodwill and intangibles from companies it bought, the bar is read on tangible capital, and the return with them says what its purchases earn.
   // 2026-12-18: +261, ER-223: How a review ends says your call is what you would do with the stock, and the same call at a new price leaves the opinion as it is (it shows its date and price; the note gives today's).
-  daily: 44_854,
+  // 2026-12-21: +175, ER-242: the breakout's rules say a stock up 20% within 3 weeks is held 8 weeks, its floor included (its trim's reason no longer does); ER-243: the gap's buy carries its 5% limit in the trigger, not the words.
+  daily: 45_029,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -462,7 +463,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-18: +18, ER-218: get_stocks' full depth names the whole opinion and the bear case, not the bull case.
   // 2026-12-19: +60, ER-237: a look's write_note requires its verdict, one of the four (five notes refused for leaving it out, Dec 14–18).
   // 2026-12-19: +37, ER-238 review: get_stocks' row says a block's cells and the floor as #1619 (ER-236) leaves them (the floor on its own trigger's line).
-  "research-run": 35_294,
+  // 2026-12-21: +19, ER-243: the chart keys edit_triggers lists name {gapDayHighChase} (5% above the gap day's high).
+  "research-run": 35_313,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -567,7 +569,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-19: −5,570, ER-238: a run on one stock is sent get_stocks' read by ticker or id at a depth, not the screen's filters and sorts (8,967 → 3,397).
   // 2026-12-19: −43, ER-238 review: the same get_stocks words, without when to read a stock again (trigger-run.md says it).
   // 2026-12-19: +60, ER-237: the same write_note verdict.
-  tactical: 25_858,
+  // 2026-12-21: +19, ER-243: the chart keys edit_triggers lists name {gapDayHighChase} (5% above the gap day's high).
+  tactical: 25_877,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.

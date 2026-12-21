@@ -282,7 +282,7 @@
         "type": "object",
         "properties": {
          "add": {
-          "description": "Triggers to add. They stack: a stock keeps every buy, add, trim and Review you give it, two at two prices included. It keeps one floor, one sale on the close and one upside sale: a new one replaces the one it has, and the reply says so. A trigger that says exactly what one already says (the same condition and action) changes that one. A chart key is a price code fills with today's number: {pivot}, {pivotChase}, {pivotExpected}, {flagHigh}, {flagHighChase}, {gapDayHigh}, {gapDayMid}, {gapDayLow}, {reportDayMid}, {reportDayLow}, {swingLow}, {flushLow}, {higherLow}, {high20}, {baseLow}, {priorHigh}, {priorHighOrTwiceRisk}, {twiceRisk}, {low52}, {flagLow}, {price}, {sellPrice}.",
+          "description": "Triggers to add. They stack: a stock keeps every buy, add, trim and Review you give it, two at two prices included. It keeps one floor, one sale on the close and one upside sale: a new one replaces the one it has, and the reply says so. A trigger that says exactly what one already says (the same condition and action) changes that one. A chart key is a price code fills with today's number: {pivot}, {pivotChase}, {pivotExpected}, {flagHigh}, {flagHighChase}, {gapDayHigh}, {gapDayHighChase}, {gapDayMid}, {gapDayLow}, {reportDayMid}, {reportDayLow}, {swingLow}, {flushLow}, {higherLow}, {high20}, {baseLow}, {priorHigh}, {priorHighOrTwiceRisk}, {twiceRisk}, {low52}, {flagLow}, {price}, {sellPrice}.",
           "maxItems": 20,
           "type": "array",
           "items": {
@@ -870,7 +870,7 @@
          "type": "object",
          "properties": {
           "add": {
-           "description": "Triggers to add. They stack: a stock keeps every buy, add, trim and Review you give it, two at two prices included. It keeps one floor, one sale on the close and one upside sale: a new one replaces the one it has, and the reply says so. A trigger that says exactly what one already says (the same condition and action) changes that one. A chart key is a price code fills with today's number: {pivot}, {pivotChase}, {pivotExpected}, {flagHigh}, {flagHighChase}, {gapDayHigh}, {gapDayMid}, {gapDayLow}, {reportDayMid}, {reportDayLow}, {swingLow}, {flushLow}, {higherLow}, {high20}, {baseLow}, {priorHigh}, {priorHighOrTwiceRisk}, {twiceRisk}, {low52}, {flagLow}, {price}, {sellPrice}.",
+           "description": "Triggers to add. They stack: a stock keeps every buy, add, trim and Review you give it, two at two prices included. It keeps one floor, one sale on the close and one upside sale: a new one replaces the one it has, and the reply says so. A trigger that says exactly what one already says (the same condition and action) changes that one. A chart key is a price code fills with today's number: {pivot}, {pivotChase}, {pivotExpected}, {flagHigh}, {flagHighChase}, {gapDayHigh}, {gapDayHighChase}, {gapDayMid}, {gapDayLow}, {reportDayMid}, {reportDayLow}, {swingLow}, {flushLow}, {higherLow}, {high20}, {baseLow}, {priorHigh}, {priorHighOrTwiceRisk}, {twiceRisk}, {low52}, {flagLow}, {price}, {sellPrice}.",
            "maxItems": 20,
            "type": "array",
            "items": {
@@ -1523,7 +1523,7 @@
         "type": "object",
         "properties": {
          "add": {
-          "description": "Triggers to add. They stack: a stock keeps every buy, add, trim and Review you give it, two at two prices included. It keeps one floor, one sale on the close and one upside sale: a new one replaces the one it has, and the reply says so. A trigger that says exactly what one already says (the same condition and action) changes that one. A chart key is a price code fills with today's number: {pivot}, {pivotChase}, {pivotExpected}, {flagHigh}, {flagHighChase}, {gapDayHigh}, {gapDayMid}, {gapDayLow}, {reportDayMid}, {reportDayLow}, {swingLow}, {flushLow}, {higherLow}, {high20}, {baseLow}, {priorHigh}, {priorHighOrTwiceRisk}, {twiceRisk}, {low52}, {flagLow}, {price}, {sellPrice}.",
+          "description": "Triggers to add. They stack: a stock keeps every buy, add, trim and Review you give it, two at two prices included. It keeps one floor, one sale on the close and one upside sale: a new one replaces the one it has, and the reply says so. A trigger that says exactly what one already says (the same condition and action) changes that one. A chart key is a price code fills with today's number: {pivot}, {pivotChase}, {pivotExpected}, {flagHigh}, {flagHighChase}, {gapDayHigh}, {gapDayHighChase}, {gapDayMid}, {gapDayLow}, {reportDayMid}, {reportDayLow}, {swingLow}, {flushLow}, {higherLow}, {high20}, {baseLow}, {priorHigh}, {priorHighOrTwiceRisk}, {twiceRisk}, {low52}, {flagLow}, {price}, {sellPrice}.",
           "maxItems": 20,
           "type": "array",
           "items": {
@@ -2163,7 +2163,7 @@
          "type": "object",
          "properties": {
           "add": {
-           "description": "Triggers to add. They stack: a stock keeps every buy, add, trim and Review you give it, two at two prices included. It keeps one floor, one sale on the close and one upside sale: a new one replaces the one it has, and the reply says so. A trigger that says exactly what one already says (the same condition and action) changes that one. A chart key is a price code fills with today's number: {pivot}, {pivotChase}, {pivotExpected}, {flagHigh}, {flagHighChase}, {gapDayHigh}, {gapDayMid}, {gapDayLow}, {reportDayMid}, {reportDayLow}, {swingLow}, {flushLow}, {higherLow}, {high20}, {baseLow}, {priorHigh}, {priorHighOrTwiceRisk}, {twiceRisk}, {low52}, {flagLow}, {price}, {sellPrice}.",
+           "description": "Triggers to add. They stack: a stock keeps every buy, add, trim and Review you give it, two at two prices included. It keeps one floor, one sale on the close and one upside sale: a new one replaces the one it has, and the reply says so. A trigger that says exactly what one already says (the same condition and action) changes that one. A chart key is a price code fills with today's number: {pivot}, {pivotChase}, {pivotExpected}, {flagHigh}, {flagHighChase}, {gapDayHigh}, {gapDayHighChase}, {gapDayMid}, {gapDayLow}, {reportDayMid}, {reportDayLow}, {swingLow}, {flushLow}, {higherLow}, {high20}, {baseLow}, {priorHigh}, {priorHighOrTwiceRisk}, {twiceRisk}, {low52}, {flagLow}, {price}, {sellPrice}.",
            "maxItems": 20,
            "type": "array",
            "items": {

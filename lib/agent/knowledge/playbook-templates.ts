@@ -90,7 +90,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "EXIT", predicate: sell, rationale: "The base's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the base's last tight stretch is the run's to name.", writtenOn: "PROPOSAL", floor: { line: { key: "{baseLow}" }, closestAtr: 1 } },
     // Expert review F2-6: a close back under the pivot is a failed breakout, a sale sent to the agent; it sits beside the floor (the sale on the close, price-levels.ts).
     { action: "EXIT", fireMode: "ASK_NOW", predicate: onClose("below", "{pivot}"), rationale: "A close back under the pivot is a failed breakout: sell it before the floor.", writtenOn: "PROPOSAL" },
-    { action: "TRIM", trimPct: 33, predicate: above("{pivotExpected}"), rationale: "A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.", writtenOn: "PROPOSAL" },
+    { action: "TRIM", trimPct: 33, predicate: above("{pivotExpected}"), rationale: "A third at what the buy expects.", writtenOn: "PROPOSAL" },
     { action: "REVIEW", predicate: afterBuy(20), rationale: "No progress in 10–20 sessions is a failed breakout.", writtenOn: "FILL" },
   ],
   MA_PULLBACK: [
@@ -114,7 +114,7 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
   ],
   EPISODIC_PIVOT: [
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: { match: "all", conditions: [{ watch: "gap", value: 8 }, { watch: "volume", value: 3 }] }, rationale: "The run reads the news and writes the triggers below.", writtenOn: "WATCH" },
-    { action: "ENTER", predicate: above("{gapDayHigh}"), rationale: "The gap day's high.", writtenOn: "WATCH" },
+    { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: "{gapDayHigh}" }, { watch: "price", is: "below", value: "{gapDayHighChase}" }] }, rationale: "The gap day's high, and at most 5% past it.", writtenOn: "WATCH" },
     {
       action: "REVIEW",
       predicate: every(7),

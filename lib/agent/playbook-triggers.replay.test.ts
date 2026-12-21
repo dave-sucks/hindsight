@@ -54,7 +54,7 @@ const FILL = 359.5;
 const PIVOT = fx.aapl.chart.base.pivot;
 // A third off at 20% above the pivot, what the buy expects (review 1.3).
 const TRIM = Math.round(PIVOT * 1.2 * 100) / 100; // $426.46
-const TRIM_REASON = "A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.";
+const TRIM_REASON = "A third at what the buy expects.";
 /** BASE_BREAKOUT's sale on a close back under the pivot, as After the buy writes it. */
 const PIVOT_SALE = `Sell if below $${PIVOT} · only on the close`;
 const PIVOT_SALE_REASON = "A close back under the pivot is a failed breakout: sell it before the floor.";

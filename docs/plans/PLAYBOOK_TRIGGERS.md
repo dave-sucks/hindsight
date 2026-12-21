@@ -65,7 +65,7 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 |---|---|---|
 | Sell if below $S | S: the base's low or 8% under the buy, whichever is higher; at least 1 ATR under the buy. A tighter floor under the base's last tight stretch is the run's to name (review 1.3) | Proposal |
 | Sell if below $P on the close (Send to Agent) | P: the pivot. A close back under it is a failed breakout: sell it before the floor. A sale on the close, beside the floor (review F2-6; a look in review 1.3) | Proposal |
-| Trim 33% if above $E | E: 20% above the pivot, what the buy expects. A stock there within 3 weeks of the buy is a leader to hold 8 weeks (review 1.3) | Proposal |
+| Trim 33% if above $E | E: 20% above the pivot, what the buy expects. (review 1.3) | Proposal |
 | Review 20 sessions after the buy | No progress in 10–20 sessions is a failed breakout | Template |
 | Review every 7 days | | Kept |
 
@@ -74,7 +74,7 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 - The Trend Template: the run answering the buy checks `chart.trendTemplate`.
 - "The next report at least 10 trading days away".
 - A close under the 21-day EMA.
-- The 8-week rule: the trim's reason carries it, and the run answering the trim decides.
+- The 8-week rule: the playbook's rules carry it, and the run decides.
 
 ### Pullback to a rising average (`MA_PULLBACK`): all three analysts
 
@@ -121,7 +121,7 @@ No trim and no look of its own after the buy (expert review 1.6): the drift pays
 | On a watch | How the level is picked |
 |---|---|
 | Review if gapped up 8% or more and on 3× normal volume or more | Send to Agent: the run reads the news and writes the lines below |
-| Buy if above $H | H: the gap day's high (decided in review 1.7: one buy, no second entry on a day-2 hold) |
+| Buy if above $H and below $C | H: the gap day's high (decided in review 1.7: one buy, no second entry on a day-2 hold); C: 5% past H |
 | Review every 7 days | The first look moves the levels to the finished gap day; two weeks with no buy and the gap has become a base, re-written on another of the analyst's playbooks that fits, or let go |
 | Stop watching if below $L on the close | L: the gap day's low |
 

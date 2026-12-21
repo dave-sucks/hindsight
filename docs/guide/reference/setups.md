@@ -30,6 +30,7 @@ Buy the day a stock in a long uptrend clears the high of a tight base of 4 or mo
 - Adds on strength only: a second buy on a new base above the first, never below what we paid
 - A buy waits out the 10 trading days before a report; a holding goes through one only when up at least its risk, otherwise it is sold before it
 - As it works, the floor moves up under each new tight stretch, keeping part of the gain
+- A stock up 20% within 3 weeks of the buy is a leader: it is held 8 weeks, untrimmed, and its floor moves only under a new tight stretch
 - A broken floor sells at the floor, a market flush included
 - After a sale, it is watched again for a new base
 
@@ -43,7 +44,7 @@ Buy the day a stock in a long uptrend clears the high of a tight base of 4 or mo
 
 - Sell if below {sellPrice}. The base's low, at least a normal day's move (1 ATR) under the buy. A tighter floor under the base's last tight stretch is the run's to name.
 - Sell if below {pivot} · only on the close. A close back under the pivot is a failed breakout: sell it before the floor.
-- Trim 33% if above {pivotExpected}. A third at what the buy expects. A stock that gets here within 3 weeks of the buy is a leader: hold it 8 weeks and leave this trim.
+- Trim 33% if above {pivotExpected}. A third at what the buy expects.
 
 **Triggers at the fill:**
 
@@ -99,7 +100,7 @@ Buy the day a leader that just ran 30% or more clears the high of a short, shall
 
 `EPISODIC_PIVOT`
 
-Buy above the gap day's high, sell under its low, take a third off after a week; held for weeks. A real news gap on heavy volume starts a move of months, because big funds need weeks to buy in.
+Buy above the gap day's high, at most 5% past it, sell under its low, take a third off after a week; held for weeks. A real news gap on heavy volume starts a move of months, because big funds need weeks to buy in.
 
 **What qualifies:**
 
@@ -110,7 +111,6 @@ Buy above the gap day's high, sell under its low, take a third off after a week;
 **How to read it:**
 
 - It trades above the gap day's high within 10 trading days, without a close under the gap day's low
-- A buy more than 5% past the gap day's high is a chase
 - A breakaway earnings gap fills within a month less than 30% of the time: the gap filling is the gap failing
 
 **Its rules:**
@@ -125,7 +125,7 @@ Buy above the gap day's high, sell under its low, take a third off after a week;
 **Triggers on a watch:**
 
 - Review if gapped up 8% or more and on 3× normal volume or more. The run reads the news and writes the triggers below.
-- Buy if above {gapDayHigh}. The gap day's high.
+- Buy if above {gapDayHigh} and below {gapDayHighChase}. The gap day's high, and at most 5% past it.
 - Review every 7 days. The first Review moves the levels to the finished gap day. Two weeks with no buy and the gap has become a base: the run writes the stock on another of the analyst's playbooks that fits, or lets it go.
 - Stop watching if below {gapDayLow} · only on the close. The gap day's low.
 
