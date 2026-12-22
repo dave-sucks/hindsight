@@ -57,7 +57,7 @@ export const NUMERIC_FIELDS: readonly NumericField[] = [
   { key: "vs_sma50", label: "vs 50-day", column: "vsSma50", group: "Trend", says: "% vs that average, + above", unit: "%" },
   { key: "vs_sma150", label: "vs 150-day", column: "vsSma150", group: "Trend", says: "% vs that average, + above", unit: "%" },
   { key: "vs_sma200", label: "vs 200-day", column: "vsSma200", group: "Trend", says: "% vs that average, + above", unit: "%" },
-  { key: "trend_template", label: "Trend checks", column: "trendTemplatePassed", group: "Trend", says: "of 8 checks passed", unit: "" },
+  { key: "trend_template", label: "Trend checks", column: "trendTemplatePassed", group: "Trend", says: "of the long uptrend's 8 checks passed: price over its 50-day over its 150-day over its 200-day (four), the 200-day rising, within 25% of the 52-week high, 30% or more off the 52-week low, ahead of the S&P over 3 and 6 months", unit: "" },
   // In the stock row's sign (ER-150): the price against the high, − below it, as the Off 52w high column reads.
   { key: "off_high52", label: "Off 52w high", column: "pctFromHigh52", group: "Trend", says: "% vs the 52-week high, − below it, 0 = at it", unit: "%" },
   { key: "days_since_high", label: "Days since high", column: "daysSinceHigh", group: "Trend", says: "sessions since that high", unit: "days" },
