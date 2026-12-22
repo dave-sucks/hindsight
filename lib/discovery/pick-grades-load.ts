@@ -50,7 +50,7 @@ export interface AgentPickGrades {
  */
 export async function loadPickGrades(accountId: string): Promise<Record<string, AgentPickGrades>> {
   const picks = await prisma.discoveryPick.findMany({
-    where: { accountId },
+    where: { accountId, turnedDown: false },
     select: { id: true, agent: true, analystId: true, ticker: true, mode: true, brief: true, createdAt: true },
     orderBy: { createdAt: "desc" },
     take: PICKS_READ,
