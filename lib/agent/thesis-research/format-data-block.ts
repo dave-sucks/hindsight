@@ -5,6 +5,7 @@
  */
 
 import { FLUSH_LOOKBACK, type PriceStructure, type ReportDay } from "@/lib/market-data/price-structure";
+import { currentEstimate, estimateText, type EpsEstimateFacts } from "@/lib/market-data/street-consensus";
 import { valuationLines } from "@/lib/agent/thesis-research/valuation";
 import type { StockGics } from "@/lib/universe/stock-gics";
 import { insiderDays } from "@/lib/agent/thesis-research/data/insider-activity";
@@ -92,6 +93,7 @@ export interface AnalystCoverageInput {
     numAnalysts: number | null;
     asOf?: string;
   } | null;
+  epsEstimate?: EpsEstimateFacts | null;
   errors?: string[];
 }
 
@@ -438,7 +440,7 @@ function buildAnalystCoverage(a: AnalystCoverageInput | null): string {
       `Targets: Low $${a.priceTargets.low?.toFixed(2) ?? "—"} · Avg $${a.priceTargets.average.toFixed(2)} · Median $${a.priceTargets.median?.toFixed(2) ?? "—"} · High $${a.priceTargets.high?.toFixed(2) ?? "—"}${upText}${a.priceTargets.asOf ? ` · as of ${a.priceTargets.asOf}` : ""}`,
     );
   }
-  lines.push("Estimate revisions and this fiscal year's EPS estimate: unknown, no source we hold has them.");
+  lines.push(`EPS estimates: ${estimateText(a.epsEstimate)}`);
   if (a.errors && a.errors.length > 0) lines.push(`(partial — ${a.errors.join("; ")})`);
   return lines.join("\n");
 }
@@ -448,6 +450,7 @@ function buildValuation(v: {
   price: number | null;
   marketCap: number | null;
   quarterlyEps: number[];
+  yearEstimate: number | null;
   nextReportEps: number | null;
   reportingCurrency: string | null;
   lastYear: { year: string; revenue: number | null; freeCashFlow: number | null } | null;
@@ -456,6 +459,7 @@ function buildValuation(v: {
     price: v.price,
     marketCap: v.marketCap,
     quarterlyEps: v.quarterlyEps,
+    yearEstimate: v.yearEstimate,
     nextQuarterEstimate: v.nextReportEps,
     reportingCurrency: v.reportingCurrency,
     lastYear: v.lastYear,
@@ -595,6 +599,7 @@ export function formatStockData(inputs: StockDataReplyInputs): string {
     price: stockData.quote?.current ?? null,
     marketCap: stockData.quote?.marketCap ?? null,
     quarterlyEps: inputs.reports?.quarterlyEps ?? [],
+    yearEstimate: currentEstimate(inputs.analystCoverage?.epsEstimate, inputs.reports?.latest?.reportDate)?.yearEps ?? null,
     nextReportEps: inputs.reports?.nextReport?.epsEstimate ?? null,
     reportingCurrency: inputs.reportingCurrency ?? inputs.financials?.reportingCurrency ?? null,
     lastYear: last ? { year: last.year, revenue: last.revenue, freeCashFlow: last.freeCashFlow } : null,

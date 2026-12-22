@@ -23,7 +23,7 @@ import { getAlpacaMovers } from "@/lib/market-data/alpaca-screener";
 import { getBars, getSnapshots, getStockAssets, type AlpacaCredentials } from "@/lib/alpaca";
 import { quoteFromSnapshot } from "@/lib/market-data/live-quote";
 import { getIntradayCandles } from "@/lib/actions/finnhub.actions";
-import { sentisenseTargets } from "@/lib/market-data/street-consensus";
+import { alphaVantageEstimates, sentisenseTargets } from "@/lib/market-data/street-consensus";
 
 export type ProbeStatus = "ok" | "empty" | "error";
 
@@ -44,9 +44,10 @@ export interface ProbeDeps {
   getStockAssets: typeof getStockAssets;
   getIntradayCandles: typeof getIntradayCandles;
   sentisenseTargets: typeof sentisenseTargets;
+  alphaVantageEstimates: typeof alphaVantageEstimates;
 }
 
-const DEFAULT_DEPS: ProbeDeps = { finnhub, getAlpacaMovers, getBars, getSnapshots, getStockAssets, getIntradayCandles, sentisenseTargets };
+const DEFAULT_DEPS: ProbeDeps = { finnhub, getAlpacaMovers, getBars, getSnapshots, getStockAssets, getIntradayCandles, sentisenseTargets, alphaVantageEstimates };
 
 /** The mid-cap used when the book has nothing held. */
 export const DEFAULT_PROBE_TICKER = "SMMT";
@@ -216,8 +217,14 @@ export async function runVendorProbe(
     return { status: "ok" as const, detail: `$${t.targetLow.toFixed(2)}–$${t.targetHigh.toFixed(2)}, avg $${t.targetAvg.toFixed(2)}, ${t.analysts} analysts, as of ${t.asOf}` };
   });
 
-  const [fh, al, tg] = await Promise.all([finnhubProbes(), alpacaProbes(), targets]);
-  return [...fh, ...al, tg];
+  // The EPS estimates, one of the free plan's 25 calls a day.
+  const estimates = timed(`Alpha Vantage EPS estimates (${DEFAULT_PROBE_TICKER})`, async () => ({
+    status: "ok" as const,
+    detail: `${(await d.alphaVantageEstimates(DEFAULT_PROBE_TICKER)).length} quarters and years`,
+  }));
+
+  const [fh, al, tg, es] = await Promise.all([finnhubProbes(), alpacaProbes(), targets, estimates]);
+  return [...fh, ...al, tg, es];
 }
 
 /** One line for the log: `ok=6 empty=1 error=1 (SMMT) — empty: Finnhub filed statements; error: Alpaca screener`. */

@@ -33,6 +33,7 @@ import { daysUntilReport, type EarningsReport } from "@/lib/agent/triggers/earni
 import { loadEarningsHistory, outcomeFor } from "@/lib/agent/thesis-research/data/earnings-history";
 import { loadResultsFilings, reportDays, reportMove, type ReportDay, type ReportMove } from "@/lib/market-data/report-moves";
 import type { DailyBar } from "@/lib/market-data/price-structure";
+import { currentEstimate, type EpsEstimateFacts } from "@/lib/market-data/street-consensus";
 
 /** Reports shown. */
 export const REPORTS = 8;
@@ -92,9 +93,11 @@ export interface Reports {
 /**
  * The stock's reports. `bars` are the stock's daily bars (REPORT_SESSIONS of
  * them for eight report days), or null when they couldn't be read: the rows
- * then come with no move. Never throws: what couldn't be read is in `notes`.
+ * then come with no move. `estimate` is the stored EPS estimates: they stand in
+ * for the calendar's, which can be a week behind them (JBL, 2026-12-21: $3.86
+ * against $4.97). Never throws: what couldn't be read is in `notes`.
  */
-export async function loadReports(ticker: string, bars: readonly DailyBar[] | null, now: Date = new Date()): Promise<Reports> {
+export async function loadReports(ticker: string, bars: readonly DailyBar[] | null, now: Date = new Date(), estimate: EpsEstimateFacts | null = null): Promise<Reports> {
   const T = ticker.toUpperCase();
   const [calendar, history, filings] = await Promise.all([
     getCalendarForSymbol(T, now).catch(() => ({ next: null, latest: null, failed: true })),
@@ -162,7 +165,7 @@ export async function loadReports(ticker: string, bars: readonly DailyBar[] | nu
   const moved = reports.flatMap((r) => (r.move ? [Math.abs(r.move.closePct)] : []));
   const averageMovePct = moved.length ? Math.round((moved.reduce((a, b) => a + b, 0) / moved.length) * 10) / 10 : null;
   const nextReport = next
-    ? { date: next.reportDate, when: next.hour === "bmo" ? "before the open" : next.hour === "amc" ? "after the close" : null, epsEstimate: next.epsEstimate, revenueEstimate: next.revenueEstimate }
+    ? { date: next.reportDate, when: next.hour === "bmo" ? "before the open" : next.hour === "amc" ? "after the close" : null, epsEstimate: currentEstimate(estimate, latest?.reportDate)?.quarterEps ?? next.epsEstimate, revenueEstimate: next.revenueEstimate }
     : null;
 
   const notes: string[] = [];

@@ -16,7 +16,9 @@ export interface ValuationInput {
   marketCap: number | null;
   /** Reported EPS of the last quarters, newest first (the figure the estimates are measured against). */
   quarterlyEps: number[];
-  /** The estimate for the next report, on the reported quarters' own basis (Finnhub's calendar). */
+  /** The analysts' average for this fiscal year. */
+  yearEstimate?: number | null;
+  /** The EPS estimate for the next report. */
   nextQuarterEstimate?: number | null;
   /** What the company reports in; the price is the US listing's, in dollars. */
   reportingCurrency?: string | null;
@@ -57,7 +59,8 @@ export function valuationLines(v: ValuationInput): string | null {
   const earnings: string[] = [];
   const four = v.quarterlyEps.slice(0, 4);
   if (four.length === 4) earnings.push(times(p, four.reduce((a, b) => a + b, 0), "the last four quarters' EPS"));
-  if (v.nextQuarterEstimate != null) earnings.push(times(p, v.nextQuarterEstimate * 4, "next quarter's EPS estimate on the reported basis × 4"));
+  if (v.yearEstimate != null) earnings.push(times(p, v.yearEstimate, "this fiscal year's EPS estimate"));
+  if (v.nextQuarterEstimate != null) earnings.push(times(p, v.nextQuarterEstimate * 4, "next quarter's EPS estimate × 4"));
   if (earnings.length) lines.push(`Earnings: ${earnings.join(" · ")}`);
 
   const y = v.lastYear;

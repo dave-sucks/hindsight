@@ -48,8 +48,8 @@ import { guidanceCodes, listsTheStock, situationLabels, situationNamed, situatio
 import { guidanceFor } from "@/lib/agent/situation-skills";
 import { runNoteLine } from "@/lib/agent/shared-notes";
 import { loadStockFacts, type StockFacts } from "@/lib/agent/stock-facts";
-import { monthAgoStreetRows, newestStreetRows } from "@/lib/market-data/street-consensus-store";
-import type { StreetFacts } from "@/lib/market-data/street-consensus";
+import { monthAgoStreetRows, newestEstimates, newestStreetRows } from "@/lib/market-data/street-consensus-store";
+import type { EpsEstimateFacts, StreetFacts } from "@/lib/market-data/street-consensus";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { getSetup, NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
 import { saleAnswered, soldReview, RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent/sold-review";
@@ -422,6 +422,7 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
   const analystNames = new Map(theses.map((t) => [t.researchRun?.agentConfigId ?? "", t.researchRun?.agentConfig?.name ?? ""] as const));
   const streetByTicker = await newestStreetRows(theses.map((t) => t.ticker)).catch(() => new Map<string, StreetFacts>());
   const streetMonthAgoByTicker = await monthAgoStreetRows(theses.map((t) => t.ticker)).catch(() => new Map<string, StreetFacts>());
+  const estimateByTicker = await newestEstimates(theses.map((t) => t.ticker)).catch(() => new Map<string, EpsEstimateFacts>());
   Object.assign(priceAsOf, load.priceAsOf);
   const resolverPriceMap: Record<string, number> = load.livePrice;
   const ladderByThesisId = load.ladders;
@@ -573,9 +574,10 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
       // chart numbers the trigger check reads, and the rules the stock inherits from the analyst and the account. Saved
       // for the screen and the run; rowForModel decides what the model reads of them.
       ...rowFacts(t, load, resolverPriceMap[t.ticker] ?? null, reads.get(t.id), resolvedByThesisId.get(t.id)?.ladderHealth?.floor?.triggerId ?? null, watchExpect.get(t.id) ?? null),
-      // Wall Street's ratings and target range (StreetConsensus).
+      // Wall Street's ratings and target range (StreetConsensus), and its EPS estimates (EpsEstimate).
       street: streetByTicker.get(t.ticker.toUpperCase()) ?? null,
       streetMonthAgo: streetMonthAgoByTicker.get(t.ticker.toUpperCase()) ?? null,
+      epsEstimate: estimateByTicker.get(t.ticker.toUpperCase()) ?? null,
     };
   });
 

@@ -389,7 +389,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "supersededBy", from: "full", what: "The newer thesis that replaced it", when: "one did", read: (r) => obj(r.resolved)?.supersededBy },
   { key: "paper_record", from: "full", what: "Its record on paper: days held, the gain, the reviews", when: "it was promoted to live", read: (r) => paperRecord(r) },
   { key: "said", from: "row", atRow: "since the last look: its analyst's newest review and every line since, however many, 3 of the owner's notes from the 45 days, and the owner's last answer on a trade whatever its date", what: "Its Activity from the last 45 days: the last 3 reviews, 3 news notes, 3 of the owner's notes; and the owner's last answer on a trade (an approval or a decline, with words or none) whatever its date", when: ALWAYS, read: (r) => str(r.context) },
-  { key: "street", from: "row", what: "Wall Street's ratings and target range", when: ALWAYS, read: (r) => streetLine(r) },
+  { key: "street", from: "row", what: "Wall Street's ratings, target range and EPS estimates, each estimate now and 30 days ago", when: ALWAYS, read: (r) => streetLine(r) },
 ];
 
 const empty = (v: unknown) => v == null || v === "" || (Array.isArray(v) && v.length === 0);

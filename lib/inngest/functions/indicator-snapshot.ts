@@ -19,14 +19,15 @@
  * named in the log line; the rest are written.
  *
  * Then Wall Street's targets and ratings for the 30 of the book's stocks
- * pulled longest ago (lib/market-data/street-consensus-store.ts).
+ * pulled longest ago, and the EPS estimates for 20
+ * (lib/market-data/street-consensus-store.ts).
  */
 
 import { inngest } from "@/lib/inngest/client";
 import { getDailyBars } from "@/lib/alpaca";
 import { CHART_SESSIONS } from "@/lib/market-data/benchmark-bars";
 import { computeAndStoreSnapshot } from "@/lib/market-data/ensure-snapshots";
-import { pullStreetMany, streetDue } from "@/lib/market-data/street-consensus-store";
+import { estimatesDue, pullEstimate, pullMany, pullStreet, streetDue } from "@/lib/market-data/street-consensus-store";
 import { MARKET_FUNDS } from "@/lib/market-data/market-numbers";
 import { bookTickers } from "@/lib/market-data/book-tickers";
 
@@ -75,27 +76,33 @@ export const indicatorSnapshot = inngest.createFunction(
       skipped.push(...result.missed);
     }
 
-    // Wall Street's targets and ratings; a stock whose pull fails keeps its last row.
-    const due = await step.run("street-due", () =>
-      streetDue(tickers.filter((t) => !MARKET_FUNDS.includes(t))).catch((err) => {
-        console.warn(`[indicator-snapshot] no targets pulled: ${err instanceof Error ? err.message : err}`);
-        return [] as string[];
-      }),
-    );
-    let street = 0;
-    const streetMissed: string[] = [];
-    for (let i = 0; i < due.length; i += CHUNK) {
-      const result = await step.run(`street-${i / CHUNK}`, () => pullStreetMany(due.slice(i, i + CHUNK)));
-      street += result.written;
-      streetMissed.push(...result.missed);
-    }
+    // Wall Street's numbers, `gapMs` apart for each vendor's limit; a stock whose pull fails keeps its last row.
+    const book = tickers.filter((t) => !MARKET_FUNDS.includes(t));
+    const pullDue = async (what: string, dueOf: (tickers: string[]) => Promise<string[]>, pull: (ticker: string) => Promise<unknown>, gapMs: number) => {
+      const due = await step.run(`${what}-due`, () =>
+        dueOf(book).catch((err) => {
+          console.warn(`[indicator-snapshot] no ${what} pulled: ${err instanceof Error ? err.message : err}`);
+          return [] as string[];
+        }),
+      );
+      const out = { due: due.length, written: 0, missed: [] as string[] };
+      for (let i = 0; i < due.length; i += CHUNK) {
+        const result = await step.run(`${what}-${i / CHUNK}`, () => pullMany(due.slice(i, i + CHUNK), pull, gapMs));
+        out.written += result.written;
+        out.missed.push(...result.missed);
+      }
+      return out;
+    };
+    const street = await pullDue("street", streetDue, pullStreet, 2_500);
+    const estimates = await pullDue("estimates", estimatesDue, pullEstimate, 1_500);
+    const said = (what: string, r: typeof street) => `; ${what} ${r.written}/${r.due}` + (r.missed.length ? `; ${what} missed ${r.missed.join(", ")}` : "");
 
     console.log(
       `[indicator-snapshot] wrote ${written}/${tickers.length}` +
         (skipped.length ? `; skipped ${skipped.join(", ")}` : "") +
-        `; street ${street}/${due.length}` +
-        (streetMissed.length ? `; street missed ${streetMissed.join(", ")}` : ""),
+        said("street", street) +
+        said("estimates", estimates),
     );
-    return { written, skipped, street, streetMissed };
+    return { written, skipped, street, estimates };
   },
 );

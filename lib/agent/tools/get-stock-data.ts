@@ -13,11 +13,11 @@
  * Vendor calls a stock: Finnhub's profile, its EPS history, its as-filed quarters and annual statements, its earnings
  * calendar, its insider transactions and open-market buys (its recommendation trends only when no Street row is
  * stored); Alpaca's daily bars; EDGAR's filing index, its 8-K event search and the company's SIC code; SentiSense's
- * targets only for a stock with no Street row in 14 days. Per reply: one batched Alpaca quote (the S&P's in it), one
+ * targets and Alpha Vantage's EPS estimates only for a stock with no row in 14 days. Per reply: one batched Alpaca quote (the S&P's in it), one
  * batched read of today's session, and SPY's and the group funds' bars from their cache.
  */
 
-import { streetFor } from "@/lib/market-data/street-consensus-store";
+import { estimateFor, streetFor } from "@/lib/market-data/street-consensus-store";
 import type { StreetFacts } from "@/lib/market-data/street-consensus";
 import { finnhub } from "@/lib/agent/research-helpers";
 import { getDailyBars, getTodaySessionBars } from "@/lib/alpaca";
@@ -114,9 +114,10 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
   const place = shared.gics.get(T)?.place ?? null;
   const fund = gicsFundFor(place?.subIndustry.code);
 
-  const [profileResult, street, own, sector, financials, insider, buys, events, sic, returns] = await Promise.all([
+  const [profileResult, street, epsEstimate, own, sector, financials, insider, buys, events, sic, returns] = await Promise.all([
     finnhub(`/stock/profile2?symbol=${T}`, 2),
     streetFor(T).catch(() => null as StreetFacts | null),
+    estimateFor(T).catch(() => null),
     getDailyBars(T, REPORT_SESSIONS, ctx.alpacaCreds).catch((err) => {
       console.warn(`[tool] get_stocks (full): bars failed for ${T}:`, err instanceof Error ? err.message : err);
       return null;
@@ -135,7 +136,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
   const onFile: CatalystOnFileInput = !events || events.error ? { failed: true } : (picked ?? (events.matched > 0 ? null : undefined));
   // Finnhub's monthly trend only without a Street row, which holds the same ratings.
   const [reports, recs] = await Promise.all([
-    loadReports(T, own?.bars ?? null, now).catch(() => null),
+    loadReports(T, own?.bars ?? null, now, epsEstimate).catch(() => null),
     street ? Promise.resolve({ data: null as unknown }) : finnhub(`/stock/recommendation?symbol=${T}`, 2),
   ]);
 
@@ -224,7 +225,7 @@ async function oneStock(ticker: string, ctx: ToolContext, shared: Shared): Promi
       technicals,
     },
     reports,
-    analystCoverage: { ...coverage, errors: [] },
+    analystCoverage: { ...coverage, epsEstimate, errors: [] },
     reportingCurrency: typeof profile?.currency === "string" ? profile.currency : null,
     since,
     outsideUniverse: universeCheck && !universeCheck.inUniverse ? universeCheck.failedReasons.join("; ") : null,

@@ -44,7 +44,7 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 | `kpis` | The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read |
 | `conviction_rationale` | Why the conviction is what it is |
 | `said` | Its Activity from the last 45 days: the last 3 reviews, 3 news notes, 3 of the owner's notes; and the owner's last answer on a trade (an approval or a decline, with words or none) whatever its date |
-| `street` | Wall Street's ratings and target range |
+| `street` | Wall Street's ratings, target range and EPS estimates, each estimate now and 30 days ago |
 
 **Only on a stock it applies to:**
 
