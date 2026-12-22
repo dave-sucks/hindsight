@@ -1,7 +1,6 @@
 /**
  * Every company's reports, past and coming, kept for the evening screen table
- * and for our stocks' next report dates (savedNextReports)
- * (review 5.9-1): Finnhub's market-wide earnings calendar, read through the
+ * and for our stocks' next report dates (savedNextReports): Finnhub's market-wide earnings calendar, read through the
  * shared client (readCalendarRows, lib/market-data/earnings-calendar.ts) a
  * week at a time and stored in ReportResult.
  *

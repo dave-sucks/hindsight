@@ -69,17 +69,19 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
  * trigger check makes); past it, the dates the evening read saved
  * (savedNextReports); then each stock with neither asked for on its own, through
  * the one symbol read (getCalendarForSymbol, which counts today in Eastern
- * time). One call a stock for a whole book is more than the vendor allows in a
- * minute. A stock with nothing scheduled isn't in the map.
+ * time). One call a stock for a whole book, beside one a stock for its
+ * headlines, is more than the vendor allows in a minute. A stock with nothing
+ * scheduled isn't in the map.
  */
 export async function nextReports(now: Date, tickers: string[] = []): Promise<Map<string, string | null>> {
   const window = await fetchEarningsWindow({ now, lookbackDays: 0, lookaheadDays: EARNINGS_LOOKAHEAD_DAYS }).catch(() => null);
   const live = window && !window.error ? window.upcoming : null;
   const out = new Map<string, string | null>(Array.from(live ?? [], ([ticker, r]) => [ticker.toUpperCase(), r.reportDate]));
   const unlisted = [...new Set(tickers.map((t) => t.toUpperCase()))].filter((t) => !out.has(t));
-  const saved = await savedNextReports(unlisted, now.toLocaleDateString("en-CA", { timeZone: "America/New_York" })).catch(() => new Map<string, string>());
-  // A saved date inside the two weeks just read, and not on that calendar, has moved: that stock is asked for.
-  const readTo = live ? isoDay(new Date(now.getTime() + EARNINGS_LOOKAHEAD_DAYS * DAY)) : "";
+  const today = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const saved = await savedNextReports(unlisted, today).catch(() => new Map<string, string>());
+  // A saved date inside the two weeks just read, and not on that calendar, has moved or already posted, as one of today may have when that read failed: that stock is asked for.
+  const readTo = live ? isoDay(new Date(now.getTime() + EARNINGS_LOOKAHEAD_DAYS * DAY)) : today;
   for (const [ticker, date] of saved) if (date > readTo) out.set(ticker, date);
   await Promise.all(
     unlisted.filter((t) => !out.has(t)).map(async (symbol) => {

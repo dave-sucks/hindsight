@@ -66,11 +66,11 @@ describe("nextReports, the dates the evening read saved", () => {
     expect(Object.fromEntries(await nextReports(now, ["MU"]))).toMatchObject({ MU: "2026-12-17" });
   });
 
-  it("the market's calendar failing: every saved date stands", async () => {
+  it("the market's calendar failing: every saved date after today stands, and a report saved for today, which may have posted, is asked for", async () => {
     window.mockResolvedValue({ error: "rate limited", upcoming: new Map() });
-    mockSaved.mockResolvedValue([{ symbol: "MU", reportDate: "2026-12-16" }]);
-    expect(Object.fromEntries(await nextReports(now, ["MU", "NVDA"]))).toEqual({ MU: "2026-12-16", NVDA: null });
-    expect(symbol.mock.calls.map((c) => c[0])).toEqual(["NVDA"]);
+    mockSaved.mockResolvedValue([{ symbol: "LLY", reportDate: "2026-12-04" }, { symbol: "MU", reportDate: "2026-12-03" }]);
+    expect(Object.fromEntries(await nextReports(now, ["LLY", "MU", "NVDA"]))).toEqual({ LLY: "2026-12-04", MU: "2026-12-17", NVDA: null });
+    expect(symbol.mock.calls.map((c) => c[0])).toEqual(["MU", "NVDA"]);
   });
 
   it("the saved dates unread: each stock is asked for, as before", async () => {
