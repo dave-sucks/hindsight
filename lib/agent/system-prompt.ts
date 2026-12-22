@@ -15,12 +15,14 @@ import type { RunInput } from "./run-input";
 import { analystFull, type BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
 import { composeAgentRequest } from "@/lib/agent/engine/engine";
-import { handCall, recordedReply } from "@/lib/agent/engine/calls";
+import { handCall, makeCalls, recordedReply } from "@/lib/agent/engine/calls";
 import { buildAgentRequest } from "@/lib/agent/engine/build";
 import { MORNING_RUN, morningKickoff } from "@/lib/agent/engine/agents/morning-run";
 import type { BuiltRequest, MadeCall, SubjectOf, UpFrontRun } from "@/lib/agent/engine/types";
 import { playbooksText, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
+import { SITUATIONS } from "@/lib/agent/situations";
+import type { StockTable } from "@/lib/agent/stock-table";
 
 // ─── Daily-Run System Prompt ──────────────────────────────────────────────────
 //
@@ -32,20 +34,28 @@ import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 /** The watched stocks at their buy price this morning: the kickoff names them. */
 const atBuyOf = (runInput: Pick<RunInput, "triggersMatchingNow">) => (runInput.triggersMatchingNow ?? []).filter((t) => t.action === "ENTER").map((t) => t.ticker);
 
-/** The morning run's message: the kickoff, with the watched stocks at their buy price. */
-export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow">): string {
-  return morningKickoff(atBuyOf(runInput));
+/** The run's work list, from its own up-front read of its stocks in a situation (BOOK_READ): each stock and why it is there, in the read's order. */
+function workListOf(calls: readonly MadeCall[]): string[] {
+  const read = calls.find((c) => c.tool === "get_stocks" && (c.input as { situation?: unknown }).situation)?.output as { ok?: boolean; data?: { stocks?: Pick<StockTable, "rows"> | null } } | undefined;
+  const rows = read?.ok ? (read.data?.stocks?.rows ?? []) : [];
+  return rows.map((r) => `${r.ticker} (${(r.situationCodes ?? []).map((c) => SITUATIONS[c].name).join(", ")})`);
+}
+
+/** The morning run's message: the kickoff, with its work list and the watched stocks at their buy price. */
+export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow">, calls: readonly MadeCall[]): string {
+  return morningKickoff(workListOf(calls), atBuyOf(runInput));
 }
 
 /**
  * The morning run's request: its record (lib/agent/engine/agents/morning-run.ts),
  * its up-front calls made for the analyst through the run's tools (the
  * analyst, its playbooks, the market, the digest, its book, its trades, the
- * week's filings and reports), and the schedule's kickoff. The cron and the
- * Run button send the same request.
+ * week's filings and reports), and the schedule's kickoff, written from them.
+ * The cron and the Run button send the same request.
  */
 export async function morningRunRequest(run: UpFrontRun<SubjectOf<"analyst">>, runInput: Pick<RunInput, "triggersMatchingNow" | "portfolio">): Promise<BuiltRequest> {
-  return buildAgentRequest(MORNING_RUN, { now: run.now, environment: run.subject.environment, message: morningMessage(runInput) }, run);
+  const calls = run.calls ?? (await makeCalls(MORNING_RUN, run));
+  return buildAgentRequest(MORNING_RUN, { now: run.now, environment: run.subject.environment, message: morningMessage(runInput, calls) }, { ...run, calls });
 }
 
 /** The morning run's up-front reads a recorded run has text for, in its record's order. */
@@ -78,7 +88,7 @@ export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: s
     held: (runInput.portfolio?.positions ?? []).map((p) => p.symbol),
     awaitingApproval: queued,
   };
-  return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput) }, {
+  return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput, calls) }, {
     // Its up-front calls as the replay has them; else the reads a recorded run has text for: the analyst as get_analysts writes it, its book (the get_stocks read at a line's depth), its filings, its reports.
     calls: calls.length
       ? calls

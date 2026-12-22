@@ -12,10 +12,13 @@
  *   DDD — held, up 40% with no floor under it: no working floor leads, the
  *         unprotected gain behind it (expert review 3.5-1).
  */
+import { tool } from "ai";
+import { z } from "zod";
 import { replayWorkList } from "@/lib/replay/replay";
 import { replayTool, thesisRow, positionRow, openingOrderRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_RUN_ID } from "@/lib/replay";
 // The work list's read, at a row's depth, as the morning run's up-front call asks it (BOOK_READ).
-import { BOOK_READ } from "@/lib/agent/engine/agents/morning-run";
+import { BOOK_READ, MORNING_RUN } from "@/lib/agent/engine/agents/morning-run";
+import { morningRunRequest } from "@/lib/agent/system-prompt";
 import { thesesIn } from "@/lib/agent/stock-table";
 
 const DAY = 86_400_000;
@@ -68,6 +71,26 @@ describe("one feed: the read and the work-list check", () => {
     expect(owed).toEqual(listed);
     expect(owed).toEqual(["AAA", "BBB", "CCC", "DDD"]);
     expect(db.store.researchRun[0].status).toBe("RUNNING");
+  });
+
+  // The Secular Compounder on 2026-12-21: GEV and ICE were on its work list, its message named only EME (a buy already
+  // waiting for the owner), and it stopped without answering either.
+  it("the run's first message names every stock the read listed, each with why, and the buy price reached beside them", async () => {
+    const book = (await replayTool("get-stocks", "getStocks", { seed: seed(), args: BOOK_READ, quotes: QUOTES })).result;
+    const listed = (thesesIn(book.data) as unknown as Array<{ ticker: string }>).map((r) => r.ticker);
+    const message = async (work: unknown) => {
+      const read = (tool: string, input: unknown) => (tool === "get_stocks" && (input as { situation?: unknown }).situation ? work : { ok: true, summary: "Read." });
+      const toolset = Object.fromEntries((MORNING_RUN.calls ?? []).map((c) => [c.tool, tool({ inputSchema: z.object({}).passthrough(), execute: async (input) => read(c.tool, input) })]));
+      const subject = { kind: "analyst", userId: "u", accountId: "a", environment: "LIVE", analystId: REPLAY_ANALYST_ID } as const;
+      return (await morningRunRequest({ subject, now: new Date(), toolset: toolset as never }, { triggersMatchingNow: [{ ticker: "EME", action: "ENTER" }] } as never)).message;
+    };
+    const said = await message(book);
+    const line = said.match(/^Your work list this morning: (.+)\.$/m)?.[1].split("; ") ?? [];
+    expect(line.map((s) => s.split(" ")[0])).toEqual(listed);
+    expect(line).toEqual(expect.arrayContaining(["AAA (possible sell)", "BBB (review)", "DDD (floor to fix)"]));
+    expect(said).toContain("Watched stocks at their buy price this morning: EME.");
+    // A read that failed, or found none, puts no list in the message: it is never said to be empty.
+    for (const none of [{ ok: false, error: "timeout" }, { ok: true, summary: "No theses match those filters.", data: { count: 0 } }]) expect(await message(none)).not.toContain("work list");
   });
 });
 

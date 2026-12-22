@@ -8,19 +8,21 @@
  * before it. Its up-front calls: its analyst, the market's numbers and the Market Reviewer's digest
  * (get_market_context, get_writeups), its playbooks, its book, its trades waiting for the owner, and the
  * book's reports and filings this week. Another analyst's playbook it reads itself (get_analysts, get_playbooks). Its message
- * is the schedule's kickoff, with the watched stocks at their buy price.
+ * is the schedule's kickoff: its work list, and the watched stocks at their buy price.
  */
 import { MODES } from "@/lib/agent/modes";
 import { SITUATIONS } from "@/lib/agent/situations";
 import type { AgentRecord } from "../types";
 
 /**
- * The schedule's kickoff: the start of the day and the watched stocks at
- * their buy price this morning.
+ * The schedule's kickoff: the start of the day, every stock on the work list
+ * with why it is there, and the watched stocks at their buy price (one whose
+ * buy already waits for the owner is not on the list).
  */
-export function morningKickoff(atBuy: readonly string[]): string {
+export function morningKickoff(workList: readonly string[], atBuy: readonly string[]): string {
   return [
     "It's the start of the trading day.",
+    ...(workList.length ? [`Your work list this morning: ${workList.join("; ")}.`] : []),
     ...(atBuy.length ? [`Watched stocks at their buy price this morning: ${atBuy.join(", ")}.`] : []),
   ].join("\n\n");
 }
@@ -33,7 +35,7 @@ export const MORNING_RUN: AgentRecord = {
   name: "Morning run",
   does: "Walks one analyst's book and answers each stock on its work list: a trade (it waits for you), a trigger moved, or a note; then a few plain lines on what it did.",
   runsWhen: "10:00 AM ET on each analyst's run days, or when you press Run.",
-  messageFrom: "The schedule's kickoff (lib/inngest/functions/morning-research.ts, or the Run button): the start of the day, and the watched stocks at their buy price.",
+  messageFrom: "The schedule's kickoff (lib/inngest/functions/morning-research.ts, or the Run button): the start of the day, its work list, and the watched stocks at their buy price.",
   subject: "analyst",
   model: MODES["research-run"].model,
   maxSteps: MODES["research-run"].maxSteps,
