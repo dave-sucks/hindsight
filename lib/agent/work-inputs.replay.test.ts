@@ -94,6 +94,64 @@ describe("one feed: the read and the work-list check", () => {
   });
 });
 
+/** The news vendor's reply on each stock: a story an hour ago, one six and a half days ago, and one from before the week. */
+const feedOf = (path: string) => {
+  const t = new URLSearchParams(path.split("?")[1]).get("symbol")!;
+  const at = (d: number) => Math.floor(ago(d).getTime() / 1000);
+  return [
+    { headline: `${t} wins a contract`, source: "Wire", datetime: at(1 / 24) },
+    { headline: `${t} is upgraded`, source: "Wire", datetime: at(6.5) },
+    { headline: `${t} opens a plant`, source: "Wire", datetime: at(8) },
+  ];
+};
+
+describe("the morning run's headlines, read before it starts", () => {
+  const asked: string[] = [];
+  // A quiet stock beside the four: watched, looked at yesterday, its buy far below the price.
+  const quiet = thesisRow({ id: "t_qqz", ticker: "QQZ", status: "WATCHING", lastReviewedAt: ago(1), researchUpdatedAt: ago(1), triggers: [clock("qqz-clock"), rung("buy-qqz", "ENTER", { watch: "price", is: "below", value: 5 })] });
+  const book = () => ({ seed: { ...seed(), thesis: [...seed().thesis, quiet] }, quotes: { ...QUOTES, QQZ: 10 } });
+  const news = (args: Record<string, unknown>) =>
+    replayTool("get-news", "getNews", {
+      ...book(),
+      args,
+      mocks: {
+        "@/lib/agent/research-helpers": () => ({
+          ...jest.requireActual("@/lib/agent/research-helpers"),
+          finnhub: async (path: string) => {
+            if (!path.startsWith("/company-news")) return { data: null, error: "replay: no vendor" };
+            asked.push(new URLSearchParams(path.split("?")[1]).get("symbol")!);
+            return { data: feedOf(path) };
+          },
+        }),
+      },
+    });
+  const call = (MORNING_RUN.calls ?? []).find((c) => c.tool === "get_news")!.input as Record<string, unknown>;
+
+  it("the week's headlines on exactly the stocks its read listed, an old one with its date", async () => {
+    const read = (await replayTool("get-stocks", "getStocks", { ...book(), args: BOOK_READ })).result;
+    const listed = (thesesIn(read.data) as unknown as Array<{ ticker: string }>).map((r) => r.ticker);
+    expect([...listed].sort()).toEqual(["AAA", "BBB", "CCC", "DDD"]);
+    asked.length = 0;
+    const { modelSaw, crashed } = await news(call);
+    expect(crashed).toBe(false);
+    expect([...asked].sort()).toEqual([...listed].sort());
+    const text = String(modelSaw);
+    const month = ago(6.5).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+    for (const t of listed) {
+      const line = text.split("\n").find((l) => l.startsWith(`- ${t}: `))!;
+      expect(line).toContain(`${t} wins a contract (Wire, `);
+      // Over six days old, its weekday could be read as this week's.
+      expect(line).toMatch(new RegExp(`${t} is upgraded \\(Wire, \\w{3} ${month} `));
+      expect(line).not.toContain("opens a plant");
+    }
+  });
+
+  it("a name that is no situation is refused with the names there are, and a time that is none with the three ways to give one", async () => {
+    expect(String((await news({ situation: ["on fire"] })).modelSaw)).toMatch(/^No situation is named on fire\. The situations: .*review/);
+    expect(String((await news({ tickers: ["AAA"], since: "last week" })).modelSaw)).toContain("or days back, like 7d");
+  });
+});
+
 /**
  * The day's move. A trigger on it reads the quote's own change on the day;
  * the read used to pass 0, so it was never true now on any surface that

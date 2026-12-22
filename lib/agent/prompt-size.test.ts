@@ -110,7 +110,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-21: +175, ER-242: the breakout's rules say a stock up 20% within 3 weeks is held 8 weeks, its floor included (its trim's reason no longer does); ER-243: the gap's buy carries its 5% limit in the trigger, not the words.
   // 2026-12-21: +71, ER-244: the sell-off leader's add asks for a day the stock is up 1% or more, in its trigger and its words.
   // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
-  daily: 45_254,
+  // 2026-12-22: +56, ER-257: the morning run's list of what is read for it names its work list's headlines of the last week.
+  daily: 45_310,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -471,7 +472,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-21: +19, ER-243: the chart keys edit_triggers lists name {gapDayHighChase} (5% above the gap day's high).
   // 2026-12-21: +126, get_stocks: higher_low is the height of the low, not of the price, and reports_within_days is the next report, never one already out.
   // 2026-12-21: +206, get_stocks: trend_template names its 8 checks, so a playbook's uptrend isn't rebuilt from other columns.
-  "research-run": 35_645,
+  // 2026-12-22: +253, ER-257: get_news takes our stocks in a situation, and `since` as days back (7d).
+  "research-run": 35_898,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
