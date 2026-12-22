@@ -1650,6 +1650,8 @@ model DiscoveryAgentSetting {
 // Every stock a discovery run picked, sent or not, so each pick can be
 // graded against the S&P 60 trading days later. `mode` is the agent's at
 // the pick: TRIAL saved it and sent nothing, ON sent it (writerRunId).
+// The stocks the run looked at and didn't send are saved too (turnedDown), to
+// compare with its picks; their prices are DailyPrice's, as a pick's are.
 model DiscoveryPick {
   id          String        @id @default(cuid())
   accountId   String
@@ -1658,7 +1660,8 @@ model DiscoveryPick {
   analystId   String // the analyst it was picked for (AgentConfig id)
   ticker      String
   mode        DiscoveryMode
-  brief       String
+  brief       String // the run's words on it: its brief, or, turned down, what its write-up said ("" when nothing)
+  turnedDown  Boolean       @default(false) // looked at and not sent
   writerRunId String? // the Writer's run, when it was sent
   createdAt   DateTime      @default(now())
 

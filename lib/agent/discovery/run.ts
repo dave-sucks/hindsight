@@ -13,17 +13,19 @@
  * (./settings.ts), the same for every discovery agent: on Trial it saves the
  * stock as a pick and sends nothing; On, it sends; either way at most the
  * owner's limit a run, and every pick is saved (DiscoveryPick) to be graded
- * later.
+ * later. When the run ends, the stocks it looked at and didn't send are saved
+ * beside them, with its own words on why (./turned-down.ts).
  */
 import type { ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
 import { createResearchTools } from "@/lib/agent/tools";
 import { analystScope } from "@/lib/agent/analyst-scope";
-import type { AgentToRun, RunAgentArgs, RunFor } from "@/lib/agent/engine/run";
+import type { AgentRun, AgentToRun, RunAgentArgs, RunFor } from "@/lib/agent/engine/run";
 import type { RunnableRecord } from "@/lib/agent/engine/types";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { DISCOVERY_AGENTS } from "./agents";
 import { discoverySettingFor, type DiscoveryMode } from "./settings";
+import { turnedDown } from "./turned-down";
 
 export const DISCOVERY_RUN_MODE = "DISCOVERY";
 
@@ -122,9 +124,42 @@ export async function discoveryArgs(
   };
 }
 
+/**
+ * Saves the stocks a finished run looked at and didn't send. A run cut short
+ * turned nothing down, and a stock the account already holds or watches was
+ * never up for sending. The run's work is done by now: a save that fails is
+ * logged, and doesn't fail it.
+ */
+async function saveTurnedDown(record: RunnableRecord, runId: string, done: AgentRun, target: RunFor, forced?: "TRIAL"): Promise<void> {
+  if (done.error || done.finishReason !== "stop" || !target.analystId) return;
+  const analystId = target.analystId;
+  try {
+    const looked = turnedDown(done);
+    if (!looked.length) return;
+    const ours = await prisma.thesis.findMany({
+      where: { accountId: target.accountId, ticker: { in: looked.map((l) => l.ticker) }, status: { in: ["HOLDING", "WATCHING", "PROMOTED"] } },
+      select: { ticker: true },
+    });
+    const covered = new Set(ours.map((t) => t.ticker));
+    const mode = forced ?? (await discoverySettingFor(target.accountId, record.id)).mode;
+    await prisma.discoveryPick.createMany({
+      data: looked
+        .filter((l) => !covered.has(l.ticker))
+        .map((l) => ({ accountId: target.accountId, runId, agent: record.id, analystId, ticker: l.ticker, mode, brief: l.why, turnedDown: true })),
+    });
+  } catch (err) {
+    console.error(`[discovery] run ${runId}'s turned-down stocks weren't saved:`, err instanceof Error ? err.message : err);
+  }
+}
+
 /** A discovery agent as the runner runs it on its own: one saved run per analyst it feeds. */
 export function discoveryRun(record: RunnableRecord, opts: { mode?: "TRIAL" } = {}): AgentToRun {
-  return { record, mode: DISCOVERY_RUN_MODE, args: (target, runId) => discoveryArgs(record, target, runId, opts) };
+  return {
+    record,
+    mode: DISCOVERY_RUN_MODE,
+    args: (target, runId) => discoveryArgs(record, target, runId, opts),
+    keep: (runId, done, target) => saveTurnedDown(record, runId, done, target, opts.mode),
+  };
 }
 
 /** Each discovery agent's run, by its id: what the scheduler registers. */
