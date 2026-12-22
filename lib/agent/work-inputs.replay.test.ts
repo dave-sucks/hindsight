@@ -73,8 +73,8 @@ describe("one feed: the read and the work-list check", () => {
     expect(db.store.researchRun[0].status).toBe("RUNNING");
   });
 
-  // The Secular Compounder on 2026-12-21: GEV and ICE were on its work list, its message named only EME (a buy already
-  // waiting for the owner), and it stopped without answering either.
+  // The Secular Compounder on 2026-12-21: GEV and ICE were on its work list, its message named only EME (at its 50-day
+  // average), and it stopped without answering either.
   it("the run's first message names every stock the read listed, each with why, and the buy price reached beside them", async () => {
     const book = (await replayTool("get-stocks", "getStocks", { seed: seed(), args: BOOK_READ, quotes: QUOTES })).result;
     const listed = (thesesIn(book.data) as unknown as Array<{ ticker: string }>).map((r) => r.ticker);

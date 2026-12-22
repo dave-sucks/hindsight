@@ -16,8 +16,8 @@ import type { AgentRecord } from "../types";
 
 /**
  * The schedule's kickoff: the start of the day, every stock on the work list
- * with why it is there, and the watched stocks at their buy price (one whose
- * buy already waits for the owner is not on the list).
+ * with why it is there, and the watched stocks at their buy price (the list
+ * reads no chart, so one at a moving average can be missing from it).
  */
 export function morningKickoff(workList: readonly string[], atBuy: readonly string[]): string {
   return [
