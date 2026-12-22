@@ -4,10 +4,17 @@
  * runs: ICE's buy refused and never landed (Dec 17), CRWD's refused and then
  * placed (Dec 10), and stops, which take a reason and no verdict.
  */
-jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+/** The database the code under test reads: each test sets its own. */
+let mockDb: unknown = {};
+jest.mock("@/lib/prisma", () => ({
+  get prisma() {
+    return mockDb;
+  },
+}));
 
 import { prismaDouble } from "@/lib/replay";
 import { decisionOf, type ReviewFacts } from "./review-decision";
+import { COMPLETED, endRun } from "./run-end";
 
 const facts = (over: Partial<ReviewFacts>): ReviewFacts => ({ status: "WATCHING", ended: null, traded: null, refused: null, waiting: false, ...over });
 const REFUSED = { decision: "BUY" as const, reason: "No cash for this buy." };
@@ -44,12 +51,8 @@ const refusal = (ticker: string, over: Row = {}): Row => ({ id: `g_${ticker}`, r
 /** Ends the run and returns each line's saved decision. */
 async function endWith(seed: Record<string, Row[]>, ending: "COMPLETED" | "failed" = "COMPLETED"): Promise<Record<string, unknown>> {
   const db = prismaDouble({ researchRun: [{ id: RUN, status: "RUNNING" }], ...seed });
-  await jest.isolateModulesAsync(async () => {
-    jest.doMock("@/lib/prisma", () => ({ prisma: db }));
-    const { COMPLETED, endRun } = await import("./run-end");
-    expect(await endRun(RUN, ending === "failed" ? { failed: "missing_output", note: "No note." } : COMPLETED)).toBe(true);
-  });
-  jest.dontMock("@/lib/prisma");
+  mockDb = db;
+  expect(await endRun(RUN, ending === "failed" ? { failed: "missing_output", note: "No note." } : COMPLETED)).toBe(true);
   return Object.fromEntries((db.store.thesisUpdate as Row[]).map((u) => [u.id, u.decisionRefused ? [u.decision, u.decisionRefused] : (u.decision ?? null)]));
 }
 
