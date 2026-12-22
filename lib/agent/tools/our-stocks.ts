@@ -55,6 +55,7 @@ import { getSetup, NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setup
 import { saleAnswered, soldReview, RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent/sold-review";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
+import { opinionsWritten } from "@/lib/thesis/opinion-written";
 import { dayBound } from "@/lib/agent/proposal-line";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
@@ -367,6 +368,10 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
     });
     for (const u of writerSaves) if (u.priceAtTime != null) researchWrittenByThesis.set(u.thesisId, { at: u.timestamp, price: u.priceAtTime });
   }
+  // The opinion is rewritten at reviews, so it has its own date and price.
+  const opinionWrittenByThesis = await opinionsWritten(theses.map((t) => t.id));
+  const written = (w: { at: Date; price: number | null } | undefined) =>
+    w ? { on: w.at.toISOString().slice(0, 10), price: w.price, daysAgo: Math.floor((Date.now() - w.at.getTime()) / 86_400_000) } : null;
 
   // The newest writer run on each stock: a failed write-up is said on the row with its date, and a seed with no claim
   // reads "No write-up yet", so the morning run dispatches again instead of writing the claim itself. A writer run
@@ -561,10 +566,8 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
       // Unapproved close proposals on this held position (Order ledger), rejected by the user or left to lapse. Not on the
       // model's row (rowForModel leaves it out); a lapse is "ask me again", never a decline. 0 for non-HOLDING rows.
       unapprovedExitCount: load.unapprovedExitCount.get(t.id) ?? 0,
-      researchWritten: (() => {
-        const w = researchWrittenByThesis.get(t.id);
-        return w ? { on: w.at.toISOString().slice(0, 10), price: w.price, daysAgo: Math.floor((Date.now() - w.at.getTime()) / 86_400_000) } : null;
-      })(),
+      researchWritten: written(researchWrittenByThesis.get(t.id)),
+      opinionWritten: written(opinionWrittenByThesis.get(t.id)),
       // The newest writer run on the stock; the row says a failed one.
       writerRun: (() => {
         const r = writerRunByThesis.get(t.id);

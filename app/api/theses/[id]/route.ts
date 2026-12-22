@@ -52,6 +52,7 @@ import { loadActivityFeed } from "@/lib/thesis/activity-feed.server";
 import { expectationDeadline, parseExpectation } from "@/lib/agent/expectation";
 import { writeupComing } from "@/lib/proposals/auto-writeup";
 import { cardReview } from "@/lib/proposals/card-review";
+import { opinionsWritten } from "@/lib/thesis/opinion-written";
 import { writtenUpPrice } from "@/lib/thesis/written-up";
 import { termsOf, termsWords } from "@/lib/trading/order-terms";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
@@ -218,20 +219,8 @@ export async function GET(
   // The opinion's own date: the newest line that wrote it (a review, the
   // Writer's refresh, a hand edit), with the price that line read. An opinion
   // no line has changed since is the write-up's.
-  const opinionRow = thesis.outlookReason?.trim()
-    ? await prisma.thesisUpdate
-        .findFirst({
-          where: { thesisId: thesis.id, fieldChanges: { path: ["outlookReason", "to"], string_contains: "" } },
-          orderBy: { timestamp: "desc" },
-          select: { timestamp: true, priceAtTime: true },
-        })
-        .catch(() => null)
-    : null;
-  const opinionWritten = !thesis.outlookReason?.trim()
-    ? null
-    : opinionRow
-      ? { at: opinionRow.timestamp.toISOString(), price: opinionRow.priceAtTime ?? null }
-      : writtenUp;
+  const opinion = thesis.outlookReason?.trim() ? (await opinionsWritten([thesis.id]).catch(() => null))?.get(thesis.id) : null;
+  const opinionWritten = !thesis.outlookReason?.trim() ? null : opinion ? { at: opinion.at.toISOString(), price: opinion.price } : writtenUp;
 
   let position: PositionInfo | null = null;
   // On a holding: this trade's expectation, as its buy priced it (the opening Order's, lib/agent/expectation.ts).
