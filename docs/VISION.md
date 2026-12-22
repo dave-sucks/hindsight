@@ -89,7 +89,7 @@ All three end the same way: one card with its floor, sized by code, with one par
 
 ### Where the running score lives
 
-In the thesis, as the **opinion**. The **outlook**: what we expect of the stock, bullish, neutral or bearish, with why. **Conviction**: how sure we are the belief is right, low, medium or high. And at each look, the **verdict**: what that look concluded about the belief (stronger, unchanged, weaker or broken). Whether to buy, hold or sell today is a fourth thing, the call. Nothing is added up or re-scored each day, and a stock nobody had a reason to look at keeps what it had. A look rewrites the opinion only when its call changed, and a look that proposes a trade saves the opinion that supports it. **Built:** #1079, #1122, #1130.
+In the thesis, as the **opinion**. The **outlook**: what we expect of the stock from today's price, very bullish to very bearish, with why. **Conviction**: how sure we are the belief is right, low, medium or high. And at each look, the **verdict**: what that look concluded about the belief (stronger, unchanged, weaker or broken). Whether to buy, hold or sell today is a fourth thing, the call. Nothing is added up or re-scored each day, and a stock nobody had a reason to look at keeps what it had. A look rewrites the opinion only when its call changed, and a look that proposes a trade saves the opinion that supports it. **Built:** #1079, #1122, #1130.
 
 ---
 

@@ -361,6 +361,7 @@ describe("movedParts — the line under a title says what a review or an edit ch
     ).toEqual(["Outlook now Bullish", "Conviction now Medium", "Opinion updated"]);
     expect(movedParts(row({ fieldChanges: { outlookReason: { from: "a", to: "b" } } }))).toEqual(["Opinion updated"]);
     expect(movedParts(row({ fieldChanges: { outlook: { from: "BULLISH", to: null } } }))).toEqual(["Outlook now not rated"]);
+    expect(movedParts(row({ fieldChanges: { outlook: { from: "BULLISH", to: "VERY_BULLISH" } } }))).toEqual(["Outlook now Very bullish"]);
   });
 
   it("CRWD, Dec 3: a review with its run's three trigger edits folded in counts every op once", () => {

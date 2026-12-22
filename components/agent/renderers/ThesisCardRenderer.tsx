@@ -28,6 +28,7 @@
  */
 
 import { StockRow, StockRows } from "@/components/domain/stock-row";
+import { outlookLabel } from "@/lib/thesis/outlook";
 import { formatCurrency } from "@/lib/format";
 import { useMemo, useState, type ReactNode } from "react";
 import { useMessage } from "@assistant-ui/react";
@@ -224,7 +225,7 @@ type ReadRow = { id?: string; ticker: string; status: string | null; price: numb
 function readText(row: StockTableData["rows"][number]): string | null {
   const pct = (n: number) => `${n >= 0 ? "+" : ""}${n.toFixed(1)}%`;
   const position = row.shares && row.cost != null ? `${row.shares} shares at ${formatCurrency(row.cost)}${row.gainPct != null ? `, ${pct(row.gainPct)}` : ""}` : null;
-  const view = [row.outlook ? row.outlook[0].toUpperCase() + row.outlook.slice(1).toLowerCase() : null, row.conviction ? `${row.conviction.toLowerCase()} conviction` : null].filter(Boolean).join(", ");
+  const view = [row.outlook ? outlookLabel(row.outlook) : null, row.conviction ? `${row.conviction.toLowerCase()} conviction` : null].filter(Boolean).join(", ");
   const opinion = typeof row.thesis?.outlookReason === "string" ? row.thesis.outlookReason.split(/(?<=[.!?])\s/)[0] : null;
   return [position, view || null, opinion].filter(Boolean).join(" · ") || null;
 }

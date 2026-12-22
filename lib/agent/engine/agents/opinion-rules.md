@@ -10,4 +10,6 @@ The opinion is your full view of the stock at today's price, and the owner and e
 - Say each thing once. The company, the KPIs and the bear case sit beside the opinion: name one only where your call turns on it, and never restate a list.
 - Every sentence carries a fact or a judgment. Our own prices live in the triggers, so the opinion never sets a price target; "target" is Wall Street's word.
 
+@outlook.md
+
 @conviction.md

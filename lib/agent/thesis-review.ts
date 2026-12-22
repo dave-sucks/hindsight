@@ -65,7 +65,7 @@ export function reviewProblem(r: Review): string | null {
   if (!verdict) return "End the note with its verdict: STRONGER, UNCHANGED, WEAKER or BROKEN. A move in the price alone is UNCHANGED.";
   const outlookMoves = r.outlookTo !== undefined && r.outlookTo !== r.outlookFrom;
   if (r.hasView && !r.outlookFrom && !r.outlookTo) {
-    return "This stock has no outlook yet: send outlook (BULLISH, NEUTRAL or BEARISH) with your opinion, your full view of the stock at today's price.";
+    return "This stock has no outlook yet: send outlook (VERY_BULLISH, BULLISH, NEUTRAL, BEARISH or VERY_BEARISH) with your opinion, your full view of the stock at today's price.";
   }
   if (outlookMoves && !r.outlookReason?.trim()) return `Send your rewritten opinion with outlook ${r.outlookTo}: the new outlook changes your view of the stock at today's price.`;
   // A broken case always changes the view, and the next run starts from the opinion.
