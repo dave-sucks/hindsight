@@ -94,13 +94,16 @@ describe("one feed: the read and the work-list check", () => {
   });
 });
 
+/** One instant for the whole file, so its date is the same in the feed and in the check. */
+const OLD_STORY = ago(6.5);
+
 /** The news vendor's reply on each stock: a story an hour ago, one six and a half days ago, and one from before the week. */
 const feedOf = (path: string) => {
   const t = new URLSearchParams(path.split("?")[1]).get("symbol")!;
   const at = (d: number) => Math.floor(ago(d).getTime() / 1000);
   return [
     { headline: `${t} wins a contract`, source: "Wire", datetime: at(1 / 24) },
-    { headline: `${t} is upgraded`, source: "Wire", datetime: at(6.5) },
+    { headline: `${t} is upgraded`, source: "Wire", datetime: Math.floor(OLD_STORY.getTime() / 1000) },
     { headline: `${t} opens a plant`, source: "Wire", datetime: at(8) },
   ];
 };
@@ -136,7 +139,7 @@ describe("the morning run's headlines, read before it starts", () => {
     expect(crashed).toBe(false);
     expect([...asked].sort()).toEqual([...listed].sort());
     const text = String(modelSaw);
-    const month = ago(6.5).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
+    const month = OLD_STORY.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
     for (const t of listed) {
       const line = text.split("\n").find((l) => l.startsWith(`- ${t}: `))!;
       expect(line).toContain(`${t} wins a contract (Wire, `);

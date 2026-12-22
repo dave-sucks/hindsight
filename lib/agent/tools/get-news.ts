@@ -38,7 +38,7 @@ const stocks = (n: number) => `${n} ${n === 1 ? "stock" : "stocks"}`;
 
 /**
  * The headlines under their heading: a line for each stock that had news (in
- * the order given, alphabetical), then one line for the count with none, then
+ * the order given), then one line for the count with none, then
  * the ones that couldn't be read. A failed read is always said as failed,
  * never as a quiet night.
  */

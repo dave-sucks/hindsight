@@ -110,8 +110,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-21: +175, ER-242: the breakout's rules say a stock up 20% within 3 weeks is held 8 weeks, its floor included (its trim's reason no longer does); ER-243: the gap's buy carries its 5% limit in the trigger, not the words.
   // 2026-12-21: +71, ER-244: the sell-off leader's add asks for a day the stock is up 1% or more, in its trigger and its words.
   // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
-  // 2026-12-22: +56, ER-257: the morning run's list of what is read for it names its work list's headlines of the last week.
-  daily: 45_310,
+  // 2026-12-22: +63, ER-257: the morning run's list of what is read for it names its work list's headlines of the last week.
+  daily: 45_317,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
