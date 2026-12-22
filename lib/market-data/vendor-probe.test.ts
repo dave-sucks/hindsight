@@ -92,7 +92,7 @@ describe("runVendorProbe", () => {
     };
     const out = await runVendorProbe("SMMT", { now: NOW, deps });
     expect(out.find((r) => r.source === "Finnhub filed statements")).toMatchObject({ status: "empty", detail: "0 filings" });
-    expect(summarizeProbe("SMMT", out)).toBe("ok=12 empty=1 error=0 (SMMT) — empty: Finnhub filed statements");
+    expect(summarizeProbe("SMMT", out)).toBe("ok=13 empty=1 error=0 (SMMT) — empty: Finnhub filed statements");
   });
 
   it("a thrown or refused call is error, and the other probes still run", async () => {
@@ -106,7 +106,7 @@ describe("runVendorProbe", () => {
     const out = await runVendorProbe("SMMT", { now: NOW, deps });
     expect(out.find((r) => r.source === "Alpaca daily bars")).toMatchObject({ status: "error", detail: "403 Forbidden" });
     expect(out.find((r) => r.source === "Alpaca screener")).toMatchObject({ status: "error", detail: "HTTP 429" });
-    expect(out.filter((r) => r.status === "ok")).toHaveLength(11);
+    expect(out.filter((r) => r.status === "ok")).toHaveLength(12);
     expect(summarizeProbe("SMMT", out)).toContain("error: Alpaca daily bars, Alpaca screener");
   });
 
