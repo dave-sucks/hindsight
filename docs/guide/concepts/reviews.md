@@ -53,7 +53,16 @@ Two reviews, in short:
 
 ## What the save adds
 
-The note is one item in the stock's Activity, titled with why the analyst looked and its verdict ("Reviewed · Before earnings", then "Thesis stronger · Outlook now Bullish · Opinion updated", with what the review moved); the run's fire and trigger edits sit inside it. It answers the fire or the due review and restarts the review clock. Nothing adds verdicts up: the next review reads the current outlook and conviction with their reasons.
+The note is one item in the stock's Activity, titled with what the review decided and why the analyst looked, then its verdict ("Hold by Tech Leaders · Before earnings", then "Thesis stronger · Outlook now Bullish · Opinion updated", with what the review moved); the run's fire and trigger edits sit inside it. It answers the fire or the due review and restarts the review clock. Nothing adds verdicts up: the next review reads the current outlook and conviction with their reasons.
+
+**The decision is saved by the app, not asked of the analyst.** When the run completes, code reads what it did on the stock and saves one of eight: Buy, Add, Trim, Sell, Stop watching, Pass, or, when it did none of those, Hold (a stock we own) or Keep watching (one we don't).
+
+- A trade the tool refused is still the decision, with the refusal beside it: "Buy blocked". One refused and then placed in the same run is the trade.
+- A trade an earlier run left waiting for you adds no new decision, and the title stays "Reviewed".
+- Stop watching and Pass take a reason and no verdict, so their own line saves the decision. Any other line with no verdict saves none.
+- A run that did not finish saves none, and reviews from before Dec 22, 2026 have none.
+
+No agent reads the decision. It is kept with the review's date and price, so each one can be scored later.
 
 A refused note comes back whole, with what to send. Everything the rows don't give to the save or to code is the analyst's judgment, written in its instructions and checked by the scored cases, not by code: whether the call changed, whether to trade, which way the outlook goes. Outlook is a soft value. No tool reads it to allow or refuse anything: a buy doesn't need a bullish outlook, and a bearish or a broken one forces no sale.
 
@@ -65,6 +74,9 @@ A refused note comes back whole, with what to send. Everything the rows don't gi
 
 #### The save
 `write_note` (`lib/agent/tools/write-note.ts`) takes a review's fields on a morning run or a trigger run (`isLook`; never the write-up after an Auto trade), its verdict required in the schema those runs are sent, one of the four. `reviewProblem` (`lib/agent/thesis-review.ts`) runs before `saveThesis` (`lib/agent/tools/update-thesis.ts`), and any opinion sent is saved. The verdict is `ThesisUpdate.verdict`, on the note's own line.
+
+#### The decision
+`saveReviewDecisions` (`lib/agent/review-decision.ts`), called by `endRun` (`lib/agent/run-end.ts`) on a run that completed, writes `ThesisUpdate.decision` and, on a refused trade, `decisionRefused`. The run's trades are its orders (`Order.runId`, `lib/proposals/run-orders.ts`), less the ones it took back; a refusal is a `GateRejection` no later call in the run answered. A refused sale doesn't record its size, so a refused trim is saved as Sell. `reviewTitle` (`components/agent/sheets/thesis-timeline-utils.ts`) draws it.
 
 #### The read
 `activityRead` in `lib/agent/stock-context.ts`: `READ` and `READ_DAYS`.

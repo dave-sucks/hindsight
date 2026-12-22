@@ -635,7 +635,7 @@ export const recordThesis = defineTool({
             return { summary: out.refused, data: { thesis_id: null, status: "FAILED" as const, ticker: args.ticker, note: out.refused }, sources: [] };
           }
           if (out.ended) {
-            await recordPassDecision(ctx, args.ticker, parentId, narrativeText);
+            await recordPassEvent(ctx, args.ticker, parentId, narrativeText);
             return {
               summary: `${args.ticker}: stopped watching, the research says pass.`,
               data: { thesis_id: parentId, status: "RETIRED" as const, retired_reason: "DROPPED", ticker: args.ticker },
@@ -654,7 +654,7 @@ export const recordThesis = defineTool({
               runId: ctx.runId,
               priceAtTime: priceNow,
             });
-            await recordPassDecision(ctx, args.ticker, parentId, narrativeText);
+            await recordPassEvent(ctx, args.ticker, parentId, narrativeText);
           }
           return {
             summary: status === "PASSED" ? `${args.ticker}: still a pass, written on its pass.` : `${args.ticker}: the pass is written on the stock; it stays ${status.toLowerCase()} until its analyst decides.`,
@@ -801,27 +801,6 @@ export const recordThesis = defineTool({
         });
       }
 
-      // Record PASS decision in TradeDecision
-      if (args.direction === "PASS" && ctx.runId) {
-        const analystId = ctx.analystId || "unknown";
-        try {
-          await prisma.tradeDecision.create({
-            data: {
-              runId: ctx.runId,
-              analystId,
-              userId: ctx.userId,
-              accountId: ctx.accountId,
-              symbol: args.ticker,
-              decision: "PASS",
-              reasoning: narrativeText,
-              thesisId: thesis.id,
-            },
-          });
-        } catch (passErr) {
-          console.error("[tool] record_thesis PASS decision creation FAILED:", passErr);
-        }
-      }
-
       return {
         summary:
           `Thesis recorded: ${args.direction} ${args.ticker} (${effectiveStatus.toLowerCase()}` +
@@ -855,16 +834,13 @@ export const recordThesis = defineTool({
 
 /**
  * A pass the save wrote on a thesis that was already there (a watch it ended, a pass looked at again, a line on a
- * holding): the run's record of it, as a new pass's would be. The run page's "Passing on" line and the PASS decision.
+ * holding): the run's record of it, as a new pass's would be. The run page's "Passing on" line.
  */
-async function recordPassDecision(ctx: ToolContext, ticker: string, thesisId: string, reason: string): Promise<void> {
+async function recordPassEvent(ctx: ToolContext, ticker: string, thesisId: string, reason: string): Promise<void> {
   if (!ctx.runId) return;
   try {
     await prisma.runEvent.create({
       data: { runId: ctx.runId, type: "skip", title: `Passing on ${ticker}`, message: reason, payload: { ticker, thesis_id: thesisId, reason } as object },
-    });
-    await prisma.tradeDecision.create({
-      data: { runId: ctx.runId, analystId: ctx.analystId || "unknown", userId: ctx.userId, accountId: ctx.accountId, symbol: ticker, decision: "PASS", reasoning: reason, thesisId },
     });
   } catch (err) {
     console.error("[tool] record_thesis: the pass's run record failed:", err);

@@ -518,6 +518,13 @@ model ThesisUpdate {
   verdict         String?
   // The earlier line this note answers (the pre-report note, after the report).
   answersUpdateId String?
+  // What the review decided, written by code when its run completes
+  // (lib/agent/review-decision.ts): BUY | ADD | TRIM | SELL | STOP_WATCHING |
+  // PASS | HOLD | KEEP_WATCHING. Null on a line that ended no review, and on
+  // every line before 2026-12-22. decisionRefused: why the trade was refused,
+  // when the decision is one the tool refused.
+  decision        String?
+  decisionRefused String?
   // The rule the line answered or fired on, as it stood then: its action
   // (EXIT, REVIEW …) and its condition shape, so the line's title holds after
   // the rule is edited or removed.
@@ -1098,6 +1105,10 @@ model Order {
   // superseded/deleted independently of order history, and every consumer
   // resolves it defensively.
   thesisId         String?
+  // The run that made the order (ordersOfRun, lib/proposals/run-orders.ts).
+  // Plain column, like thesisId. Null on the owner's own order, and on every
+  // order before 2026-12-22.
+  runId            String?
   // Relations
   position          Position       @relation(fields: [positionId], references: [id])
   decision          TradeDecision?
@@ -1109,6 +1120,7 @@ model Order {
   @@index([userId])
   @@index([status, createdAt])
   @@index([thesisId])
+  @@index([runId])
   // Also in the database, from raw SQL: "Order_one_sent_close_per_position" —
   // at most one PENDING intent=CLOSE order per position (migration
   // 20260917120000). Prisma can't declare it without the partialIndexes

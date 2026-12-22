@@ -43,6 +43,7 @@
  */
 import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import { saveReviewDecisions } from "@/lib/agent/review-decision";
 import { END_REASON_LABEL, STALE_AFTER_MS, STALE_NOTE, WAIT_LIMIT_MS, WAIT_NOTE, type EndReason } from "@/lib/runs/ending";
 
 export { END_REASON_LABEL, STALE_AFTER_MS, WAIT_LIMIT_MS, type EndReason };
@@ -103,6 +104,7 @@ export function isTimeout(err: unknown): boolean {
  * the line, and one "run_failed" line in its log. Ends a run that is still
  * running or waiting, or one `endStaleRuns` took for timed out while running
  * (its real ending is better than that guess); returns whether it ended it.
+ * A run that completed saves what each of its reviews decided.
  */
 export async function endRun(runId: string, ending: RunEnding): Promise<boolean> {
   const failed = ending.failed !== null;
@@ -130,6 +132,8 @@ export async function endRun(runId: string, ending: RunEnding): Promise<boolean>
     } catch {
       /* the run's own row says it; the log line is the trace */
     }
+  } else {
+    await saveReviewDecisions(runId);
   }
   return true;
 }

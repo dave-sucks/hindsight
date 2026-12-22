@@ -25,7 +25,7 @@ export const FEED_ORDER_SELECT = {
 export const FEED_LINE_SELECT = {
   id: true, timestamp: true, type: true, summary: true, rationale: true, fieldChanges: true, priceAtTime: true,
   positionAtTime: true, triggerId: true, signalIds: true, runId: true, tradeId: true, run: { select: { mode: true, startedAt: true, agentConfig: { select: { name: true } } } },
-  verdict: true, answersUpdateId: true, answers: { select: { timestamp: true } },
+  verdict: true, decision: true, decisionRefused: true, answersUpdateId: true, answers: { select: { timestamp: true } },
   triggerAction: true, triggerCondition: true,
 } as const;
 

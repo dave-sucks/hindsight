@@ -60,6 +60,7 @@ export interface MoveProposer {
   analystId?: string | null;
   /** The run's book. A run that names none looks in both. */
   runEnvironment?: "PAPER" | "LIVE" | null;
+  runId?: string | null;
 }
 
 export type StageMoveResult =
@@ -177,6 +178,7 @@ export async function stageMove(p: MoveProposer, args: { ticker: string; toAnaly
         idempotencyKey: randomUUID(),
         intent: MOVE,
         thesisId: thesis.id,
+        runId: p.runId ?? null,
         move: card as unknown as object,
         createdAt: now,
       },
