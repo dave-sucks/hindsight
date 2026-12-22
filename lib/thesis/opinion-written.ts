@@ -9,6 +9,8 @@ import { prisma } from "@/lib/prisma";
 export interface OpinionWritten {
   at: Date;
   price: number | null;
+  /** The run that wrote it; null when a person did. */
+  runId: string | null;
 }
 
 export async function opinionsWritten(thesisIds: string[]): Promise<Map<string, OpinionWritten>> {
@@ -17,7 +19,7 @@ export async function opinionsWritten(thesisIds: string[]): Promise<Map<string, 
     where: { thesisId: { in: thesisIds }, fieldChanges: { path: ["outlookReason", "to"], string_contains: "" } },
     orderBy: { timestamp: "desc" },
     distinct: ["thesisId"],
-    select: { thesisId: true, timestamp: true, priceAtTime: true },
+    select: { thesisId: true, timestamp: true, priceAtTime: true, runId: true },
   });
-  return new Map(lines.map((l) => [l.thesisId, { at: l.timestamp, price: l.priceAtTime }]));
+  return new Map(lines.map((l) => [l.thesisId, { at: l.timestamp, price: l.priceAtTime, runId: l.runId }]));
 }

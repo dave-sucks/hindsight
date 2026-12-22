@@ -55,6 +55,9 @@ it("DOCU: an opinion a review rewrote has its own date and price, beside the res
     expect(await read([written, rewrote, later])).toBe("Written 2026-12-04 at $92.29, 17 days ago. The opinion was written 2026-12-11 at $82.80, 10 days ago.");
     // An opinion nothing has rewritten came with the research: one date.
     expect(await read([written, later])).toBe("Written 2026-12-04 at $92.29, 17 days ago.");
+    // So did one the Writer's refresh rewrote, which it saves seconds before its last line (ICE, 2026-12-21).
+    const refresh = line({ id: "r", runId: WRITER_RUN, timestamp: new Date("2026-12-04T14:59:51Z"), priceAtTime: 92.27, fieldChanges: { outlookReason: { from: "Bullish.", to: opinion } }, run: { id: WRITER_RUN, mode: "THESIS_WRITER" } });
+    expect(await read([refresh, written, later])).toBe("Written 2026-12-04 at $92.29, 17 days ago.");
   } finally {
     jest.useRealTimers();
   }

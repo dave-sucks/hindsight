@@ -40,7 +40,7 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 | `triggers` | Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits. On a holding, its floor says it is the floor and what the position loses or keeps from cost at it, against the account; a holding with no sale protecting it says so |
 | `belief` | The belief |
 | `opinion` | The analyst's full view of the stock at today's price; its first paragraph is the summary |
-| `research` | When the research was written and at what price, and the same for an opinion written since |
+| `research` | When the research was written and at what price, and the same for an opinion written apart from it |
 | `kpis` | The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read |
 | `conviction_rationale` | Why the conviction is what it is |
 | `said` | Its Activity from the last 45 days: the last 3 reviews, 3 news notes, 3 of the owner's notes; and the owner's last answer on a trade (an approval or a decline, with words or none) whatever its date |
