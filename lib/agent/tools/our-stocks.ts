@@ -55,6 +55,7 @@ import { getSetup, NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setup
 import { saleAnswered, soldReview, RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent/sold-review";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
+import { opinionsWritten } from "@/lib/thesis/opinion-written";
 import { dayBound } from "@/lib/agent/proposal-line";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
@@ -357,16 +358,24 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
   // When the research was written and the price then: the writer's latest save on each stock, its date and its price
   // from the same row. The research text and the score are as old as that visit. A later save that touched a research
   // field is an edit, not a rewrite, so it must not pair its date with the old price.
-  const researchWrittenByThesis = new Map<string, { at: Date; price: number }>();
+  const researchWrittenByThesis = new Map<string, { at: Date; price: number; runId: string | null }>();
   if (theses.length > 0) {
     const writerSaves = await prisma.thesisUpdate.findMany({
       where: { thesisId: { in: theses.map((t) => t.id) }, priceAtTime: { not: null }, run: { mode: "THESIS_WRITER" } },
       orderBy: { timestamp: "desc" },
       distinct: ["thesisId"],
-      select: { thesisId: true, priceAtTime: true, timestamp: true },
+      select: { thesisId: true, priceAtTime: true, timestamp: true, runId: true },
     });
-    for (const u of writerSaves) if (u.priceAtTime != null) researchWrittenByThesis.set(u.thesisId, { at: u.timestamp, price: u.priceAtTime });
+    for (const u of writerSaves) if (u.priceAtTime != null) researchWrittenByThesis.set(u.thesisId, { at: u.timestamp, price: u.priceAtTime, runId: u.runId });
   }
+  // The opinion is rewritten at reviews, so it has its own date and price; one the research's own run wrote shares the research's.
+  const opinionWrittenByThesis = await opinionsWritten(theses.map((t) => t.id));
+  const opinionApart = (id: string) => {
+    const o = opinionWrittenByThesis.get(id);
+    return o && o.runId !== researchWrittenByThesis.get(id)?.runId ? o : undefined;
+  };
+  const written = (w: { at: Date; price: number | null } | undefined) =>
+    w ? { on: w.at.toISOString().slice(0, 10), price: w.price, daysAgo: Math.floor((Date.now() - w.at.getTime()) / 86_400_000) } : null;
 
   // The newest writer run on each stock: a failed write-up is said on the row with its date, and a seed with no claim
   // reads "No write-up yet", so the morning run dispatches again instead of writing the claim itself. A writer run
@@ -561,10 +570,8 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
       // Unapproved close proposals on this held position (Order ledger), rejected by the user or left to lapse. Not on the
       // model's row (rowForModel leaves it out); a lapse is "ask me again", never a decline. 0 for non-HOLDING rows.
       unapprovedExitCount: load.unapprovedExitCount.get(t.id) ?? 0,
-      researchWritten: (() => {
-        const w = researchWrittenByThesis.get(t.id);
-        return w ? { on: w.at.toISOString().slice(0, 10), price: w.price, daysAgo: Math.floor((Date.now() - w.at.getTime()) / 86_400_000) } : null;
-      })(),
+      researchWritten: written(researchWrittenByThesis.get(t.id)),
+      opinionWritten: written(opinionApart(t.id)),
       // The newest writer run on the stock; the row says a failed one.
       writerRun: (() => {
         const r = writerRunByThesis.get(t.id);

@@ -30,6 +30,39 @@ const syk = () =>
     entryPrice: 300, targetPrice: 420, stopLoss: 260,
   });
 
+/**
+ * Production, DOCU on 2026-12-21: the research is from 12-04 at $92.29 and a
+ * review rewrote the opinion on 12-11 at $82.80. The row dated only the
+ * research, under the opinion, and PEAD rewrote the same call at $79 (ER-223).
+ */
+it("DOCU: an opinion a review rewrote has its own date and price, beside the research's", async () => {
+  jest.useFakeTimers({ now: new Date("2026-12-21T15:00:00Z"), doNotFake: ["nextTick", "setImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
+  try {
+    const opinion = "Bullish on DocuSign, but still not a buy for me at about $82.8.";
+    const line = (over: Row): Row => ({ thesisId: "t_docu", type: "UPDATED", runId: MORNING_RUN, summary: "Updated DOCU", fieldChanges: {}, run: { id: MORNING_RUN, mode: "MORNING_PLAN" }, ...over });
+    const read = async (updates: Row[]) => {
+      const { result } = await replayTool("get-stocks", "getStocks", {
+        seed: { thesis: [thesisRow({ id: "t_docu", ticker: "DOCU", outlookReason: opinion, researchUpdatedAt: new Date("2026-12-04T15:00:00Z") })], thesisUpdate: updates } as never,
+        args: { detail: "full", tickers: ["DOCU"] },
+        ctx: { runMode: "MORNING_PLAN" },
+        quotes: { DOCU: 79.4 },
+      });
+      return (await rowForModel(thesesIn(result.data).find((t) => t.ticker === "DOCU")!, false)).research;
+    };
+    const written = line({ id: "w", type: "CREATED", runId: WRITER_RUN, timestamp: new Date("2026-12-04T15:00:00Z"), priceAtTime: 92.29, run: { id: WRITER_RUN, mode: "THESIS_WRITER" } });
+    const rewrote = line({ id: "o", timestamp: new Date("2026-12-11T15:00:00Z"), priceAtTime: 82.8, fieldChanges: { outlookReason: { from: "Bullish.", to: opinion } } });
+    const later = line({ id: "n", timestamp: new Date("2026-12-18T15:00:00Z"), priceAtTime: 80.1, fieldChanges: { conviction: { from: "HIGH", to: "MEDIUM" } } });
+    expect(await read([written, rewrote, later])).toBe("Written 2026-12-04 at $92.29, 17 days ago. The opinion was written 2026-12-11 at $82.80, 10 days ago.");
+    // An opinion nothing has rewritten came with the research: one date.
+    expect(await read([written, later])).toBe("Written 2026-12-04 at $92.29, 17 days ago.");
+    // So did one the Writer's refresh rewrote, which it saves seconds before its last line (ICE, 2026-12-21).
+    const refresh = line({ id: "r", runId: WRITER_RUN, timestamp: new Date("2026-12-04T14:59:51Z"), priceAtTime: 92.27, fieldChanges: { outlookReason: { from: "Bullish.", to: opinion } }, run: { id: WRITER_RUN, mode: "THESIS_WRITER" } });
+    expect(await read([refresh, written, later])).toBe("Written 2026-12-04 at $92.29, 17 days ago.");
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it("SYK: written on the writer's date at the writer's price, and the later edit said as an edit", async () => {
   jest.useFakeTimers({ now: new Date("2026-10-08T13:00:00Z"), doNotFake: ["nextTick", "setImmediate", "setTimeout", "clearTimeout", "setInterval", "clearInterval", "queueMicrotask", "hrtime", "performance"] });
   try {

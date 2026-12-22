@@ -169,7 +169,7 @@ function matchField(actual: unknown, expected: unknown): boolean {
   }
 
   // A nested relation filter — rows carry relations inline, so recurse.
-  const opKeys = ["equals", "in", "notIn", "not", "gt", "gte", "lt", "lte", "contains", "startsWith", "mode", "array_contains", "isEmpty"];
+  const opKeys = ["equals", "in", "notIn", "not", "gt", "gte", "lt", "lte", "contains", "string_contains", "startsWith", "mode", "array_contains", "isEmpty"];
   const keys = Object.keys(expected);
   // `mode` is Prisma's case-insensitivity flag only beside a string filter
   // ("insensitive" / "default"); on a relation it is a field (a run's mode).
@@ -212,6 +212,7 @@ function matchField(actual: unknown, expected: unknown): boolean {
         if (actual == null || cmp(actual, v) > 0) return false;
         break;
       case "contains":
+      case "string_contains": // the same, on a JSON path
         if (typeof actual !== "string" || typeof v !== "string") return false;
         if (!actual.toLowerCase().includes(v.toLowerCase())) return false;
         break;

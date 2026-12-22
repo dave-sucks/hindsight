@@ -128,6 +128,9 @@ function researchLine(row: Row): string {
     line = "No research written yet.";
   }
   if (failedOn && !noClaim) line += ` The newest write-up failed ${isoDay(failedOn)}.`;
+  // Without it, the research's date reads as the opinion's, which reviews rewrite.
+  const o = obj(row.opinionWritten) as { on?: string; price?: number | null; daysAgo?: number } | null;
+  if (o?.on && str(row.outlookReason)) line += ` The opinion was written ${o.on}${num(o.price) != null ? ` at ${money(o.price!)}` : ""}${num(o.daysAgo) != null ? `, ${ago(o.daysAgo!)}` : ""}.`;
   return line;
 }
 
@@ -382,7 +385,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "last_report", from: "row", what: "Its last report: what the company reported against the estimates, and how the report day (the first session that traded it) went: its move against the S&P's, its volume against normal, its low, middle and high", when: "it reported in the last 10 trading days", read: (r) => str(r.lastReport) },
   { key: "belief", from: "row", atRow: "its first sentence", what: "The belief", when: ALWAYS, read: (r, d) => sentenceAtRow(r.coreBelief, d) },
   { key: "opinion", from: "row", atRow: "its first paragraph, the summary", what: "The analyst's full view of the stock at today's price; its first paragraph is the summary", when: ALWAYS, read: (r, d) => paragraphAtRow(r.outlookReason, d) },
-  { key: "research", from: "row", what: "When the research was written and at what price", when: ALWAYS, read: (r) => researchLine(r) },
+  { key: "research", from: "row", what: "When the research was written and at what price, and the same for an opinion written apart from it", when: ALWAYS, read: (r) => researchLine(r) },
   { key: "kpis", from: "row", what: "The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read", when: ALWAYS, read: (r) => strings(r.kpis) },
   { key: "conviction_rationale", from: "row", atRow: "its first sentence", what: "Why the conviction is what it is", when: ALWAYS, read: (r, d) => sentenceAtRow(r.convictionRationale, d) },
   { key: "bear_case", from: "full", what: "The bear case", when: ALWAYS, read: (r) => bullets(r.bearCase) },
