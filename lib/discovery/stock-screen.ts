@@ -64,7 +64,7 @@ export const NUMERIC_FIELDS: readonly NumericField[] = [
   { key: "off_high20", label: "Off 20-day high", column: "pctFromHigh20", group: "Trend", says: "% vs the 20-day high, − below it, 0 = at it", unit: "%" },
   { key: "base_days", label: "Base days", column: "baseDays", group: "Trend", says: "sessions in its base", unit: "days" },
   { key: "base_depth", label: "Base depth", column: "baseDepthPct", group: "Trend", says: "% base depth", unit: "%" },
-  { key: "higher_low", label: "Above 60-day low", column: "higherLowPct", group: "Trend", says: "% above the 60-day flush low", unit: "%" },
+  { key: "higher_low", label: "Higher low over 60-day low", column: "higherLowPct", group: "Trend", says: "% from the 60-day low up to the higher low made since, not to the price; missing with none", unit: "%" },
   { key: "rsi", label: "RSI", column: "rsi14", group: "Trend", says: "RSI 14", unit: "" },
   { key: "strength_1m", label: "vs S&P, 1-month", column: "strength1M", group: "Strength", says: "pts over that span", unit: "pts" },
   { key: "strength_3m", label: "vs S&P, 3-month", column: "strength3M", group: "Strength", says: "pts over that span", unit: "pts" },

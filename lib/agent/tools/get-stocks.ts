@@ -98,7 +98,7 @@ const schema = ourSchema.omit({ tickers: true, since: true, sort_by: true, limit
   sectors: z.array(z.enum(GICS_SECTORS)).optional().describe("Any of."),
   industry_groups: z.array(z.string()).optional().describe("Any of, GICS industry group names (Semiconductors & Semiconductor Equipment, Software & Services, Banks)."),
   industries: z.array(z.string()).optional().describe("Any of, GICS industry names (Software, Biotechnology, Aerospace & Defense)."),
-  reports_within_days: z.number().int().min(0).max(100).optional().describe("Reports in the next N calendar days (0 = today)."),
+  reports_within_days: z.number().int().min(0).max(100).optional().describe("The next report is within N calendar days (0 = today). A report already out is the sessions_since_report column."),
   events_within_days: z
     .number()
     .int()
