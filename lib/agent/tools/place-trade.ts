@@ -630,6 +630,7 @@ export const placeTrade = withReplyLines(defineTool({
             intent: "OPEN",
             // First-class thesis link; the proposal audit trail reads from Order, keyed by this.
             thesisId: args.thesis_id,
+            runId: ctx.runId ?? null,
             ...(expectation ? { expectation: expectation as unknown as object } : {}),
             // The buy's floor and the analyst's reason: the fill writes them as the holding's floor trigger.
             floor: stop,

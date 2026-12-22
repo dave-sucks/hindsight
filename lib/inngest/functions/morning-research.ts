@@ -6,6 +6,7 @@ import { endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
 import { checkWorkList, workListMissing, workListReminder } from "@/lib/agent/work-list-check";
 import { saveRunThread } from "@/lib/agent/run-thread";
 import { putNotesOnRunProposals, sendNoteWritten } from "@/lib/proposals/auto-writeup";
+import { ordersOfRun } from "@/lib/proposals/run-orders";
 import { modelFor, toolsByName, toolsForModel } from "@/lib/agent/model";
 import { createResearchTools } from "@/lib/agent/tools";
 import { morningRunRequest } from "@/lib/agent/system-prompt";
@@ -480,13 +481,7 @@ export const morningResearch = inngest.createFunction(
           // shows it yet); no later run is told.
           await recordOpenRefusalsEvent(run.id, await listOpenRefusalsForRun(run.id));
 
-          // Count positions opened by checking DB (the place_trade tool already created them)
-          const tradesPlaced = await prisma.tradeDecision.count({
-            where: {
-              runId: run.id,
-              decision: "BUY",
-            },
-          });
+          const tradesPlaced = (await ordersOfRun(run.id)).size;
 
           // How the run ended (lib/agent/run-end.ts): a morning run owes a
           // note or a trade on every stock its work list named. A HOLD with no
@@ -569,7 +564,7 @@ export const morningResearch = inngest.createFunction(
 
           // Check if any theses/trades were placed before the timeout
           const partialTheses = await prisma.thesis.count({ where: { researchRunId: run.id } });
-          const partialTrades = await prisma.tradeDecision.count({ where: { runId: run.id, decision: "BUY" } });
+          const partialTrades = (await ordersOfRun(run.id)).size;
           const hasPartialWork = partialTheses > 0 || partialTrades > 0;
 
           // A run that had answered its whole work list before it timed out or

@@ -49,6 +49,9 @@ export interface FeedItem {
   tradeId: string | null;
   /** A review's verdict (STRONGER / UNCHANGED / WEAKER / BROKEN); null when it gave none. */
   verdict: string | null;
+  /** What the review decided, and why its trade was refused when it was (lib/agent/review-decision.ts): the screen's title. */
+  decision?: string | null;
+  decisionRefused?: string | null;
   /** The earlier line this note answers, and when that line was written. */
   answersUpdateId: string | null;
   answersAt: Date | null;
@@ -78,6 +81,8 @@ export interface StoredLine {
   run?: { mode: string | null; startedAt?: Date | null; agentConfig?: { name: string } | null } | null;
   runMode?: string | null;
   verdict?: string | null;
+  decision?: string | null;
+  decisionRefused?: string | null;
   answersUpdateId?: string | null;
   answers?: { timestamp: Date } | null;
 }
@@ -213,6 +218,7 @@ export function toFeedItem(u: StoredLine): FeedItem {
     runAnalyst: u.run?.agentConfig?.name ?? null,
     tradeId: u.tradeId ?? null,
     verdict: u.verdict ?? null,
+    ...(u.decision ? { decision: u.decision, decisionRefused: u.decisionRefused ?? null } : {}),
     answersUpdateId: u.answersUpdateId ?? null,
     answersAt: u.answers?.timestamp ?? null,
     noteId: null,

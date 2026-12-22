@@ -227,6 +227,14 @@ describe("reviewTitle — what kind of review it was, from the trigger that fire
     expect(reviewTitle(review("iot-sale"), triggers)).toEqual({ primary: "Reviewed", secondary: "· Sell if below $42.70" });
   });
 
+  it("what the review decided leads, in place of Reviewed; a trade the tool refused says so, with the refusal under the title", () => {
+    expect(reviewTitle(review("ceg-before", { verdict: "UNCHANGED", decision: "HOLD" }), triggers)).toEqual({ primary: "Hold", secondary: "· Before earnings" });
+    expect(reviewTitle(review(null, { verdict: "STRONGER", decision: "KEEP_WATCHING" }), triggers)).toEqual({ primary: "Keep watching", secondary: null });
+    const refused = review(null, { verdict: "STRONGER", decision: "BUY", decisionRefused: "No cash for this buy." });
+    expect(reviewTitle(refused, triggers)).toEqual({ primary: "Buy blocked", secondary: null });
+    expect(toRow({ kind: "event", row: refused }).moved).toBe("Thesis stronger · No cash for this buy.");
+  });
+
   it("no trigger, a trigger since removed, or no list to look in: Reviewed", () => {
     expect(reviewTitle(review(null), triggers)).toEqual({ primary: "Reviewed", secondary: null });
     expect(reviewTitle(review("8e790d37-gone"), triggers)).toEqual({ primary: "Reviewed", secondary: null });

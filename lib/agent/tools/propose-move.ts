@@ -41,7 +41,7 @@ export const proposeMove = withReplyLines(defineTool({
   execute: async (args, ctx) => {
     const ticker = args.ticker.toUpperCase().trim();
     const out = await stageMove(
-      { userId: ctx.userId, accountId: ctx.accountId, analystId: ctx.analystId ?? null, runEnvironment: ctx.runEnvironment ?? null },
+      { userId: ctx.userId, accountId: ctx.accountId, analystId: ctx.analystId ?? null, runEnvironment: ctx.runEnvironment ?? null, runId: ctx.runId ?? null },
       { ticker, toAnalyst: args.analyst, setupId: args.playbook ?? null },
     );
     if (out.kind === "refused") {

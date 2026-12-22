@@ -56,13 +56,12 @@ describe("the move card's reason is the refresh's note", () => {
     prismaDouble({
       position: [positionRow({ id: "pos_csco", symbol: "CSCO", analystId: PEAD })],
       order: [
-        { id: "ord_move", positionId: "pos_csco", symbol: "CSCO", thesisId: "th_csco", intent: "MOVE", side: "MOVE", status: "AWAITING_APPROVAL", createdAt: AT, position: { id: "pos_csco", analystId: PEAD, symbol: "CSCO" } },
+        { id: "ord_move", positionId: "pos_csco", symbol: "CSCO", thesisId: "th_csco", runId: RUN, intent: "MOVE", side: "MOVE", status: "AWAITING_APPROVAL", createdAt: AT, position: { id: "pos_csco", analystId: PEAD, symbol: "CSCO" } },
         // A trim the chat proposed on CSCO while the refresh ran, and one a trigger run withdrew mid-run: neither is the refresh's.
         { id: "ord_chat_trim", positionId: "pos_csco", symbol: "CSCO", thesisId: "th_csco", intent: "PARTIAL_CLOSE", side: "SELL", status: "AWAITING_APPROVAL", createdAt: AT, position: { id: "pos_csco", analystId: PEAD, symbol: "CSCO" } },
         { id: "ord_withdrawn", positionId: "pos_csco", symbol: "CSCO", thesisId: "th_csco", intent: "PARTIAL_CLOSE", side: "SELL", status: "WITHDRAWN", withdrawnReason: "WITHDRAWN_BY_ANALYST", createdAt: AT, position: { id: "pos_csco", analystId: PEAD, symbol: "CSCO" } },
       ],
       researchRun: [{ id: RUN, agentConfigId: PEAD, mode: "THESIS_WRITER", status: runStatus, startedAt: new Date(AT.getTime() - 4 * 60_000), createdAt: new Date(AT.getTime() - 4 * 60_000), parameters: { ticker: "CSCO" } }],
-      runEvent: [{ id: "e_move", runId: RUN, type: "move_proposed", payload: { ticker: "CSCO", orderId: "ord_move" }, createdAt: AT }],
       thesisUpdate: [
         // The save's note, then a trigger edit after it (edit_triggers writes no note).
         { id: "u_save", thesisId: "th_csco", type: "UPDATED", runId: RUN, rationale: NOTE, timestamp: new Date(AT.getTime() - 60_000) },
