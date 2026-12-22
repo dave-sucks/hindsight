@@ -4,6 +4,8 @@
  * runs: ICE's buy refused and never landed (Dec 17), CRWD's refused and then
  * placed (Dec 10), and stops, which take a reason and no verdict.
  */
+jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+
 import { prismaDouble } from "@/lib/replay";
 import { decisionOf, type ReviewFacts } from "./review-decision";
 
