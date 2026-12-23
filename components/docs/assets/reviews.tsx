@@ -35,7 +35,7 @@ const GROUPS: readonly { title: string; rows: readonly Row[] }[] = [
     rows: [
       { name: "Note and verdict", is: "What happened, why, and what the analyst did. It ends with its verdict: Stronger, Unchanged, Weaker or Broken.", verb: "every review", does: "A new Activity item, never edited. A price move alone is Unchanged.", checks: "The save: no verdict sends it back." },
       { name: "Conviction", is: "Low, Medium or High: how sure the analyst is of the belief.", verb: "only when it moved", does: "Overwritten, with its reason in a sentence.", checks: "The save: never against the verdict, and never without a reason." },
-      { name: "Outlook", is: "Bullish, Neutral or Bearish: what we expect from here.", verb: "only when it moved", does: "Overwritten, with a new opinion.", checks: "The save: a new outlook brings a new opinion, and a stock with none yet gets one." },
+      { name: "Outlook", is: "Very bullish, Bullish, Neutral, Bearish or Very bearish: what we expect of the stock from today's price, against the market.", verb: "only when it moved", does: "Overwritten, with a new opinion.", checks: "The save: a new outlook brings a new opinion, and a stock with none yet gets one." },
       { name: "Opinion", is: "The full view at today's price.", verb: "when the call changed", does: "Rewritten when the outlook moved, the case broke, the news or the price changed what we'd do, or a trade the old one doesn't support is proposed.", checks: "The save: Broken brings a new one. Whether the call changed is the analyst's." },
     ],
   },

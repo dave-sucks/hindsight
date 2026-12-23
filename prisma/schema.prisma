@@ -413,7 +413,8 @@ model Thesis {
   // scoring, the Writer's old 0-10 score (unused since #924): its column
   // dropped 2026-12-01.
 
-  // What we expect of the stock from here: BULLISH, NEUTRAL or BEARISH. The
+  // What we expect of the stock from today's price, against the market: one
+  // of the five OUTLOOKS (lib/thesis/outlook.ts). The
   // Writer sets it with the thesis and the stock's analyst may change it at
   // any review. Apart from `direction`, which is the kind of trade: a holding
   // stays LONG after a rally has used up the upside. Null until someone has

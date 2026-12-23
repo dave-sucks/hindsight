@@ -214,7 +214,7 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("verdict", "JUDGED", { note: "STRONGER / UNCHANGED / WEAKER / BROKEN. A look's note without one, or one its outlook contradicts, comes back whole with what to send (lib/agent/thesis-review.ts)." }),
     f("conviction", "CHOSEN", { note: "Any move sends its reason (conviction_rationale); which way it moves on a verdict is the analyst's judgment (conviction.md)." }),
     f("conviction_rationale", "TEXT"),
-    f("outlook", "CHOSEN", { note: "May change on any verdict; BROKEN can't leave it BULLISH." }),
+    f("outlook", "CHOSEN", { note: "One of five, very bullish to very bearish; may change on any verdict, always with the opinion." }),
     f("opinion", "TEXT", { note: "The rewritten opinion. Required with a BROKEN verdict and with a changed outlook (lib/agent/thesis-review.ts); otherwise sent when the review changed the analyst's call." }),
     f("answers_update_id", "IDENTITY", { note: "A line on this stock; a wrong id comes back by name and the note lands." }),
     f("trigger_id", "IDENTITY"),

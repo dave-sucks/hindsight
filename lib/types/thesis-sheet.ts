@@ -232,7 +232,7 @@ export interface ThesisDossier {
   // PASS / PENDING / pre-v4 legacy rows. The conviction badge in
   // ThesisSheet header keys off `conviction`; tooltip shows
   // `convictionRationale`.
-  /** What we expect of the stock from here: BULLISH, NEUTRAL or BEARISH. */
+  /** What we expect of the stock from today's price, one of the five OUTLOOKS (lib/thesis/outlook.ts). */
   outlook?: string | null;
   /** The opinion: the full view of the stock at today's price. Its first paragraph is the summary. */
   outlookReason?: string | null;

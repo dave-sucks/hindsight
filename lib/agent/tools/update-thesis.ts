@@ -14,6 +14,7 @@
  */
 
 import { loadStopCap } from "@/lib/trading/auto-stop";
+import { outlookWords } from "@/lib/thesis/outlook";
 import { openPositionOf } from "@/lib/trading/position-thesis";
 import type { StopCap } from "@/lib/agent/triggers/stop-cap";
 import { randomUUID } from "node:crypto";
@@ -394,7 +395,7 @@ export function noteSavedLine(o: {
   const parts = [
     o.verdict ? `verdict ${o.verdict}` : null,
     said("conviction", word(o.conviction.from), word(o.conviction.to)),
-    said("outlook", word(o.outlook.from), word(o.outlook.to)),
+    said("outlook", o.outlook.from ? outlookWords(o.outlook.from) : null, o.outlook.to ? outlookWords(o.outlook.to) : null),
   ].filter(Boolean);
   return `Note saved on ${o.ticker}${parts.length ? `: ${parts.join("; ")}` : ""}.`;
 }

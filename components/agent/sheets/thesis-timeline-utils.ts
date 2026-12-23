@@ -28,6 +28,7 @@
  */
 
 import { writerOnScreen } from "@/lib/thesis/writers";
+import { outlookLabel } from "@/lib/thesis/outlook";
 import { conditionsOf, shapeOf, triggerText, whenText, type Condition, type Watch, type When } from "@/lib/agent/triggers/condition";
 import { kindOf, toneOf, tradeActionOf, tradeSentence, tradeStateOf, type TradeTag, type TradeTone } from "@/lib/trade-tag";
 
@@ -830,7 +831,7 @@ const SCALAR_LINES: Array<{
   label: string;
   fmt: (v: unknown) => string;
 }> = [
-  { key: "outlook", label: "Outlook", fmt: fmtRating },
+  { key: "outlook", label: "Outlook", fmt: (v) => (typeof v === "string" && v ? outlookLabel(v) : "not rated") },
   { key: "conviction", label: "Conviction", fmt: fmtRating },
   { key: "horizon", label: "Horizon", fmt: fmtWord },
   { key: "targetPrice", label: "Upside line", fmt: fmtLevel },

@@ -22,6 +22,7 @@
  * from every text here. Pure: a saved row or a recorded one builds the same way.
  */
 import { situationSaid, type SituationCode } from "@/lib/agent/situations";
+import { outlookWords } from "@/lib/thesis/outlook";
 import { firstParagraph, stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
@@ -315,7 +316,7 @@ function expectationLine(row: Row): string | null {
 function outlookWord(row: Row): string | null {
   if (row.direction !== "LONG" && row.direction !== "SHORT") return null;
   const outlook = str(row.outlook);
-  return outlook ? `outlook ${outlook.toLowerCase()}` : "outlook not rated yet";
+  return outlook ? `outlook ${outlookWords(outlook)}` : "outlook not rated yet";
 }
 
 /** A stock whose playbook's triggers read the event date, with no date: nothing to schedule around (step 12, part 3). */
