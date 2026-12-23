@@ -9,7 +9,7 @@
  * last visit.
  *
  * Now: a stock in a situation is the short row (the belief, the plan, the
- * snapshot's first paragraph, the score; no bear case); the raw
+ * whole opinion, the score; no bear case); the raw
  * history and the research essays come back on a read of named stocks; every
  * row says when its research was written and at what price. The screen gets
  * the whole result as before.

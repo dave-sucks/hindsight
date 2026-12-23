@@ -23,7 +23,7 @@
  */
 import { situationSaid, type SituationCode } from "@/lib/agent/situations";
 import { outlookWords } from "@/lib/thesis/outlook";
-import { firstParagraph, stripCitationTags } from "@/lib/thesis/clean-text";
+import { stripCitationTags } from "@/lib/thesis/clean-text";
 import { writtenNote } from "@/lib/agent/triggers/note";
 import { streetLine } from "@/lib/market-data/street-consensus";
 import { lineWords, type LineState } from "@/lib/agent/triggers/distance";
@@ -349,14 +349,6 @@ const ALWAYS = "always";
 const text = (v: unknown) => (str(v) ? stripSourceTags(v as string) : null);
 /** A text whole in full, its first sentence at row depth, ending "…" when more was cut. */
 const sentenceAtRow = (v: unknown, depth: Depth) => { const t = text(v); return t && depth === "row" ? sentenceCut(t) : t; };
-/** A text whole in full, its first paragraph at row depth (lib/thesis/clean-text.ts), ending "…" when more was cut. */
-const paragraphAtRow = (v: unknown, depth: Depth) => {
-  const t = text(v);
-  if (!t || depth !== "row") return t;
-  const first = firstParagraph(t);
-  return first && t.trim().split(/\n\s*\n/).length > 1 ? `${first} …` : first;
-};
-
 /** A row's live price: the quote, else the resolver's. */
 export const livePrice = (row: Row) => num(obj(row.price)?.current) ?? num(obj(row.resolved)?.currentPrice);
 const bullets = (v: unknown) => strings(list<{ text?: unknown }>(obj(v)?.bullets).map((b) => b?.text));
@@ -385,7 +377,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "catalyst", from: "row", what: "Its event date", when: "its thesis has one, or its playbook needs one and it is missing", read: (r) => { const d = date(r.catalystDate); return d ? isoDay(d) : catalystDateMissing(r) ? "date missing" : null; } },
   { key: "last_report", from: "row", what: "Its last report: what the company reported against the estimates, and how the report day (the first session that traded it) went: its move against the S&P's, its volume against normal, its low, middle and high", when: "it reported in the last 10 trading days", read: (r) => str(r.lastReport) },
   { key: "belief", from: "row", atRow: "its first sentence", what: "The belief", when: ALWAYS, read: (r, d) => sentenceAtRow(r.coreBelief, d) },
-  { key: "opinion", from: "row", atRow: "its first paragraph, the summary", what: "The analyst's full view of the stock at today's price; its first paragraph is the summary", when: ALWAYS, read: (r, d) => paragraphAtRow(r.outlookReason, d) },
+  { key: "opinion", from: "row", what: "The analyst's full view of the stock at today's price; its first paragraph is the summary", when: ALWAYS, read: (r) => text(r.outlookReason) },
   { key: "research", from: "row", what: "When the research was written and at what price, and the same for an opinion written apart from it", when: ALWAYS, read: (r) => researchLine(r) },
   { key: "kpis", from: "row", what: "The KPIs: what tells us the belief is right, each with the reading that says on track, the reading that says wrong, and when it is read", when: ALWAYS, read: (r) => strings(r.kpis) },
   { key: "conviction_rationale", from: "row", atRow: "its first sentence", what: "Why the conviction is what it is", when: ALWAYS, read: (r, d) => sentenceAtRow(r.convictionRationale, d) },

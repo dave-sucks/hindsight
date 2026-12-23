@@ -63,6 +63,6 @@ describe("the row", () => {
     // Each field's depth (docs/plans/TOOLS.md §2): what a line, a row and only the full read carry.
     expect(ROW_FIELDS.filter((f) => f.from === "line").map((f) => f.key)).toEqual(["stock", "id", "analyst", "situations"]);
     expect(ROW_FIELDS.filter((f) => f.from === "full").map((f) => f.key)).toEqual(["company", "bear_case", "supersededBy", "paper_record"]);
-    expect(ROW_FIELDS.filter((f) => f.atRow).map((f) => f.key)).toEqual(["triggers", "belief", "opinion", "conviction_rationale", "said"]);
+    expect(ROW_FIELDS.filter((f) => f.atRow).map((f) => f.key)).toEqual(["triggers", "belief", "conviction_rationale", "said"]);
   });
 });

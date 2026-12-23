@@ -89,7 +89,7 @@ export const ourSchema = z.object({
     .enum(DEPTHS)
     .optional()
     .describe(
-      "How much of every stock in the reply. line: a line each, one table. row: a block each, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the whole opinion, the bear case and the 45 days of Activity. Left out: row for stocks named by ticker or id, line for a list.",
+      "How much of every stock in the reply. line: a line each, one table. row: a block each, with the opinion whole, the other long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case and the 45 days of Activity. Left out: row for stocks named by ticker or id, line for a list.",
     ),
   sort_by: z
     .enum(STOCK_SORTS)
