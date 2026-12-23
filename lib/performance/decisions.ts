@@ -171,21 +171,22 @@ export function buildDecisions(raw: DecisionsRaw, bars: Bars): DecisionFact[] {
   const out: DecisionFact[] = [];
   for (const rows of groupedBy(allMade(raw), (m) => `${m.analystId ?? ""}|${m.ticker}`).values()) {
     const days = [...groupedBy(rows, (m) => etDateOf(m.at))].sort((a, b) => a[0].localeCompare(b[0]));
-    let open: DecisionFact | null = null;
+    const mine: DecisionFact[] = [];
     for (const [date, made] of days) {
       const m = ofTheDay(made);
       const decision = DECISION_WORDS[m.decision];
-      if (open?.decision === decision) {
-        open.last = date;
-        open.days++;
+      const last = mine.at(-1);
+      if (last?.decision === decision) {
+        last.last = date;
+        last.days++;
         continue;
       }
-      open = {
+      mine.push({
         id: m.id, thesisId: m.thesisId, ticker: m.ticker, analystId: m.analystId, analyst: name.get(m.analystId ?? "") ?? "No analyst",
         date, last: date, days: 1, decision, by: m.by, grade: gradePick(m.at, bars.byTicker.get(m.ticker) ?? [], bars.spy, DECISION_DAYS),
-      };
-      out.push(open);
+      });
     }
+    out.push(...mine);
   }
   return out.sort((a, b) => b.date.localeCompare(a.date) || a.ticker.localeCompare(b.ticker));
 }
