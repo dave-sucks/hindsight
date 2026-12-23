@@ -15,6 +15,7 @@
  */
 import { z } from "zod";
 import { NO_SETUP_FITS, SETUP_IDS } from "@/lib/agent/knowledge/setups";
+import { OUTLOOKS } from "@/lib/thesis/outlook";
 
 const citation = z
   .object({
@@ -40,9 +41,6 @@ export const TRIGGER_EDITS = {
 /** The four verdicts a review ends with. */
 export const VERDICTS = ["STRONGER", "UNCHANGED", "WEAKER", "BROKEN"] as const;
 export type Verdict = (typeof VERDICTS)[number];
-
-/** What we expect of the stock from here. */
-export const OUTLOOKS = ["BULLISH", "NEUTRAL", "BEARISH"] as const;
 
 /** How confident we are in the outlook and its reasons, lowest first. */
 export const CONVICTIONS = ["LOW", "MEDIUM", "HIGH"] as const;
@@ -120,7 +118,7 @@ export function thesisFields() {
     outlook: z
       .enum(OUTLOOKS)
       .describe(
-        "What you expect of the stock from here. It can change with no news about the company: a rally that uses up the upside turns BULLISH into NEUTRAL. Comes with the opinion.",
+        "What you expect of the stock from today's price, against the market: VERY_BULLISH well ahead of it, BULLISH ahead, NEUTRAL about the same, BEARISH behind, VERY_BEARISH a large fall. The stock, not the company: a rally that uses up the upside lowers it with no news. Comes with the opinion.",
       ),
     opinion: z
       .string()

@@ -238,6 +238,7 @@ export async function closeOpenPosition(
         idempotencyKey,
         intent: "CLOSE",
         thesisId: auditThesisId,
+        runId: runId ?? null,
         // Carry the originating decision so an async / proposal-approved fill
         // (resolved later by reconcile-orders) stamps the REAL reason on
         // Position.closeReason instead of "RECONCILED_FILL". The synchronous

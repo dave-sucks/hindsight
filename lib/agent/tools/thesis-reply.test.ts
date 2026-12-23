@@ -38,6 +38,9 @@ describe("a note's answer says what was saved (4.3-2)", () => {
       "Note saved on NVDA: verdict WEAKER; conviction stays medium; outlook bullish to neutral.",
     );
   });
+  it("the two outer steps of the outlook read as words", () => {
+    expect(noteSavedLine({ ticker: "MU", verdict: "WEAKER", conviction: {}, outlook: { from: "BEARISH", to: "VERY_BEARISH" } })).toBe("Note saved on MU: verdict WEAKER; outlook bearish to very bearish.");
+  });
   it("a note with no verdict and nothing moved says it was saved", () => {
     expect(noteSavedLine({ ticker: "MU", conviction: { from: "HIGH", to: "HIGH" }, outlook: { from: "BULLISH", to: "BULLISH" } })).toBe("Note saved on MU.");
   });

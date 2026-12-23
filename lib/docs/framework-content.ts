@@ -173,7 +173,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     title: "Something is going on with this stock",
     body: "A trigger fired or a clock came due: the floor broke, the price reached the buy, a report is close, a review is due. The stock is on the run's work list.",
     points: [
-      "The same row every time, whatever the situation: the numbers, the triggers as sentences, the belief and the conviction by their first sentence, the opinion's summary, and its Activity since its analyst last looked, with your own words and your last answer on a trade.",
+      "The same row every time, whatever the situation: the numbers, the triggers as sentences, the belief and the conviction by their first sentence, the whole opinion, and its Activity since its analyst last looked, with your own words and your last answer on a trade.",
       "A field is there always, or when the stock has it: the position on a holding, and a trade waiting for you, with when and at what price it was proposed, what made it and its reason's first sentence. A waiting trade is a fact about the stock, not a situation: it comes with the stock whatever brought it up, and the run leaves it, withdraws it or proposes the trade it wants now, which replaces it.",
       "The situation changes one thing: which instructions are attached, once per read.",
     ],
@@ -184,7 +184,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     title: "An agent opens the stock by its ticker",
     body: "get_stocks with a ticker: a trigger run's stock, the Writer's, a run that looks again at one stock.",
     points: [
-      "Everything the row has, whole: every trigger's reason, the whole opinion, what the company does and the bear case.",
+      "Everything the row has, whole: every trigger's reason, what the company does and the bear case.",
       "Its Activity from the last 45 days.",
       "It is the longest read, so it comes for a stock the run is about.",
     ],

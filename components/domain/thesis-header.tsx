@@ -13,6 +13,7 @@
  */
 
 import { useState, type ReactNode } from "react";
+import { outlookLabel, type Outlook } from "@/lib/thesis/outlook";
 import Link from "next/link";
 import { XIcon, MoreHorizontal } from "lucide-react";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -83,8 +84,14 @@ export function StatusPill({
   );
 }
 
-// The outlook's dot: Bullish, Neutral or Bearish.
-const OUTLOOK_DOT: Record<string, string> = { BULLISH: "bg-positive", NEUTRAL: "bg-muted-foreground", BEARISH: "bg-negative" };
+// The outlook's dot: green, grey or red; the word beside it says how far.
+const OUTLOOK_DOT: Record<Outlook, string> = {
+  VERY_BULLISH: "bg-positive",
+  BULLISH: "bg-positive",
+  NEUTRAL: "bg-muted-foreground",
+  BEARISH: "bg-negative",
+  VERY_BEARISH: "bg-negative",
+};
 
 // ── OutlookChip ──
 // What we expect of the stock from here, as a fact chip at the right of the
@@ -92,11 +99,12 @@ const OUTLOOK_DOT: Record<string, string> = { BULLISH: "bg-positive", NEUTRAL: "
 // with its dot; the opinion under the label is its reason, so no tooltip.
 // Nothing until a review or the Writer has set it.
 export function OutlookChip({ outlook }: { outlook: string | null | undefined }) {
-  if (!outlook || !OUTLOOK_DOT[outlook]) return null;
+  const dot = outlook ? OUTLOOK_DOT[outlook as Outlook] : undefined;
+  if (!outlook || !dot) return null;
   return (
     <Badge variant="fact" shape="square">
-      <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", OUTLOOK_DOT[outlook])} />
-      {`${outlook.charAt(0)}${outlook.slice(1).toLowerCase()}`}
+      <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", dot)} />
+      {outlookLabel(outlook)}
     </Badge>
   );
 }

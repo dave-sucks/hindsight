@@ -28,6 +28,7 @@
  */
 
 import { writerOnScreen } from "@/lib/thesis/writers";
+import { outlookLabel } from "@/lib/thesis/outlook";
 import { conditionsOf, shapeOf, triggerText, whenText, type Condition, type Watch, type When } from "@/lib/agent/triggers/condition";
 import { kindOf, toneOf, tradeActionOf, tradeSentence, tradeStateOf, type TradeTag, type TradeTone } from "@/lib/trade-tag";
 
@@ -55,6 +56,9 @@ export interface TimelineUpdate {
   tradeId: string | null;
   /** A review's verdict (STRONGER / UNCHANGED / WEAKER / BROKEN); its title carries the word. */
   verdict?: string | null;
+  /** What the review decided, and why its trade was refused when it was: its title (reviewTitle). */
+  decision?: string | null;
+  decisionRefused?: string | null;
   /** The rule the line answered, as it stood then: the title reads these first, the live list by id second. */
   triggerAction?: string | null;
   triggerCondition?: unknown;
@@ -290,7 +294,7 @@ export function eventKind(u: TimelineUpdate): EventKind {
 const TITLES: Record<EventKind, { primary: string | ((u: TimelineUpdate) => string); secondary: (u: TimelineUpdate) => string | null }> = {
   fired:              { primary: "Trigger:",         secondary: (u) => triggerPhrase(u.summary) },
   // A review's reason and verdict are reviewTitle's; what it changed is the line under the title (movedParts).
-  reviewed:           { primary: "Reviewed",         secondary: () => null },
+  reviewed:           { primary: decisionTitle,      secondary: () => null },
   note:               { primary: "Note added",       secondary: (u) => stripTicker(u.summary) || null },
   // Its summary names who wrote it and to whom; titleSegments splits it ("Your note" + "to the whole account").
   "shared-note":      { primary: "Note",             secondary: (u) => u.summary || null },
@@ -438,14 +442,33 @@ export function lookTrigger(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTri
   return null;
 }
 
+/** A review's decision as its title's first words. */
+const DECISION_WORDS: Record<string, string> = {
+  BUY: "Buy",
+  ADD: "Add",
+  TRIM: "Trim",
+  SELL: "Sell",
+  STOP_WATCHING: "Stop watching",
+  PASS: "Pass",
+  HOLD: "Hold",
+  KEEP_WATCHING: "Keep watching",
+};
+
+/** "Hold", "Buy blocked" for a trade the tool refused; "Reviewed" on a line that saved no decision. */
+function decisionTitle(u: TimelineUpdate): string {
+  const word = u.decision ? DECISION_WORDS[u.decision] : undefined;
+  return word ? (u.decisionRefused ? `${word} blocked` : word) : "Reviewed";
+}
+
 /**
- * A review's title: "Reviewed", why, and its verdict, the way a person says
- * it. Why is the trigger in its own words: a review trigger says its
- * condition ("Reviewed · Up 8% from yesterday's close"), or its plain
- * name on an earnings, schedule, filing or news measure ("Reviewed · Before
- * earnings", "Reviewed · On schedule"); any other trigger says itself whole
- * ("Reviewed · Sell if below $42.70"). A review no trigger started (a morning
- * run, an older line whose rule is gone) is "Reviewed" and its verdict.
+ * A review's title: what it decided ("Hold by Tech Leaders · Before
+ * earnings"), or "Reviewed" on a line that saved no decision (one before
+ * 2026-12-22, or a review whose trade already waited), then why. Why is the
+ * trigger in its own words: a review trigger says its condition ("Up 8% from
+ * yesterday's close"), or its plain name on an earnings, schedule, filing or
+ * news measure ("Before earnings", "On schedule"); any other trigger says
+ * itself whole ("Sell if below $42.70"). A review no trigger started (a
+ * morning run, an older line whose rule is gone) says no why.
  * Who wrote it comes first, from the run: "Reviewed by Tech Leaders · Before
  * earnings", "Reviewed by the Portfolio Manager" (the owner, 2026-12-05: the
  * Portfolio Manager's view of a stock is its own review, in Activity).
@@ -453,7 +476,7 @@ export function lookTrigger(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTri
  */
 export function reviewTitle(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTrigger>): TitleSegments {
   const t = lookTrigger(u, triggers);
-  return { primary: "Reviewed", secondary: [byline(u), t ? dotted(lookReason(t)) : null].filter(Boolean).join(" ") || null };
+  return { primary: decisionTitle(u), secondary: [byline(u), t ? dotted(lookReason(t)) : null].filter(Boolean).join(" ") || null };
 }
 
 /** "by the Portfolio Manager": who wrote a review or a news note, right after its title's word (lib/thesis/writers.ts); null when the line says no writer. */
@@ -808,7 +831,7 @@ const SCALAR_LINES: Array<{
   label: string;
   fmt: (v: unknown) => string;
 }> = [
-  { key: "outlook", label: "Outlook", fmt: fmtRating },
+  { key: "outlook", label: "Outlook", fmt: (v) => (typeof v === "string" && v ? outlookLabel(v) : "not rated") },
   { key: "conviction", label: "Conviction", fmt: fmtRating },
   { key: "horizon", label: "Horizon", fmt: fmtWord },
   { key: "targetPrice", label: "Upside line", fmt: fmtLevel },
@@ -1005,7 +1028,7 @@ export function toRow(item: TimelineItem): TimelineRow {
     const text = describe(u);
     const sets = changeSets(u);
     const carriesLook = u.verdict != null || u.folded != null || u.noteChanges != null;
-    const moved = [verdictWord(u), ...(SAYS_CHANGES.has(eventKind(u)) || carriesLook ? movedParts(u) : [])].filter((p): p is string => Boolean(p));
+    const moved = [verdictWord(u), ...(SAYS_CHANGES.has(eventKind(u)) || carriesLook ? movedParts(u) : []), u.decisionRefused].filter((p): p is string => Boolean(p));
     return {
       key: u.id,
       type: u.type,

@@ -213,6 +213,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
               idempotencyKey,
               intent: "PARTIAL_CLOSE",
               thesisId: auditThesisId,
+              runId: ctx.runId ?? null,
               createdAt: placedAt,
             },
           });
@@ -669,6 +670,7 @@ export async function changePosition(args: PositionChange, ctx: ToolContext): Pr
             idempotencyKey,
             intent: "ADD",
             thesisId: auditThesisId,
+            runId: ctx.runId ?? null,
             createdAt: placedAt,
           },
         });

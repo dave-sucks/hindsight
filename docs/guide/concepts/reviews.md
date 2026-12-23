@@ -34,7 +34,7 @@ After a report or news, the verdict starts at the KPIs: the note gives each one'
 
 Conviction is how sure the analyst is of the belief. It rises when the business does what the case said it would (a KPI on track at a report, estimates up after it) and falls when one misses; news that doesn't touch a KPI moves it nowhere, and neither does the price. It never moves against the verdict, a stronger or weaker verdict alone doesn't move it, and each change gives its reason in a sentence.
 
-**2. What is the stock worth at today's price?** The outlook is what we expect of the stock from here: bullish, neutral or bearish. The opinion is the full view at today's price that says why, and the next review on the stock starts from it. A stronger case can leave a stock that is no longer a buy, because the price has already paid for the good news: the outlook falls while the verdict is stronger.
+**2. What is the stock worth at today's price?** The outlook is what we expect of the stock from today's price, against the market: very bullish, bullish, neutral, bearish or very bearish ([what each step means](theses.md#how-a-review-ends)). The opinion is the full view at today's price that says why, and the next review on the stock starts from it. A stronger case can leave a stock that is no longer a buy, because the price has already paid for the good news: the outlook falls while the verdict is stronger.
 
 The opinion is rewritten when the review changed the call:
 
@@ -43,6 +43,8 @@ The opinion is rewritten when the review changed the call:
 - the review proposes a buy, add, trim or sale the stored opinion doesn't support, such as one that says not to buy or to wait. "Not a buy" beside a waiting buy, or a hold beside a waiting sale, would tell you two things (LUXE, Dec 4, 2026). The verdict, the outlook and the conviction can stay as they were: a trim for the size of the position needs no bearish outlook.
 
 When the call is as it was, the opinion stays as it is, and the note says what happened.
+
+A new opinion is sent whole and replaces the old one, so a stock under review comes with its whole opinion, on its row or in full. A first opinion runs about 150 to 250 words, and after that it grows only with what is still open (ER-263).
 
 **3. Do we act?** The analyst proposes a sale or a trim, a buy or an add, changes a trigger, sends the stock back to the Writer, stops watching it, or leaves it. A buy is the analyst's trade size, full or half as the analyst picks (its note says why when it is half), and an add is half of it; code computes the dollars. With your approval switch on, the trade waits for you as a [proposal](approvals.md). Triggers change one at a time, each with its reason, and while your setting **Agents can only tighten a stop** is on (the default), a floor on a stock we hold only goes up. On a trigger run the fired trigger's action is where the analyst starts: when it does something else, the note says why.
 
@@ -53,7 +55,16 @@ Two reviews, in short:
 
 ## What the save adds
 
-The note is one item in the stock's Activity, titled with why the analyst looked and its verdict ("Reviewed · Before earnings", then "Thesis stronger · Outlook now Bullish · Opinion updated", with what the review moved); the run's fire and trigger edits sit inside it. It answers the fire or the due review and restarts the review clock. Nothing adds verdicts up: the next review reads the current outlook and conviction with their reasons.
+The note is one item in the stock's Activity, titled with what the review decided and why the analyst looked, then its verdict ("Hold by Tech Leaders · Before earnings", then "Thesis stronger · Outlook now Bullish · Opinion updated", with what the review moved); the run's fire and trigger edits sit inside it. It answers the fire or the due review and restarts the review clock. Nothing adds verdicts up: the next review reads the current outlook and conviction with their reasons.
+
+**The decision is saved by the app, not asked of the analyst.** When the run completes, code reads what it did on the stock and saves one of eight: Buy, Add, Trim, Sell, Stop watching, Pass, or, when it did none of those, Hold (a stock we own) or Keep watching (one we don't).
+
+- A trade the tool refused is still the decision, with the refusal beside it: "Buy blocked". One refused and then placed in the same run is the trade.
+- A trade an earlier run left waiting for you adds no new decision, and the title stays "Reviewed".
+- Stop watching and Pass take a reason and no verdict, so their own line saves the decision. Any other line with no verdict saves none.
+- A run that did not finish saves none, and reviews from before Dec 22, 2026 have none.
+
+No agent reads the decision. It is kept with the review's date and price, so each one can be scored later.
 
 A refused note comes back whole, with what to send. Everything the rows don't give to the save or to code is the analyst's judgment, written in its instructions and checked by the scored cases, not by code: whether the call changed, whether to trade, which way the outlook goes. Outlook is a soft value. No tool reads it to allow or refuse anything: a buy doesn't need a bullish outlook, and a bearish or a broken one forces no sale.
 
@@ -61,10 +72,13 @@ A refused note comes back whole, with what to send. Everything the rows don't gi
 <summary>Technical details</summary>
 
 #### Instructions
-`lib/agent/engine/agents/how-a-review-ends.md`, imported by the morning run (`morning-run.md`) and the trigger run (`trigger-run.md`): the verdict, conviction, the outlook, and the opinion's opening sentences, which a review that changed its call rewrites and which a proposed trade must agree with. It imports `conviction.md`, what conviction is and what moves it, shared with the opinion's rules; the full guide to writing an opinion (`opinion-rules.md`) stays with the agents that write one whole: the Writer, the Holding refresh and chat. The trigger run's starting point on a fire is in `trigger-run.md`. What to find out in each situation is its skill (`lib/agent/engine/skills/`, named in `SITUATIONS`, `lib/agent/situations.ts`).
+`lib/agent/engine/agents/how-a-review-ends.md`, imported by the morning run (`morning-run.md`) and the trigger run (`trigger-run.md`): the verdict, conviction, the outlook, and the opinion's opening sentences, which a review that changed its call rewrites and which a proposed trade must agree with. It imports `outlook.md`, what each step of the outlook means, `conviction.md`, what conviction is and what moves it, and `how-an-opinion-builds.md`, how long an opinion runs and what it grows with, all shared with the opinion's rules; the full guide to writing an opinion (`opinion-rules.md`) stays with the agents that write one whole: the Writer, the Holding refresh and chat. The trigger run's starting point on a fire is in `trigger-run.md`. What to find out in each situation is its skill (`lib/agent/engine/skills/`, named in `SITUATIONS`, `lib/agent/situations.ts`).
 
 #### The save
 `write_note` (`lib/agent/tools/write-note.ts`) takes a review's fields on a morning run or a trigger run (`isLook`; never the write-up after an Auto trade), its verdict required in the schema those runs are sent, one of the four. `reviewProblem` (`lib/agent/thesis-review.ts`) runs before `saveThesis` (`lib/agent/tools/update-thesis.ts`), and any opinion sent is saved. The verdict is `ThesisUpdate.verdict`, on the note's own line.
+
+#### The decision
+`saveReviewDecisions` (`lib/agent/review-decision.ts`), called by `endRun` (`lib/agent/run-end.ts`) on a run that completed, writes `ThesisUpdate.decision` and, on a refused trade, `decisionRefused`. The run's trades are its orders (`Order.runId`, `lib/proposals/run-orders.ts`), less the ones it took back; a refusal is a `GateRejection` no later call in the run answered. A refused sale doesn't record its size, so a refused trim is saved as Sell. `reviewTitle` (`components/agent/sheets/thesis-timeline-utils.ts`) draws it.
 
 #### The read
 `activityRead` in `lib/agent/stock-context.ts`: `READ` and `READ_DAYS`.

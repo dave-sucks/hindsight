@@ -24,6 +24,7 @@ import { computePriceStructure } from "@/lib/market-data/price-structure";
 import { storedBars } from "@/lib/market-data/screen-table";
 import { EARNINGS_LOOKAHEAD_DAYS, fetchEarningsWindow } from "@/lib/agent/triggers/earnings";
 import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
+import { savedNextReports } from "@/lib/market-data/report-results";
 import { sortStockRowsBy, type SinceFacts, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
 import { openPositionCells, soldPositionWords } from "@/lib/agent/position-line";
 import { soldByWords } from "@/lib/agent/sold-review";
@@ -64,19 +65,26 @@ const isoDay = (d: Date) => d.toISOString().slice(0, 10);
 /**
  * Our stocks' next report dates: YYYY-MM-DD, or null when the stock's calendar
  * couldn't be read (a failed read is not "nothing scheduled"; the cell says
- * so). The market's calendar for the next two weeks (the call the trigger
- * check makes), then each stock not on it asked for on its own, through the
- * one symbol read (getCalendarForSymbol, which counts today in Eastern time):
- * the whole market's calendar stops at 1,500 rows, short of a quarter. When
- * the market's calendar fails, every stock is asked for on its own. A stock
- * with nothing scheduled isn't in the map.
+ * so). The market's calendar for the next two weeks, read now (the call the
+ * trigger check makes); past it, the dates the evening read saved
+ * (savedNextReports); then each stock with neither asked for on its own, through
+ * the one symbol read (getCalendarForSymbol, which counts today in Eastern
+ * time). One call a stock for a whole book, beside one a stock for its
+ * headlines, is more than the vendor allows in a minute. A stock with nothing
+ * scheduled isn't in the map.
  */
 export async function nextReports(now: Date, tickers: string[] = []): Promise<Map<string, string | null>> {
   const window = await fetchEarningsWindow({ now, lookbackDays: 0, lookaheadDays: EARNINGS_LOOKAHEAD_DAYS }).catch(() => null);
-  const out = new Map<string, string | null>(window && !window.error ? Array.from(window.upcoming, ([ticker, r]) => [ticker.toUpperCase(), r.reportDate]) : []);
-  const missing = [...new Set(tickers.map((t) => t.toUpperCase()))].filter((t) => !out.has(t));
+  const live = window && !window.error ? window.upcoming : null;
+  const out = new Map<string, string | null>(Array.from(live ?? [], ([ticker, r]) => [ticker.toUpperCase(), r.reportDate]));
+  const unlisted = [...new Set(tickers.map((t) => t.toUpperCase()))].filter((t) => !out.has(t));
+  const today = now.toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const saved = await savedNextReports(unlisted, today).catch(() => new Map<string, string>());
+  // A saved date inside the two weeks just read, and not on that calendar, has moved or already posted, as one of today may have when that read failed: that stock is asked for.
+  const readTo = live ? isoDay(new Date(now.getTime() + EARNINGS_LOOKAHEAD_DAYS * DAY)) : today;
+  for (const [ticker, date] of saved) if (date > readTo) out.set(ticker, date);
   await Promise.all(
-    missing.map(async (symbol) => {
+    unlisted.filter((t) => !out.has(t)).map(async (symbol) => {
       const read = await getCalendarForSymbol(symbol, now).catch(() => ({ next: null, failed: true }));
       if (read.failed) out.set(symbol, null);
       else if (read.next) out.set(symbol, read.next.reportDate);

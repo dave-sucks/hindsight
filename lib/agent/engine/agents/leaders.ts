@@ -3,7 +3,7 @@
  * close, it screens one analyst's universe, in the sectors its strategy
  * hunts, for the stocks in a long uptrend near their highs, ranked by their
  * strength against the S&P: the week's list of leaders a growth trader
- * builds. It reads the top of the list and sends the best few to the Writer
+ * builds. It reads the strongest near a buy and sends the best few to the Writer
  * with a brief. It never buys.
  *
  * Built as Second review is (./second-look.ts): its instructions are its
@@ -22,7 +22,7 @@ import type { RunnableRecord } from "../types";
 export const LEADERS: RunnableRecord = {
   id: "discovery_leaders",
   name: "Leaders",
-  does: "Each Friday after the close, screens an analyst's universe, in the sectors its strategy hunts, for stocks in a long uptrend near their highs and ranks them by strength against the S&P; reads the top of the list and sends the best few leaders to the Writer with a brief. It never buys.",
+  does: "Each Friday after the close, screens an analyst's universe, in the sectors its strategy hunts, for stocks in a long uptrend near their highs and ranks them by strength against the S&P; reads the strongest of the ones near a buy and sends the best few leaders to the Writer with a brief. It never buys.",
   messageFrom: "The schedule (lib/agent/engine/schedule.ts): its kickoff.",
   subject: "analyst",
   // The morning runs' model.

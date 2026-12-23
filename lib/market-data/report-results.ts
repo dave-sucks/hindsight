@@ -1,6 +1,6 @@
 /**
  * Every company's reports, past and coming, kept for the evening screen table
- * (review 5.9-1): Finnhub's market-wide earnings calendar, read through the
+ * and for our stocks' next report dates (savedNextReports): Finnhub's market-wide earnings calendar, read through the
  * shared client (readCalendarRows, lib/market-data/earnings-calendar.ts) a
  * week at a time and stored in ReportResult.
  *
@@ -110,6 +110,18 @@ export async function saveWindow(from: string, to: string, rows: EarningsReport[
 export async function pruneOldReports(today: string): Promise<number> {
   const { count } = await prisma.reportResult.deleteMany({ where: { reportDate: { lt: daysBefore(today, REPORTS_KEPT_DAYS) } } });
   return count;
+}
+
+/** Each symbol's next stored report on or after `from` (YYYY-MM-DD) with no result yet, by symbol; one with none stored isn't in the map. */
+export async function savedNextReports(symbols: string[], from: string): Promise<Map<string, string>> {
+  if (symbols.length === 0) return new Map();
+  const rows = await prisma.reportResult.findMany({
+    where: { symbol: { in: symbols }, reportDate: { gte: from }, epsActual: null },
+    orderBy: { reportDate: "desc" },
+    select: { symbol: true, reportDate: true },
+  });
+  // Latest first, so the earliest date is the one that stays.
+  return new Map(rows.map((r) => [r.symbol, r.reportDate]));
 }
 
 /** Each symbol's stored reports. */

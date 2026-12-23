@@ -10,6 +10,7 @@
  * item for get_stocks). Pure: no database, safe in the browser.
  */
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
+import { outlookWords } from "@/lib/thesis/outlook";
 import { playbookName } from "@/lib/agent/knowledge/setups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import type { SituationCode } from "@/lib/agent/situations";
@@ -52,7 +53,7 @@ export interface StockTableRow {
   offHighPct: number | null;
   /** The company's market value, in dollars, from the day's listing. */
   marketCap?: number | null;
-  /** On a table of stocks, the numbers of the columns it was filtered or sorted on beyond the market columns, in `StockTable.extraColumns` order, as cells. */
+  /** On a table of stocks, the numbers of the columns a screen adds beyond the market columns, in `StockTable.extraColumns` order, as cells. */
   extra?: string[];
   /** A holding's shares ("20", a short's "20 short"), what we paid a share, and the gain from it in percent (`openPositionCells`, lib/agent/position-line.ts). */
   shares?: string | null;
@@ -68,7 +69,7 @@ export interface StockTableRow {
   since?: SinceFacts | null;
   /** The stock's own triggers, each its sentence with where its line is and how far the price is from it (lib/agent/triggers/distance.ts). */
   triggers?: string[];
-  /** The analyst's outlook: bullish, neutral or bearish; "not rated" on a stock with a view and no outlook yet. */
+  /** The analyst's outlook, very bullish to very bearish; "not rated" on a stock with a view and no outlook yet. */
   outlook: string | null;
   conviction: string | null;
   /** The next earnings report, YYYY-MM-DD, when the calendar has it, and the days to it. */
@@ -104,7 +105,7 @@ export interface StockTable {
   of?: "stocks";
   /** On a table of stocks: the close the evening screen table is of (YYYY-MM-DD): the extra columns' numbers are that close's. */
   closeOf?: string | null;
-  /** On a table of stocks: the columns it was filtered or sorted on beyond the market columns, by their filter names. */
+  /** On a table of stocks: the columns a screen adds beyond the market columns (the chart's, and each one filtered or sorted on), by their filter names. */
   extraColumns?: Array<{ key: string; label: string }>;
 }
 
@@ -201,7 +202,7 @@ export const THESIS_COLUMNS: readonly StockColumn[] = [
 /** Our status on a stock (the thesis's), on a table of stocks; blank when we have none. */
 const OURS: StockColumn = { key: "status", label: "Ours", kind: "text" };
 
-/** Any stock's columns (get_stocks): the stock, our status, the market columns, then any column it was filtered or sorted on. */
+/** Any stock's columns (get_stocks): the stock, our status, the market columns, then the ones a screen adds. */
 export function stockColumns(table: StockTable): StockColumn[] {
   return [
     STOCK, OURS, ...MARKET_COLUMNS,
@@ -236,7 +237,7 @@ export function stockCell(row: StockTableRow, col: StockColumn): string {
   const v = row[col.key];
   if (v == null || v === "" || (Array.isArray(v) && v.length === 0)) return NONE;
   if (Array.isArray(v)) return v.join(", ");
-  if (typeof v === "string") return col.key === "conviction" || col.key === "outlook" ? v.toLowerCase() : v;
+  if (typeof v === "string") return col.key === "outlook" ? outlookWords(v) : col.key === "conviction" ? v.toLowerCase() : v;
   if (typeof v !== "number") return String(v);
   switch (col.kind) {
     case "money":
