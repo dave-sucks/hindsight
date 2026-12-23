@@ -44,6 +44,8 @@ The opinion is rewritten when the review changed the call:
 
 When the call is as it was, the opinion stays as it is, and the note says what happened.
 
+A new opinion is sent whole and replaces the old one, so a stock under review comes with its whole opinion, on its row or in full. A first opinion runs about 150 to 250 words, and after that it grows only with what is still open (ER-263).
+
 **3. Do we act?** The analyst proposes a sale or a trim, a buy or an add, changes a trigger, sends the stock back to the Writer, stops watching it, or leaves it. A buy is the analyst's trade size, full or half as the analyst picks (its note says why when it is half), and an add is half of it; code computes the dollars. With your approval switch on, the trade waits for you as a [proposal](approvals.md). Triggers change one at a time, each with its reason, and while your setting **Agents can only tighten a stop** is on (the default), a floor on a stock we hold only goes up. On a trigger run the fired trigger's action is where the analyst starts: when it does something else, the note says why.
 
 Two reviews, in short:
@@ -70,7 +72,7 @@ A refused note comes back whole, with what to send. Everything the rows don't gi
 <summary>Technical details</summary>
 
 #### Instructions
-`lib/agent/engine/agents/how-a-review-ends.md`, imported by the morning run (`morning-run.md`) and the trigger run (`trigger-run.md`): the verdict, conviction, the outlook, and the opinion's opening sentences, which a review that changed its call rewrites and which a proposed trade must agree with. It imports `outlook.md`, what each step of the outlook means, and `conviction.md`, what conviction is and what moves it, both shared with the opinion's rules; the full guide to writing an opinion (`opinion-rules.md`) stays with the agents that write one whole: the Writer, the Holding refresh and chat. The trigger run's starting point on a fire is in `trigger-run.md`. What to find out in each situation is its skill (`lib/agent/engine/skills/`, named in `SITUATIONS`, `lib/agent/situations.ts`).
+`lib/agent/engine/agents/how-a-review-ends.md`, imported by the morning run (`morning-run.md`) and the trigger run (`trigger-run.md`): the verdict, conviction, the outlook, and the opinion's opening sentences, which a review that changed its call rewrites and which a proposed trade must agree with. It imports `outlook.md`, what each step of the outlook means, `conviction.md`, what conviction is and what moves it, and `how-an-opinion-builds.md`, how long an opinion runs and what it grows with, all shared with the opinion's rules; the full guide to writing an opinion (`opinion-rules.md`) stays with the agents that write one whole: the Writer, the Holding refresh and chat. The trigger run's starting point on a fire is in `trigger-run.md`. What to find out in each situation is its skill (`lib/agent/engine/skills/`, named in `SITUATIONS`, `lib/agent/situations.ts`).
 
 #### The save
 `write_note` (`lib/agent/tools/write-note.ts`) takes a review's fields on a morning run or a trigger run (`isLook`; never the write-up after an Auto trade), its verdict required in the schema those runs are sent, one of the four. `reviewProblem` (`lib/agent/thesis-review.ts`) runs before `saveThesis` (`lib/agent/tools/update-thesis.ts`), and any opinion sent is saved. The verdict is `ThesisUpdate.verdict`, on the note's own line.
