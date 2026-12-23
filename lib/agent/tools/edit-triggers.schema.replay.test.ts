@@ -105,6 +105,28 @@ describe("production calls of Dec 1–9 parse to the ops they made", () => {
     });
   });
 
+  // The three calls of Dec 16-21 refused for a key's name without its braces, their reasons replaced.
+  it("a chart key's name without its braces is the key: the morning run's add, the Writer's add and edits", () => {
+    expect(parse("the morning run", { thesis_id: "t5", add: [{ condition: { match: "all", conditions: [{ watch: "price", is: "above", value: "reportDayMid" }, { watch: "volume", value: 1.5 }] }, action: "ENTER", reason: "Over the report day's middle on volume." }] })).toEqual({
+      thesis_id: "t5",
+      add: [{ predicate: { match: "all", conditions: [{ watch: "price", is: "above", value: "{reportDayMid}" }, { watch: "volume", value: 1.5 }] }, action: "ENTER", rationale: "Over the report day's middle on volume." }],
+    });
+    expect(parse("the Writer", { edit: [{ id: "cd54", condition: { watch: "price", is: "below", settings: { close: true }, value: "baseLow" }, reason: "The base breaks." }] })).toEqual({
+      edit: [{ id: "cd54", condition: { watch: "price", is: "below", value: "{baseLow}", settings: { close: true } }, rationale: "The base breaks." }],
+    });
+    expect(parse("the Writer", { add: [{ action: "REVIEW", condition: { watch: "price", is: "below", settings: { close: false }, value: "higherLow" }, reason: "Under the higher low." }], edit: [{ id: "a1", value: "swingLow", reason: "Under the swing low." }] })).toEqual({
+      add: [{ action: "REVIEW", predicate: { watch: "price", is: "below", value: "{higherLow}", settings: { close: false } }, rationale: "Under the higher low." }],
+      edit: [{ id: "a1", price: "{swingLow}", rationale: "Under the swing low." }],
+    });
+  });
+
+  it("a name that is also a line stays the line, and a name that is neither is refused", () => {
+    const add = (value: string) => ({ thesis_id: "t6", add: [{ condition: { watch: "price", is: "above", value }, action: "REVIEW", reason: "A new high." }] });
+    expect(parse("the morning run", add("high20"))).toEqual({ thesis_id: "t6", add: [{ predicate: { watch: "price", is: "above", variable: "high20" }, action: "REVIEW", rationale: "A new high." }] });
+    for (const value of ["price", "gapHigh"]) expect(schemaFor(CALLERS["the morning run"]).safeParse(add(value)).success).toBe(false);
+    expect(schemaFor(CALLERS["the morning run"]).safeParse({ thesis_id: "t6", edit: [{ id: "a1", value: "high20", reason: "A new high." }] }).success).toBe(false);
+  });
+
   it("an agent run's typed price is refused as before, naming the fix", () => {
     const r = schemaFor(CALLERS["the morning run"]).safeParse({ thesis_id: "t4", add: [{ predicate: { watch: "price", is: "above", value: 313.49 }, action: "REVIEW", rationale: "Back above the swing high." }] });
     expect(r.success).toBe(false);

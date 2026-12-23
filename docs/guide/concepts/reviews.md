@@ -44,7 +44,7 @@ The opinion is rewritten when the review changed the call:
 
 When the call is as it was, the opinion stays as it is, and the note says what happened.
 
-A new opinion is sent whole and replaces the old one, so a stock under review comes with its whole opinion, on its row or in full. A first opinion runs about 150 to 250 words, and after that it grows only with what is still open (ER-263).
+A new opinion is sent whole and replaces the old one, so a stock under review comes with its whole opinion, on its row or in full. A first opinion runs up to about 400 words, and after that it grows only with what is still open (ER-263, ER-217).
 
 **3. Do we act?** The analyst proposes a sale or a trim, a buy or an add, changes a trigger, sends the stock back to the Writer, stops watching it, or leaves it. A buy is the analyst's trade size, full or half as the analyst picks (its note says why when it is half), and an add is half of it; code computes the dollars. With your approval switch on, the trade waits for you as a [proposal](approvals.md). Triggers change one at a time, each with its reason, and while your setting **Agents can only tighten a stop** is on (the default), a floor on a stock we hold only goes up. On a trigger run the fired trigger's action is where the analyst starts: when it does something else, the note says why.
 
