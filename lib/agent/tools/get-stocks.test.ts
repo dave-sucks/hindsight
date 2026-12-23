@@ -13,7 +13,7 @@ const stock = (ticker: string, values: ScreenStock["values"], marketCap: number 
 });
 
 const table: ScreenStock[] = [
-  stock("PANW", { volumeRatio: 1.05, strengthRank: 96, sma200Rising: true, trend: "UPTREND" }, 5e9, "45103020"),
+  stock("PANW", { volumeRatio: 1.05, strengthRank: 96, sma200Rising: true, trend: "UPTREND", daysSinceHigh: 10, baseDays: 24, baseDepthPct: 12.3 }, 5e9, "45103020"),
   stock("MU", { volumeRatio: 0.84, strengthRank: 90, sma200Rising: true, trend: "BROKEN" }),
   stock("NVDA", { volumeRatio: 2.5, strengthRank: 28, sma200Rising: false, trend: "DOWNTREND" }, 3e12),
 ];
@@ -94,12 +94,21 @@ describe("get_stocks", () => {
     expect(rowsOf(r).map((x) => [x.ticker, x.status, x.analyst])).toEqual([["PANW", "", null], ["MU", "held", "Case Analyst"]]);
     // The market cells are the one writer's (marketCells), off the facts it was given.
     expect(rowsOf(r)[1]).toMatchObject({ price: 100, vs21dPct: 25, offHighPct: expect.closeTo(-12.5, 1), vsSpy1M: 3, marketCap: 5e9 });
-    // Volume is a market column; the sort's strength_rank is added to the row.
-    expect(r.data.table!.extraColumns).toEqual([{ key: "strength_rank", label: "Strength rank" }]);
+    // Volume is a market column; the chart's columns and the sort's strength_rank are added to the row.
+    expect(r.data.table!.extraColumns!.map((c) => c.key)).toEqual(["days_since_high", "base_days", "base_depth", "strength_rank"]);
     expect(r.data.items[0].kind).toBe("table");
     expect(r.data.items[0].rows!.map((x) => x.ticker)).toEqual(["PANW", "MU"]);
     expect(r.data.text).toContain("vs 21-day | vs 50-day | Off 52w high");
     expect(r.data.text).not.toContain("vs 20-day");
+  });
+
+  it("says on every screened row how long since the high and the base, a dash with none, once each; a plain read by name doesn't", async () => {
+    const r = await screen({ trends: ["UPTREND", "BROKEN"], filters: [{ column: "strength_rank", min: 80 }] });
+    expect(rowsOf(r).map((x) => [x.ticker, ...x.extra!])).toEqual([["PANW", "10", "24", "+12.3%", "96"], ["MU", "—", "—", "—", "90"]]);
+    expect(r.data.text).toContain("| days_since_high | base_days | base_depth | strength_rank");
+    const inBase = await screen({ filters: [{ column: "base_days", min: 20 }] });
+    expect(inBase.data.table!.extraColumns!.map((c) => c.key)).toEqual(["days_since_high", "base_days", "base_depth", "strength_rank"]);
+    expect((await screen({ tickers: ["PANW"] })).data.table!.extraColumns).toBeUndefined();
   });
 
   it("sorts by market cap and by a column, and refuses a sort it doesn't have", async () => {

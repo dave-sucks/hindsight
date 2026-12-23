@@ -471,7 +471,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-21: +19, ER-243: the chart keys edit_triggers lists name {gapDayHighChase} (5% above the gap day's high).
   // 2026-12-21: +126, get_stocks: higher_low is the height of the low, not of the price, and reports_within_days is the next report, never one already out.
   // 2026-12-21: +206, get_stocks: trend_template names its 8 checks, so a playbook's uptrend isn't rebuilt from other columns.
-  "research-run": 35_645,
+  // 2026-12-22: +57, get_stocks: every screened row says how long since the high and the stock's base.
+  "research-run": 35_702,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -711,7 +712,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-19: +37, ER-238 review: get_stocks' row says a block's cells and the floor as #1619 (ER-236) leaves them (the floor on its own trigger's line).
   // 2026-12-21: +126, get_stocks: higher_low is the height of the low, not of the price, and reports_within_days is the next report, never one already out.
   // 2026-12-21: +206, get_stocks: trend_template names its 8 checks, so a playbook's uptrend isn't rebuilt from other columns.
-  principal: 45_916,
+  // 2026-12-22: +57, get_stocks: every screened row says how long since the high and the stock's base.
+  principal: 45_973,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 /** The trigger run is sent its tools with its stock set (tactical-run.ts), so it is measured that way. */

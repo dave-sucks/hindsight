@@ -61,6 +61,8 @@ const SORT_KEYS: readonly string[] = ["market_cap", ...NUMERIC_KEYS];
 
 /** The filter columns a row already shows among the market columns, so a screen on them adds no column. */
 const IN_MARKET_COLUMNS: ReadonlySet<string> = new Set(["move_today", "move_5d", "vs_sma21", "vs_sma50", "strength_1m", "strength_3m", "off_high52", "volume"]);
+/** The columns every screened row carries: how long since its high and its base, so a list shows which stocks are set up before any is read. */
+const CHART_COLUMNS: readonly NumericField[] = NUMERIC_FIELDS.filter((f) => ["days_since_high", "base_days", "base_depth"].includes(f.key));
 
 /** The columns, once, a line a group: "Moves: move_today (% vs prior close), move_5d, move_20d (% over that many sessions), …". From the catalog, never typed twice. */
 export function columnLines(): string {
@@ -302,7 +304,7 @@ const DESCRIPTION =
   "filters, all must hold: {column, min and/or max}, or {column, is} for yes/no; a stock missing the number fails it. Filters combine: different ones narrow, several values in one widen. Columns (pts = points vs the S&P):\n" +
   columnLines() +
   "\nsectors, industry_groups, industries: the saved GICS place. " +
-  `sort_by on a screen: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} rows, the rest counted. A column you filter or sort on is added to the row. ` +
+  `sort_by on a screen: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} rows, the rest counted. Each row also says ${CHART_COLUMNS.map((c) => c.key).join(", ")} and any column you filter or sort on. ` +
   "Filters read the evening table of the last close (the count names it); a named stock's move_today is its live move, the one its row shows. " +
   ABSENT +
   NO_NEWS;
@@ -455,8 +457,8 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
     today,
   });
 
-  // The columns beyond the market columns: each one filtered or sorted on, and the quarter a company figure is of.
-  const extraCols: NumericField[] = (named.length && !args.filters?.length && !args.sort_by ? [] : answer.columns).filter((c) => !IN_MARKET_COLUMNS.has(c.key));
+  // The columns beyond the market columns, on a screen: the chart's, each one filtered or sorted on, and the quarter a company figure is of.
+  const extraCols: NumericField[] = (named.length && !args.filters?.length && !args.sort_by ? [] : [...new Set([...CHART_COLUMNS, ...answer.columns])]).filter((c) => !IN_MARKET_COLUMNS.has(c.key));
   const quarter = extraCols.some((c) => FIGURE_KEYS.has(c.key));
   const extraCells = (s: ScreenStock) => [
     ...extraCols.map((c) => formatValue(s.values[c.column], c.unit)),
