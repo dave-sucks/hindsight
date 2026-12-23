@@ -112,7 +112,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
   // 2026-12-22: +960, ER-261: the outlook has five steps, and outlook.md says what each means: the stock from today's price against the market, not the company.
   // 2026-12-22: +305, ER-263: how long an opinion runs and what it grows with, said once, for a review and the Writer both (how-an-opinion-builds.md).
-  daily: 46_519,
+  // 2026-12-22: +63, ER-257: the morning run's list of what is read for it names its work list's headlines of the last week.
+  daily: 46_582,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -482,7 +483,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-22: +150, ER-261: the outlook takes five steps, each named in its field.
   // 2026-12-22: −7, ER-263: get_stocks says a row has the opinion whole.
   // 2026-12-22: +57, get_stocks: every screened row says how long since the high and the stock's base.
-  "research-run": 35_845,
+  // 2026-12-22: +253, ER-257: get_news takes our stocks in a situation, and `since` as days back (7d).
+  "research-run": 36_098,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.

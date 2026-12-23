@@ -6,7 +6,7 @@
  * another's feed ("Salesforce (CRM) Beats Q3" under IOT). Newest first, with the outlet and the time. Fail-soft: a
  * stock whose news can't be read (an error, a reply that isn't a list, or no reply by the 30-second deadline) is
  * named as unread, so a failed read never looks like a quiet night. Titles only: a story's text is the web search's.
- * The Market Reviewer reads it before its model starts (its record's calls).
+ * The Market Reviewer, the trigger run and the morning run read it before their model starts (their records' calls).
  */
 import { isTradingDay, priorSessionCloseAt, sessionCloseAt } from "@/lib/market-hours";
 import { z } from "zod";
@@ -19,6 +19,7 @@ import { said } from "@/lib/agent/tools/get-trades";
 export const HEADLINES_A_STOCK = 3;
 /** A headline longer than this is cut. */
 const TITLE_CHARS = 160;
+const DAY_MS = 86_400_000;
 
 export interface Headline {
   title: string;
@@ -27,25 +28,26 @@ export interface Headline {
   at: Date;
 }
 
-const when = (d: Date) =>
-  d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(",", "");
 const day = (d: Date) => d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "America/New_York" }).replace(",", "");
 const clock = (d: Date) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/New_York" });
+/** When a story ran: its weekday and time, with the date once it is over six days old and the weekday alone could be read as this week's. */
+const when = (d: Date, now: Date) =>
+  now.getTime() - d.getTime() > 6 * DAY_MS ? `${day(d)} ${clock(d)}` : d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(",", "");
 const cut = (s: string) => (s.length > TITLE_CHARS ? `${s.slice(0, TITLE_CHARS).trimEnd()}…` : s);
 const stocks = (n: number) => `${n} ${n === 1 ? "stock" : "stocks"}`;
 
 /**
  * The headlines under their heading: a line for each stock that had news (in
- * the order given, alphabetical), then one line for the count with none, then
+ * the order given), then one line for the count with none, then
  * the ones that couldn't be read. A failed read is always said as failed,
  * never as a quiet night.
  */
-export function headlinesText(read: ReadonlyMap<string, Headline[]>, since: Date, failed: string[] = [], limit = HEADLINES_A_STOCK): string {
+export function headlinesText(read: ReadonlyMap<string, Headline[]>, since: Date, now: Date, failed: string[] = [], limit = HEADLINES_A_STOCK): string {
   const withNews = [...read].filter(([, h]) => h.length);
   const quiet = read.size - withNews.length;
   const lines = [
     `News since ${day(since)} (${clock(since)} ET) whose title names the company, up to ${limit} a stock, newest first.`,
-    ...withNews.map(([ticker, h]) => `- ${ticker}: ${h.map((x) => `${cut(x.title)} (${x.source}, ${when(x.at)})`).join(" · ")}`),
+    ...withNews.map(([ticker, h]) => `- ${ticker}: ${h.map((x) => `${cut(x.title)} (${x.source}, ${when(x.at, now)})`).join(" · ")}`),
   ];
   if (quiet) lines.push(withNews.length ? `${stocks(quiet)} more had none.` : `None of the ${stocks(quiet)} read had a headline since then.`);
   if (failed.length) {
@@ -192,42 +194,43 @@ export const NEWS_STOCKS = 30;
 const schema = z.object({
   tickers: z.array(z.string()).max(NEWS_STOCKS).optional().describe('The stocks to read, e.g. ["MU", "PANW"]. Any stock, ours or not.'),
   ours: z.boolean().optional().describe("True for every stock we hold and watch, instead of naming them."),
+  situation: z.array(z.string()).optional().describe("Our stocks in any of these situations, by the name a get_stocks row gives, instead of naming them."),
   since: z
     .string()
     .optional()
-    .describe("Published after this time: a New York date, YYYY-MM-DD (from its midnight), or a date and time with its offset, e.g. 2026-12-14T16:00:00-05:00. Left out: since the close before the last session."),
+    .describe("Published after this time: a New York date, YYYY-MM-DD (from its midnight), a date and time with its offset, e.g. 2026-12-14T16:00:00-05:00, or days back from now, e.g. 7d. Left out: since the close before the last session."),
   limit: z.number().int().min(1).max(10).optional().describe(`Headlines a stock, newest first, 1 to 10: by default ${HEADLINES_A_STOCK}.`),
 });
 
-/** `since` as an instant: a New York date is its midnight; anything else must carry its offset. Null when it is neither. */
-function instantOf(since: string): Date | null {
+/** `since` as an instant: a New York date is its midnight, "7d" is seven days before now; anything else must carry its offset. Null when it is none of them. */
+function instantOf(since: string, now: Date): Date | null {
   const t = since.trim();
+  const back = /^(\d{1,3})d$/i.exec(t);
+  if (back) return new Date(now.getTime() - Number(back[1]) * DAY_MS);
   if (/^\d{4}-\d{2}-\d{2}$/.test(t)) return etInstant(t, 0);
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/.test(t)) return null;
   const d = new Date(t);
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-const stamp = (d: Date) => d.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit", timeZone: "America/New_York" }).replace(",", "");
-
 export const getNews = defineTool({
   description:
-    "Headlines on stocks since a time, from Finnhub's company news: name the stocks (`tickers`) or take every stock we hold and watch (`ours`), " +
-    "and `since` (a New York date or a time with its offset; left out, since the close before the last session). Each stock comes with the headlines whose title names its company, " +
+    "Headlines on stocks since a time, from Finnhub's company news: name the stocks (`tickers`), or take every stock we hold and watch (`ours`) or the ones in a situation (`situation`), " +
+    "and `since` (a New York date, a time with its offset, or days back; left out, since the close before the last session). Each stock comes with the headlines whose title names its company, " +
     `newest first, up to ${HEADLINES_A_STOCK} (\`limit\`: up to 10), each with its outlet and time. A stock whose news couldn't be read is named as unread, never as quiet. ` +
     "Titles only: to read a story, search the web.",
   schema,
   ui: "tool-ui" as const,
   groupId: "Reading",
-  progressLabel: (args) => (args.ours ? "Reading the news on our stocks" : `Reading the news on ${(args.tickers ?? []).join(", ")}`),
+  progressLabel: (args) => (args.ours ? "Reading the news on our stocks" : args.situation?.length ? "Reading the news on our stocks in a situation" : `Reading the news on ${(args.tickers ?? []).join(", ")}`),
 
   // The model reads the text; the screen keeps a row a headline.
   forModel: (result) => (result.ok ? result.summary : result),
 
   execute: async (args, ctx) => {
     const now = new Date();
-    const since = args.since ? instantOf(args.since) : defaultSince(now);
-    if (!since) return said(`"${args.since}" is not a time. Give a New York date, YYYY-MM-DD, or a date and time with its offset, like 2026-12-14T16:00:00-05:00.`);
+    const since = args.since ? instantOf(args.since, now) : defaultSince(now);
+    if (!since) return said(`"${args.since}" is not a time. Give a New York date, YYYY-MM-DD, a date and time with its offset, like 2026-12-14T16:00:00-05:00, or days back, like 7d.`);
     if (since >= now) return said("That time is not past yet: give a time before now.");
 
     let tickers = [...new Set((args.tickers ?? []).map((t) => t.trim().toUpperCase()).filter(Boolean))];
@@ -236,16 +239,22 @@ export const getNews = defineTool({
       const { accountStocks } = await import("@/lib/agent/account-stocks");
       tickers = (await accountStocks({ accountId: ctx.accountId, environment: ctx.runEnvironment ?? "PAPER" })).tickers;
       if (!tickers.length) return said("We hold and watch no stocks yet.");
+    } else if (args.situation?.length) {
+      // The stocks get_stocks lists in them, by its own read: the run's analyst's, or every analyst's when the run has none.
+      const { readOurStocks } = await import("@/lib/agent/tools/our-stocks");
+      const read = await readOurStocks({ situation: args.situation, detail: "line" }, ctx);
+      tickers = [...new Set(("stocks" in read.data ? (read.data.stocks?.rows ?? []) : []).map((r) => r.ticker))];
+      if (!tickers.length) return said(read.summary);
     }
-    if (!tickers.length) return said("Name the stocks in `tickers`, or pass `ours` for every stock we hold and watch.");
+    if (!tickers.length) return said("Name the stocks in `tickers`, pass `ours` for every stock we hold and watch, or `situation` for the ones in a situation.");
 
     const limit = args.limit ?? HEADLINES_A_STOCK;
     const { filed, failed } = await readNews(tickers, since, now, limit);
-    const rows: TableRow[] = [...filed].flatMap(([ticker, hs]) => hs.map((h) => ({ ticker, cells: [h.title, h.source, stamp(h.at)] })));
+    const rows: TableRow[] = [...filed].flatMap(([ticker, hs]) => hs.map((h) => ({ ticker, cells: [h.title, h.source, when(h.at, now)] })));
     const items: ToolUIItem[] = rows.length
       ? [{ kind: "table", columns: ["Headline", "Source", "When"], rows }]
-      : [{ kind: "generic", text: `No headlines since ${stamp(since)} ET.` }];
+      : [{ kind: "generic", text: `No headlines since ${when(since, now)} ET.` }];
     if (failed.length) items.push({ kind: "generic", text: `The news on ${failed.join(", ")} couldn't be read.` });
-    return { summary: headlinesText(filed, since, failed, limit), data: { items }, sources: [] };
+    return { summary: headlinesText(filed, since, now, failed, limit), data: { items }, sources: [] };
   },
 });

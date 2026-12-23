@@ -313,7 +313,8 @@ export const morningResearch = inngest.createFunction(
 
         // 2c. The request: its up-front calls made by the engine through the
         // run's own tools (the analyst, its playbooks, the market, its book,
-        // its trades, the week's filings and reports); the kickoff from the run input.
+        // its trades, its work list's headlines, the week's filings and reports);
+        // the kickoff from the run input.
         const contextRun: Parameters<typeof morningRunRequest>[0] = {
           subject: { kind: "analyst", userId: config.userId, accountId: config.accountId, environment: runEnvironment, analystId: config.id },
           now: new Date(),

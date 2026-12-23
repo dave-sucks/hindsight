@@ -49,8 +49,8 @@ export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow">, 
 /**
  * The morning run's request: its record (lib/agent/engine/agents/morning-run.ts),
  * its up-front calls made for the analyst through the run's tools (the
- * analyst, its playbooks, the market, the digest, its book, its trades, the
- * week's filings and reports), and the schedule's kickoff, written from them.
+ * analyst, its playbooks, the market, the digest, its book, its trades, its
+ * work list's headlines, the week's filings and reports), and the schedule's kickoff, written from them.
  * The cron and the Run button send the same request.
  */
 export async function morningRunRequest(run: UpFrontRun<SubjectOf<"analyst">>, runInput: Pick<RunInput, "triggersMatchingNow" | "portfolio">): Promise<BuiltRequest> {
