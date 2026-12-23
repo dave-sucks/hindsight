@@ -13,7 +13,7 @@ import type { Condition, Direction, SettingDef, VariableId, Watch, When } from "
 import { directionWords, type MeasureDef } from "./condition/measure";
 import { MEASURES, STOCK_MEASURES, declaredOnly, settingDefs } from "./condition/catalog";
 import { notACondition, refusalOf } from "./condition/valid";
-import { DATE_VARIABLES, PRICE_VARIABLES, variableDef } from "./condition/variables";
+import { DATE_VARIABLES, variableDef } from "./condition/variables";
 import { settingRefusal } from "./condition/range";
 import { FIRE_MODES, isFireMode } from "./fire-mode";
 import { PLACEHOLDERS } from "@/lib/agent/knowledge/setups";
@@ -54,11 +54,11 @@ let keyedPricePredicate: ReturnType<typeof buildPredicateInputSchema> | undefine
 /** A chart key in place of a number ({pivot}, {gapDayHigh}): edit_triggers writes today's number before the save. */
 export const CHART_KEY = /^\{[A-Za-z0-9]+\}$/;
 export const isChartKey = (v: unknown): v is string => typeof v === "string" && CHART_KEY.test(v);
-/** A key's name sent without its braces ("baseLow"), as the key. A name that is also a line (high20) or a measure (price) stays as it was sent. */
-const keyNamed = (v: unknown): unknown =>
-  typeof v === "string" && Object.hasOwn(PLACEHOLDERS, `{${v}}`) && !PRICE_VARIABLES.some((x) => x.id === v) && !Object.hasOwn(MEASURES, v) ? `{${v}}` : v;
 /** The measures whose number a key can stand for: a price, and a move measured from a line. */
 const KEYED: ReadonlySet<string> = new Set(["price", "move"]);
+/** A key's name sent without its braces ("baseLow"), as the key. A name that is a line these measures read (high20) or a measure's own (price) stays as it was sent. */
+const keyNamed = (v: unknown): unknown =>
+  typeof v === "string" && Object.hasOwn(PLACEHOLDERS, `{${v}}`) && !Object.hasOwn(MEASURES, v) && ![...KEYED].some((id) => lineIds(MEASURES[id as Watch]).includes(v)) ? `{${v}}` : v;
 
 /** The condition with each key read as 1, so its shape is checked before code prices it. */
 function keysAsOne(w: unknown): unknown {

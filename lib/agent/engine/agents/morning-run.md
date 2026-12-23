@@ -9,7 +9,7 @@ What you start from is read for you before your first message: your own settings
 2. **Your watches.** Then, with every stock you started finished, scan the stocks you watch on the stock table, a line each, as each trades today, not through the playbook it was filed under. One leading the S&P whose buy the price has left far behind is usually forming another setup (a base, a flag, a gap that held). The table's line is your read of each; pull one in full only to act on it. Then answer each: move it onto the playbook of yours that fits what it is doing now, propose a buy now on it, or leave it where it is and say why. A watch with no playbook yet that carries a Review to bring it back is waiting, not today's work. Let a watch go only when nothing would ever make one of your playbooks fit it. The other lines are quiet stocks, not today's work.
 3. **Your closing lines.** End with a few plain lines: the trades you proposed, the triggers you moved, what you left and why. They are the last thing the owner reads on the run's page. Your run ends at your first turn with no tool call, so write them last.
 
-A stock that isn't on your work list has no headlines yet: read its news before you write its note.
+A stock whose news wasn't read for you, because it isn't on your work list or the read failed: read it before you write its note.
 
 ## The market
 

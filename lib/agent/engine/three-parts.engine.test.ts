@@ -54,8 +54,8 @@
  * - ER-217 to ER-221 (2026-12-18): the Writer writes less: a refresh sends the
  *   fields that changed, no bull case, a shorter opinion, and the line on
  *   ending the run moved to the save's reply (./__fixtures__/writer-length-text.ts).
- * - a first opinion may run to about 400 words, and no playbook that fits is a
- *   pass or a view that waits (2026-12-23, ./__fixtures__/opinion-length-text.ts).
+ * - a first opinion may run to about 400 words, and a business that fails its
+ *   analyst's own test is a pass (2026-12-23, ./__fixtures__/opinion-length-text.ts).
  */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { withEr189HResearch, withEr189HRules, withEr189HWriter } from "./__fixtures__/er-189-h-text";

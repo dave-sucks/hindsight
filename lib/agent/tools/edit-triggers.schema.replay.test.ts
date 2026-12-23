@@ -123,6 +123,8 @@ describe("production calls of Dec 1–9 parse to the ops they made", () => {
   it("a name that is also a line stays the line, and a name that is neither is refused", () => {
     const add = (value: string) => ({ thesis_id: "t6", add: [{ condition: { watch: "price", is: "above", value }, action: "REVIEW", reason: "A new high." }] });
     expect(parse("the morning run", add("high20"))).toEqual({ thesis_id: "t6", add: [{ predicate: { watch: "price", is: "above", variable: "high20" }, action: "REVIEW", rationale: "A new high." }] });
+    // The 52-week low is a key and no line a price reads, so its bare name can only be the key.
+    expect(parse("the morning run", add("low52"))).toEqual({ thesis_id: "t6", add: [{ predicate: { watch: "price", is: "above", value: "{low52}" }, action: "REVIEW", rationale: "A new high." }] });
     for (const value of ["price", "gapHigh"]) expect(schemaFor(CALLERS["the morning run"]).safeParse(add(value)).success).toBe(false);
     expect(schemaFor(CALLERS["the morning run"]).safeParse({ thesis_id: "t6", edit: [{ id: "a1", value: "high20", reason: "A new high." }] }).success).toBe(false);
   });

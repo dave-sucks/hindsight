@@ -113,8 +113,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-22: +960, ER-261: the outlook has five steps, and outlook.md says what each means: the stock from today's price against the market, not the company.
   // 2026-12-22: +305, ER-263: how long an opinion runs and what it grows with, said once, for a review and the Writer both (how-an-opinion-builds.md).
   // 2026-12-22: +63, ER-257: the morning run's list of what is read for it names its work list's headlines of the last week.
-  // 2026-12-23: +81, the morning run: a stock's row and headlines are its read, not read again but for a later price, and a stock off the work list has its news read; an opinion may run to about 400 words (−1).
-  daily: 46_663,
+  // 2026-12-23: +111, the morning run: a stock's row and headlines are its read, not read again but for a later price, and a stock whose news wasn't read for it has it read; an opinion may run to about 400 words (−1).
+  daily: 46_693,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -275,8 +275,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
   // 2026-12-22: +995, ER-261: the opinion's rules import outlook.md, what each of the outlook's five steps means.
   // 2026-12-22: +283, ER-263: how long an opinion runs and what it grows with, said once, for a review and the Writer both (how-an-opinion-builds.md).
-  // 2026-12-23: +222, no playbook that fits is a pass (the business fails a test the strategy sets) or a view that waits (the chart, the market or the calendar); an opinion may run to about 400 words.
-  writer: 17_854,
+  // 2026-12-23: +180, a business that fails a test its analyst's strategy sets is a pass, and a chart, a market, a calendar or an unchecked test is a view that waits; an opinion may run to about 400 words.
+  writer: 17_812,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
