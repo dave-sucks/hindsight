@@ -52,6 +52,7 @@ describe("the row", () => {
     for (const k of ["playbook_checks", "setup"]) expect([k, k in named]).toEqual([k, false]);
     // A stock filed under none and one never filed both say "none", the word the stock table's Playbook column says (playbookName); never the tools' "NONE".
     expect(String(rowForModel(mu({ setupId: "NONE" })).stock)).toBe("MU · held · long · none · outlook neutral · conviction MEDIUM");
+    expect(String(rowForModel(mu({ outlook: "VERY_BEARISH" })).stock)).toContain(" · outlook very bearish · ");
     expect(String(rowForModel(mu({ setupId: null })).stock)).toContain(" · none · ");
   });
 

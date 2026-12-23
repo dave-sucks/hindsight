@@ -5,6 +5,7 @@
  * lib/agent/thesis-review.ts), so this tool is on no run's list.
  */
 import { z } from "zod";
+import { outlookWords } from "@/lib/thesis/outlook";
 import { defineTool } from "@/lib/agent/define-tool";
 import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
@@ -24,7 +25,7 @@ export const setConviction = withReplyLines(defineTool({
   }),
   ui: "tool-ui" as const,
   gateLog: "set_conviction",
-  progressLabel: (args) => (args.conviction ? `Setting conviction ${args.conviction}` : `Setting outlook ${args.outlook ?? ""}`),
+  progressLabel: (args) => (args.conviction ? `Setting conviction ${args.conviction}` : `Setting outlook ${args.outlook ? outlookWords(args.outlook) : ""}`),
   forModel: withoutCard,
   execute: async (args, ctx) =>
     withTriggersNow(

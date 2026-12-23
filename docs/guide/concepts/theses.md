@@ -32,7 +32,17 @@ Before writing a decision note, an agent looks up the stock's latest news, so th
 
 A thesis has two pieces of state, and every [review](reviews.md) by its analyst ends with one note and its verdict.
 
-**Outlook** is what we expect of the stock from here: bullish, neutral or bearish, and the opinion says why. The Writer must set it, with the opinion, on every thesis it writes. Nothing fills it in from the direction: a thesis written before outlooks existed has none, reads "Not rated", and gets one at its analyst's first review. The analyst may change it at any review, on any verdict: a rally that uses up the upside turns bullish into neutral while nothing about the company changed. No code acts on it. It shows as a pill beside Holding or Watching, and an agent reads the word on the stock's line and the opinion on its row.
+**Outlook** is what we expect of the stock from today's price, against the market, over the time we would hold it, and the opinion says why. It rates the stock, not the company, in five steps:
+
+- **Very bullish:** well ahead of the market; the analyst can name what should drive it and what the price has wrong.
+- **Bullish:** ahead of the market: more is likely to lift it from here than to sink it.
+- **Neutral:** about what the market does: the price already counts the good, or the good and the bad weigh about the same. "I like the company, but not at this price" is neutral.
+- **Bearish:** behind the market: the price assumes more than we expect, or the trouble isn't all in it yet.
+- **Very bearish:** a large fall, with its cause named and not yet in the price.
+
+Until Dec 22, 2026 there were three steps and no word on what each meant; most stocks sat on Bullish, many of them good companies the opinion said not to buy at that price. Nothing sets how many stocks sit on each step, or ties one to the conviction or the verdict. Outlooks saved before then stay as they were until a review moves them.
+
+The Writer must set it, with the opinion, on every thesis it writes. Nothing fills it in from the direction: a thesis written before outlooks existed has none, reads "Not rated", and gets one at its analyst's first review. The analyst may change it at any review, on any verdict: a rally that uses up the upside can turn bullish into neutral while nothing about the company changed. No code acts on it. It shows as a pill beside Holding or Watching, and an agent reads the word on the stock's line and the opinion on its row.
 
 **Conviction** is how confident we are in the belief as written, whichever way it points:
 

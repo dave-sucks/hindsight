@@ -267,7 +267,7 @@ export function validateThesisDecision(
     }
     // What it expects of the stock is the Writer's main judgment: never left out, never guessed from the direction.
     if (!kept("outlook") && !d.outlook) {
-      errors.push("outlook: required for LONG/SHORT — BULLISH, NEUTRAL or BEARISH: what you expect of the stock from here.");
+      errors.push("outlook: required for LONG/SHORT — VERY_BULLISH, BULLISH, NEUTRAL, BEARISH or VERY_BEARISH: what you expect of the stock from today's price.");
     }
     if (!kept("opinion") && (!d.opinion || d.opinion.trim().length === 0)) {
       errors.push("opinion: required. Your full view of the stock at today's price: two or three sentences that stand alone, then the reasoning with its numbers.");

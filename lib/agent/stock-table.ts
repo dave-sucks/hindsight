@@ -10,6 +10,7 @@
  * item for get_stocks). Pure: no database, safe in the browser.
  */
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
+import { outlookWords } from "@/lib/thesis/outlook";
 import { playbookName } from "@/lib/agent/knowledge/setups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import type { SituationCode } from "@/lib/agent/situations";
@@ -68,7 +69,7 @@ export interface StockTableRow {
   since?: SinceFacts | null;
   /** The stock's own triggers, each its sentence with where its line is and how far the price is from it (lib/agent/triggers/distance.ts). */
   triggers?: string[];
-  /** The analyst's outlook: bullish, neutral or bearish; "not rated" on a stock with a view and no outlook yet. */
+  /** The analyst's outlook, very bullish to very bearish; "not rated" on a stock with a view and no outlook yet. */
   outlook: string | null;
   conviction: string | null;
   /** The next earnings report, YYYY-MM-DD, when the calendar has it, and the days to it. */
@@ -236,7 +237,7 @@ export function stockCell(row: StockTableRow, col: StockColumn): string {
   const v = row[col.key];
   if (v == null || v === "" || (Array.isArray(v) && v.length === 0)) return NONE;
   if (Array.isArray(v)) return v.join(", ");
-  if (typeof v === "string") return col.key === "conviction" || col.key === "outlook" ? v.toLowerCase() : v;
+  if (typeof v === "string") return col.key === "outlook" ? outlookWords(v) : col.key === "conviction" ? v.toLowerCase() : v;
   if (typeof v !== "number") return String(v);
   switch (col.kind) {
     case "money":
