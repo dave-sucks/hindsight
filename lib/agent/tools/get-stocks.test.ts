@@ -108,6 +108,10 @@ describe("get_stocks", () => {
     expect(r.data.text).toContain("| days_since_high | base_days | base_depth | strength_rank");
     const inBase = await screen({ filters: [{ column: "base_days", min: 20 }] });
     expect(inBase.data.table!.extraColumns!.map((c) => c.key)).toEqual(["days_since_high", "base_days", "base_depth", "strength_rank"]);
+    // Named stocks narrowed by a screen's filter are a screen too; one with no screen row is dashes, so its cells keep their columns.
+    const named = await screen({ tickers: ["PANW", "ZZZZ"], sort_by: "volume" });
+    expect(rowsOf(named).map((x) => [x.ticker, ...x.extra!])).toEqual([["PANW", "10", "24", "+12.3%"], ["ZZZZ", "—", "—", "—"]]);
+    expect(rowsOf(await screen({ tickers: ["PANW"], trends: ["UPTREND"] }))[0].extra).toEqual(["10", "24", "+12.3%"]);
     expect((await screen({ tickers: ["PANW"] })).data.table!.extraColumns).toBeUndefined();
   });
 

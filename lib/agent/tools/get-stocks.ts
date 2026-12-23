@@ -61,7 +61,7 @@ const SORT_KEYS: readonly string[] = ["market_cap", ...NUMERIC_KEYS];
 
 /** The filter columns a row already shows among the market columns, so a screen on them adds no column. */
 const IN_MARKET_COLUMNS: ReadonlySet<string> = new Set(["move_today", "move_5d", "vs_sma21", "vs_sma50", "strength_1m", "strength_3m", "off_high52", "volume"]);
-/** The columns every screened row carries: how long since its high and its base, so a list shows which stocks are set up before any is read. */
+/** The columns every screened row carries: how long since its high, and how long and deep its base is, so a list shows which stocks are set up before any is read. */
 const CHART_COLUMNS: readonly NumericField[] = NUMERIC_FIELDS.filter((f) => ["days_since_high", "base_days", "base_depth"].includes(f.key));
 
 /** The columns, once, a line a group: "Moves: move_today (% vs prior close), move_5d, move_20d (% over that many sessions), …". From the catalog, never typed twice. */
@@ -458,11 +458,11 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
   });
 
   // The columns beyond the market columns, on a screen: the chart's, each one filtered or sorted on, and the quarter a company figure is of.
-  const extraCols: NumericField[] = (named.length && !args.filters?.length && !args.sort_by ? [] : [...new Set([...CHART_COLUMNS, ...answer.columns])]).filter((c) => !IN_MARKET_COLUMNS.has(c.key));
+  const extraCols: NumericField[] = (named.length && !isScreen(args) ? [] : [...new Set([...CHART_COLUMNS, ...answer.columns])]).filter((c) => !IN_MARKET_COLUMNS.has(c.key));
   const quarter = extraCols.some((c) => FIGURE_KEYS.has(c.key));
-  const extraCells = (s: ScreenStock) => [
-    ...extraCols.map((c) => formatValue(s.values[c.column], c.unit)),
-    ...(quarter ? [typeof s.values.lastQuarterEnd === "string" ? s.values.lastQuarterEnd : "—"] : []),
+  const extraCells = (s: ScreenStock | undefined) => [
+    ...extraCols.map((c) => formatValue(s?.values[c.column], c.unit)),
+    ...(quarter ? [typeof s?.values.lastQuarterEnd === "string" ? s.values.lastQuarterEnd : "—"] : []),
   ];
   // A stock asked for by name and not in the screen table (too new for a chart) is still its row, when nothing was filtered.
   const unscreened = asked.filter((t) => !all.some((s) => s.ticker === t));
@@ -470,8 +470,7 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
   const market = named.length ? namedFacts : await source.market(shownTickers, ctx).catch(() => new Map<string, MarketFacts>());
   const screened = new Map(answer.shown.map((s) => [s.ticker, s]));
   const rows = shownTickers.map((t) => {
-    const s = screened.get(t);
-    const extra = [...(s && (extraCols.length || quarter) ? extraCells(s) : []), ...(events ? eventCells(eventOf.get(t)) : [])];
+    const extra = [...extraCells(screened.get(t)), ...(events ? eventCells(eventOf.get(t)) : [])];
     return stockRowOf(t, marketCells(market.get(t) ?? NO_FACTS, now), { ours: ours.get(t) ?? null, extra: extra.length ? extra : undefined });
   });
   const closeOf = pool[0]?.asOf ?? all[0]?.asOf ?? null;
