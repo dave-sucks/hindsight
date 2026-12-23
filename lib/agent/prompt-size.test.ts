@@ -111,7 +111,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-21: +71, ER-244: the sell-off leader's add asks for a day the stock is up 1% or more, in its trigger and its words.
   // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
   // 2026-12-22: +960, ER-261: the outlook has five steps, and outlook.md says what each means: the stock from today's price against the market, not the company.
-  daily: 46_214,
+  // 2026-12-22: +305, ER-263: how long an opinion runs and what it grows with, said once, for a review and the Writer both (how-an-opinion-builds.md).
+  daily: 46_519,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -203,7 +204,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: +261, ER-223: the same How a review ends.
   // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
   // 2026-12-22: +960, ER-261: the outlook has five steps, and outlook.md says what each means: the stock from today's price against the market, not the company.
-  tactical: 20_142,
+  // 2026-12-22: +305, ER-263: how long an opinion runs and what it grows with, said once, for a review and the Writer both (how-an-opinion-builds.md).
+  tactical: 20_447,
   // 2026-11-05: +487, the setup prices a view and never decides one; a view you'd look at again is a watch with its review, not a pass; the floor's note says what a close below it means.
   // 2026-11-13: +177, what would prove it wrong is the business, never a stock price, an average, a high or low, or a gap; the belief has no stock price.
   // 2026-11-13: +99, when the first message has what the chat already found, research only what that leaves open.
@@ -269,7 +271,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: −238, ER-217 to ER-221: the opinion 150 to 250 words, the bull case gone, the bear case two or three risks no KPI watches, a refresh sends only the fields that changed, and the ER-196 sentence and "if they fit, say so in one line" leave the instructions for the save's reply.
   // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
   // 2026-12-22: +995, ER-261: the opinion's rules import outlook.md, what each of the outlook's five steps means.
-  writer: 17_349,
+  // 2026-12-22: +283, ER-263: how long an opinion runs and what it grows with, said once, for a review and the Writer both (how-an-opinion-builds.md).
+  writer: 17_632,
   // 2026-11-05: +377, discovery's dispatch step sends the chat's notes and, for someone's thesis, the post itself (research_notes, idea_source).
   // 2026-11-06: +76, "(PASS with status WATCHING is for a stock you haven't formed a view on yet)" in discovery's watch step.
   // 2026-11-14: +156, the approval schema: a trigger's proposal has no expiresAt, stays open or is WITHDRAWN on the close, and keeps its proposedPrice.
@@ -336,7 +339,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-18: +800, ER-226: the same When the stop doesn't fit the buy.
   // 2026-12-21: +154, How you write shows the one-line note beside the paragraph: with nothing new, the whole note is one line.
   // 2026-12-22: +995, ER-261: the opinion's rules import outlook.md, what each of the outlook's five steps means.
-  chat: 23_190,
+  // 2026-12-22: +264, ER-263: how long an opinion runs and what it grows with, said once, for a review and the Writer both (how-an-opinion-builds.md).
+  chat: 23_454,
 };
 
 /**
@@ -476,7 +480,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-21: +126, get_stocks: higher_low is the height of the low, not of the price, and reports_within_days is the next report, never one already out.
   // 2026-12-21: +206, get_stocks: trend_template names its 8 checks, so a playbook's uptrend isn't rebuilt from other columns.
   // 2026-12-22: +150, ER-261: the outlook takes five steps, each named in its field.
-  "research-run": 35_795,
+  // 2026-12-22: −7, ER-263: get_stocks says a row has the opinion whole.
+  "research-run": 35_788,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -583,7 +588,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-19: +60, ER-237: the same write_note verdict.
   // 2026-12-21: +19, ER-243: the chart keys edit_triggers lists name {gapDayHighChase} (5% above the gap day's high).
   // 2026-12-22: +150, ER-261: the outlook takes five steps, each named in its field.
-  tactical: 26_027,
+  // 2026-12-22: −7, ER-263: get_stocks says a row has the opinion whole.
+  tactical: 26_020,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -718,7 +724,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-21: +126, get_stocks: higher_low is the height of the low, not of the price, and reports_within_days is the next report, never one already out.
   // 2026-12-21: +206, get_stocks: trend_template names its 8 checks, so a playbook's uptrend isn't rebuilt from other columns.
   // 2026-12-22: +150, ER-261: the outlook takes five steps, each named in its field.
-  principal: 46_066,
+  // 2026-12-22: −7, ER-263: get_stocks says a row has the opinion whole.
+  principal: 46_059,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 /** The trigger run is sent its tools with its stock set (tactical-run.ts), so it is measured that way. */

@@ -194,7 +194,7 @@ a cut of today's lines. (`row`, not "card": a card is a waiting trade.)
 | catalyst, last_report, chart, kpis | | yes | yes |
 | research, street | | their one line | yes |
 | conviction_rationale, belief | | the first sentence | whole |
-| opinion | | its first paragraph | whole |
+| opinion | | whole (ER-263) | whole |
 | said (Activity) | | since the last look | the 45 days |
 | playbook_checks, company, supersededBy, bull_case, bear_case, history, paper_record | | | yes |
 

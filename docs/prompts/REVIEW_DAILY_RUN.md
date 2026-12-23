@@ -70,7 +70,7 @@ For each thesis the run touched (look at `ThesisUpdate WHERE runId = X` joined t
 `Thesis`):
 
 1. **The opinion, the claim and the bear case populated?** A thesis that's been through the Writer (`researchUpdatedAt IS NOT NULL`) should have `outlookReason`, `coreBelief` and `bearCase` non-null. PASSED theses commonly only populate `bearCase`: that's expected.
-2. **The opinion substantive?** Specific numbers / dates / named events, in about 150 to 250 words. Generic strings ("strong fundamentals", "good momentum", "positive sentiment") fail this check.
+2. **The opinion substantive?** Specific numbers / dates / named events, in about 150 to 250 words when first written. Generic strings ("strong fundamentals", "good momentum", "positive sentiment") fail this check.
 3. **`bearCase.bullets[]` substantive AND adversarial?** Two or three risks no KPI already watches. A LONG thesis with a vapor bear case ("market correction", "macro risk") is a quality failure even if the run is otherwise clean. Quote the bear bullets in the review when they're vapor.
 4. **`coreBelief` still holds?** Read the run's `update_thesis` rationale — did the agent re-evaluate the belief against today's price + news, or skip it? If price has moved >10% or a named catalyst landed since `researchUpdatedAt`, expect either a belief-edit or a refresh dispatch. If neither happened, flag it.
 5. **`keyAssumptions` falsifiable?** Each entry should be checkable. "Company will keep growing" is not. "US commercial revenue ≥40% YoY through Q4 2026" is. List unfalsifiable assumptions by ticker.

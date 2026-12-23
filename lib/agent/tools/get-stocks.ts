@@ -114,7 +114,7 @@ const schema = ourSchema.omit({ tickers: true, since: true, sort_by: true, limit
     .enum(DEPTHS)
     .optional()
     .describe(
-      "How much of every stock. line: a line each, one table. row: our stocks a block each, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the whole opinion, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for a list or a screen.",
+      "How much of every stock. line: a line each, one table. row: our stocks a block each, with the opinion whole, the other long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for a list or a screen.",
     ),
   sort_by: z
     .string()
@@ -281,7 +281,7 @@ const tickersOf = (asked: string[] | undefined) => [...new Set((asked ?? []).map
 
 /** What a row and a full read hold: said once, in both descriptions. */
 const AT_A_DEPTH =
-  "At row a stock's block has its table line's cells (its position, the move since its status began) and its chart line, then its situations, any trade waiting, every trigger with its id and its distance from the price (a holding's floor says so on its own line, with what the position risks at it), the belief, the opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the whole opinion, the bear case, every trigger's reason, the whole 45 days of Activity and, for up to " +
+  "At row a stock's block has its table line's cells (its position, the move since its status began) and its chart line, then its situations, any trade waiting, every trigger with its id and its distance from the price (a holding's floor says so on its own line, with what the position risks at it), the belief, the whole opinion, the KPIs, its Activity (`said`) and Wall Street's view (`street`); full adds what the company does, the bear case, every trigger's reason, the whole 45 days of Activity and, for up to " +
   `${FULL_LIMIT} named stocks, the market whole (the chart's levels, swings, base and gaps; the company; its last eight reports and the next; the valuation). A stock sold in the last two weeks that no run has answered for is in the just sold situation, at its retired status. `;
 const NO_NEWS = " No news: the web search has it.";
 
@@ -323,7 +323,7 @@ export const getStocksOver = (source: StocksSource) =>
       onOneStock(ctx)
         ? all.pick(READ_FIELDS).extend({
             detail: all.shape.detail.describe(
-              "How much of every stock. line: a line each, one table. row: a block each, with the long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the whole opinion, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for the rest.",
+              "How much of every stock. line: a line each, one table. row: a block each, with the opinion whole, the other long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for the rest.",
             ),
           })
         : all,

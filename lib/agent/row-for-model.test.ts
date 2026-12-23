@@ -185,7 +185,8 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     for (const k of ["bear_case", "history", "company", "supersededBy", "paper_record"]) expect([k, k in row]).toEqual([k, false]);
     // A cut text ends "…": the row says it is short of the whole.
     expect(row.belief).toBe("IOT drifts to $47 within 60 days. …");
-    expect(row.opinion).toBe("Bullish at $40.51: the drift holds. …");
+    // The opinion comes whole: a review builds on it, so it reads all of it (ER-263).
+    expect(row.opinion).toBe("Bullish at $40.51: the drift holds.\n\nThe second paragraph, the detail.");
     expect(row.triggers).toEqual([
       "Sell if below $40.80 · fired 10-07 10:40 ET [id t_fl]",
       "Review if above $47 · set by hand [id t_ta]",

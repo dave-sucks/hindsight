@@ -1,0 +1,1 @@
+A view of a stock builds over many reviews. A good analyst, a month in, still knows what the last report proved, what doubt is left and why it matters, and what would change their mind. A first opinion runs about 150 to 250 words, and after that it grows only with what is still open: what is settled comes down to a line.
