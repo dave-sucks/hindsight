@@ -12,7 +12,7 @@ import { refusalReason, TRADE_TOOLS, tradeOfTool } from "@/lib/portfolio/attempt
 
 export type ReviewDecision = "BUY" | "ADD" | "TRIM" | "SELL" | "STOP_WATCHING" | "PASS" | "HOLD" | "KEEP_WATCHING";
 
-const DECISION_OF_INTENT: Readonly<Record<string, ReviewDecision>> = { OPEN: "BUY", ADD: "ADD", PARTIAL_CLOSE: "TRIM", CLOSE: "SELL" };
+export const DECISION_OF_INTENT: Readonly<Record<string, ReviewDecision>> = { OPEN: "BUY", ADD: "ADD", PARTIAL_CLOSE: "TRIM", CLOSE: "SELL" };
 
 /** What a run did on one stock. */
 export interface ReviewFacts {

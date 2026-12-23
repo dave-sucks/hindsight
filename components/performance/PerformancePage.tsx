@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TradingTab, TRADING_RANGES, type TradingRange } from '@/components/performance/TradingTab';
 import { AgentWorkTab, stocksIn } from '@/components/performance/AgentWorkTab';
+import { DecisionsTab } from '@/components/performance/DecisionsTab';
 import { HealthTab } from '@/components/performance/HealthTab';
 import { ThesesTab } from '@/components/performance/ThesesTab';
 import { ALL_AGENTS, ANSWERS, NO_AGENT, type AnswerFilter, type StatusSlice } from '@/lib/performance/theses-terms';
@@ -11,19 +12,22 @@ import { AnalystFilter, Pick, Segments, useLoad, useRanges } from '@/components/
 import { RANGES, type RangeDays } from '@/lib/performance/agent-work-terms';
 import type { AccountLoad } from '@/lib/performance/account';
 import type { Facts, Trades } from '@/lib/performance/facts';
+import type { Decisions } from '@/lib/performance/decisions';
 import type { Theses } from '@/lib/performance/theses';
 
-export type Tab = 'trading' | 'agent-work' | 'health' | 'theses';
+export type Tab = 'trading' | 'agent-work' | 'health' | 'theses' | 'decisions';
 const ALL_STOCKS = 'all';
 const DAYS = RANGES.map((d) => ({ value: String(d), label: `${d}D` }));
 
 /**
  * /performance: how the closed trades did (Trading), what the agents looked at
  * and what came of it (Agent work), whether the machinery ran (Health), and
- * what the research answered and how those stocks did (Theses). One row holds
+ * what the research answered and how those stocks did (Theses), and how each
+ * kind of decision did against the S&P (Decisions). One row holds
  * the tabs and every filter: the analyst for the whole page, the stock on Agent
  * work, the discovery agent and the first answer on Theses, and the date range
- * (Agent work and Health share theirs, Trading and Theses theirs). A link opens
+ * (Agent work and Health share theirs, Trading and Theses theirs; Decisions
+ * keeps its own, since a decision takes 42 trading days to score). A link opens
  * a tab and the Theses list's slice: /performance?tab=theses&status=passed.
  */
 export default function PerformancePage({ analysts, initialTab = 'trading', initialStatus = 'all' }: {
@@ -35,12 +39,16 @@ export default function PerformancePage({ analysts, initialTab = 'trading', init
   const [days, setDays] = useState<RangeDays>(30);
   // A link to the research opens on all of it.
   const [range, setRange] = useState<TradingRange>(initialTab === 'theses' ? 'all' : '90');
+  const [decisionRange, setDecisionRange] = useState<TradingRange>('all');
   const [discovery, setDiscovery] = useState<string>(ALL_AGENTS);
   const [answer, setAnswer] = useState<AnswerFilter>('all');
   const [status, setStatus] = useState<StatusSlice>(initialStatus);
   // The research loads the first time its tab opens, then stays.
   const [thesesAsked, setThesesAsked] = useState(initialTab === 'theses');
   if (tab === 'theses' && !thesesAsked) setThesesAsked(true);
+  // So do the decisions.
+  const [decisionsAsked, setDecisionsAsked] = useState(initialTab === 'decisions');
+  if (tab === 'decisions' && !decisionsAsked) setDecisionsAsked(true);
   // The agents' rows, loaded once per date range and shared by the tabs that read them.
   const facts = useRanges<Facts>((d) => `/api/performance/facts?days=${d}`);
   // Every closed trade, loaded once: the Trading tab's range and group-by are counted in the browser.
@@ -48,6 +56,7 @@ export default function PerformancePage({ analysts, initialTab = 'trading', init
   // The account's value less the money put in waits on the broker, so it is its own load.
   const account = useLoad<AccountLoad>('/api/performance/account');
   const theses = useLoad<Theses>(thesesAsked ? '/api/performance/theses' : null);
+  const decisions = useLoad<Decisions>(decisionsAsked ? '/api/performance/decisions' : null);
 
   // A stock chosen under one analyst or range is dropped when the next has nothing on it.
   const stocks = stocksIn(facts.got[days]?.data, analyst);
@@ -70,6 +79,7 @@ export default function PerformancePage({ analysts, initialTab = 'trading', init
             <TabsTrigger value="agent-work">Agent work</TabsTrigger>
             <TabsTrigger value="health">Health</TabsTrigger>
             <TabsTrigger value="theses">Theses</TabsTrigger>
+            <TabsTrigger value="decisions">Decisions</TabsTrigger>
           </TabsList>
           <div className="flex flex-wrap items-center gap-2">
             <AnalystFilter analysts={analysts} value={analyst} onChange={setAnalyst} />
@@ -80,7 +90,9 @@ export default function PerformancePage({ analysts, initialTab = 'trading', init
             </>}
             {tab === 'trading' || tab === 'theses'
               ? <Segments label="Date range" items={TRADING_RANGES} value={range} onChange={setRange} />
-              : <Segments label="Date range" items={DAYS} value={String(days)} onChange={(v) => setDays(Number(v) as RangeDays)} />}
+              : tab === 'decisions'
+                ? <Segments label="Date range" items={TRADING_RANGES} value={decisionRange} onChange={setDecisionRange} />
+                : <Segments label="Date range" items={DAYS} value={String(days)} onChange={(v) => setDays(Number(v) as RangeDays)} />}
           </div>
         </div>
         <TabsContent value="trading">
@@ -94,6 +106,9 @@ export default function PerformancePage({ analysts, initialTab = 'trading', init
         </TabsContent>
         <TabsContent value="theses">
           <ThesesTab analyst={analyst} discovery={discovery} answer={answer} range={range} status={status} setStatus={setStatus} load={theses} />
+        </TabsContent>
+        <TabsContent value="decisions">
+          <DecisionsTab analyst={analyst} range={decisionRange} load={decisions} />
         </TabsContent>
       </Tabs>
     </div>

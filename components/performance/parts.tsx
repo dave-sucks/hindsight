@@ -117,6 +117,18 @@ export type Stat = { label: string; value: string; note?: string; tone?: "positi
 const STAT_COLUMNS: Record<number, string> = { 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" };
 const TONE = { positive: "text-positive", negative: "text-negative" } as const;
 
+const tenth = (x: number) => Math.round(x * 10) / 10 || 0;
+/** A figure's tone, from a percent; none for one that shows as 0.0. */
+export const toneOf = (x: number | null) => (x == null || tenth(x) === 0 ? undefined : x > 0 ? "positive" as const : "negative" as const);
+/** A fraction (0.05) as a signed percent ("+5.0%"). */
+export const pctOf = (x: number) => `${tenth(100 * x) > 0 ? "+" : ""}${tenth(100 * x).toFixed(1)}%`;
+/** The same, in its tone; "—" with none. */
+export const signed = (x: number | null) => {
+  if (x == null) return "—";
+  const tone = toneOf(100 * x);
+  return <span className={`tabular-nums ${tone === "positive" ? "text-positive" : tone === "negative" ? "text-negative" : ""}`}>{pctOf(x)}</span>;
+};
+
 /** A tab's headline figures in one strip. */
 export function Stats({ stats }: { stats: Stat[] }) {
   return (
