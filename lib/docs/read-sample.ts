@@ -96,7 +96,7 @@ const CRWD_LINE: StockTableRow = {
     "Review if within 5 days before earnings",
     "Review every 30 days",
   ],
-  outlook: "BULLISH", conviction: "MEDIUM", nextReport: null, reportDays: null, waiting: "sell 14",
+  outlook: "BULLISH", opinionWritten: "2026-10-14", opinionDays: 2, conviction: "MEDIUM", nextReport: null, reportDays: null, waiting: "sell 14",
 };
 
 /** One read as the model gets it, as text: the one line as is; a row as `key: value` lines, a list's items joined. */

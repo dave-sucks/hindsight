@@ -488,7 +488,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-22: −7, ER-263: get_stocks says a row has the opinion whole.
   // 2026-12-22: +57, get_stocks: every screened row says how long since the high and the stock's base.
   // 2026-12-22: +253, ER-257: get_news takes our stocks in a situation, and `since` as days back (7d).
-  "research-run": 36_098,
+  // 2026-12-24: +60, ER-266: get_stocks lists our stocks by outlook too (sort_by).
+  "research-run": 36_158,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -733,7 +734,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-22: +150, ER-261: the outlook takes five steps, each named in its field.
   // 2026-12-22: −7, ER-263: get_stocks says a row has the opinion whole.
   // 2026-12-22: +57, get_stocks: every screened row says how long since the high and the stock's base.
-  principal: 46_116,
+  // 2026-12-24: +60, ER-266: get_stocks lists our stocks by outlook too (sort_by).
+  principal: 46_176,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 /** The trigger run is sent its tools with its stock set (tactical-run.ts), so it is measured that way. */

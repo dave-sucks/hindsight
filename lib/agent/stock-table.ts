@@ -4,13 +4,13 @@
  * ours or not. A table of our stocks (get_stocks, the `the_book` fact) is one
  * row per thesis, the same columns whatever its status (`THESIS_COLUMNS`):
  * Status is a column, and the Position, Since and Triggers cells carry what
- * the thesis has, holdings first. A table of stocks (get_stocks) names our
+ * the thesis has, holdings first unless the read asks for another order. A table of stocks (get_stocks) names our
  * status on each row. The run page draws the same rows in its one table
  * (`tableOf`; components/domain/stock-table.tsx for our stocks, a `table`
  * item for get_stocks). Pure: no database, safe in the browser.
  */
 import { minutesIntoSession, sessionProgress } from "@/lib/market-hours";
-import { outlookWords } from "@/lib/thesis/outlook";
+import { OUTLOOKS, outlookWords } from "@/lib/thesis/outlook";
 import { playbookName } from "@/lib/agent/knowledge/setups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import type { SituationCode } from "@/lib/agent/situations";
@@ -71,6 +71,9 @@ export interface StockTableRow {
   triggers?: string[];
   /** The analyst's outlook, very bullish to very bearish; "not rated" on a stock with a view and no outlook yet. */
   outlook: string | null;
+  /** The day the opinion behind the outlook was last written (YYYY-MM-DD, New York), and the days since. */
+  opinionWritten?: string | null;
+  opinionDays?: number | null;
   conviction: string | null;
   /** The next earnings report, YYYY-MM-DD, when the calendar has it, and the days to it. */
   nextReport: string | null;
@@ -101,7 +104,9 @@ export interface StockTable {
   /** When the newest price printed (ISO): the session Day and Volume are of. */
   asOf: string | null;
   rows: StockTableRow[];
-  /** "stocks": any stocks, our status on each (get_stocks). Absent: our stocks, one row per thesis, holdings first. */
+  /** The order a read asked for its list in, which the note says; absent, the day's move, biggest rise first. */
+  sorted?: { by: StockSort; order: "asc" | "desc" };
+  /** "stocks": any stocks, our status on each (get_stocks). Absent: our stocks, one row per thesis. */
   of?: "stocks";
   /** On a table of stocks: the close the evening screen table is of (YYYY-MM-DD): the extra columns' numbers are that close's. */
   closeOf?: string | null;
@@ -153,6 +158,12 @@ const OFF_HIGH: StockColumn = { key: "offHighPct", label: "Off 52w high", kind: 
 const capCell = (v: number) => (v >= 1e12 ? `$${(v / 1e12).toFixed(1)}T` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : `$${Math.round(v / 1e6)}M`);
 const MKT_CAP: StockColumn = { key: "marketCap", label: "Mkt cap", kind: "money", cell: (r) => (r.marketCap != null && r.marketCap > 0 ? capCell(r.marketCap) : null) };
 const OUTLOOK: StockColumn = { key: "outlook", label: "Outlook", kind: "text" };
+const OPINION_WRITTEN: StockColumn = {
+  key: "opinionWritten",
+  label: "Opinion written",
+  kind: "text",
+  cell: (r) => (r.opinionWritten ? `${shortDay(r.opinionWritten)}${r.opinionDays != null ? ` · ${r.opinionDays}d ago` : ""}` : null),
+};
 const CONVICTION: StockColumn = { key: "conviction", label: "Conviction", kind: "text" };
 const NEXT_REPORT: StockColumn = {
   key: "nextReport",
@@ -196,7 +207,7 @@ export const MARKET_COLUMNS: readonly StockColumn[] = [
  */
 export const THESIS_COLUMNS: readonly StockColumn[] = [
   STOCK, STATUS, PRICE, DAY, SINCE, MOVE_SINCE, SP_SINCE, SHARES, COST, GAIN, TRIGGERS, SITUATION, WAITING,
-  ...MARKET_COLUMNS.filter((c) => c !== PRICE && c !== DAY && c !== INDUSTRY), POSITION, ANALYST, PLAYBOOK, INDUSTRY, OUTLOOK, CONVICTION,
+  ...MARKET_COLUMNS.filter((c) => c !== PRICE && c !== DAY && c !== INDUSTRY), POSITION, ANALYST, PLAYBOOK, INDUSTRY, OUTLOOK, OPINION_WRITTEN, CONVICTION,
 ];
 
 /** Our status on a stock (the thesis's), on a table of stocks; blank when we have none. */
@@ -283,17 +294,32 @@ export const endedRow = (r: Pick<StockTableRow, "status">): boolean => /^(passed
 /** Held first, then the live watches, then the theses that ended. */
 const rank = (r: StockTableRow) => (r.status === "held" ? 0 : endedRow(r) ? 2 : 1);
 
-/** The orders get_stocks can sort a list by: a move the table already carries, the day's or the one since the status began (Since). */
-export const STOCK_SORTS = ["day", "since"] as const;
-const SORT_OF: Record<(typeof STOCK_SORTS)[number], (r: StockTableRow) => number | null | undefined> = { day: (r) => r.dayPct, since: (r) => r.since?.pct };
+/** The orders get_stocks can sort a list by: a move the table already carries, the day's or the one since the status began (Since), or the outlook. */
+export const STOCK_SORTS = ["day", "since", "outlook"] as const;
+export type StockSort = (typeof STOCK_SORTS)[number];
+const SORT_OF: Record<StockSort, (r: StockTableRow) => number | null | undefined> = {
+  day: (r) => r.dayPct,
+  since: (r) => r.since?.pct,
+  outlook: (r) => {
+    const step = OUTLOOKS.findIndex((o) => o === r.outlook);
+    return step < 0 ? null : -step;
+  },
+};
 
-/** Holdings first, then the watches, then the theses that ended, each by the move asked for; a stock without it last, then by ticker. */
-export function sortStockRowsBy(rows: StockTableRow[], by: (typeof STOCK_SORTS)[number], order: "asc" | "desc"): StockTableRow[] {
+/**
+ * Holdings first, then the watches, then the theses that ended, each by the move asked for; a stock without it last,
+ * then by ticker. By outlook, the holdings and the watches are one list, since it sets them side by side, and the
+ * newest opinion comes first within a step.
+ */
+export function sortStockRowsBy(rows: StockTableRow[], by: StockSort, order: "asc" | "desc"): StockTableRow[] {
   const of = (r: StockTableRow) => {
     const v = SORT_OF[by](r);
     return typeof v === "number" ? (order === "asc" ? v : -v) : Infinity;
   };
-  return [...rows].sort((a, b) => rank(a) - rank(b) || of(a) - of(b) || a.ticker.localeCompare(b.ticker));
+  const byOutlook = by === "outlook";
+  const group = (r: StockTableRow) => (byOutlook ? Number(endedRow(r)) : rank(r));
+  const newest = (a: StockTableRow, b: StockTableRow) => (byOutlook ? (b.opinionWritten ?? "").localeCompare(a.opinionWritten ?? "") : 0);
+  return [...rows].sort((a, b) => group(a) - group(b) || of(a) - of(b) || newest(a, b) || a.ticker.localeCompare(b.ticker));
 }
 
 const ET = { timeZone: "America/New_York" } as const;
@@ -323,12 +349,19 @@ function pricesSentence(table: StockTable): string {
   }${afterTheClose(table) ? " Since close: how the stock has traded since that close (after hours, overnight, before the open), on how many shares; nothing trades on it." : ""}`;
 }
 
+/** The order the lines come in, as the note says it. */
+function orderSentence({ by, order }: NonNullable<StockTable["sorted"]>): string {
+  const up = order === "desc";
+  if (by === "outlook") return `by outlook, ${up ? "very bullish" : "very bearish"} first, the ones we hold and the ones we watch (promoted: just moved from paper to live) together, the newest opinion first within a step, any not rated after them, then any passed on or retired.`;
+  return `the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the ${by === "day" ? "day's move" : "move since its status began"}, biggest ${up ? "rise" : "fall"} first.`;
+}
+
 /** What the columns mean, once: above a table of lines, or above one block a stock (a read at row or full). */
 export function stockTableNote(table: StockTable, blocks = false): string {
   if (table.of === "stocks") return stocksNote(table);
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
-    `${blocks ? "Each thesis a block, the same fields" : "Each thesis a line, the same columns"} whatever its status: the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the day's move, biggest rise first. ${pricesSentence(table)}`,
+    `${blocks ? "Each thesis a block, the same fields" : "Each thesis a line, the same columns"} whatever its status: ${orderSentence(table.sorted ?? { by: "day", order: "desc" })} ${pricesSentence(table)}`,
     `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. ${blocks ? "triggers: the stock's own with their ids, then the ones it inherits," : "Triggers: the stock's own,"} each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
   ].join(" ");
 }
@@ -362,12 +395,13 @@ export function thesesIn(data: unknown): Array<Record<string, unknown>> {
 /**
  * Each stock as a block, the way a read at row or full is written: its ticker as a heading, then each cell under its
  * column's name, one a line, a cell with nothing in it left out. `more` adds the lines of the stock's own (its thesis).
- * The Triggers cell is the line's: in a block the thesis's triggers list says each trigger once, with its id.
+ * The Triggers cell and the day the opinion was written are the line's: in a block the thesis says each trigger once,
+ * with its id, and its research line when the opinion was written and the price then.
  */
 export function stockBlocks(table: StockTable, more: (row: StockTableRow) => string[] = () => []): string[] {
   return groupsOf(table).flatMap((g) =>
     g.rows.map((r) => {
-      const cells = g.columns.filter((c) => c !== STOCK && c !== TRIGGERS).map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE && v !== "");
+      const cells = g.columns.filter((c) => c !== STOCK && c !== TRIGGERS && c !== OPINION_WRITTEN).map((c) => [c.label, stockCell(r, c)] as const).filter(([, v]) => v !== NONE && v !== "");
       return [`### ${r.ticker}`, ...cells.map(([k, v]) => `${k}: ${v}`), ...more(r)].join("\n");
     }),
   );
