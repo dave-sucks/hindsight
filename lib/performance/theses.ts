@@ -86,7 +86,7 @@ const DISCOVERY = "Discovery";
 const agentName = (id: string) => AGENTS.find((a) => a.id === id)?.name ?? id;
 
 /** Who asked, by the kind of run that wrote the thesis or sent it to the Writer. */
-const ASKED_BY: Readonly<Record<string, string>> = {
+export const ASKED_BY: Readonly<Record<string, string>> = {
   PRINCIPAL_CHAT: "Your chat", MORNING_PLAN: "Morning run", INTRADAY_TACTICAL: "Trigger run", PORTFOLIO_MANAGER: "Portfolio Manager",
   LOOK_BACK: "Look back", DISCOVERY, MANUAL: "You (added)", BUILDER_SEED: "You (added)",
 };

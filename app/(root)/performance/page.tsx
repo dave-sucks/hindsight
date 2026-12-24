@@ -4,7 +4,7 @@ import { getAccountId } from "@/lib/auth/account";
 import { prisma } from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth/session";
 
-const TABS: readonly Tab[] = ["trading", "agent-work", "health", "theses"];
+const TABS: readonly Tab[] = ["trading", "agent-work", "health", "theses", "decisions"];
 
 /**
  * The page's one filter lists the account's analysts; everything else loads in the tab that shows it.

@@ -27,6 +27,7 @@
  *   - buildTimeline: each line itself; identical neighbours fold into one ×N row
  */
 
+import { DECISION_WORDS } from "@/lib/performance/decision-terms";
 import { writerOnScreen } from "@/lib/thesis/writers";
 import { outlookLabel } from "@/lib/thesis/outlook";
 import { conditionsOf, shapeOf, triggerText, whenText, type Condition, type Watch, type When } from "@/lib/agent/triggers/condition";
@@ -442,21 +443,9 @@ export function lookTrigger(u: TimelineUpdate, triggers?: ReadonlyArray<TitleTri
   return null;
 }
 
-/** A review's decision as its title's first words. */
-const DECISION_WORDS: Record<string, string> = {
-  BUY: "Buy",
-  ADD: "Add",
-  TRIM: "Trim",
-  SELL: "Sell",
-  STOP_WATCHING: "Stop watching",
-  PASS: "Pass",
-  HOLD: "Hold",
-  KEEP_WATCHING: "Keep watching",
-};
-
 /** "Hold", "Buy blocked" for a trade the tool refused; "Reviewed" on a line that saved no decision. */
 function decisionTitle(u: TimelineUpdate): string {
-  const word = u.decision ? DECISION_WORDS[u.decision] : undefined;
+  const word = u.decision ? (DECISION_WORDS as Record<string, string>)[u.decision] : undefined;
   return word ? (u.decisionRefused ? `${word} blocked` : word) : "Reviewed";
 }
 

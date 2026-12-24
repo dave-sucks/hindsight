@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { ChipTabs } from "@/components/ui/chip-tabs";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
 import { ANSWER_COLORS, QUIET, RAMP, THESIS_STATUS_COLORS, colorsFor } from "@/components/performance/colors";
-import { ChartFilter, Headline, Legend, Loading, Pick, Section, SimpleTable, StackedBars, Stats, Swatch, dayLabel, useShort, type Stat } from "@/components/performance/parts";
+import { ChartFilter, Headline, Legend, Loading, Pick, Section, SimpleTable, StackedBars, Stats, Swatch, dayLabel, pctOf, signed, toneOf, useShort, type Stat } from "@/components/performance/parts";
 import type { TradingRange } from "@/components/performance/TradingTab";
 import { GRADE_HORIZONS, summarize, type Horizon, type HorizonSummary, type PickGrade } from "@/lib/discovery/pick-grades";
 import { OTHER, daysBefore, filterMenus, filterRows, groupBy, legendOf, overTime, topKeys, type Bucket, type KeyOf, type Picks } from "@/lib/performance/slice";
@@ -33,15 +33,6 @@ const DIMS: Dim[] = [
 ];
 
 const share = (n: number, of: number) => (of ? `${Math.round((100 * n) / of)}%` : "—");
-const tenth = (x: number) => Math.round(x * 10) / 10 || 0;
-const toneOf = (x: number | null) => (x == null || tenth(x) === 0 ? undefined : x > 0 ? "positive" as const : "negative" as const);
-/** A fraction (0.05) as a signed percent ("+5.0%"). */
-const pctOf = (x: number) => `${tenth(100 * x) > 0 ? "+" : ""}${tenth(100 * x).toFixed(1)}%`;
-const signed = (x: number | null) => {
-  if (x == null) return "—";
-  const tone = toneOf(100 * x);
-  return <span className={`tabular-nums ${tone === "positive" ? "text-positive" : tone === "negative" ? "text-negative" : ""}`}>{pctOf(x)}</span>;
-};
 const excessAt = (g: PickGrade, h: Horizon) => { const x = g.horizons[h]; return x?.status === "graded" ? x.excess : null; };
 
 export interface ThesesLoad { data: Theses | null; error: string | null; retry: () => void }
