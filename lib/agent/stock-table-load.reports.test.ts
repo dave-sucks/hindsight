@@ -96,4 +96,12 @@ describe("the Next report cell", () => {
     const by = Object.fromEntries(rows.map((r) => [r.ticker, cell(r)]));
     expect(by).toEqual({ MU: "Dec 17 · 14d", NVDA: "not available", KO: null });
   });
+
+  // ER-266: how old each outlook is, on every line.
+  it("the day the opinion was last written, the day the thesis began when no line rewrote it, and nothing with no outlook", () => {
+    const rated = (ticker: string, outlook: string | null) => ({ ...thesis(ticker), outlook, createdAt: new Date("2026-11-20T15:00:00Z") }) as unknown as TableThesis;
+    const opinions = new Map([["MU", { at: new Date("2026-12-01T15:00:00Z") }]]);
+    const rows = stockTableFromFacts([rated("MU", "NEUTRAL"), rated("NVDA", "BULLISH"), rated("KO", null)], facts, { nameAnalyst: false, reports: null, opinions }).rows;
+    expect(Object.fromEntries(rows.map((r) => [r.ticker, r.opinionWritten]))).toEqual({ MU: "2026-12-01", NVDA: "2026-11-20", KO: null });
+  });
 });

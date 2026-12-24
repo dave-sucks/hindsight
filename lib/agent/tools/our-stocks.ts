@@ -5,7 +5,8 @@
  * `tickers`, `ids`, `analyst`, `playbook` (its name or id, or none),
  * `situation` (the stocks in one, by the name a row gives) and `since` (a
  * passed or dropped stock's day). `sort_by` orders a list by a move the table
- * already carries: the day's, or the one since the status began (Since).
+ * already carries, the day's or the one since the status began (Since), or by
+ * the outlook.
  *
  * The reply is one list, `stocks`, at one depth (`detail`) for every stock in it:
  *   - `line`: every stock a line of the stock table, at any status; a passed
@@ -56,6 +57,7 @@ import { saleAnswered, soldReview, RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
 import { opinionsWritten } from "@/lib/thesis/opinion-written";
+import { etDateOf } from "@/lib/market-data/intraday-window";
 import { dayBound } from "@/lib/agent/proposal-line";
 import type { ToolContext } from "@/lib/agent/tool-context";
 
@@ -94,7 +96,7 @@ export const ourSchema = z.object({
   sort_by: z
     .enum(STOCK_SORTS)
     .optional()
-    .describe("A list's order, the stocks we hold first: by the day's move (day) or the move since the status began, since we first bought or since the watch began (since). Left out: by the day's move."),
+    .describe("A list's order, the stocks we hold first: by the day's move (day) or the move since the status began, since we first bought or since the watch began (since); or by outlook (outlook), very bullish first, held and watched together. Left out: by the day's move."),
   sort: z.enum(["asc", "desc"]).optional().describe("desc, the biggest first (the default), or asc."),
   note_ids: z
     .array(z.string())
@@ -488,12 +490,14 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
           sinceClose: await sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: ctx.alpacaCreds, now: resolverNow }),
           caps: await marketCaps(theses.map((t) => t.ticker)),
           reads,
+          opinions: opinionWrittenByThesis,
         })
       : null;
 
   // A sort asked for: the table's rows by that move, and the rows in the same order.
   if (stocks && args.sort_by) {
-    stocks.rows = sortStockRowsBy(stocks.rows, args.sort_by, args.sort ?? "desc");
+    stocks.sorted = { by: args.sort_by, order: args.sort ?? "desc" };
+    stocks.rows = sortStockRowsBy(stocks.rows, stocks.sorted.by, stocks.sorted.order);
     const at = new Map(stocks.rows.map((r, i) => [r.ticker, i] as const));
     theses.sort((a, b) => (at.get(a.ticker) ?? Infinity) - (at.get(b.ticker) ?? Infinity));
   }
@@ -571,7 +575,11 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
       // model's row (rowForModel leaves it out); a lapse is "ask me again", never a decline. 0 for non-HOLDING rows.
       unapprovedExitCount: load.unapprovedExitCount.get(t.id) ?? 0,
       researchWritten: written(researchWrittenByThesis.get(t.id)),
-      opinionWritten: written(opinionApart(t.id)),
+      // Its day in New York, as the table's line says it.
+      opinionWritten: (() => {
+        const o = opinionApart(t.id);
+        return o ? { ...written(o)!, on: etDateOf(o.at) } : null;
+      })(),
       // The newest writer run on the stock; the row says a failed one.
       writerRun: (() => {
         const r = writerRunByThesis.get(t.id);
