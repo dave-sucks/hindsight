@@ -304,11 +304,12 @@ export function linesOf(stock: { triggers: readonly Pick<Trigger, "predicate">[]
   return { prices: typedPricesOf(stock.triggers), writtenOn: stock.createdAt ? etDay(stock.createdAt) : null };
 }
 
-/** What a key reads its number from: the chart, the buy (null on a stock we only watch) and its sale price. */
+/** What a key reads its number from: the chart, the buy (null on a stock we only watch), its sale price, and on a holding bought out of a flag, that flag's high (`boughtFlagHigh`). */
 export interface FillPrices {
   chart: PriceStructure | null;
   buy: number | null;
   sale: number | null;
+  flagHigh?: number | null;
 }
 
 /**
@@ -322,12 +323,14 @@ export function fillValue(name: Placeholder, at: FillPrices): number | undefined
   // A gap up: the playbooks that read a gap buy one that held. KEYS's PEAD buy was priced off a gap down (Nov 16, 2026).
   // On a stock with lines, the gap they were priced from (`linesGap`): a holding's lines come from the gap its buy was made on.
   const gapUp = c?.linesGap ?? c?.gaps.find((g) => g.direction === "UP");
+  // Once a flag has broken out, the newest 20-day high is the breakout's own, above what we paid: a holding bought out of a flag keeps that flag's.
+  const flagHigh = at.flagHigh ?? c?.range.high20;
   const values: Record<string, number | null | undefined> = {
     "{pivot}": c?.base?.pivot,
     "{pivotChase}": c?.base ? c.base.pivot * (1 + CHASE_LIMIT_PCT / 100) : null,
     "{pivotExpected}": c?.base ? c.base.pivot * (1 + BREAKOUT_EXPECTED_PCT / 100) : null,
-    "{flagHigh}": c?.range.high20,
-    "{flagHighChase}": c?.range.high20 != null ? c.range.high20 * (1 + CHASE_LIMIT_PCT / 100) : null,
+    "{flagHigh}": flagHigh,
+    "{flagHighChase}": flagHigh != null ? flagHigh * (1 + CHASE_LIMIT_PCT / 100) : null,
     "{gapDayHigh}": gapUp?.high,
     "{gapDayHighChase}": gapUp ? gapUp.high * (1 + CHASE_LIMIT_PCT / 100) : null,
     "{gapDayMid}": gapUp?.mid,

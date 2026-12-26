@@ -17,6 +17,7 @@ import { normalDays } from "@/lib/agent/triggers/distance";
 import { autoTradeLine } from "@/lib/agent/triggers/do-it";
 import { CAME_OFF_AT_FILL } from "@/lib/agent/triggers/filled";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { fireBehind } from "@/lib/trading/position-thesis";
 import { sendRunLostEmail } from "@/lib/emails/run-lost";
 import type { Left } from "@/lib/inngest/retry-then-tell";
 
@@ -113,19 +114,7 @@ export async function loadAfterBuyFacts(orderId: string): Promise<AfterBuyFacts 
 
   const triggers = parseTriggersResilient(thesis.triggers).triggers as Trigger[];
   const floor = triggers.find((t) => t.action === "EXIT" && levelSlotOf(t, thesis.direction) === "FLOOR");
-  // The trigger a proposal answers is on the order; a buy sent at once is named by the fire of the run that made it.
-  const firedWhere = order.triggerIds[0]
-    ? { triggerId: order.triggerIds[0] }
-    : order.decision?.runId
-      ? { runId: order.decision.runId, triggerAction: { in: ["ENTER", "ADD"] } }
-      : null;
-  const fired = firedWhere
-    ? await prisma.thesisUpdate.findFirst({
-        where: { thesisId: thesis.id, type: "TRIGGER_FIRED", ...firedWhere },
-        orderBy: { timestamp: "desc" },
-        select: { summary: true, triggerAction: true, triggerCondition: true },
-      })
-    : null;
+  const fired = await fireBehind(order);
   // The note is the analyst's (stamped with this order), else the order's own words, unless those are the Auto trade's plain line.
   const stamped = await prisma.thesisUpdate.findFirst({ where: { tradeId: order.id, rationale: { not: null } }, orderBy: { timestamp: "desc" }, select: { rationale: true } });
   const autoLine = fired?.triggerAction ? autoTradeLine({ action: fired.triggerAction as Trigger["action"], predicate: fired.triggerCondition as unknown as Trigger["predicate"] }) : null;

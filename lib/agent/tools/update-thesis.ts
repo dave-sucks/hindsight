@@ -15,7 +15,7 @@
 
 import { loadStopCap } from "@/lib/trading/auto-stop";
 import { outlookWords } from "@/lib/thesis/outlook";
-import { openPositionOf } from "@/lib/trading/position-thesis";
+import { boughtFlagHigh, openPositionOf } from "@/lib/trading/position-thesis";
 import type { StopCap } from "@/lib/agent/triggers/stop-cap";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
@@ -1045,6 +1045,7 @@ export async function saveThesis(
       chart: holdingLinesNeedTheChart(templates) ? await loadFillChart(existing.ticker, linesOf({ triggers: afterOff, createdAt: existing.createdAt })) : null,
       buy: position?.avgCost != null ? Number(position.avgCost) : null,
       sale: floor ? typedPriceOf(floor) : null,
+      flagHigh: position ? await boughtFlagHigh(position.id) : null,
     };
     const { ops: onOps, notWritten } = named ? holdingLineOps(templates, afterOff, at) : { ops: [], notWritten: [] };
     const on = onOps.length

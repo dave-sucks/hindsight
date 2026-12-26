@@ -20,7 +20,7 @@ import { actionProblem } from "@/lib/agent/triggers/condition/actions";
 import { dayWords, namedDayOf } from "@/lib/agent/triggers/condition/measures/schedule";
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
-import { positionsOfTheses } from "@/lib/trading/position-thesis";
+import { boughtFlagHigh, positionsOfTheses } from "@/lib/trading/position-thesis";
 import { defineTool } from "@/lib/agent/define-tool";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { saveThesis } from "@/lib/agent/tools/update-thesis";
@@ -278,10 +278,10 @@ async function loadPricing(args: { thesis_id: string; setup_id?: string }, ctx: 
   const stored = parseTriggersResilient(thesis.triggers).triggers as Trigger[];
   const floor = stored.find((t) => levelSlotOf(t, thesis.direction) === "FLOOR" && t.action === "EXIT");
   const position = held
-    ? await positionsOfTheses([args.thesis_id]).then((linked) => prisma.position.findFirst({ where: { id: { in: [...linked.keys()] }, status: "OPEN" }, select: { avgCost: true }, orderBy: { openedAt: "desc" } })).catch(() => null)
+    ? await positionsOfTheses([args.thesis_id]).then((linked) => prisma.position.findFirst({ where: { id: { in: [...linked.keys()] }, status: "OPEN" }, select: { id: true, avgCost: true }, orderBy: { openedAt: "desc" } })).catch(() => null)
     : null;
   // The chart is read with the stock's own lines: a gap key prices from the gap they were priced from, not the newest.
-  const at: FillPrices = { chart: needChart ? await loadFillChart(thesis.ticker, linesOf({ triggers: stored, createdAt: thesis.createdAt })) : null, buy: position?.avgCost != null ? Number(position.avgCost) : null, sale: floor ? typedPriceOf(floor) : null };
+  const at: FillPrices = { chart: needChart ? await loadFillChart(thesis.ticker, linesOf({ triggers: stored, createdAt: thesis.createdAt })) : null, buy: position?.avgCost != null ? Number(position.avgCost) : null, sale: floor ? typedPriceOf(floor) : null, flagHigh: needChart && position ? await boughtFlagHigh(position.id) : null };
   const templates = isNamedSetup(setupId) ? await loadPlaybook(ctx.accountId, setupId) : null;
   return { p: { ticker: thesis.ticker, held, setupId, templates, at, owners: stored.filter((t) => t.source === "PRINCIPAL"), direction: thesis.direction, stored, status: thesis.status, onSetupId: thesis.setupId, eventDate: thesis.catalystDate }, stored };
 }

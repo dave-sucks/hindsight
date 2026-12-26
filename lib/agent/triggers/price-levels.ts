@@ -72,6 +72,13 @@ export function typedPricesOf(triggers: readonly Pick<Trigger, "predicate">[]): 
   });
 }
 
+/** The typed price a condition waits for the stock to get above, the higher of two; null when it names none. */
+export function priceAbove(predicate: unknown): number | null {
+  const w = shapeOf(predicate);
+  const above = w == null ? [] : conditionsOf(w).map(levelOf).flatMap((l) => (l?.above && Number.isFinite(l.value) && l.value > 0 ? [l.value] : []));
+  return above.length ? Math.max(...above) : null;
+}
+
 /** One chart line: a trigger at a typed price, said as its own sentence. */
 export interface PriceLine {
   triggerId: string;
