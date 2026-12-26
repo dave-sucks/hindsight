@@ -121,7 +121,7 @@ const schema = ourSchema.omit({ tickers: true, since: true, sort_by: true, limit
   sort_by: z
     .string()
     .optional()
-    .describe("Our stocks: day (the day's move, the default) or since (the move since the status began), the stocks we hold first. A screen: any number column (default strength_rank)."),
+    .describe("Our stocks: day (the day's move, the default) or since (the move since the status began), the stocks we hold first; or outlook (very bullish first, held and watched together). A screen: any number column (default strength_rank)."),
   limit: z
     .number()
     .int()

@@ -323,7 +323,7 @@ export const FIELD_CONTRACT: Record<string, FieldContract[]> = {
     f("events_within_days", "JUDGED", { note: "1 to 365 calendar days: the FDA decisions dated in the companies' own 8-Ks." }),
     f("analyst_universe", "CHOSEN"),
     f("exclude", "IDENTITY", { note: "Tickers; a match it leaves out is named in the reply." }),
-    f("sort_by", "IDENTITY", { note: "day or since on our stocks (STOCK_SORTS); on a screen a number column or market_cap; another is refused with the fix." }),
+    f("sort_by", "IDENTITY", { note: "day, since or outlook on our stocks (STOCK_SORTS); on a screen a number column or market_cap; another is refused with the fix." }),
     f("sort", "CHOSEN"),
     f("limit", "JUDGED", { note: "1 to 50, a screen up to 25; the reply says how many matched." }),
   ],

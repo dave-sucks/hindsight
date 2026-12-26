@@ -13,7 +13,7 @@ const texts = DIRS.flatMap((d) => readdirSync(d).filter((f) => f.endsWith(".md")
 
 /** The columns each text names, in parentheses, as the table heads them. */
 const QUOTED: Record<string, string[]> = {
-  "portfolio-manager.md": ["Off 52w high", "vs S&P, 1-month"],
+  "portfolio-manager.md": ["Off 52w high", "vs S&P, 1-month", "Opinion written"],
 };
 
 describe("the column names an agent's text quotes", () => {
