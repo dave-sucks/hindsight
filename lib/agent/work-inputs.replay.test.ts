@@ -92,6 +92,19 @@ describe("one feed: the read and the work-list check", () => {
     // A read that failed, or found none, puts no list in the message: it is never said to be empty.
     for (const none of [{ ok: false, error: "timeout" }, { ok: true, summary: "No theses match those filters.", data: { count: 0 } }]) expect(await message(none)).not.toContain("work list");
   });
+
+  it("every read of our stocks is this analyst's; a page that takes only the instructions gives no calls, and none is made", async () => {
+    const made: Array<[string, Record<string, unknown>]> = [];
+    const toolset = Object.fromEntries((MORNING_RUN.calls ?? []).map((c) => [c.tool, tool({ inputSchema: z.object({}).passthrough(), execute: async (input) => (made.push([c.tool, input]), { ok: true, summary: "Read." }) })]));
+    const subject = { kind: "analyst", userId: "u", accountId: "a", environment: "LIVE", analystId: REPLAY_ANALYST_ID } as const;
+    const request = (given: { calls?: [] }) => morningRunRequest({ subject, now: new Date(), toolset: toolset as never, ...given }, { triggersMatchingNow: [] } as never);
+    const page = await request({ calls: [] });
+    expect(made).toEqual([]);
+    const run = await request({});
+    expect(page.instructions).toBe(run.instructions);
+    const ofStocks = made.filter(([name]) => name === "get_stocks").map(([, input]) => input.analyst);
+    expect(ofStocks).toEqual([REPLAY_ANALYST_ID, REPLAY_ANALYST_ID, REPLAY_ANALYST_ID]);
+  });
 });
 
 /** One instant for the whole file, so its date is the same in the feed and in the check. */
