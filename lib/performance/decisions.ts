@@ -1,8 +1,7 @@
 /**
- * The Performance page's Decisions tab: every decision made on a stock (Buy,
+ * The Performance page's decisions: every decision made on a stock (Buy,
  * Add, Trim, Sell, Hold, Keep watching, Pass, Stop watching), who made it, and
- * what the stock did 21 and 42 trading days after against the S&P, graded the
- * way a discovery pick is (`gradePick`, lib/discovery/pick-grades.ts). Nothing
+ * what the stock did against the S&P after it (`resultsAfter`, ./slice). Nothing
  * is stored for it: a trade is its order, a pass or a stop the change of
  * status, a hold or a watch the review's own Activity line. Read-only; nothing
  * here reaches an agent.
@@ -16,11 +15,11 @@
  */
 import { prisma } from "@/lib/prisma";
 import { DECISION_OF_INTENT, decisionOf, endedBy, type ReviewDecision } from "@/lib/agent/review-decision";
-import { gradePick, type DayBar, type PickGrade } from "@/lib/discovery/pick-grades";
-import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
+import type { DayBar } from "@/lib/discovery/pick-grades";
 import { etDateOf } from "@/lib/market-data/intraday-window";
-import { DECISION_DAYS, DECISION_WORDS, type DecisionDays } from "@/lib/performance/decision-terms";
-import { ASKED_BY, OTHER_SOURCE, type Bars } from "@/lib/performance/theses";
+import { DECISION_WORDS } from "@/lib/performance/decision-terms";
+import { resultsAfter } from "@/lib/performance/slice";
+import { ASKED_BY, OTHER_SOURCE } from "@/lib/performance/theses";
 import { TRADE_TOOLS, refusalReason, tradeOfTool } from "@/lib/portfolio/attempt-outcomes";
 import { TRADE_WITHDRAWN_EVENT } from "@/lib/proposals/run-orders";
 import { wasProposed } from "@/lib/proposals/staged";
@@ -63,18 +62,20 @@ export interface DecisionsRaw {
   refusals: Array<{ runId: string; ticker: string; tool: string; reason: string }>;
 }
 
+/** The stored daily bars: each ticker's, ascending, and the S&P's (SPY). */
+export interface Bars { byTicker: ReadonlyMap<string, readonly DayBar[]>; spy: readonly DayBar[] }
+
 // ── The row ──────────────────────────────────────────────────────────────
 
 export interface DecisionFact {
   id: string; thesisId: string | null; ticker: string; analystId: string | null; analyst: string;
-  /** The day (ET) it was first made, and the last day it was repeated. */
-  date: string; last: string;
-  /** How many days it was made on, one after another. */
-  days: number;
+  /** The day (ET) it was first made. */
+  date: string;
   decision: string;
   /** Who made it first. */
   by: string;
-  grade: PickGrade<DecisionDays>;
+  /** The stock against the S&P after it (`resultsAfter`). */
+  after: Array<number | null>;
 }
 
 export const BY_YOU = "You";
@@ -175,15 +176,10 @@ export function buildDecisions(raw: DecisionsRaw, bars: Bars): DecisionFact[] {
     for (const [date, made] of days) {
       const m = ofTheDay(made);
       const decision = DECISION_WORDS[m.decision];
-      const last = mine.at(-1);
-      if (last?.decision === decision) {
-        last.last = date;
-        last.days++;
-        continue;
-      }
+      if (mine.at(-1)?.decision === decision) continue;
       mine.push({
         id: m.id, thesisId: m.thesisId, ticker: m.ticker, analystId: m.analystId, analyst: name.get(m.analystId ?? "") ?? "No analyst",
-        date, last: date, days: 1, decision, by: m.by, grade: gradePick(m.at, bars.byTicker.get(m.ticker) ?? [], bars.spy, DECISION_DAYS),
+        date, decision, by: m.by, after: resultsAfter(m.at, bars.byTicker.get(m.ticker) ?? [], bars.spy),
       });
     }
     out.push(...mine);
@@ -207,8 +203,8 @@ const loadLines = (accountId: string, environment: string) => prisma.$queryRawUn
   accountId, environment,
 );
 
-/** Every decision on the book the app is set to; the date range is counted back from `asOf` in the browser. */
-export async function loadDecisions(opts: { accountId: string; environment: string; now?: Date }) {
+/** What every decision and proposal on the book is read from. */
+export async function loadDecisionsRaw(opts: { accountId: string; environment: string }): Promise<DecisionsRaw> {
   const { accountId, environment } = opts;
   const [analysts, lines, orders, events, refusals] = await Promise.all([
     prisma.agentConfig.findMany({ where: { accountId }, select: { id: true, name: true } }),
@@ -244,18 +240,8 @@ export async function loadDecisions(opts: { accountId: string; environment: stri
   const named = [...new Set(rows.flatMap((o) => (o.runId ? [o.runId] : [])))];
   const modes = new Map((await prisma.researchRun.findMany({ where: { id: { in: named } }, select: { id: true, mode: true } })).map((r) => [r.id, String(r.mode)]));
 
-  const raw: DecisionsRaw = {
+  return {
     analysts, lines, orders: rows, modes, withdrawnBy,
     refusals: refusals.flatMap((r) => (r.runId && r.ticker ? [{ runId: r.runId, ticker: r.ticker.toUpperCase(), tool: r.tool, reason: refusalReason(r) }] : [])),
   };
-  // The page is whole without the grades: with no bars, every result reads "—".
-  const at = [...lines.map((l) => l.at), ...rows.map((o) => o.createdAt)];
-  const from = at.length ? etDateOf(at.reduce((a, b) => (b < a ? b : a))) : etDateOf(opts.now ?? new Date());
-  const byTicker = await loadDailyBars([...lines.map((l) => l.ticker), ...rows.map((o) => o.symbol), BENCHMARK].map((t) => t.toUpperCase()), from).catch((err) => {
-    console.error("[performance] stored bars failed:", err);
-    return new Map<string, DayBar[]>();
-  });
-  const bars: Bars = { byTicker, spy: byTicker.get(BENCHMARK) ?? [] };
-  return { environment, asOf: etDateOf(opts.now ?? new Date()), decisions: buildDecisions(raw, bars) };
 }
-export type Decisions = Awaited<ReturnType<typeof loadDecisions>>;

@@ -438,11 +438,11 @@ export default function CoverageTable({ data }: { data: CoverageData }) {
         onRowClick={handleRowClick}
       />
 
-      {/* Passed holds the last 14 days (RECENT_DAYS, lib/actions/coverage.actions.ts); every pass and stop is on Performance, under Theses. */}
+      {/* Passed holds the last 14 days (RECENT_DAYS, lib/actions/coverage.actions.ts); every pass and stop is on Performance, under Agent work: Research. */}
       {activeTab === "passed" && (
         <div className="flex items-center justify-center gap-1 text-sm text-muted-foreground">
           <span>The last 14 days.</span>
-          <Button variant="link" size="sm" nativeButton={false} render={<Link href="/performance?tab=theses" />}>
+          <Button variant="link" size="sm" nativeButton={false} render={<Link href="/performance?tab=agent-work" />}>
             See all
           </Button>
         </div>

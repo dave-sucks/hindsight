@@ -15,7 +15,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Bot, CheckCircle2, Eye, FileText, Flag, Layers, MessageCircle, Newspaper, PenLine, Search, Sun, Target, TrendingUp, UserRound, Zap, type LucideIcon } from "lucide-react";
+import { BookOpen, Bot, ChartLine, CheckCircle2, Eye, FileText, Flag, Layers, MessageCircle, Newspaper, PenLine, Search, Sun, Target, TrendingUp, UserRound, Zap, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ChatMock, type ChatStep } from "./chat-mock";
 import { Mono } from "./primitives";
@@ -90,6 +90,7 @@ const REFS: Record<DocSlug, { title: string; icon: LucideIcon }> = {
   situations: { title: "situations", icon: Flag },
   reviews: { title: "how a review works", icon: Eye },
   approvals: { title: "approvals", icon: CheckCircle2 },
+  performance: { title: "Performance", icon: ChartLine },
   agents: { title: "how an agent is built", icon: Bot },
   "price-targets": { title: "price targets", icon: Target },
   architecture: { title: "the architecture", icon: Layers },
