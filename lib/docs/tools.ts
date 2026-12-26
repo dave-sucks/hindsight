@@ -167,7 +167,7 @@ export const TOOL_DOCS: Record<string, ToolDoc> = {
     name: "News",
     kind: "market",
     sources: ["finnhub"],
-    summary: "Headlines on stocks since a time, from Finnhub's company news: the ones you name or every stock we hold and watch, newest first, each with its outlet and time. Titles only; a stock whose news couldn't be read is named.",
+    summary: "Headlines on stocks since a time, from Finnhub's company news: the ones you name, every stock we hold and watch, or the ones in a situation, newest first, each with its outlet and time. Titles only; a stock whose news couldn't be read is named.",
   },
   get_analysts: {
     name: "Analysts",

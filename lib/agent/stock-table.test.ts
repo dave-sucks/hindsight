@@ -66,13 +66,13 @@ describe("the stock table", () => {
     const ndaq = row({
       ticker: "NDAQ", playbook: "MA_PULLBACK", price: 112.79, dayPct: 0.8, volume: 1.1, move5dPct: 2.1, vsSpy1M: 7, vsSpy3M: 17.1, vs21dPct: 3.2, vs50dPct: 11.9, offHighPct: 0.9,
       since: { from: "watch", on: "2026-09-28T14:00:00.000Z", price: 90.52, pct: 24.6, days: 65, spPct: 3.1 }, triggers: ["Buy if below $102.86 (8.8% under the price)"],
-      outlook: "BULLISH", conviction: "HIGH",
+      outlook: "BULLISH", opinionWritten: "2026-11-25", opinionDays: 7, conviction: "HIGH",
     });
     const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRowsBy([ndaq, mu], "day", "desc") });
     expect(lines[1]).toBe("Theses (2)");
-    expect(lines[2]).toBe("Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Waiting for you | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Playbook | Industry | Outlook | Conviction");
-    expect(lines[3]).toBe(`MU | held | $741.83 | +1.4% | Oct 15 | +7.7% | +1.9% | 16 | $688.79 | +7.7% | Sell if below $804 on the close (met now, the price 7.7% under it) | — | sell 16 | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_CELLS.position} | Compounder accumulation | not classified | neutral | low`);
-    expect(lines[4]).toBe("NDAQ | watch | $112.79 | +0.8% | Sep 28 | +24.6% | +3.1% | — | — | — | Buy if below $102.86 (8.8% under the price) | — | — | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | — | Pullback to a rising moving average | not classified | bullish | high");
+    expect(lines[2]).toBe("Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Waiting for you | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Playbook | Industry | Outlook | Opinion written | Conviction");
+    expect(lines[3]).toBe(`MU | held | $741.83 | +1.4% | Oct 15 | +7.7% | +1.9% | 16 | $688.79 | +7.7% | Sell if below $804 on the close (met now, the price 7.7% under it) | — | sell 16 | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_CELLS.position} | Compounder accumulation | not classified | neutral | — | low`);
+    expect(lines[4]).toBe("NDAQ | watch | $112.79 | +0.8% | Sep 28 | +24.6% | +3.1% | — | — | — | Buy if below $102.86 (8.8% under the price) | — | — | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | — | Pullback to a rising moving average | not classified | bullish | Nov 25 · 7d ago | high");
     expect(lines).toHaveLength(5);
     for (const g of groupsOf({ asOf: null, rows: [ndaq, mu] })) for (const r of g.rows) expect(g.columns.map((c) => stockCell(r, c))).toHaveLength(g.columns.length);
 
@@ -80,7 +80,7 @@ describe("the stock table", () => {
     const held = tableOf(groupsOf({ asOf: null, rows: [mu] })[0]);
     expect(held.columns).toEqual([
       "Status", "Price", "Day", "Since", "Move since", "S&P same days", "Shares", "Cost", "Gain", "Triggers", "Situation", "Waiting for you",
-      "Volume", "5-day", "vs S&P, 1-month", "vs S&P, 3-month", "vs 21-day", "vs 50-day", "Off 52w high", "Mkt cap", "Next report", "Position", "Outlook", "Conviction", "Playbook", "Industry",
+      "Volume", "5-day", "vs S&P, 1-month", "vs S&P, 3-month", "vs 21-day", "vs 50-day", "Off 52w high", "Mkt cap", "Next report", "Position", "Outlook", "Opinion written", "Conviction", "Playbook", "Industry",
     ]);
     expect(held.rows[0].ticker).toBe("MU");
     const agent = lines[3].split(" | ").slice(1); // the agent's order, Playbook and Industry before Outlook and Conviction
@@ -201,5 +201,27 @@ describe("sortStockRowsBy", () => {
     expect(sortStockRowsBy(rows, "since", "asc").map((r) => r.ticker)).toEqual(["MU", "NVDA", "BBB", "AAA", "CCC"]);
     expect(sortStockRowsBy(rows, "day", "asc").map((r) => r.ticker)).toEqual(["MU", "NVDA", "CCC", "AAA", "BBB"]);
     expect(sortStockRowsBy(rows, "day", "desc").map((r) => r.ticker)).toEqual(["NVDA", "MU", "BBB", "AAA", "CCC"]);
+  });
+
+  // ER-266: the Portfolio Manager compares the best-rated stocks, so they come side by side.
+  it("orders by outlook, held and watched together, the newest opinion first within a step, not rated after them and the ended ones last", () => {
+    const rows = [
+      row({ ticker: "DROP", status: "dropped", outlook: "VERY_BULLISH", opinionWritten: "2026-12-23" }),
+      row({ ticker: "NONE", status: "held", outlook: "not rated" }),
+      row({ ticker: "BEAR", status: "held", outlook: "BEARISH", opinionWritten: "2026-12-23" }),
+      row({ ticker: "OLD", status: "held", outlook: "BULLISH", opinionWritten: "2026-11-25" }),
+      row({ ticker: "NEW", status: "watch", outlook: "BULLISH", opinionWritten: "2026-12-22" }),
+      row({ ticker: "TOP", status: "watch", outlook: "VERY_BULLISH", opinionWritten: "2026-12-01" }),
+    ];
+    expect(sortStockRowsBy(rows, "outlook", "desc").map((r) => r.ticker)).toEqual(["TOP", "NEW", "OLD", "BEAR", "NONE", "DROP"]);
+    expect(sortStockRowsBy(rows, "outlook", "asc").map((r) => r.ticker)).toEqual(["BEAR", "NEW", "OLD", "TOP", "NONE", "DROP"]);
+  });
+
+  it("says the order it was asked for in the note, and the day's move when none was", () => {
+    const note = (sorted?: { by: "day" | "since" | "outlook"; order: "asc" | "desc" }) => stockTableNote({ asOf: null, rows: [], ...(sorted ? { sorted } : {}) });
+    expect(note()).toContain("each sorted by the day's move, biggest rise first.");
+    expect(note({ by: "day", order: "desc" })).toBe(note());
+    expect(note({ by: "since", order: "asc" })).toContain("each sorted by the move since its status began, biggest fall first.");
+    expect(note({ by: "outlook", order: "desc" })).toContain("by outlook, very bullish first, the ones we hold and the ones we watch (promoted: just moved from paper to live) together, the newest opinion first within a step");
   });
 });

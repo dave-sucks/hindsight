@@ -40,6 +40,7 @@ import { firstBuysOf } from "@/lib/trading/first-buy";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
 import { ENDED_STATUSES } from "@/lib/thesis-status";
+import { opinionsWritten, type OpinionWritten } from "@/lib/thesis/opinion-written";
 import { priceNowOf } from "@/lib/agent/proposal-line";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { isMarketOpen, lastSessionDay } from "@/lib/market-hours";
@@ -471,6 +472,8 @@ export function stockTableFromFacts(
     caps?: Map<string, number>;
     /** Each stock as the trigger check reads it (tableReads), by thesis id; absent, each trigger is its sentence. */
     reads?: Map<string, StockRead>;
+    /** When each opinion was last written (opinionsWritten), by thesis id; one with no line on record came with its write-up, the day the thesis began. Absent, the cell is empty. */
+    opinions?: Map<string, Pick<OpinionWritten, "at">>;
   },
 ): StockTable {
   const { load } = facts;
@@ -485,6 +488,7 @@ export function stockTableFromFacts(
     const lines = linesNow(ladder, opts.reads?.get(t.id));
     const start = opts.starts?.get(t.id) ?? null;
     const T = t.ticker.toUpperCase();
+    const opinionAt = opts.opinions && t.outlook ? (opts.opinions.get(t.id)?.at ?? t.createdAt) : null;
     const market = marketCells(
       {
         price,
@@ -515,6 +519,8 @@ export function stockTableFromFacts(
       since: sinceOf(start, price, now),
       triggers: ownTriggers(ladder).map((r) => (lines[r.id] ? `${sentenceOf(r)} (${lineWords(lines[r.id])})` : sentenceOf(r))),
       outlook: t.outlook ?? (t.direction === "LONG" || t.direction === "SHORT" ? "not rated" : null),
+      opinionWritten: opinionAt ? etDateOf(opinionAt) : null,
+      opinionDays: opinionAt ? Math.max(0, Math.floor((now.getTime() - opinionAt.getTime()) / DAY)) : null,
       conviction: t.conviction ?? null,
       waiting: waitingLine(load.proposals.get(t.id) ?? []),
     };
@@ -563,13 +569,14 @@ export async function loadStockTable(args: {
       getStockGics(theses.map((t) => t.ticker)).catch(() => new Map<string, StockGics>()),
       marketCaps(theses.map((t) => t.ticker)),
     ]);
-    const [sinceClose, starts, reads, sales] = await Promise.all([
+    const [sinceClose, starts, reads, sales, opinions] = await Promise.all([
       sinceCloseMoves(facts.load, theses.map((t) => t.ticker), { creds: args.alpacaCreds, now: args.now }),
       sinceStarts(theses, facts.load.positions, { now: facts.now, creds: args.alpacaCreds }),
       tableReads(theses, facts, { userId: args.userId, creds: args.alpacaCreds }),
       lastSales(theses.filter((t) => t.status !== "HOLDING").map((t) => t.id)).catch(() => new Map<string, string>()),
+      opinionsWritten(theses.map((t) => t.id)).catch(() => undefined),
     ]);
-    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, starts, places, sinceClose, caps, reads, sales });
+    return stockTableFromFacts(theses, facts, { nameAnalyst: true, reports, starts, places, sinceClose, caps, reads, sales, opinions });
   } catch (err) {
     console.warn("[stock-table] the account's table couldn't be read:", err);
     return null;

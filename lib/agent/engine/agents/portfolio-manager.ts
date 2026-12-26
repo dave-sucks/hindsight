@@ -7,7 +7,7 @@
  * calls: the analysts, a line each; the market (its numbers, then the industry
  * funds against the S&P); the Market Reviewer's digest and its own last
  * write-up (the look back's and older ones are get_writeups'); the account,
- * our stocks (the stock table) and the trades waiting.
+ * our stocks (the stock table, best outlook first) and the trades waiting.
  * The schedule writes it no message: the date line is its start. A market
  * trigger writes it one line: the S&P's move and the trigger it fired.
  */
@@ -33,11 +33,11 @@ export const PORTFOLIO_MANAGER: RunnableRecord = {
     { tool: "get_writeups", input: { agent: "market_reviewer" } },
     { tool: "get_writeups", input: { agent: "portfolio_manager" } },
     { tool: "get_positions", input: {} },
-    { tool: "get_stocks", input: { detail: "line" } },
+    { tool: "get_stocks", input: { detail: "line", sort_by: "outlook" } },
     { tool: "get_trades", input: { detail: "full" } },
   ],
   // Three new stocks to research a run: its research budget (lib/agent/portfolio-manager/limits.ts).
   tools: ["get_stocks", "get_writeups", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"],
-  output: "Its write-up, about 3,000 characters: the queue of trades waiting for you, ranked, where the money is, its ranking (a leader we only watch with why we don't own it), what it did and its open questions. Its next run and the look back read it.",
+  output: "Its write-up, about 3,000 characters: the queue of trades waiting for you, ranked, where the money is, its ranking (the one stock it would buy first at its head, a leader we only watch with why we don't own it), what it did and its open questions. Its next run and the look back read it.",
   writeup: {},
 };

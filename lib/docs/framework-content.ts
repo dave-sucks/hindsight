@@ -92,7 +92,7 @@ export const WRITER_KEYS = ["stock", "company", "belief", "opinion", "kpis", "co
 
 /** The page's CRWD row as its line of the stock table, under the column names (pinned to the builder by lib/docs/read-cases.test.ts). */
 export const EXAMPLE_LINE =
-  "Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Waiting for you | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Playbook | Industry | Outlook | Conviction\nCRWD | held | $418.20 | +6.8% | Oct 15 | +3.5% | +0.4% | 14 | $404.10 | +3.5% | Sell if below $384 on the close (8.2% under the price). Review if up 10% from what we paid (today $444.51, 6.3% above the price). Review if above the Street's average target. Review if within 5 days before earnings. Review every 30 days | — | sell 14 | 1.8x | +3.1% | +4.0% | +9.0% | — | +7.8% | -0.7% | — | — | worth $5,855 (+$197, +$373 on the day), 5.2% of the account; high since we bought $420.50, now 0.5% under it | Post-earnings drift | not classified | bullish | medium";
+  "Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Waiting for you | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Playbook | Industry | Outlook | Opinion written | Conviction\nCRWD | held | $418.20 | +6.8% | Oct 15 | +3.5% | +0.4% | 14 | $404.10 | +3.5% | Sell if below $384 on the close (8.2% under the price). Review if up 10% from what we paid (today $444.51, 6.3% above the price). Review if above the Street's average target. Review if within 5 days before earnings. Review every 30 days | — | sell 14 | 1.8x | +3.1% | +4.0% | +9.0% | — | +7.8% | -0.7% | — | — | worth $5,855 (+$197, +$373 on the day), 5.2% of the account; high since we bought $420.50, now 0.5% under it | Post-earnings drift | not classified | bullish | Oct 14 · 2d ago | medium";
 
 /**
  * A thesis as the sheet shows it, field by field, in the sheet's order. Each
@@ -162,7 +162,7 @@ export const READ_CASES: ReadonlyArray<ReadCase> = [
     title: "Nothing is happening on this stock",
     body: "No trigger fired, no review is due, no report is near. Most of the book, most mornings.",
     points: [
-      "One line of the stock table, the same columns for every stock: its situation, the price, the day's move and volume, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, conviction, the next report and a proposal if one is waiting.",
+      "One line of the stock table, the same columns for every stock: its situation, the price, the day's move and volume, the 5-day and 1-month moves, where it sits against the S&P, its 50-day average and its 52-week high, the gain since the buy, outlook, the day the opinion was written, conviction, the next report and a proposal if one is waiting.",
       "The Portfolio Manager gets the same table for the whole account, and the run page draws the same rows.",
       "Thirty quiet stocks stay thirty lines, so the ones that need a decision stand out.",
     ],
