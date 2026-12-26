@@ -55,8 +55,10 @@ export function hideOldLookups<M extends Omit<UIMessage, "id">>(messages: M[], n
   return messages.map((m) => {
     let changed = false;
     const parts = m.parts.map((part) => {
-      const p = part as { type: string; state?: string; output?: unknown };
+      const p = part as { type: string; state?: string; output?: unknown; providerExecuted?: boolean };
       if (!p.type.startsWith("tool-") || p.state !== "output-available") return part;
+      // The model's own web search: its provider takes the result back only in its own shape, and refuses the call without it.
+      if (p.providerExecuted) return part;
       const tool = p.type.slice("tool-".length);
       if (CHANGES.has(tool)) return part;
       const at = (p.output as { at?: unknown } | null)?.at;

@@ -48,3 +48,16 @@ describe("the model's own web search in a reopened chat", () => {
     expect(part).toMatchObject({ state: "output-available", providerExecuted: true });
   });
 });
+
+describe("the model's own web search in a chat's later turn", () => {
+  it("goes back to Anthropic with its result when the chat hides its old lookups", async () => {
+    const { hideOldLookups } = await import("./old-lookups");
+    const hidden = hideOldLookups(convertPersistedToUIMessages(STORED_THREAD), new Date("2030-01-01T00:00:00Z"));
+    const model = await convertToModelMessages(hidden);
+    const result = model
+      .flatMap((m) => (Array.isArray(m.content) ? (m.content as Array<{ type: string; toolCallId?: string; output?: { type: string; value: unknown } }>) : []))
+      .find((p) => p.type === "tool-result" && p.toolCallId === SEARCH_ID);
+    // Anthropic's provider drops a search result that isn't its own JSON, and the API then refuses the call left without one.
+    expect(result?.output).toEqual({ type: "json", value: RESULTS });
+  });
+});
