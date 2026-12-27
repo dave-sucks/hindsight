@@ -26,12 +26,10 @@ const REVIEWER: ReadonlyArray<readonly [string, string]> = [
   ],
 ];
 
-/** Dec 27, 2026: its filings and its reports go back about to its last digest, not a week, so a story it told days ago isn't handed to it again. */
-const WINDOWS: ReadonlyArray<readonly [string, string]> = [
-  [
-    "the material and serious filings of the last 7 days and the stocks that reported in the last 5 sessions, with how far their numbers came in from the estimates, are read for you",
-    "the material and serious filings of the last 4 days and the stocks whose report the last session traded, with how far their numbers came in from the estimates, are read for you",
-  ],
+/** Dec 27, 2026: its filings go back 4 days and its reports 2 sessions, not a week of each, and it reads a filing before it writes about it. */
+const READS: ReadonlyArray<readonly [string, string]> = [
+  ["the material and serious filings of the last 7 days and the stocks that reported in the last 5 sessions, with", "the material and serious filings of the last 4 days and the stocks that reported in the last 2 sessions, with"],
+  ["spend one search on it and read what was said.\n\nSpend the rest", "spend one search on it and read what was said. A filing's line says only what kind of filing it is: read the filing (get_sec_filings) before you write about it.\n\nSpend the rest"],
 ];
 
-export const withEr205Reviewer = (text: string) => swap(swap(text, REVIEWER), WINDOWS);
+export const withEr205Reviewer = (text: string) => swap(swap(text, REVIEWER), READS);

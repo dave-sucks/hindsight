@@ -227,7 +227,7 @@ export async function runAgentAsRun(agent: AgentToRun, target: RunFor, message?:
   // The opening: the up-front calls, as tool rows, then what a person reads in the first message (one that is all context has none).
   const said = openingOf(done.request);
   const opening = [...callsThread(done.request), ...(said ? [{ role: "user", content: [{ type: "text", text: said }] }] : [])];
-  await saveRunThread(runId, agent.thread ? { opening, messages: agent.thread(done), steps: [] } : { opening, messages: done.messages, steps: done.steps }, source);
+  await saveRunThread(runId, { opening, messages: agent.thread ? agent.thread(done) : done.messages, steps: done.steps }, source);
   await recordTokenUsage(runId, done.usage, record.model);
   await putNotesOnRunProposals({ runId, analystId: target.analystId ?? null, since: started }).catch((err) =>
     console.error(`[${source}] could not put the notes on run ${runId}'s proposals:`, err instanceof Error ? err.message : err),
