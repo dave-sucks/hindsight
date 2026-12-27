@@ -114,7 +114,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-22: +305, ER-263: how long an opinion runs and what it grows with, said once, for a review and the Writer both (how-an-opinion-builds.md).
   // 2026-12-22: +63, ER-257: the morning run's list of what is read for it names its work list's headlines of the last week.
   // 2026-12-23: +111, the morning run: a stock's row and headlines are its read, not read again but for a later price, and a stock whose news wasn't read for it has it read; an opinion may run to about 400 words (−1).
-  daily: 46_693,
+  // 2026-12-26: +54, the flag's high says that on a holding bought out of a flag it is that flag's.
+  daily: 46_747,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
