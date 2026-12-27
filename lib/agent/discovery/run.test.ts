@@ -21,6 +21,7 @@ jest.mock("@/lib/prisma", () => ({
         picks.push(...data);
       },
     },
+    stockInfo: { findMany: async () => [{ ticker: "MITK", companyName: "Mitek Systems Inc" }] },
     // The account watches HELD.
     thesis: { findMany: async (q: { where: { ticker: { in: string[] } } }) => q.where.ticker.in.filter((t) => t === "HELD").map((ticker) => ({ ticker })) },
   },
@@ -95,6 +96,12 @@ describe("the stocks it looked at and didn't send, saved when the run ends", () 
     expect(picks).toEqual([
       { accountId: "acct_1", runId: "run_1", agent: "discovery_earnings_winners", analystId: "analyst_a", ticker: "MITK", mode: "ON", brief: "I passed on $MITK: the market barely rewarded the beat.", turnedDown: true },
     ]);
+  });
+
+  it("reads each stock's saved company name, for a write-up that uses it", async () => {
+    setting = { agent: "discovery_earnings_winners", mode: "ON", sendsPerRun: 3, analystIds: ["analyst_a"] };
+    await discoveryRun(DISCOVERY).keep!("run_1", done({ text: "I passed on Mitek: the market barely rewarded the beat." }), TARGET);
+    expect(picks).toEqual([expect.objectContaining({ ticker: "MITK", brief: "I passed on Mitek: the market barely rewarded the beat." })]);
   });
 
   it("saves none from a run that was cut short", async () => {

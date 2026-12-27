@@ -87,9 +87,9 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
  * How a title names one of our stocks, with `ownFeed` true for a story from that stock's own feed:
- * - its company name without the legal ending ("Palo Alto Networks"), or its first word of four letters or more
- *   ("Palo", "Lilly" for Eli Lilly, "Vernova" for GE Vernova), unless the name starts with a common word ("General
- *   Dynamics") or that word is one ("MP Materials");
+ * - its company name without the legal ending ("Palo Alto Networks"), or its first word of four letters or more, or
+ *   of three with a digit ("Palo", "Lilly" for Eli Lilly, "Vernova" for GE Vernova, "A10" for A10 Networks), unless
+ *   the name starts with a common word ("General Dynamics") or that word is one ("MP Materials");
  * - a name written as the company writes it, capital first ("Visa", not "student visa"; "Workday", not "a
  *   four-hour workday"), in any case after that ("PALO ALTO");
  * - a name that is itself a common word ("Nasdaq") only in its own feed, so its own stories count and an index's
@@ -107,7 +107,7 @@ export function namesIt(ticker: string, companyName: string | null): (title: str
   for (let i = 0; i < 3 && LEGAL.test(name); i++) name = name.replace(LEGAL, "").trim();
   const words = name.split(/\s+/).filter(Boolean);
   const common = (w: string | undefined) => COMMON.has((w ?? "").toLowerCase().replace(/\W/g, ""));
-  const short = words.find((w) => w.replace(/\W/g, "").length >= 4);
+  const short = words.find((w) => w.replace(/\W/g, "").length >= 4 || /^[A-Z](?=.*\d)\w{2}$/.test(w));
   const ordinary = words.length === 1 && common(words[0]);
   const names = [name, short && !common(words[0]) && !common(short) ? short : null].filter((x): x is string => !!x && x.length >= 3);
   const byName = names.map((n) => ({ re: new RegExp(`(?<![\\w-])${escape(n)}(?![\\w-])`, "gi"), first: n[0] }));
@@ -120,6 +120,15 @@ export function namesIt(ticker: string, companyName: string | null): (title: str
       : new RegExp(`\\(${T}\\)|\\$${T}(?![\\w-])|:${T}(?![\\w-])|(?<![\\w$:(-])${T} (?:Stock|Shares)(?![\\w-])`);
   return (title, ownFeed = false) =>
     byTicker.test(title) || ((!ordinary || ownFeed) && byName.some(({ re, first }) => [...title.matchAll(re)].some((m) => written(m[0], first))));
+}
+
+/** Each stock's saved company name, for namesIt. A name that can't be read leaves the stock to its ticker. */
+export async function companyNames(tickers: string[]): Promise<Map<string, string>> {
+  const { prisma } = await import("@/lib/prisma");
+  const rows = await Promise.resolve()
+    .then(() => prisma.stockInfo.findMany({ where: { ticker: { in: tickers } }, select: { ticker: true, companyName: true } }))
+    .catch(() => [] as { ticker: string; companyName: string }[]);
+  return new Map(rows.map((r) => [r.ticker.toUpperCase(), r.companyName] as const));
 }
 
 /**
@@ -161,12 +170,7 @@ export function defaultSince(now: Date): Date {
  */
 export async function readNews(tickers: string[], since: Date, now: Date, limit = HEADLINES_A_STOCK): Promise<{ filed: Map<string, Headline[]>; failed: string[] }> {
   const { finnhub } = await import("@/lib/agent/research-helpers");
-  const { prisma } = await import("@/lib/prisma");
-  // A name that can't be read leaves the stock to its ticker.
-  const rows = await Promise.resolve()
-    .then(() => prisma.stockInfo.findMany({ where: { ticker: { in: tickers } }, select: { ticker: true, companyName: true } }))
-    .catch(() => [] as { ticker: string; companyName: string }[]);
-  const names = new Map(rows.map((r) => [r.ticker.toUpperCase(), r.companyName] as const));
+  const names = await companyNames(tickers);
   const read = new Map<string, Headline[]>();
   let timer: ReturnType<typeof setTimeout> | undefined;
   const deadline = new Promise<void>((resolve) => {

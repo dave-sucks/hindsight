@@ -29,6 +29,7 @@ const NAMES = new Map<string, string>([
   ["TRV", "The Travelers Companies, Inc."],
   ["AXGN", "AxoGen, Inc."],
   ["MP", "MP Materials Corp"],
+  ["ATEN", "A10 Networks Inc."],
   ["MU", "Micron Technology, Inc."],
   ["WDAY", "Workday, Inc."],
   ["ESTC", "Elastic N.V."],
@@ -112,6 +113,9 @@ describe("a headline is filed under each of our stocks its title names (gap g-re
     ["MP", "Applied Materials Is Up 31% in a Year: Is It Still a Buy?", false, false],
     ["MP", "Raw materials prices climb", false, false],
     ["MP", "MP Materials Wins Pentagon Magnet Deal", false, true],
+    // A three-character word with a digit is a name's short word, not the ordinary word after it.
+    ["ATEN", "A10 Beats on Security Demand", false, true],
+    ["ATEN", "Arista Networks Raises Its Outlook", false, false],
     // A name counts written capital first.
     ["V", "New student visa rules hit colleges", false, false],
     ["V", "Visa Completes Acquisition of BioCatch", false, true],

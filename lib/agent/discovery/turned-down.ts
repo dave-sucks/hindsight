@@ -4,8 +4,10 @@
  * when one of the run's calls asked for it by name, or when a table the run
  * read has it and the write-up marks it as a ticker (**MITK** or $MITK): a
  * run with one stock on its screen may judge it from the table and the web.
- * Why is the write-up's own words on it, or nothing when it says nothing.
+ * Why is the write-up's own words on it, by ticker or by company name, or
+ * nothing when it says nothing.
  */
+import { namesIt } from "@/lib/agent/tools/get-news";
 
 export interface TurnedDown {
   ticker: string;
@@ -37,13 +39,17 @@ const marks = (text: string, ticker: string) => text.includes(`**${ticker}**`) |
 /**
  * The write-up's words on each stock: every sentence that names it, and the
  * ones after it in the same paragraph until another of the run's stocks is named.
+ * A paragraph that names none of them by ticker is read by company name: beside
+ * tickers, a sentence's first word ("Clean", "Priority") would pass for a company.
  */
-function wordsOn(text: string, all: readonly string[]): Map<string, string> {
+function wordsOn(text: string, all: readonly string[], companies: ReadonlyMap<string, string>): Map<string, string> {
+  const stocks = all.map((ticker) => ({ ticker, byCompany: namesIt(ticker, companies.get(ticker) ?? null) }));
   const said = new Map<string, string[]>();
   for (const paragraph of text.split(/\n+/)) {
+    const byTicker = all.some((t) => names(paragraph, t));
     let about: string[] = [];
     for (const sentence of paragraph.split(/(?<=;)\s+|(?<=[.!?])\s+(?=[*$A-Z])/)) {
-      const named = all.filter((t) => names(sentence, t));
+      const named = stocks.filter((s) => (byTicker ? names(sentence, s.ticker) : s.byCompany(sentence))).map((s) => s.ticker);
       if (named.length) about = named;
       for (const t of about) said.set(t, [...(said.get(t) ?? []), sentence.trim()]);
     }
@@ -51,8 +57,11 @@ function wordsOn(text: string, all: readonly string[]): Map<string, string> {
   return new Map([...said].map(([t, s]) => [t, s.join(" ")]));
 }
 
-/** Pure. A stock the run tried to send is left out, whether or not the send went through. */
-export function turnedDown(run: DoneRun): TurnedDown[] {
+/**
+ * `companyNames` reads the saved company name of each stock the run names. A
+ * stock the run tried to send is left out, whether or not the send went through.
+ */
+export async function turnedDown(run: DoneRun, companyNames: (tickers: string[]) => Promise<ReadonlyMap<string, string>>): Promise<TurnedDown[]> {
   const text = run.text ?? "";
   const tried = new Set(run.toolCalls.filter((c) => c.tool === SEND).flatMap((c) => namedIn(c.input)));
   const asked = run.toolCalls.filter((c) => c.tool !== SEND).flatMap((c) => namedIn(c.input));
@@ -60,6 +69,8 @@ export function turnedDown(run: DoneRun): TurnedDown[] {
     .flatMap((s) => s.toolResults ?? [])
     .flatMap((r) => [...(JSON.stringify(r.output) ?? "").matchAll(/"ticker":"([A-Z][A-Z.-]*)"/g)].map((m) => m[1]));
   const looked = [...new Set([...asked, ...inTables.filter((t) => marks(text, t))])].filter((t) => !tried.has(t));
-  const why = wordsOn(text, [...looked, ...tried]);
+  if (!looked.length) return [];
+  const all = [...looked, ...tried];
+  const why = wordsOn(text, all, await companyNames(all));
   return looked.map((ticker) => ({ ticker, why: why.get(ticker) ?? "" }));
 }
