@@ -56,7 +56,7 @@ export const MORNING_RUN: AgentRecord = {
     { tool: "get_trades", input: { analyst: { fromRun: "analystId" }, detail: "full" } },
     { tool: "get_news", input: { situation: BOOK_READ.situation, since: "7d", limit: 5 } },
     { tool: "get_sec_filings", input: { scope: "coverage", tier: "MATERIAL", days: 7 } },
-    { tool: "get_stocks", input: { ours: "only", filters: [{ column: "sessions_since_report", max: 4 }], sort_by: "eps_surprise" } },
+    { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, ours: "only", filters: [{ column: "sessions_since_report", max: 4 }], sort_by: "eps_surprise" } },
   ],
   tools: MODES["research-run"].toolAllowlist ?? [],
   output: "A note or a trade proposal on each stock on its work list (its runner checks the list when it stops), then a few plain lines on what it did.",

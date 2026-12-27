@@ -696,7 +696,8 @@ export async function POST(
     let bookShown: unknown = null;
     // A morning run's request: its facts read for the analyst, its book through this run's own get_stocks.
     if (morning) {
-      const contextRun: Parameters<typeof morningRunRequest>[0] = { subject: morning.subject, now: new Date(), toolset: allTools as ToolSet };
+      // Another run's page takes only its instructions: no up-front calls are made for it.
+      const contextRun: Parameters<typeof morningRunRequest>[0] = { subject: morning.subject, now: new Date(), toolset: allTools as ToolSet, ...(savedMode === "MORNING_PLAN" ? {} : { calls: [] }) };
       const daily = await morningRunRequest(contextRun, morning.runInput);
       systemPrompt = daily.instructions;
       // Another run's page (a trigger run, the Writer) keeps that run's own first message.
