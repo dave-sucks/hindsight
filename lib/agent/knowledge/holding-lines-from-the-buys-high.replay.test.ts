@@ -60,7 +60,7 @@ const THE_BUY = { match: "all", conditions: [{ is: "above", value: 481.24, watch
 /** A pullback buy: it names no price. */
 const A_PULLBACK = { match: "all", conditions: [{ is: "near", value: 2, watch: "move", variable: "sma50" }, { is: "above", watch: "trend", variable: "sma50" }] };
 
-const FLOOR = { id: "floor", action: "EXIT", source: "SYSTEM", fireMode: "DO_IT", predicate: { watch: "price", is: "below", value: 446.97 }, rationale: "8% under the buy." } as unknown as Trigger;
+const FLOOR: Trigger = { id: "floor", action: "EXIT", source: "AGENT", fireMode: "DO_IT", predicate: { watch: "price", is: "below", value: 446.97 }, rationale: "8% under the buy." };
 const refs = playbookRefs(PLAYBOOK_TEMPLATES.MOMENTUM_FLAG);
 const failedFlag = refs.find((r) => r.template.action === "EXIT" && JSON.stringify(r.template.predicate).includes("{flagHigh}"))!;
 const theBuy = refs.find((r) => r.template.action === "ENTER")!;
