@@ -16,7 +16,7 @@ export const SHOWN_EVENT = "book_shown";
 /** The stream's data part that carries the same read to a live page (`data-book`). */
 export const SHOWN_PART = "book";
 
-/** The lists of a read saved before Dec 14, whose rows are kept by name and situations only: the Agent work tab counts them (lib/performance/agent-work.ts). A read now keeps each stock's codes on its table row. */
+/** The lists of a read saved before Dec 14, whose rows are kept by name and situations only. A read now keeps each stock's codes on its table row. */
 const LISTS = ["theses", "quiet_theses", "sold_to_review"] as const;
 /** The read's envelope, kept whole (lib/agent/tool-result.ts). */
 const ENVELOPE = ["ok", "ui", "summary", "at", "sources"] as const;
@@ -24,9 +24,8 @@ const ENVELOPE = ["ok", "ui", "summary", "at", "sources"] as const;
 const ROW_KEYS = ["id", "thesis_id", "ticker", "status", "situations"] as const;
 
 /**
- * The read cut to what the page draws (the stock table and the cards of the
- * stocks in a situation, ThesisCardRenderer) and what the Agent work tab
- * counts (each listed stock's situations). The full rows are the model's.
+ * The read cut to what the page draws: the stock table and the cards of the
+ * stocks in a situation (ThesisCardRenderer). The full rows are the model's.
  */
 export function shownPayload(onScreen: unknown): unknown {
   if (onScreen == null || typeof onScreen !== "object") return onScreen;

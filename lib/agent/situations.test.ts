@@ -7,7 +7,6 @@ import { readFileSync, statSync } from "fs";
 import path from "path";
 import { computeNeedsAction, type NeedsActionInput } from "./needs-action";
 import { guidanceCodes, listsTheStock, measuresOf, SITUATIONS, situationLabels, situationTags, situationsFor, type SituationCode, type SituationSources } from "./situations";
-import { MERGED_CODE } from "@/lib/performance/agent-work-terms";
 import type { Trigger } from "./triggers/types";
 
 const NOW = new Date("2026-05-09T21:00:00Z"); // a Saturday: no session
@@ -302,6 +301,10 @@ describe("the live book after the close, replayed", () => {
   const LEADS_NOW: Record<string, Stored["lead"]> = { ASML: ["TRIGGER_FIRED", "EXIT", "t2"] };
   // MU's review fired on "up 4% from yesterday's close": a review woken by a % move is news (expert review 3.3, 2026-12-03).
   const MOVE_IS_NEWS = new Set(["MU"]);
+  const MERGED_CODE: Readonly<Record<string, SituationCode>> = {
+    BUY_BLOCKED_FULL: "BUY_FIRED", PROTECTIVE_SALE: "SALE_FIRED", BUY_ARRIVES: "BUY_FIRED", ADD_OR_WINNER: "ADD_FIRED",
+    EARNINGS: "REPORT", QUIET_WATCH_WOKE: "REVIEW_DUE", FIRST_RESEARCH: "REVIEW_DUE",
+  };
   it.each(stocks.map((s) => [s.ticker, s] as const))("%s: listed as main listed it, with main's lead and its situations", (_t, s) => {
     // Anything that reads the wall clock reads the recorded day.
     jest.useFakeTimers({ now: new Date(s.in.now) });

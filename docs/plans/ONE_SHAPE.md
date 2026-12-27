@@ -410,7 +410,7 @@ From the rest:
 - the read-by-name stock-row list built this week;
 - `items` from get_trades, get_positions and get_stocks;
 - "Unlabelled" and "No setup fits", replaced by "no playbook";
-- the separate readers of `quiet_theses` and `sold_to_review` in `lib/agent/book-card.ts`, `lib/agent/yardstick/todays-words.ts` and `lib/performance/agent-work.ts`. They read `stocks`: id, ticker, status and situations are on every row.
+- the separate readers of `quiet_theses` and `sold_to_review` in `lib/agent/book-card.ts` and `lib/agent/yardstick/todays-words.ts`. They read `stocks`: id, ticker, status and situations are on every row.
 
 ## 8. Old runs
 

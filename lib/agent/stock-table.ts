@@ -27,7 +27,7 @@ export interface StockTableRow {
   analyst: string | null;
   /** The situations the stock is in, lead first, each as its tag: the decision on the table, then why (`situationTags`). */
   situations: string[];
-  /** The same situations by their codes; not a column: the Agent work tab counts them (lib/performance/agent-work.ts). */
+  /** The same situations by their codes; not a column. */
   situationCodes?: SituationCode[];
   /** The playbook it was written on; null when none is named. */
   playbook: string | null;

@@ -1,24 +1,24 @@
 /**
- * The Performance page's data, as plain rows: one per run, trigger fire, look
- * (a run considering a stock), proposal, refusal and closed trade, each
- * carrying everything it can be grouped or filtered by. Loaded once per date
- * range; ./slice does the counting in the browser, so a filter or a group-by
- * click fetches nothing. Read-only; nothing here reaches an agent.
- *
- * The rules that turn saved rows into these (what a run did with a stock, how
- * a fire was handled, where a morning run's list is read from) are ./agent-work's.
+ * The Performance page's rows, one per closed trade, decision, proposal,
+ * trigger fire, thesis written, run and refusal, each carrying everything it
+ * can be grouped or filtered by. One load per tab, on the book the app is set
+ * to, whole; the date range, the analyst, a filter and a group-by are counted
+ * in the browser (./slice). Read-only; nothing here reaches an agent.
  */
 import { prisma } from "@/lib/prisma";
-import { AGENTS } from "@/lib/agent/engine/agents";
-import { SITUATIONS, type SituationCode } from "@/lib/agent/situations";
+import { DECISION_OF_INTENT } from "@/lib/agent/review-decision";
+import { conditionsOf, measureOf, shapeOf, type Condition } from "@/lib/agent/triggers/condition";
+import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
+import type { DayBar } from "@/lib/discovery/pick-grades";
 import { etDateOf } from "@/lib/market-data/intraday-window";
-import { END_REASON_LABEL, leftOpen, type EndReason } from "@/lib/runs/ending";
-import {
-  ACTION_WORDS, COMPLETED, MERGED_CODE, MODE_LABEL, NO_REASON, fireAction, fireModeOf, indexOf, levelOf, loadRaw, measureLabel, outcomeOf, triggerRunCode,
-  type FireMode, type GateRow, type Outcome, type OrderRow, type RangeDays, type Raw, type RunRow,
-} from "@/lib/performance/agent-work";
+import { COMPLETED, MODE_LABEL, NO_REASON } from "@/lib/performance/agent-work-terms";
+import { DECISION_WORDS } from "@/lib/performance/decision-terms";
+import { buildDecisions, loadDecisionsRaw, type Bars, type OrderRow } from "@/lib/performance/decisions";
 import { loadClosedTrades } from "@/lib/performance/load-setup-scorecard";
-import { gainPct, giveBackPts, reasonName, setupName, tradeR, type ClosedTrade } from "@/lib/performance/setup-scorecard";
+import { gainPct, reasonName, setupName, type ClosedTrade } from "@/lib/performance/setup-scorecard";
+import { resultsAfter } from "@/lib/performance/slice";
+import { loadTheses } from "@/lib/performance/theses";
+import { END_REASON_LABEL, leftOpen, type EndReason } from "@/lib/runs/ending";
 import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 
 // ── The rows ─────────────────────────────────────────────────────────────
@@ -26,73 +26,60 @@ import { getStockGics, type StockGics } from "@/lib/universe/stock-gics";
 /** An agent's run that owes an output. A chat is a conversation with no ending (lib/agent/run-end.ts), so it is not one. */
 export interface RunFact {
   id: string; date: string; type: string; analystId: string | null; analyst: string;
-  /** What fired a trigger run, in a fire's words (Buy, Add, Trim, Sell, Review); null for any other run. */
-  action: string | null;
   /** "Completed", or why not, in the words the run page uses. */
   end: string; failed: boolean; note: string | null;
-  seconds: number | null; steps: number | null; stepLimit: number | null;
-  tokens: number | null; inputTokens: number | null; cachedTokens: number | null; outputTokens: number | null; model: string | null;
-  /** What each model request read and wrote, in the order it was made: step 1 first. Empty for a run from before they were kept. */
-  stepTokens: number[];
+  seconds: number | null; tokens: number | null;
 }
 
-/** A trigger that became true on a stock, and what came of it. */
+/** A trigger that became true on a stock. */
 export interface FireFact {
   id: string; date: string; thesisId: string; ticker: string; analystId: string | null; analyst: string;
-  /** The trigger, as one key across its fires. */
-  trigger: string; sentence: string;
-  action: string; onFire: FireMode; measure: string; level: string;
-  /** A run took it up: its own trigger run, or, flagged for review, the first run to write on the stock by the stock's next morning run. */
-  looked: boolean; outcome: Outcome | "pending";
-  /** The proposals that run made on the stock. */
-  orders: string[];
+  sentence: string; action: string; measure: string;
 }
 
-/** A run considering a stock: one on a morning run's list, or a trigger run's stock. */
-export interface LookFact {
-  runId: string; date: string; thesisId: string; ticker: string; analystId: string | null; analyst: string;
-  by: "Morning run" | "Trigger run";
-  /** What the review was about: Sell, Trim, Buy, Add or Review. */
-  kind: string; situations: string[]; outcome: Outcome;
-  /** How its run ended. */
-  runEnd: string; orders: string[];
-}
-
-/** A trade put in front of the owner, or sent to the broker. */
+/** A trade put in front of the owner. */
 export interface ProposalFact {
-  id: string; date: string; thesisId: string; ticker: string; analystId: string | null; analyst: string;
-  kind: string; end: string;
-  /** It went through the approval switch as a proposal. */
-  proposed: boolean; from: "Trigger" | "Morning run" | "Other";
+  id: string; date: string; thesisId: string | null; ticker: string; analystId: string | null; analyst: string;
+  action: string; end: string;
+  /** The stock against the S&P after it (`resultsAfter`); all empty on the same proposal made again, so it is scored once. */
+  after: Array<number | null>;
 }
 
 /** A tool that refused a call, or threw. */
 export interface RefusalFact {
-  id: string; date: string; runId: string; tool: string; reason: string; thrown: boolean;
+  id: string; date: string; runId: string; tool: string; reason: string;
   runType: string; analystId: string | null; analyst: string; ticker: string | null;
-  /** The same tool later landed on the stock for this analyst. */
-  answered: boolean;
 }
 
 export interface TradeFact {
-  id: string; symbol: string; thesisId: string | null; analystId: string | null; analyst: string; playbook: string;
-  closedOn: string; endedBy: string;
-  /** The stock's GICS sector and industry, from its saved place (expert review 1.14-7); "Not classified" until it has one. */
-  sector: string; industry: string;
-  gainPct: number | null; bestPct: number | null; giveBackPts: number | null; r: number | null; days: number; realizedPnl: number | null;
-  outcome: string | null;
+  id: string; date: string; ticker: string; thesisId: string | null; analystId: string | null; analyst: string; playbook: string;
+  endedBy: string;
+  /** The stock's GICS sector, from its saved place; "Not classified" until it has one. */
+  sector: string;
+  gainPct: number | null; realizedPnl: number | null; outcome: string | null;
 }
+
+/** What a stock is, for the groupings. */
+interface StockFacts { playbook: string; sector: string }
+
+// ── What the queries return ──────────────────────────────────────────────
+
+export interface RunRow {
+  id: string; mode: string; analystId: string | null; status: string; createdAt: Date; startedAt: Date | null; completedAt: Date | null;
+  endReason: string | null; endNote: string | null; tokens: number | null;
+}
+export interface FireRow {
+  id: string; thesisId: string; ticker: string; analystId: string | null; at: Date; triggerAction: string | null; condition: unknown; summary: string | null;
+}
+export interface GateRow {
+  id: string; runId: string; mode: string; ticker: string | null; tool: string; gateCode: string | null; summary: string; at: Date; analystId: string | null;
+}
+type Names = ReadonlyArray<{ id: string; name: string }>;
 
 // ── Reading a row ────────────────────────────────────────────────────────
 
-/** The agent whose step limit a run of this type runs under. A run type not here (a chat, a seed) is not counted as a run. */
-const AGENT_OF_MODE: Readonly<Record<string, string>> = {
-  MORNING_PLAN: "morning_run", INTRADAY_TACTICAL: "trigger_run", THESIS_WRITER: "writer", PORTFOLIO_DIGEST: "portfolio_digest",
-  MARKET_REVIEWER: "market_reviewer", PORTFOLIO_MANAGER: "portfolio_manager", LOOK_BACK: "look_back", DESK_REVIEW: "desk_review", AFTER_BUY: "after_buy", DISCOVERY: "discovery_earnings_winners",
-};
-const stepLimitOf = (mode: string): number | null => AGENTS.find((a) => a.id === AGENT_OF_MODE[mode])?.maxSteps ?? null;
-
-export { COMPLETED, NO_REASON };
+/** The runs that owe an output: every kind but a chat. */
+const RUN_MODES = Object.keys(MODE_LABEL).filter((m) => m !== "PRINCIPAL_CHAT");
 
 /** How a run ended, in the run page's words; one left open past its time limit reads as timed out, as it does there. */
 export function runEndOf(r: Pick<RunRow, "status" | "startedAt" | "createdAt" | "endReason">, now: Date): { end: string; failed: boolean } {
@@ -102,22 +89,39 @@ export function runEndOf(r: Pick<RunRow, "status" | "startedAt" | "createdAt" | 
   return { end: r.status === "PENDING" ? "Waiting to start" : "Running", failed: false };
 }
 
-/** What a morning review was about, from its situations: a fired sale, buy or add, else a review. */
-export function lookKind(codes: readonly string[]): string {
-  if (codes.includes("SALE_FIRED")) return "Sell";
-  if (codes.includes("BUY_FIRED")) return "Buy";
-  return codes.includes("ADD_FIRED") ? "Add" : "Review";
+export const ACTION_WORDS: Record<string, string> = { EXIT: "Sell", TRIM: "Trim", ADD: "Add", ENTER: "Buy", REVIEW: "Review" };
+
+/** A fire's action; lines written before the rule was kept on them are read from their sentence. */
+export function fireAction(u: Pick<FireRow, "triggerAction" | "summary">): string {
+  if (u.triggerAction) return u.triggerAction;
+  const s = u.summary ?? "";
+  if (s.startsWith("Sell") || s.startsWith("Stop watching") || s.includes("plan set down")) return "EXIT";
+  const hit = Object.entries(ACTION_WORDS).find(([, w]) => s.startsWith(w));
+  return hit?.[0] ?? "REVIEW";
 }
 
-const KIND_OF_INTENT: Readonly<Record<string, string>> = { OPEN: "Buy", ADD: "Add", PARTIAL_CLOSE: "Trim", CLOSE: "Sell" };
-const END_OF_STATUS: Readonly<Record<string, string>> = {
-  FILLED: "Filled", EXPIRED: "Expired", WITHDRAWN: "Withdrawn", AWAITING_APPROVAL: "Waiting", PENDING: "Sent", CANCELLED: "Cancelled",
-};
-/** How a proposal stands or ended. A refusal of an order that was never a proposal is the broker's, not the owner's. */
-export function proposalEnd(o: Pick<OrderRow, "status" | "proposed">): string {
-  if (o.status === "REJECTED") return o.proposed === false ? "Refused by the broker" : "Declined";
-  return END_OF_STATUS[o.status] ?? o.status;
+/** What a fire's condition watched, in a few words. */
+export function measureLabel(condition: unknown, summary: string | null): string {
+  const w = shapeOf(condition);
+  if (!w) {
+    const s = summary ?? "";
+    if (s.includes("from the high")) return "Give-back off the high";
+    if (s.includes("yesterday")) return "Move from yesterday's close";
+    if (s.includes("every")) return "Review every N days";
+    return s.includes("average") ? "Price vs an average" : "Price vs a set price";
+  }
+  const one = (c: Condition) => {
+    const v = c.variable ?? "";
+    if (c.watch === "price") return /^sma\d+$/.test(v) ? "Price vs an average" : v.startsWith("street") ? "Price vs the Street target" : "Price vs a set price";
+    if (c.watch === "move") return v === "entry" ? "Move from what we paid" : v === "peak" ? "Give-back off the high" : v === "prev_close" ? "Move from yesterday's close" : "Move vs an average or high";
+    return { report: "Before a report", filing: "A filing", insiders: "Insider buying", note: "A high news note", repeat: "Review every N days", from_date: "Days from a date", strength: "Strength vs the S&P", volume: "Volume", gap: "A gap", higher_low: "A higher low" }[c.watch as string] ?? measureOf(c)?.label ?? c.watch;
+  };
+  return [...new Set(conditionsOf(w).map(one))].join(" + ");
 }
+
+const END_OF_STATUS: Readonly<Record<string, string>> = {
+  FILLED: "Filled", EXPIRED: "Expired", WITHDRAWN: "Withdrawn", REJECTED: "Declined", AWAITING_APPROVAL: "Waiting", PENDING: "Sent", CANCELLED: "Cancelled",
+};
 
 /**
  * Why a tool refused, as one short group name: its code in words, or, for a
@@ -125,154 +129,140 @@ export function proposalEnd(o: Pick<OrderRow, "status" | "proposed">): string {
  * blocked: $CRWD — the sale breaks its playbook's rule" is "the sale breaks
  * its playbook's rule").
  */
-export function refusalReason(g: Pick<GateRow, "gateCode" | "summary">): { reason: string; thrown: boolean } {
+export function refusalReason(g: { gateCode: string | null; summary: string }): string {
   const code = g.gateCode?.trim() ?? "";
-  if (code === "__exception__") return { reason: "The tool threw an error", thrown: true };
-  if (code && !/\s/.test(code)) return { reason: code.replace(/_/g, " "), thrown: false };
+  if (code === "__exception__") return "The tool threw an error";
+  if (code && !/\s/.test(code)) return code.replace(/_/g, " ");
   const tail = g.summary.split(" — ").pop() as string;
   const said = tail.includes(": ") ? tail.slice(tail.indexOf(": ") + 2) : tail;
   const plain = said.replace(/^\d+\s+/, "").replace(/\bstocks\b/, "stock").replace(/\.$/, "").trim();
-  return { reason: plain.length > 70 ? `${plain.slice(0, 67)}…` : plain || "No reason given", thrown: false };
+  return plain.length > 70 ? `${plain.slice(0, 67)}…` : plain || "No reason given";
 }
-
-/** The best the trade was up while held, from the tracked high (low for a short). */
-export const peakGainPct = (t: ClosedTrade) =>
-  t.peak == null ? null : Math.max(0, ((t.direction === "SHORT" ? t.entry - t.peak : t.peak - t.entry) / t.entry) * 100);
-export const daysHeld = (t: ClosedTrade) => Math.max(0, Math.round((t.closedAt.getTime() - t.openedAt.getTime()) / 86_400_000));
 
 /** A stock with no saved GICS place, as the Group by lists it. */
 export const NOT_CLASSIFIED = "Not classified";
 
-export function toTradeFact(t: ClosedTrade, gics?: Map<string, StockGics>): TradeFact {
-  const place = gics?.get((t.symbol ?? "").toUpperCase())?.place;
+/** An analyst's name; a row that is no analyst's is the account's own (the Market Reviewer, the digest). */
+function namer(analysts: Names) {
+  const name = new Map(analysts.map((a) => [a.id, a.name]));
+  return (id: string | null | undefined) => ({ analystId: id ?? null, analyst: name.get(id ?? "") ?? "Account" });
+}
+
+export function toTradeFact(t: ClosedTrade, gics?: ReadonlyMap<string, StockGics>): TradeFact {
+  const ticker = (t.symbol ?? "?").toUpperCase();
   return {
-    sector: place?.sector.name ?? NOT_CLASSIFIED, industry: place?.industry.name ?? NOT_CLASSIFIED,
-    id: t.id ?? `${t.symbol}-${t.closedAt.toISOString()}`, symbol: t.symbol ?? "?", thesisId: t.thesisId ?? null,
-    analystId: t.analystId ?? null, analyst: t.analyst, playbook: setupName(t.setupId),
-    closedOn: etDateOf(t.closedAt), endedBy: reasonName(t.closeReason),
-    gainPct: gainPct(t), bestPct: peakGainPct(t), giveBackPts: giveBackPts(t), r: tradeR(t), days: daysHeld(t),
-    realizedPnl: t.realizedPnl ?? null, outcome: t.outcome ?? null,
+    id: t.id ?? `${ticker}-${t.closedAt.toISOString()}`, date: etDateOf(t.closedAt), ticker, thesisId: t.thesisId ?? null,
+    analystId: t.analystId ?? null, analyst: t.analyst, playbook: setupName(t.setupId), endedBy: reasonName(t.closeReason),
+    sector: gics?.get(ticker)?.place?.sector.name ?? NOT_CLASSIFIED,
+    gainPct: gainPct(t), realizedPnl: t.realizedPnl ?? null, outcome: t.outcome ?? null,
   };
 }
 
-// ── The rows from what the queries return ────────────────────────────────
-
-export function buildFacts(raw: Raw, opts: { days: RangeDays; since: Date; now: Date }) {
-  const ix = indexOf(raw);
-  const name = new Map(raw.analysts.map((x) => [x.id, x.name]));
-  const analystOf = (id: string | null | undefined) => ({ analystId: id ?? null, analyst: name.get(id ?? "") ?? "Account" });
-  const stockOf = (thesisId: string) => {
-    const t = ix.thesis.get(thesisId);
-    return { thesisId, ticker: t?.ticker ?? "?", ...analystOf(t?.analystId) };
-  };
-  const endOf = new Map(raw.runs.map((r) => [r.id, runEndOf(r, opts.now)]));
-
-  const runs: RunFact[] = raw.runs.filter((r) => r.mode in AGENT_OF_MODE).map((r) => ({
-    id: r.id, date: etDateOf(r.createdAt), type: MODE_LABEL[r.mode] ?? r.mode, ...analystOf(r.analystId),
-    action: r.mode === "INTRADAY_TACTICAL" ? ACTION_WORDS[r.action ?? ""] ?? "Review" : null,
-    ...(endOf.get(r.id) as { end: string; failed: boolean }), note: r.endNote ?? null,
-    seconds: r.completedAt ? Math.max(0, Math.round((r.completedAt.getTime() - (r.startedAt ?? r.createdAt).getTime()) / 1000)) : null,
-    steps: r.steps ?? null, stepLimit: stepLimitOf(r.mode),
-    tokens: r.tokens ?? null, inputTokens: r.inputTokens ?? null, cachedTokens: r.cachedTokens ?? null, outputTokens: r.outputTokens ?? null, model: r.model ?? null,
-    stepTokens: r.stepTokens ?? [],
-  }));
-
-  // A fire is answered by its own trigger run. One flagged for review is answered by the first run to write on the
-  // stock after it, whichever analyst's, up to the stock's next morning run: the first morning run with the stock on
-  // its list (its analyst's, where no saved list names the stock). So a trigger run that reviewed the stock the same
-  // day answers it, and so does the morning run of the analyst the stock was with before it moved to another.
-  const inOrder = [...raw.runs].sort((x, y) => +x.createdAt - +y.createdAt);
-  const morning = inOrder.filter((r) => r.mode === "MORNING_PLAN");
-  const listed = new Set(raw.reads.filter((x) => x.thesisId).map((x) => `${x.runId}|${x.thesisId}`));
-  /** An analyst's run about the stock: its trigger run, or a morning run that listed it or has a line or a refusal on it. The account's own runs (the Market Reviewer's note, the digest) answer nothing. */
-  const isOn = (r: RunRow, thesisId: string) =>
-    r.mode === "INTRADAY_TACTICAL" ? r.thesisId === thesisId
-      : r.mode === "MORNING_PLAN" && (listed.has(`${r.id}|${thesisId}`) || ix.updates.has(`${r.id}|${thesisId}`) || ix.refused.has(`${r.id}|${thesisId}`));
-  const answerTo = (thesisId: string, analystId: string | null, at: Date): string | undefined => {
-    const later = inOrder.filter((r) => r.createdAt > at);
-    const due = later.find((r) => r.mode === "MORNING_PLAN" && listed.has(`${r.id}|${thesisId}`)) ?? later.find((r) => r.mode === "MORNING_PLAN" && r.analystId === analystId);
-    const wrote = later.find((r) => (!due || r.createdAt <= due.createdAt) && isOn(r, thesisId) && outcomeOf(r.id, thesisId, ix).outcome !== "nothing");
-    return (wrote ?? due)?.id;
-  };
-  const fires: FireFact[] = raw.updates.filter((u) => u.type === "TRIGGER_FIRED").map((u) => {
-    const t = ix.thesis.get(u.thesisId);
-    const answer = u.runId ?? answerTo(u.thesisId, t?.analystId ?? null, u.at);
-    const res = answer ? outcomeOf(answer, u.thesisId, ix) : null;
-    const action = fireAction(u);
-    return {
-      id: u.id, date: etDateOf(u.at), ...stockOf(u.thesisId),
-      trigger: `${u.thesisId}|${u.triggerId ?? u.id}`, sentence: (u.summary ?? "").replace(/ — folded into.*$/, ""),
-      action: action === "STOP_WATCHING" ? "Stop watching" : ACTION_WORDS[action] ?? action,
-      onFire: fireModeOf(u, u.runId ? ix.run.get(u.runId) : undefined), measure: measureLabel(u.condition, u.summary), level: levelOf(u, t, raw.levels),
-      looked: u.runId != null || (res != null && res.outcome !== "nothing"), outcome: res?.outcome ?? "pending", orders: res?.orders.map((o) => o.id) ?? [],
-    };
-  });
-
-  // A thread saved before a merge carries the old codes; each counts as the one it is now, and a code deleted since is not a situation.
-  const morningLooks: LookFact[] = raw.reads.filter((x) => (x.list === "work" || x.list === "sold") && x.thesisId).map((x) => {
-    const codes = [...new Set(x.codes.map((c) => MERGED_CODE[c] ?? c))].filter((c): c is SituationCode => c in SITUATIONS);
-    const run = ix.run.get(x.runId);
-    const res = outcomeOf(x.runId, x.thesisId as string, ix);
-    return {
-      runId: x.runId, date: run ? etDateOf(run.createdAt) : "", ...stockOf(x.thesisId as string), ticker: ix.thesis.get(x.thesisId as string)?.ticker ?? x.ticker ?? "?",
-      ...analystOf(run?.analystId), by: "Morning run" as const, kind: lookKind(codes), situations: codes.map((c) => SITUATIONS[c].name),
-      outcome: res.outcome, runEnd: endOf.get(x.runId)?.end ?? COMPLETED, orders: res.orders.map((o) => o.id),
-    };
-  });
-  const triggerLooks: LookFact[] = raw.runs.filter((r) => r.mode === "INTRADAY_TACTICAL" && r.thesisId).map((r) => {
-    const res = outcomeOf(r.id, r.thesisId as string, ix);
-    return {
-      runId: r.id, date: etDateOf(r.createdAt), ...stockOf(r.thesisId as string), ...analystOf(r.analystId), by: "Trigger run" as const,
-      kind: ACTION_WORDS[r.action ?? ""] ?? "Review", situations: [SITUATIONS[triggerRunCode(r)].name],
-      outcome: res.outcome, runEnd: (endOf.get(r.id) as { end: string }).end, orders: res.orders.map((o) => o.id),
-    };
-  });
-  const looks = [...morningLooks, ...triggerLooks];
-
-  const fromFire = new Set(fires.flatMap((f) => f.orders));
-  const fromLook = new Set(looks.flatMap((l) => l.orders));
-  const proposals: ProposalFact[] = raw.orders.map((o) => ({
-    id: o.id, date: etDateOf(o.createdAt), ...stockOf(o.thesisId), ticker: ix.thesis.get(o.thesisId)?.ticker ?? o.symbol,
-    kind: KIND_OF_INTENT[o.intent] ?? o.intent, end: proposalEnd(o), proposed: o.proposed !== false,
-    from: fromFire.has(o.id) ? "Trigger" : fromLook.has(o.id) ? "Morning run" : "Other",
-  }));
-
-  const refusals: RefusalFact[] = (raw.gates ?? []).map((g) => {
-    const run = ix.run.get(g.runId);
-    return {
-      id: g.id, date: etDateOf(g.at), runId: g.runId, tool: g.tool, ...refusalReason(g),
-      runType: MODE_LABEL[run?.mode ?? ""] ?? run?.mode ?? "", ...analystOf(g.analystId ?? run?.analystId),
-      ticker: g.ticker?.toUpperCase() ?? (g.thesisId ? ix.thesis.get(g.thesisId)?.ticker ?? null : null), answered: g.resolvedAt != null,
-    };
-  });
-
+export function toRunFact(r: RunRow, analysts: Names, now: Date): RunFact {
   return {
-    range: { days: opts.days, since: etDateOf(opts.since), until: etDateOf(opts.now) },
-    analysts: raw.analysts,
-    /** Morning runs that completed, and those whose saved list could be read: fewer read means the situation counts are short. */
-    reads: { morningRuns: morning.filter((r) => r.status === "COMPLETE").length, read: raw.reads.filter((x) => x.list === "read").length },
-    runs, fires, looks, proposals, refusals,
+    id: r.id, date: etDateOf(r.createdAt), type: MODE_LABEL[r.mode] ?? r.mode, ...namer(analysts)(r.analystId), ...runEndOf(r, now), note: r.endNote,
+    seconds: r.completedAt ? Math.max(0, Math.round((r.completedAt.getTime() - (r.startedAt ?? r.createdAt).getTime()) / 1000)) : null, tokens: r.tokens,
   };
 }
-export type Facts = ReturnType<typeof buildFacts>;
 
-export async function loadFacts(opts: { accountId: string; days: RangeDays; now?: Date }): Promise<Facts> {
-  const now = opts.now ?? new Date();
-  const since = new Date(now.getTime() - opts.days * 86_400_000);
-  return buildFacts(await loadRaw(opts.accountId, since), { days: opts.days, since, now });
+export function toFireFact(f: FireRow, analysts: Names): FireFact {
+  const action = fireAction({ triggerAction: f.triggerAction, summary: f.summary });
+  return {
+    id: f.id, date: etDateOf(f.at), thesisId: f.thesisId, ticker: f.ticker.toUpperCase(), ...namer(analysts)(f.analystId),
+    sentence: (f.summary ?? "").replace(/ — folded into.*$/, ""), action: action === "STOP_WATCHING" ? "Stop watching" : ACTION_WORDS[action] ?? action,
+    measure: measureLabel(f.condition, f.summary),
+  };
 }
 
-/** Every closed trade on the book the app is set to, for the Trading tab; its date range is counted back from `asOf` in the browser. */
-export async function loadTrades(opts: { accountId: string; environment: string; now?: Date }) {
-  const [analysts, all] = await Promise.all([
-    prisma.agentConfig.findMany({ where: { accountId: opts.accountId }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
-    loadClosedTrades({ accountId: opts.accountId, environment: opts.environment }),
-  ]);
-  // Each stock's saved GICS place, for By sector and By industry (expert review 1.14-7); the page is whole without it.
-  const gics = await getStockGics(all.map((t) => t.symbol ?? "").filter(Boolean)).catch(() => new Map<string, StockGics>());
+export function toRefusalFact(g: GateRow, analysts: Names): RefusalFact {
   return {
-    environment: opts.environment, asOf: etDateOf(opts.now ?? new Date()), analysts,
-    trades: all.map((t) => toTradeFact(t, gics)).sort((a, b) => a.closedOn.localeCompare(b.closedOn)),
+    id: g.id, date: etDateOf(g.at), runId: g.runId, tool: g.tool, reason: refusalReason(g),
+    runType: MODE_LABEL[g.mode] ?? g.mode, ...namer(analysts)(g.analystId), ticker: g.ticker?.toUpperCase() ?? null,
   };
+}
+
+/**
+ * The proposals, oldest first. One made again on the same stock (the same
+ * trade, ended the same way, next in line for that analyst) is still a row,
+ * but only the first is scored: five expired sells of one stock are one call.
+ */
+export function buildProposals(orders: readonly OrderRow[], analysts: Names, bars: Bars): ProposalFact[] {
+  const last = new Map<string, string>();
+  return orders.filter((o) => o.proposed).sort((a, b) => +a.createdAt - +b.createdAt).map((o) => {
+    const ticker = o.symbol.toUpperCase(), action = DECISION_WORDS[DECISION_OF_INTENT[o.intent]], end = END_OF_STATUS[o.status] ?? o.status;
+    const stock = `${o.analystId ?? ""}|${ticker}`, again = last.get(stock) === `${action}|${end}`;
+    last.set(stock, `${action}|${end}`);
+    return {
+      id: o.id, date: etDateOf(o.createdAt), thesisId: o.thesisId, ticker, ...namer(analysts)(o.analystId), action, end,
+      after: resultsAfter(o.createdAt, again ? [] : bars.byTicker.get(ticker) ?? [], bars.spy),
+    };
+  });
+}
+
+// ── The loads ────────────────────────────────────────────────────────────
+
+type Book = { accountId: string; environment: string; now?: Date };
+const namesOf = (accountId: string) => prisma.agentConfig.findMany({ where: { accountId }, select: { id: true, name: true } });
+/** Each stock's saved GICS place; the page is whole without it. */
+const placesOf = (tickers: string[]) => getStockGics([...new Set(tickers)]).catch(() => new Map<string, StockGics>());
+
+/** Every closed trade, by the day it closed. */
+export async function loadTrades({ accountId, environment, now = new Date() }: Book) {
+  const all = await loadClosedTrades({ accountId, environment });
+  const gics = await placesOf(all.flatMap((t) => (t.symbol ? [t.symbol.toUpperCase()] : [])));
+  return { asOf: etDateOf(now), trades: all.map((t) => toTradeFact(t, gics)) };
 }
 export type Trades = Awaited<ReturnType<typeof loadTrades>>;
+
+/** Every trigger fire on the book's stocks. */
+const loadFires = (accountId: string, environment: string) => prisma.$queryRaw<FireRow[]>`
+  select u.id, u."thesisId", t.ticker, r."agentConfigId" as "analystId", u.timestamp as at, u."triggerAction", u."triggerCondition" as condition, u.summary
+  from "ThesisUpdate" u join "Thesis" t on t.id = u."thesisId" join "ResearchRun" r on r.id = t."researchRunId"
+  where u.type = 'TRIGGER_FIRED' and t."accountId" = ${accountId} and r.environment = ${environment}`;
+
+/** Every decision, proposal, trigger fire and thesis written. */
+export async function loadWork({ accountId, environment, now = new Date() }: Book) {
+  const [raw, fires, theses, setups] = await Promise.all([
+    loadDecisionsRaw({ accountId, environment }), loadFires(accountId, environment), loadTheses({ accountId, environment }),
+    prisma.thesis.findMany({ where: { accountId }, select: { id: true, setupId: true } }),
+  ]);
+  const decided = [...raw.lines.map((l) => ({ ticker: l.ticker, at: l.at })), ...raw.orders.map((o) => ({ ticker: o.symbol, at: o.createdAt }))];
+  const from = etDateOf(decided.reduce((min, x) => (x.at < min ? x.at : min), now));
+  // The page is whole without the prices: with no bars, every result against the S&P is empty.
+  const [byTicker, gics] = await Promise.all([
+    loadDailyBars([...decided.map((x) => x.ticker.toUpperCase()), BENCHMARK], from).catch((err) => {
+      console.error("[performance] stored bars failed:", err);
+      return new Map<string, DayBar[]>();
+    }),
+    placesOf([...decided.map((x) => x.ticker.toUpperCase()), ...theses.map((t) => t.ticker)]),
+  ]);
+  const bars: Bars = { byTicker, spy: byTicker.get(BENCHMARK) ?? [] };
+  const setup = new Map(setups.map((t) => [t.id, t.setupId]));
+  const withStock = <T extends { thesisId: string | null; ticker: string }>(row: T): T & StockFacts => ({
+    ...row, playbook: setupName(setup.get(row.thesisId ?? "") ?? null), sector: gics.get(row.ticker)?.place?.sector.name ?? NOT_CLASSIFIED,
+  });
+  return {
+    asOf: etDateOf(now),
+    decisions: buildDecisions(raw, bars).map(withStock),
+    proposals: buildProposals(raw.orders, raw.analysts, bars).map(withStock),
+    fires: fires.map((f) => withStock(toFireFact(f, raw.analysts))),
+    research: theses.map(withStock),
+  };
+}
+export type Work = Awaited<ReturnType<typeof loadWork>>;
+
+/** Every run that owes an output, and every call a tool refused in one. */
+export async function loadHealth({ accountId, environment, now = new Date() }: Book) {
+  const [analysts, runs, refusals] = await Promise.all([
+    namesOf(accountId),
+    prisma.$queryRaw<RunRow[]>`
+      select id, mode::text as mode, "agentConfigId" as "analystId", status::text as status, "createdAt", "startedAt", "completedAt", "endReason", "endNote",
+        (parameters->'tokenUsage'->>'total')::float8 as tokens
+      from "ResearchRun" where "accountId" = ${accountId} and environment = ${environment} and mode::text = any(${RUN_MODES})`,
+    prisma.$queryRaw<GateRow[]>`
+      select g.id, g."runId", r.mode::text as mode, g.ticker, g.tool, g."gateCode", g.summary, g."createdAt" as at, coalesce(g."analystId", r."agentConfigId") as "analystId"
+      from "GateRejection" g join "ResearchRun" r on r.id = g."runId" where r."accountId" = ${accountId} and r.environment = ${environment}`,
+  ]);
+  return { asOf: etDateOf(now), runs: runs.map((r) => toRunFact(r, analysts, now)), refusals: refusals.map((g) => toRefusalFact(g, analysts)) };
+}
+export type Health = Awaited<ReturnType<typeof loadHealth>>;

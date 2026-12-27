@@ -1,65 +1,32 @@
 'use client';
 
 import { useState } from 'react';
+import { RANGES, type Range } from '@/components/performance/ChartCard';
+import { AnalystFilter, Loading, Segments, useLoad } from '@/components/performance/parts';
+import { AgentWorkTab, HealthTab, TradingTab } from '@/components/performance/tabs';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { TradingTab, TRADING_RANGES, type TradingRange } from '@/components/performance/TradingTab';
-import { AgentWorkTab, stocksIn } from '@/components/performance/AgentWorkTab';
-import { HealthTab } from '@/components/performance/HealthTab';
-import { ThesesTab } from '@/components/performance/ThesesTab';
-import { ALL_AGENTS, ANSWERS, NO_AGENT, type AnswerFilter, type StatusSlice } from '@/lib/performance/theses-terms';
-import { AnalystFilter, Pick, Segments, useLoad, useRanges } from '@/components/performance/parts';
-import { RANGES, type RangeDays } from '@/lib/performance/agent-work-terms';
-import type { AccountLoad } from '@/lib/performance/account';
-import type { Facts, Trades } from '@/lib/performance/facts';
-import type { Theses } from '@/lib/performance/theses';
+import type { Health, Trades, Work } from '@/lib/performance/facts';
 
-export type Tab = 'trading' | 'agent-work' | 'health' | 'theses';
-const ALL_STOCKS = 'all';
-const DAYS = RANGES.map((d) => ({ value: String(d), label: `${d}D` }));
+export type Tab = 'trading' | 'agent-work' | 'health';
 
 /**
- * /performance: how the closed trades did (Trading), what the agents looked at
- * and what came of it (Agent work), whether the machinery ran (Health), and
- * what the research answered and how those stocks did (Theses). One row holds
- * the tabs and every filter: the analyst for the whole page, the stock on Agent
- * work, the discovery agent and the first answer on Theses, and the date range
- * (Agent work and Health share theirs, Trading and Theses theirs). A link opens
- * a tab and the Theses list's slice: /performance?tab=theses&status=passed.
+ * /performance: how the closed trades did (Trading), what the agents decided
+ * and how it turned out (Agent work), and whether the machinery ran (Health),
+ * on the book the app is set to. The analyst and the date range are the whole
+ * page's; everything else is on the chart it changes. A link opens a tab:
+ * /performance?tab=agent-work.
  */
-export default function PerformancePage({ analysts, initialTab = 'trading', initialStatus = 'all' }: {
-  analysts: Array<{ id: string; name: string }>; initialTab?: Tab; initialStatus?: StatusSlice;
-}) {
+export default function PerformancePage({ analysts, initialTab = 'trading' }: { analysts: Array<{ id: string; name: string }>; initialTab?: Tab }) {
   const [tab, setTab] = useState<Tab>(initialTab);
   const [analyst, setAnalyst] = useState<string | null>(null);
-  const [stock, setStock] = useState<string | null>(null);
-  const [days, setDays] = useState<RangeDays>(30);
-  // A link to the research opens on all of it.
-  const [range, setRange] = useState<TradingRange>(initialTab === 'theses' ? 'all' : '90');
-  const [discovery, setDiscovery] = useState<string>(ALL_AGENTS);
-  const [answer, setAnswer] = useState<AnswerFilter>('all');
-  const [status, setStatus] = useState<StatusSlice>(initialStatus);
-  // The research loads the first time its tab opens, then stays.
-  const [thesesAsked, setThesesAsked] = useState(initialTab === 'theses');
-  if (tab === 'theses' && !thesesAsked) setThesesAsked(true);
-  // The agents' rows, loaded once per date range and shared by the tabs that read them.
-  const facts = useRanges<Facts>((d) => `/api/performance/facts?days=${d}`);
-  // Every closed trade, loaded once: the Trading tab's range and group-by are counted in the browser.
-  const trades = useLoad<Trades>('/api/performance/trades');
-  // The account's value less the money put in waits on the broker, so it is its own load.
-  const account = useLoad<AccountLoad>('/api/performance/account');
-  const theses = useLoad<Theses>(thesesAsked ? '/api/performance/theses' : null);
-
-  // A stock chosen under one analyst or range is dropped when the next has nothing on it.
-  const stocks = stocksIn(facts.got[days]?.data, analyst);
-  const chosen = stock && stocks.includes(stock) ? stock : null;
-  const stockItems = [{ value: ALL_STOCKS, label: 'All stocks' }, ...stocks.map((s) => ({ value: s, label: s }))];
-  const agentItems = [
-    { value: ALL_AGENTS, label: 'All discovery agents' }, { value: NO_AGENT, label: 'No discovery agent' },
-    // Every agent there is, and any agent the rows name that is since gone.
-    ...[...new Set([...(theses.data?.discoveryAgents ?? []), ...(theses.data?.theses ?? []).flatMap((r) => (r.discoveryAgent ? [r.discoveryAgent] : []))])]
-      .map((a) => ({ value: a, label: a })),
-  ];
-
+  const [range, setRange] = useState<Range>('all');
+  // A tab's rows load the first time it opens, then stay: the analyst, the range and every chart setting are counted in the browser.
+  const [opened, setOpened] = useState<readonly Tab[]>([initialTab]);
+  if (!opened.includes(tab)) setOpened([...opened, tab]);
+  const urlOf = (t: Tab, url: string) => (opened.includes(t) ? url : null);
+  const trades = useLoad<Trades>(urlOf('trading', '/api/performance/trades'));
+  const work = useLoad<Work>(urlOf('agent-work', '/api/performance/work'));
+  const health = useLoad<Health>(urlOf('health', '/api/performance/health'));
   return (
     <div className="px-4 sm:px-6 py-6 max-w-7xl mx-auto space-y-6">
       <h1 className="text-2xl font-semibold text-foreground">Performance</h1>
@@ -69,31 +36,20 @@ export default function PerformancePage({ analysts, initialTab = 'trading', init
             <TabsTrigger value="trading">Trading</TabsTrigger>
             <TabsTrigger value="agent-work">Agent work</TabsTrigger>
             <TabsTrigger value="health">Health</TabsTrigger>
-            <TabsTrigger value="theses">Theses</TabsTrigger>
           </TabsList>
           <div className="flex flex-wrap items-center gap-2">
             <AnalystFilter analysts={analysts} value={analyst} onChange={setAnalyst} />
-            {tab === 'agent-work' && <Pick label="Filter by stock" items={stockItems} value={chosen ?? ALL_STOCKS} onChange={(v) => setStock(v === ALL_STOCKS ? null : v)} />}
-            {tab === 'theses' && <>
-              <Pick label="Filter by discovery agent" items={agentItems} value={agentItems.some((i) => i.value === discovery) ? discovery : ALL_AGENTS} onChange={setDiscovery} />
-              <Pick label="Filter by first answer" items={ANSWERS} value={answer} onChange={setAnswer} />
-            </>}
-            {tab === 'trading' || tab === 'theses'
-              ? <Segments label="Date range" items={TRADING_RANGES} value={range} onChange={setRange} />
-              : <Segments label="Date range" items={DAYS} value={String(days)} onChange={(v) => setDays(Number(v) as RangeDays)} />}
+            <Segments label="Date range" items={RANGES} value={range} onChange={setRange} />
           </div>
         </div>
         <TabsContent value="trading">
-          <TradingTab analyst={analyst} range={range} load={trades} account={account} />
+          {trades.data ? <TradingTab data={trades.data} page={{ analyst, range, asOf: trades.data.asOf }} /> : <Loading error={trades.error} what="trades" onRetry={trades.retry} />}
         </TabsContent>
         <TabsContent value="agent-work">
-          <AgentWorkTab analyst={analyst} stock={chosen} days={days} ranges={facts} />
+          {work.data ? <AgentWorkTab data={work.data} page={{ analyst, range, asOf: work.data.asOf }} /> : <Loading error={work.error} what="agents' work" onRetry={work.retry} />}
         </TabsContent>
         <TabsContent value="health">
-          <HealthTab analyst={analyst} days={days} ranges={facts} />
-        </TabsContent>
-        <TabsContent value="theses">
-          <ThesesTab analyst={analyst} discovery={discovery} answer={answer} range={range} status={status} setStatus={setStatus} load={theses} />
+          {health.data ? <HealthTab data={health.data} page={{ analyst, range, asOf: health.data.asOf }} /> : <Loading error={health.error} what="health numbers" onRetry={health.retry} />}
         </TabsContent>
       </Tabs>
     </div>

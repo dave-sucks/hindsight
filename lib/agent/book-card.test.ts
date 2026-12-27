@@ -246,8 +246,8 @@ describe("a trigger run's one stock", () => {
   });
 });
 
-describe("the saved read (the Agent work tab counts its situations, lib/performance/agent-work.ts)", () => {
-  // A new run makes no get_stocks call: the query reads the event the run saved. If the saved read drops a stock's situations, this fails.
+describe("the saved read", () => {
+  // A new run makes no get_stocks call: the page reads the event the run saved. If the saved read drops a stock's situations, this fails.
   it("keeps the book's table, each stock's id, ticker and situations on its row, and a sold stock's codes", async () => {
     const rows = [
       thesisRow({

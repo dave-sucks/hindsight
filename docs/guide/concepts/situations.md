@@ -36,7 +36,6 @@ The note is the write-up of what the situation sent the agent to find out. Every
 - One note on the stock answers every situation it's in: the stock gets one [review](reviews.md). Many answers end in a [proposal](approvals.md), a trigger moved, or the stock sent back to the Writer.
 - **Answer a situation and it's gone for the day.** Nothing is stored. An analyst's review answers every situation the stock is in, however each was raised, so the stock leaves the list, and its tag goes, until something new happens to it (a trigger fires, or you decline a sale). What still holds is back tomorrow; so is a situation nobody answered.
 - **A proposal waiting for you silences nothing.** A stock is in a situation the same way whether or not a trade waits for your approval, and its row says what waits: the trade, when and at what price it was proposed, the trigger that made it and its reason. A stock has one proposal at a time: a run that wants a different trade proposes it and the new one replaces the old, a run that no longer wants the trade withdraws it, and the same kind of trade again leaves the waiting one as it is. One thing waits on a proposal: a sale you declined before is not raised beside a new proposal for that sale, which is the sale asked again.
-- How often each one comes up, and what the runs did with it, is on Performance, under Agent work: count Stocks looked at, grouped by Situation.
 
 ## The situations
 
@@ -138,7 +137,4 @@ The skill files in `lib/agent/engine/skills/`, one per situation, named in `SITU
 
 #### Sent by
 `get_stocks` at a row's depth or in full, once per read, only for the situations on it and under each one's name (`guidanceFor`, `lib/agent/situation-skills.ts`, in `lib/agent/tools/our-stocks.ts`): the morning run's read of its stocks in a situation, and the trigger run's and the Writer's read of their stock, each an up-front call. A read at a line's depth carries the names on the line only. `read_knowledge_library` (topic `situation`) lists the skills and returns one, by its name on the stock's row or by its code.
-
-#### Counted by
-`lib/performance/agent-work.ts` reads each morning run's codes back from its saved thread (the first `get_stocks` result), and `lib/performance/facts.ts` makes each listed stock one row for the Agent work tab (`components/performance/AgentWorkTab.tsx`); a code saved before the 2026-11-15 merge, or under a fired situation's name before 2026-12-02, counts as the one it is now (`MERGED_CODE`), and a trigger run's situation is its trigger's action's.
 </details>

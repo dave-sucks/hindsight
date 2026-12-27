@@ -38,10 +38,10 @@ export type HorizonGrade =
   | { status: "not_yet"; dueOn: string | null }
   | { status: "no_price" };
 
-export interface PickGrade {
+export interface PickGrade<H extends number = Horizon> {
   /** The session it was bought at, or null when that session hasn't come or has no price. */
   boughtOn: string | null;
-  horizons: Record<Horizon, HorizonGrade>;
+  horizons: Record<H, HorizonGrade>;
 }
 
 const OPEN_MINUTES = 9 * 60 + 30;
@@ -97,25 +97,27 @@ function weekdaysAfter(date: string, n: number): string {
 }
 
 /**
- * One pick's grade at every horizon. `stock` and `spy` are the stored bars,
- * ascending by date. A stock with no bar on the buy's day has no price; one
+ * One pick's grade at every horizon (5, 20 and 60 days unless the caller names
+ * its own). `stock` and `spy` are the stored bars, ascending by date. A stock with no bar on the buy's day has no price; one
  * missing the sell's day (a halt, a delisting) is sold at its last close
  * before it.
  */
-export function gradePick(pickedAt: Date, stock: readonly DayBar[], spy: readonly DayBar[]): PickGrade {
+export function gradePick(pickedAt: Date, stock: readonly DayBar[], spy: readonly DayBar[]): PickGrade;
+export function gradePick<H extends number>(pickedAt: Date, stock: readonly DayBar[], spy: readonly DayBar[], days: readonly H[]): PickGrade<H>;
+export function gradePick(pickedAt: Date, stock: readonly DayBar[], spy: readonly DayBar[], days: readonly number[] = GRADE_HORIZONS): PickGrade<number> {
   const calendar = spy.map((b) => b.date);
   const i = entryIndex(pickedAt, calendar);
-  const horizons = {} as Record<Horizon, HorizonGrade>;
+  const horizons = {} as Record<number, HorizonGrade>;
   if (i < 0) {
     // The buy's session hasn't come: due dates counted from its weekday (the pick's day before the open, if a weekday; else the next one).
     const day = etDateOf(pickedAt);
     const next = weekdaysAfter(etMinutesOf(pickedAt) < OPEN_MINUTES ? dayBefore(day) : day, 1);
-    for (const h of GRADE_HORIZONS) horizons[h] = { status: "not_yet", dueOn: weekdaysAfter(next, h - 1) };
+    for (const h of days) horizons[h] = { status: "not_yet", dueOn: weekdaysAfter(next, h - 1) };
     return { boughtOn: null, horizons };
   }
   const boughtOn = calendar[i];
   const buy = stock.find((b) => b.date === boughtOn);
-  for (const h of GRADE_HORIZONS) {
+  for (const h of days) {
     const j = i + h - 1;
     if (j >= calendar.length) {
       const last = calendar[calendar.length - 1];
@@ -144,9 +146,11 @@ export interface HorizonSummary {
   avgReturn: number | null;
 }
 
-export function summarize(grades: readonly PickGrade[]): Record<Horizon, HorizonSummary> {
-  const out = {} as Record<Horizon, HorizonSummary>;
-  for (const h of GRADE_HORIZONS) {
+export function summarize(grades: readonly PickGrade[]): Record<Horizon, HorizonSummary>;
+export function summarize<H extends number>(grades: readonly PickGrade<H>[], days: readonly H[]): Record<H, HorizonSummary>;
+export function summarize(grades: readonly PickGrade<number>[], days: readonly number[] = GRADE_HORIZONS): Record<number, HorizonSummary> {
+  const out = {} as Record<number, HorizonSummary>;
+  for (const h of days) {
     const done = grades.map((g) => g.horizons[h]).filter((x): x is Extract<HorizonGrade, { status: "graded" }> => x.status === "graded");
     const n = done.length;
     out[h] = {
