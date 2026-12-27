@@ -17,7 +17,7 @@ import { MARKET_REVIEWER } from "@/lib/agent/engine/agents/market-reviewer";
 import { createResearchTools } from "@/lib/agent/tools";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { accountCoverage } from "@/lib/agent/portfolio-manager/run";
-import type { ToolSet } from "ai";
+import type { ModelMessage, ToolSet } from "ai";
 
 export interface ReviewBook {
   accountId: string;
@@ -111,11 +111,20 @@ const searchedLine = (run: AgentRun, searches: string[]) =>
 /** A note on the run page: a title the code writes, then the model's own text. */
 const noteText = (note: ReviewNote) => `**Note on ${note.tickers.join(", ")} · ${note.impact} · ${note.effect}**\n\n${note.text}`;
 
-/** How its reply reads on the run page: what it searched, the digest, then each note. */
+/** Its own calls of our tools and their replies, for the page's tool rows. Its searches are the line under them, and its reply (JSON) the text after. */
+const ownCalls = (messages: unknown[]): unknown[] =>
+  (messages as ModelMessage[]).flatMap((m): ModelMessage[] => {
+    if (m.role === "tool") return [m];
+    if (m.role !== "assistant" || !Array.isArray(m.content)) return [];
+    const calls = m.content.filter((p) => p.type === "tool-call" && !p.providerExecuted);
+    return calls.length ? [{ ...m, content: calls }] : [];
+  });
+
+/** How its run reads on its page: the calls it made, what it searched, the digest, then each note. */
 export function reviewThread(run: AgentRun): unknown[] {
   const review = reviewOf(run);
   const said = [...(run.usage.requests || review.searches.length ? [searchedLine(run, review.searches)] : []), ...(review.digest ? [review.digest] : []), ...review.notes.map(noteText)];
-  return said.length ? [{ role: "assistant", content: said.map((text) => ({ type: "text", text })) }] : [];
+  return [...ownCalls(run.messages), ...(said.length ? [{ role: "assistant", content: said.map((text) => ({ type: "text", text })) }] : [])];
 }
 
 /** Its own save: each note on its stocks; a saved high note starts the check of the triggers that watch notes. The digest is its write-up, which the runner keeps (its record's `writeup`); a reply with no digest fails the run. A note that doesn't save never fails the digest. */

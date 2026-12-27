@@ -1027,7 +1027,7 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
   const frozen = await frozenOf(c, now, []);
 
   const model = modelFor(record.model, { runId: null, call: "Main", source: "hero-case", api: record.api } as never);
-  const providerOptions = { openai: { promptCacheKey: `hero-${name}` } };
+  const providerOptions = { openai: { promptCacheKey: `hero-${name}`, ...(record.effort ? { reasoningEffort: record.effort } : {}) } };
   let passes = 0;
   let tokensIn = 0, tokensOut = 0;
   for (let i = 1; i <= runs; i++) {

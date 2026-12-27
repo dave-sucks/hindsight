@@ -182,13 +182,13 @@ describe("the 7:30 Market Reviewer", () => {
       text: { format: { type: string; strict: boolean; schema: { properties: { notes: { items: { properties: { tickers: { items: { enum: string[] } } } } } } } } };
     };
     expect(body.model).toBe("gpt-5.4");
-    // ER-138: its web search, and get_stocks to open a stock a headline touches.
-    expect(body.tools).toEqual([{ type: "web_search" }, expect.objectContaining({ type: "function", name: "get_stocks" }), expect.objectContaining({ type: "function", name: "get_news" })]);
+    // Its web search, get_stocks to open a stock a headline touches, the headlines, and a filing's own text.
+    expect(body.tools).toEqual([{ type: "web_search" }, expect.objectContaining({ type: "function", name: "get_stocks" }), expect.objectContaining({ type: "function", name: "get_news" }), expect.objectContaining({ type: "function", name: "get_sec_filings" })]);
     // Its reply is one JSON object, and a note may name only the stocks in its first message.
     expect(body.text.format).toMatchObject({ type: "json_schema", name: "market_review", strict: true });
     expect([...body.text.format.schema.properties.notes.items.properties.tickers.items.enum].sort()).toEqual(["ASML", "MU"]);
     // The AI SDK's roles, and its first message as a text part.
-    // Its six reads are made before the message, each a call and its reply (ER-189): the market, its last digest, the stock table, the headlines, the week's filings, the reports.
+    // Its six reads are made before the message, each a call and its reply (ER-189): the market, its last digest, the stock table, the headlines, the newest filings, the reports.
     expect(body.input.map((m) => m.role)).toEqual(["developer", ...Array(12).fill(undefined), "user"]);
     expect(body.input.filter((m) => m.type === "function_call").map((m) => m.name)).toEqual(["get_market_context", "get_writeups", "get_stocks", "get_news", "get_sec_filings", "get_stocks"]);
     const replies = body.input.filter((m) => m.type === "function_call_output").map((m) => String(m.output));
@@ -253,7 +253,7 @@ describe("the 7:30 Market Reviewer", () => {
     expect(view.categories[0].sections.map((c) => c.label)).toEqual(["market-reviewer.md", "@reading-stocks.md", "market-reviewer.md", "@how-you-write.md"]);
     expect(view.categories[0].sections.map((c) => c.text).join("")).toBe(instructions);
     expect(sent(2, 3)).toBe(firstMessage);
-    expect(view.categories[3].sections.map((s) => s.label)).toEqual(["web_search", "get_stocks", "get_news"]);
+    expect(view.categories[3].sections.map((s) => s.label)).toEqual(["web_search", "get_stocks", "get_news", "get_sec_filings"]);
 
     // The run page: the day, then what it searched and the tokens, the digest, and each note under a title.
     expect(thread).toContain("Searched the web 2 times: “why stocks rose Nov 11 2026” · “economic calendar November 2026 CPI PPI”. Tokens: 41,230 in, 3,118 out.");
