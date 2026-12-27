@@ -42,7 +42,7 @@ const stocks = (target: Record<string, unknown> = IOT_TARGET) => ({
   account: [accountRow({ requireApprovalBuysLive: true, requireApprovalSellsLive: true })],
 });
 
-type Asked = { system: string; prompt: string; tools: string[] };
+type Asked = { system: string; prompt: string; tools: string[]; effort?: string };
 
 /** One fire through the handler: what the model was asked, the sale and trade calls, and the rows left behind. */
 async function fire(data: { thesisId: string; triggerId: string; analystId: string; ticker: string; action: string; firedPrice: number; recoveryTry?: number; firstTriedAt?: string }, seed: ReturnType<typeof stocks> & { thesisUpdate?: Array<Record<string, unknown>> } = stocks(), model: { fails?: boolean; closeFails?: boolean } = {}) {
@@ -62,8 +62,8 @@ async function fire(data: { thesisId: string; triggerId: string; analystId: stri
     }));
     // The model writes its note the way write_note would: one row on the stock for this run.
     jest.doMock("ai", () => ({ ...jest.requireActual("ai"),
-      generateText: jest.fn(async (a: { system: string; prompt?: string; messages?: Array<{ content: unknown }>; tools: Record<string, unknown> }) => {
-        asked.push({ system: a.system, prompt: firstTurnText(a), tools: Object.keys(a.tools ?? {}) });
+      generateText: jest.fn(async (a: { system: string; prompt?: string; messages?: Array<{ content: unknown }>; tools: Record<string, unknown>; providerOptions?: { openai?: { reasoningEffort?: string } } }) => {
+        asked.push({ system: a.system, prompt: firstTurnText(a), tools: Object.keys(a.tools ?? {}), effort: a.providerOptions?.openai?.reasoningEffort });
         if (model.fails) throw new Error("the model call failed");
         const run = (db.store.researchRun as Array<{ id: string }>)[0];
         await create("thesisUpdate", { thesisId: data.thesisId, type: "REVIEWED", summary: "Reviewed", rationale: NOTE, runId: run.id, timestamp: new Date() });
@@ -206,6 +206,8 @@ describe("the trigger run, by fire mode", () => {
     expect(r.closes).toHaveLength(0);
     expect(r.asked).toHaveLength(1);
     expect(r.asked[0].tools).toEqual(expect.arrayContaining(["sell"]));
+    // It decides the trade, so its model is asked to think first.
+    expect(r.asked[0].effort).toBe("medium");
     // Said once, in Reading a stock (expert review F1-19).
     expect(r.asked[0].system.split("A trigger is a decision made ahead of time, with the research fresh.").length - 1).toBe(1);
     expect(r.asked[0].system).not.toContain("A fired trigger is the plan you made");

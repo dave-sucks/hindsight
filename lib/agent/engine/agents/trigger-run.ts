@@ -24,6 +24,8 @@ export const TRIGGER_RUN: AgentRecord = {
   subject: "thesis",
   model: MODES["tactical"].model,
   maxSteps: MODES["tactical"].maxSteps,
+  // A trade is decided here, on facts already in front of it: it weighs them before it acts.
+  effort: "medium",
   // The analyst's playbooks in full, then the stock's own (get_playbooks, an up-front call), so a run that asks which one fits what
   // the stock is forming today reads each one's buy (0 of 247 trigger runs since Nov 1 opened one from the index,
   // docs/plans/MISSING_PLAYBOOKS_2026-12-09.md) and judges a fire on a holding against the plan written for it (MU's add fire, Dec 1).

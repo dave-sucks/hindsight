@@ -650,7 +650,7 @@ export const tacticalRun = inngest.createFunction(
           // The first message, with the record's up-front calls before it as earlier calls.
           ...firstTurn(request),
           tools: toolsForModel(MODES["tactical"].model, undefined, tools),
-          providerOptions: { openai: openaiOptions },
+          providerOptions: { openai: { ...openaiOptions, ...(record.effort ? { reasoningEffort: record.effort } : {}) } },
           // The same refused call three times ends the loop (repeat-refusal.ts).
           stopWhen: [stepCountIs(MODES["tactical"].maxSteps), repeatRefusalGuard.stopWhen],
           abortSignal: AbortSignal.timeout(

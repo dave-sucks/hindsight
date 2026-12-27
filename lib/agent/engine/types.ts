@@ -128,7 +128,7 @@ export interface AgentRecord {
   searchesPerCall?: number;
   /** OpenAI's Chat Completions API instead of Responses. */
   api?: "chat" | "responses";
-  /** How hard its model thinks before each reply. Left out: the model's own default, which on gpt-5.4 is no thinking. Read by the agent runner (./run.ts); the chat's is its mode's (lib/agent/modes.ts). */
+  /** How hard its model thinks before each reply. Left out: the model's own default, which on gpt-5.4 is no thinking. Read by the agent runner (./run.ts) and the trigger run's job (lib/inngest/functions/tactical-run.ts); the chat's is its mode's (lib/agent/modes.ts). */
   effort?: "low" | "medium" | "high";
   /** The reply's budget, its thinking counted; a reply cut off there fails the run. */
   maxOutputTokens?: number;

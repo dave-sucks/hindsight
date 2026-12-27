@@ -744,12 +744,14 @@ async function runCase(name: string, runs: number, writtenPath: string | null, i
 
   let passes = 0;
   let tokensIn = 0, tokensCached = 0, tokensOut = 0;
+  // A trigger run thinks as hard as its record says.
+  const effort = c.mode === "tactical" ? recordFor(c.promptArgs as { autoTrade?: { line: string } | null }).effort : undefined;
   const providerOptions: Parameters<typeof generateText>[0]["providerOptions"] =
     mode.provider === "anthropic"
       ? mode.effort
         ? anthropicThinking(mode.effort)
         : undefined
-      : { openai: { promptCacheKey: `hero-${name}` } };
+      : { openai: { promptCacheKey: `hero-${name}`, ...(effort ? { reasoningEffort: effort } : {}) } };
   // A refused call gets the refusal back and one more turn, as it does in production.
   const live = await liveReads(c, inSession);
   // --live-search: the real web_search, built as the case's run builds it.
