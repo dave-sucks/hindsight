@@ -11,9 +11,9 @@
  * an Anthropic call marks its instructions and its last tool for the cache.
  * A call ends at its step limit, its time limit, or when the model stops;
  * one cut short hands back what it did.
- * How the model is called sits beside the model on the record: the API, the
- * reply's budget, its searches a call on Anthropic and the reply's
- * JSON schema when the reply is data.
+ * How the model is called sits beside the model on the record: the API, how
+ * hard it thinks, the reply's budget, its searches a call on Anthropic and
+ * the reply's JSON schema when the reply is data.
  *
  * `runAgentAsRun` runs an agent as a saved run: it opens the run, runs the
  * agent, and keeps the run's books (its thread, its token use, its notes on
@@ -21,7 +21,7 @@
  */
 import { generateText, jsonSchema, NoObjectGeneratedError, Output, stepCountIs, type ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
-import { modelFor, toolsByName, toolsForModel, WEB_SEARCH } from "@/lib/agent/model";
+import { anthropicThinking, modelFor, toolsByName, toolsForModel, WEB_SEARCH } from "@/lib/agent/model";
 import { cachedMessages, cachedSystem, cachedTools, openaiCache } from "@/lib/agent/prompt-cache";
 import { repeatRefusalGuard, repeatRefusalStop } from "@/lib/agent/repeat-refusal";
 import { endRun, endingOf, hitStepLimit, isTimeout } from "@/lib/agent/run-end";
@@ -110,7 +110,11 @@ export async function runAgent(record: RunnableRecord, args: RunAgentArgs): Prom
       tools,
       ...(reply ? { output: reply } : {}),
       ...(record.maxOutputTokens ? { maxOutputTokens: record.maxOutputTokens } : {}),
-      ...(args.runId ? { providerOptions: { openai: openaiCache(request.agent, workingFor(args.subject)) } } : {}),
+      // Each provider reads its own key and ignores the other's.
+      providerOptions: {
+        openai: { ...(args.runId ? openaiCache(request.agent, workingFor(args.subject)) : {}), ...(record.effort ? { reasoningEffort: record.effort } : {}) },
+        ...(record.effort ? anthropicThinking(record.effort) : {}),
+      },
       stopWhen: [stepCountIs(record.maxSteps), repeatRefusalGuard.stopWhen],
       // Each step's messages with the last one marked, so the next step reads the conversation so far from the cache (Anthropic; the chat does the same).
       prepareStep: ({ messages }) => ({ messages: cachedMessages(provider, messages) }),

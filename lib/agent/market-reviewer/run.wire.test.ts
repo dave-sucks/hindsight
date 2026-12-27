@@ -7,7 +7,7 @@
  * Written first from the direct OpenAI call, then rewritten when the
  * Reviewer moved onto the agent runner. The text the model reads is the
  * same, and so are its search, its reply's schema and its budget; the body
- * differs from the direct call in five places, all the AI SDK's or the
+ * differs from the direct call in six places, all the AI SDK's or the
  * runner's:
  *   1. The instructions go as role "developer", not "system" (the SDK's role
  *      for a gpt-5 model, what every agent on the runner sends).
@@ -16,7 +16,8 @@
  *   3. `include: ["web_search_call.action.sources"]`: the SDK asks for the
  *      search's sources back.
  *   4. `tool_choice: "auto"`, OpenAI's default, sent by the SDK.
- *   5. `prompt_cache_key` is the agent and who it works for, kept 24 hours (openaiCache), as on every run on the runner.
+ *   5. `reasoning`: its record's `effort`, since gpt-5.4 left to itself doesn't think.
+ *   6. `prompt_cache_key` is the agent and who it works for, kept 24 hours (openaiCache), as on every run on the runner.
  *
  * Since Dec 10 (Hindsight Issues ER-138) it reads the stock table and opens
  * the stocks a headline touches with get_stocks: the first reply here reads
@@ -68,7 +69,7 @@ jest.mock("@/lib/agent/tools", () => {
         execute: async (input: unknown) => {
           reads.push(input);
           if ((input as { detail?: string }).detail === "line") return { ok: true, summary: "## The stock table\nMU | held", data: {} };
-          if ((input as { ours?: string }).ours === "only") return { ok: true, summary: "None of our stocks reported in the last 5 sessions.", data: {} };
+          if ((input as { ours?: string }).ours === "only") return { ok: true, summary: "None of our stocks reported in the last session.", data: {} };
           return { ok: true, summary: "1 stock.", data: { theses: [{ ticker: "MU", status: "HOLDING", belief: "Memory prices keep rising into 2027.", kpis: ["Contract prices rise each quarter, checked at each report"] }] } };
         },
       }),
@@ -169,8 +170,8 @@ it("sends the same body and keeps the same record of it", async () => {
   expect(out.digest).toBe("### Market overview\n\nStocks fell.");
   expect(out.notes).toHaveLength(1);
   expect(out.searches).toEqual(["memory prices November 2026"]);
-  // Its stock table and the week's reports are read up front (ER-189 PR F, H); the headline on MU, held, leads to a read of MU at a row's depth, in the second request.
-  expect(reads).toEqual([{ detail: "line" }, { ours: "only", filters: [{ column: "sessions_since_report", max: 4 }], sort_by: "eps_surprise" }, { tickers: ["MU"], detail: "row" }]);
+  // Its stock table and the last session's reports are read up front (ER-189 PR F, H); the headline on MU, held, leads to a read of MU at a row's depth, in the second request.
+  expect(reads).toEqual([{ detail: "line" }, { ours: "only", filters: [{ column: "sessions_since_report", max: 0 }], sort_by: "eps_surprise" }, { tickers: ["MU"], detail: "row" }]);
   expect(sent).toHaveLength(2);
   expect(JSON.stringify(sent[1].body)).toContain("Memory prices keep rising into 2027.");
   // Its first request has the stock table, not every case: MU's KPIs reach it only through the read.

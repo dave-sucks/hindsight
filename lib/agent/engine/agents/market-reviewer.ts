@@ -50,21 +50,23 @@ export const MARKET_REVIEWER: RunnableRecord = {
   subject: "account",
   // The morning runs' model.
   model: MODES["research-run"].model,
-  // Its searches run inside a step; a step for the stocks it opens, one more if what it finds needs another, and its reply.
-  maxSteps: 4,
+  // Its searches run inside a step; steps for the stocks it opens and what they lead to, and room for its reply: a run that uses its last step on a read leaves no digest.
+  maxSteps: 8,
   timeoutMs: 600_000,
-  // Its thinking and its searches count against it.
-  maxOutputTokens: 20_000,
+  // It weighs the morning's news against what it and the analysts already wrote before it opens a stock or writes.
+  effort: "medium",
+  // Its thinking counts against it: OpenAI says to leave at least 25,000 for a model that thinks.
+  maxOutputTokens: 30_000,
   reply: { name: "market_review", schema: (input) => replySchema(input.stocks ?? []) },
   instructions: ["market-reviewer.md"],
-  // The market and its own last digest; the book, every stock a line; then the headlines since the close before the last session, the week's material filings and the reports of the last 5 sessions (with their surprise against the estimates) on every stock we hold and watch.
+  // The market and its own last digest; the book, every stock a line; then the headlines since the close before the last session, the material filings of the last 4 days (the longest gap between two market days, so a long weekend's are in) and the reports the last session traded (with their surprise against the estimates) on every stock we hold and watch.
   calls: [
     { tool: "get_market_context", input: { detail: "full" } },
     { tool: "get_writeups", input: { agent: "market_reviewer" } },
     { tool: "get_stocks", input: { detail: "line" } },
     { tool: "get_news", input: { ours: true } },
-    { tool: "get_sec_filings", input: { scope: "coverage", tier: "MATERIAL", days: 7 } },
-    { tool: "get_stocks", input: { ours: "only", filters: [{ column: "sessions_since_report", max: 4 }], sort_by: "eps_surprise" } },
+    { tool: "get_sec_filings", input: { scope: "coverage", tier: "MATERIAL", days: 4 } },
+    { tool: "get_stocks", input: { ours: "only", filters: [{ column: "sessions_since_report", max: 0 }], sort_by: "eps_surprise" } },
   ],
   tools: ["get_stocks", "web_search", "get_news"],
   output: "One reply (JSON): the digest, saved for the day, and its notes (tickers: one of the stocks in this run's book), each saved on the stocks it names. A high note starts a review on a stock only through a trigger the owner saved for it (Review on a high note).",
