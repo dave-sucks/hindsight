@@ -54,9 +54,9 @@ export const cutTo = <T extends Fact>(rows: readonly T[], { analyst, range, asOf
   return rows.filter((r) => (!analyst || r.analystId === analyst) && r.date >= since);
 };
 
-/** The chart's filters and its own date range, behind one button that fills in while any is on. Nothing ticked in a filter means all of it. */
-function ChartFilter({ title, menus, picks, setPicks, own, setOwn }: {
-  title: string; menus: FilterMenu[]; picks: Picks; setPicks: (p: Picks) => void; own: Range | null; setOwn: (r: Range | null) => void;
+/** How the chart is drawn, its filters and its own date range, behind one button that fills in while any filter is on. Nothing ticked in a filter means all of it. */
+function ChartSettings({ title, types, type, setType, menus, picks, setPicks, own, setOwn }: {
+  title: string; types: ChartType[]; type: ChartType; setType: (t: ChartType) => void; menus: FilterMenu[]; picks: Picks; setPicks: (p: Picks) => void; own: Range | null; setOwn: (r: Range | null) => void;
 }) {
   const on = own != null || menus.some((m) => picks[m.id]?.length);
   const tick = (id: string, option: string, ticked: boolean) => {
@@ -65,8 +65,14 @@ function ChartFilter({ title, menus, picks, setPicks, own, setOwn }: {
   };
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger render={<Button variant={on ? "secondary" : "ghost"} size="icon-sm" aria-label={`Filter ${title}`} />}><SlidersHorizontal /></DropdownMenuTrigger>
+      <DropdownMenuTrigger render={<Button variant={on ? "secondary" : "ghost"} size="icon-sm" aria-label={`Settings for ${title}`} />}><SlidersHorizontal /></DropdownMenuTrigger>
       <DropdownMenuContent align="end">
+        {types.length > 1 && <>
+          <Tabs value={type} onValueChange={(v) => setType(v as ChartType)}>
+            <TabsList width="full" aria-label={`Chart type for ${title}`}>{types.map((t) => <TabsTrigger key={t} value={t} aria-label={TYPES[t].label} title={TYPES[t].label}>{TYPES[t].icon}</TabsTrigger>)}</TabsList>
+          </Tabs>
+          <DropdownMenuSeparator />
+        </>}
         {menus.map((m) => (
           <DropdownMenuSub key={m.id}>
             <DropdownMenuSubTrigger disabled={!m.options.length}>{m.label}</DropdownMenuSubTrigger>
@@ -146,12 +152,7 @@ export function ChartCard<T extends Fact>({ chart, all, page }: { chart: ChartOf
   return (
     <Section title={title} hint={chart.hint} actions={<>
       {dims.length > 1 && <Pick label={`Group ${title}`} items={dims.map((d) => ({ value: d.id, label: d.id === NO_GROUPING ? d.label : `By ${d.label.toLowerCase()}` }))} value={dim.id} onChange={setDimId} />}
-      {types.length > 1 && (
-        <Tabs value={type} onValueChange={(v) => setPicked(v as ChartType)}>
-          <TabsList size="sm" aria-label={`Chart type for ${title}`}>{types.map((t) => <TabsTrigger key={t} value={t} aria-label={TYPES[t].label} title={TYPES[t].label}>{TYPES[t].icon}</TabsTrigger>)}</TabsList>
-        </Tabs>
-      )}
-      <ChartFilter title={title} menus={menus} picks={picks} setPicks={setPicks} own={own} setOwn={setOwn} />
+      <ChartSettings title={title} types={types} type={type} setType={setPicked} menus={menus} picks={picks} setPicks={setPicks} own={own} setOwn={setOwn} />
     </>}>
       <div className="space-y-6">
         {(on.length > 0 || pickLater) && (

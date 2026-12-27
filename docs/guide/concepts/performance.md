@@ -7,7 +7,7 @@
 - **Three tabs.** Trading is the closed trades. Agent work is what the agents did. Health is the runs themselves.
 - **The page has two settings:** the analyst and the date range. They change everything on it.
 - **Figures sit at the top,** one number each. A share of a whole is also drawn as a gauge.
-- **Each chart measures one thing.** On the chart you pick how its rows are grouped, how they are drawn, and what is left out: its filters, and its own date range when you want one different from the page's.
+- **Each chart measures one thing.** On the chart you pick how its rows are grouped. Its settings button holds how they are drawn and what is left out: its filters, and its own date range when you want one different from the page's.
 - **The table under a chart is the same groups.** Click a group for its rows, and a stock for its thesis.
 
 ## The charts
