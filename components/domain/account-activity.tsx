@@ -30,6 +30,7 @@ const FILTERS: { value: ActivityFilter; label: string }[] = [
   { value: 'proposals', label: 'Proposals' },
   { value: 'watch', label: 'Watch status' },
   { value: 'attempts', label: 'Skipped & blocked' },
+  { value: 'reviews', label: 'Reviews' },
 ];
 
 export function ActivityFilterSelect({ value, onChange }: { value: ActivityFilter; onChange: (value: ActivityFilter) => void }) {
@@ -154,11 +155,12 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
   held:               { label: 'Skipped',          dotClass: 'bg-muted-foreground/40' },
   blocked:            { label: 'Blocked',          dotClass: 'bg-negative' },
   failed:             { label: 'Failed',           dotClass: 'bg-negative' },
+  reviewed:           { label: 'Reviewed',         dotClass: 'bg-muted-foreground/40' },
 };
 
 /**
  * A trade's line in one label and its sentence, the verb said once: "Proposal · Buy 7 shares, $4,554.43 cost",
- * "Proposal — Expired · Buy 17 shares, …", "Bought · 10 shares, …", "Skipped buy · the analyst's reason".
+ * "Proposal — Expired · Buy 17 shares, …", "Bought · 10 shares, …", "Skipped buy · Reviewed possible Buy: up 20% in 5 days".
  */
 function tradeWords(tag: TradeTag, text: string): { label: string; text: string } {
   const kind = kindOf(tag);
@@ -189,7 +191,8 @@ function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () 
     <StockRow
       ticker={item.ticker}
       dot={dot}
-      text={`${label} · ${words?.text ?? item.text}`}
+      // A review's sentence starts with its label.
+      text={item.kind === 'reviewed' ? item.text : `${label} · ${words?.text ?? item.text}`}
       note={item.detail}
       active={look?.shimmer}
       end={
