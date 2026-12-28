@@ -28,7 +28,7 @@ const made = (over: Row = {}) =>
   } as never);
 const WRITTEN = thesisUpdateRow({ id: "u_created", thesisId: "t_live", type: "CREATED", rationale: WORDS, runId: RUN });
 
-async function end(o: { thesis?: Row; more?: Row[]; twin?: Row; twinAnalystId?: string | null } = {}) {
+async function end(o: { thesis?: Row; more?: Row[]; lines?: Row[]; twin?: Row; twinAnalystId?: string | null } = {}) {
   const out = await replayRead<{ status: string }>(
     "../run-thesis-writer",
     "writerPersistPhase",
@@ -50,7 +50,7 @@ async function end(o: { thesis?: Row; more?: Row[]; twin?: Row; twinAnalystId?: 
         ],
         researchRun: [{ id: RUN, accountId: REPLAY_ACCOUNT_ID, agentConfigId: REPLAY_ANALYST_ID, mode: "THESIS_WRITER", status: "RUNNING", parameters: {}, startedAt: new Date(), completedAt: null }],
         thesis: [o.thesis ?? made(), ...(o.more ?? [])],
-        thesisUpdate: [WRITTEN],
+        thesisUpdate: [WRITTEN, ...(o.lines ?? [])],
       } as never,
       mocks: { "@/lib/actions/api-keys.actions": () => ({ resolveAlpacaCredentials: async () => null }) },
     },
@@ -123,6 +123,14 @@ describe("nothing is written for the twin", () => {
   it("when the owner has it paused, or excludes the stock: the run says which", async () => {
     expect((await none({ twin: { enabled: false } }))[0]).toMatch(/^Not written for Drift on paper: Drift on paper is paused by the owner/);
     expect((await none({ twin: { exclusionList: ["AAA"] } }))[0]).toMatch(/outside the universe the owner set for Drift on paper/);
+  });
+
+  it("when it sold the stock in the last two weeks and the thesis buys at or above that price: nobody answers for it", async () => {
+    const closedAt = new Date(Date.now() - 3 * 86_400_000);
+    const sold = thesisRow({ id: "t_sold", ticker: "AAA", status: "RETIRED", retiredReason: "SOLD", closedAt, analystId: TWIN });
+    const at = (priceAtTime: number) => [thesisUpdateRow({ id: "u_sold", thesisId: "t_sold", type: "CLOSED", priceAtTime })];
+    expect(await none({ more: [sold], lines: at(88) })).toEqual([`Not written for Drift on paper: it sold $AAA on ${closedAt.toISOString().slice(0, 10)} at $88.00, and this thesis buys at or above that price.`]);
+    expect((await end({ more: [sold], lines: at(120) })).twins).toHaveLength(1);
   });
 
   it("when it no longer trades on Paper", async () => {

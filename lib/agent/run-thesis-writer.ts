@@ -1691,7 +1691,7 @@ async function writeForTwin(args: RunThesisWriterArgs, thesisId: string): Promis
     // The triggers are in their stored shape, which the tools' input schema would convert a second time and refuse, so execute is called as the schema hands it over.
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const run = async (tool: any, input: Record<string, unknown>) => (await tool.execute(input, { toolCallId: "thesis-writer-twin", messages: [] })) as PersistToolEnvelope;
-    const saved = readWriterSaveResult("record_thesis", await run(recordThesis(ctx), {
+    const res = await run(recordThesis(ctx), {
       ticker: T,
       direction: t.status === "PASSED" ? "PASS" : t.direction,
       reasoning_summary: created?.rationale ?? "",
@@ -1708,14 +1708,17 @@ async function writeForTwin(args: RunThesisWriterArgs, thesisId: string): Promis
       triggers: triggers.length ? triggers.filter((x) => first.has(x.id)) : undefined,
       source_kind: t.sourceKind ?? "WEB_SEARCH",
       source_rationale: t.sourceRationale ?? args.reason,
-      acknowledge_prior_exit: `The thesis written for ${analyst.name} today, its buy as written there.`,
-    }));
+    });
+    // A buy back at or above the twin's own recent sale asks for its reason, which nobody here has: no copy.
+    const sale = res.data?.status === "ACKNOWLEDGE_PRIOR_EXIT" ? (res.data.prior_exit as { closed_at: string; exit_price: number }) : null;
+    if (sale) return await say(`Not written for ${twin.name}: it sold $${T} on ${sale.closed_at.slice(0, 10)} at $${sale.exit_price.toFixed(2)}, and this thesis buys at or above that price.`);
+    const saved = readWriterSaveResult("record_thesis", res);
     if (!saved.thesisId) return await say(`Not written for ${twin.name}: ${saved.error}`);
     let left = "";
     if (more.length) {
-      const res = await run(updateThesis(ctx), { thesis_id: saved.thesisId, add_triggers: more });
-      const refused = (Array.isArray(res.data?.trigger_ops) ? (res.data.trigger_ops as Array<{ ok?: boolean; text?: string; reason?: string }>) : []).filter((o) => o.ok === false).map((o) => `${o.text}: ${o.reason}`);
-      const error = readWriterSaveResult("update_thesis", res).error;
+      const added = await run(updateThesis(ctx), { thesis_id: saved.thesisId, add_triggers: more });
+      const refused = (Array.isArray(added.data?.trigger_ops) ? (added.data.trigger_ops as Array<{ ok?: boolean; text?: string; reason?: string }>) : []).filter((o) => o.ok === false).map((o) => `${o.text}: ${o.reason}`);
+      const error = readWriterSaveResult("update_thesis", added).error;
       if (error || refused.length) left = ` Not added: ${error ?? refused.join("; ")}`;
     }
     await say(`Also written for ${twin.name}.${left}`, saved.thesisId);
