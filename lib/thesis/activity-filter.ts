@@ -5,8 +5,8 @@
  */
 import type { AccountActivityKind } from "@/lib/thesis/account-activity";
 
-export type ActivityFilter = "all" | "trades" | "proposals" | "watch" | "attempts";
-export const ACTIVITY_FILTERS: readonly ActivityFilter[] = ["all", "trades", "proposals", "watch", "attempts"];
+export type ActivityFilter = "all" | "trades" | "proposals" | "watch" | "attempts" | "reviews";
+export const ACTIVITY_FILTERS: readonly ActivityFilter[] = ["all", "trades", "proposals", "watch", "attempts", "reviews"];
 
 /** The one filter each kind falls under. */
 const FILTER_OF: Record<AccountActivityKind, Exclude<ActivityFilter, "all">> = {
@@ -14,6 +14,7 @@ const FILTER_OF: Record<AccountActivityKind, Exclude<ActivityFilter, "all">> = {
   approved: "trades", bought: "trades", added: "trades", sold: "trades", trimmed: "trades",
   watching: "watch", "stopped-watching": "watch", holding: "watch", closed: "watch", passed: "watch",
   held: "attempts", blocked: "attempts", failed: "attempts",
+  reviewed: "reviews",
 };
 
 export function inActivityFilter(kind: AccountActivityKind, filter: ActivityFilter): boolean {

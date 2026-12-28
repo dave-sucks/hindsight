@@ -8,13 +8,16 @@
  * shows (Proposed, then how it ended), each with the note the feed gives it:
  * the proposing run's on Proposed, the withdrawing run's on Withdrawn (ER-157:
  * FEIM's Proposed line vanished once withdrawn, and its Withdrawn line read
- * the buy's reason). The loader is account-activity.server.ts.
+ * the buy's reason). The reviews that ended with no trade and no watch change
+ * are lines of it when "Show reviews" is on. The loader is account-activity.server.ts.
  */
-import { titleSegments } from "@/components/agent/sheets/thesis-timeline-utils";
+import { lookTrigger, titleSegments } from "@/components/agent/sheets/thesis-timeline-utils";
 import { asTimelineUpdate } from "@/lib/agent/stock-context";
 import { statusSaidByTrade, type FeedItem } from "@/lib/thesis/activity-feed";
-import type { AttemptLine } from "@/lib/portfolio/attempt-outcomes";
-import type { TradeTag } from "@/lib/trade-tag";
+import { shapeOf, whenText, type When } from "@/lib/agent/triggers/condition";
+import { DECISION_WORDS } from "@/lib/performance/decision-terms";
+import { TRADE_OF_ACTION, type AttemptLine } from "@/lib/portfolio/attempt-outcomes";
+import { TRADE_ACTION_WORD, type TradeAction, type TradeTag } from "@/lib/trade-tag";
 import { inActivityFilter, type ActivityFilter } from "@/lib/thesis/activity-filter";
 
 export { ACTIVITY_FILTERS, inActivityFilter, newestPerOrder, type ActivityFilter, type ActivityView } from "@/lib/thesis/activity-filter";
@@ -30,7 +33,9 @@ export type AccountActivityKind =
   // A change of watch status.
   | "watching" | "stopped-watching" | "holding" | "closed" | "passed"
   // An attempt that never became a proposal: the analyst held, a rule blocked it, or the run broke.
-  | "held" | "blocked" | "failed";
+  | "held" | "blocked" | "failed"
+  // A review that ended with no trade and no change of watch status.
+  | "reviewed";
 
 export interface AccountActivityLine {
   id: string;
@@ -93,11 +98,29 @@ const PROPOSAL_KINDS: ReadonlySet<AccountActivityKind> = new Set(["proposed", "a
 
 const ATTEMPT: Record<AttemptLine["kind"], AccountActivityKind> = { PASSED: "held", BLOCKED: "blocked", FAILED: "failed" };
 
-/** An attempt as the homepage shows it: its own label, and its reason (the analyst's note, the refusal, or the failure) as written. */
-export function attemptActivityLine(a: Pick<AttemptLine, "id" | "kind" | "ticker" | "label" | "reason" | "at"> & { runId: string | null; action?: AttemptLine["action"]; thesisId?: string | null }): AccountActivityLine {
+/** "Reviewed possible Buy: up 20% in 5 days", "Reviewed: up 8% from yesterday's close — Hold": the trade the trigger asked for, the trigger, what was decided; each left out when there is none. */
+function reviewedText(trade: TradeAction | null, when: When | null, decided: string | null): string {
+  const lead = trade ? `Reviewed possible ${TRADE_ACTION_WORD[trade]}` : "Reviewed";
+  const rest = [when ? whenText(when) : null, decided].filter(Boolean).join(" — ");
+  return rest ? `${lead}: ${rest}` : lead;
+}
+
+/** A review's line: the trigger it answered (its own, else its run's fire) and its saved decision, the note on the hover. */
+export function reviewActivityLine(review: FeedItem, fires: FeedItem[], ticker: string, thesisId: string): AccountActivityLine {
+  const t = lookTrigger({ ...asTimelineUpdate(review), folded: fires.map(asTimelineUpdate) });
+  const decided = review.decision ? (DECISION_WORDS as Record<string, string>)[review.decision] ?? null : null;
+  return {
+    id: review.id, kind: "reviewed", ticker, timestamp: review.timestamp.toISOString(), text: reviewedText(t ? TRADE_OF_ACTION[t.action] ?? null : null, t?.when ?? null, decided),
+    detail: review.rationale?.trim() || null, gain: null, waiting: false, positionId: null, orderId: null, thesisId, runId: null, label: null, trade: null,
+  };
+}
+
+/** An attempt as the homepage shows it: its own label, and its reason (the analyst's note, the refusal, or the failure) as written. One the analyst let go says the trigger that fired, its reason on the hover. */
+export function attemptActivityLine(a: Pick<AttemptLine, "id" | "kind" | "ticker" | "label" | "reason" | "at"> & { runId: string | null; action?: AttemptLine["action"]; triggerCondition?: unknown; thesisId?: string | null }): AccountActivityLine {
   // Every attempt draws its trade's badge: it never traded. A blocked or failed one is its trade's Proposal tag; one the analyst let go is "Skipped · Buy" (the owner, 2026-12-08).
   const trade: TradeTag | null = a.action ? (a.kind === "PASSED" ? { action: a.action, state: "ended", kind: "Skipped" } : { action: a.action, state: "blocked" }) : null;
-  return { id: a.id, kind: ATTEMPT[a.kind], ticker: a.ticker, timestamp: a.at.toISOString(), text: a.reason, detail: a.reason, gain: null, waiting: false, positionId: null, orderId: null, thesisId: a.thesisId ?? null, runId: a.runId, label: trade ? null : a.label, trade };
+  const when = a.kind === "PASSED" && a.action && a.triggerCondition != null ? shapeOf(a.triggerCondition) : null;
+  return { id: a.id, kind: ATTEMPT[a.kind], ticker: a.ticker, timestamp: a.at.toISOString(), text: when ? reviewedText(a.action!, when, null) : a.reason, detail: a.reason, gain: null, waiting: false, positionId: null, orderId: null, thesisId: a.thesisId ?? null, runId: a.runId, label: trade ? null : a.label, trade };
 }
 
 const STEP: Record<string, AccountActivityKind> = {

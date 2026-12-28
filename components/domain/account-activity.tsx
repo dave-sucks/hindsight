@@ -30,16 +30,19 @@ const FILTERS: { value: ActivityFilter; label: string }[] = [
   { value: 'proposals', label: 'Proposals' },
   { value: 'watch', label: 'Watch status' },
   { value: 'attempts', label: 'Skipped & blocked' },
+  { value: 'reviews', label: 'Reviews' },
 ];
 
-export function ActivityFilterSelect({ value, onChange }: { value: ActivityFilter; onChange: (value: ActivityFilter) => void }) {
+/** The kinds of line to pick from; Reviews is one of them when the list shows reviews. */
+export function ActivityFilterSelect({ value, onChange, reviews }: { value: ActivityFilter; reviews: boolean; onChange: (value: ActivityFilter) => void }) {
+  const filters = reviews ? FILTERS : FILTERS.filter((f) => f.value !== 'reviews');
   return (
-    <Select items={FILTERS} value={value} onValueChange={(v) => onChange(v as ActivityFilter)}>
+    <Select items={filters} value={value} onValueChange={(v) => onChange(v as ActivityFilter)}>
       <SelectTrigger size="sm" aria-label="Filter activity">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {FILTERS.map((f) => (
+        {filters.map((f) => (
           <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
         ))}
       </SelectContent>
@@ -47,8 +50,8 @@ export function ActivityFilterSelect({ value, onChange }: { value: ActivityFilte
   );
 }
 
-/** How Activity is drawn, behind one Display button: each proposal or order once, at where it stands now, or every step. */
-export function ActivityDisplay({ value, onChange }: { value: ActivityView; onChange: (value: ActivityView) => void }) {
+/** How Activity is drawn, behind one Display button: each proposal or order once, at where it stands now, or every step; and whether the reviews are in it. */
+export function ActivityDisplay({ value, onChange, reviews, onReviewsChange }: { value: ActivityView; onChange: (value: ActivityView) => void; reviews: boolean; onReviewsChange: (on: boolean) => void }) {
   return (
     <Popover>
       <PopoverTrigger
@@ -65,6 +68,13 @@ export function ActivityDisplay({ value, onChange }: { value: ActivityView; onCh
         </div>
         <p className="text-xs text-muted-foreground">
           Off: each proposal or order is one row, showing where it stands now (waiting, bought, declined, expired). On: a row for every step it took, from proposed to answered to filled.
+        </p>
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="activity-reviews">Show reviews</Label>
+          <Switch id="activity-reviews" checked={reviews} onCheckedChange={onReviewsChange} />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Off: only trades, proposals, watch changes, and skipped or blocked trades. On: also a row for each review that changed nothing.
         </p>
       </PopoverContent>
     </Popover>
@@ -154,11 +164,12 @@ const ACTIVITY_KIND: Record<AccountActivityKind, { label: string; dotClass: stri
   held:               { label: 'Skipped',          dotClass: 'bg-muted-foreground/40' },
   blocked:            { label: 'Blocked',          dotClass: 'bg-negative' },
   failed:             { label: 'Failed',           dotClass: 'bg-negative' },
+  reviewed:           { label: 'Reviewed',         dotClass: 'bg-muted-foreground/40' },
 };
 
 /**
  * A trade's line in one label and its sentence, the verb said once: "Proposal · Buy 7 shares, $4,554.43 cost",
- * "Proposal — Expired · Buy 17 shares, …", "Bought · 10 shares, …", "Skipped buy · the analyst's reason".
+ * "Proposal — Expired · Buy 17 shares, …", "Bought · 10 shares, …", "Skipped buy · Reviewed possible Buy: up 20% in 5 days".
  */
 function tradeWords(tag: TradeTag, text: string): { label: string; text: string } {
   const kind = kindOf(tag);
@@ -189,7 +200,8 @@ function ActivityRow({ item, onOpen }: { item: AccountActivityLine; onOpen?: () 
     <StockRow
       ticker={item.ticker}
       dot={dot}
-      text={`${label} · ${words?.text ?? item.text}`}
+      // A review's sentence starts with its label.
+      text={item.kind === 'reviewed' ? item.text : `${label} · ${words?.text ?? item.text}`}
       note={item.detail}
       active={look?.shimmer}
       end={

@@ -17,9 +17,10 @@ type State = {
 /**
  * The Runs page's Activity tab: the book's whole Activity, newest first, a
  * page at a time (lib/thesis/account-activity.server.ts), drawn as the
- * homepage draws it. Keyed by its filter, so a new filter starts from the top.
+ * homepage draws it, with the reviews among it when `reviews` is on. Keyed by
+ * both, so a new choice starts from the top.
  */
-export function ActivityHistory({ filter, view }: { filter: ActivityFilter; view: ActivityView }) {
+export function ActivityHistory({ filter, view, reviews }: { filter: ActivityFilter; view: ActivityView; reviews: boolean }) {
   const [state, setState] = useState<State>({ items: [], next: null, status: 'loading' });
   // A page that lands after the list it was read for is gone (unmounted, or read again) is dropped.
   const generation = useRef(0);
@@ -27,7 +28,7 @@ export function ActivityHistory({ filter, view }: { filter: ActivityFilter; view
   const read = useCallback(
     (before: string | null) => {
       const mine = generation.current;
-      return getActivityPage({ before, filter })
+      return getActivityPage({ before, filter, reviews })
         .then((page) => {
           if (generation.current === mine) setState((s) => ({ items: before ? [...s.items, ...page.items] : page.items, next: page.next, status: 'ready' }));
         })
@@ -36,7 +37,7 @@ export function ActivityHistory({ filter, view }: { filter: ActivityFilter; view
           if (generation.current === mine) setState((s) => ({ ...s, status: 'error' }));
         });
     },
-    [filter],
+    [filter, reviews],
   );
 
   useEffect(() => {

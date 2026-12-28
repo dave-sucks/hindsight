@@ -1,7 +1,7 @@
 /**
  * account-activity.server.ts — loads the book's Activity, a page at a time:
  * the homepage's newest lines, and the Runs page's Activity tab back through
- * the book's whole history. Two kinds of line:
+ * the book's whole history. Three kinds of line:
  *
  *  1. Each stock's Activity list, built by the same activityFeed() from its
  *     orders (every order carries its stock since 2026-08-18), the runs'
@@ -17,6 +17,8 @@
  *     attemptOutcomes (lib/portfolio/attempt-outcomes.ts), and the other
  *     refusals still open. A refusal and a run that broke are not Activity
  *     lines, so a stock's list cannot carry them.
+ *  3. When "Show reviews" is on, the reviews that ended with no trade and no
+ *     change of watch status.
  *
  * The cursor is a time. Each source reads its newest rows at or before it,
  * and knows how far back it read everything; a page is every line newer than
@@ -27,13 +29,14 @@ import { Prisma } from "@/lib/generated/prisma/browser";
 import type { AlpacaEnvironment } from "@/lib/actions/api-keys.actions";
 import { prisma } from "@/lib/prisma";
 import { inBook } from "@/lib/agent/account-stocks";
-import { activityFeed, type ProposalOrder, type StoredLine } from "@/lib/thesis/activity-feed";
+import { activityFeed, toFeedItem, type ProposalOrder, type StoredLine } from "@/lib/thesis/activity-feed";
 import { FEED_LINE_SELECT, FEED_ORDER_SELECT } from "@/lib/thesis/activity-feed.server";
 import {
-  ACCOUNT_ITEMS, ACTIVITY_PAGE, accountActivityKind, accountActivityLine, activityPage, attemptActivityLine, inActivityFilter, withProposalReason, withoutTradeStatus,
+  ACCOUNT_ITEMS, ACTIVITY_PAGE, accountActivityKind, accountActivityLine, activityPage, attemptActivityLine, inActivityFilter, reviewActivityLine, withProposalReason, withoutTradeStatus,
   type AccountActivityLine, type ActivityFilter, type ActivityPage, type ActivitySource,
 } from "@/lib/thesis/account-activity";
-import { attemptOutcomes, refusalReason, tradeOfTool, TRADE_TOOLS } from "@/lib/portfolio/attempt-outcomes";
+import { attemptOutcomes, refusalReason, tradeOfTool, TRADE_TOOLS, type AttemptLine, type AttemptRefusal } from "@/lib/portfolio/attempt-outcomes";
+import type { ReviewDecision } from "@/lib/agent/review-decision";
 import { describeRefusalTool, NO_LONGER_OWED } from "@/lib/agent/refusals";
 
 type Book = { accountId: string; environment: AlpacaEnvironment };
@@ -51,17 +54,18 @@ export async function loadAccountActivity(book: Book, limit = ACCOUNT_ITEMS): Pr
 /**
  * A page of the book's Activity: the lines at or before `before` (the newest, without one) that the filter shows.
  * `attemptsSince` leaves out the attempts older than it (the homepage's 30 days); the Runs page's tab reads them all.
+ * `reviews` puts the reviews among all activity.
  */
 export async function loadActivityPage(
   book: Book,
-  opts: { before?: Date | null; filter?: ActivityFilter; take?: number; attemptsSince?: Date | null } = {},
+  opts: { before?: Date | null; filter?: ActivityFilter; take?: number; attemptsSince?: Date | null; reviews?: boolean } = {},
 ): Promise<ActivityPage> {
   const filter = opts.filter ?? "all";
   const since = opts.attemptsSince ?? null;
   let before = opts.before ?? null;
   let take = opts.take ?? ACTIVITY_PAGE;
   for (let tries = 0; ; tries += 1) {
-    const page = await readPage(book, before, take, filter, since);
+    const page = await readPage(book, before, take, filter, since, opts.reviews ?? false);
     if (page.items.length > 0 || page.next == null || tries === 8) return page;
     // Nothing the filter shows in that stretch: read on. Every row a source read at one instant: read more of them.
     if (before && page.next === before.toISOString()) take *= 4;
@@ -69,9 +73,9 @@ export async function loadActivityPage(
   }
 }
 
-async function readPage(book: Book, before: Date | null, take: number, filter: ActivityFilter, since: Date | null): Promise<ActivityPage> {
+async function readPage(book: Book, before: Date | null, take: number, filter: ActivityFilter, since: Date | null, reviews: boolean): Promise<ActivityPage> {
   const sources = await Promise.all([
-    filter === "attempts" ? null : loadStockLines(book, before, take, filter),
+    filter === "attempts" || filter === "reviews" ? null : loadStockLines(book, before, take, filter),
     filter === "all" || filter === "attempts"
       ? loadAttempts(book, before, take, since).catch((err) => {
           // The record of what did not happen: its absence must not break the page.
@@ -79,6 +83,7 @@ async function readPage(book: Book, before: Date | null, take: number, filter: A
           return null;
         })
       : null,
+    filter === "reviews" || (filter === "all" && reviews) ? loadReviews(book, before, take) : null,
   ]);
   return activityPage(sources.filter((s): s is ActivitySource => s != null), before, filter);
 }
@@ -173,7 +178,7 @@ async function loadAttempts(book: Book, before: Date | null, take: number, since
       where: { tool: { in: TRADE_TOOLS }, analystId: { in: analystIds }, createdAt: { ...from, ...(before ? { lte: new Date(before.getTime() + HOUR) } : {}) } },
       orderBy: { createdAt: "desc" },
       take,
-      select: { runId: true, tool: true, ticker: true, summary: true, detail: true, createdAt: true },
+      select: REFUSAL_SELECT,
     }),
     // Every other refusal still open (a thesis edit, a thesis save, the Writer's research). A refusal the analyst
     // answered (the same tool landed on the stock) is the app working; a gate that refuses a field writes no row now.
@@ -193,35 +198,8 @@ async function loadAttempts(book: Book, before: Date | null, take: number, since
   ]);
   const triggerRunIds = new Set(triggerRuns.map((r) => r.id));
   const refusedRunIds = Array.from(new Set(refusals.flatMap((r) => (r.runId && !triggerRunIds.has(r.runId) ? [r.runId] : []))));
-  // Three days more than the runs read: a proposal written before a run can still have been waiting for an answer in it.
-  const earliest = Math.min(Date.now(), ...triggerRuns.map((r) => r.startedAt.getTime()), ...refusals.map((r) => r.createdAt.getTime() - HOUR));
-  const [refusedRuns, orders, notes] = await Promise.all([
-    refusedRunIds.length > 0 ? prisma.researchRun.findMany({ where: { id: { in: refusedRunIds }, environment: book.environment }, select: RUN_SELECT }) : [],
-    prisma.order.findMany({
-      where: { position: { accountId: book.accountId, environment: book.environment }, createdAt: { gte: new Date(earliest - 3 * DAY), ...(before ? { lte: new Date(before.getTime() + HOUR) } : {}) } },
-      select: { symbol: true, intent: true, status: true, createdAt: true, updatedAt: true },
-    }),
-    prisma.thesisUpdate.findMany({
-      where: { runId: { in: [...triggerRunIds, ...refusedRunIds] }, run: { mode: "INTRADAY_TACTICAL" }, NOT: { type: "TRIGGER_FIRED" } },
-      select: { runId: true, type: true, rationale: true, timestamp: true, fieldChanges: true, thesis: { select: { ticker: true } } },
-    }),
-  ]);
-
-  const runs = new Map([...triggerRuns, ...refusedRuns].map((r) => [r.id, r]));
-  const attempts = attemptOutcomes({
-    runs: [...runs.values()].map((r) => {
-      const p = (r.parameters ?? {}) as Record<string, unknown>;
-      return {
-        id: r.id, mode: r.mode, status: r.status, startedAt: r.startedAt, completedAt: r.completedAt, analystId: r.agentConfigId,
-        ticker: typeof p.ticker === "string" ? p.ticker : null,
-        action: typeof p.action === "string" ? p.action : null,
-        error: typeof p.error === "string" ? p.error : null,
-      };
-    }),
-    orders: orders.map((o) => ({ ...o, intent: String(o.intent), status: String(o.status) })),
-    refusals,
-    notes: notes.filter((n) => n.runId != null).map((n) => ({ runId: n.runId!, ticker: n.thesis.ticker, rationale: n.rationale, timestamp: n.timestamp, changedStatus: changesWatch(n) })),
-  });
+  const refusedRuns = refusedRunIds.length > 0 ? await prisma.researchRun.findMany({ where: { id: { in: refusedRunIds }, environment: book.environment }, select: RUN_SELECT }) : [];
+  const attempts = await attemptsOf(book, [...triggerRuns, ...refusedRuns], refusals, before);
   // Each attempt opens its stock's sheet: the book's newest thesis on the ticker.
   const tickers = [...new Set([...attempts.map((a) => a.ticker), ...blocked.flatMap((b) => (b.ticker ? [b.ticker] : []))])];
   const theses = tickers.length > 0 ? await prisma.thesis.findMany({ where: { accountId: book.accountId, ticker: { in: tickers }, ...inBook(book.environment) }, orderBy: { createdAt: "desc" }, select: { id: true, ticker: true, status: true } }) : [];
@@ -250,6 +228,75 @@ async function loadAttempts(book: Book, before: Date | null, take: number, since
   };
 }
 
+/** What these runs' attempts came to (`attemptOutcomes`): the runs, their refusals, the orders around them and the lines they wrote. */
+async function attemptsOf(book: Book, runs: RunRow[], refusals: AttemptRefusal[], before: Date | null): Promise<AttemptLine[]> {
+  // Every order still live once the first of these runs began: a proposal written days before a run can still have been waiting in it.
+  const earliest = Math.min(Date.now(), ...runs.map((r) => r.startedAt.getTime()), ...refusals.map((r) => r.createdAt.getTime() - HOUR));
+  const [orders, lines] = await Promise.all([
+    prisma.order.findMany({
+      where: { position: { accountId: book.accountId, environment: book.environment }, OR: [{ updatedAt: { gte: new Date(earliest - HOUR) } }, { status: "AWAITING_APPROVAL" }], ...(before ? { createdAt: { lte: new Date(before.getTime() + HOUR) } } : {}) },
+      select: { symbol: true, intent: true, status: true, createdAt: true, updatedAt: true },
+    }),
+    prisma.thesisUpdate.findMany({
+      where: { runId: { in: runs.map((r) => r.id) }, run: { mode: "INTRADAY_TACTICAL" } },
+      select: { runId: true, type: true, triggerId: true, triggerCondition: true, rationale: true, timestamp: true, fieldChanges: true, thesis: { select: { ticker: true } } },
+    }),
+  ]);
+
+  const notes = lines.filter((l) => l.type !== "TRIGGER_FIRED");
+  return attemptOutcomes({
+    runs: runs.map((r) => {
+      const p = (r.parameters ?? {}) as Record<string, unknown>;
+      return {
+        id: r.id, mode: r.mode, status: r.status, startedAt: r.startedAt, completedAt: r.completedAt, analystId: r.agentConfigId,
+        ticker: typeof p.ticker === "string" ? p.ticker : null,
+        action: typeof p.action === "string" ? p.action : null,
+        triggerCondition: lines.find((l) => l.type === "TRIGGER_FIRED" && l.runId === r.id && l.triggerId === p.triggerId)?.triggerCondition,
+        error: typeof p.error === "string" ? p.error : null,
+      };
+    }),
+    orders: orders.map((o) => ({ ...o, intent: String(o.intent), status: String(o.status) })),
+    refusals,
+    notes: notes.filter((n) => n.runId != null).map((n) => ({ runId: n.runId!, ticker: n.thesis.ticker, rationale: n.rationale, timestamp: n.timestamp, changedStatus: changesWatch(n) })),
+  });
+}
+
+/**
+ * Source 3: each run's review of a stock, its newest line with a verdict, when it ended with no trade and no change of
+ * watch status. A review whose trade is a line of its own (a proposal's note, an attempt) is that line, not this one.
+ */
+async function loadReviews(book: Book, before: Date | null, take: number): Promise<ActivitySource> {
+  const reviews = await prisma.thesisUpdate.findMany({
+    where: { verdict: { not: null }, type: { not: "TRIGGER_FIRED" }, thesis: { accountId: book.accountId }, run: { environment: book.environment, status: { not: "RUNNING" } }, ...(before ? { timestamp: { lte: before } } : {}) },
+    orderBy: { timestamp: "desc" },
+    take,
+    select: { ...FEED_LINE_SELECT, thesisId: true, thesis: { select: { ticker: true } } },
+  });
+  const runIds = [...new Set(reviews.flatMap((r) => (r.runId ? [r.runId] : [])))];
+  if (runIds.length === 0) return { lines: [], floor: null };
+  const [lines, runs, refusals] = await Promise.all([
+    prisma.thesisUpdate.findMany({ where: { runId: { in: runIds }, thesisId: { in: [...new Set(reviews.map((r) => r.thesisId))] } }, orderBy: { timestamp: "desc" }, select: { ...FEED_LINE_SELECT, thesisId: true } }),
+    prisma.researchRun.findMany({ where: { id: { in: runIds } }, select: RUN_SELECT }),
+    prisma.gateRejection.findMany({ where: { tool: { in: TRADE_TOOLS }, runId: { in: runIds } }, select: REFUSAL_SELECT }),
+  ]);
+  const attempted = new Set((await attemptsOf(book, runs, refusals, before)).map((a) => `${a.runId}|${a.ticker}`));
+  return {
+    lines: reviews.flatMap((r) => {
+      const ofRun = lines.filter((l) => l.runId === r.runId && l.thesisId === r.thesisId);
+      const fires = ofRun.filter((l) => l.type === "TRIGGER_FIRED");
+      const written = ofRun.filter((l) => l.type !== "TRIGGER_FIRED");
+      const newest = written.find((l) => l.verdict != null)?.id === r.id;
+      const acted = written.some((l) => l.tradeId != null || changesWatch(l)) || (r.decision != null && !STAYED.has(r.decision));
+      if (!newest || acted || attempted.has(`${r.runId}|${r.thesis.ticker}`)) return [];
+      return [reviewActivityLine(toFeedItem(r), fires.map(toFeedItem), r.thesis.ticker, r.thesisId)];
+    }),
+    floor: reviews.length === take ? reviews[take - 1].timestamp : null,
+  };
+}
+
+/** The decisions that leave the book and the watchlist as they were. */
+const STAYED: ReadonlySet<string> = new Set<ReviewDecision>(["HOLD", "KEEP_WATCHING"]);
+
 /** The run's line changed the stock's watch status: a line of its own on the homepage, under Watch status. */
 function changesWatch(n: { type: string; fieldChanges: unknown }): boolean {
   const kind = accountActivityKind(n);
@@ -266,6 +313,8 @@ function movesPosition(fieldChanges: unknown): boolean {
 const ENDED: ReadonlySet<string> = new Set(["RETIRED", "PASSED"]);
 
 const RUN_SELECT = { id: true, mode: true, status: true, startedAt: true, completedAt: true, agentConfigId: true, parameters: true } as const;
+type RunRow = Prisma.ResearchRunGetPayload<{ select: typeof RUN_SELECT }>;
+const REFUSAL_SELECT = { runId: true, tool: true, ticker: true, summary: true, detail: true, createdAt: true } as const;
 
 /** The most recent of the times a source read everything back to; null when it read everything there is. */
 function latest(...times: Array<Date | null>): Date | null {

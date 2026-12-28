@@ -75,6 +75,7 @@ import type { DashboardData } from '@/lib/actions/portfolio.actions';
 import type { AccountActivityLine } from '@/lib/thesis/account-activity';
 import { inActivityFilter, newestPerOrder, type ActivityFilter, type ActivityView } from '@/lib/thesis/activity-filter';
 import { ActivityDays, ActivityEmpty, ActivityFilterSelect, ActivityDisplay } from '@/components/domain/account-activity';
+import { ActivityHistory } from '@/components/runs/ActivityHistory';
 import { useTradeRealtime, type RealtimeTrade } from '@/hooks/useTradeRealtime';
 import { toast } from 'sonner';
 import { PNL_HEX } from '@/lib/utils';
@@ -237,6 +238,11 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
 }) {
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
   const [activityView, setActivityView] = useState<ActivityView>('latest');
+  const [reviews, setReviews] = useState(false);
+  const showReviews = (on: boolean) => {
+    setReviews(on);
+    if (!on && activityFilter === 'reviews') setActivityFilter('all');
+  };
   const [showAllActivity, setShowAllActivity] = useState(false);
 
   const inView = activityView === 'latest' ? newestPerOrder(activity) : activity;
@@ -275,11 +281,14 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
         <div className="flex items-center justify-between pb-3">
           <p className="text-sm font-medium">Activity</p>
           <div className="flex items-center gap-2">
-            <ActivityDisplay value={activityView} onChange={setActivityView} />
-            <ActivityFilterSelect value={activityFilter} onChange={setActivityFilter} />
+            <ActivityDisplay value={activityView} onChange={setActivityView} reviews={reviews} onReviewsChange={showReviews} />
+            <ActivityFilterSelect value={activityFilter} onChange={setActivityFilter} reviews={reviews} />
           </div>
         </div>
-        {activity.length === 0 || filteredActivity.length === 0 ? (
+        {/* The dashboard's own lines carry no reviews: a list with them is read a page at a time. */}
+        {reviews && (activityFilter === 'all' || activityFilter === 'reviews') ? (
+          <ActivityHistory key={activityFilter} filter={activityFilter} view={activityView} reviews />
+        ) : activity.length === 0 || filteredActivity.length === 0 ? (
           <ActivityEmpty filtered={activity.length > 0} />
         ) : (
           <div className="space-y-4">
