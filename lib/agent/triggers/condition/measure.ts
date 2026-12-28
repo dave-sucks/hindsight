@@ -103,8 +103,8 @@ export interface MeasureDef {
   /** The pill, where its two halves don't say it ("was up" · "10% from entry"). `value` is the value half as the pill says it. Null: the halves. */
   pillSays?: (c: Condition, value: string) => PillPart | null;
   /**
-   * What it takes, in one line: what each field holds and in what unit ("value: today's volume so far as a
-   * multiple of normal…"). The agents' one condition form lists it, one line per measure (expert review F2-1;
+   * What it takes, in one line: what each field holds and in what unit ("value: today's volume ÷ normal by
+   * now…"). The agents' one condition form lists it, one line per measure (expert review F2-1;
    * F1-2: six measures took a bare number, and nothing said whether 1.5 was a multiple, a % or points). Every
    * measure a stock's trigger can use has one; the account's market measures, which no agent writes, don't.
    */

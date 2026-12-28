@@ -21,7 +21,7 @@ export const volume: MeasureDef = {
   wakes: () => "NEWS",
   fresh: () => ({ watch: "volume" }),
   fits: (c) => c.value != null,
-  takes: "value: today's volume so far as a multiple of normal by this time of day, or more (2 = twice).",
+  takes: "value: today's volume ÷ normal by now, or more (2 = twice). On a down day it is selling: add a move.",
   shape: "Volume takes a number: how many times normal volume.",
 };
 
