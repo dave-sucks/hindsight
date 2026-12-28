@@ -19,6 +19,7 @@
 import type { ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
 import { createResearchTools } from "@/lib/agent/tools";
+import { companyNames } from "@/lib/agent/tools/get-news";
 import { analystScope } from "@/lib/agent/analyst-scope";
 import type { AgentRun, AgentToRun, RunAgentArgs, RunFor } from "@/lib/agent/engine/run";
 import type { RunnableRecord } from "@/lib/agent/engine/types";
@@ -134,7 +135,7 @@ async function saveTurnedDown(record: RunnableRecord, runId: string, done: Agent
   if (done.error || done.finishReason !== "stop" || !target.analystId) return;
   const analystId = target.analystId;
   try {
-    const looked = turnedDown(done);
+    const looked = await turnedDown(done, companyNames);
     if (!looked.length) return;
     const ours = await prisma.thesis.findMany({
       where: { accountId: target.accountId, ticker: { in: looked.map((l) => l.ticker) }, status: { in: ["HOLDING", "WATCHING", "PROMOTED"] } },
