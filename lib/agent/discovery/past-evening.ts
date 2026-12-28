@@ -106,7 +106,8 @@ export function pastEveningTools(ctx: ToolContext, date: string, table: ScreenSt
         today: () => date,
         // That evening, after the close.
         now: () => new Date(`${date}T22:00:00Z`),
-        ours: oursOn,
+        // No named stocks passed on: why one ended may have been written since that evening.
+        ours: (c) => oursOn(c),
         // As of that evening: the close and its day's move from its screen row, the snapshot from its stored year through that day,
         // and the report date the screen table had; no live quote, no listing of its own day.
         market: async (tickers) => {

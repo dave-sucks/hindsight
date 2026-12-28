@@ -162,6 +162,17 @@ describe("get_stocks", () => {
     expect((await screen({ detail: "full" })).summary).toBe("Nothing read. A screen at full reads stocks by name: give tickers.");
   });
 
+  it("says why a named stock ended once, under the rows and before it in full; a filter that drops the stock drops it too", async () => {
+    const ended = over(table, { ours: async (_, named) => new Map(named.map((t) => [t, { status: "passed", analyst: "Case Analyst", why: "2026-12-01: It is being bought." }])) });
+    const why = "Why PANW is passed (Case Analyst), 2026-12-01: It is being bought.";
+    const full = await ended({ tickers: ["PANW"], detail: "full" });
+    expect(full.data.text.split(why)).toHaveLength(2);
+    expect(full.data.text.indexOf("PANW | passed")).toBeLessThan(full.data.text.indexOf(why));
+    expect(full.data.text.indexOf(why)).toBeLessThan(full.data.text.indexOf("# $PANW (full)"));
+    expect(full.summary).toBe("1 stock.");
+    expect((await ended({ tickers: ["MU", "PANW"], filters: [{ column: "volume", min: 1 }] })).data.text.match(/^Why \w+/gm)).toEqual(["Why PANW"]);
+  });
+
   it("shows every stock named, however many, and calls one not matching only when a filter left it out; at full the rows and the full text are the same stocks", async () => {
     const many = Array.from({ length: 30 }, (_, i) => stock(`T${String(i).padStart(2, "0")}`, { strengthRank: i }, 1e9 * (30 - i)));
     const named = over(many);

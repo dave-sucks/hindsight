@@ -48,7 +48,7 @@ import { isMarketOpen, lastSessionDay } from "@/lib/market-hours";
 import { getOffHoursMoves, type OffHoursMove } from "@/lib/market-data/off-hours-move";
 
 /** The thesis columns a table row reads beyond the facts' own. */
-export type TableThesis = FactsRow & Partial<Pick<StartThesis, "retiredReason" | "closeReason" | "invalidReason" | "closedAt" | "updatedAt">> & { conviction?: string | null; outlook?: string | null; setupId?: string | null; researchRun: { agentConfigId?: string | null; agentConfig?: { name: string | null } | null } | null };
+export type TableThesis = FactsRow & Partial<Pick<StartThesis, "retiredReason" | "closedAt" | "updatedAt">> & { conviction?: string | null; outlook?: string | null; setupId?: string | null; researchRun: { agentConfigId?: string | null; agentConfig?: { name: string | null } | null } | null };
 
 const pct = (now: number | null | undefined, then: number | null | undefined): number | null =>
   now != null && then != null && then > 0 ? ((now - then) / then) * 100 : null;
@@ -120,8 +120,6 @@ export async function watchStarts(ids: string[]): Promise<Map<string, { at: Date
 /** Where a thesis's status began, before the price now is set against it: `SinceFacts` (lib/agent/stock-table.ts) without its move and days. */
 export type SinceStart = Pick<SinceFacts, "from" | "price" | "spPct"> & {
   at: Date;
-  /** A thesis passed on or retired: why, as written (its close's reason, else the status change's Activity line). */
-  why?: string | null;
 };
 
 /** A thesis as `sinceStarts` reads it: its status, and for one that ended, what its row keeps of the end. */
@@ -130,8 +128,6 @@ type StartThesis = {
   status: string;
   ticker?: string;
   retiredReason?: string | null;
-  closeReason?: string | null;
-  invalidReason?: string | null;
   closedAt?: Date | null;
   updatedAt?: Date;
 };
@@ -163,6 +159,26 @@ async function endingsOf(ids: string[]): Promise<Map<string, { at: Date; why: st
 
 /** The day a thesis ended: its status change's Activity line; one from before they were kept, its closedAt, else its last update. */
 const endedOn = (x: { changedAt?: Date | null; closedAt?: Date | null; updatedAt: Date }): Date => x.changedAt ?? x.closedAt ?? x.updatedAt;
+
+/** Why each thesis passed on or retired ended, as written, and the day it was: the newest look at it since, else its ending's Activity line, else the reason it closed with. */
+export async function whyEnded(ids: string[]): Promise<Map<string, { at: Date; why: string }>> {
+  if (ids.length === 0) return new Map();
+  const [theses, endings] = await Promise.all([
+    prisma.thesis.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, closeReason: true, invalidReason: true, closedAt: true, updatedAt: true, updates: { where: { type: "REVIEWED" }, orderBy: { timestamp: "desc" }, take: 1, select: { timestamp: true, rationale: true } } },
+    }),
+    endingsOf(ids),
+  ]);
+  return new Map(
+    theses.flatMap((t) => {
+      const end = endings.get(t.id);
+      const look = end && t.updates[0]?.rationale && t.updates[0].timestamp > end.at ? t.updates[0] : null;
+      const why = look?.rationale ?? end?.why ?? t.closeReason ?? t.invalidReason;
+      return why ? [[t.id, { at: look?.timestamp ?? endedOn({ changedAt: end?.at, closedAt: t.closedAt, updatedAt: t.updatedAt }), why }] as const] : [];
+    }),
+  );
+}
 
 /** The ids of the theses passed on or retired that match, newest ended first, cut to the limit, and how many more. */
 export async function endedTheses(where: object, opts: { limit: number; since?: Date | null }): Promise<{ ids: string[]; more: number }> {
@@ -214,7 +230,7 @@ export async function sinceStarts(
     const w = watches.get(id);
     if (w) starts.set(id, { from: "watch", at: w.at, price: w.price });
   }
-  // One that ended: the day it was passed on or retired (endedOn), at that day's last close, and why.
+  // One that ended: the day it was passed on or retired (endedOn), at that day's last close.
   const endedAt = new Map(ended.map((t) => [t.id, endedOn({ changedAt: endings.get(t.id)?.at, closedAt: t.closedAt ?? null, updatedAt: t.updatedAt ?? opts.now })] as const));
   if (starts.size === 0 && ended.length === 0) return new Map();
   const oldest = [...[...starts.values()].map((s) => s.at), ...endedAt.values()].reduce((a, at) => (at < a ? at : a), opts.now);
@@ -229,10 +245,9 @@ export async function sinceStarts(
   for (const t of ended) {
     const at = endedAt.get(t.id)!;
     const then = lastCloseAt(bars.get(t.ticker!.toUpperCase()) ?? [], at);
-    const why = t.closeReason ?? endings.get(t.id)?.why ?? t.invalidReason ?? null;
     const as = endedAs(t.status, t.retiredReason ?? endings.get(t.id)?.retiredReason)!;
-    // With no close on record for that day (price 0), the Since cell says nothing; the Status still says why.
-    starts.set(t.id, { from: as, at, price: then && then.close > 0 ? then.close : 0, why });
+    // With no close on record for that day (price 0), the Since cell says nothing.
+    starts.set(t.id, { from: as, at, price: then && then.close > 0 ? then.close : 0 });
   }
   return new Map(
     [...starts].map(([id, s]) => {
