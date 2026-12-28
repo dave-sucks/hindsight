@@ -26,7 +26,7 @@ import { getStockGics } from "@/lib/universe/stock-gics";
 import { GICS_SECTORS, gicsGroupsAndIndustriesBySectorText, gicsNodeNamed, gicsPlace } from "@/lib/universe/gics";
 import { nyDate } from "@/lib/market-data/market-prices";
 import { groupsOf, STOCK_SORTS, stockTableLines, tableOf, type StockTable, type StockTableRow } from "@/lib/agent/stock-table";
-import { loadMarketFacts, marketCaps, marketCells, STATUS_WORD, type MarketCells, type MarketFacts } from "@/lib/agent/stock-table-load";
+import { loadMarketFacts, marketCaps, marketCells, STATUS_WORD, whyEnded, type MarketCells, type MarketFacts } from "@/lib/agent/stock-table-load";
 import { readStockData, type StockDataEntry } from "@/lib/agent/tools/get-stock-data";
 import { searchCatalystEvents, type CatalystEvent } from "@/lib/market-data/catalyst-calendar";
 import { MAX_STOCKS, ourSchema, ourStocksText, readOurStocks, type OurArgs } from "@/lib/agent/tools/our-stocks";
@@ -226,6 +226,8 @@ function filtersSaid(args: Args, read: ReturnType<typeof readFilters>): string {
 export interface Ours {
   status: string;
   analyst: string | null;
+  /** A named stock we passed on or dropped: the day and why, as written. */
+  why?: string;
 }
 /** The statuses of a stock we hold or watch now. */
 const LIVE_WORDS: ReadonlySet<string> = new Set(["held", "watch", "promoted"]);
@@ -238,8 +240,8 @@ export interface StocksSource {
   today: () => string;
   /** The time the rows are read at: now, or that past evening. */
   now: () => Date;
-  /** Our stake in each stock the account has a thesis on, by ticker: the live one's, else the newest's. */
-  ours: (ctx: ToolContext) => Promise<Map<string, Ours>>;
+  /** Our stake in each stock the account has a thesis on, by ticker: the live one's, else the newest's, with why it ended on the named ones. */
+  ours: (ctx: ToolContext, named: string[]) => Promise<Map<string, Ours>>;
   /** The shown stocks' market facts, each from its one source (`loadMarketFacts`). */
   market: (tickers: string[], ctx: ToolContext) => Promise<Map<string, MarketFacts>>;
   /** Named stocks in full: the text the model reads after their rows, and the facts it was written from (the Writer's save reads them). */
@@ -297,7 +299,7 @@ const onOneStock = (ctx: ToolContext) => ctx.runStock != null;
 /** What every caller that screens is told. */
 const DESCRIPTION =
   "Any US stock, ours or not, at a depth (detail): a line, a row, or full. " +
-  "Our stocks: with no screen filter it reads the ones we hold and watch, a part of them (status for the ones we passed on or dropped, analyst, playbook, situation, sort_by), or stocks by ticker or thesis id, several in one call; a run that starts from the book has its stock table in the reads made before its first message. A named stock we have no thesis on is its market row. " +
+  "Our stocks: with no screen filter it reads the ones we hold and watch, a part of them (status for the ones we passed on or dropped, analyst, playbook, situation, sort_by), or stocks by ticker or thesis id, several in one call; a run that starts from the book has its stock table in the reads made before its first message. A named stock we have no live thesis on is its market row, with why we passed on it or dropped it. " +
   AT_A_DEPTH +
   "A screen: any of filters, trends, sectors, industry_groups, industries, reports_within_days, events_within_days, analyst_universe, exclude or ours searches every US stock, a row each in the market columns our stocks' rows carry, with Ours (held, watch, promoted, passed or retired, and the analyst; blank when we have no thesis on it). " +
   "A row in your message is as of the time it gives: read again for a later price. " +
@@ -315,7 +317,7 @@ export const getStocksOver = (source: StocksSource) =>
     description: DESCRIPTION,
     descriptionFor: (ctx) =>
       onOneStock(ctx)
-        ? "Any US stock, ours or not, by ticker or thesis id, several in one call, at a depth (detail): a line, a row, or full. A named stock we have no thesis on is its market row. " +
+        ? "Any US stock, ours or not, by ticker or thesis id, several in one call, at a depth (detail): a line, a row, or full. A named stock we have no live thesis on is its market row, with why we passed on it or dropped it. " +
           AT_A_DEPTH +
           ABSENT +
           NO_NEWS
@@ -352,13 +354,13 @@ export const getStocksOver = (source: StocksSource) =>
     execute: async (args, ctx) => {
       if (!source.our || isScreen(args)) {
         const scoped = await scopeToOurs(source, args, ctx);
-        return "reply" in scoped ? scoped.reply : screen(source, scoped.args, ctx);
+        return "reply" in scoped ? scoped.reply : screen(source, scoped.args, ctx, tickersOf(args.tickers));
       }
       const ours = await source.our(args as OurArgs, ctx);
       const named = tickersOf(args.tickers);
       const rows = (ours.data as { stocks?: StockTable }).stocks?.rows ?? [];
       const covered = new Set(rows.map((r) => r.ticker.toUpperCase()));
-      // A named stock we have no thesis on is its market row; at full, each named stock of ours adds its market whole.
+      // A named stock we have no live thesis on is its market row; at full, each named stock of ours adds its market whole.
       const others = named.filter((t) => !covered.has(t));
       if (named.length && others.length === named.length) return screen(source, args, ctx);
       const whole = args.detail === "full" ? named.filter((t) => covered.has(t)).slice(0, FULL_LIMIT) : [];
@@ -394,8 +396,11 @@ async function scopeToOurs(source: StocksSource, args: Args, ctx: ToolContext): 
   return { args: { ...rest, tickers } };
 }
 
-/** A screen of the market, or named stocks' market rows: the evening table's rows and each shown stock's market facts. */
-async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
+/**
+ * A screen of the market, or named stocks' market rows: the evening table's rows and each shown stock's market facts.
+ * `byName`: the stocks the call itself named, whose rows say why they ended; a screen of our stocks names none.
+ */
+async function screen(source: StocksSource, args: Args, ctx: ToolContext, byName: string[] = tickersOf(args.tickers)) {
   const today = source.today();
   const named = tickersOf(args.tickers);
   const full = args.detail === "full";
@@ -410,7 +415,7 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
   if (args.sort_by != null && !SORT_KEYS.includes(args.sort_by)) read.problems.push(`sort_by ${args.sort_by} is not a number column: name one from the list, or market_cap.`);
   if (read.problems.length) return said(`Nothing read. ${read.problems.join(" ")}`);
 
-  const [all, ours] = await Promise.all([source.table(asked.length ? asked : undefined), source.ours(ctx).catch(() => new Map<string, Ours>())]);
+  const [all, ours] = await Promise.all([source.table(asked.length ? asked : undefined), source.ours(ctx, byName).catch(() => new Map<string, Ours>())]);
   if (all.length === 0 && !named.length) return said("The screen table is empty: it is built each trading evening at 5:30 PM ET and hasn't been yet.");
 
   const now = source.now();
@@ -505,7 +510,12 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
 
   // In full: the named stocks' rows, their chart lines, then each in full, in the rows' order; the rows say the
   // price, the moves and the market cap once, the chart lines the chart (ER-150 item 3).
-  const lines = [...facts, ...(rows.length ? stockTableLines(table) : [])].join("\n");
+  // The row says we passed on it or dropped it; under the rows, why.
+  const whys = shownTickers.flatMap((t) => {
+    const o = ours.get(t);
+    return o?.why ? [`Why ${t} is ${o.status}${o.analyst ? ` (${o.analyst})` : ""}, ${o.why}`] : [];
+  });
+  const lines = [[...facts, ...(rows.length ? stockTableLines(table) : [])].join("\n"), ...whys].filter(Boolean).join("\n\n");
   const charts = full
     ? chartsText(
         shownTickers.flatMap((t) => {
@@ -531,7 +541,7 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext) {
       items: [
         ...groupsOf(table).map((group) => ({ kind: "table" as const, ...tableOf(group) })),
         // The count is the summary (the row's label counts the rows); every other fact is its own line.
-        ...notes.map((t) => ({ kind: "generic" as const, text: t })),
+        ...[...notes, ...whys].map((t) => ({ kind: "generic" as const, text: t })),
       ],
     },
     sources: [...eventOf.values()].filter((e) => shownTickers.includes(e.ticker.toUpperCase())).slice(0, 8).map((e) => ({ provider: "SEC EDGAR", title: `${e.ticker} — ${e.eventDate}`, url: e.url })),
@@ -553,21 +563,30 @@ function eventCells(e: CatalystEvent | undefined): string[] {
   return [`${e.kind} ${date}`, when, e.announcedDate];
 }
 
-/** Our stake in every stock the account has a thesis on: the live thesis's status and analyst, else the newest's. */
-export async function oursOn(ctx: Pick<ToolContext, "accountId">): Promise<Map<string, Ours>> {
+/** Our stake in every stock the account has a thesis on: the live thesis's status and analyst, else the newest's; on a named one that ended, why. */
+export async function oursOn(ctx: Pick<ToolContext, "accountId">, named: readonly string[] = []): Promise<Map<string, Ours>> {
   if (!ctx.accountId) return new Map();
   const theses = await prisma.thesis.findMany({
     where: { accountId: ctx.accountId },
-    select: { ticker: true, status: true, updatedAt: true, researchRun: { select: { agentConfig: { select: { name: true } } } } },
+    select: { id: true, ticker: true, status: true, updatedAt: true, researchRun: { select: { agentConfig: { select: { name: true } } } } },
     orderBy: { updatedAt: "desc" },
   });
-  const out = new Map<string, Ours>();
+  const out = new Map<string, Ours & { id: string }>();
   for (const t of theses) {
     const status = STATUS_WORD[t.status];
     if (!status) continue;
     const T = t.ticker.toUpperCase();
     const had = out.get(T);
-    if (!had || (LIVE_WORDS.has(status) && !LIVE_WORDS.has(had.status))) out.set(T, { status, analyst: t.researchRun?.agentConfig?.name ?? null });
+    if (!had || (LIVE_WORDS.has(status) && !LIVE_WORDS.has(had.status))) out.set(T, { id: t.id, status, analyst: t.researchRun?.agentConfig?.name ?? null });
+  }
+  const ended = named.flatMap((t) => (out.has(t) && !LIVE_WORDS.has(out.get(t)!.status) ? [out.get(t)!] : []));
+  const whys = await whyEnded(ended.map((o) => o.id)).catch((err) => {
+    console.warn("[get_stocks] why the named stocks ended could not be read; their rows still return:", err);
+    return new Map<string, { at: Date; why: string }>();
+  });
+  for (const o of ended) {
+    const w = whys.get(o.id);
+    if (w) o.why = `${nyDate(w.at)}: ${w.why}`;
   }
   return out;
 }
