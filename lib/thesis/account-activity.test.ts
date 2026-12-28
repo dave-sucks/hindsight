@@ -393,3 +393,96 @@ describe("a proposal's line is its trade's label, then the one sentence every su
   });
 });
 
+
+describe("the Reviews filter (the owner, 2026-12-28)", () => {
+  // The live account's runs and lines of 12-24 and 12-28, notes cut to their opening.
+  const ANF_UP = { match: "all", conditions: [{ is: "above", value: 4, watch: "move", variable: "prev_close" }, { value: 2, watch: "volume" }] };
+  const CEG_BELOW = { is: "below", value: 278, watch: "price" };
+  const run = (id: string, mode: string, startedAt: string, parameters: Record<string, unknown> = {}) => ({ id, mode, status: "COMPLETE", startedAt: at(startedAt), completedAt: new Date(at(startedAt).getTime() + 60_000), agentConfigId: "cmmqxola3000004lbj7c11bfn", parameters });
+  const REVIEW_RUNS = [
+    run("run-ceg", "INTRADAY_TACTICAL", "2026-12-28T14:45:12.971Z", { ticker: "CEG", action: "EXIT", triggerId: "t-ceg" }),
+    run("run-anf", "INTRADAY_TACTICAL", "2026-12-28T15:00:30.172Z", { ticker: "ANF", action: "REVIEW", triggerId: "t-anf" }),
+    run("run-morning", "MORNING_PLAN", "2026-12-28T15:00:18.976Z"),
+  ];
+  const saved = (id: string, ticker: string, runId: string, timestamp: string, l: Record<string, unknown>) => ({ ...note({ id, type: "REVIEWED", timestamp: at(timestamp), tradeId: null, runId, rationale: null }), thesisId: `thesis-${ticker}`, thesis: { ticker }, ...l });
+  const REVIEW_LINES = [
+    saved("ceg-fire", "CEG", "run-ceg", "2026-12-28T14:45:13.173Z", { type: "TRIGGER_FIRED", triggerId: "t-ceg", triggerAction: "EXIT", triggerCondition: CEG_BELOW }),
+    saved("ceg", "CEG", "run-ceg", "2026-12-28T14:45:23.111Z", { triggerId: "t-ceg", triggerAction: "EXIT", triggerCondition: CEG_BELOW, verdict: "UNCHANGED", decision: "HOLD", rationale: "CEG slipped back under your $278 line this morning." }),
+    saved("anf-fire", "ANF", "run-anf", "2026-12-28T15:00:30.295Z", { type: "TRIGGER_FIRED", triggerId: "t-anf", triggerAction: "REVIEW", triggerCondition: ANF_UP }),
+    saved("anf", "ANF", "run-anf", "2026-12-28T15:00:40.333Z", { triggerId: "t-anf", triggerAction: "REVIEW", triggerCondition: ANF_UP, verdict: "UNCHANGED", decision: "KEEP_WATCHING", rationale: "ANF is up 5% to $195.75." }),
+    saved("jbl", "JBL", "run-morning", "2026-12-28T15:00:46.651Z", { triggerId: "t-jbl", triggerAction: "REVIEW", triggerCondition: { value: 7, watch: "repeat" }, verdict: "UNCHANGED", decision: "HOLD" }),
+    saved("anf-morning", "ANF", "run-morning", "2026-12-28T15:01:07.501Z", { verdict: "UNCHANGED", decision: "KEEP_WATCHING" }),
+  ];
+  let lines = REVIEW_LINES;
+  let waiting: typeof RUN_ORDERS = [];
+  beforeEach(() => {
+    lines = REVIEW_LINES;
+    waiting = [];
+    jest.spyOn(Date, "now").mockReturnValue(at("2026-12-28T20:00:00Z").getTime());
+    lineFind.mockImplementation(async (a: Args) => {
+      const w = a.where as { verdict?: unknown; run?: { mode?: string } };
+      if (w.verdict) return read(lines.filter((l) => (l as { verdict?: unknown }).verdict != null && (l as unknown as { type: string }).type !== "TRIGGER_FIRED"), a);
+      return "runId" in a.where ? read(lines, a) : [];
+    });
+    runFind.mockImplementation(async (a: Args) => read(REVIEW_RUNS, a).filter((r) => !("id" in a.where) || ids(a, "id").includes(r.id)));
+    orderFind.mockImplementation(async (a: Args) => ("thesisId" in a.where ? [] : waiting));
+    refusalFind.mockResolvedValue([]);
+    thesisFind.mockResolvedValue([]);
+  });
+  const BOOK = { accountId: "acct", environment: "LIVE" as const };
+  const of = async (filter: ActivityFilter) => (await loadActivityPage(BOOK, { filter, take: 1000 })).items;
+
+  it("each review says the trigger it answered and what it decided, its note on the hover; one no trigger woke says its decision", async () => {
+    const items = await of("reviews");
+    expect(items.map((l) => [l.ticker, l.text])).toEqual([
+      ["ANF", "Reviewed: Keep watching"],
+      ["JBL", "Reviewed: every 7 days — Hold"],
+      ["ANF", "Reviewed: up 4% from yesterday's close and on 2× normal volume or more — Keep watching"],
+    ]);
+    expect(items[2]).toMatchObject({ kind: "reviewed", detail: "ANF is up 5% to $195.75.", thesisId: "thesis-ANF", trade: null });
+  });
+
+  it("a sale the analyst let go is its Skipped row, with the trigger that fired and its reason on the hover, and no review beside it", async () => {
+    expect((await of("attempts")).map((l) => [l.ticker, l.kind, l.text, l.detail])).toEqual([["CEG", "held", "Reviewed possible Sell: below $278", "CEG slipped back under your $278 line this morning."]]);
+    expect((await of("reviews")).some((l) => l.ticker === "CEG")).toBe(false);
+  });
+
+  it("a sale already waiting for you, however long, makes its review a review and no Skipped row", async () => {
+    waiting = [{ symbol: "CEG", intent: "CLOSE", status: "AWAITING_APPROVAL", createdAt: at("2026-12-18T15:00:00Z"), updatedAt: at("2026-12-18T15:00:00Z") }];
+    lines = REVIEW_LINES.map((l) => ((l as unknown as { id: string }).id === "ceg" ? { ...l, decision: null } : l));
+    expect(await of("attempts")).toEqual([]);
+    expect((await of("reviews")).at(-1)).toMatchObject({ ticker: "CEG", text: "Reviewed possible Sell: below $278" });
+    // The orders read reaches back to any still live when the run began, not a number of days.
+    expect(orderFind.mock.calls.map((c) => c[0] as Args).filter((a) => !("thesisId" in a.where)).every((a) => JSON.stringify(a.where.OR).includes("AWAITING_APPROVAL"))).toBe(true);
+  });
+
+  it("a review that traded or stopped the watch is not on it, and a line from before decisions were saved invents none", async () => {
+    const change = (id: string, l: Record<string, unknown>) => REVIEW_LINES.map((x) => ((x as unknown as { id: string }).id === id ? { ...x, ...l } : x));
+    lines = change("jbl", { tradeId: "an-order" });
+    expect((await of("reviews")).some((l) => l.ticker === "JBL")).toBe(false);
+    lines = change("jbl", { fieldChanges: { status: { from: "WATCHING", to: "RETIRED" } } });
+    expect((await of("reviews")).some((l) => l.ticker === "JBL")).toBe(false);
+    lines = change("jbl", { decision: null });
+    expect((await of("reviews")).find((l) => l.ticker === "JBL")!.text).toBe("Reviewed: every 7 days");
+    lines = change("jbl", { decision: null, triggerId: null, triggerAction: null, triggerCondition: null });
+    expect((await of("reviews")).find((l) => l.ticker === "JBL")!.text).toBe("Reviewed");
+  });
+
+  it("pages read every review once; a note saved twice in one run is one review; All activity has none", async () => {
+    lines = [...REVIEW_LINES, { ...REVIEW_LINES[4], id: "jbl-again", timestamp: at("2026-12-28T15:01:10.000Z") } as (typeof REVIEW_LINES)[number]];
+    const whole = (await of("reviews")).map((l) => l.id);
+    expect(whole).toEqual(["jbl-again", "anf-morning", "anf"]);
+    for (const take of [1, 2, 3]) {
+      const walked: string[] = [];
+      let before: Date | null = null;
+      for (;;) {
+        const page = await loadActivityPage(BOOK, { filter: "reviews", take, before });
+        walked.push(...page.items.map((l) => l.id));
+        if (!page.next) break;
+        before = new Date(page.next);
+      }
+      expect(walked).toEqual(whole);
+    }
+    expect((await of("all")).some((l) => l.kind === "reviewed")).toBe(false);
+  });
+});

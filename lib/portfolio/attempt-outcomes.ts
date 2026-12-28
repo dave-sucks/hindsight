@@ -108,6 +108,8 @@ export interface AttemptRun {
   /** The stock and the action of the trigger that woke the run, when one did. */
   ticker: string | null;
   action: string | null;
+  /** That trigger's condition as it stood when it fired; absent when no fire saved one. */
+  triggerCondition?: unknown;
   /** Why it failed, when it did and said so. */
   error: string | null;
 }
@@ -140,7 +142,7 @@ export interface AttemptNote {
 }
 
 /** The trade an attempt was, for its badge: by the trigger's action, or by the tool that was refused. */
-const TRADE_OF_ACTION: Record<string, TradeAction> = { ENTER: "BUY", ADD: "ADD", EXIT: "SELL", TRIM: "TRIM" };
+export const TRADE_OF_ACTION: Record<string, TradeAction> = { ENTER: "BUY", ADD: "ADD", EXIT: "SELL", TRIM: "TRIM" };
 const TRADE_OF_TOOL: Record<string, TradeAction> = { place_trade: "BUY", add: "ADD", sell: "SELL", close_position: "SELL" };
 /** The trade a refused tool call was; null when the tool names none. */
 export function tradeOfTool(tool: string): TradeAction | null {
@@ -157,6 +159,8 @@ export interface AttemptLine {
   /** The trade it was (Buy, Add, Trim, Sell), for its badge; null when the tool names none (manage_position). */
   action: TradeAction | null;
   reason: string;
+  /** The condition of the trigger that woke the run; absent when none did. */
+  triggerCondition?: unknown;
   side: "BUY" | "SELL" | "EITHER";
   runId: string;
   analystId: string | null;
@@ -238,6 +242,7 @@ export function attemptOutcomes(input: {
       ticker: run.ticker,
       side,
       action: TRADE_OF_ACTION[run.action] ?? null,
+      triggerCondition: run.triggerCondition,
       runId: run.id,
       analystId: run.analystId,
       at: run.startedAt,

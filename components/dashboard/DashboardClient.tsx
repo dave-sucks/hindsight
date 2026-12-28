@@ -75,6 +75,7 @@ import type { DashboardData } from '@/lib/actions/portfolio.actions';
 import type { AccountActivityLine } from '@/lib/thesis/account-activity';
 import { inActivityFilter, newestPerOrder, type ActivityFilter, type ActivityView } from '@/lib/thesis/activity-filter';
 import { ActivityDays, ActivityEmpty, ActivityFilterSelect, ActivityDisplay } from '@/components/domain/account-activity';
+import { ActivityHistory } from '@/components/runs/ActivityHistory';
 import { useTradeRealtime, type RealtimeTrade } from '@/hooks/useTradeRealtime';
 import { toast } from 'sonner';
 import { PNL_HEX } from '@/lib/utils';
@@ -279,7 +280,9 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
             <ActivityFilterSelect value={activityFilter} onChange={setActivityFilter} />
           </div>
         </div>
-        {activity.length === 0 || filteredActivity.length === 0 ? (
+        {activityFilter === 'reviews' ? (
+          <ActivityHistory filter="reviews" view={activityView} />
+        ) : activity.length === 0 || filteredActivity.length === 0 ? (
           <ActivityEmpty filtered={activity.length > 0} />
         ) : (
           <div className="space-y-4">
