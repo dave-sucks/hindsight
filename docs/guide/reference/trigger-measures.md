@@ -131,7 +131,7 @@ The chart's own numbers: volume, strength against the S&P, gaps, which way an av
 
 `watch: "volume"` · value: more than 0× and up to 50× · reads: snapshot, volume
 
-Takes: value: today's volume so far as a multiple of normal by this time of day, or more (2 = twice).
+Takes: value: today's volume so far as a multiple of normal by this time of day, or more (2 = twice). It counts a falling day's volume (selling) the same as a rising day's (buying): for one of them, add a move from prev_close.
 
 **Examples:**
 
