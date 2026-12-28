@@ -11,16 +11,16 @@ const CLOSES = [
   { date: "2026-11-19", open: 737.46, close: 715.87 },
   { date: "2026-11-20", open: 713.56, close: 689.81 },
 ];
-const bar = (iso: string, open: number) => ({ at: Date.parse(iso), open });
+const bar = (iso: string, open: number, close = open) => ({ at: Date.parse(iso), open, close });
 const TAPE: Record<string, ReturnType<typeof bar>[]> = {
   "2026-11-19": [bar("2026-11-19T16:00:00Z", 729.12), bar("2026-11-19T20:30:00Z", 716.78)],
-  "2026-11-20": [bar("2026-11-20T14:30:00Z", 713.61), bar("2026-11-20T20:30:00Z", 692.68), bar("2026-11-20T20:35:00Z", 690.24)],
+  "2026-11-20": [bar("2026-11-20T14:30:00Z", 713.61), bar("2026-11-20T20:30:00Z", 692.68), bar("2026-11-20T20:35:00Z", 690.24), bar("2026-11-20T20:55:00Z", 689.98, 690.81)],
 };
 
 /** The module read fresh, so no case keeps another's days. */
-async function load(moments: string[]) {
+async function load(moments: string[], closes = CLOSES) {
   const { loadSpyAt } = await import("./spy-at");
-  const at = await loadSpyAt(moments.map((m) => new Date(m)), CLOSES);
+  const at = await loadSpyAt(moments.map((m) => new Date(m)), closes);
   return moments.map((m) => at(new Date(m)));
 }
 
@@ -40,6 +40,17 @@ describe("SPY's price at a moment", () => {
 
   it("before the open and after the bell, the last close, with nothing read", async () => {
     expect(await load(["2026-11-20T14:02:00Z", "2026-11-20T21:30:00Z"])).toEqual([715.87, 689.81]);
+    expect(getFiveMinuteBars).not.toHaveBeenCalled();
+  });
+
+  it("after the bell and before the evening stores the day's close, the day's last bar, never the day before's close", async () => {
+    // The 4:20 PM close pass, read before 5:30 PM.
+    expect(await load(["2026-11-20T21:21:00Z"], CLOSES.slice(0, 2))).toEqual([690.81]);
+  });
+
+  it("on a half day, the bell is 1:00 PM: that day's close from then on", async () => {
+    const closes = [{ date: "2026-12-23", open: 733, close: 735.5 }, { date: "2026-12-24", open: 736.62, close: 740.23 }];
+    expect(await load(["2026-12-24T18:30:00Z"], closes)).toEqual([740.23]);
     expect(getFiveMinuteBars).not.toHaveBeenCalled();
   });
 

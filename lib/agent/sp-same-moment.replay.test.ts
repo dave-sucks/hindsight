@@ -5,7 +5,14 @@
  *
  * SPY's own prices of Nov 19 and 20; the database and the vendors are stand-ins.
  */
-jest.mock("@/lib/prisma", () => ({ prisma: { thesis: { findMany: async () => [] }, thesisUpdate: { findMany: async () => [] } } }));
+jest.mock("@/lib/prisma", () => ({
+  prisma: {
+    thesis: { findMany: async () => [] },
+    thesisUpdate: { findMany: async () => [] },
+    // The holding's buy: approved the evening of Nov 19, filled the next afternoon.
+    order: { findMany: async () => [{ positionId: "p_held", filledQty: 10, quantity: 10, filledPrice: 100, filledAt: new Date("2026-11-20T20:31:55Z") }] },
+  },
+}));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/market-data/live-quote", () => ({
   getLiveQuotes: async () => ({ SPY: { quote: { c: 740.23, t: Date.parse("2026-12-24T18:00:00Z") / 1000 } } }),
@@ -18,8 +25,8 @@ jest.mock("@/lib/discovery/pick-grades-load", () => ({
 jest.mock("@/lib/alpaca", () => ({
   getFiveMinuteBars: async (_symbol: string, day: string) =>
     ({
-      "2026-11-19": [{ at: Date.parse("2026-11-19T16:00:00Z"), open: 729.12 }],
-      "2026-11-20": [{ at: Date.parse("2026-11-20T20:30:00Z"), open: 692.68 }],
+      "2026-11-19": [{ at: Date.parse("2026-11-19T16:00:00Z"), open: 729.12, close: 729.77 }],
+      "2026-11-20": [{ at: Date.parse("2026-11-20T20:30:00Z"), open: 692.68, close: 690.24 }],
     })[day] ?? [],
 }));
 
@@ -52,6 +59,13 @@ describe("a trade's S&P since", () => {
 });
 
 describe("the stock table's S&P over the same days", () => {
+  it("a holding, from the minute its first buy filled, not from when it was approved", async () => {
+    const positions = new Map([["h", { id: "p_held", openedAt: new Date("2026-11-19T22:10:00Z") }]]);
+    const start = (await sinceStarts([{ id: "h", status: "HOLDING", ticker: "JBL" }], positions as never, { now: NOW })).get("h")!;
+    expect(start.at.toISOString()).toBe("2026-11-20T20:31:55.000Z");
+    expect(start.spPct).toBeCloseTo((740.23 / 692.68 - 1) * 100, 6);
+  });
+
   it("a watch, from the minute of its first price; one passed on, from that day's last close, where the stock's is", async () => {
     const at = new Date("2026-11-20T20:31:55Z");
     const starts = await sinceStarts(

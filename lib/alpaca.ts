@@ -948,15 +948,16 @@ export async function getDailyBarsMany(
   }
 }
 
-/** A five-minute bar: when it began (ms) and its open. */
+/** A five-minute bar: when it began (ms), its open and its close. */
 export interface FiveMinuteBar {
   at: number;
   open: number;
+  close: number;
 }
 
-/** One session's five-minute bars for a symbol (`ymd`, New York), 9:30 to the bell, ascending. Throws when they can't be read. */
+/** One session's five-minute bars for a symbol (`ymd`, New York), 9:30 to the bell, ascending. Throws when they can't be read, or there are none. */
 export async function getFiveMinuteBars(symbol: string, ymd: string, creds?: AlpacaCredentials): Promise<FiveMinuteBar[]> {
-  const body = await marketDataGet<{ bars?: Record<string, { t: string; o: number }[]> | null }>(
+  const body = await marketDataGet<{ bars?: Record<string, { t: string; o: number; c: number }[]> | null }>(
     "/bars",
     {
       symbols: symbol,
@@ -969,7 +970,9 @@ export async function getFiveMinuteBars(symbol: string, ymd: string, creds?: Alp
     },
     { creds, label: `getFiveMinuteBars(${symbol} ${ymd})` },
   );
-  return (body.bars?.[symbol] ?? []).map((b) => ({ at: Date.parse(b.t), open: b.o }));
+  const bars = body.bars?.[symbol] ?? [];
+  if (!bars.length) throw new Error(`Alpaca has no five-minute bars for ${symbol} on ${ymd}`);
+  return bars.map((b) => ({ at: Date.parse(b.t), open: b.o, close: b.c }));
 }
 
 /**
