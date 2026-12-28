@@ -391,8 +391,9 @@ async function proposals(input: Record<string, unknown>, state: FrozenState, hoo
       filledAt: filled ? known(o?.filledAt ?? p.filledAt) : null,
     };
     const at = dateOf(proposedOn(q)) ?? state.at;
-    // The S&P over the same days as the move: from the fill once filled.
-    return { ...q, ...proposalPrices(at, b, spy, nowOf(b), spyNow, (q.filledPrice != null ? dateOf(q.filledAt) : null) ?? at) };
+    // The S&P from the fill once filled, at the last close before it: a replay reads the stored closes only.
+    const from = (q.filledPrice != null ? dateOf(q.filledAt) : null) ?? at;
+    return { ...q, ...proposalPrices(at, b, nowOf(b), { then: lastCloseAt(spy, from)?.close ?? null, now: spyNow }) };
   });
   const more = kept.length - shown.length;
   return shaped(hook, { ok: true, ui: "tool-ui", summary: proposalsHeader(facts.length, status, more), data: { status, proposals: facts, more }, sources: [] }, input, toolCallId);

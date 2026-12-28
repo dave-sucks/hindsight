@@ -21,6 +21,7 @@ Every agent works on one shared record, and [the analyst builder](agents/analyst
 Each of these is defined once, and everything that needs it reads it from there. A second copy anywhere else is a bug.
 
 - **The live price:** `lib/market-data/live-quote.ts`, Alpaca first and Finnhub behind it. How old a price is: `lib/market-data/quote-age.ts`.
+- **The S&P's price at a past moment:** `loadSpyAt` in `lib/market-data/spy-at.ts`, for every move that starts from an actual price (a trade, a holding, a watch, a sold position). In the session it is SPY's price in the same five minutes, from Alpaca's bars; outside it, the last close.
 - **The facts about a stock:** `loadStockFacts` in `lib/agent/stock-facts.ts`, fed by `loadWorkInputs` in `lib/agent/work-inputs.ts`. The read, the thesis sheet, the quote route and a run's close-out all use them.
 - **What a stock needs today:** `computeNeedsAction` in `lib/agent/needs-action.ts`, turned into situations by `situationsFor` in `lib/agent/situations.ts`.
 - **What an agent is told in a situation:** its skill file in `lib/agent/engine/skills/`, named in `SITUATIONS` (`lib/agent/situations.ts`). Never a prompt, and no code writes a word of it.

@@ -38,10 +38,11 @@ import type { Trigger } from "@/lib/agent/triggers/types";
 import { readStocks, type StockRead } from "@/lib/agent/triggers/check-read";
 import { firstBuysOf } from "@/lib/trading/first-buy";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
-import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
+import { lastCloseAt, moveFrom, type DayBar } from "@/lib/discovery/pick-grades";
 import { ENDED_STATUSES } from "@/lib/thesis-status";
 import { opinionsWritten, type OpinionWritten } from "@/lib/thesis/opinion-written";
 import { priceNowOf } from "@/lib/agent/proposal-line";
+import { loadSpyAt } from "@/lib/market-data/spy-at";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { isMarketOpen, lastSessionDay } from "@/lib/market-hours";
 import { getOffHoursMoves, type OffHoursMove } from "@/lib/market-data/off-hours-move";
@@ -188,7 +189,8 @@ export function statusCell(t: { status: string; retiredReason?: string | null },
 /**
  * Where each thesis's status began, by thesis id: a holding's first buy (its open position's first filled buy, by the
  * position's id), a watch's first saved price (`watchStarts`, which the caller may already hold); and the S&P over the
- * same days, from SPY's stored daily bars to its price now. A thesis whose start isn't on record is left out.
+ * same days, from SPY's price at that moment (`loadSpyAt`; for one that ended, its close, as the stock's is) to its
+ * price now. A thesis whose start isn't on record is left out.
  */
 export async function sinceStarts(
   theses: ReadonlyArray<StartThesis>,
@@ -223,6 +225,7 @@ export async function sinceStarts(
   ]);
   const spy = bars.get(BENCHMARK) ?? [];
   const spyNow = priceNowOf(quotes[BENCHMARK]?.quote, spy, opts.now)?.price ?? null;
+  const spyAt = await loadSpyAt([...starts.values()].map((s) => s.at), spy, opts.creds);
   for (const t of ended) {
     const at = endedAt.get(t.id)!;
     const then = lastCloseAt(bars.get(t.ticker!.toUpperCase()) ?? [], at);
@@ -233,7 +236,7 @@ export async function sinceStarts(
   }
   return new Map(
     [...starts].map(([id, s]) => {
-      const move = moveSince(spy, s.at, spyNow);
+      const move = moveFrom(endedAt.has(id) ? lastCloseAt(spy, s.at)?.close : spyAt(s.at), spyNow);
       return [id, { ...s, spPct: move != null ? move * 100 : null }] as const;
     }),
   );

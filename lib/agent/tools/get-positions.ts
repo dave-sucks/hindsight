@@ -32,7 +32,8 @@ import { buildTradeResults, resultsHeadline } from "@/lib/performance/trade-resu
 import { giveBackPts, reasonName, setupName, tradeR, type ClosedTrade } from "@/lib/performance/setup-scorecard";
 import { loadClosedTrades, SCORECARD_SINCE } from "@/lib/performance/load-setup-scorecard";
 import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
-import { moveBetween, type DayBar } from "@/lib/discovery/pick-grades";
+import { moveFrom } from "@/lib/discovery/pick-grades";
+import { loadSpyAt, type SpyAt } from "@/lib/market-data/spy-at";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { loadPortfolioSnapshot } from "@/lib/portfolio/load-snapshot";
 import { snapshotText } from "@/lib/portfolio/snapshot";
@@ -94,7 +95,7 @@ async function soldTrades(ctx: ToolContext, f: Filters): Promise<ClosedTrade[]> 
 }
 
 /** A sold position's row, from the closed trade the Performance page reads. */
-async function soldRows(trades: ClosedTrade[], spy: readonly DayBar[], full: boolean): Promise<PositionRowFacts[]> {
+async function soldRows(trades: ClosedTrade[], spyAt: SpyAt, full: boolean): Promise<PositionRowFacts[]> {
   const ids = trades.map((t) => t.id).filter((id): id is string => !!id);
   const sources = full ? await closeSourcesOf(ids) : new Map<string, string | null>();
   return trades.map((t): PositionRowFacts => ({
@@ -112,7 +113,7 @@ async function soldRows(trades: ClosedTrade[], spy: readonly DayBar[], full: boo
     realizedPnl: t.realizedPnl ?? null,
     cost: t.cost ?? null,
     r: round1(tradeR(t)),
-    spMove: spy.length ? moveBetween(spy, t.openedAt, t.closedAt) : null,
+    spMove: moveFrom(spyAt(t.openedAt), spyAt(t.closedAt)),
     giveBackPts: round1(giveBackPts(t)),
     closeReason: t.closeReason ? reasonName(t.closeReason) : null,
     ...(full ? { closedBy: soldByWords(t.closeReason ?? null, t.id ? (sources.get(t.id) ?? null) : null) } : {}),
@@ -132,22 +133,23 @@ async function closeSourcesOf(positionIds: string[]): Promise<Map<string, string
   return out;
 }
 
-/** SPY's closes from a week before the oldest buy: the S&P over each position's days. */
-async function spyFrom(openedAts: Date[]): Promise<DayBar[]> {
-  if (!openedAts.length) return [];
-  const oldest = openedAts.reduce((m, d) => (d < m ? d : m));
-  return ((await loadDailyBars([BENCHMARK], etDateOf(new Date(oldest.getTime() - 7 * 86_400_000))).catch(() => null))?.get(BENCHMARK) ?? []) as DayBar[];
+/** SPY's price at each position's buy and sale: the S&P over its days. */
+async function spyOver(trades: ClosedTrade[], ctx: ToolContext): Promise<SpyAt> {
+  if (!trades.length) return () => null;
+  const oldest = trades.map((t) => t.openedAt).reduce((m, d) => (d < m ? d : m));
+  const closes = (await loadDailyBars([BENCHMARK], etDateOf(new Date(oldest.getTime() - 7 * 86_400_000))).catch(() => null))?.get(BENCHMARK) ?? [];
+  return loadSpyAt(trades.flatMap((t) => [t.openedAt, t.closedAt]), closes, ctx.alpacaCreds);
 }
 
 /** The totals by analyst or playbook: the sold ones as the record. */
-function groupsOf(by: "analyst" | "playbook", sold: ClosedTrade[], spy: readonly DayBar[]): PositionGroupFacts[] {
+function groupsOf(by: "analyst" | "playbook", sold: ClosedTrade[], spyAt: SpyAt): PositionGroupFacts[] {
   const nameOf = (t: ClosedTrade) => (by === "analyst" ? t.analyst : setupName(t.setupId));
   return [...new Set(sold.map(nameOf))]
     .map((name): PositionGroupFacts => {
       const s = sold.filter((t) => nameOf(t) === name);
       const r = buildTradeResults(s);
       const gbs = s.map(giveBackPts).filter((g): g is number => g != null);
-      const sps = spy.length ? s.map((t) => moveBetween(spy, t.openedAt, t.closedAt)).filter((x): x is number => x != null) : [];
+      const sps = s.map((t) => moveFrom(spyAt(t.openedAt), spyAt(t.closedAt))).filter((x): x is number => x != null);
       return {
         name,
         sold: s.length,
@@ -214,9 +216,9 @@ async function read(args: Args, ctx: ToolContext) {
   ]);
   const account = snapshot ? snapshotText(snapshot) : "The account couldn't be read.";
   const shownSold = sold.slice(0, args.limit ?? 10);
-  const spy = await spyFrom((args.group ? sold : shownSold).map((t) => t.openedAt));
-  const rows = args.group ? [] : await soldRows(shownSold, spy, detail === "full");
-  const groups = args.group ? groupsOf(args.group, sold, spy) : [];
+  const spyAt = await spyOver(args.group ? sold : shownSold, ctx);
+  const rows = args.group ? [] : await soldRows(shownSold, spyAt, detail === "full");
+  const groups = args.group ? groupsOf(args.group, sold, spyAt) : [];
 
   const scope = [analyst.name, args.playbook, f.ticker].filter(Boolean).join(" · ");
   const header = headerOf(args, ctx, sold, shownSold.length, scope);

@@ -15,6 +15,7 @@ import AlpacaAPI from "@alpacahq/alpaca-trade-api";
 import type { FundingEvent } from "@/lib/portfolio/contributions";
 import type { DailyBar } from "@/lib/market-data/price-structure";
 import { noteAllowance, withAllowance, type QuoteCaller } from "@/lib/market-data/quote-budget";
+import { sessionCloseAt, sessionOpenAt } from "@/lib/market-hours";
 import { alpacaTerms, MARKET_DAY, type OrderTerms } from "@/lib/trading/order-terms";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -945,6 +946,30 @@ export async function getDailyBarsMany(
       if (asked.length === 0) return {};
     }
   }
+}
+
+/** A five-minute bar: when it began (ms) and its open. */
+export interface FiveMinuteBar {
+  at: number;
+  open: number;
+}
+
+/** One session's five-minute bars for a symbol (`ymd`, New York), 9:30 to the bell, ascending. Throws when they can't be read. */
+export async function getFiveMinuteBars(symbol: string, ymd: string, creds?: AlpacaCredentials): Promise<FiveMinuteBar[]> {
+  const body = await marketDataGet<{ bars?: Record<string, { t: string; o: number }[]> | null }>(
+    "/bars",
+    {
+      symbols: symbol,
+      timeframe: "5Min",
+      start: sessionOpenAt(ymd).toISOString(),
+      // The bar that begins at the bell is after hours.
+      end: new Date(sessionCloseAt(ymd).getTime() - 1).toISOString(),
+      adjustment: BAR_ADJUSTMENT,
+      limit: "10000",
+    },
+    { creds, label: `getFiveMinuteBars(${symbol} ${ymd})` },
+  );
+  return (body.bars?.[symbol] ?? []).map((b) => ({ at: Date.parse(b.t), open: b.o }));
 }
 
 /**
