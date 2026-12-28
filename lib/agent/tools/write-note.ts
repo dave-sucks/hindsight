@@ -15,6 +15,7 @@
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
+import { inBook } from "@/lib/agent/account-stocks";
 import { writeNote, NOTE_CHARS } from "@/lib/agent/notes";
 import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { withTriggersNow, withoutCard } from "@/lib/agent/tools/thesis-reply";
@@ -99,13 +100,13 @@ function schemaFor(ctx: { runMode?: string; runStock?: unknown; afterAutoTrade?:
  */
 export async function thesisOfTicker(
   ticker: string,
-  ctx: { userId: string; accountId?: string | null; analystId?: string | null },
+  ctx: { userId: string; accountId?: string | null; analystId?: string | null; runEnvironment?: "PAPER" | "LIVE" },
   analyst?: string,
 ): Promise<{ id: string } | { refused: string }> {
   const T = ticker.trim().toUpperCase();
   const open = await prisma.thesis.findMany({
-    // The run's account, never only its owner: a note can't land on another account's thesis.
-    where: { userId: ctx.userId, ...(ctx.accountId ? { accountId: ctx.accountId } : {}), ticker: T, status: { in: [...LIVE] } },
+    // The run's account and book, never only its owner: a note can't land on another account's thesis, or a live run's on a paper one.
+    where: { userId: ctx.userId, ...(ctx.accountId ? { accountId: ctx.accountId } : {}), ticker: T, status: { in: [...LIVE] }, ...inBook(ctx.runEnvironment) },
     orderBy: { createdAt: "desc" },
     select: { id: true, status: true, researchRun: { select: { agentConfigId: true, agentConfig: { select: { name: true } } } } },
   });
@@ -186,15 +187,18 @@ export const writeNoteTool = withReplyLines(defineTool({
     }
     const tickers = [...new Set((args.tickers ?? []).map((t) => t.trim().toUpperCase()).filter(Boolean))];
 
+    const newestOf = (book: object) =>
+      prisma.thesis.findFirst({
+        where: { userId: ctx.userId, ticker: tickers[0], status: { in: [...LIVE] }, ...book },
+        orderBy: { createdAt: "desc" },
+        select: { id: true, ticker: true },
+      });
     // One stock: a NOTE line in its Activity, as before.
     const oneStock = args.thesis_id
       ? await prisma.thesis.findFirst({ where: { id: args.thesis_id, userId: ctx.userId }, select: { id: true, ticker: true } })
       : tickers.length === 1 && !args.analyst_id && !args.whole_account
-        ? await prisma.thesis.findFirst({
-            where: { userId: ctx.userId, ticker: tickers[0], status: { in: [...LIVE] } },
-            orderBy: { createdAt: "desc" },
-            select: { id: true, ticker: true },
-          })
+        ? // The book the app is on first, then the other: the chat covers both.
+          ((await newestOf(inBook(ctx.runEnvironment))) ?? (await newestOf({})))
         : null;
     if (args.thesis_id && !oneStock) return { summary: `No thesis ${args.thesis_id} on this account — nothing written.`, data: { items: [] }, sources: [] };
     if (oneStock) {

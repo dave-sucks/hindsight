@@ -63,6 +63,10 @@ import {
   type ValidatedThesisDecision,
 } from "@/lib/agent/thesis-research/decision";
 import { recordThesis } from "@/lib/agent/tools/record-thesis";
+import { newStockStop } from "@/lib/agent/tools/dispatch-thesis-research";
+import { getOrCreateManualRun } from "@/lib/agent/manual-run-anchor";
+import { mergeTriggers } from "@/lib/agent/triggers/defaults";
+import { randomUUID } from "node:crypto";
 import { resolveEventDate } from "@/lib/agent/thesis-research/catalyst-on-file";
 import { updateThesis } from "@/lib/agent/tools/update-thesis";
 import type { SituationCode } from "@/lib/agent/situations";
@@ -184,9 +188,12 @@ interface WriterAnalyst {
   directionBias: string;
   maxOpenPositions: number;
   sectors: string[];
-  marketCapMin: unknown;
-  marketCapMax: unknown;
+  marketCapMin: bigint | number | null;
+  marketCapMax: bigint | number | null;
   exclusionList: string[];
+  enabled: boolean;
+  /** The owner's Twin setting (writeForTwin). */
+  twinAnalystId: string | null;
   tradingEnvironment: string | null;
   tradeSize: unknown;
   maxPositionTotal: unknown;
@@ -209,6 +216,8 @@ export async function loadWriterAnalyst(analystId: string): Promise<WriterAnalys
       marketCapMin: true,
       marketCapMax: true,
       exclusionList: true,
+      enabled: true,
+      twinAnalystId: true,
       tradingEnvironment: true,
       tradeSize: true,
       maxPositionTotal: true,
@@ -1646,6 +1655,78 @@ function writerEditTriggers(edit: ToolSet[string], o: { ticker: string; runStock
 }
 
 /**
+ * The owner's Twin setting: a thesis this run created is also written for the analyst's twin, a paper analyst, as the
+ * run left it and through the same save. From there each is its own; nothing reads one from the other. It never fails
+ * the thesis it copies: what happened is a line on the run.
+ */
+async function writeForTwin(args: RunThesisWriterArgs, thesisId: string): Promise<void> {
+  const T = args.ticker.toUpperCase();
+  try {
+    const analyst = await loadWriterAnalyst(args.analystId);
+    if (!analyst?.twinAnalystId) return;
+    // Created by this run: a refresh, or a pass looked at again, is an older thesis.
+    const t = await prisma.thesis.findFirst({ where: { id: thesisId, researchRunId: args.childRunId, status: { in: ["WATCHING", "PASSED"] } } });
+    if (!t) return;
+    const twin = await loadWriterAnalyst(analyst.twinAnalystId);
+    if (!twin || twin.accountId !== analyst.accountId || twin.tradingEnvironment !== "PAPER") return;
+    const say = (message: string, twinThesisId: string | null = null) => writePhaseEvent(args.childRunId, "Twin", message, { ticker: T, twinAnalystId: twin.id, twinThesisId });
+
+    // One live thesis per analyst and stock; it also keeps a retried step from writing twice.
+    const has = await prisma.thesis.findFirst({ where: { ticker: T, status: { in: ["HOLDING", "WATCHING", "PROMOTED"] }, researchRun: { agentConfigId: twin.id } }, select: { id: true } });
+    if (has) return await say(`${twin.name} already has a thesis on $${T}, which stays as it is.`, has.id);
+    const stop = await newStockStop(twin, T);
+    if (stop) return await say(`Not written for ${twin.name}: ${stop.replace(/ Send \S+ to an analyst .*$/, "")}`);
+
+    const runId = await getOrCreateManualRun({ analystId: twin.id, userId: twin.userId, accountId: twin.accountId });
+    const ctx = await buildWriterToolCtx({ ...args, childRunId: runId }, twin);
+    const created = await prisma.thesisUpdate.findFirst({ where: { thesisId, type: "CREATED" }, select: { rationale: true } });
+    // Its own ids and fire times; a report or filing already fired for stays fired for.
+    const triggers = (parseTriggersResilient(t.triggers).triggers as Trigger[]).map(({ id: _id, lastFiredAt: _at, falseAtCloseAt: _false, ...rest }) => {
+      void [_id, _at, _false];
+      return { ...rest, id: randomUUID() } as Trigger;
+    });
+    // record_thesis keeps one trigger of each kind; the rest are added after it, as the Writer's own were.
+    const first = new Set(mergeTriggers([], triggers).map((x) => x.id));
+    const more = triggers.filter((x) => !first.has(x.id));
+    // The triggers are in their stored shape, which the tools' input schema would convert a second time and refuse, so execute is called as the schema hands it over.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const run = async (tool: any, input: Record<string, unknown>) => (await tool.execute(input, { toolCallId: "thesis-writer-twin", messages: [] })) as PersistToolEnvelope;
+    const saved = readWriterSaveResult("record_thesis", await run(recordThesis(ctx), {
+      ticker: T,
+      direction: t.status === "PASSED" ? "PASS" : t.direction,
+      reasoning_summary: created?.rationale ?? "",
+      setup_id: t.setupId ?? undefined,
+      catalyst_date: t.catalystDate?.toISOString(),
+      outlook: t.outlook ?? undefined,
+      opinion: t.outlookReason ?? undefined,
+      conviction: t.conviction ?? undefined,
+      conviction_rationale: t.convictionRationale ?? undefined,
+      core_belief: t.coreBelief ?? undefined,
+      kpis: t.kpis,
+      company: t.company ?? undefined,
+      bear_case: t.bearCase ?? undefined,
+      triggers: triggers.length ? triggers.filter((x) => first.has(x.id)) : undefined,
+      source_kind: t.sourceKind ?? "WEB_SEARCH",
+      source_rationale: t.sourceRationale ?? args.reason,
+      acknowledge_prior_exit: `The thesis written for ${analyst.name} today, its buy as written there.`,
+    }));
+    if (!saved.thesisId) return await say(`Not written for ${twin.name}: ${saved.error}`);
+    let left = "";
+    if (more.length) {
+      const res = await run(updateThesis(ctx), { thesis_id: saved.thesisId, add_triggers: more });
+      const refused = (Array.isArray(res.data?.trigger_ops) ? (res.data.trigger_ops as Array<{ ok?: boolean; text?: string; reason?: string }>) : []).filter((o) => o.ok === false).map((o) => `${o.text}: ${o.reason}`);
+      const error = readWriterSaveResult("update_thesis", res).error;
+      if (error || refused.length) left = ` Not added: ${error ?? refused.join("; ")}`;
+    }
+    await say(`Also written for ${twin.name}.${left}`, saved.thesisId);
+  } catch (err) {
+    const why = err instanceof Error ? err.message : String(err);
+    console.error(`[thesis-writer] could not write $${T} for the twin (run ${args.childRunId}): ${why}`);
+    await writePhaseEvent(args.childRunId, "Twin", `Not written for the twin: ${why}`, { ticker: T });
+  }
+}
+
+/**
  * The run's end, once the Writer's loop is done (the save is submit_thesis's, inside the loop): a move it proposed
  * takes the save's note as its reason, the thread is saved, and the run ends complete only with a saved thesis.
  * A research step that hands back a decision it never saved (an Inngest retry across a deploy) is saved here.
@@ -1678,6 +1759,7 @@ export async function writerPersistPhase(
       } catch (err) {
         console.error(`[thesis-writer] could not put the note on run ${args.childRunId}'s proposals:`, err instanceof Error ? err.message : err);
       }
+      await writeForTwin(args, thesisId);
     }
   } catch (err) {
     persistError = err instanceof Error ? err.message : String(err);

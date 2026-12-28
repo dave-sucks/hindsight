@@ -60,7 +60,7 @@ A thesis shows in tabs under the price and the chart: Thesis, Company, Activity 
 
 ## Where it comes from
 
-Every thesis is researched by the Writer. A stock reaches it when [Discovery](../agents/discovery.md) finds one that fits the [analyst](analysts.md), when you ask in chat or press Send to agent on a stock's page, or when a stock you put on the watchlist comes due its first research.
+Every thesis is researched by the Writer. A stock reaches it when [Discovery](../agents/discovery.md) finds one that fits the [analyst](analysts.md), when you ask in chat or press Send to agent on a stock's page, or when a stock you put on the watchlist comes due its first research. When the analyst has a twin ([Analysts](analysts.md)), the new thesis is written for the twin too, and the two are separate from then on.
 
 The Writer reads the numbers, the filings and the web, and comes back with one of three answers:
 

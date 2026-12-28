@@ -34,3 +34,6 @@ export async function accountStocks(book: { accountId: string; environment: "PAP
     analystIds: [...new Set([...open.map((p) => p.analystId), ...theses.map((t) => t.researchRun?.agentConfigId).filter((id): id is string => !!id)])],
   };
 }
+
+/** A thesis `where` that keeps one book's (paper or live): its analyst trades it. A read with no book keeps every one. */
+export const inBook = (environment?: "PAPER" | "LIVE") => (environment ? { researchRun: { agentConfig: { tradingEnvironment: environment } } } : {});

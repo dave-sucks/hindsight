@@ -140,7 +140,7 @@ async function createThesisUpdate(db: ThesisUpdateWriter, input: WriteThesisUpda
     const thesis = await db.thesis
       .findUnique({
         where: { id: input.thesisId },
-        select: { ticker: true, userId: true },
+        select: { ticker: true, userId: true, researchRun: { select: { agentConfigId: true } } },
       })
       .catch(() => null);
 
@@ -150,6 +150,8 @@ async function createThesisUpdate(db: ThesisUpdateWriter, input: WriteThesisUpda
           where: {
             userId: thesis.userId,
             symbol: thesis.ticker,
+            // Its own analyst's shares: two analysts can hold one stock, on Paper and Live.
+            ...(thesis.researchRun?.agentConfigId ? { analystId: thesis.researchRun.agentConfigId } : {}),
             status: "OPEN",
           },
           select: { quantity: true, avgCost: true, peakPrice: true },

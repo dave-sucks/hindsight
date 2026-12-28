@@ -318,6 +318,9 @@ export async function promoteAnalystToLive(
     },
   });
 
+  // A twin trades on Paper: this analyst is no longer anyone's.
+  await prisma.agentConfig.updateMany({ where: { twinAnalystId: analystId }, data: { twinAnalystId: null } });
+
   // 5. Fan out thesis-writer rewrites for every PROMOTED thesis. Fire-and-
   // forget — the worker runs async (~3-4 min each). Promotion is already
   // complete at this point; missing a rewrite means the first live daily

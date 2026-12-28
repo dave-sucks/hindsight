@@ -163,5 +163,7 @@ export function normalizeAnalystPatch(_stored: StoredAnalyst, patch: Record<stri
     out.runDaysOfWeek = Array.from(new Set(days)).sort((a, b) => a - b);
   }
   if (typeof patch.emailAlerts === "boolean") out.emailAlerts = patch.emailAlerts;
+  // Null is no twin. Whether the pick can be one is checked where it is saved (updateAnalystField).
+  if (patch.twinAnalystId === null || text(patch.twinAnalystId)) out.twinAnalystId = patch.twinAnalystId;
   return out;
 }

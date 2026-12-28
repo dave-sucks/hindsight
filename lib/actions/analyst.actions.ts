@@ -52,6 +52,10 @@ export interface AnalystConfig {
   setupIds: string[];
   /** Owner email opt-out for this analyst (new trades, fills, approval requests). */
   emailAlerts: boolean;
+  /** The paper analyst that is also given this one's new theses; null = none. */
+  twinAnalystId: string | null;
+  /** The analysts it can pick as its twin: the account's paper ones, less itself. */
+  twinChoices: Array<{ id: string; name: string }>;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -287,6 +291,9 @@ export async function getAnalystList(
 
 // ── getAnalystDetail ──────────────────────────────────────────────────────────
 
+/** Who can be an analyst's twin: a paper analyst, never itself. */
+const canBeTwinOf = (analystId: string) => ({ tradingEnvironment: "PAPER", id: { not: analystId } });
+
 export async function getAnalystDetail(
   analystId: string
 ): Promise<AnalystDetail | null> {
@@ -302,7 +309,7 @@ export async function getAnalystDetail(
   // Trades are the analyst's own book's, as on its card in the grid: a promoted analyst's paper trades are not its live record.
   const book = (config.tradingEnvironment as "PAPER" | "LIVE") ?? "PAPER";
 
-  const [recentPositions, totalRuns, totalTheses, watchlistTheses] = await Promise.all([
+  const [recentPositions, totalRuns, totalTheses, watchlistTheses, twinChoices] = await Promise.all([
     // Last 20 trades attributed to this analyst: held or sold. A buy awaiting
     // approval, or one that never filled (CANCELLED), owned no shares.
     prisma.position.findMany({
@@ -367,6 +374,11 @@ export async function getAnalystDetail(
       select: { ticker: true },
       orderBy: { createdAt: "desc" },
     }),
+    prisma.agentConfig.findMany({
+      where: { ...canBeTwinOf(analystId), accountId },
+      select: { id: true, name: true },
+      orderBy: { name: "asc" },
+    }),
   ]);
 
   // Compute stats from all of this analyst's trades (held or sold; the same
@@ -419,6 +431,8 @@ export async function getAnalystDetail(
     runDaysOfWeek: (config.runDaysOfWeek as number[] | undefined) ?? [1, 2, 3, 4, 5],
     setupIds: (config.setupIds as string[] | undefined) ?? [],
     emailAlerts: config.emailAlerts,
+    twinAnalystId: config.twinAnalystId ?? null,
+    twinChoices,
     createdAt: config.createdAt,
     updatedAt: config.updatedAt,
   };
@@ -662,7 +676,9 @@ type UpdatableField =
   // ── Notifications ────────────────────────────────────────
   // Read at runtime by every email path (daily-run-digest, proposal-pending,
   // place-trade open-email, closeTrade close-email, maybe-await-approval).
-  | "emailAlerts";
+  | "emailAlerts"
+  // ── The paper analyst also given this one's new theses, or null ──
+  | "twinAnalystId";
 
 /** The stored values a Settings or editor change is checked against. */
 const STORED_FOR_PATCH = { name: true, analystPrompt: true, tradeSize: true, maxPositionTotal: true } as const;
@@ -685,6 +701,10 @@ export async function updateAnalystField(
   // The same normalizer as Create and Apply (lib/analyst-settings.ts). A money
   // setting under $100 is refused with its reason; the form checks it first.
   const data = normalizeAnalystPatch(stored, { [field]: value });
+  if (typeof data.twinAnalystId === "string") {
+    const twin = await prisma.agentConfig.findFirst({ where: { AND: [{ id: data.twinAnalystId }, canBeTwinOf(id)], accountId }, select: { id: true } });
+    if (!twin) throw new Error("A twin is another analyst on this account that trades on Paper. Pick one of those.");
+  }
   if (Object.keys(data).length > 0) {
     await prisma.agentConfig.update({ where: { id }, data });
   }

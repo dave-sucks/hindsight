@@ -81,7 +81,7 @@ export function thesisRow(over: ThesisRowOverrides = {}): Row {
     createdAt: daysAgo(30),
     updatedAt: daysAgo(1),
     // Joined inline: the double projects relations off the row.
-    researchRun: { agentConfigId: analystId, agentConfig: { name: "Replay Analyst", setupIds: [] } },
+    researchRun: { agentConfigId: analystId, agentConfig: { name: "Replay Analyst", setupIds: [], tradingEnvironment: "PAPER" } },
     /**
      * The audit log, inline. Without it `project` returns null for a
      * `select: { updates: {...} }` and `complete_run`'s preflight throws on

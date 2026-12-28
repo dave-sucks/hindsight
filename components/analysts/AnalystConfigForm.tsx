@@ -96,6 +96,11 @@ export type FormValues = {
   // Notifications — owner email opt-out, live across every email path.
   emailAlerts?: boolean;
 
+  // The paper analyst also given this one's new theses, null for none, and
+  // the analysts to pick from. Undefined choices = no such row.
+  twinAnalystId?: string | null;
+  twinChoices?: Array<{ id: string; name: string }>;
+
   // Universe
   sectors: string[];
   marketCapMin: number | null;
@@ -507,6 +512,22 @@ function SettingsTab({
             onBlur={(e) => saveMoney("maxPositionTotal", e.target.value, values.maxPositionTotal)}
           />
 
+          {values.twinChoices !== undefined && (
+            <>
+              <RowLabel
+                label="Set up Twin Analyst"
+                tooltip="Gets all the same theses, but runs as its own analyst with its own settings."
+              />
+              {/* Wrapped for the same base-ui hidden-input reason as Direction. */}
+              <div className="justify-self-end">
+                <TwinControl
+                  value={values.twinAnalystId ?? null}
+                  choices={values.twinChoices}
+                  onChange={(next) => onChange("twinAnalystId", next)}
+                />
+              </div>
+            </>
+          )}
         </div>
 
         {/* What the two numbers mean in practice, resolved by the same
@@ -568,6 +589,34 @@ function SettingsTab({
         </Section>
       )}
     </div>
+  );
+}
+
+// ─── Twin control ────────────────────────────────────────────────────────────
+
+const NO_TWIN = "NONE";
+
+function TwinControl({
+  value,
+  choices,
+  onChange,
+}: {
+  value: string | null;
+  choices: Array<{ id: string; name: string }>;
+  onChange: (next: string | null) => void;
+}) {
+  const items = [{ value: NO_TWIN, label: "None" }, ...choices.map((a) => ({ value: a.id, label: a.name }))];
+  return (
+    <Select items={items} value={value ?? NO_TWIN} onValueChange={(v) => onChange(!v || v === NO_TWIN ? null : v)}>
+      <SelectTrigger size="sm" variant="ghost" aria-label="Twin analyst">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent alignItemWithTrigger={false} align="end">
+        {items.map((i) => (
+          <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 

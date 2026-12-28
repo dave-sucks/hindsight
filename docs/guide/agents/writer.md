@@ -91,6 +91,7 @@ The decision goes through the same checks as every other save. A problem goes ba
 
 - **A new stock** lands as Watching, with its playbook's watch triggers and the Writer's own, and a review clock only if its playbook or the agent that asked set one. The trigger check starts watching the buy that day. A view with no playbook yet lands as Watching with only its review.
 - **A pass** on a new stock is saved as Passed, with what would change the verdict, so it isn't pitched again without a reason.
+- **An analyst with a twin** ([Analysts](../concepts/analysts.md)): a thesis or a pass the run creates is also written for the twin, through the same save. A rewrite isn't.
 - **No thesis** when the save refused the decision as a whole: the asking agent, and chat, get the Writer's reason. A chat waits up to five minutes; a Writer still going after that is named with the step it's on, and saves on its own.
 - **A rewrite** is an edit: the Writer sends what changed, and a field it leaves out (the company line, the belief, the KPIs, the conviction's reason, the bear case) keeps what is saved. It replaces the research and the claim it sends. It never changes a stock's direction or status: a different verdict is flagged for the agent that asked, which re-reads the stock and moves its triggers if the view changed. A rewrite you asked for in chat keeps the buy, floor and upside triggers you set: the playbook's are written only where none of yours stands, and its `edit_triggers` is refused with that reason; the Holding refresh can still `propose_move`.
 

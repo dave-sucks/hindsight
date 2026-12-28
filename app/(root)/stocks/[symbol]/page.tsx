@@ -31,6 +31,7 @@ import { fillFacts } from "@/lib/stocks/stock-history";
 import { positionCosts, soldPct } from "@/lib/trading/sale-result";
 import { rangeBars, keyStats, companyFactRows, fundamentals } from "@/lib/stocks/stock-stats";
 import { prisma } from "@/lib/prisma";
+import { inBook } from "@/lib/agent/account-stocks";
 import { getAccountId } from "@/lib/auth/account";
 import { getCurrentEnvironment } from "@/lib/actions/environment.actions";
 import type { EarningsResponse } from "@/lib/types/thesis-sheet";
@@ -91,7 +92,7 @@ export default async function StockDetailPage({ params }: Props) {
         : Promise.resolve([]),
       accountId
         ? prisma.thesis.findMany({
-            where: { accountId, ticker: upperSymbol },
+            where: { accountId, ticker: upperSymbol, ...inBook(environment) },
             orderBy: { createdAt: "desc" },
             take: 100,
             select: {
