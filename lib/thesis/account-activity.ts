@@ -9,7 +9,7 @@
  * the proposing run's on Proposed, the withdrawing run's on Withdrawn (ER-157:
  * FEIM's Proposed line vanished once withdrawn, and its Withdrawn line read
  * the buy's reason). The reviews that ended with no trade and no watch change
- * are a list of their own, under the Reviews filter. The loader is account-activity.server.ts.
+ * are lines of it when "Show reviews" is on. The loader is account-activity.server.ts.
  */
 import { lookTrigger, titleSegments } from "@/components/agent/sheets/thesis-timeline-utils";
 import { asTimelineUpdate } from "@/lib/agent/stock-context";

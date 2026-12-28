@@ -238,6 +238,11 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
 }) {
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all');
   const [activityView, setActivityView] = useState<ActivityView>('latest');
+  const [reviews, setReviews] = useState(false);
+  const showReviews = (on: boolean) => {
+    setReviews(on);
+    if (!on && activityFilter === 'reviews') setActivityFilter('all');
+  };
   const [showAllActivity, setShowAllActivity] = useState(false);
 
   const inView = activityView === 'latest' ? newestPerOrder(activity) : activity;
@@ -276,12 +281,13 @@ function HomeBottomSection({ activity, loading, coverage, mobileDigest }: {
         <div className="flex items-center justify-between pb-3">
           <p className="text-sm font-medium">Activity</p>
           <div className="flex items-center gap-2">
-            <ActivityDisplay value={activityView} onChange={setActivityView} />
-            <ActivityFilterSelect value={activityFilter} onChange={setActivityFilter} />
+            <ActivityDisplay value={activityView} onChange={setActivityView} reviews={reviews} onReviewsChange={showReviews} />
+            <ActivityFilterSelect value={activityFilter} onChange={setActivityFilter} reviews={reviews} />
           </div>
         </div>
-        {activityFilter === 'reviews' ? (
-          <ActivityHistory filter="reviews" view={activityView} />
+        {/* The dashboard's own lines carry no reviews: a list with them is read a page at a time. */}
+        {reviews && (activityFilter === 'all' || activityFilter === 'reviews') ? (
+          <ActivityHistory key={activityFilter} filter={activityFilter} view={activityView} reviews />
         ) : activity.length === 0 || filteredActivity.length === 0 ? (
           <ActivityEmpty filtered={activity.length > 0} />
         ) : (
