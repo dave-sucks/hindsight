@@ -15,12 +15,13 @@
  *
  * Only the picks are graded: the list each agent chose from is not stored.
  *
- * The same bars say how a stock and the S&P moved since a moment
+ * The same bars say how a stock and the S&P moved since a day or a pass
  * (`lastCloseAt`, `moveSince`, `moveBetween`): from the last close the moment
- * could have known, so a proposal, a trade or a pass is measured against the
- * market from then.
+ * could have known. A move that starts from an actual price takes the S&P's at
+ * the same minute instead (`loadSpyAt`, lib/market-data/spy-at.ts).
  */
 import { etDateOf, etMinutesOf } from "@/lib/market-data/intraday-window";
+import { sessionCloseHour } from "@/lib/market-hours";
 
 export const GRADE_HORIZONS = [5, 20, 60] as const;
 export type Horizon = (typeof GRADE_HORIZONS)[number];
@@ -45,24 +46,23 @@ export interface PickGrade<H extends number = Horizon> {
 }
 
 const OPEN_MINUTES = 9 * 60 + 30;
-const CLOSE_MINUTES = 16 * 60;
 
-/** The last close a moment could have known: the newest stored session that had closed (4:00 PM ET) by then; null with none. */
+/** The last close a moment could have known: the newest stored session whose bell had rung by then (1:00 PM ET on a half day); null with none. */
 export function lastCloseAt(bars: readonly DayBar[], at: Date): DayBar | null {
   const day = etDateOf(at);
-  const closed = etMinutesOf(at) >= CLOSE_MINUTES;
+  const closed = etMinutesOf(at) >= sessionCloseHour(day) * 60;
   for (let i = bars.length - 1; i >= 0; i--) if (bars[i].date < day || (closed && bars[i].date === day)) return bars[i];
   return null;
 }
 
-/**
- * How bars moved from the last close a moment knew to a price now, a fraction
- * (0.05 = +5%); null without both. The S&P since a proposal is SPY's bars and
- * SPY's price now.
- */
+/** The move from one price to another, a fraction (0.05 = +5%); null without both. */
+export function moveFrom(then: number | null | undefined, now: number | null | undefined): number | null {
+  return then != null && then > 0 && now != null && now > 0 ? now / then - 1 : null;
+}
+
+/** How bars moved from the last close a moment knew to a price now, a fraction; null without both. */
 export function moveSince(bars: readonly DayBar[], from: Date, now: number | null | undefined): number | null {
-  const a = lastCloseAt(bars, from);
-  return a && a.close > 0 && now != null && now > 0 ? now / a.close - 1 : null;
+  return moveFrom(lastCloseAt(bars, from)?.close, now);
 }
 
 /** How bars moved from the last close one moment knew to the last close another knew, a fraction (0.05 = +5%); null without both. */

@@ -182,21 +182,18 @@ describe("the trades on the run page", () => {
 });
 
 describe("a proposal's prices", () => {
-  it("the S&P from the last close the proposal knew to the price now; its price then from the close before it", () => {
-    const spy = [bar("2026-12-03", 600), bar("2026-12-04", 610)];
+  it("the S&P from its price then to its price now; its own price then from the close before it", () => {
     const stock = [bar("2026-12-03", 178), bar("2026-12-04", 181)];
     // 10:00 AM ET Dec 4: the Dec 3 close is the last it knew.
-    expect(proposalPrices(new Date("2026-12-04T15:00:00Z"), stock, spy, { price: 171, close: null }, 612)).toEqual({
+    expect(proposalPrices(new Date("2026-12-04T15:00:00Z"), stock, { price: 171, close: null }, { then: 600, now: 612 })).toEqual({
       closeBefore: { date: "2026-12-03", close: 178 },
       now: { price: 171, close: null },
       spSince: 612 / 600 - 1,
     });
   });
 
-  it("once filled, the S&P from the last close before the fill", () => {
-    const spy = [bar("2026-12-03", 600), bar("2026-12-04", 610)];
-    // Proposed Dec 4, filled 10:00 AM ET Dec 5: the S&P from the Dec 4 close.
-    expect(proposalPrices(new Date("2026-12-04T15:00:00Z"), [], spy, null, 612, new Date("2026-12-05T15:00:00Z")).spSince).toBeCloseTo(612 / 610 - 1);
+  it("the S&P is not priced without both of its prices", () => {
+    expect(proposalPrices(new Date("2026-12-04T15:00:00Z"), [], null, { then: null, now: 612 }).spSince).toBeNull();
   });
 });
 

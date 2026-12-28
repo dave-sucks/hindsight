@@ -11,6 +11,7 @@ import { BENCHMARK, loadDailyBars } from "@/lib/discovery/pick-grades-load";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import type { DayBar } from "@/lib/discovery/pick-grades";
 import { PROPOSED, wasProposed } from "@/lib/proposals/staged";
+import { loadSpyAt } from "@/lib/market-data/spy-at";
 import { firstSaleOf } from "@/lib/proposals/first-sale";
 import { lastCloseAt } from "@/lib/discovery/pick-grades";
 import { moveOf } from "@/lib/proposals/move-card";
@@ -24,11 +25,16 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 export const ORDER_WITH_ANALYST = { position: { include: { analyst: { select: { name: true } } } } } as const;
 export type OrderWithAnalyst = Prisma.OrderGetPayload<{ include: typeof ORDER_WITH_ANALYST }>;
 
+/** The moment a trade's own price is from: its fill, once filled, else its proposal. Null when the proposal price wasn't saved: its price then is the last close before it. */
+const pricedAt = (o: OrderWithAnalyst): Date | null =>
+  (o.status === "FILLED" && o.filledPrice != null ? o.filledAt : null) ?? (o.proposedPrice != null ? proposedOn(o) : null);
+
 /**
  * The orders' facts: each stock's and SPY's stored closes from a week before the oldest (its price then, when the
- * proposal price wasn't saved, and the S&P's start), and one batched live quote for all of them: the price in the
- * session, the last close after the bell (lib/market-data/live-quote.ts). A buy or add names the playbook it was
- * made on, the one its order kept with its expectation (lib/agent/expectation.ts); any other order, its thesis's.
+ * proposal price wasn't saved), SPY's price at the moment each trade's own price is from (`loadSpyAt`), and one
+ * batched live quote for all of them: the price in the session, the last close after the bell
+ * (lib/market-data/live-quote.ts). A buy or add names the playbook it was made on, the one its order kept with its
+ * expectation (lib/agent/expectation.ts); any other order, its thesis's.
  */
 export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: Pick<ToolContext, "userId" | "alpacaCreds" | "runEnvironment">, nowAt: Date = new Date()): Promise<ProposalFacts[]> {
   if (orders.length === 0) return [];
@@ -47,6 +53,11 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
   const priceNow = (symbol: string): PriceNow | null => priceNowOf(quotes[symbol]?.quote, bars.get(symbol) ?? [], nowAt);
   const spy = bars.get(BENCHMARK) ?? [];
   const spyNow = priceNow(BENCHMARK)?.price ?? null;
+  const spyAt = await loadSpyAt(orders.flatMap((o) => pricedAt(o) ?? []), spy, creds);
+  const spyThen = (o: OrderWithAnalyst): number | null => {
+    const at = pricedAt(o);
+    return at ? spyAt(at) : (lastCloseAt(spy, proposedOn(o))?.close ?? null);
+  };
   const histories = await historiesOf(orders, bars).catch((err) => {
     console.warn(`[trade facts] the waiting trades' history couldn't be read: ${err instanceof Error ? err.message : err}`);
     return new Map<string, NonNullable<ProposalFacts["history"]>>();
@@ -67,8 +78,7 @@ export async function proposalFactsOf(orders: readonly OrderWithAnalyst[], ctx: 
     proposedAt: o.proposedAt?.toISOString() ?? null,
     answeredAt: wasProposed(o) ? (answeredAt(o)?.toISOString() ?? null) : null,
     proposedPrice: o.proposedPrice,
-    // The S&P over the same days as the move: from the fill once filled.
-    ...proposalPrices(proposedOn(o), bars.get(o.symbol.toUpperCase()) ?? [], spy, priceNow(o.symbol.toUpperCase()), spyNow, (o.status === "FILLED" && o.filledPrice != null ? o.filledAt : null) ?? proposedOn(o)),
+    ...proposalPrices(proposedOn(o), bars.get(o.symbol.toUpperCase()) ?? [], priceNow(o.symbol.toUpperCase()), { then: spyThen(o), now: spyNow }),
     rationale: o.rationale,
     rejectionMessage: o.rejectionMessage,
     withdrawnReason: o.withdrawnReason,

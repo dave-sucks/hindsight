@@ -15,12 +15,11 @@
  * table (`proposalsTable`) is written from the same facts, in the same words.
  *
  * Every move since is from the price then (a fill's, once filled), and the
- * S&P's from the last close before the same moment (`lastCloseAt`,
- * `moveSince`, lib/discovery/pick-grades.ts), to the price now: the live
- * price in the session, the last close after the bell. The dollars are worked
- * out when read, from the same prices.
+ * S&P's from its own price at the same moment (`spyThen`, lib/agent/proposal-facts-load.ts),
+ * to the price now: the live price in the session, the last close after the
+ * bell. The dollars are worked out when read, from the same prices.
  */
-import { lastCloseAt, moveSince, type DayBar } from "@/lib/discovery/pick-grades";
+import { lastCloseAt, moveFrom, type DayBar } from "@/lib/discovery/pick-grades";
 import { etDateOf, etInstant } from "@/lib/market-data/intraday-window";
 import { TRADE_ACTION_WORD, tradeActionOf } from "@/lib/trade-tag";
 import type { RowMark, ToolUIItem } from "@/lib/agent/tool-result";
@@ -92,14 +91,10 @@ export interface ProposalFacts {
 /** When it was proposed: its card's time, else when the order was saved. The line's date, and what since and until read. */
 export const proposedOn = <T extends string | Date>(p: { proposedAt?: T | null; createdAt: T }): T => p.proposedAt ?? p.createdAt;
 
-/**
- * A proposal's prices, from the stored daily bars of its stock and of SPY and the prices now: its price then from the
- * last close before it was proposed (`at`), and the S&P from the last close before the move is measured from (`from`:
- * its fill once filled, else when it was proposed).
- */
-export function proposalPrices(at: Date, bars: readonly DayBar[], spy: readonly DayBar[], now: PriceNow | null, spyNow: number | null, from: Date = at): Pick<ProposalFacts, "closeBefore" | "now" | "spSince"> {
+/** A proposal's prices: its stock's last close before it was proposed (`at`), the price now, and the S&P's move from SPY's price then to its price now. */
+export function proposalPrices(at: Date, bars: readonly DayBar[], now: PriceNow | null, spy: { then: number | null; now: number | null }): Pick<ProposalFacts, "closeBefore" | "now" | "spSince"> {
   const before = lastCloseAt(bars, at);
-  return { closeBefore: before ? { date: before.date, close: before.close } : null, now, spSince: moveSince(spy, from, spyNow) };
+  return { closeBefore: before ? { date: before.date, close: before.close } : null, now, spSince: moveFrom(spy.then, spy.now) };
 }
 
 /**

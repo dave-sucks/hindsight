@@ -39,7 +39,7 @@ Fridays at 5:00 PM ET, one run per traded book, not on a market holiday. The sch
 
 - **A decision is graded on what was known that day,** not on how it turned out: a sound buy can lose and a careless one can win.
 - **What we didn't do counts as much as what we did.** Most lost return is in sales left too late and buys never made, and neither is a sold position.
-- **Every move is measured against the S&P over the same days.**
+- **Every move is measured against the S&P over the same days,** from the same minute: a trade that filled at 3:31 PM is set against the S&P from 3:31 PM, not from the close before.
 - **A decision is graded about four weeks on,** about 20 trading days, once it has had time to play out. This week's trades and passes are named, not graded.
 - **One week is mostly noise.** For each finding it says whether it repeats, naming the weeks it showed in and counting the cases against; its own older write-ups are those weeks. One stock that ran is never a pattern; another agent calling something a pattern does not make it one.
 
