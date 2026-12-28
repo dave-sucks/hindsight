@@ -33,14 +33,16 @@ const FILTERS: { value: ActivityFilter; label: string }[] = [
   { value: 'reviews', label: 'Reviews' },
 ];
 
-export function ActivityFilterSelect({ value, onChange }: { value: ActivityFilter; onChange: (value: ActivityFilter) => void }) {
+/** The kinds of line to pick from; Reviews is one of them when the list shows reviews. */
+export function ActivityFilterSelect({ value, onChange, reviews }: { value: ActivityFilter; reviews: boolean; onChange: (value: ActivityFilter) => void }) {
+  const filters = reviews ? FILTERS : FILTERS.filter((f) => f.value !== 'reviews');
   return (
-    <Select items={FILTERS} value={value} onValueChange={(v) => onChange(v as ActivityFilter)}>
+    <Select items={filters} value={value} onValueChange={(v) => onChange(v as ActivityFilter)}>
       <SelectTrigger size="sm" aria-label="Filter activity">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {FILTERS.map((f) => (
+        {filters.map((f) => (
           <SelectItem key={f.value} value={f.value}>{f.label}</SelectItem>
         ))}
       </SelectContent>
@@ -48,8 +50,8 @@ export function ActivityFilterSelect({ value, onChange }: { value: ActivityFilte
   );
 }
 
-/** How Activity is drawn, behind one Display button: each proposal or order once, at where it stands now, or every step. */
-export function ActivityDisplay({ value, onChange }: { value: ActivityView; onChange: (value: ActivityView) => void }) {
+/** How Activity is drawn, behind one Display button: each proposal or order once, at where it stands now, or every step; and whether the reviews are in it. */
+export function ActivityDisplay({ value, onChange, reviews, onReviewsChange }: { value: ActivityView; onChange: (value: ActivityView) => void; reviews: boolean; onReviewsChange: (on: boolean) => void }) {
   return (
     <Popover>
       <PopoverTrigger
@@ -66,6 +68,13 @@ export function ActivityDisplay({ value, onChange }: { value: ActivityView; onCh
         </div>
         <p className="text-xs text-muted-foreground">
           Off: each proposal or order is one row, showing where it stands now (waiting, bought, declined, expired). On: a row for every step it took, from proposed to answered to filled.
+        </p>
+        <div className="flex items-center justify-between gap-4">
+          <Label htmlFor="activity-reviews">Show reviews</Label>
+          <Switch id="activity-reviews" checked={reviews} onCheckedChange={onReviewsChange} />
+        </div>
+        <p className="text-xs text-muted-foreground">
+          Off: only trades, proposals, watch changes, and skipped or blocked trades. On: also a row for each review that changed nothing.
         </p>
       </PopoverContent>
     </Popover>

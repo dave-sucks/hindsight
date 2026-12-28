@@ -17,8 +17,8 @@
  *     attemptOutcomes (lib/portfolio/attempt-outcomes.ts), and the other
  *     refusals still open. A refusal and a run that broke are not Activity
  *     lines, so a stock's list cannot carry them.
- *  3. Under the Reviews filter alone, the reviews that ended with no trade
- *     and no change of watch status.
+ *  3. When "Show reviews" is on, the reviews that ended with no trade and no
+ *     change of watch status.
  *
  * The cursor is a time. Each source reads its newest rows at or before it,
  * and knows how far back it read everything; a page is every line newer than
@@ -53,17 +53,18 @@ export async function loadAccountActivity(book: Book, limit = ACCOUNT_ITEMS): Pr
 /**
  * A page of the book's Activity: the lines at or before `before` (the newest, without one) that the filter shows.
  * `attemptsSince` leaves out the attempts older than it (the homepage's 30 days); the Runs page's tab reads them all.
+ * `reviews` puts the reviews among all activity.
  */
 export async function loadActivityPage(
   book: Book,
-  opts: { before?: Date | null; filter?: ActivityFilter; take?: number; attemptsSince?: Date | null } = {},
+  opts: { before?: Date | null; filter?: ActivityFilter; take?: number; attemptsSince?: Date | null; reviews?: boolean } = {},
 ): Promise<ActivityPage> {
   const filter = opts.filter ?? "all";
   const since = opts.attemptsSince ?? null;
   let before = opts.before ?? null;
   let take = opts.take ?? ACTIVITY_PAGE;
   for (let tries = 0; ; tries += 1) {
-    const page = await readPage(book, before, take, filter, since);
+    const page = await readPage(book, before, take, filter, since, opts.reviews ?? false);
     if (page.items.length > 0 || page.next == null || tries === 8) return page;
     // Nothing the filter shows in that stretch: read on. Every row a source read at one instant: read more of them.
     if (before && page.next === before.toISOString()) take *= 4;
@@ -71,10 +72,9 @@ export async function loadActivityPage(
   }
 }
 
-async function readPage(book: Book, before: Date | null, take: number, filter: ActivityFilter, since: Date | null): Promise<ActivityPage> {
-  if (filter === "reviews") return activityPage([await loadReviews(book, before, take)], before, filter);
+async function readPage(book: Book, before: Date | null, take: number, filter: ActivityFilter, since: Date | null, reviews: boolean): Promise<ActivityPage> {
   const sources = await Promise.all([
-    filter === "attempts" ? null : loadStockLines(book, before, take, filter),
+    filter === "attempts" || filter === "reviews" ? null : loadStockLines(book, before, take, filter),
     filter === "all" || filter === "attempts"
       ? loadAttempts(book, before, take, since).catch((err) => {
           // The record of what did not happen: its absence must not break the page.
@@ -82,6 +82,7 @@ async function readPage(book: Book, before: Date | null, take: number, filter: A
           return null;
         })
       : null,
+    filter === "reviews" || (filter === "all" && reviews) ? loadReviews(book, before, take) : null,
   ]);
   return activityPage(sources.filter((s): s is ActivitySource => s != null), before, filter);
 }

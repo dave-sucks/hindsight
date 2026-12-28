@@ -394,7 +394,7 @@ describe("a proposal's line is its trade's label, then the one sentence every su
 });
 
 
-describe("the Reviews filter (the owner, 2026-12-28)", () => {
+describe("Show reviews (the owner, 2026-12-28)", () => {
   // The live account's runs and lines of 12-24 and 12-28, notes cut to their opening.
   const ANF_UP = { match: "all", conditions: [{ is: "above", value: 4, watch: "move", variable: "prev_close" }, { value: 2, watch: "volume" }] };
   const CEG_BELOW = { is: "below", value: 278, watch: "price" };
@@ -468,7 +468,7 @@ describe("the Reviews filter (the owner, 2026-12-28)", () => {
     expect((await of("reviews")).find((l) => l.ticker === "JBL")!.text).toBe("Reviewed");
   });
 
-  it("pages read every review once; a note saved twice in one run is one review; All activity has none", async () => {
+  it("pages read every review once; a note saved twice in one run is one review", async () => {
     lines = [...REVIEW_LINES, { ...REVIEW_LINES[4], id: "jbl-again", timestamp: at("2026-12-28T15:01:10.000Z") } as (typeof REVIEW_LINES)[number]];
     const whole = (await of("reviews")).map((l) => l.id);
     expect(whole).toEqual(["jbl-again", "anf-morning", "anf"]);
@@ -483,6 +483,28 @@ describe("the Reviews filter (the owner, 2026-12-28)", () => {
       }
       expect(walked).toEqual(whole);
     }
-    expect((await of("all")).some((l) => l.kind === "reviewed")).toBe(false);
+  });
+
+  it("off, All activity has no review; on, it is everything the filter lists, in time order, and its pages read every line once", async () => {
+    // A watch ended between two reviews.
+    lineFind.mockImplementation(async (a: Args) => {
+      const w = a.where as { verdict?: unknown };
+      if (w.verdict) return read(lines.filter((l) => (l as { verdict?: unknown }).verdict != null), a);
+      return "runId" in a.where ? read(lines, a) : "fieldChanges" in a.where ? read([{ ...LINES[1], timestamp: at("2026-12-28T15:00:43.000Z") }], a) : [];
+    });
+    expect((await of("all")).map((l) => `${l.ticker} ${l.kind}`)).toEqual(["SMCI stopped-watching", "CEG held"]);
+    const whole = (await loadActivityPage(BOOK, { take: 1000, reviews: true })).items;
+    expect(whole.map((l) => `${l.ticker} ${l.kind}`)).toEqual(["ANF reviewed", "JBL reviewed", "SMCI stopped-watching", "ANF reviewed", "CEG held"]);
+    for (const take of [1, 2, 3]) {
+      const walked: string[] = [];
+      let before: Date | null = null;
+      for (;;) {
+        const page = await loadActivityPage(BOOK, { take, before, reviews: true });
+        walked.push(...page.items.map((l) => l.id));
+        if (!page.next) break;
+        before = new Date(page.next);
+      }
+      expect(walked).toEqual(whole.map((l) => l.id));
+    }
   });
 });

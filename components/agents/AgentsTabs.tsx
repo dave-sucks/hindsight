@@ -27,6 +27,11 @@ export function AgentsTabs({ initialTab, header, runsFilters, runs, agents }: { 
   const [tab, setTab] = useState<AgentsTab>(initialTab);
   const [filter, setFilter] = useState<ActivityFilter>("all");
   const [view, setView] = useState<ActivityView>("latest");
+  const [reviews, setReviews] = useState(false);
+  const showReviews = (on: boolean) => {
+    setReviews(on);
+    if (!on && filter === "reviews") setFilter("all");
+  };
 
   const show = (value: AgentsTab) => {
     setTab(value);
@@ -42,13 +47,13 @@ export function AgentsTabs({ initialTab, header, runsFilters, runs, agents }: { 
         <ChipTabs<AgentsTab> clearable={false} options={TABS} value={tab} onChange={(v) => v && show(v)} />
         {tab === "runs" ? runsFilters : tab === "activity" ? (
           <div className="flex items-center gap-2">
-            <ActivityDisplay value={view} onChange={setView} />
-            <ActivityFilterSelect value={filter} onChange={setFilter} />
+            <ActivityDisplay value={view} onChange={setView} reviews={reviews} onReviewsChange={showReviews} />
+            <ActivityFilterSelect value={filter} onChange={setFilter} reviews={reviews} />
           </div>
         ) : null}
       </div>
       {header}
-      {tab === "runs" ? runs : tab === "agents" ? agents : <ActivityHistory key={filter} filter={filter} view={view} />}
+      {tab === "runs" ? runs : tab === "agents" ? agents : <ActivityHistory key={`${filter}-${reviews}`} filter={filter} view={view} reviews={reviews} />}
     </div>
   );
 }

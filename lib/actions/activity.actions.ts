@@ -11,7 +11,7 @@ import { loadActivityPage } from "@/lib/thesis/account-activity.server";
 import { ACTIVITY_FILTERS, type ActivityFilter, type ActivityPage } from "@/lib/thesis/account-activity";
 import { getSessionUser } from "@/lib/auth/session";
 
-export async function getActivityPage(args: { before?: string | null; filter?: ActivityFilter }): Promise<ActivityPage> {
+export async function getActivityPage(args: { before?: string | null; filter?: ActivityFilter; reviews?: boolean }): Promise<ActivityPage> {
   const user = await getSessionUser();
   if (!user) throw new Error("Sign in to see Activity.");
   const accountId = await getAccountId(user.id);
@@ -19,5 +19,5 @@ export async function getActivityPage(args: { before?: string | null; filter?: A
   const before = args.before ? new Date(args.before) : null;
   if (before && Number.isNaN(before.getTime())) throw new Error("Bad cursor.");
   const filter = args.filter && ACTIVITY_FILTERS.includes(args.filter) ? args.filter : "all";
-  return loadActivityPage({ accountId, environment: await getCurrentEnvironment() }, { before, filter });
+  return loadActivityPage({ accountId, environment: await getCurrentEnvironment() }, { before, filter, reviews: args.reviews === true });
 }
