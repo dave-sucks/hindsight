@@ -21,14 +21,20 @@ jest.mock("@/lib/alpaca", () => ({
   getDailyBars: async () => ({ feed: "sip", bars: mockBars }),
   getSnapshots: async (symbols: string[]) => Object.fromEntries(symbols.map((s) => [s, { latestTrade: { p: 100, t: new Date().toISOString() }, prevDailyBar: { c: 99 } }])),
 }));
+// The view's own router, as its bundle has it (mcp-views/vite.config.ts).
+jest.mock("next/navigation", () => jest.requireActual("@/mcp-views/src/shims/next-navigation"));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 
 import { asSchema, type ToolSet } from "ai";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { RESULT_KEY, type ViewPayload } from "@/mcp-views/contract";
+import { View } from "@/mcp-views/src/View";
 import { WRITE_UP_LINE } from "@/lib/thesis/written-up";
 import { loadActivityFeed } from "@/lib/thesis/activity-feed.server";
 import { writerOnScreen } from "@/lib/thesis/writers";
 import { offeredTo, runFor, toolsetFor, type McpCaller } from "./context";
-import { answerRequest, RESULT_KEY } from "./server";
+import { answerRequest } from "./server";
 
 const caller: McpCaller = { connectionId: "conn_1", clientName: "ChatGPT", clientId: "app_1", userId: USER, accountId: ACCOUNT, environment: "PAPER", readOnly: false, expiresAt: 0 };
 const EVENT = new Date(Date.now() + 90 * 86_400_000).toISOString().slice(0, 10);
@@ -116,8 +122,10 @@ describe("a stock the analyst doesn't cover", () => {
     expect(mockDb.store.researchRun.some((r) => r.mode === "THESIS_WRITER")).toBe(false);
   });
 
-  it("answers with the thesis's card", async () => {
-    expect(cardOf(await submit())).toMatchObject({ ui: "thesis-card", data: { card: { thesis_id: theses()[0].id, ticker: "NVDA", direction: "LONG", status: "WATCHING" } } });
+  it("answers with the thesis's card, which draws in the chat", async () => {
+    const said = await submit();
+    expect(renderToStaticMarkup(createElement(View, { payload: said._meta![RESULT_KEY] as unknown as ViewPayload, state: "done" }))).toContain("Wrote theses · 1");
+    expect(cardOf(said)).toMatchObject({ ui: "thesis-card", data: { card: { thesis_id: theses()[0].id, ticker: "NVDA", direction: "LONG", status: "WATCHING" } } });
   });
 
   it("a pass is saved as Passed, and new research on it later is a new thesis linked to that one", async () => {

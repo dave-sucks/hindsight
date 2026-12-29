@@ -12,12 +12,12 @@
  * list does; the fold's label carries its count ("Reading the theses · 3"),
  * so nothing is said twice above the rows.
  */
-import { useState } from "react";
+import { useState, type ComponentType } from "react";
 import { ToolProgressItem, ToolProgressTable } from "@/components/ai-elements/tool-progress";
-import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
+import type { ThesisCardData } from "@/components/agent/sheets/ThesisSheet";
 import { groupsOf, tableOf, type StockTable as StockTableData, type StockTableRow } from "@/lib/agent/stock-table";
 
-export function StockTable({ table }: { table: StockTableData }) {
+export function StockTable({ table, Sheet }: { table: StockTableData; Sheet: ComponentType<ThesisCardData & { open: boolean; onOpenChange: (open: boolean) => void }> }) {
   const [open, setOpen] = useState<StockTableRow | null>(null);
   if (table.rows.length === 0) return <ToolProgressItem>No stocks held or watched.</ToolProgressItem>;
   return (
@@ -30,7 +30,7 @@ export function StockTable({ table }: { table: StockTableData }) {
           />
         </div>
       ))}
-      {open?.id ? <ThesisSheet open onOpenChange={(o) => !o && setOpen(null)} thesis_id={open.id} ticker={open.ticker} direction={null} /> : null}
+      {open?.id ? <Sheet open onOpenChange={(o) => !o && setOpen(null)} thesis_id={open.id} ticker={open.ticker} direction={null} /> : null}
     </>
   );
 }

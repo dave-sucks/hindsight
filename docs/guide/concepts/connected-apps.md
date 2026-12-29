@@ -60,6 +60,17 @@ Everything an app calls in one New York day is one run, listed on the Agents pag
 
 What you and the app said to each other stays in the app; Hindsight never sees it. So the page only reads, with no message box: you go on with the conversation there. A line on a stock's Activity opens the app's run, and a review names the app ("Reviewed by ChatGPT"). A watch an app starts is marked as added by you, since it adds one when you ask.
 
+## What you see in the chat
+
+ChatGPT and Claude can draw Hindsight's answers as well as talk about them. Each answer comes with the same tables and rows you see on a run's page: your stocks with their prices and triggers, the trades, the market.
+
+- **A stock's row opens its thesis,** in full screen where the app has one. **Back** returns to the list.
+- **A thesis the app saves** is one line, "Wrote theses · 1", that opens to its card.
+- **A trade waiting for you** is shown with its reason and an **Open in Hindsight** button. You answer it there, never in the chat.
+- **Light or dark** follows the app. The picture is a snapshot from when it was asked: prices in it don't move.
+
+An app that doesn't draw views gets the same answers in words.
+
 ## What you choose
 
 Each app you connect has two settings, picked when you approve it and changed any time in Settings → Connections:
@@ -114,6 +125,7 @@ If you disconnect an app and connect it again, you may see **"Connect once more"
 - **The tools offered:** `MCP_TOOLS` in `lib/mcp/tools.ts`, a title each, and whether it can take off or write over something. The type refuses a tool that trades. Whether one only reads is `writes` in `lib/agent/tool-writes.ts`.
 - **One way to run a tool:** `runTool` in `lib/agent/engine/calls.ts`, which an agent's up-front calls use too. `lib/mcp/server.ts` turns its answer into the protocol's: the model's text, and the full result under `hindsight/result` in `_meta` for a view to draw.
 - **A thesis the app wrote:** `submit_thesis`, `lib/agent/tools/submit-thesis.ts`. It finds the analyst's live thesis on the stock (or starts a new one, linked to the last), reads the stock, then calls the Writer's save (`thesisSave`, `lib/agent/run-thesis-writer.ts`), so there is one save and one set of checks. A new thesis hangs on its analyst's manual run, as a stock you add does; its lines are on the app's day. Which line counts as a write-up, for the date and price on the stock's page and on every agent's row, is `WRITE_UP_LINE` in `lib/thesis/written-up.ts`.
+- **What draws in the chat:** one HTML page, `mcp-views/`, built by `npm run build:views` before every deploy, on the protocol's MCP Apps extension. `viewResource` (`mcp-views/resource.ts`) is the page, its address and the only outside hosts it may load (stock logos and site icons); `lib/mcp/server.ts` offers it and points each tool at it whose `ui` is one of `VIEW_LOOKS` (`mcp-views/contract.ts`), read by `lookOf` (`lib/agent/define-tool.ts`). It draws with the run page's own components (`mcp-views/src/View.tsx`; how they are shared is in [Agents](agents.md)). Each build has its own address; one from before a deploy gets today's page, so an old conversation still draws. Where the page isn't built, the tools answer in words alone. To look at it without an app: `mcp-views/dev/harness.ts`.
 - **The day's run:** `lib/runs/app-run.ts` names it (one id per connection, account, book and New York day) and says its page takes no messages; `lib/mcp/day-run.ts` opens it on the first call and adds each call to its thread.
 - **The owner's yes:** `lib/mcp/ask.ts`, the protocol's own question (elicitation), for an app that speaks the 2026-07-28 revision and says it can ask. The tool decides when, as in the chat (`lib/agent/owners-yes.ts`). The question travels sealed with the call and the number of lines on the stock's Activity, so an answer already used no longer fits.
 - **What an app may not do that the chat may:** `fromApp` on `ToolContext`. It carries how long the app waits for one call, which caps `wait_for_thesis_refresh`. Its other stops are each in the one place the thing is decided: whose account a stock or analyst is on (`onTheOtherAccount`, `lib/agent/analyst-scope.ts`), an Auto trigger and a Stop watching line under a buy (`appReason` in `lib/agent/triggers/ops.ts`; the event date they count from in `saveThesis`), a watch with a buy waiting or not yet filled (`lib/proposals/watch-ends.ts`), and the new stocks a day (`newStockRefusal`, `lib/agent/portfolio-manager/limits.ts`). A trigger the owner set is his from an app as from an analyst.
@@ -123,4 +135,4 @@ If you disconnect an app and connect it again, you may see **"Connect once more"
 - **Approving:** `app/oauth/consent/`, over `lib/mcp/consent.ts` and `lib/actions/mcp-connections.actions.ts`. Settings: `components/settings/ConnectedAppsCard.tsx`.
 - **Where an app learns to sign in:** `/.well-known/oauth-protected-resource/mcp` (`lib/mcp/resource.ts`), which names Supabase's sign-in server.
 - **A token issued to an app opens nothing else here:** `getSessionUser` (`lib/auth/session.ts`) refuses one, so it can't be used as a browser's session. Supabase's own sign-in service refuses it too: it can't change your email or password, or approve or remove a connected app. The one thing it can do there is read your user record, such as your email and how you sign in.
-- **Tests:** `lib/mcp/door.test.ts`, `lib/mcp/changes.test.ts`, `lib/mcp/submit-thesis.test.ts`, `lib/actions/mcp-connections.test.ts`.
+- **Tests:** `lib/mcp/door.test.ts`, `lib/mcp/changes.test.ts`, `lib/mcp/submit-thesis.test.ts`, `mcp-views/view.test.ts`, `lib/actions/mcp-connections.test.ts`.

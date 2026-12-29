@@ -9,15 +9,15 @@
  * snap to start.
  */
 
+import type { ComponentType } from "react";
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
-import { ThesisMiniCard } from "@/components/domain/thesis-mini-card";
-import type { ThesisCardData } from "@/components/domain";
+import type { ThesisCardData } from "@/components/agent/sheets/ThesisSheet";
 
-export function ThesisCarousel({ theses }: { theses: ThesisCardData[] }) {
+export function ThesisCarousel({ theses, Card }: { theses: ThesisCardData[]; Card: ComponentType<{ thesis: ThesisCardData }> }) {
   if (theses.length === 0) return null;
 
   // The "peek" size lets the next card show past the edge — with the
@@ -30,7 +30,7 @@ export function ThesisCarousel({ theses }: { theses: ThesisCardData[] }) {
           {theses.map((thesis, i) => (
             <CarouselItem key={`${thesis.ticker}-${i}`} size="peek">
               <div className="p-1">
-                <ThesisMiniCard thesis={thesis} />
+                <Card thesis={thesis} />
               </div>
             </CarouselItem>
           ))}

@@ -7,6 +7,13 @@
       "runtimeArgs": ["run", "dev"],
       "port": 3000,
       "autoPort": false
+    },
+    {
+      "name": "MCP view",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": ["vite", "--config", "mcp-views/vite.config.ts", "--port", "5199", "--strictPort"],
+      "port": 5199,
+      "autoPort": false
     }
   ]
 }

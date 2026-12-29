@@ -9,6 +9,7 @@ import { StockLogo } from "@/components/StockLogo";
 import { PriceChange } from "@/components/ui/price-change";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { StatusDot } from "@/components/ui/status-dot";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -179,35 +180,6 @@ function RowMenu({ items }: { items: RowMenuItem[] }) {
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
-  );
-}
-
-// ── Status dot ───────────────────────────────────────────────────────────────
-// The dot after the ticker, with its hover line ("Opened Aug 13, 2:26 PM",
-// "Sold Sep 1, 1:48 PM", ...). Exported so the Coverage Table's name cell
-// renders the SAME dot and tooltip as every trade row, instead of a bare dot.
-
-export function StatusDot({
-  className,
-  label,
-  alpacaId,
-}: {
-  className: string;
-  label: string;
-  alpacaId?: string | null;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={<span className={cn("h-1.5 w-1.5 rounded-full shrink-0 cursor-default", className)} />}
-      />
-      <TooltipContent side="top">
-        <div>
-          <div>{label}</div>
-          {alpacaId && <div className="opacity-60 font-mono text-[10px]">Alpaca {alpacaId}</div>}
-        </div>
-      </TooltipContent>
-    </Tooltip>
   );
 }
 

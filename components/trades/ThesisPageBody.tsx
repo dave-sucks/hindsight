@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ThesisBody, ThesisBodySkeleton, useThesisSheetData } from "@/components/agent/sheets/ThesisSheet";
-import { StockRow } from "@/components/domain/thesis-header";
+import { StockRow } from "@/components/domain/thesis-parts";
 import type { FillFacts } from "@/lib/stocks/stock-history";
 
 /**

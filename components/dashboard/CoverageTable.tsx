@@ -29,7 +29,7 @@ import {
 import { formatSignedCurrency } from "@/lib/format";
 import { sharesLine, proposalTooltip } from "@/lib/trade-status";
 import { proposedLine } from "@/lib/trade-statement";
-import { StatusDot } from "@/components/ui/trade-row";
+import { StatusDot } from "@/components/ui/status-dot";
 import { ThesisSheet } from "@/components/agent/sheets/ThesisSheet";
 import type { ThesisCardData } from "@/components/agent/sheets/ThesisSheet";
 import type { CoverageData, CoverageRow } from "@/lib/actions/coverage.actions";
