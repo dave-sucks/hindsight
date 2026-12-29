@@ -77,7 +77,7 @@ If you disconnect an app and connect it again, you may see **"Connect once more"
 
 ## Technical details
 
-- **The address:** `app/mcp/route.ts`, at `/mcp`, which never changes. It speaks the Model Context Protocol, revision 2026-07-28 and the older handshake, through `mcp-handler`. No session is kept: each request is checked and answered on its own.
+- **The address:** `app/mcp/route.ts`, at `/mcp`, which never changes. It speaks the Model Context Protocol, revision 2026-07-28 and the older handshake, through `mcp-handler`. No session is kept: each request is checked and answered on its own. A call from another site's page is refused (403).
 - **The tools offered:** `MCP_TOOLS` in `lib/mcp/tools.ts`, a name and a title each. The type refuses a tool that trades. Whether one only reads is `writes` in `lib/agent/tool-writes.ts`.
 - **One way to run a tool:** `runTool` in `lib/agent/engine/calls.ts`, which an agent's up-front calls use too. `lib/mcp/server.ts` turns its answer into the protocol's: the model's text, and the full result under `hindsight/result` in `_meta` for a view to draw.
 - **What the app is told:** `lib/mcp/instructions.md`.
@@ -85,5 +85,5 @@ If you disconnect an app and connect it again, you may see **"Connect once more"
 - **The connection:** `McpConnection` in `prisma/schema.prisma`, one row per member and app.
 - **Approving:** `app/oauth/consent/`, over `lib/mcp/consent.ts` and `lib/actions/mcp-connections.actions.ts`. Settings: `components/settings/ConnectedAppsCard.tsx`.
 - **Where an app learns to sign in:** `/.well-known/oauth-protected-resource/mcp` (`lib/mcp/resource.ts`), which names Supabase's sign-in server.
-- **A token issued to an app opens nothing else here:** `getSessionUser` (`lib/auth/session.ts`) refuses one, so it can't be used as a browser's session.
+- **A token issued to an app opens nothing else here:** `getSessionUser` (`lib/auth/session.ts`) refuses one, so it can't be used as a browser's session. Supabase's own sign-in service refuses it too: it can't change your email or password, or approve or remove a connected app. The one thing it can do there is read your user record, such as your email and how you sign in.
 - **Tests:** `lib/mcp/door.test.ts`, `lib/actions/mcp-connections.test.ts`.

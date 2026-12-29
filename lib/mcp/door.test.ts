@@ -156,6 +156,12 @@ describe("who gets in", () => {
     expect((fetch as jest.Mock).mock.calls.length).toBe(before);
   });
 
+  it("refuses a call from another site's page, and answers the apps' own and one that names no site", async () => {
+    const from = async (origin?: string) => (await ask("tools/list", {}, token(), origin ? { origin } : {})).status;
+    for (const origin of ["https://evil.example.com", "https://claude.ai.example.com", "null"]) expect([origin, await from(origin)]).toEqual([origin, 403]);
+    for (const origin of [undefined, "https://claude.ai", "https://chatgpt.com", "http://localhost:6274"]) expect([origin, await from(origin)]).toEqual([origin, 200]);
+  });
+
   it("says when the app last called, and reads the connection's own book", async () => {
     await ask("tools/list");
     expect(mockCalls.find((c) => c.op === "mcpConnection.update")?.args).toMatchObject({ where: { id: "conn_1" }, data: { lastUsedAt: expect.any(Date) } });
