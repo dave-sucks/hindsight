@@ -83,7 +83,7 @@ export interface ProposalShell {
   /** The trade's card. */
   Card: ComponentType<{ orderId: string; ticker: string; columns: readonly string[]; row: TableRow; reason?: string | null; expiresAt: string | null }>;
   /** What answers it at the end of an older card's line. */
-  Answer: ComponentType<{ orderId: string }>;
+  Answer: ComponentType<{ orderId: string; ticker: string }>;
 }
 
 export interface ToolRowsProps {
@@ -201,7 +201,7 @@ export function ToolRows({ toolName, args, result, loading, inGroup, proposal }:
                 // results, so a proposal approved after this run would
                 // mislabel as "Expired". Click-time server truth (toast)
                 // stays accurate on this surface.
-                trailing={<proposal.Answer orderId={it.orderId} />}
+                trailing={<proposal.Answer orderId={it.orderId} ticker={it.ticker} />}
               />
             );
           }

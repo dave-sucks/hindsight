@@ -51,6 +51,10 @@ jobs:
         run: |
           printf '%s\n' '/// <reference types="next" />' '/// <reference types="next/image-types/global" />' > next-env.d.ts
 
+      # The deploy builds this first (package.json `build`); a break shows here instead.
+      - name: Build the in-chat view
+        run: npm run build:views
+
       - name: Type check
         run: npx tsc --noEmit -p .
 

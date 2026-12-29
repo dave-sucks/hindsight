@@ -23,6 +23,7 @@
 
 # production
 /build
+/mcp-views/dist
 
 # misc
 .DS_Store
