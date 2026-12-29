@@ -4,7 +4,7 @@
  * Each encrypt() call generates a random IV — safe to store alongside ciphertext.
  */
 
-import { randomBytes, createCipheriv, createDecipheriv } from "crypto";
+import { randomBytes, createCipheriv, createDecipheriv, createHmac } from "crypto";
 
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12; // GCM standard
@@ -16,6 +16,11 @@ function getKey(): Buffer {
     throw new Error("ENCRYPTION_KEY must be a 64-char hex string (32 bytes)");
   }
   return Buffer.from(hex, "hex");
+}
+
+/** A key of its own for another use, from the same secret, so nothing sealed for one use opens the other. */
+export function derivedKey(purpose: string): Buffer {
+  return createHmac("sha256", getKey()).update(purpose).digest();
 }
 
 export interface EncryptedValue {

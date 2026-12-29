@@ -4,7 +4,8 @@ import { AgentChat } from "@/components/agent/AgentChat";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
 import type { UIMessage } from "ai";
 import type { TranscriptRowData } from "@/components/ui/transcript-row";
-import { ACCOUNT_RUN_NAMES, READ_ONLY_RUN_MODES } from "@/lib/runs/modes";
+import { ACCOUNT_RUN_NAMES } from "@/lib/runs/modes";
+import { appRunName, takesNoMessages } from "@/lib/runs/app-run";
 import { loadRunRequests } from "@/lib/agent/run-requests";
 import { shownOn } from "@/lib/agent/book-card";
 import { failedEnding, isWaiting, leftOpen } from "@/lib/runs/ending";
@@ -50,7 +51,7 @@ export default async function RunPage({
 
   const analystName = isPodcastSegmentRun
     ? `${run.segment?.podcast?.name ?? "Podcast"} · ${run.segment?.name ?? "Segment"}`
-    : (run.agentConfig?.name ?? ACCOUNT_RUN_NAMES[run.mode] ??
+    : (run.agentConfig?.name ?? appRunName(run) ?? ACCOUNT_RUN_NAMES[run.mode] ??
         (run.source === "MANUAL" ? "Manual Research" : "Agent"));
 
   // Extract config snapshot from the run parameters
@@ -113,8 +114,8 @@ export default async function RunPage({
   const isPrincipalChatMode = run.mode === "PRINCIPAL_CHAT";
   // The 10 AM cron runs its morning run on the server (morning-research.ts); its page starting one would be a second agent.
   const isCronRun = config.triggeredBy === "morning-cron";
-  // The Portfolio Digest's run: written on the server, read only.
-  const readOnly = READ_ONLY_RUN_MODES.has(run.mode);
+  // A run written on the server, or a connected app's day: read only.
+  const readOnly = takesNoMessages(run);
   // What its model call was sent (lib/agent/run-requests.ts); none for other runs yet.
   const requests = await loadRunRequests(run.id).catch(() => []);
   // What its first message carried (the book, or a trigger run's stock), drawn at the top of the thread.

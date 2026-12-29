@@ -15,7 +15,9 @@ const mockCalls: Array<{ op: string; args: Args }> = [];
 // A database with nothing in it but what a test puts there.
 jest.mock("@/lib/prisma", () => ({
   prisma: new Proxy({}, {
-    get: (_t, model: string) =>
+    get: (db, model: string) =>
+      // A write to the day's thread: its lock, then the rows, on the same stand-in (changes.test.ts tests what it keeps).
+      model === "$transaction" ? async (work: (tx: unknown) => unknown) => work(new Proxy(db, { get: (_d, name: string) => (name === "$queryRaw" ? async () => [] : new Proxy({}, { get: (_m, op: string) => async () => (op === "findFirst" ? null : {}) })) })) :
       new Proxy({}, {
         get: (_m, op: string) => async (args: Args) => {
           mockCalls.push({ op: `${model}.${op}`, args });
@@ -103,7 +105,7 @@ const askNow = (method: string, params: Record<string, unknown> = {}) =>
   );
 
 /** What the guide's page lists (docs/guide/concepts/connected-apps.md). A change here is a change there. */
-const OFFERED: Array<[name: string, title: string]> = [
+const READS: Array<[name: string, title: string]> = [
   ["get_analysts", "Read the analysts"],
   ["get_positions", "Read the account and its positions"],
   ["get_stocks", "Read or screen stocks"],
@@ -116,6 +118,19 @@ const OFFERED: Array<[name: string, title: string]> = [
   ["get_settings", "Read the settings"],
   ["get_discovery", "Read what discovery found"],
   ["read_knowledge_library", "Read the trading library"],
+];
+/** What Read only off adds, each with whether it only reads and whether it can take off or write over something. */
+const CHANGES: Array<[name: string, title: string, readOnly: boolean, destructive: boolean]> = [
+  ["write_note", "Write a note on a stock", false, false],
+  ["edit_triggers", "Edit a stock's triggers", false, true],
+  ["set_conviction", "Set a stock's conviction or outlook", false, true],
+  ["set_catalyst_date", "Set a stock's event date", false, true],
+  ["watch_stock", "Watch a stock", false, false],
+  ["pass_on_stock", "Pass on a stock", false, true],
+  ["stop_watching", "Stop watching a stock", false, true],
+  ["watch_again", "Watch a stock again", false, true],
+  ["dispatch_thesis_research", "Send a stock to the Writer", false, false],
+  ["wait_for_thesis_refresh", "Wait for the Writer", true, false],
 ];
 
 describe("who gets in", () => {
@@ -177,7 +192,7 @@ describe("who gets in", () => {
 });
 
 describe("what an app is offered", () => {
-  it("the same list on both handshakes, each marked as reading only", async () => {
+  it("Read only on: the same list on both handshakes, each marked as reading only", async () => {
     const hello = await reply(await ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }));
     expect(hello.result).toMatchObject({ protocolVersion: "2025-06-18", serverInfo: { name: "hindsight" }, instructions: mcpInstructions() });
     const discovered = await reply(await askNow("server/discover"));
@@ -185,15 +200,41 @@ describe("what an app is offered", () => {
 
     for (const listed of [await reply(await ask("tools/list")), await reply(await askNow("tools/list"))]) {
       const tools = listed.result.tools as Array<{ name: string; title: string; annotations: unknown; outputSchema?: unknown }>;
-      expect(tools.map((t) => [t.name, t.title])).toEqual(OFFERED);
+      expect(tools.map((t) => [t.name, t.title])).toEqual(READS);
       for (const t of tools) expect(t.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
       expect(tools.some((t) => t.outputSchema)).toBe(false);
     }
   });
 
+  it("Read only off: the changes too, each marked with what it may do", async () => {
+    row!.readOnly = false;
+    for (const listed of [await reply(await ask("tools/list")), await reply(await askNow("tools/list"))]) {
+      const tools = listed.result.tools as Array<{ name: string; title: string; annotations: { readOnlyHint: boolean; destructiveHint: boolean } }>;
+      expect(tools.slice(0, READS.length).map((t) => [t.name, t.title])).toEqual(READS);
+      expect(tools.slice(READS.length).map((t) => [t.name, t.title, t.annotations.readOnlyHint, t.annotations.destructiveHint])).toEqual(CHANGES);
+    }
+  });
+
+  it("Read only on, or a member who may only view: a call to one that changes something is refused, and nothing runs", async () => {
+    for (const limit of [() => {}, () => { row!.readOnly = false; role = "VIEWER"; }]) {
+      limit();
+      for (const [name] of CHANGES) {
+        const said = await reply(await ask("tools/call", { name, arguments: {} }));
+        expect([name, !!(said.error ?? said.result.isError)]).toEqual([name, true]);
+      }
+      expect(mockCalls.some((c) => c.op.startsWith("researchRun") || c.op.startsWith("thesis"))).toBe(false);
+    }
+  });
+
+  it("listing the tools, and saying hello, opens no run", async () => {
+    await ask("tools/list");
+    await askNow("server/discover");
+    expect(mockCalls.some((c) => c.op.startsWith("researchRun"))).toBe(false);
+  });
+
   it("the guide's page names every one of them", () => {
     const page = readFileSync("docs/guide/concepts/connected-apps.md", "utf8");
-    for (const [name] of OFFERED) expect(page).toContain(`\`${name}\``);
+    for (const [name] of [...READS, ...CHANGES]) expect(page).toContain(`\`${name}\``);
   });
 
   it("nothing that trades is on the list, whatever the connection allows", () => {
@@ -203,7 +244,10 @@ describe("what an app is offered", () => {
 });
 
 describe("each tool is the one our own agents use", () => {
-  const caller: McpCaller = { connectionId: "conn_1", clientName: "ChatGPT", clientId: "app_1", userId: "user_1", accountId: "acct_1", environment: "LIVE", readOnly: true, expiresAt: 0 };
+  const caller: McpCaller = { connectionId: "conn_1", clientName: "ChatGPT", clientId: "app_1", userId: "user_1", accountId: "acct_1", environment: "LIVE", readOnly: false, expiresAt: 0 };
+  beforeEach(() => {
+    row!.readOnly = false;
+  });
   // Arguments for the ones that need some; the rest are read with none.
   const ARGS: Partial<Record<McpToolName, Record<string, unknown>>> = {
     get_stocks: { tickers: ["NVDA"] },
@@ -211,6 +255,16 @@ describe("each tool is the one our own agents use", () => {
     get_news: { tickers: ["NVDA"] },
     get_writeups: { agent: "Market Reviewer" },
     read_knowledge_library: { topic: "archetype" },
+    write_note: { thesis_id: "t1", ticker: "NVDA", note: "The base held through the report." },
+    edit_triggers: { thesis_id: "t1", remove: [{ id: "a1", reason: "Its report is out." }] },
+    set_conviction: { thesis_id: "t1", conviction: "HIGH", conviction_rationale: "Two quarters of proof." },
+    set_catalyst_date: { thesis_id: "t1", catalyst_date: "2027-02-04T00:00:00Z" },
+    watch_stock: { ticker: "NVDA", reason: "The base is still building.", review_price: 100, why: "At $100 it is back at the base.", analyst_id: "an_1" },
+    pass_on_stock: { ticker: "NVDA", reason: "Priced for more than it can earn.", analyst_id: "an_1" },
+    stop_watching: { thesis_id: "t1", reason: "The base broke on the report." },
+    watch_again: { thesis_id: "t1" },
+    dispatch_thesis_research: { ticker: "NVDA", analyst_id: "Momentum", brief: "A base of eight weeks, and the report beat." },
+    wait_for_thesis_refresh: { child_run_id: "run_1" },
   };
 
   it("its description and fields, as the SDK sends them to a model", async () => {

@@ -960,8 +960,9 @@ export async function saveThesis(
         direction: levelDirection,
         status: levelStatus,
         actor: "AGENT",
-        // Only the owner's chat may make a buy, add or trim Auto.
+        // Only the owner's chat here may make a buy, add or trim Auto; an app he connected may not.
         ownersWord: ctx.runMode === "PRINCIPAL_CHAT",
+        fromApp: ctx.fromApp != null,
         // His Approve on this call in his chat lets through what his "Agents can only tighten" keeps for him.
         ownersYes: extra.ownersYes === true,
         // The live price, for the refusals' distances; it never picks a trigger's side.

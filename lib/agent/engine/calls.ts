@@ -8,6 +8,7 @@
  * The run page draws them with the tool rows it already has (callsThread).
  */
 import { asSchema, type ModelMessage, type ToolResultPart } from "ai";
+import type { OwnersAsk } from "@/lib/agent/owners-yes";
 import type { AgentRecord, BuiltRequest, CallArg, FromRun, MadeCall, Subject, UpFrontRun } from "./types";
 
 type Output = ToolResultPart["output"];
@@ -16,6 +17,9 @@ type Output = ToolResultPart["output"];
 interface ToolLike {
   inputSchema?: unknown;
   execute?: (input: unknown, options: { toolCallId: string; messages: ModelMessage[] }) => unknown;
+  /** Whether the call waits for the owner's yes, and the question it puts to him (define-tool.ts). */
+  needsApproval?: (input: unknown, options: { toolCallId: string }) => Promise<boolean>;
+  ownersAsk?: (toolCallId: string) => OwnersAsk | undefined;
   toModelOutput?: (o: { toolCallId: string; input: unknown; output: unknown }) => Output | PromiseLike<Output>;
 }
 
@@ -50,21 +54,37 @@ export function readOf(calls: readonly MadeCall[] | null | undefined, tool: stri
   return out?.ok ? out : null;
 }
 
+/** The arguments as the SDK reads a model's call: through the tool's schema, its defaults filled in. */
+async function readInput(tool: ToolLike, input: unknown): Promise<{ input: unknown } | { misfit: string }> {
+  const check = await asSchema(tool.inputSchema as never).validate?.(input);
+  if (check && !check.success) return { misfit: check.error.message };
+  return { input: check ? check.value : input };
+}
+
+/** The question this call puts to the owner before it runs, when his setting keeps what it does for him (owners-yes.ts). Null when it needs no yes, or runTool would refuse it. */
+export async function askOf(toolset: UpFrontRun["toolset"], call: Pick<MadeCall, "toolCallId" | "tool"> & { input: unknown }): Promise<OwnersAsk | null> {
+  const tool = toolset?.[call.tool] as unknown as ToolLike | undefined;
+  if (!tool?.needsApproval) return null;
+  const read = await readInput(tool, call.input);
+  if ("misfit" in read || !(await tool.needsApproval(read.input, { toolCallId: call.toolCallId }))) return null;
+  return tool.ownersAsk?.(call.toolCallId) ?? null;
+}
+
 /**
  * One tool run with no model: the arguments through the tool's own schema, its code, then the result as the model reads
  * it. An agent's up-front calls and the tools offered over MCP (lib/mcp/server.ts) both run here. A tool the set doesn't
- * have, or arguments that don't fit, throw; a tool that throws answers with its error. `who` is who called.
+ * have, or arguments that don't fit, throw; a tool that throws answers with its error. `who` is who called; `messages`
+ * is the conversation the tool is handed, which carries the owner's yes when he gave one (`yesRecord`).
  */
-export async function runTool(who: string, toolset: UpFrontRun["toolset"], call: Pick<MadeCall, "toolCallId" | "tool"> & { input: unknown }): Promise<MadeCall> {
+export async function runTool(who: string, toolset: UpFrontRun["toolset"], call: Pick<MadeCall, "toolCallId" | "tool"> & { input: unknown; messages?: ModelMessage[] }): Promise<MadeCall> {
   const { toolCallId, tool: name } = call;
   const tool = toolset?.[name] as unknown as ToolLike | undefined;
   if (!tool?.execute) throw new Error(`${who} calls ${name}, which the run's tools don't have`);
-  // As the SDK reads a model's call: the arguments through the tool's schema (its defaults filled in).
-  const check = await asSchema(tool.inputSchema as never).validate?.(call.input);
-  if (check && !check.success) throw new Error(`${who}'s call of ${name} doesn't fit its arguments: ${check.error.message}`);
-  const input = check ? check.value : call.input;
+  const read = await readInput(tool, call.input);
+  if ("misfit" in read) throw new Error(`${who}'s call of ${name} doesn't fit its arguments: ${read.misfit}`);
+  const { input } = read;
   try {
-    const output = await tool.execute(input, { toolCallId, messages: [] });
+    const output = await tool.execute(input, { toolCallId, messages: call.messages ?? [] });
     return { toolCallId, tool: name, input, output, forModel: await forModel(tool, toolCallId, input, output), at: new Date().toISOString() };
   } catch (err) {
     // A tool that throws: the model reads the error, as the SDK sends it.

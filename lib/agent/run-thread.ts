@@ -186,31 +186,47 @@ export async function loadSavedThread(runId: string): Promise<unknown[] | null> 
 }
 
 /**
+ * The run's thread rewritten from what it holds now. The run's row is locked while it is read and written, so two saves
+ * at once both land. Returns how many messages it holds after.
+ */
+async function rewriteThread(runId: string, next: (saved: unknown[] | null) => unknown[]): Promise<number> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "ResearchRun" WHERE id = ${runId} FOR UPDATE`;
+    const row = await tx.runMessage.findFirst({ where: { runId, role: "thread" }, orderBy: { createdAt: "desc" }, select: { content: true } });
+    let saved: unknown[] | null = null;
+    try {
+      const parsed = row ? (JSON.parse(row.content) as unknown) : null;
+      saved = Array.isArray(parsed) ? parsed : null;
+    } catch {
+      saved = null;
+    }
+    const all = next(saved);
+    if (all.length === 0) return 0;
+    // Not the run's record of what it sent the model (run-requests.ts).
+    await tx.runMessage.deleteMany({ where: { runId, role: { not: REQUEST_ROLE } } });
+    await tx.runMessage.create({ data: { runId, role: "thread", content: JSON.stringify(all) } });
+    return all.length;
+  }, { maxWait: 10_000, timeout: 30_000 });
+}
+
+/** Messages added at the end of a run's thread, for a run with no turns: an outside app's calls (lib/mcp/day-run.ts). Logged, never thrown. */
+export async function addToThread(runId: string, messages: unknown[], label: string): Promise<void> {
+  try {
+    await rewriteThread(runId, (saved) => [...(saved ?? []), ...stamped(messages)]);
+  } catch (err) {
+    console.error(`[${label}] failed to add to the thread of run ${runId}:`, err instanceof Error ? err.message : err);
+  }
+}
+
+/**
  * Save a turn on a run's page: the thread as it is now (another turn may have finished since this one began), what
- * this turn added to it (`threadAfterTurn`), then this turn's answer from the server's own finished stream. The run's
- * row is locked while it is read and written, so two turns ending together both land. When the browser's messages
- * aren't a continuation of the thread, they replace it, as every save did before. Logged, never thrown.
+ * this turn added to it (`threadAfterTurn`), then this turn's answer from the server's own finished stream. When the
+ * browser's messages aren't a continuation of the thread, they replace it, as every save did before. Logged, never thrown.
  */
 export async function saveTurn(runId: string, sent: UIMessage[], turn: { messages: unknown[] | null | undefined; steps: ReadonlyArray<RunStep> }, label: string): Promise<void> {
   try {
     const answer = stamped(finished(runId, turn.messages, turn.steps, label));
-    const count = await prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM "ResearchRun" WHERE id = ${runId} FOR UPDATE`;
-      const row = await tx.runMessage.findFirst({ where: { runId, role: "thread" }, orderBy: { createdAt: "desc" }, select: { content: true } });
-      let saved: unknown[] | null = null;
-      try {
-        const parsed = row ? (JSON.parse(row.content) as unknown) : null;
-        saved = Array.isArray(parsed) ? parsed : null;
-      } catch {
-        saved = null;
-      }
-      const all = threadAfterTurn(saved, stamped(sent), answer);
-      if (all.length === 0) return 0;
-      // Not the run's record of what it sent the model (run-requests.ts).
-      await tx.runMessage.deleteMany({ where: { runId, role: { not: REQUEST_ROLE } } });
-      await tx.runMessage.create({ data: { runId, role: "thread", content: JSON.stringify(all) } });
-      return all.length;
-    }, { maxWait: 10_000, timeout: 30_000 });
+    const count = await rewriteThread(runId, (saved) => threadAfterTurn(saved, stamped(sent), answer));
     console.log(`[${label}] saved ${count} messages for run ${runId}`);
   } catch (err) {
     console.error(`[${label}] failed to save the turn for run ${runId}:`, err instanceof Error ? err.message : err);

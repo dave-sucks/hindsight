@@ -62,6 +62,8 @@ interface ToolCtx {
   runMode?: string;
   /** The record's subject — see ToolContext.subject. */
   subject?: SubjectKind;
+  /** An outside app is calling — see ToolContext.fromApp. */
+  fromApp?: { answerWithinSec: number };
   watchlist?: string[];
   /** Open-position tickers (status=OPEN) for the analyst — fence bypass. */
   positionTickers?: string[];

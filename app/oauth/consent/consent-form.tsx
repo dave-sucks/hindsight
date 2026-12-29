@@ -50,9 +50,15 @@ export function ConsentForm({
               <Check className="mt-0.5 size-4 shrink-0 text-positive" />
               It can read your analysts, stocks, trades and account.
             </li>
+            {!choices.readOnly && (
+              <li className="flex items-start gap-2">
+                <Check className="mt-0.5 size-4 shrink-0 text-positive" />
+                It can write a note, edit a stock&apos;s triggers, set its conviction and event date, start or stop a watch, pass on a stock and send one to the Writer. Stopping a watch or passing takes back a buy still waiting on that stock.
+              </li>
+            )}
             <li className="flex items-start gap-2">
               <X className="mt-0.5 size-4 shrink-0 text-negative" />
-              It cannot buy, sell or answer a proposal.
+              It cannot buy, sell, add or answer a proposal.
             </li>
           </ul>
         </CardContent>

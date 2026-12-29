@@ -8,6 +8,7 @@ import {
 } from "@/lib/run-summary";
 import type { RunCardRun } from "@/lib/actions/run-cards";
 import { ACCOUNT_RUN_NAMES } from "@/lib/runs/modes";
+import { appRunName } from "@/lib/runs/app-run";
 import { failedEnding, isWaiting, leftOpen } from "@/lib/runs/ending";
 import { cn } from "@/lib/utils";
 
@@ -71,14 +72,15 @@ export function RunCard({ run }: { run: RunCardRun }) {
   const isPodcastSegmentRun = run.podcastSegmentId != null;
   const analystName = isPodcastSegmentRun
     ? `${run.segment?.podcast?.name ?? "Podcast"} · ${run.segment?.name ?? "Segment"}`
-    : run.agentConfig?.name ?? ACCOUNT_RUN_NAMES[run.mode ?? ""] ??
+    : run.agentConfig?.name ?? appRunName(run) ?? ACCOUNT_RUN_NAMES[run.mode ?? ""] ??
       (run.source === "MANUAL" ? "Manual Research" : "Agent");
 
   const summary = buildRunSummary(run);
   const segments = buildActionSegments(summary);
 
   const isTactical = run.mode === "INTRADAY_TACTICAL";
-  const titlePrefix = isPodcastSegmentRun
+  // A connected app's day is named by itself: "ChatGPT · Dec 28".
+  const titlePrefix = isPodcastSegmentRun || appRunName(run)
     ? null
     : run.mode === "INTRADAY_TACTICAL"
       ? "Tactical run by"

@@ -43,6 +43,12 @@ export interface ToolContext {
    * from the record; unset elsewhere.
    */
   subject?: SubjectKind;
+  /**
+   * Set when the owner's chat is an outside app he connected (ChatGPT or Claude over MCP, lib/mcp/context.ts): how long
+   * the app waits for one call. The words are that app's model's, so what only he makes in Hindsight (Auto on a buy,
+   * add or trim) stays his.
+   */
+  fromApp?: { answerWithinSec: number };
   alpacaCreds?: AlpacaCredentials;
   /**
    * Snapshot of the run's environment (ResearchRun.environment). Pinned

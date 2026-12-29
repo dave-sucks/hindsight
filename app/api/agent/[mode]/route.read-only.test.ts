@@ -27,6 +27,15 @@ describe("a message on the Portfolio Digest's run", () => {
     expect(resolveCreds).not.toHaveBeenCalled();
   });
 
+  it("so is one on a connected app's day, whose mode is the chat's own", async () => {
+    const was = { ...runRow };
+    Object.assign(runRow, { mode: "PRINCIPAL_CHAT" });
+    const res = await send({ runId: "app-2026-12-28-live-conn_1-acct_1", messages: [{ role: "user", parts: [{ type: "text", text: "Go on." }] }] });
+    Object.assign(runRow, was);
+    expect(res.status).toBe(403);
+    expect(resolveCreds).not.toHaveBeenCalled();
+  });
+
   it("the run mode is in the one read-only set the page and the route both read", () => {
     expect(READ_ONLY_RUN_MODES.has("PORTFOLIO_DIGEST")).toBe(true);
     expect(READ_ONLY_RUN_MODES.has("MORNING_PLAN")).toBe(false);
