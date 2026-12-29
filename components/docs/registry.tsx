@@ -5,6 +5,7 @@
  */
 
 import {
+  Blocks,
   BookOpen,
   ChartLine,
   Bot,
@@ -44,6 +45,7 @@ export type DocSlug =
   | "situations"
   | "reviews"
   | "approvals"
+  | "connected-apps"
   | "performance"
   | "agents"
   | "price-targets"
@@ -92,6 +94,7 @@ export const DOCS: readonly DocMeta[] = [
   { slug: "situations", title: "Situations", group: "Concepts", icon: Flag, blurb: "The eleven reasons a stock needs an answer today." },
   { slug: "reviews", title: "How a review works", group: "Concepts", icon: Eye, blurb: "One analyst answers one stock: what the news did to the case, what the stock is worth now, and whether to act, saved as one note." },
   { slug: "approvals", title: "Approvals", group: "Concepts", icon: CheckCircle2, blurb: "Analysts propose. You approve. A proposal waits 3 trading days by default, until you answer it." },
+  { slug: "connected-apps", title: "ChatGPT and Claude", group: "Concepts", icon: Blocks, blurb: "Ask about your desk from either one: how to connect it, what it can read, and what it can never do." },
   { slug: "performance", title: "Performance", group: "Concepts", icon: ChartLine, blurb: "How the trades did, what the agents decided and how it turned out, and whether the runs worked." },
   { slug: "agents", title: "How an agent is built", group: "Concepts", icon: Bot, blurb: "The five parts of every agent, how to change one, and how a change is checked." },
   { slug: "price-targets", title: "Price targets", group: "Concepts", icon: Target, blurb: "The house sets none, and there is no plan. A stock has its triggers; the Street's targets are a card and a price a trigger can watch." },

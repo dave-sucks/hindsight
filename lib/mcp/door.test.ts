@@ -1,0 +1,251 @@
+/**
+ * The door for outside apps, driven in-process as ChatGPT and Claude drive it: a token signed with a real key, the route,
+ * and the reads. The database and Supabase's key address are stand-ins; the rest is the app's own code.
+ */
+import { generateKeyPairSync, sign } from "node:crypto";
+import { readFileSync } from "node:fs";
+
+const SUPABASE = "https://project.supabase.co";
+process.env.NEXT_PUBLIC_SUPABASE_URL = SUPABASE;
+process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "anon";
+
+type Args = { where?: Record<string, unknown>; data?: Record<string, unknown> } | undefined;
+const mockAnswers: Record<string, (args: Args) => unknown> = {};
+const mockCalls: Array<{ op: string; args: Args }> = [];
+// A database with nothing in it but what a test puts there.
+jest.mock("@/lib/prisma", () => ({
+  prisma: new Proxy({}, {
+    get: (_t, model: string) =>
+      new Proxy({}, {
+        get: (_m, op: string) => async (args: Args) => {
+          mockCalls.push({ op: `${model}.${op}`, args });
+          const answer = mockAnswers[`${model}.${op}`];
+          return answer ? answer(args) : /Many|groupBy/.test(op) ? [] : op === "count" ? 0 : null;
+        },
+      }),
+  }),
+}));
+jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({}), send: async () => undefined } }));
+const mockKeys = jest.fn(async (_userId: string, _book: string) => null);
+jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: (userId: string, book: string) => mockKeys(userId, book) }));
+
+import { asSchema, type ToolSet } from "ai";
+import { GET as metadata } from "@/app/.well-known/oauth-protected-resource/mcp/route";
+import { GET as rootMetadata } from "@/app/.well-known/oauth-protected-resource/route";
+import { GET, POST } from "@/app/mcp/route";
+import { makeCalls } from "@/lib/agent/engine/calls";
+import { offeredTo, toolsetFor, type McpCaller } from "./context";
+import { mcpInstructions, RESULT_KEY } from "./server";
+import { MCP_TOOLS, type McpToolName } from "./tools";
+
+const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+const stranger = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey;
+const b64 = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
+function token(claims: Record<string, unknown> = {}, key = privateKey): string {
+  const now = Math.floor(Date.now() / 1000);
+  const body = `${b64({ alg: "ES256", kid: "k1", typ: "JWT" })}.${b64({ iss: `${SUPABASE}/auth/v1`, aud: "authenticated", sub: "user_1", client_id: "app_1", iat: now, exp: now + 3600, ...claims })}`;
+  return `${body}.${sign("sha256", Buffer.from(body), { key, dsaEncoding: "ieee-p1363" }).toString("base64url")}`;
+}
+
+const connection = { id: "conn_1", accountId: "acct_1", userId: "user_1", clientId: "app_1", clientName: "ChatGPT", environment: "LIVE", readOnly: true, disconnectedAt: null as Date | null };
+let row: typeof connection | null;
+let role: string;
+
+beforeEach(() => {
+  row = { ...connection };
+  role = "OWNER";
+  mockCalls.length = 0;
+  mockKeys.mockClear();
+  mockAnswers["mcpConnection.findUnique"] = (args) => {
+    const key = (args?.where?.userId_clientId ?? {}) as { userId?: string; clientId?: string };
+    return row && key.userId === row.userId && key.clientId === row.clientId ? row : null;
+  };
+  mockAnswers["accountMembership.findFirst"] = () => ({ accountId: "acct_1", userId: "user_1" });
+  mockAnswers["accountMembership.findUnique"] = () => ({ role });
+  jest.spyOn(console, "log").mockImplementation(() => {});
+  jest.spyOn(console, "warn").mockImplementation(() => {});
+  jest.spyOn(console, "error").mockImplementation(() => {});
+  jest.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (String(url).endsWith("/.well-known/jwks.json")) return Response.json({ keys: [{ ...publicKey.export({ format: "jwk" }), kid: "k1", alg: "ES256", use: "sig", key_ops: ["verify"] }] });
+    // Every vendor has nothing: an error would be retried, and waited for.
+    return Response.json({}, { status: 404 });
+  });
+});
+afterEach(() => {
+  jest.useRealTimers();
+  jest.restoreAllMocks();
+});
+
+const URL_ = "https://hindsight.test/mcp";
+const ask = (method: string, params: Record<string, unknown> = {}, bearer: string | null = token(), headers: Record<string, string> = {}) =>
+  POST(
+    new Request(URL_, {
+      method: "POST",
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", ...(bearer ? { authorization: `Bearer ${bearer}` } : {}), ...headers },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    }),
+  );
+/** The reply, as JSON or as the one event a stream carries. */
+async function reply(res: Response) {
+  const text = await res.text();
+  const json = text.trimStart().startsWith("{") ? text : text.split("\n").filter((l) => l.startsWith("data: ")).map((l) => l.slice(6)).join("");
+  return JSON.parse(json) as { result: Record<string, any>; error?: { code: number; message: string } }; // eslint-disable-line @typescript-eslint/no-explicit-any
+}
+
+/** The 2026-07-28 revision: every request says which revision and who it is, with no handshake before it. */
+const NOW = "2026-07-28";
+const askNow = (method: string, params: Record<string, unknown> = {}) =>
+  ask(
+    method,
+    { ...params, _meta: { "io.modelcontextprotocol/protocolVersion": NOW, "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} } },
+    token(),
+    { "mcp-protocol-version": NOW, "mcp-method": method, ...(typeof params.name === "string" ? { "mcp-name": params.name } : {}) },
+  );
+
+/** What the guide's page lists (docs/guide/concepts/connected-apps.md). A change here is a change there. */
+const OFFERED: Array<[name: string, title: string]> = [
+  ["get_analysts", "Read the analysts"],
+  ["get_positions", "Read the account and its positions"],
+  ["get_stocks", "Read or screen stocks"],
+  ["get_trades", "Read the trades and what waits"],
+  ["get_playbooks", "Read the playbooks"],
+  ["get_market_context", "Read the market"],
+  ["get_writeups", "Read the write-ups"],
+  ["get_sec_filings", "Read SEC filings"],
+  ["get_news", "Read the news"],
+  ["get_settings", "Read the settings"],
+  ["get_discovery", "Read what discovery found"],
+  ["read_knowledge_library", "Read the trading library"],
+];
+
+describe("who gets in", () => {
+  const refusedWith = async (res: Response) => {
+    expect(res.status).toBe(401);
+    expect(res.headers.get("www-authenticate")).toContain('resource_metadata="https://hindsight.test/.well-known/oauth-protected-resource/mcp"');
+    expect(mockKeys).not.toHaveBeenCalled();
+  };
+
+  it("no token: a 401 that says where to sign in", async () => {
+    await refusedWith(await ask("tools/list", {}, null));
+    await refusedWith(await GET(new Request(URL_)));
+  });
+
+  it.each([
+    ["one that isn't a token", () => "nonsense"],
+    ["one signed with another key", () => token({}, stranger)],
+    ["an expired one", () => token({ exp: Math.floor(Date.now() / 1000) - 60 })],
+    ["a browser's own session, issued to no app", () => token({ client_id: undefined })],
+    ["an app this member never approved", () => token({ client_id: "app_2" })],
+    ["another member's token for a connected app", () => token({ sub: "user_2" })],
+  ])("refuses %s", async (_what, bad) => refusedWith(await ask("tools/list", {}, bad())));
+
+  it("refuses a disconnected app", async () => {
+    row!.disconnectedAt = new Date();
+    await refusedWith(await ask("tools/list"));
+  });
+
+  it("refuses an app connected to an account the member is no longer on", async () => {
+    row!.accountId = "acct_2";
+    await refusedWith(await ask("tools/list"));
+  });
+
+  it("checks a second token without asking Supabase for its keys again", async () => {
+    await ask("tools/list");
+    const before = (fetch as jest.Mock).mock.calls.length;
+    await ask("tools/list", {}, token({ iat: 1 }));
+    expect((fetch as jest.Mock).mock.calls.length).toBe(before);
+  });
+
+  it("says when the app last called, and reads the connection's own book", async () => {
+    await ask("tools/list");
+    expect(mockCalls.find((c) => c.op === "mcpConnection.update")?.args).toMatchObject({ where: { id: "conn_1" }, data: { lastUsedAt: expect.any(Date) } });
+    expect(mockKeys).toHaveBeenCalledWith("user_1", "LIVE");
+  });
+
+  it("names Supabase as the one sign-in server, for this address, at both places an app looks", async () => {
+    for (const [GETS, path] of [[metadata, "/.well-known/oauth-protected-resource/mcp"], [rootMetadata, "/.well-known/oauth-protected-resource"]] as const) {
+      const said = await GETS(new Request(`https://hindsight.test${path}`));
+      expect(await said.json()).toMatchObject({ resource: URL_, authorization_servers: [`${SUPABASE}/auth/v1`] });
+    }
+  });
+});
+
+describe("what an app is offered", () => {
+  it("the same list on both handshakes, each marked as reading only", async () => {
+    const hello = await reply(await ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }));
+    expect(hello.result).toMatchObject({ protocolVersion: "2025-06-18", serverInfo: { name: "hindsight" }, instructions: mcpInstructions() });
+    const discovered = await reply(await askNow("server/discover"));
+    expect(discovered.result).toMatchObject({ supportedVersions: expect.arrayContaining([NOW]), instructions: mcpInstructions() });
+
+    for (const listed of [await reply(await ask("tools/list")), await reply(await askNow("tools/list"))]) {
+      const tools = listed.result.tools as Array<{ name: string; title: string; annotations: unknown; outputSchema?: unknown }>;
+      expect(tools.map((t) => [t.name, t.title])).toEqual(OFFERED);
+      for (const t of tools) expect(t.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+      expect(tools.some((t) => t.outputSchema)).toBe(false);
+    }
+  });
+
+  it("the guide's page names every one of them", () => {
+    const page = readFileSync("docs/guide/concepts/connected-apps.md", "utf8");
+    for (const [name] of OFFERED) expect(page).toContain(`\`${name}\``);
+  });
+
+  it("nothing that trades is on the list, whatever the connection allows", () => {
+    const names: string[] = offeredTo({ readOnly: false });
+    for (const trade of ["place_trade", "add", "sell", "withdraw_trade", "propose_move"]) expect(names).not.toContain(trade);
+  });
+});
+
+describe("each tool is the one our own agents use", () => {
+  const caller: McpCaller = { connectionId: "conn_1", clientName: "ChatGPT", clientId: "app_1", userId: "user_1", accountId: "acct_1", environment: "LIVE", readOnly: true, expiresAt: 0 };
+  // Arguments for the ones that need some; the rest are read with none.
+  const ARGS: Partial<Record<McpToolName, Record<string, unknown>>> = {
+    get_stocks: { tickers: ["NVDA"] },
+    get_sec_filings: { ticker: "NVDA" },
+    get_news: { tickers: ["NVDA"] },
+    get_writeups: { agent: "Market Reviewer" },
+    read_knowledge_library: { topic: "archetype" },
+  };
+
+  it("its description and fields, as the SDK sends them to a model", async () => {
+    const toolset = (await toolsetFor(caller)) as ToolSet;
+    const { result } = await reply(await ask("tools/list"));
+    for (const t of result.tools as Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>) {
+      expect(t.description).toBe(toolset[t.name].description);
+      expect(t.inputSchema).toEqual(JSON.parse(JSON.stringify(await asSchema(toolset[t.name].inputSchema).jsonSchema)));
+    }
+  });
+
+  it.each(Object.keys(MCP_TOOLS) as McpToolName[])("%s: the text an agent reads is the text the app reads", async (tool) => {
+    // A reply carries its own time, so both are read at one.
+    jest.useFakeTimers({ now: Date.now(), doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout", "queueMicrotask", "performance", "hrtime"] });
+    const input = ARGS[tool] ?? {};
+    const bearer = token();
+    const [ours] = await makeCalls({ id: "ChatGPT" as never, calls: [{ tool, input }] as never }, { toolset: await toolsetFor(caller) } as never);
+    const { result } = await reply(await ask("tools/call", { name: tool, arguments: input }, bearer));
+    const made = ours.output as { ok: boolean; error?: string };
+    const read = ours.forModel as { type: string; value: unknown };
+    expect(result.content).toEqual([{ type: "text", text: made.ok ? (typeof read.value === "string" ? read.value : JSON.stringify(read.value)) : made.error }]);
+    expect(result.isError ?? false).toBe(!made.ok);
+    expect(result._meta[RESULT_KEY]).toMatchObject({ tool, result: { ok: made.ok } });
+    expect(result.structuredContent).toBeUndefined();
+  });
+
+  it("a read answers with its text, on both handshakes", async () => {
+    for (const { result } of [await reply(await ask("tools/call", { name: "get_playbooks", arguments: {} })), await reply(await askNow("tools/call", { name: "get_playbooks", arguments: {} }))]) {
+      expect(result.isError).toBeFalsy();
+      expect(result.content[0].text).toMatch(/^## The playbooks/);
+    }
+  });
+
+  it("arguments that don't fit come back as the tool's error, not a broken call", async () => {
+    const { result } = await reply(await ask("tools/call", { name: "get_playbooks", arguments: { names: 7 } }));
+    expect(result.isError).toBe(true);
+    expect(result.content[0].text).toContain("ChatGPT's call of get_playbooks doesn't fit its arguments");
+  });
+
+  it("a tool that isn't offered can't be called", async () => {
+    const said = await reply(await ask("tools/call", { name: "place_trade", arguments: {} }));
+    expect(said.error ?? said.result.isError).toBeTruthy();
+  });
+});

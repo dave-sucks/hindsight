@@ -31,7 +31,8 @@ import {
   ToolProgressTickerItem,
   ToolProgressTable,
 } from "@/components/ai-elements/tool-progress";
-import { ReadLineIcon, toolIcon, writes } from "@/components/agent/tool-icon";
+import { ReadLineIcon, toolIcon } from "@/components/agent/tool-icon";
+import { writes } from "@/lib/agent/tool-writes";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
 import { useState } from "react";
 import { cn } from "@/lib/utils";

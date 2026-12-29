@@ -13,29 +13,6 @@ type Icon = ComponentType<{ className?: string }>;
 
 const ReadIcon: Icon = ({ className }) => <HugeiconsIcon icon={AiScanTextIcon} className={className} />;
 
-/** The calls that change something; every other call reads. */
-const WRITES = new Set([
-  "place_trade",
-  "add",
-  "sell",
-  "withdraw_trade",
-  "propose_move",
-  "edit_triggers",
-  "write_note",
-  "set_conviction",
-  "set_catalyst_date",
-  "stop_watching",
-  "watch_again",
-  "watch_stock",
-  "pass_on_stock",
-  "record_thesis",
-  "update_thesis",
-  "dispatch_thesis_research",
-  "write_segment_transcript",
-]);
-
-export const writes = (toolName: string) => WRITES.has(toolName);
-
 export const ReadLineIcon = ReadIcon;
 
 /** The fold's icon: the web on a search, none on anything else. */
