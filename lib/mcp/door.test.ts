@@ -145,6 +145,8 @@ const CHANGES: Array<[name: string, title: string, readOnly: boolean, destructiv
   ["dispatch_thesis_research", "Send a stock to the Writer", false, false],
   ["wait_for_thesis_refresh", "Wait for the Writer", true, false],
 ];
+/** The ones an app answers in words alone; every other tool carries the view. */
+const WORDS_ONLY: string[] = [];
 
 describe("who gets in", () => {
   const refusedWith = async (res: Response) => {
@@ -272,7 +274,7 @@ describe("the view an app draws the replies in", () => {
     for (const send of [ask, askNow]) {
       const tools = (await reply(await send("tools/list"))).result.tools as Listed;
       const looks = tools.map((t) => (VIEW_LOOKS as readonly unknown[]).includes(lookOf(toolset[t.name])));
-      expect(looks).toContain(true);
+      expect(tools.filter((_t, i) => !looks[i]).map((t) => t.name)).toEqual(WORDS_ONLY);
       expect(tools.map((t) => (t._meta?.ui as { resourceUri?: string } | undefined)?.resourceUri)).toEqual(looks.map((has) => (has ? uri : undefined)));
       expect((await reply(await send("resources/list"))).result.resources).toEqual([expect.objectContaining({ ...page, _meta: expect.objectContaining({ ui: expect.objectContaining(page._meta.ui) }) })]);
       const read = (await reply(await send("resources/read", { uri }))).result.contents;

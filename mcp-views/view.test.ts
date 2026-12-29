@@ -57,6 +57,10 @@ describe("the theses (thesis-card)", () => {
   it("a saved thesis is under its label", () => {
     expect(drawn(FIXTURES.saved)).toContain("Wrote theses · 1");
   });
+  it("a thesis the app wrote is a card under the same label, and one that wasn't saved says why", () => {
+    expect(drawn(FIXTURES.submitted)).toContain("Wrote theses · 1");
+    expect(drawn(FIXTURES.submitRefused)).toContain("Saving the thesis on $NVDA");
+  });
   it("a call with no card to draw says its summary", () => {
     expect(drawn(FIXTURES.dispatchRefused)).toContain("Dispatch refused for $NVDA: written 3 minutes ago.");
   });

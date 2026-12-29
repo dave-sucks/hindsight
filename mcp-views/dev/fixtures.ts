@@ -64,6 +64,17 @@ export const FIXTURES = {
     tool: "record_thesis",
     result: ok("thesis-card", "Saved", { card: { thesis_id: "t1", ticker: "NVDA", company_name: "NVIDIA", direction: "LONG", status: "WATCHING", reasoning_summary: "Data center demand is still ahead of supply, and the base under $190 is the entry.", triggers: ["Buy if above $190 on the close", "Review every 30 days"] } }),
   },
+  /** A thesis the app wrote itself: a new one's card is what was saved (lib/agent/tools/submit-thesis.ts). */
+  submitted: {
+    tool: "submit_thesis",
+    args: { ticker: "NVDA", analyst_id: "a1" },
+    result: ok("thesis-card", "$NVDA's thesis is saved for Tech Leaders.", { status: "WATCHING", ticker: "NVDA", thesis_id: "th_nvda", card: { thesis_id: "th_nvda", ticker: "NVDA", direction: "LONG", status: "WATCHING", reasoning_summary: "Data center demand is still ahead of supply, and the base under $190 is the entry." } }),
+  },
+  submitRefused: {
+    tool: "submit_thesis",
+    args: { ticker: "NVDA", analyst_id: "a1" },
+    result: ok("tool-ui", "$NVDA's thesis was not saved.", { status: "FAILED", ticker: "NVDA", items: [{ kind: "generic", text: "setup_id: not one of this analyst's playbooks." }] }, { progressLabel: "Saving the thesis on $NVDA" }),
+  },
   newAnalyst: { tool: "suggest_config", result: ok("config-preview", "Drift Hunter", DRIFT_HUNTER) },
   changedAnalyst: {
     tool: "suggest_config",
