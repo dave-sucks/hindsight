@@ -10,7 +10,7 @@ import { pickProposalOrder } from "@/lib/trade-status";
 import { agentWatchDays } from "@/lib/agent/triggers/agent-watch";
 import { getAccountId } from "@/lib/auth/account";
 import { requireEditor } from "@/lib/auth/editor";
-import { changeAnalyst, createAnalyst, STORED_FOR_PATCH, type BuilderConfig, type SavedBy } from "@/lib/analyst-save";
+import { changeAnalyst, createAnalyst, STORED_FOR_PATCH, type BuilderConfig } from "@/lib/analyst-save";
 import { normalizeAnalystPatch } from "@/lib/analyst-settings";
 import {
   opinionSummary,
@@ -498,17 +498,8 @@ export async function getAnalystDetail(
 
 // ── Create and Apply (the save itself: lib/analyst-save.ts) ─────────────────
 
-/** The signed-in member, on their account. */
-async function signedIn(): Promise<SavedBy> {
-  const userId = await getCurrentUserId();
-  if (!userId) throw new Error("Not authenticated");
-  const accountId = await getAccountId(userId);
-  if (!accountId) throw new Error("No account");
-  return { userId, accountId };
-}
-
 export async function createAnalystFromBuilder(data: BuilderConfig): Promise<{ id: string }> {
-  return createAnalyst(await signedIn(), data);
+  return createAnalyst(await requireEditor(), data);
 }
 
 // ── updateAnalystField (direct inline edit of a single config field) ──────────
@@ -548,7 +539,7 @@ export async function updateAnalystField(
   field: UpdatableField,
   value: unknown,
 ): Promise<void> {
-  const { accountId } = await signedIn();
+  const { accountId } = await requireEditor();
   const stored = await prisma.agentConfig.findFirst({
     where: { id, accountId },
     select: { id: true, ...STORED_FOR_PATCH },
@@ -664,7 +655,7 @@ export async function retireAnalyst(analystId: string): Promise<{ refused: strin
 }
 
 export async function updateAnalystFromBuilder(id: string, data: Partial<BuilderConfig>): Promise<void> {
-  return changeAnalyst(await signedIn(), id, data);
+  return changeAnalyst(await requireEditor(), id, data);
 }
 
 /**

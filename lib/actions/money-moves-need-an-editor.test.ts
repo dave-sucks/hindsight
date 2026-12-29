@@ -1,6 +1,6 @@
 /**
- * Every action a browser can call that sells, cancels or moves an analyst
- * between Paper and Live: signed in, an owner or an editor, on your own account.
+ * Every action a browser can call that sells, cancels, or creates, changes or
+ * moves an analyst: signed in, an owner or an editor, on your own account.
  *
  * Before this, Close and Cancel checked nothing (any position id sold, Live
  * included, as "your own click"), the reconcile actions and promote / demote /
@@ -64,7 +64,7 @@ jest.mock("@/lib/proposals/watch-ends", () => ({
 import { cancelTrade, closeTrade } from "@/lib/actions/trade.actions";
 import { closeStaleDbRow, liquidateOrphan, trustAlpacaQty } from "@/lib/actions/sync-reconcile.actions";
 import { closeAllLivePositionsAndDemote, demoteAnalystToPaper, promoteAnalystToLive } from "@/lib/actions/promote-analyst.actions";
-import { retireAnalyst, setAnalystPaused } from "@/lib/actions/analyst.actions";
+import { createAnalystFromBuilder, retireAnalyst, setAnalystPaused, updateAnalystField, updateAnalystFromBuilder } from "@/lib/actions/analyst.actions";
 
 /** What the action said, whether it threw it or returned it. */
 const said = (p: Promise<unknown>): Promise<string> =>
@@ -97,6 +97,9 @@ const ACTIONS: Array<[string, () => Promise<unknown>]> = [
   ["Retire analyst", () => retireAnalyst("analyst_pead")],
   ["Pause an analyst", () => setAnalystPaused("analyst_pead", true)],
   ["Resume an analyst", () => setAnalystPaused("analyst_pead", false)],
+  ["Create an analyst", () => createAnalystFromBuilder({ name: "New", analystPrompt: "x" } as never)],
+  ["Apply a change to an analyst", () => updateAnalystFromBuilder("analyst_pead", { name: "Renamed" })],
+  ["Change an analyst's trade size", () => updateAnalystField("analyst_pead", "tradeSize", 9000)],
 ];
 
 describe.each(ACTIONS)("%s", (_name, act) => {

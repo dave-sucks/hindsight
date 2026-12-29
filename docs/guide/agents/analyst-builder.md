@@ -69,7 +69,7 @@ When you accept, the analyst is created in one step:
 
 The editor's proposal saves the same fields, with no direction and the money only when you name an amount; it can remove a market-cap bound. A field it leaves out keeps its value, and changing the playbooks later leaves the Triggers tab as it is. Its watchlist only adds: each new name lands as a seed, a stock the analyst already holds or watches gets nothing beside it, and a stock left out stays watched. Its change list shows only the names Apply adds, and no row for a field it leaves out. A watch is dropped from its own page, or by a run.
 
-Every save goes through one check, whether it comes from Create, the editor or Settings. A trade size or most in one stock under $100 is refused with its reason; each is saved as typed, and most in one stock under the trade size caps a full buy at it. A $0 market cap means no bound. Tickers are cleaned and saved once. An empty strategy keeps the one you have.
+Only an owner or an editor can save; a view-only member can't create or change an analyst. Every save goes through one check, whether it comes from Create, the editor or Settings. A trade size or most in one stock under $100 is refused with its reason; each is saved as typed, and most in one stock under the trade size caps a full buy at it. A $0 market cap means no bound. Tickers are cleaned and saved once. An empty strategy keeps the one you have.
 
 From then on the analyst runs on its run days like any other.
 
