@@ -62,6 +62,7 @@ The agents that work on a stock have the same five sections, in the same order: 
 - **[Situations](concepts/situations.md):** why a stock is in front of its analyst today, each with one short skill that says what to find out.
 - **[How a review works](concepts/reviews.md):** one analyst answers one stock: what the news did to the case, what the stock is worth at today's price and whether to act, saved as one note.
 - **[Approvals](concepts/approvals.md):** analysts propose, you approve, and a proposal waits the trading days you set (3 by default) until you answer it, its analyst takes it back or replaces it, or its days run out. The close takes none down.
+- **[ChatGPT and Claude](concepts/connected-apps.md):** ask about your desk from either one: how to connect it, what it can read, and that it can never trade or answer a proposal.
 - **[Performance](concepts/performance.md):** the page that says how the trades did, what the agents decided and how it turned out against the S&P, and whether the runs worked.
 - **[Price targets](concepts/price-targets.md):** the house sets none, and there is no plan. A stock has its triggers (its playbook's triggers and any written by hand); Wall Street's targets are a card, and a price a trigger can watch.
 

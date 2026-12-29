@@ -1,6 +1,6 @@
 # Hindsight in ChatGPT and Claude (the MCP server)
 
-> A plan, not built. Written Dec 28, 2026. The owner's answers the same day are in §9: sign-in through Supabase with no new vendor, no tool that makes or changes a trade, and theses and analysts writable from outside.
+> PR 1 is built; PRs 2 to 5 are still the plan. Written Dec 28, 2026. The owner's answers the same day are in §9: sign-in through Supabase with no new vendor, no tool that makes or changes a trade, and theses and analysts writable from outside.
 >
 > **Layer:** a tool (one new way in to the tools the chat already has) and an owner's setting (what each connected app may do). No agent's instructions, context or decisions change.
 
@@ -66,7 +66,7 @@ So `/runs` shows "ChatGPT · Dec 28" like any chat, with each tool row, and a st
 
 ### What the outside model is told
 
-One file, `lib/agent/engine/agents/connector.md`, sent as the server's instructions when the app connects. It is short, because ChatGPT reads the first 512 characters most closely: what Hindsight is, that the analysts and the account are read first (`get_analysts`, `get_positions`), that every trade is a proposal the owner answers himself, and that a price is a trigger, never words in a note. It imports nothing and code writes none of it.
+One file, `lib/mcp/instructions.md`, sent as the server's instructions when the app connects. It is short, because ChatGPT reads the first 512 characters most closely: what Hindsight is, that the analysts and the account are read first (`get_analysts`, `get_positions`), that every trade is a proposal the owner answers himself, and that a price is a trigger, never words in a note. It imports nothing and code writes none of it.
 
 This is the part that carries least. The chat's training (`chat.md`: lead with the call, the whole book with every trade, a waiting sale judged against the plan) reaches an outside model only as far as that app reads our text. Claude can also load longer material as a skill from the server, and the chat's advice text can be offered that way later. What does carry in full is everything the tools do: each reply states the consequence in numbers, and each refusal names the setting and the next move.
 
@@ -88,7 +88,7 @@ The chat's list without its trades, plus three reads, the thesis save and the an
 - **A trigger is part of a thesis, so `edit_triggers` stays.** A buy trigger written from outside trades nothing by itself: when it fires, the stock's analyst looks and decides, and its trade goes through your approval switch, as for a trigger the chat writes. Making a trigger Auto on a buy, add or trim stays yours alone, in Hindsight.
 - **Two ways to a thesis.** The outside model can send a stock to the Writer with what it found. Or it can write the thesis itself and save it with `submit_thesis`: the form the Writer fills, run through the Writer's save and every check on it (`lib/agent/run-thesis-writer.ts`), so there is still one save. Its reply lists the stock's triggers as saved and anything refused, as the Writer reads it. Activity says which app wrote it. What it does not get is the Writer's training (`research-rules.md`); that text is offered to the app as the instructions for this tool, and how well an outside model follows it is judged on the theses it saves.
 - **An analyst is saved on your click.** The model suggests a new analyst or a change, the view shows it side by side as the builder's panel does, and Create or Apply is yours: an analyst's sizes and universe are your settings.
-- Each tool tells the app whether it only reads. The app uses that to decide when to ask you before a call. The list of tools that write already exists (`writes`, `components/agent/tool-icon.tsx`) and moves beside the tools.
+- Each tool tells the app whether it only reads. The app uses that to decide when to ask you before a call. The list of tools that write is `writes`, in `lib/agent/tool-writes.ts`.
 - Claude ends a call at 240 seconds, and the Writer takes 3 to 4 minutes. The send returns at once, as now, and the wait is capped under that limit here; it already answers "still working" and can be asked again.
 - The model reads text, as our agents do (`forModel`). The rows a view draws travel beside it where only the view sees them, so no fact is sent to the model twice. Next March's change to the result shape then touches one file, the adapter.
 
@@ -121,7 +121,7 @@ No paid scoring: nothing an agent is sent changes.
 
 - **Same words both ways.** One test calls each tool through the engine's path and through the MCP adapter and compares the description, the fields and the model's text. Every existing tool test passes unchanged.
 - **The tool list is pinned.** A test like `tool-definitions-stable.test.ts` fails when a tool's outside name, fields or read-only mark changes without the guide.
-- **The protocol.** The official conformance suite and the MCP Inspector run against a preview deploy.
+- **The protocol.** The official conformance suite and the MCP Inspector run against the real route on this machine, with stand-in tools and a stand-in sign-in. A preview deploy sits behind Vercel's own login, so they can't reach one.
 - **Sign-in.** A token for another audience, an expired one, a disconnected app and a view-only member are each refused, in tests.
 - **The real apps.** Once the owner has switched sign-in on, each part is walked through in ChatGPT and Claude from a written list. That is the first time the open facts in §8 are answered.
 
@@ -139,7 +139,7 @@ One job each, merged in this order. Each is built by its own session and reviewe
 
 Later, judged on live conversations first: the chat's longer advice text offered as a skill, a framed page of the app, and the terminal client once Supabase allows it.
 
-The guide gets a page (`docs/guide/agents/connector.md`) and a line in the architecture's "One place for each thing" in the PR that makes each true.
+The guide gets a page (`docs/guide/concepts/connected-apps.md`) and a line in the architecture's "One place for each thing" in the PR that makes each true.
 
 **Before the first use**, the owner switches on the OAuth server in the Supabase dashboard and names the consent page's address there, then adds the server's address in ChatGPT and in Claude. The steps are in the guide page. Until then nothing can sign in, so the build is proved by its tests and the protocol's own checks, and by the real apps only once those switches are on.
 
@@ -157,7 +157,6 @@ The guide gets a page (`docs/guide/agents/connector.md`) and a line in the archi
 - How ChatGPT and Claude each fold a view when a conversation makes several reads in a row. If every read draws a table, the views go only on what you act on and on a read of one stock.
 - Whether each app asks the owner's question (the protocol's way) today, and how it looks.
 - Whether Claude offers your organization a framed page.
-- What a Supabase token an outside app holds can do at Supabase's own sign-in service (change the email or the password), and how to close it if it can.
 - Any limit on the number of tools or the size of the view.
 
 ## 9. What the owner decided (Dec 28, 2026)
@@ -176,7 +175,8 @@ Supabase Auth can act as the sign-in server for outside apps (its OAuth 2.1 serv
 The first draft of this plan picked WorkOS, for one reason: the token Supabase hands ChatGPT or Claude is your ordinary user token, not one made only for our server. Checked against the database on Dec 28, that matters little here:
 
 - All 46 tables are locked to a user token. The two exceptions let you read your own positions and their events, which the server lets the app read anyway. Nothing can be written.
-- The app's own routes take the browser's cookie, not a token, so the token opens none of them.
+- The app's own pages and routes now refuse it. The first draft said they already did, because they take the browser's cookie and not a token. That was wrong: the cookie holds the same kind of token, so an app could have put its own in one and used the whole web app. `getSessionUser` (`lib/auth/session.ts`) now turns away a token issued to an app.
+- Supabase's own sign-in service refuses it too, since its version 2.198 (this project runs 2.200). It can't change the email or password, approve or remove a connected app, or touch another way of signing in. It can still read the user's record there: the email, the profile and how they sign in. Supabase calls that temporary. Supabase says so in that version's release notes, not yet in its guides, and there is no setting to switch.
 - With no trade tool on the server, the most a token can do through us is what §3 lists.
 
 What Supabase's server lacks today, and what each costs:
@@ -184,11 +184,13 @@ What Supabase's server lacks today, and what each costs:
 | Missing | What it means | What we do |
 |---|---|---|
 | The new way apps register (CIMD). Issue open; an outside contributor's PR is unmerged | ChatGPT and Claude register the older way, which the standard keeps until mid-2027 at the earliest | Nothing now. When Supabase ships it, it is a switch. If it hasn't by the time the old way is removed, the sign-in server is swapped behind the one function |
-| A token that names our server as its audience | The token is a general one (above) | The server checks the token's signature, its user and the app it was issued to, and the connection's row, on every call |
+| A token that names our server as its audience | The token is a general one (above) | The server checks the token's signature, its user and the app it was issued to, and the connection's row, on every call. Supabase's docs do describe a way to set the audience per app, a Custom Access Token Hook. It isn't built: the hook runs on every sign-in, yours included, and these checks already refuse every token it would |
 | Scopes of our own | Supabase can't mark a token read-only | "Read only" is the connection's own setting, checked by the server |
 | Any port for a terminal app's sign-in | Claude Code in the terminal can't connect. ChatGPT and Claude on the web, desktop and phone can | Nothing; it comes when Supabase ships it |
 
-One thing to switch on in Supabase: asymmetric signing keys, so the server can check a token against Supabase's public key, as `getSessionUser` already does for the session.
+Supabase signs with an asymmetric key, which this project already has, so the server checks a token against Supabase's public key, as `getSessionUser` does for the session.
+
+Supabase also remembers a yes and answers the same app's next ask by itself. So Disconnect ends the access here first and then takes the yes back at Supabase, and the consent page clears one left standing and asks for one more try.
 
 ## 11. Sources
 
@@ -196,6 +198,6 @@ One thing to switch on in Supabase: asymmetric signing keys, so the server can c
 - Libraries: github.com/modelcontextprotocol/typescript-sdk, github.com/vercel/mcp-handler, vercel.com/docs/mcp/build/nextjs, github.com/modelcontextprotocol/ext-apps
 - Claude: claude.com/docs/connectors/building (authentication, elicitation, skills, mcp-apps, review-criteria), claude.com/docs/connectors/custom/add-unlisted
 - ChatGPT: developers.openai.com/apps-sdk (reference, build/auth, mcp-apps-in-chatgpt, app-submission-guidelines), developers.openai.com/plugins/build/mcp-server, help.openai.com/en/articles/12584461
-- Sign-in: supabase.com/docs/guides/auth/oauth-server, github.com/supabase/auth issues 2850, 2610, 2977, 2703, 2944; workos.com/docs/authkit/mcp
+- Sign-in: supabase.com/docs/guides/auth/oauth-server (token-security for the hook), github.com/supabase/auth release v2.198.0 (what an app's token is refused), issues 2850, 2610, 2977, 2703, 2944; workos.com/docs/authkit/mcp
 - WebMCP: developer.chrome.com/docs/ai/webmcp
 - Tool design: anthropic.com/engineering/writing-tools-for-agents, developers.openai.com/plugins/plan/tools

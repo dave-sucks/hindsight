@@ -25,7 +25,8 @@ export const getSessionUser = cache(async (): Promise<SessionUser | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.auth.getClaims();
   const claims = data?.claims;
-  if (error || !claims?.sub) return null;
+  // A token issued to an outside app (lib/mcp/) is no browser session: in a cookie it would open the whole app, approvals included.
+  if (error || !claims?.sub || claims.client_id) return null;
   return {
     id: claims.sub,
     email: typeof claims.email === "string" && claims.email ? claims.email : undefined,

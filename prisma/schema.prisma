@@ -18,6 +18,7 @@ model User {
   createdAt         DateTime            @default(now()) @map("created_at")
   watchlist         WatchlistItem[]
   memberships       AccountMembership[]
+  mcpConnections    McpConnection[]
 
   @@map("users")
 }
@@ -122,8 +123,9 @@ model Account {
   playbooks         Json      @default("{}")
   playbooksSeededAt DateTime?
 
-  memberships AccountMembership[]
-  invites     AccountInvite[]
+  memberships    AccountMembership[]
+  invites        AccountInvite[]
+  mcpConnections McpConnection[]
 }
 
 enum MemberRole {
@@ -170,6 +172,30 @@ model AccountInvite {
 
   @@index([accountId])
   @@index([token])
+}
+
+/// An outside app (ChatGPT, Claude) a member connected to Hindsight's tools
+/// over MCP, saved when they approve it on the consent page. The server reads
+/// it on every request (lib/mcp/context.ts), so an edit in Settings →
+/// Connections holds from the next call.
+model McpConnection {
+  id             String    @id @default(cuid())
+  accountId      String
+  userId         String
+  // The app's id and name, as it registered with the sign-in server.
+  clientId       String
+  clientName     String
+  environment    String    @default("PAPER") // "PAPER" | "LIVE": the book its tools read
+  readOnly       Boolean   @default(true) // on, no tool that changes anything is offered
+  lastUsedAt     DateTime?
+  disconnectedAt DateTime? // set, every request is refused until the member approves the app again
+  createdAt      DateTime  @default(now())
+
+  account Account @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, clientId])
+  @@index([accountId])
 }
 
 model WatchlistItem {
