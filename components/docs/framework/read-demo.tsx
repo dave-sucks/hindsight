@@ -11,7 +11,7 @@
 
 import { useState } from "react";
 import { AnalystCards } from "@/components/domain/analyst-consensus";
-import { ConvictionChip, StatusPill } from "@/components/domain/thesis-header";
+import { ConvictionChip, StatusPill } from "@/components/domain/thesis-parts";
 import { StatGrid } from "@/components/stocks/StatGrid";
 import { Badge } from "@/components/ui/badge";
 import { ChipTabs } from "@/components/ui/chip-tabs";

@@ -17,7 +17,7 @@ import { ChevronsUpDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { READING_TEXT } from "@/components/domain/reading-text";
 import { StockLogo } from "@/components/StockLogo";
-import { StatusDot } from "@/components/ui/trade-row";
+import { StatusDot } from "@/components/ui/status-dot";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format";
 import { TRADE_DOT } from "@/lib/trade-tag";
