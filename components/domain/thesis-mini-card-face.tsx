@@ -61,7 +61,7 @@ export function ThesisMiniCardFace({
             </div>
 
             {/* The stock, as the sheet draws it; no links of its own, the card is the click. */}
-            <StockRow ticker={thesis.ticker} displayName={thesis.company_name ?? quote?.companyName ?? thesis.ticker} href={null} />
+            <StockRow ticker={thesis.ticker} displayName={thesis.company_name ?? quote?.companyName ?? ""} href={null} />
 
             {/* The live price and the day's move, one size: the price in the text's color, the move in its own. */}
             {quote?.currentPrice != null ? (

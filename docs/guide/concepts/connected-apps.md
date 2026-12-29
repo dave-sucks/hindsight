@@ -65,7 +65,7 @@ What you and the app said to each other stays in the app; Hindsight never sees i
 ChatGPT and Claude can draw Hindsight's answers as well as talk about them. Each answer comes with the same tables and rows you see on a run's page: your stocks with their prices and triggers, the trades, the market.
 
 - **A stock's row opens its thesis,** in full screen where the app has one. **Back** returns to the list.
-- **A thesis the app saves** is shown as its card.
+- **A thesis the app saves** is one line, "Wrote theses · 1", that opens to its card.
 - **A trade waiting for you** is shown with its reason and an **Open in Hindsight** button. You answer it there, never in the chat.
 - **Light or dark** follows the app. The picture is a snapshot from when it was asked: prices in it don't move.
 
