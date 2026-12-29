@@ -52,7 +52,7 @@ It can also draft an [analyst](analysts.md), which saves nothing until you click
 
 ### What stays yours
 
-Nothing an app writes acts on a trade unless you or one of our analysts decides it, and it changes only the account you connected it to.
+Nothing an app writes buys or sells unless you or one of our analysts decides it, and it changes only the account you connected it to.
 
 - **It changes one account.** A stock or an analyst on the other account is refused, and the app is told that you can move it in Settings → Connections. A stock we hold is on the account its shares are in; any other is on its analyst's. A note to every run is read on both accounts, so an app connected to one can write it only while no analyst trades the other.
 - **A stock with a buy under way stays watched.** While a buy waits for your answer, or one you approved hasn't filled, the app can't stop the watch, pass on the stock, or add, change or take off its Stop watching line (a move to another playbook included), nor move the event date such a line counts from. It is told why, and that the buy is yours to answer here first. A Stop watching line it saved while no buy waited is a trigger like any other: if it fires later, it ends the watch, and with it a buy an analyst has proposed since.
