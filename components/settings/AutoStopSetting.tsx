@@ -1,10 +1,11 @@
 "use client";
 
 /**
- * Stop when buying — one row: its name and what it does on the left, the
- * percent and the switch on the right. On the account's Triggers page and on
- * each analyst's Triggers tab. An analyst shows the account's values until it
- * is given its own.
+ * Stop when buying — one row: its name on the left, the percent and the
+ * switch on the right. On the account's Triggers page and on each analyst's
+ * Triggers tab, where what it does reads under the row at full width (the tab
+ * is too narrow to hold it beside the controls). An analyst shows the
+ * account's values until it is given its own.
  */
 
 import { useEffect, useState, useTransition } from "react";
@@ -61,15 +62,7 @@ export function AutoStopSetting({ level, ownerId }: { level: "account" | "analys
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between gap-4">
-        {/* The account page's section names and explains it; an analyst's tab has no heading, so the row does. */}
-        {level === "account" ? (
-          <Label htmlFor={id}>Automatically set Stop Limits when Buying a Stock</Label>
-        ) : (
-          <div className="min-w-0 space-y-0.5">
-            <Label htmlFor={id}>Stop when buying</Label>
-            <p className="text-xs text-muted-foreground">Sets a stop this far under the buy price when a stock is bought. It is also this analyst&apos;s widest stop: no agent sets one further under the buy. When it fires, the sale goes straight to you, or sells if sales don&apos;t need your approval.</p>
-          </div>
-        )}
+        <Label htmlFor={id}>{level === "account" ? "Automatically set Stop Limits when Buying a Stock" : "Stop when buying"}</Label>
         <div className="flex shrink-0 items-center gap-2">
           <div className="w-20">
             <InputGroup>
@@ -94,14 +87,21 @@ export function AutoStopSetting({ level, ownerId }: { level: "account" | "analys
           <Switch id={id} checked={on} disabled={locked} onCheckedChange={(v) => save({ on: v, pct })} />
         </div>
       </div>
+      {/* The account page's section explains it; an analyst's tab has no heading, so it reads here. */}
       {level === "analyst" ? (
-        own ? (
-          <Button variant="link" size="xs" disabled={locked} onClick={() => save({ reset: true })}>
-            Use account setting
-          </Button>
-        ) : (
-          <p className="text-xs text-muted-foreground">The account&apos;s setting.</p>
-        )
+        <>
+          <p className="text-xs text-muted-foreground">Sets a stop this far under the buy price when a stock is bought. It is also this analyst&apos;s widest stop: no agent sets one further under the buy. When it fires, the sale goes straight to you, or sells if sales don&apos;t need your approval.</p>
+          {own ? (
+            // Pulled left by the button's own padding, so its words line up with the text above.
+            <div className="-ml-2">
+              <Button variant="link" size="xs" disabled={locked} onClick={() => save({ reset: true })}>
+                Use account setting
+              </Button>
+            </div>
+          ) : (
+            <p className="text-xs text-muted-foreground">The account&apos;s setting.</p>
+          )}
+        </>
       ) : null}
     </div>
   );

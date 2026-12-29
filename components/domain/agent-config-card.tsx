@@ -129,7 +129,7 @@ export function AgentConfigCard({
           mono
         />
         <InfoRow label="Max Positions" value={String(maxOpenPositions)} mono />
-        <InfoRow label="Setups" value={setupIds.length ? setupIds.join(", ") : "Whole playbook"} border={false} />
+        <InfoRow label="Playbooks" value={setupIds.length ? setupIds.join(", ") : "Every playbook"} border={false} />
       </div>
 
       {/* ── Universe (sectors / market cap) ────────── */}

@@ -95,7 +95,7 @@ export const CHANGE_GROUPS: Record<ChangeGroup, { label: string; fields: { key: 
     label: "Trading Rules",
     fields: [
       { key: "directionBias", label: "Direction" },
-      { key: "setupIds", label: "Setups" },
+      { key: "setupIds", label: "Playbooks" },
       { key: "tradeSize", label: "Trade Size" },
       { key: "maxOpenPositions", label: "Max Positions" },
     ],
