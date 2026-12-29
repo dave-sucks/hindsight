@@ -38,6 +38,7 @@ export async function stopWatching(args: {
     thesisId: args.thesisId,
     reason: line,
     buysWhy: line,
+    fromApp: false,
     line: {
       type: "TRIGGER_FIRED",
       summary: line,

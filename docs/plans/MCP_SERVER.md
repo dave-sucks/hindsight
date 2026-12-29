@@ -1,6 +1,6 @@
 # Hindsight in ChatGPT and Claude (the MCP server)
 
-> PR 1 is built; PRs 2 to 5 are still the plan. Written Dec 28, 2026. The owner's answers the same day are in §9: sign-in through Supabase with no new vendor, no tool that makes or changes a trade, and theses and analysts writable from outside.
+> PRs 1 and 2 are built; PRs 3 to 5 are still the plan. Written Dec 28, 2026. The owner's answers the same day are in §9: sign-in through Supabase with no new vendor, no tool that makes or changes a trade, and theses and analysts writable from outside.
 >
 > **Layer:** a tool (one new way in to the tools the chat already has) and an owner's setting (what each connected app may do). No agent's instructions, context or decisions change.
 
@@ -52,7 +52,7 @@ The address is one fixed URL on our domain, `/mcp`, chosen once: both apps deriv
 Settings → Connections already lists Alpaca. Each app you connect becomes one more row there, made when you sign in from it:
 
 - which app it is and when it last called;
-- **its book:** paper or live, chosen on the consent screen. A tool reads the run's book from its context, and there is no page to read it from here;
+- **its book:** paper or live, chosen on the consent screen, and the only one it changes. A tool reads the run's book from its context, and there is no page to read it from here;
 - **what it may do:** read only, or read and act;
 - Disconnect, which ends its access at once.
 
@@ -62,7 +62,7 @@ These are hard stops of the kind the owner owns: they apply to every tool the sa
 
 A write needs a run to belong to (a note, a trade and a trigger edit all record their run). The server opens one chat run per connected app per New York day, the same kind the chat opens with no analyst pinned, so each write acts for the stock's own analyst under that analyst's rules. Every call and its reply is saved on that run's thread.
 
-So `/runs` shows "ChatGPT · Dec 28" like any chat, with each tool row, and a stock's Activity says where a change came from. The app's own words between calls are not ours to see and are not saved.
+So the Agents page's Runs tab shows "ChatGPT · Dec 28", with each tool row, and a stock's Activity opens that run from the change. The tab leaves our own chats out (they are listed in `/chat`); an app's day is listed there because nothing else shows it, and its page takes no messages. The app's own words between calls are not ours to see and are not saved.
 
 ### What the outside model is told
 
@@ -84,17 +84,20 @@ The chat's list without its trades, plus three reads, the thesis save and the an
 | Left out, the owner's call | `place_trade`, `sell`, `add`; approving or declining a proposal | |
 | Not carried | `web_search` (the app has its own), `ask_question` (the app asks in its own words) | |
 
+- **An app can't end a buy.** In the chat, `stop_watching`, and `pass_on_stock` on a watched stock, withdraw a buy still waiting for you and cancel an approved one that hasn't filled. From an app both are refused before anything changes, with the reason: the buy is yours to answer in Hindsight, then the app can stop the watch. The refusal is where a watch's buys are withdrawn and cancelled (`lib/proposals/watch-ends.ts`), so every tool that gets there from an app meets it. Its other way there is a Stop watching line, which ends the buy when it fires: while a buy waits, an app can't add, change or take off one, a playbook's own included, or move the event date one counts from. A line saved while no buy waited, that later ends a buy an analyst proposes, is the trigger doing its job.
 - **No trade can start here.** The server's list has no tool that buys, sells, adds, withdraws or answers a proposal. `get_trades` still reads the queue, and a waiting proposal draws as its card with a link that opens it in Hindsight, where you answer it.
-- **A trigger is part of a thesis, so `edit_triggers` stays.** A buy trigger written from outside trades nothing by itself: when it fires, the stock's analyst looks and decides, and its trade goes through your approval switch, as for a trigger the chat writes. Making a trigger Auto on a buy, add or trim stays yours alone, in Hindsight.
+- **A trigger is part of a thesis, so `edit_triggers` stays.** A buy trigger written from outside trades nothing by itself: when it fires, the stock's analyst looks and decides, and its trade goes through your approval switch, as for a trigger the chat writes. An Auto trigger trades with no analyst deciding, so from an app every one is yours, a sale included: it can't set one, or change, override or remove one. A trigger you set is yours too, as it is from an analyst.
+- **It changes only the account it is connected to.** A write to a stock or an analyst on the other account is refused, with where you change the connection's account. The reads of analysts and stocks list both accounts, each marked, as the chat's do; cash, positions and trades are the connection's.
+- **Three new stocks a day go to the Writer from an app,** as from the Portfolio Manager's run: each is a paid run.
 - **Two ways to a thesis.** The outside model can send a stock to the Writer with what it found. Or it can write the thesis itself and save it with `submit_thesis`: the form the Writer fills, run through the Writer's save and every check on it (`lib/agent/run-thesis-writer.ts`), so there is still one save. Its reply lists the stock's triggers as saved and anything refused, as the Writer reads it. Activity says which app wrote it. What it does not get is the Writer's training (`research-rules.md`); that text is offered to the app as the instructions for this tool, and how well an outside model follows it is judged on the theses it saves.
 - **An analyst is saved on your click.** The model suggests a new analyst or a change, the view shows it side by side as the builder's panel does, and Create or Apply is yours: an analyst's sizes and universe are your settings.
 - Each tool tells the app whether it only reads. The app uses that to decide when to ask you before a call. The list of tools that write is `writes`, in `lib/agent/tool-writes.ts`.
-- Claude ends a call at 240 seconds, and the Writer takes 3 to 4 minutes. The send returns at once, as now, and the wait is capped under that limit here; it already answers "still working" and can be asked again.
+- Claude ends a call at 240 seconds, and the Writer takes 3 to 4 minutes. The send returns at once, as now. The wait takes the caller's limit from the tool context (180 seconds here), and its answer says the Writer is still working and to call again.
 - The model reads text, as our agents do (`forModel`). The rows a view draws travel beside it where only the view sees them, so no fact is sent to the model twice. Next March's change to the result shape then touches one file, the adapter.
 
 ### The owner's yes
 
-In the chat, an edit your setting keeps for you (lowering a floor) pauses and asks, with Approve and Deny (`lib/agent/owners-yes.ts`). The protocol has the same thing: the call returns a question, the app shows it to you, and your answer comes back with the retried call. Where an app can't ask, the tool's own refusal stands, as in every other run.
+In the chat, an edit your setting keeps for you (lowering a floor) pauses and asks, with Approve and Deny (`lib/agent/owners-yes.ts`). The protocol has the same thing: the call returns a question, the app shows it to you, and your answer comes back with the retried call. It works only for an app on the 2026-07-28 revision that says it can ask: the older handshake keeps nothing between requests, so the question can't come back. An answer counts once: it is bound to the stock's Activity as it stood, which the change adds a line to. Where an app can't ask, the tool's own refusal stands, as in every other run, with a line that the owner can make the change here.
 
 ### The views
 
@@ -162,7 +165,7 @@ The guide gets a page (`docs/guide/concepts/connected-apps.md`) and a line in th
 ## 9. What the owner decided (Dec 28, 2026)
 
 1. **Sign-in is Supabase's own.** No new vendor and nothing new to pay for (§10).
-2. **No trades from outside.** No tool that makes or changes a trade, and no approving or declining. So a connection needs no say over the live account beyond reading it.
+2. **No trades from outside.** No tool that makes or changes a trade, and no approving or declining.
 3. **Theses are writable from outside:** created and edited, through the Writer's save, and by sending a stock to the Writer.
 4. **Analysts are writable from outside:** created and edited, each saved on the owner's click.
 

@@ -14,6 +14,7 @@
  */
 import { isTradingDay, tradingDaysBetween } from "@/lib/market-hours";
 import { conditionsOf, shapeOf } from "./condition";
+import type { Trigger } from "./types";
 import { afterBuyUntilOf, namedDayOf, untilOf } from "./condition/measures/schedule";
 
 const DAY = 86_400_000;
@@ -98,3 +99,13 @@ export function fireDateLabel(d: FireDate): string {
   const day = d.on.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/New_York" });
   return d.dateOnly ? `fires ${day}` : `can first fire ${day}`;
 }
+
+/** A line whose condition counts days from the event date. */
+export const countsFromTheEvent = (t: Pick<Trigger, "predicate">): boolean => {
+  try {
+    const w = shapeOf(t.predicate);
+    return w != null && conditionsOf(w).some((c) => c.watch === "from_date" && c.variable === "event");
+  } catch {
+    return false;
+  }
+};

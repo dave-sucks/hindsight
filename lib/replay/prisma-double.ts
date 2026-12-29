@@ -402,6 +402,16 @@ export function prismaDouble(seed: StoreSeed = {}): PrismaDouble {
         rows().push(data);
         return project(data, a.select, a.include);
       },
+      createMany: async (a: Record<string, unknown> = {}) => {
+        note("createMany");
+        const given = (Array.isArray(a.data) ? a.data : [a.data]) as Row[];
+        const added = given.filter((d) => !(a.skipDuplicates === true && d.id != null && rows().some((r) => r.id === d.id))).map((d) => created(name, d));
+        for (const data of added) {
+          if (data.id == null) data.id = `${name}_${rows().length + 1}`;
+          rows().push(data);
+        }
+        return { count: added.length };
+      },
       update: async (a: Record<string, unknown> = {}) => {
         note("update");
         const hit = rows().find((r) => matchWhere(r, a.where));

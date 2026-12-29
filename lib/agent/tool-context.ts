@@ -43,6 +43,15 @@ export interface ToolContext {
    * from the record; unset elsewhere.
    */
   subject?: SubjectKind;
+  /**
+   * Set when the owner's chat is an outside app he connected (ChatGPT or Claude over MCP, lib/mcp/context.ts): how long
+   * the app waits for one call. The words are that app's model's, so nothing it writes acts on a trade that neither he nor
+   * one of our analysts decides: an Auto trigger and a trigger he set are his (triggers/ops.ts), and so is a buy that
+   * waits or works (lib/proposals/watch-ends.ts). It changes only the account he connected it to (analyst-scope.ts).
+   */
+  fromApp?: { answerWithinSec: number };
+  /** The run a new thesis hangs on, when it isn't `runId`: an app's day has no analyst, and a thesis's analyst is its run's. */
+  thesisRunId?: string;
   alpacaCreds?: AlpacaCredentials;
   /**
    * Snapshot of the run's environment (ResearchRun.environment). Pinned

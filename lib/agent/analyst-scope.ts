@@ -9,6 +9,7 @@ import type { LineAnalyst } from "@/lib/agent/analyst-brief";
 import { analystSlots, capacityFrom, slotRows, type SlotRow } from "@/lib/agent/slots";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 import { isAccountRun } from "@/lib/agent/portfolio-manager/limits";
+import { openPositionOf } from "@/lib/trading/position-thesis";
 
 type Book = "PAPER" | "LIVE";
 
@@ -36,6 +37,26 @@ export async function forTheStock(ctx: ToolContext, analystId: string | null, bo
   if (!accountWide(ctx) || !analystId || analystId === ctx.analystId) return ctx;
   const ac = await prisma.agentConfig.findFirst({ where: { id: analystId, accountId: ctx.accountId } });
   return ac ? { ...ctx, ...(await analystScope(ac, ctx.userId, book)) } : ctx;
+}
+
+const ACCOUNT_NAME: Record<Book, string> = { PAPER: "Paper", LIVE: "Live" };
+
+/**
+ * Why an outside app can't change this analyst's work, or this thesis of its, in words; null when it may. The owner
+ * connects an app to one account, Paper or Live, and it changes nothing on the other. A stock we hold is on the
+ * account its shares are in, any other on its analyst's. Our own chat and agents are not asked.
+ */
+export async function onTheOtherAccount(ctx: Pick<ToolContext, "fromApp" | "runEnvironment" | "accountId">, analystId: string | null | undefined, thesisId?: string): Promise<string | null> {
+  if (!ctx.fromApp) return null;
+  const [analyst, position] = await Promise.all([
+    analystId ? prisma.agentConfig.findFirst({ where: { id: analystId, accountId: ctx.accountId }, select: { name: true, tradingEnvironment: true } }) : null,
+    thesisId ? openPositionOf(thesisId) : null,
+  ]);
+  const at = position?.environment ?? analyst?.tradingEnvironment;
+  const own = ctx.runEnvironment ?? "PAPER";
+  if (!at || at === own) return null;
+  const other = ACCOUNT_NAME[at === "LIVE" ? "LIVE" : "PAPER"];
+  return `Nothing changed: ${position ? "this stock's shares are in" : `${analyst!.name} trades`} the ${other} account, and this app is connected to ${ACCOUNT_NAME[own]}, so it changes nothing there. The owner can move the app to ${other} in Hindsight, under Settings → Connections.`;
 }
 
 // The Master Chat sells for the stock's holder: the one open position's analyst, in

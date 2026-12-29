@@ -207,6 +207,13 @@ export interface ApplyTriggerOpsInput {
    * his yes changes: every other rule runs as it does for an agent.
    */
   ownersYes?: boolean;
+  /**
+   * An outside app is asking (`ToolContext.fromApp`): a trigger set to Auto trades with no analyst deciding, so it is
+   * the owner's, a sale and a rule the stock inherits included. No op makes, changes, overrides or removes one.
+   */
+  autoIsTheOwners?: boolean;
+  /** Why the stock's Stop watching lines stay as they are now, in words: an outside app is asking and a buy waits or works on the stock (whyAnAppWaitsOn, lib/proposals/watch-ends.ts), which such a line would end. */
+  stopLinesWait?: string | null;
   mintId: () => string;
 }
 
@@ -368,8 +375,28 @@ function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
 
   // The ops the owner's yes let through, by the id each lands on.
   const byHisYes = new Set<string>();
-  /** The ratchet's refusal of the op landing on `id`, unless the owner said yes to this call: then it lands as his yes. */
+  /** The triggers in force that are Auto: the stock's own, and each rule it inherits that none of its own of that kind beats. */
+  const autoOf = (own: Trigger[]) => [...own, ...inherited.filter((t) => !own.some((o) => triggerSlot(o) === triggerSlot(t)))].filter((t) => fireModeOf(t) === "DO_IT");
+
+  /** What an outside app may not do to a trade nobody has decided: the list as it was against the list as it would be, whatever the op. */
+  const appReason = (next: Trigger[]): string | null => {
+    if (input.autoIsTheOwners) {
+      const [was, now] = [autoOf(stored), autoOf(next)];
+      const same = (a: Trigger, b: Trigger) => JSON.stringify(a) === JSON.stringify(b);
+      const lost = was.find((t) => !now.some((n) => same(n, t)));
+      if (lost) return `"${describeTrigger(lost)}" is set to Auto, so it trades with no analyst deciding: only the owner changes, overrides or removes it, in Hindsight.`;
+      if (now.some((t) => !was.some((w) => same(w, t)))) return "Auto trades with no analyst deciding, so only the owner sets it, in Hindsight. Send this trigger again as Send to Agent: the stock's analyst looks when it fires.";
+    }
+    // One taken off is refused with the rest: a move to another playbook takes the old line off and writes its own.
+    const stops = (list: Trigger[]) => JSON.stringify(list.filter((t) => t.action === "STOP_WATCHING").map((t) => t.predicate));
+    if (input.stopLinesWait && stops(next) !== stops(stored)) return input.stopLinesWait;
+    return null;
+  };
+
+  /** Why the op landing on `id` can't: what an outside app may not do, else the ratchet, unless the owner said yes to this call: then it lands as his yes. */
   const ratchetHolds = (next: Trigger[], id: string): string | null => {
+    const app = appReason(next);
+    if (app) return app;
     const reason = ratchetReason(next);
     if (reason && input.ownersYes) {
       byHisYes.add(id);

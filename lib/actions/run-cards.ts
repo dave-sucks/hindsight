@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { APP_RUNS } from "@/lib/runs/app-run";
 
 /**
  * Shared query for the run-card feed. Both the /runs page and the analyst
@@ -9,6 +10,7 @@ import { prisma } from "@/lib/prisma";
  *
  * PRINCIPAL_CHAT rows are chat-session containers, not analytical runs — they're
  * excluded by default (same as /runs) unless a specific `mode` is requested.
+ * A connected app's day is one too, and shows: /chat doesn't list it.
  */
 export async function fetchRunCardRuns(opts: {
   accountId: string;
@@ -26,7 +28,7 @@ export async function fetchRunCardRuns(opts: {
     where: {
       accountId,
       ...(environment ? { environment } : {}),
-      mode: mode ?? { not: "PRINCIPAL_CHAT" },
+      ...(mode ? { mode } : { OR: [{ mode: { not: "PRINCIPAL_CHAT" } }, APP_RUNS] }),
       ...(agentConfigId ? { agentConfigId } : {}),
     },
     include: {

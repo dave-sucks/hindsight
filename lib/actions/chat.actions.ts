@@ -12,6 +12,7 @@
 
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { APP_RUNS } from "@/lib/runs/app-run";
 
 export interface ChatHistoryItem {
   runId: string;
@@ -49,6 +50,8 @@ export async function listRecentChats(
       userId: args.userId,
       accountId: args.accountId,
       mode: "PRINCIPAL_CHAT",
+      // A connected app's day is not a chat of ours to go on with (lib/runs/app-run.ts).
+      NOT: APP_RUNS,
     },
     select: {
       id: true,
@@ -112,6 +115,7 @@ export async function loadChatThread(
       id: runId,
       userId,
       mode: "PRINCIPAL_CHAT",
+      NOT: APP_RUNS,
     },
     select: {
       id: true,

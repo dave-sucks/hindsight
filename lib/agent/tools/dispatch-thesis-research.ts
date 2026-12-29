@@ -21,6 +21,7 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 import { prisma } from "@/lib/prisma";
 import { inBook } from "@/lib/agent/account-stocks";
 import { inngest } from "@/lib/inngest/client";
+import { onTheOtherAccount } from "@/lib/agent/analyst-scope";
 import { findInFlightWriter } from "@/lib/agent/thesis-writer-dispatch";
 import { isAccountRun, newStockRefusal } from "@/lib/agent/portfolio-manager/limits";
 import { checkUniverse } from "@/lib/agent/universe";
@@ -94,6 +95,12 @@ export async function newStockStop(analyst: AnalystSettings, ticker: string): Pr
   return `$${ticker} is outside the universe the owner set for ${analyst.name} (${check.failedReasons.join("; ")}). Send it to an analyst whose universe has it, or leave it.`;
 }
 
+/** The new stocks this run has sent: its Writers that had no thesis to refresh. */
+async function newStocksSent(runId: string): Promise<string[]> {
+  const sent = await prisma.researchRun.findMany({ where: { parentRunId: runId, mode: "THESIS_WRITER" }, select: { parameters: true } });
+  return sent.map((r) => r.parameters as { mode?: string; ticker?: string } | null).flatMap((p) => (p?.mode === "mint" && p.ticker ? [p.ticker] : []));
+}
+
 export const dispatchThesisResearch = defineTool({
   description:
     "Send a stock to the Writer, which researches it and writes its thesis, or refreshes the one it has. " +
@@ -161,10 +168,7 @@ export const dispatchThesisResearch = defineTool({
         : owners;
       const asked = args.analyst_id?.trim().toLowerCase();
       const named = asked ? choices.find((o) => o.id.toLowerCase() === asked || o.name.toLowerCase() === asked) : owners.length === 1 ? owners[0] : undefined;
-      // The new stocks this run has sent: its Writers that had no thesis to refresh.
-      const sent = startsWatch && ctx.runId ? await prisma.researchRun.findMany({ where: { parentRunId: ctx.runId, mode: "THESIS_WRITER" }, select: { parameters: true } }) : [];
-      const sentNew = sent.map((r) => r.parameters as { mode?: string; ticker?: string } | null).flatMap((p) => (p?.mode === "mint" && p.ticker ? [p.ticker] : []));
-      const full = startsWatch ? newStockRefusal(sentNew, T) : null;
+      const full = startsWatch ? newStockRefusal(ctx.runId ? await newStocksSent(ctx.runId) : [], T) : null;
       if (!named || full) {
         const list = owners.map((o) => `${o.name} (${o.id})`).join(", ");
         const note =
@@ -220,6 +224,9 @@ export const dispatchThesisResearch = defineTool({
       return { summary: `Dispatch refused for $${T}: ${note}`, data: { childRunId: null, status: "FAILED" as const, note }, sources: [] };
     }
 
+    const elsewhere = await onTheOtherAccount(ctx, analyst.id);
+    if (elsewhere) return { summary: elsewhere, data: { childRunId: null, status: "FAILED" as const, note: elsewhere }, sources: [] };
+
     // Promotion context for refreshes on PROMOTED theses, read off the row.
     // The model is never shown a field for it: no stock has ever been
     // promoted, and the row is the only source of these numbers. We read the
@@ -250,6 +257,8 @@ export const dispatchThesisResearch = defineTool({
     const stop = live || ctx.runMode === "PRINCIPAL_CHAT" ? null : await newStockStop(analyst, T);
     if (stop) return { summary: `Dispatch refused for $${T}: ${stop}`, data: { childRunId: null, status: "FAILED" as const, note: stop }, sources: [] };
     const mode: "mint" | "refresh" = live ? "refresh" : "mint";
+    const spent = ctx.fromApp && mode === "mint" ? newStockRefusal(await newStocksSent(ctx.runId), T, true) : null;
+    if (spent) return { summary: `Dispatch refused for $${T}: ${spent}`, data: { childRunId: null, status: "FAILED" as const, note: spent }, sources: [] };
     const existingThesisId = live?.id;
     const parentThesisId = last?.id ?? null;
     const sentAs = last

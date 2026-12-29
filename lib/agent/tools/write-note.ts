@@ -14,6 +14,7 @@
  */
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
+import type { ToolContext } from "@/lib/agent/tool-context";
 import { prisma } from "@/lib/prisma";
 import { inBook } from "@/lib/agent/account-stocks";
 import { writeNote, NOTE_CHARS } from "@/lib/agent/notes";
@@ -21,6 +22,7 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { withTriggersNow, withoutCard } from "@/lib/agent/tools/thesis-reply";
 import { thesisFields, VERDICTS } from "@/lib/agent/tools/thesis-fields";
 import { reviewProblem } from "@/lib/agent/thesis-review";
+import { onTheOtherAccount } from "@/lib/agent/analyst-scope";
 import { getLiveQuote } from "@/lib/market-data/live-quote";
 import { SHARED_NOTE_CHARS, type NoteAudience } from "@/lib/agent/shared-notes";
 import { writeSharedNote } from "@/lib/agent/shared-notes.server";
@@ -124,6 +126,20 @@ export async function thesisOfTicker(
   return { refused: `${T} is on ${open.length} analysts' books (${whose}), so the note isn't written. Name whose (analyst).` };
 }
 
+/** A shared note is read by everyone it covers, on Paper and Live alike: why an outside app can't write this one, or null. */
+async function reachesTheOtherAccount(ctx: ToolContext, audience: NoteAudience, analystId: string | undefined, tickers: string[]): Promise<string | null> {
+  if (audience === "ANALYST") return onTheOtherAccount(ctx, analystId);
+  const covered =
+    audience === "STOCKS"
+      ? (await prisma.thesis.findMany({ where: { userId: ctx.userId, ticker: { in: tickers }, status: { in: [...LIVE] } }, select: { id: true, researchRun: { select: { agentConfigId: true } } } })).map((t) => ({ analystId: t.researchRun?.agentConfigId, thesisId: t.id }))
+      : (await prisma.agentConfig.findMany({ where: { accountId: ctx.accountId }, select: { id: true } })).map((a) => ({ analystId: a.id, thesisId: undefined }));
+  for (const c of covered) {
+    const why = await onTheOtherAccount(ctx, c.analystId, c.thesisId);
+    if (why) return `${why} A note to ${audience === "STOCKS" ? "these stocks" : "every run"} is read there too: write it on one stock (thesis_id) or to one analyst (analyst_id) instead.`;
+  }
+  return null;
+}
+
 export const writeNoteTool = withReplyLines(defineTool({
   description: "Writes your note on a stock: one line in its Activity that the owner and the next run on it read, ending a review with your verdict.",
   descriptionFor: (ctx) =>
@@ -191,17 +207,19 @@ export const writeNoteTool = withReplyLines(defineTool({
       prisma.thesis.findFirst({
         where: { userId: ctx.userId, ticker: tickers[0], status: { in: [...LIVE] }, ...book },
         orderBy: { createdAt: "desc" },
-        select: { id: true, ticker: true },
+        select: { id: true, ticker: true, researchRun: { select: { agentConfigId: true } } },
       });
     // One stock: a NOTE line in its Activity, as before.
     const oneStock = args.thesis_id
-      ? await prisma.thesis.findFirst({ where: { id: args.thesis_id, userId: ctx.userId }, select: { id: true, ticker: true } })
+      ? await prisma.thesis.findFirst({ where: { id: args.thesis_id, userId: ctx.userId }, select: { id: true, ticker: true, researchRun: { select: { agentConfigId: true } } } })
       : tickers.length === 1 && !args.analyst_id && !args.whole_account
         ? // The book the app is on first, then the other: the chat covers both.
           ((await newestOf(inBook(ctx.runEnvironment))) ?? (await newestOf({})))
         : null;
     if (args.thesis_id && !oneStock) return { summary: `No thesis ${args.thesis_id} on this account — nothing written.`, data: { items: [] }, sources: [] };
     if (oneStock) {
+      const elsewhere = await onTheOtherAccount(ctx, oneStock.researchRun?.agentConfigId, oneStock.id);
+      if (elsewhere) return { summary: elsewhere, data: { items: [] }, sources: [] };
       const quote = await getLiveQuote(oneStock.ticker, { caller: "other", creds: ctx.alpacaCreds });
       const id = await writeNote({ thesisId: oneStock.id, text: args.note.slice(0, NOTE_CHARS), runId: ctx.runId ?? null, priceAtTime: quote.quote?.c ?? null });
       return {
@@ -221,6 +239,8 @@ export const writeNoteTool = withReplyLines(defineTool({
       const own = await prisma.agentConfig.findFirst({ where: { id: args.analyst_id, userId: ctx.userId }, select: { id: true } });
       if (!own) return { summary: `No analyst ${args.analyst_id} on this account — nothing written.`, data: { items: [] }, sources: [] };
     }
+    const elsewhere = ctx.fromApp ? await reachesTheOtherAccount(ctx, audience, args.analyst_id, tickers) : null;
+    if (elsewhere) return { summary: elsewhere, data: { items: [] }, sources: [] };
     const { id, pinnedUntil, adjusted } = await writeSharedNote({
       userId: ctx.userId,
       author: "OWNER",

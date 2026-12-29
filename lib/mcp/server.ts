@@ -1,18 +1,22 @@
 /**
- * The MCP adapter: each offered tool as the protocol's, and nothing else. The one file that knows the protocol's shapes,
+ * The MCP adapter: each offered tool as the protocol's, and nothing else. With ./ask.ts, all that knows the protocol's shapes,
  * so a new revision of the spec is a change here and a library upgrade.
  */
+import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { asSchema, type ToolSet } from "ai";
-import { fromJsonSchema, type CallToolResult, type JsonSchemaValidator, type McpServer } from "@modelcontextprotocol/server";
+import { fromJsonSchema, type CallToolResult, type InputRequiredResult, type JsonSchemaValidator, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "mcp-handler";
-import { runTool } from "@/lib/agent/engine/calls";
+import { askOf, runTool } from "@/lib/agent/engine/calls";
 import type { MadeCall } from "@/lib/agent/engine/types";
+import { SAID_NO, yesRecord } from "@/lib/agent/owners-yes";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { writes } from "@/lib/agent/tool-writes";
-import { offeredTo, toolsetFor, type McpCaller } from "./context";
-import { MCP_TOOLS } from "./tools";
+import { ownersAnswer } from "./ask";
+import { offeredTo, runFor, toolsetFor, type McpCaller } from "./context";
+import { openRun, saveCall } from "./day-run";
+import { offeredTool, type McpToolName } from "./tools";
 
 /** Where a view finds the call's full result, beside the text the model reads. */
 export const RESULT_KEY = "hindsight/result";
@@ -40,21 +44,51 @@ export function answerOf(call: MadeCall): CallToolResult {
   return { content: [{ type: "text", text }], _meta };
 }
 
-/** Put the caller's tools on a server: each one's own description and fields, its title, and whether it only reads. */
-export async function offerTools(server: McpServer, caller: McpCaller, toolset: ToolSet): Promise<void> {
+/** Said after the tool's own refusal when the app can't put the question to him. */
+export const HIS_TO_MAKE = "This app can't ask the owner for a yes, so the refused change is the owner's to make in Hindsight.";
+
+/** One call: the owner asked first when his setting keeps it for him, then the tool run, and the call recorded on the day's run. */
+export async function answerCall(caller: McpCaller, runId: string, toolset: ToolSet, tool: McpToolName, input: unknown, ctx: ServerContext): Promise<CallToolResult | InputRequiredResult> {
+  // Our own id: an app numbers its requests from the start each time, and a day's calls share one thread.
+  const toolCallId = randomUUID();
+  const call = { toolCallId, tool, input };
+  const ask = await askOf(toolset, call);
+  const said = ask ? await ownersAnswer(ask, call, caller, ctx) : null;
+  if (said && typeof said === "object") return said;
+  await openRun(runId, caller);
+  const at = new Date().toISOString();
+  if (ask && said === "no") {
+    await saveCall(runId, { ...call, output: null, forModel: { type: "text", value: SAID_NO }, at }, { ask, approved: false });
+    return { content: [{ type: "text", text: SAID_NO }] };
+  }
+  try {
+    const made = await runTool(caller.clientName, toolset, { ...call, messages: said === "yes" ? yesRecord(toolCallId) : [] });
+    await saveCall(runId, made, ask && said === "yes" ? { ask, approved: true } : undefined);
+    const answer = answerOf(made);
+    return said === "cant" ? { ...answer, content: [...answer.content, { type: "text", text: HIS_TO_MAKE }] } : answer;
+  } catch (err) {
+    // The arguments didn't fit, so no tool ran.
+    const error = err instanceof Error ? err.message : String(err);
+    await saveCall(runId, { ...call, output: { ok: false, error }, forModel: { type: "error-text", value: error }, at });
+    return failed(error);
+  }
+}
+
+/** Put the caller's tools on a server: each one's own description and fields, its title, and what it may change. */
+export async function offerTools(server: McpServer, caller: McpCaller, toolset: ToolSet, runId: string): Promise<void> {
   for (const name of offeredTo(caller)) {
     const tool = toolset[name];
     server.registerTool(
       name,
       {
-        title: MCP_TOOLS[name],
+        title: offeredTool(name).title,
         description: tool.description,
         inputSchema: fromJsonSchema((await asSchema(tool.inputSchema).jsonSchema) as Parameters<typeof fromJsonSchema>[0], unread),
-        annotations: { readOnlyHint: !writes(name), destructiveHint: writes(name) },
+        annotations: { readOnlyHint: !writes(name), destructiveHint: offeredTool(name).destructive === true },
       },
       async (input, ctx) => {
         try {
-          return answerOf(await runTool(caller.clientName, toolset, { toolCallId: String(ctx.mcpReq.id), tool: name, input }));
+          return await answerCall(caller, runId, toolset, name, input, ctx);
         } catch (err) {
           return failed(err instanceof Error ? err.message : String(err));
         }
@@ -65,8 +99,9 @@ export async function offerTools(server: McpServer, caller: McpCaller, toolset: 
 
 /** One request answered for its caller. Nothing is kept between requests, so each builds its own server. */
 export async function answerRequest(req: Request, caller: McpCaller): Promise<Response> {
-  const toolset = (await toolsetFor(caller)) as ToolSet;
-  const handler = createMcpHandler((server) => offerTools(server, caller, toolset), {
+  const runId = runFor(caller);
+  const toolset = (await toolsetFor(caller, runId)) as ToolSet;
+  const handler = createMcpHandler((server) => offerTools(server, caller, toolset, runId), {
     serverInfo: { name: "hindsight", version: "1.0.0" },
     instructions: mcpInstructions(),
     capabilities: { tools: { listChanged: false } },

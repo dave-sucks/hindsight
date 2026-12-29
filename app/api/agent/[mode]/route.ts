@@ -27,7 +27,7 @@ import type { AgentId, SentPartManifest } from "@/lib/agent/engine/types";
 import type { BriefAnalyst } from "@/lib/agent/analyst-brief";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import { buildRunInput, type RunInput } from "@/lib/agent/run-input";
-import { READ_ONLY_RUN_MODES } from "@/lib/runs/modes";
+import { takesNoMessages } from "@/lib/runs/app-run";
 import { getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
 import { analystScope } from "@/lib/agent/analyst-scope";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
@@ -171,7 +171,7 @@ export async function POST(
         select: { environment: true, agentConfigId: true, mode: true, status: true, source: true, podcastSegmentId: true },
       });
       // A run that takes no messages (its page has no composer).
-      if (runRow && READ_ONLY_RUN_MODES.has(runRow.mode)) return new Response("This run takes no messages", { status: 403 });
+      if (runRow && takesNoMessages({ id: runId, mode: runRow.mode })) return new Response("This run takes no messages", { status: 403 });
       if (runRow) {
         runEnvironment = (runRow.environment as "PAPER" | "LIVE") ?? "PAPER";
         savedMode = runRow.mode;

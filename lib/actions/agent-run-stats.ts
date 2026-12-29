@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { APP_RUNS } from "@/lib/runs/app-run";
 import type { RunStats } from "@/lib/runs/agent-runs";
 
 const DAYS_30 = 30 * 24 * 60 * 60 * 1000;
@@ -9,7 +10,8 @@ const DAYS_30 = 30 * 24 * 60 * 60 * 1000;
  * (lib/runs/agent-runs.ts says which mode is whose). Two small group-bys.
  */
 export async function agentRunStats(accountId: string, environment: "PAPER" | "LIVE", now: Date = new Date()): Promise<Record<string, RunStats>> {
-  const where = { accountId, environment };
+  // A connected app's day is a chat run that isn't our chat's.
+  const where = { accountId, environment, NOT: APP_RUNS };
   const [last, recent] = await Promise.all([
     prisma.researchRun.groupBy({ by: ["mode"], where, _max: { startedAt: true } }),
     prisma.researchRun.groupBy({ by: ["mode"], where: { ...where, startedAt: { gte: new Date(now.getTime() - DAYS_30) } }, _count: { _all: true } }),

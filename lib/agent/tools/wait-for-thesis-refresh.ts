@@ -61,31 +61,45 @@ export function endingLine(run: { status: string; startedAt?: Date | null; endRe
   return run.endNote ? `Failed: ${run.endNote}` : "Failed, with no reason saved";
 }
 
+/** How long a wait lasts when it names no time: the Writer usually takes 3 to 4 minutes. */
+const USUAL_WAIT_SEC = 300;
+
+const schema = z.object({
+  child_run_id: z
+    .string()
+    .describe(
+      "The Writer's run id, as dispatch_thesis_research's reply gave it.",
+    ),
+  timeout_seconds: z
+    .number()
+    .int()
+    .min(0)
+    // 0 = a status check, no waiting (the chat asks "did they land?").
+    // The V1 cap was 180s against a worker that averaged 523s — waiters
+    // timed out on healthy runs by construction. V2's pipeline typically
+    // lands in ~200-250s (worst case ~440s, see THESIS_WRITER_V2.md);
+    // 480 covers the worst case while the parent's own 770s abort still
+    // bounds total wall time.
+    .max(480)
+    .optional()
+    .describe(
+      "How long to wait, in seconds. 0 checks now and returns. Default 300: the Writer usually takes 3 to 4 minutes.",
+    ),
+});
+
 export const waitForThesisRefresh = withReplyLines(defineTool({
   description:
     "Waits for, or checks on, a stock you sent to the Writer. It answers when the Writer finishes or the wait runs out: COMPLETE, with what the Writer left (the outlook, the conviction, the opinion, the KPIs, the triggers and how old the research is); STILL_WORKING, with the Writer's last step; or FAILED, with how the run ended and why. Use it when your next action depends on the new research, and before you report any batch of sends as done: a send is not a result.",
-  schema: z.object({
-    child_run_id: z
-      .string()
-      .describe(
-        "The Writer's run id, as dispatch_thesis_research's reply gave it.",
-      ),
-    timeout_seconds: z
-      .number()
-      .int()
-      .min(0)
-      // 0 = a status check, no waiting (the chat asks "did they land?").
-      // The V1 cap was 180s against a worker that averaged 523s — waiters
-      // timed out on healthy runs by construction. V2's pipeline typically
-      // lands in ~200-250s (worst case ~440s, see THESIS_WRITER_V2.md);
-      // 480 covers the worst case while the parent's own 770s abort still
-      // bounds total wall time.
-      .max(480)
-      .optional()
-      .describe(
-        "How long to wait, in seconds. 0 checks now and returns. Default 300: the Writer usually takes 3 to 4 minutes.",
-      ),
-  }),
+  schema,
+  // A caller that waits only so long for one call is told so, and a longer wait ends there (execute).
+  schemaFor: (ctx, all) =>
+    ctx.fromApp && ctx.fromApp.answerWithinSec < USUAL_WAIT_SEC
+      ? all.extend({
+          timeout_seconds: all.shape.timeout_seconds.describe(
+            `How long to wait, in seconds. 0 checks now and returns. Default and most in one call: ${ctx.fromApp.answerWithinSec}. The Writer usually takes 3 to 4 minutes, so call it again if it is still working.`,
+          ),
+        })
+      : all,
   ui: "tool-ui" as const,
   // The model reads the Writer's plan and what to do next, the stock's line after the write, and what the thesis
   // now says (its opinion, what it watches); never the raw excerpt (lib/agent/reply-lines.ts).
@@ -101,8 +115,9 @@ export const waitForThesisRefresh = withReplyLines(defineTool({
     `Waiting for thesis-writer ${child_run_id.slice(0, 8)}…`,
 
   execute: async (args, ctx) => {
-    const timeoutMs = (args.timeout_seconds ?? 300) * 1000;
-    const deadline = Date.now() + timeoutMs;
+    const wanted = args.timeout_seconds ?? USUAL_WAIT_SEC;
+    const waitSec = Math.min(wanted, ctx.fromApp?.answerWithinSec ?? wanted);
+    const deadline = Date.now() + waitSec * 1000;
     const childRunId = args.child_run_id;
 
     // Initial existence check — surface a clear error if the agent
@@ -334,14 +349,14 @@ export const waitForThesisRefresh = withReplyLines(defineTool({
       .catch(() => null);
     const doing = lastStep ? ` Its last step: "${lastStep.title}", ${Math.round((Date.now() - lastStep.createdAt.getTime()) / 1000)} s ago.` : "";
     return {
-      summary: `Writer for ${ticker ?? childRunId.slice(0, 8)} still working (${state}) after ${args.timeout_seconds ?? 300}s.${doing}`,
+      summary: `Writer for ${ticker ?? childRunId.slice(0, 8)} still working (${state}) after ${waitSec}s.${doing}`,
       data: {
         status: "STILL_WORKING" as const,
         childRunId,
         ticker,
         thesisExcerpt,
         note:
-          `The thesis-writer is still working (${state}), so there is no new thesis yet.${doing} It keeps going and saves on its own; check again with timeout_seconds: 0 before saying it landed or failed. Same options as a failure meanwhile: proceed on existing research with explicit acknowledgement, or defer with a write_note.`,
+          `The thesis-writer is still working (${state}), so there is no new thesis yet.${doing} ${waitSec < wanted ? `One call waits ${waitSec} seconds at most: call wait_for_thesis_refresh again with the same child_run_id to keep waiting. ` : ""}It keeps going and saves on its own; check again with timeout_seconds: 0 before saying it landed or failed. Same options as a failure meanwhile: proceed on existing research with explicit acknowledgement, or defer with a write_note.`,
         items: [
           ...(ticker
             ? [
@@ -349,7 +364,7 @@ export const waitForThesisRefresh = withReplyLines(defineTool({
                   kind: "ticker" as const,
                   ticker,
                   tag: "still working",
-                  text: `Writer still working (${state}) after ${args.timeout_seconds ?? 300}s.`,
+                  text: `Writer still working (${state}) after ${waitSec}s.`,
                 },
               ]
             : []),

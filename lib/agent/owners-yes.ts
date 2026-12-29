@@ -49,6 +49,15 @@ export function yesGiven(messages: readonly ModelMessage[] | undefined, toolCall
   return messages.some((m) => m.role === "tool" && m.content.some((p) => p.type === "tool-approval-response" && p.approved && asked.has(p.approvalId)));
 }
 
+/** The record `yesGiven` reads, for a call the owner approved outside the page: an app he connected asked him (lib/mcp/ask.ts). */
+export function yesRecord(toolCallId: string): ModelMessage[] {
+  const approvalId = `ask-${toolCallId}`;
+  return [
+    { role: "assistant", content: [{ type: "tool-approval-request", approvalId, toolCallId }] },
+    { role: "tool", content: [{ type: "tool-approval-response", approvalId, approved: true }] },
+  ];
+}
+
 /** The question's data part, keyed by the call's id. */
 export function askPart(toolCallId: string, ask: OwnersAsk): { type: `data-${typeof ASK_PART}`; id: string; data: OwnersAsk & { toolCallId: string } } {
   return { type: `data-${ASK_PART}`, id: toolCallId, data: { toolCallId, ...ask } };

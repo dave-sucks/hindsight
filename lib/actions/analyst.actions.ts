@@ -786,6 +786,7 @@ export async function retireAnalyst(analystId: string): Promise<{ refused: strin
       thesisId: w.id,
       reason: "The analyst was retired",
       buysWhy: THE_ANALYST_WAS_RETIRED,
+      fromApp: false,
       line: {
         type: "STATUS_CHANGED",
         summary: `You retired ${config.name}, so it stopped watching ${w.ticker}`,

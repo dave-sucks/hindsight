@@ -8,8 +8,9 @@ import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { createResearchTools } from "@/lib/agent/tools";
 import { writes } from "@/lib/agent/tool-writes";
+import { appRunId } from "@/lib/runs/app-run";
 import { readToken } from "./sign-in";
-import { MCP_TOOLS, type McpToolName } from "./tools";
+import { MCP_TOOLS, offeredTool, type McpToolName } from "./tools";
 
 /** Who is calling, on which book, and whether they may only read. */
 export interface McpCaller {
@@ -54,13 +55,16 @@ export async function loadCaller(token: string): Promise<McpCaller> {
   };
 }
 
-/** The run a call belongs to. A read needs none, so this is a name for the logs; a tool that writes needs a real ResearchRun here. */
-const runFor = async (_caller: McpCaller): Promise<string> => "mcp";
+/** How long one call may take: Claude gives up at 240 seconds, and a wait ends up to one look late, then reads its reply and saves the call. */
+const ANSWER_WITHIN_SEC = 180;
 
-/** The chat's tools with no analyst pinned, on the connection's book (as `principal` in app/api/agent/[mode]/route.ts). */
-export async function toolsetFor(caller: McpCaller): Promise<ReturnType<typeof createResearchTools>> {
+/** The run this request's calls are recorded on: the connection's, for today. The row is made by the first call (day-run.ts). */
+export const runFor = (caller: McpCaller, now: Date = new Date()): string => appRunId(caller, now);
+
+/** The chat's tools with no analyst pinned, on the connection's book (as `principal` in app/api/agent/[mode]/route.ts), and that an app is calling. */
+export async function toolsetFor(caller: McpCaller, runId: string = runFor(caller)): Promise<ReturnType<typeof createResearchTools>> {
   const { userId, accountId, environment } = caller;
-  const [runId, alpacaCreds] = await Promise.all([runFor(caller), resolveAlpacaCredentials(userId, environment)]);
+  const alpacaCreds = await resolveAlpacaCredentials(userId, environment);
   return createResearchTools({
     runId,
     userId,
@@ -74,8 +78,12 @@ export async function toolsetFor(caller: McpCaller): Promise<ReturnType<typeof c
     sectors: [],
     marketCapMin: null,
     marketCapMax: null,
+    fromApp: { answerWithinSec: ANSWER_WITHIN_SEC },
   });
 }
 
-/** The tools this caller is offered: the list, without the ones that write when it may only read. */
-export const offeredTo = (caller: Pick<McpCaller, "readOnly">): McpToolName[] => (Object.keys(MCP_TOOLS) as McpToolName[]).filter((name) => !caller.readOnly || !writes(name));
+/** The tools this caller is offered: the list, without the ones that write, and any that follow one of those, when it may only read. */
+export function offeredTo(caller: Pick<McpCaller, "readOnly">): McpToolName[] {
+  const allowed = (name: string) => !caller.readOnly || !writes(name);
+  return (Object.keys(MCP_TOOLS) as McpToolName[]).filter((name) => allowed(name) && allowed(offeredTool(name).after ?? name));
+}

@@ -23,7 +23,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { TRIGGER_EDITS, VERDICTS, thesisFields } from "@/lib/agent/tools/thesis-fields";
 import { prisma } from "@/lib/prisma";
-import { analystOf, forTheStock } from "@/lib/agent/analyst-scope";
+import { analystOf, forTheStock, onTheOtherAccount } from "@/lib/agent/analyst-scope";
 // An account run's note is not the analyst's review (the clock keeps counting).
 import { isAccountRun } from "@/lib/agent/portfolio-manager/limits";
 import {
@@ -73,7 +73,9 @@ import {
 import { isYourEdit } from "@/components/agent/sheets/thesis-timeline-utils";
 import { claimNamesOldLevel } from "@/lib/agent/tools/claim-names-level";
 import { ruleOnTheLine } from "@/lib/agent/thesis-updates";
-import { ANALYST_STOPPED_WATCHING, WatchKept, cancelWorkingBuys, endTheWatchsBuys, endWatch } from "@/lib/proposals/watch-ends";
+import { ANALYST_STOPPED_WATCHING, WatchKept, cancelWorkingBuys, endTheWatchsBuys, endWatch, whyAnAppWaitsOn } from "@/lib/proposals/watch-ends";
+import { countsFromTheEvent } from "@/lib/agent/triggers/fire-date";
+import { fireModeOf } from "@/lib/agent/triggers/fire-mode";
 import { saveTriggers, type TriggerWriter } from "@/lib/agent/triggers/save";
 import { openFires } from "@/lib/agent/stock-context";
 import { ACTIVITY_LINES } from "@/lib/agent/stock-context-for";
@@ -465,6 +467,8 @@ export async function saveThesis(
       sources: [],
     };
   }
+  const elsewhere = await onTheOtherAccount(ctx, analystOf(existing), existing.id);
+  if (elsewhere) return { summary: elsewhere, data: { ok: false, error: "other_account", message: elsewhere }, sources: [] };
   // The Master Chat edits for the thesis's own analyst, under its rules (analyst-scope.ts).
   ctx = await forTheStock(ctx, analystOf(existing, ctx.analystId));
   // A trigger named by its short id (short-id.ts) is its full id from here on: the owner's-edit check, a removal's
@@ -513,6 +517,19 @@ export async function saveThesis(
     verdict: args.verdict !== undefined ? verdict : undefined,
     answersUpdateId: args.answers_update_id !== undefined ? answers : undefined,
   };
+
+  // An outside app can't trade by moving the event date either: a line counted from it that is Auto trades with no
+  // analyst deciding, and a Stop watching line would end a buy that waits.
+  if (ctx.fromApp && args.catalyst_date !== undefined) {
+    const dated = (await stockLadder(existing)).filter(countsFromTheEvent);
+    const auto = dated.find((t) => fireModeOf(t) === "DO_IT");
+    const why = auto
+      ? `"${sentenceOf(auto)}" counts from this date and is set to Auto, so it trades with no analyst deciding: only the owner moves the date, in Hindsight.`
+      : dated.some((t) => t.action === "STOP_WATCHING")
+        ? await whyAnAppWaitsOn(existing.id)
+        : null;
+    if (why) refuseField("catalyst_date", why, "a trade hangs on the date");
+  }
 
   // The principal's edit wins (handEditsSince); looked up only when the call still changes something.
   const asksAChange =
@@ -948,10 +965,12 @@ export async function saveThesis(
       const levelDirection = ("direction" in patch ? patch.direction : existing.direction) as string | null;
       const levelStatus = (patch.status ?? existing.status) as string | null;
       const existingTriggers = parseTriggersResilient(existing.triggers).triggers as Trigger[];
+      // What an outside app may not do, whoever writes the op: move an Auto trigger, or a Stop watching line under a buy that waits.
+      const fromAnApp = { autoIsTheOwners: ctx.fromApp != null, stopLinesWait: ctx.fromApp && levelStatus === "WATCHING" ? await whyAnAppWaitsOn(existing.id) : null };
       // The old playbook's watch triggers come off as code's removal (the save's, not the model's), then the rest of the call as the agent's.
       const isOff = (o: TriggerOp) => o.op === "remove" && playbookOff.has(o.id);
       const off = triggerOps.some(isOff)
-        ? applyTriggerOps({ stored: existingTriggers, inherited: inheritedLadder, ops: triggerOps.filter(isOff), direction: levelDirection, status: levelStatus, actor: "SYSTEM", mintId: () => randomUUID() })
+        ? applyTriggerOps({ stored: existingTriggers, inherited: inheritedLadder, ops: triggerOps.filter(isOff), direction: levelDirection, status: levelStatus, actor: "SYSTEM", ...fromAnApp, mintId: () => randomUUID() })
         : null;
       const apply = (ops: TriggerOp[]) => applyTriggerOps({
         stored: off?.triggers ?? existingTriggers,
@@ -960,14 +979,15 @@ export async function saveThesis(
         direction: levelDirection,
         status: levelStatus,
         actor: "AGENT",
-        // Only the owner's chat may make a buy, add or trim Auto.
-        ownersWord: ctx.runMode === "PRINCIPAL_CHAT",
+        // Only the owner's chat may make a buy, add or trim Auto, or change a trigger he set; an app he connected may not.
+        ownersWord: ctx.runMode === "PRINCIPAL_CHAT" && !ctx.fromApp,
         // His Approve on this call in his chat lets through what his "Agents can only tighten" keeps for him.
         ownersYes: extra.ownersYes === true,
         // The live price, for the refusals' distances; it never picks a trigger's side.
         currentPrice: resolvedPriceAtTime,
         stopCap,
         agentsOnlyRaiseStops,
+        ...fromAnApp,
         mintId: () => randomUUID(),
       });
       const rest = apply(triggerOps);
@@ -1031,11 +1051,11 @@ export async function saveThesis(
     const closeSalesOff = offLines.filter((t) => isCloseSaleLine(t));
     const agentsOff = offLines.filter((t) => !isCloseSaleLine(t));
     const sales = closeSalesOff.length
-      ? applyTriggerOps({ stored: base, inherited: inheritedLadder, ops: closeSalesOff.map((t) => ({ op: "remove" as const, id: t.id })), direction, status: "HOLDING", actor: "SYSTEM", mintId: () => randomUUID() })
+      ? applyTriggerOps({ stored: base, inherited: inheritedLadder, ops: closeSalesOff.map((t) => ({ op: "remove" as const, id: t.id })), direction, status: "HOLDING", actor: "SYSTEM", autoIsTheOwners: ctx.fromApp != null, mintId: () => randomUUID() })
       : null;
     const afterSales = sales?.triggers ?? base;
     const rest = agentsOff.length
-      ? applyTriggerOps({ stored: afterSales, inherited: inheritedLadder, ops: agentsOff.map((t) => ({ op: "remove" as const, id: t.id })), direction, status: "HOLDING", actor: "AGENT", currentPrice: resolvedPriceAtTime, stopCap, agentsOnlyRaiseStops, mintId: () => randomUUID() })
+      ? applyTriggerOps({ stored: afterSales, inherited: inheritedLadder, ops: agentsOff.map((t) => ({ op: "remove" as const, id: t.id })), direction, status: "HOLDING", actor: "AGENT", autoIsTheOwners: ctx.fromApp != null, currentPrice: resolvedPriceAtTime, stopCap, agentsOnlyRaiseStops, mintId: () => randomUUID() })
       : null;
     const off = sales || rest ? { triggers: rest?.triggers ?? afterSales, results: [...(sales?.results ?? []), ...(rest?.results ?? [])] } : null;
     const afterOff = off?.triggers ?? base;
@@ -1351,6 +1371,7 @@ export async function saveThesis(
         thesisId: existing.id,
         reason: (closeReason as string | null | undefined) ?? null,
         buysWhy: ANALYST_STOPPED_WATCHING,
+        fromApp: ctx.fromApp != null,
         line,
         ...(Object.keys(others).length > 0 ? { alsoSave: (tx: TriggerWriter) => writePatch(tx, others) } : {}),
       });
@@ -1360,12 +1381,12 @@ export async function saveThesis(
         return { summary: message, data: { ok: false, error: "not_watching", message }, sources: [] };
       }
     } else {
-      const working = await cancelWorkingBuys(existing.id, ANALYST_STOPPED_WATCHING);
+      const working = await cancelWorkingBuys(existing.id, ANALYST_STOPPED_WATCHING, ctx.fromApp != null);
       if ("refused" in working) return { summary: working.refused, data: { ok: false, error: "buy_not_cancelled", message: working.refused }, sources: [] };
       try {
         await prisma.$transaction(async (tx) => {
           await writePatch(tx, patch);
-          await endTheWatchsBuys(tx, existing.id, ANALYST_STOPPED_WATCHING, new Date());
+          await endTheWatchsBuys(tx, existing.id, ANALYST_STOPPED_WATCHING, new Date(), ctx.fromApp != null);
         });
       } catch (err) {
         if (!(err instanceof WatchKept)) throw err;
