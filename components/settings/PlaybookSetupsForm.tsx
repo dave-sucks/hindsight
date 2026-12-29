@@ -97,7 +97,7 @@ export function inWords(p: TemplatePredicate): When {
 function PlaybookTriggers({ setup }: { setup: PlaybookSetupView }) {
   return (
     <PlaybookBlock label="Triggers">
-      {setup.templates.length === 0 ? <p className="text-muted-foreground">None of its own: the entry setup's lines apply.</p> : null}
+      {setup.templates.length === 0 ? <p className="text-muted-foreground">None of its own: the entry playbook's lines apply.</p> : null}
       <div className="space-y-3">
         {WRITTEN_ON.map((on) => {
           const mine = setup.templates.filter((t) => t.writtenOn === on);

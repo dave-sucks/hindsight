@@ -25,11 +25,11 @@ export default async function PlaybookSettingsPage({ searchParams }: { searchPar
     <div className="mx-auto max-w-3xl space-y-8 px-4 py-6">
       <SettingsPageHeader
         title="Playbook"
-        description="The setups your analysts trade. Each one's triggers are what it writes on a stock, and its numbers bound the sale a buy brings."
+        description="The playbooks your analysts trade. Each one's triggers are what it writes on a stock, and its numbers bound the sale a buy brings."
       />
       <SettingsSection
-        title="Setups"
-        description={`${settings.setups.length} setups${changed > 0 ? ` · ${changed} changed` : ""}. Open one to read it, see its triggers and set its numbers.`}
+        title="Playbooks"
+        description={`${settings.setups.length} playbooks${changed > 0 ? ` · ${changed} changed` : ""}. Open one to read it, see its triggers and set its numbers.`}
       >
         <PlaybookSetupsForm initial={settings.setups} canEdit={settings.canEdit} openFirst={open} />
       </SettingsSection>

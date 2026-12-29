@@ -88,9 +88,8 @@ export type FormValues = {
   // Empty = every weekday (the cron reads empty defensively as "all weekdays").
   runDaysOfWeek?: number[];
 
-  // The setups this analyst runs (DAV-280) — catalog ids, in the order
-  // chosen. The first is its signature setup: its reviews seed the Triggers
-  // tab. Empty = the whole catalog. Undefined = no such row.
+  // The playbooks this analyst runs: catalog ids, in the order chosen.
+  // Empty = every playbook. Undefined = no such field.
   setupIds?: string[];
 
   // Notifications — owner email opt-out, live across every email path.
@@ -407,6 +406,19 @@ function SettingsTab({
     <div className="flex flex-col">
       {/* Trading rules ─────────────────────────────────────────── */}
       <Section label="Trading rules">
+        {/* Its own full-width field: a list of names is too long for a label-and-value row. */}
+        {values.setupIds !== undefined && (
+          <FieldGroup
+            label="Playbooks"
+            tooltip="The playbooks this analyst may write a thesis on. None chosen means every playbook."
+          >
+            <PlaybooksControl
+              value={values.setupIds}
+              onChange={(next) => onChange("setupIds", next)}
+            />
+          </FieldGroup>
+        )}
+
         <div className="grid grid-cols-[1fr_auto] items-center gap-y-1 [&>*:nth-child(even)]:justify-self-end">
           <RowLabel
             label="Direction"
@@ -438,21 +450,6 @@ function SettingsTab({
               </SelectContent>
             </Select>
           </div>
-
-          {values.setupIds !== undefined && (
-            <>
-              <RowLabel
-                label="Setups"
-                tooltip="The playbook patterns this analyst may write a plan on. The first one chosen is its signature setup: its reviews start on the Triggers tab. None chosen = the whole playbook."
-              />
-              <div className="justify-self-end">
-                <SetupsControl
-                  value={values.setupIds}
-                  onChange={(next) => onChange("setupIds", next)}
-                />
-              </div>
-            </>
-          )}
 
           {values.runDaysOfWeek !== undefined && (
             <>
@@ -686,47 +683,28 @@ function RunDaysControl({
   );
 }
 
-// ─── Setups (DAV-280) ────────────────────────────────────────────────────────
-// The same multi-`Select` as the run days. Order is the order chosen — base-ui
-// appends each newly selected value — so the first setup stays the analyst's
-// signature, whose rules seed its Triggers tab.
+// ─── Playbooks ───────────────────────────────────────────────────────────────
+// The same chips as Sectors, so a long list wraps instead of widening its row.
+// Stored as catalog ids in the order chosen; shown by name.
 const SETUP_CHOICES = setupIndex();
+const SETUP_IDS: readonly string[] = SETUP_CHOICES.map((s) => s.id);
+const setupName = (id: string) => SETUP_CHOICES.find((s) => s.id === id)?.name ?? id;
 
-function SetupsControl({
+function PlaybooksControl({
   value,
   onChange,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
 }) {
-  const chosen = value.filter((id) => SETUP_CHOICES.some((s) => s.id === id));
-  const summary =
-    chosen.length === 0
-      ? "Whole playbook"
-      : chosen
-          .map((id) => SETUP_CHOICES.find((s) => s.id === id)?.name ?? id)
-          .join(", ");
-
   return (
-    <Select
-      multiple
-      value={chosen}
-      onValueChange={(next: string[]) => onChange(next)}
-    >
-      <SelectTrigger size="sm" variant="ghost">
-        <SelectValue>{summary}</SelectValue>
-      </SelectTrigger>
-      {/* The option labels ("Pre-catalyst run-up (PDUFA and dated binaries)") are far wider than
-          the trigger, so the popup sizes to its content rather than the
-          anchor. Same component, same styling — just not squeezed. */}
-      <SelectContent width="content" alignItemWithTrigger={false} align="end">
-        {SETUP_CHOICES.map((s) => (
-          <SelectItem key={s.id} value={s.id}>
-            {s.name}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <EnumChipsCombobox
+      values={value.filter((id) => SETUP_IDS.includes(id))}
+      options={SETUP_IDS}
+      renderItem={setupName}
+      placeholder="Every playbook"
+      onChange={onChange}
+    />
   );
 }
 
