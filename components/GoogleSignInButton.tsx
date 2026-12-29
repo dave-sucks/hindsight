@@ -1,6 +1,7 @@
 'use client';
 
 import { createClient } from '@/lib/supabase/client';
+import { returnPath } from '@/lib/auth/return-path';
 import { Button } from '@/components/ui/button';
 
 const GoogleSignInButton = ({ next }: { next?: string }) => {
@@ -10,9 +11,8 @@ const GoogleSignInButton = ({ next }: { next?: string }) => {
         // post-exchange — invite-accept passes the accept URL through
         // this same parameter.
         const callback = new URL(`${window.location.origin}/auth/callback`);
-        if (next && next.startsWith('/') && !next.startsWith('//')) {
-            callback.searchParams.set('next', next);
-        }
+        const path = returnPath(next);
+        if (path !== '/') callback.searchParams.set('next', path);
         await supabase.auth.signInWithOAuth({
             provider: 'google',
             options: {
