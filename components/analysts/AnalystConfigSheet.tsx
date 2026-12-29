@@ -1,6 +1,7 @@
 "use client";
 
 import { useTransition } from "react";
+import { toast } from "sonner";
 import {
   Sheet,
   SheetContent,
@@ -65,11 +66,15 @@ export function AnalystConfigSheet({
       return;
     }
     startTransition(async () => {
-      await updateAnalystField(
-        config.id,
-        field as Parameters<typeof updateAnalystField>[1],
-        value,
-      );
+      try {
+        await updateAnalystField(
+          config.id,
+          field as Parameters<typeof updateAnalystField>[1],
+          value,
+        );
+      } catch {
+        toast.error("Couldn't save that change.");
+      }
     });
   };
 

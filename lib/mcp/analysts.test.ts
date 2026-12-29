@@ -11,7 +11,7 @@ jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({})
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("next/cache", () => ({ revalidatePath: () => {} }));
 jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => ({ id: mockUser }) }));
-jest.mock("@/lib/auth/account", () => ({ ...jest.requireActual("@/lib/auth/account"), getAccountId: async () => mockAccount }));
+jest.mock("@/lib/auth/account", () => ({ ...jest.requireActual("@/lib/auth/account"), getAccountId: async () => mockAccount, getUserRole: async () => "OWNER" }));
 const [mockUser, mockAccount] = [USER, ACCOUNT];
 let mockView: ViewResource | null;
 jest.mock("@/mcp-views/resource", () => ({ ...jest.requireActual("@/mcp-views/resource"), viewResource: () => mockView }));

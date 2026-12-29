@@ -8,7 +8,7 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => ({ id: "user_owner" }) }));
-jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => REPLAY_ACCOUNT_ID }));
+jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => REPLAY_ACCOUNT_ID, getUserRole: async () => "OWNER" }));
 jest.mock("next/cache", () => ({ revalidatePath: () => undefined }));
 
 import { getAnalystDetail, updateAnalystField } from "./analyst.actions";

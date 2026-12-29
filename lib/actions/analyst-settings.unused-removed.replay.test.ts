@@ -11,7 +11,7 @@ import { join } from "node:path";
 
 const getUser = jest.fn();
 jest.mock("@/lib/auth/session", () => ({ getSessionUser: async () => (await getUser())?.data?.user ?? null }));
-jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "acct-1" }));
+jest.mock("@/lib/auth/account", () => ({ getAccountId: async () => "acct-1", getUserRole: async () => "OWNER" }));
 jest.mock("next/cache", () => ({ revalidatePath: () => {} }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 jest.mock("@/lib/alpaca", () => ({ getLatestPricesWithMeta: async () => ({}) }));
