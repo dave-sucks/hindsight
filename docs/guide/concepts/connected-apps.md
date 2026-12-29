@@ -109,7 +109,7 @@ Until step 2 is done, no app can sign in.
 ## Connecting Claude
 
 1. Open [Claude's connectors](https://claude.ai/customize/connectors) and choose **Add**, then **Add custom connector**.
-2. Paste the server's address: Hindsight's address with `/mcp` on the end, like `https://hindsight-stocks.vercel.app/mcp`. Name it Hindsight if it asks, and choose **Continue**.
+2. Paste the server's address: Hindsight's address with `/mcp` on the end, like `https://coulda.app/mcp`. Name it Hindsight if it asks, and choose **Continue**.
 3. Keep the sign-in options it marks as **Detected** and choose **Add**.
 4. Choose **Connect**. The sign-in below opens.
 
