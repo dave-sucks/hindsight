@@ -10,12 +10,12 @@ import { replayTool, thesisRow, thesisUpdateRow, agentConfigRow } from "@/lib/re
 
 const LEADERS = "an_leaders";
 const PEAD = "an_pead";
-const by = (id: string, name: string) => ({ agentConfigId: id, agentConfig: { name, setupIds: [] } });
+const by = (id: string, name: string, tradingEnvironment = "LIVE") => ({ agentConfigId: id, agentConfig: { name, setupIds: [], tradingEnvironment } });
 const day = (d: string) => new Date(`${d}T17:00:00Z`);
 const ending = (id: string, thesisId: string, on: string, to: string, rationale: string) =>
   thesisUpdateRow({ id, thesisId, type: "STATUS_CHANGE", timestamp: day(on), rationale, fieldChanges: { status: { from: "WATCHING", to } } });
 
-async function read(args: Record<string, unknown>) {
+async function read(args: Record<string, unknown>, ctx: Record<string, unknown> = {}) {
   const { result, crashed } = await replayTool("get-stocks", "getStocks", {
     seed: {
       agentConfig: [agentConfigRow({ id: LEADERS, name: "Tech Leaders" }), agentConfigRow({ id: PEAD, name: "PEAD Specialist" })],
@@ -29,6 +29,8 @@ async function read(args: Record<string, unknown>) {
         // Passed on by one analyst and held by another: we have it.
         thesisRow({ id: "t_held", ticker: "HELD", status: "HOLDING", researchRun: by(PEAD, "PEAD Specialist"), updatedAt: day("2026-12-01") }),
         thesisRow({ id: "t_held_pass", ticker: "HELD", status: "PASSED", direction: null, researchRun: by(LEADERS, "Tech Leaders"), updatedAt: day("2026-12-20") }),
+        // Passed on by a Paper analyst only.
+        thesisRow({ id: "t_paper", ticker: "DOYU", status: "PASSED", direction: null, closeReason: "The deal is priced in.", closedAt: day("2026-12-19"), researchRun: by("an_paper", "Mergers", "PAPER"), updatedAt: day("2026-12-19") }),
         thesisRow({ id: "t_mine", ticker: "MINE", status: "WATCHING", researchRun: by(LEADERS, "Tech Leaders"), updatedAt: day("2026-12-20") }),
       ],
       thesisUpdate: [
@@ -36,9 +38,9 @@ async function read(args: Record<string, unknown>) {
         ending("u_zscl", "t_zscl", "2026-11-24", "RETIRED", "CrowdStrike agreed to buy it."),
         ending("u_held", "t_held_pass", "2026-12-20", "PASSED", "Too extended."),
       ],
-      screenRow: ["BRZE", "ZSCL", "NAVN", "HELD", "MINE"].map((ticker) => ({ ticker, asOf: "2026-12-28", computedAt: day("2026-12-28"), close: 40, changePct: 1, strengthRank: 90 })),
+      screenRow: ["BRZE", "ZSCL", "NAVN", "HELD", "MINE", "DOYU"].map((ticker) => ({ ticker, asOf: "2026-12-28", computedAt: day("2026-12-28"), close: 40, changePct: 1, strengthRank: 90 })),
     } as never,
-    ctx: { runMode: "DISCOVERY", analystId: LEADERS },
+    ctx: { runMode: "DISCOVERY", analystId: LEADERS, runEnvironment: "LIVE", ...ctx },
     args,
   });
   if (crashed) throw new Error(`get_stocks crashed: ${JSON.stringify(result).slice(0, 800)}`);
@@ -67,6 +69,11 @@ describe("get_stocks — a named stock we passed on or dropped", () => {
       "Why ZSCL is retired (PEAD Specialist), 2026-11-24: CrowdStrike agreed to buy it.",
     ]);
     expect(r.text).toMatch(/^HELD \| held \| /m);
+  });
+
+  it("a Paper analyst's pass is not told to a Live run; the chat, and an app over MCP, reads both books", async () => {
+    expect((await read({ tickers: ["DOYU"] })).whys).toEqual([]);
+    expect((await read({ tickers: ["DOYU"] }, { runMode: "PRINCIPAL_CHAT", analystId: undefined })).whys).toEqual(["Why DOYU is passed (Mergers), 2026-12-19: The deal is priced in."]);
   });
 
   it("only on the stocks a call names: a screen of the ones we passed on is its rows", async () => {

@@ -14,6 +14,7 @@
 
 import { z } from "zod";
 import { prisma } from "@/lib/prisma";
+import { inBook } from "@/lib/agent/account-stocks";
 import { defineTool } from "@/lib/agent/define-tool";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
@@ -37,13 +38,16 @@ function playbookNamed(want: string, overrides: SetupOverrides): Setup | undefin
   return hit ? getSetup(hit.id, overrides) : undefined;
 }
 
-/** The stock we cover under that ticker: the run's analyst's when it has one, else the newest held or watched, else the newest. */
+/** The stock we cover under that ticker, in the run's book: the run's analyst's when it has one, else the newest held or watched, else the newest. */
 async function stockOf(ticker: string, ctx: ToolContext) {
-  const rows = await prisma.thesis.findMany({
-    where: { userId: ctx.userId, ticker },
+  const read = (book: object) => prisma.thesis.findMany({
+    where: { userId: ctx.userId, ticker, ...book },
     select: { ticker: true, status: true, setupId: true, researchRun: { select: { agentConfigId: true } } },
     orderBy: { updatedAt: "desc" },
   });
+  const inOurs = await read(inBook(ctx.runEnvironment));
+  // The chat covers both books, so it looks in the other when this one has none.
+  const rows = inOurs.length || ctx.runMode !== "PRINCIPAL_CHAT" ? inOurs : await read({});
   const mine = ctx.analystId ? rows.filter((r) => r.researchRun?.agentConfigId === ctx.analystId) : [];
   const live = (rs: typeof rows) => rs.find((r) => r.status === "HOLDING" || r.status === "WATCHING");
   return live(mine) ?? mine[0] ?? live(rows) ?? rows[0] ?? null;

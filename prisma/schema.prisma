@@ -680,6 +680,12 @@ model AgentConfig {
   // value 0 used to mean. See lib/agent/position-sizing.ts.
   maxPositionTotal       Float                @default(16000)
   emailAlerts            Boolean              @default(true)
+  // The owner's Twin setting: a paper analyst that is also given each new
+  // thesis written for this one (writeForTwin, lib/agent/run-thesis-writer.ts).
+  // Null = none. Only that save reads it; nothing links the two theses.
+  twinAnalystId          String?
+  twin                   AgentConfig?         @relation("Twin", fields: [twinAnalystId], references: [id], onDelete: SetNull)
+  twinOf                 AgentConfig[]        @relation("Twin")
   signalRoutes           AnalystSignalRoute[]
   monitors               Monitor[]
 

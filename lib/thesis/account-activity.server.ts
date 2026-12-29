@@ -28,6 +28,7 @@
 import { Prisma } from "@/lib/generated/prisma/browser";
 import type { AlpacaEnvironment } from "@/lib/actions/api-keys.actions";
 import { prisma } from "@/lib/prisma";
+import { inBook } from "@/lib/agent/account-stocks";
 import { activityFeed, toFeedItem, type ProposalOrder, type StoredLine } from "@/lib/thesis/activity-feed";
 import { FEED_LINE_SELECT, FEED_ORDER_SELECT } from "@/lib/thesis/activity-feed.server";
 import {
@@ -199,9 +200,9 @@ async function loadAttempts(book: Book, before: Date | null, take: number, since
   const refusedRunIds = Array.from(new Set(refusals.flatMap((r) => (r.runId && !triggerRunIds.has(r.runId) ? [r.runId] : []))));
   const refusedRuns = refusedRunIds.length > 0 ? await prisma.researchRun.findMany({ where: { id: { in: refusedRunIds }, environment: book.environment }, select: RUN_SELECT }) : [];
   const attempts = await attemptsOf(book, [...triggerRuns, ...refusedRuns], refusals, before);
-  // Each attempt opens its stock's sheet: the account's newest thesis on the ticker.
+  // Each attempt opens its stock's sheet: the book's newest thesis on the ticker.
   const tickers = [...new Set([...attempts.map((a) => a.ticker), ...blocked.flatMap((b) => (b.ticker ? [b.ticker] : []))])];
-  const theses = tickers.length > 0 ? await prisma.thesis.findMany({ where: { accountId: book.accountId, ticker: { in: tickers } }, orderBy: { createdAt: "desc" }, select: { id: true, ticker: true, status: true } }) : [];
+  const theses = tickers.length > 0 ? await prisma.thesis.findMany({ where: { accountId: book.accountId, ticker: { in: tickers }, ...inBook(book.environment) }, orderBy: { createdAt: "desc" }, select: { id: true, ticker: true, status: true } }) : [];
   const thesisOf = new Map<string, string>();
   const ended = new Set<string>();
   for (const t of theses) {

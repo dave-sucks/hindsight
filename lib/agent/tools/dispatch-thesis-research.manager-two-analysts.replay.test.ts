@@ -18,9 +18,11 @@ const SECULAR_WATCH = "cmurgwknr000404jtnef2nzwv";
 
 const pmRun = { id: PM_RUN, accountId: REPLAY_ACCOUNT_ID, status: "RUNNING", mode: "PORTFOLIO_MANAGER", agentConfigId: null, parameters: {}, startedAt: new Date("2026-11-19T15:00:46Z"), completedAt: null };
 const ANALYSTS = [agentConfigRow({ id: PEAD, name: "PEAD Specialist", tradingEnvironment: "LIVE" }), agentConfigRow({ id: SECULAR, name: "Secular Compounder", tradingEnvironment: "LIVE" })];
+/** A thesis of an analyst that trades on Live, as this run's book is. */
+const live = (t: Row): Row => ({ ...t, researchRun: { ...(t.researchRun as Row), agentConfig: { name: "x", setupIds: [], tradingEnvironment: "LIVE" } } });
 const CRWD = [
-  thesisRow({ id: PEAD_WATCH, ticker: "CRWD", status: "WATCHING", direction: null, setupId: null, analystId: PEAD, createdAt: new Date("2026-08-30T20:42:07Z") } as Partial<Row>),
-  thesisRow({ id: SECULAR_WATCH, ticker: "CRWD", status: "WATCHING", direction: "LONG", setupId: "COMPOUNDER_ACCUMULATION", analystId: SECULAR, createdAt: new Date("2026-10-02T21:21:00Z") } as Partial<Row>),
+  live(thesisRow({ id: PEAD_WATCH, ticker: "CRWD", status: "WATCHING", direction: null, setupId: null, analystId: PEAD, createdAt: new Date("2026-08-30T20:42:07Z") } as Partial<Row>)),
+  live(thesisRow({ id: SECULAR_WATCH, ticker: "CRWD", status: "WATCHING", direction: "LONG", setupId: "COMPOUNDER_ACCUMULATION", analystId: SECULAR, createdAt: new Date("2026-10-02T21:21:00Z") } as Partial<Row>)),
 ];
 const noEdgar = { "@/lib/market-data/sec-filings": () => ({ fetchBookFilings: async () => ({ byTicker: new Map() }) }) };
 const BRIEF = "CrowdStrike ranks second on the book after Palo Alto's report; refresh the thesis before its Dec 1 report.";
@@ -62,8 +64,14 @@ describe("the Portfolio Manager's send on a stock two analysts watch (CRWD)", ()
     expect(writerOf(r)!.parameters).toMatchObject({ existingThesisId: SECULAR_WATCH });
   });
 
+  it("a Paper analyst's watch on the stock is another book's: a Live run doesn't count it", async () => {
+    const onPaper = thesisRow({ id: "paper_watch", ticker: "CRWD", status: "WATCHING", direction: "LONG", analystId: "a_paper_analyst" } as Partial<Row>);
+    const r = await send({}, [CRWD[1], onPaper]);
+    expect(writerOf(r)).toMatchObject({ agentConfigId: SECULAR });
+  });
+
   it("a live thesis in another account is not this account's: it isn't counted", async () => {
-    const elsewhere = thesisRow({ id: "other_acct_watch", ticker: "CRWD", status: "WATCHING", direction: "LONG", analystId: PEAD, accountId: "another-account" } as Partial<Row>);
+    const elsewhere = live(thesisRow({ id: "other_acct_watch", ticker: "CRWD", status: "WATCHING", direction: "LONG", analystId: PEAD, accountId: "another-account" } as Partial<Row>));
     const r = await send({}, [CRWD[1], elsewhere]);
     expect(writerOf(r)).toMatchObject({ agentConfigId: SECULAR });
   });

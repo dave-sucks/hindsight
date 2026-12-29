@@ -22,6 +22,7 @@ import { chartsText, snapChartLine } from "@/lib/agent/chart-line";
 import { z } from "zod";
 import { defineTool } from "@/lib/agent/define-tool";
 import { prisma } from "@/lib/prisma";
+import { inBook } from "@/lib/agent/account-stocks";
 import { getStockGics } from "@/lib/universe/stock-gics";
 import { GICS_SECTORS, gicsGroupsAndIndustriesBySectorText, gicsNodeNamed, gicsPlace } from "@/lib/universe/gics";
 import { nyDate } from "@/lib/market-data/market-prices";
@@ -563,11 +564,11 @@ function eventCells(e: CatalystEvent | undefined): string[] {
   return [`${e.kind} ${date}`, when, e.announcedDate];
 }
 
-/** Our stake in every stock the account has a thesis on: the live thesis's status and analyst, else the newest's; on a named one that ended, why. */
-export async function oursOn(ctx: Pick<ToolContext, "accountId">, named: readonly string[] = []): Promise<Map<string, Ours>> {
+/** Our stake in every stock the run's book has a thesis on (the chat's, either book): the live thesis's status and analyst, else the newest's; on a named one that ended, why. */
+export async function oursOn(ctx: Pick<ToolContext, "accountId" | "runMode" | "runEnvironment">, named: readonly string[] = []): Promise<Map<string, Ours>> {
   if (!ctx.accountId) return new Map();
   const theses = await prisma.thesis.findMany({
-    where: { accountId: ctx.accountId },
+    where: { accountId: ctx.accountId, ...(ctx.runMode === "PRINCIPAL_CHAT" ? {} : inBook(ctx.runEnvironment)) },
     select: { id: true, ticker: true, status: true, updatedAt: true, researchRun: { select: { agentConfig: { select: { name: true } } } } },
     orderBy: { updatedAt: "desc" },
   });

@@ -18,6 +18,7 @@
  */
 import type { ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
+import { inBook } from "@/lib/agent/account-stocks";
 import { createResearchTools } from "@/lib/agent/tools";
 import { companyNames } from "@/lib/agent/tools/get-news";
 import { analystScope } from "@/lib/agent/analyst-scope";
@@ -138,7 +139,7 @@ async function saveTurnedDown(record: RunnableRecord, runId: string, done: Agent
     const looked = await turnedDown(done, companyNames);
     if (!looked.length) return;
     const ours = await prisma.thesis.findMany({
-      where: { accountId: target.accountId, ticker: { in: looked.map((l) => l.ticker) }, status: { in: ["HOLDING", "WATCHING", "PROMOTED"] } },
+      where: { accountId: target.accountId, ticker: { in: looked.map((l) => l.ticker) }, status: { in: ["HOLDING", "WATCHING", "PROMOTED"] }, ...inBook(target.environment) },
       select: { ticker: true },
     });
     const covered = new Set(ours.map((t) => t.ticker));

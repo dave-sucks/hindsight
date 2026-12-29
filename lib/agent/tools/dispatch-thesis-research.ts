@@ -19,6 +19,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import { chatFindings } from "@/lib/agent/thesis-research/chat-findings";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { prisma } from "@/lib/prisma";
+import { inBook } from "@/lib/agent/account-stocks";
 import { inngest } from "@/lib/inngest/client";
 import { findInFlightWriter } from "@/lib/agent/thesis-writer-dispatch";
 import { isAccountRun, newStockRefusal } from "@/lib/agent/portfolio-manager/limits";
@@ -138,14 +139,14 @@ export const dispatchThesisResearch = defineTool({
     // Verify the analyst exists + belongs to this account before inserting
     // the child run row. The FK on ResearchRun.agentConfigId is SetNull, so
     // a bogus id wouldn't fail at insert — it'd just orphan the run.
-    // The Portfolio Manager has no analyst: the stock goes to the analyst whose live thesis it is, in this account.
+    // The Portfolio Manager has no analyst: the stock goes to the analyst whose live thesis it is, in this account and book.
     // With two (CRWD 11-19: watched by the PEAD Specialist and the Secular Compounder), it names one or is refused.
     let analystId: string | undefined = ctx.analystId;
     // The Portfolio Manager's brief on a stock nobody covers: the new watch's first Activity line.
     let newWatchBrief: string | null = null;
     if (isAccountRun(ctx)) {
       const live = await prisma.thesis.findMany({
-        where: { ticker: T, accountId: ctx.accountId, status: { in: ["HOLDING", "WATCHING", "PROMOTED"] } },
+        where: { ticker: T, accountId: ctx.accountId, status: { in: ["HOLDING", "WATCHING", "PROMOTED"] }, ...inBook(ctx.runEnvironment) },
         orderBy: { createdAt: "desc" },
         select: { researchRun: { select: { agentConfigId: true } } },
       });

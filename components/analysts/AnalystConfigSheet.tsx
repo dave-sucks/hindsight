@@ -48,6 +48,8 @@ export function AnalystConfigSheet({
     runDaysOfWeek: config.runDaysOfWeek,
     setupIds: config.setupIds,
     emailAlerts: config.emailAlerts,
+    twinAnalystId: config.twinAnalystId,
+    twinChoices: config.twinChoices,
     sectors: config.sectors,
     marketCapMin: config.marketCapMin,
     marketCapMax: config.marketCapMax,

@@ -22,12 +22,14 @@ const ANALYSTS = [
   agentConfigRow({ id: PEAD, name: "PEAD Specialist", tradingEnvironment: "LIVE", createdAt: new Date("2026-04-02") }),
   agentConfigRow({ id: "cmwmilkk6000008l70nuo6iq8", name: "Quality Leaders", tradingEnvironment: "PAPER", createdAt: new Date("2026-11-19") }),
 ];
+/** A thesis of an analyst that trades on Live, as this run's book is. */
+const live = (t: Row): Row => ({ ...t, researchRun: { ...(t.researchRun as Row), agentConfig: { name: "x", setupIds: [], tradingEnvironment: "LIVE" } } });
 const BRIEF = "Costco: the account holds no consumer staples, and its November sales report beat. A steady compounder to watch for a pullback to the 50-day average.";
 
 const send = async (args: Record<string, unknown>, over: { runs?: Row[]; theses?: Row[]; ctx?: Record<string, unknown> } = {}) => {
   const events: Array<{ data: Record<string, unknown> }> = [];
   const r = await replayTool("dispatch-thesis-research", "dispatchThesisResearch", {
-    seed: { agentConfig: ANALYSTS, researchRun: [pmRun, ...(over.runs ?? [])], thesis: over.theses ?? [] },
+    seed: { agentConfig: ANALYSTS, researchRun: [pmRun, ...(over.runs ?? [])], thesis: (over.theses ?? []).map(live) },
     args: { ticker: "COST", brief: BRIEF, ...args },
     ctx: { runId: PM_RUN, runMode: "PORTFOLIO_MANAGER", subject: "account", analystId: undefined, runEnvironment: "LIVE", ...over.ctx },
     mocks: {

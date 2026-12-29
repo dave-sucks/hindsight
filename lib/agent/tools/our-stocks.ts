@@ -31,6 +31,8 @@ import { triggerForAgent } from "@/lib/agent/triggers/format";
 import { firesNextWords } from "@/lib/agent/triggers/evaluate";
 import { accountWide } from "@/lib/agent/analyst-scope";
 import { prisma } from "@/lib/prisma";
+import { inBook } from "@/lib/agent/account-stocks";
+import { isAccountRun } from "@/lib/agent/portfolio-manager/limits";
 import { readPrice } from "@/lib/market-data/quote-age";
 import { chartFacts } from "@/lib/market-data/indicator-snapshot";
 import { BUY_FACTS, DEPTHS, inheritedOnce, LINE_FACTS, livePrice, ROW_FACTS, rowForModel, rowLines, rowText, type Depth } from "@/lib/agent/row-for-model";
@@ -239,6 +241,8 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
     }
     analystId = hit.id;
   }
+  // An account's run reads its own book's stocks; the chat reads both, each named by its analyst.
+  const whose: object = analystId ? { researchRun: { agentConfigId: analystId } } : isAccountRun(ctx) ? inBook(ctx.runEnvironment) : {};
   // One playbook's stocks, by its name or id; none, the stocks with none: never filed under one, or filed under none fits (`playbookName` says both "none").
   let playbookWhere: PlaybookWhere | null = null;
   if (args.playbook?.trim()) {
@@ -261,12 +265,12 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
 
   // The theses passed on or retired that match, newest ended first, cut to the limit before anything loads: rows of
   // the same table, with how and why each ended in its Status and the move since in its Since.
-  const ended = endedAsLines.length > 0 ? await endedRead(args, ctx, endedAsLines, analystId, limit, playbookWhere) : null;
+  const ended = endedAsLines.length > 0 ? await endedRead(args, ctx, endedAsLines, whose, limit, playbookWhere) : null;
   // The stocks just sold whose one review is still open: retired, in the "just sold" situation. A read of that
   // situation finds them at their retired status, unless it asked for other statuses only.
   const asksSold = !!inSituation?.has("SOLD_ONE_REVIEW") && (!args.status?.length || asked.some((s) => s === "RETIRED" || s === "SOLD"));
   const justSold = asksSold
-    ? await openSoldReviews(ctx.userId, { analystId, playbookWhere, tickers: args.tickers, ids: args.ids, now: new Date() }).catch((err) => {
+    ? await openSoldReviews(ctx.userId, { whose, playbookWhere, tickers: args.tickers, ids: args.ids, now: new Date() }).catch((err) => {
         console.warn("[get_stocks] the just-sold read failed; the rest still returns:", err);
         return new Set<string>();
       })
@@ -279,7 +283,7 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
   const where: object = {
     userId: ctx.userId,
     AND: [statusWhere(statuses)],
-    ...(analystId ? { researchRun: { agentConfigId: analystId } } : {}),
+    ...whose,
     ...(playbookWhere ?? {}),
     ...(args.tickers && args.tickers.length > 0
       ? {
@@ -660,7 +664,7 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
  */
 async function openSoldReviews(
   userId: string,
-  opts: { analystId: string | null; playbookWhere: PlaybookWhere | null; tickers?: string[]; ids?: string[]; now: Date },
+  opts: { whose: object; playbookWhere: PlaybookWhere | null; tickers?: string[]; ids?: string[]; now: Date },
 ): Promise<Set<string>> {
   const rows = await prisma.thesis.findMany({
     where: {
@@ -669,7 +673,7 @@ async function openSoldReviews(
       retiredReason: "SOLD",
       closedAt: { gte: new Date(opts.now.getTime() - RECENTLY_SOLD_WINDOW_DAYS * 86_400_000) },
       ...(opts.playbookWhere ?? {}),
-      ...(opts.analystId ? { researchRun: { agentConfigId: opts.analystId } } : {}),
+      ...opts.whose,
       ...(opts.tickers?.length ? { ticker: { in: opts.tickers.map((t) => t.toUpperCase()), mode: "insensitive" as const } } : {}),
       ...(opts.ids?.length ? { id: { in: opts.ids } } : {}),
     },
@@ -713,14 +717,14 @@ async function endedRead(
   args: Args,
   ctx: Pick<ToolContext, "userId">,
   statuses: string[],
-  analystId: string | null,
+  whose: object,
   limit: number,
   playbookWhere: PlaybookWhere | null,
 ): Promise<{ ids: string[]; more: number }> {
   const where: object = {
     userId: ctx.userId,
     AND: [statusWhere(statuses)],
-    ...(analystId ? { researchRun: { agentConfigId: analystId } } : {}),
+    ...whose,
     ...(playbookWhere ?? {}),
     ...(args.tickers?.length ? { ticker: { in: args.tickers.map((t) => t.toUpperCase()), mode: "insensitive" as const } } : {}),
     ...(args.ids?.length ? { id: { in: args.ids } } : {}),
