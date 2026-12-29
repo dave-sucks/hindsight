@@ -292,15 +292,16 @@ const FIELD_COLUMNS: Array<[keyof UpdateArgs, string]> = [
   ["bear_case", "bearCase"],
 ];
 /** Every field a hand edit can have set, with its column (the fields compared above). */
-const HAND_FIELDS: Array<[keyof UpdateArgs, string]> = [...FIELD_COLUMNS, ["catalyst_date", "catalystDate"]];
+export const HAND_FIELDS: Array<[keyof UpdateArgs, string]> = [...FIELD_COLUMNS, ["catalyst_date", "catalystDate"]];
 
 /**
  * The principal's edit wins. A field or trigger set by hand after this run began (the trigger popover marks
  * its audit row) is not changed by the run, since the run read the stock before the edit. Read from the audit
- * table. The chat is the principal's own door and is not checked. A failed lookup checks nothing.
+ * table. The chat is the principal's own door and is not checked;
+ * nor is an outside app, whose run is its whole day and says nothing of when it read the stock. A failed lookup checks nothing.
  */
-async function handEditsSince(thesisId: string, ctx: { runId?: string | null; runMode?: string }) {
-  if (!ctx.runId || ctx.runMode === "PRINCIPAL_CHAT") return null;
+async function handEditsSince(thesisId: string, ctx: Pick<ToolContext, "runId" | "runMode" | "fromApp">) {
+  if (!ctx.runId || ctx.runMode === "PRINCIPAL_CHAT" || ctx.fromApp) return null;
   try {
     const run = await prisma.researchRun.findUnique({ where: { id: ctx.runId }, select: { startedAt: true } });
     if (!run) return null;
@@ -771,6 +772,9 @@ export async function saveThesis(
     }
     // PENDING → PASS: need flip-criteria.
     if (args.direction === "PASS") {
+      // A pass ends the watch, so an app's waits for the owner's answer on its buy, as every other end does.
+      const waits = ctx.fromApp && isUnresearchedSeed(existing.direction) ? await whyAnAppWaitsOn(existing.id) : null;
+      if (waits) return { summary: waits, data: { ok: false, error: "buy_waiting", message: waits }, sources: [] };
       const inv = args.kpis ?? [];
       if (inv.filter((s) => s.trim().length > 0).length < 1) {
         return {

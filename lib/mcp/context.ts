@@ -7,6 +7,7 @@ import { prisma } from "@/lib/prisma";
 import { resolveAlpacaCredentials } from "@/lib/actions/api-keys.actions";
 import { getAccountId, getUserRole } from "@/lib/auth/account";
 import { createResearchTools } from "@/lib/agent/tools";
+import { submitThesis } from "@/lib/agent/tools/submit-thesis";
 import { writes } from "@/lib/agent/tool-writes";
 import { appRunId } from "@/lib/runs/app-run";
 import { readToken } from "./sign-in";
@@ -61,16 +62,17 @@ const ANSWER_WITHIN_SEC = 180;
 /** The run this request's calls are recorded on: the connection's, for today. The row is made by the first call (day-run.ts). */
 export const runFor = (caller: McpCaller, now: Date = new Date()): string => appRunId(caller, now);
 
-/** The chat's tools with no analyst pinned, on the connection's book (as `principal` in app/api/agent/[mode]/route.ts), and that an app is calling. */
-export async function toolsetFor(caller: McpCaller, runId: string = runFor(caller)): Promise<ReturnType<typeof createResearchTools>> {
+/** The chat's tools with no analyst pinned, on the connection's book (as `principal` in app/api/agent/[mode]/route.ts), told that an app is calling, and the save of a thesis the app wrote itself. */
+export async function toolsetFor(caller: McpCaller, runId: string = runFor(caller)) {
   const { userId, accountId, environment } = caller;
   const alpacaCreds = await resolveAlpacaCredentials(userId, environment);
-  return createResearchTools({
+  const ctx = {
     runId,
     userId,
     accountId,
     runMode: "PRINCIPAL_CHAT",
     runEnvironment: environment,
+    groupId: (phase: string) => phase,
     alpacaCreds: alpacaCreds ?? undefined,
     watchlist: [],
     positionTickers: [],
@@ -78,8 +80,9 @@ export async function toolsetFor(caller: McpCaller, runId: string = runFor(calle
     sectors: [],
     marketCapMin: null,
     marketCapMax: null,
-    fromApp: { answerWithinSec: ANSWER_WITHIN_SEC },
-  });
+    fromApp: { name: caller.clientName, answerWithinSec: ANSWER_WITHIN_SEC },
+  };
+  return { ...createResearchTools(ctx), submit_thesis: submitThesis(ctx) };
 }
 
 /** The tools this caller is offered: the list, without the ones that write, and any that follow one of those, when it may only read. */

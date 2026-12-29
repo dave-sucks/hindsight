@@ -59,6 +59,7 @@ import { saleAnswered, soldReview, RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
 import { opinionsWritten } from "@/lib/thesis/opinion-written";
+import { WRITE_UP_LINE } from "@/lib/thesis/written-up";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { dayBound } from "@/lib/agent/proposal-line";
 import type { ToolContext } from "@/lib/agent/tool-context";
@@ -361,13 +362,13 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
     for (const id of soldIds) endedIds.add(id);
   }
 
-  // When the research was written and the price then: the writer's latest save on each stock, its date and its price
+  // When the research was written and the price then: the latest write-up of each stock, its date and its price
   // from the same row. The research text and the score are as old as that visit. A later save that touched a research
   // field is an edit, not a rewrite, so it must not pair its date with the old price.
   const researchWrittenByThesis = new Map<string, { at: Date; price: number; runId: string | null }>();
   if (theses.length > 0) {
     const writerSaves = await prisma.thesisUpdate.findMany({
-      where: { thesisId: { in: theses.map((t) => t.id) }, priceAtTime: { not: null }, run: { mode: "THESIS_WRITER" } },
+      where: { thesisId: { in: theses.map((t) => t.id) }, priceAtTime: { not: null }, ...WRITE_UP_LINE },
       orderBy: { timestamp: "desc" },
       distinct: ["thesisId"],
       select: { thesisId: true, priceAtTime: true, timestamp: true, runId: true },

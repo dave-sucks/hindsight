@@ -24,7 +24,7 @@ export function ConnectionChoices({ value, disabled, onChange }: { value: Choice
       </InfoRow>
       <InfoRow
         label="Read only"
-        description="It can read and change nothing. Off, it can also write a note, edit a stock's triggers, set its conviction and event date, start or stop a watch, pass on a stock and send one to the Writer. It never buys, sells, adds, answers a proposal, changes one that waits, or sets a trigger to Auto."
+        description="It can read and change nothing. Off, it can also write a note, edit a stock's triggers, set its conviction and event date, start or stop a watch, pass on a stock, send one to the Writer and write a whole thesis itself. It never buys, sells, adds, answers a proposal, changes one that waits, or sets a trigger to Auto."
         border={false}
       >
         <Switch checked={value.readOnly} disabled={disabled} onCheckedChange={(readOnly) => onChange({ ...value, readOnly })} aria-label="Read only" />

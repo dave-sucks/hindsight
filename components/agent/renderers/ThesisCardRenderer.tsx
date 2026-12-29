@@ -71,7 +71,7 @@ const DISPATCH_TOOLS = new Set(["dispatch_thesis_research"]);
  * lib/agent/reply-lines.ts): these are for the runs saved before.
  */
 const EDIT_TOOLS = new Set(["update_thesis", "write_note", "edit_triggers", "set_conviction", "set_catalyst_date", "stop_watching", "watch_again"]);
-const WRITE_TOOLS = new Set(["record_thesis", "show_thesis", "pass_on_stock", ...EDIT_TOOLS]);
+const WRITE_TOOLS = new Set(["record_thesis", "submit_thesis", "show_thesis", "pass_on_stock", ...EDIT_TOOLS]);
 
 export function ThesisCardRenderer(props: Props) {
   return props.parts ? <ThesisCards {...props} content={props.parts} /> : <InMessage {...props} />;
@@ -371,7 +371,7 @@ function buildWriteHeading(
   count: number,
 ): string {
   const recordCount = parts.filter(
-    (p) => p.toolName === "record_thesis" || p.toolName === "show_thesis",
+    (p) => p.toolName === "record_thesis" || p.toolName === "submit_thesis" || p.toolName === "show_thesis",
   ).length;
   const updateCount = parts.filter((p) => EDIT_TOOLS.has(p.toolName as string)).length;
   if (recordCount > 0 && updateCount === 0) return counted("Wrote theses", count);

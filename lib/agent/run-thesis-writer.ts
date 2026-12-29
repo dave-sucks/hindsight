@@ -140,6 +140,8 @@ export interface RunThesisWriterArgs {
   chatFound?: string | null;
   /** Whose thesis the stock came from, when it came from one. */
   ideaSource?: IdeaSource | null;
+  /** The outside app that wrote this thesis itself, by name ("ChatGPT", over MCP); absent when the Writer did. */
+  writtenIn?: string;
   parentRunId?: string | null;
   /** The stock's last thesis, passed or retired, when this mint is new research on it (dispatch_thesis_research). */
   parentThesisId?: string | null;
@@ -178,7 +180,7 @@ export interface RunThesisWriterResult {
 
 // ── Shared context loading ─────────────────────────────────────────────
 
-interface WriterAnalyst {
+export interface WriterAnalyst {
   id: string;
   userId: string;
   accountId: string;
@@ -226,7 +228,7 @@ export async function loadWriterAnalyst(analystId: string): Promise<WriterAnalys
   return analyst as WriterAnalyst | null;
 }
 
-interface WriterExistingThesis {
+export interface WriterExistingThesis {
   id: string;
   status: string;
   direction: string | null;
@@ -285,7 +287,7 @@ export async function loadExistingThesis(
 }
 
 /** ToolContext for the pull and persist phases: no trading fields and no alpaca creds, since the writer cannot trade. */
-async function buildWriterToolCtx(
+export async function buildWriterToolCtx(
   args: RunThesisWriterArgs,
   analyst: WriterAnalyst,
 ): Promise<ToolContext> {
@@ -608,6 +610,77 @@ export interface WriterResearchPhaseOutput {
   error?: string;
 }
 
+/**
+ * submit_thesis for one stock, with all it needs to check and save: the one way a whole thesis is saved, for the
+ * Writer's run and for an outside app that wrote the thesis itself (lib/agent/tools/submit-thesis.ts).
+ */
+export async function thesisSave(o: {
+  args: RunThesisWriterArgs;
+  analyst: WriterAnalyst;
+  /** On a refresh, the thesis as it stands. */
+  existing: WriterExistingThesis | null;
+  /** What the save reads of the stock (writerReadOf). */
+  pull: WriterRead | null;
+  ctx: ToolContext;
+}) {
+  const { args, analyst, existing, pull, ctx } = o;
+  const T = args.ticker.toUpperCase();
+  let accepted: ValidatedThesisDecision | null = null;
+  let submitAttempts = 0;
+  // The check saves what the save will: the playbook's watch triggers included.
+  const playbooks = await loadPlaybooks(analyst.accountId);
+  const t0 = Date.now();
+  // What the next save writes onto. Once a new stock's thesis is saved, a later submit_thesis in the loop (a fix) is a refresh of it.
+  let saveArgs: RunThesisWriterArgs = args;
+  let stock = await stockForSave(args, existing);
+  let status = existing?.status ?? null;
+  const stored = new Set(existing?.stored ?? []);
+  let saved: WriterSaved | null = null;
+  let saveError: string | null = null;
+  // The stock the tools edit: a new one's thesis id is set when its save lands (edit_triggers reads it as it runs).
+  const runStock = { ticker: T, thesisId: existing?.id ?? "", triggerId: "" };
+
+  const submit = makeSubmitThesisTool({
+    ticker: T,
+    held: existing?.status === "HOLDING",
+    setupIds: analyst.setupIds,
+    validate: () => ({
+      mode: saveArgs.mode,
+      existingStatus: status,
+      currentPrice: pull?.currentPrice ?? null,
+      // The owner's classification is kept: a different pick is refused with theirs.
+      ownerSubIndustry: pull?.gics?.setBy === "OWNER" ? pull.gics.place.subIndustry.name : null,
+      stored: [...stored],
+    }),
+    check: (d) => checkDecisionAgainstSave({ args: saveArgs, pull, decision: d, ctx, existing: stock, playbooks }),
+    save: async (d) => {
+      // An app's run is its whole day, so a line already on it is an earlier change, never this save tried again.
+      const done = await saveWriterThesis({ args: saveArgs, pull, decision: d, ctx, playbooks, t0, firstSave: saved === null && !args.writtenIn });
+      if (!done.thesisId) {
+        saveError = done.error;
+        return { saved: false, error: done.error ?? "unknown", fixable: done.fixable };
+      }
+      saved = done;
+      saveError = null;
+      runStock.thesisId = done.thesisId;
+      for (const [k, v] of Object.entries(done.decision)) if (v !== undefined && v !== null && v !== "") stored.add(k);
+      // A fix after a new stock's save refreshes the thesis it saved; levels the owner's chat set stay only on a refresh it sent.
+      if (saveArgs.mode === "mint") saveArgs = { ...args, mode: "refresh", existingThesisId: done.thesisId, parentRunId: null, keepLevels: false };
+      const now = await loadExistingThesis(done.thesisId);
+      stock = await stockForSave(saveArgs, now);
+      status = now?.status ?? status;
+      const reply = (await savedTriggersText(ctx, done.thesisId, done)) ?? `$${T} is saved.`;
+      return { saved: true, thesisId: done.thesisId, decision: done.decision, reply, savedWithout: done.without, kpisNote: done.kpisNote };
+    },
+    onAttempt: () => ++submitAttempts,
+    onAccept: (d) => {
+      accepted = d;
+    },
+  });
+  const done = (): { accepted: ValidatedThesisDecision | null; saved: WriterSaved | null; saveError: string | null; submitAttempts: number } => ({ accepted, saved, saveError, submitAttempts });
+  return { tool: submit, runStock, levelsKept: () => !!stock?.keep, done };
+}
+
 export async function writerResearchPhase(
   args: RunThesisWriterArgs,
   pullOutput: WriterPullPhaseOutput,
@@ -639,8 +712,6 @@ export async function writerResearchPhase(
 
     // What the save reads of the stock, from the same read the model is sent.
     const pull = writerReadOf(pullOutput.calls, T);
-    const currentPrice = pull?.currentPrice ?? null;
-
 
     // A sale of this stock in the last 14 days is in the data's "Our history"
     // (get_stocks's prior coverage); record_thesis still refuses a mint at
@@ -665,72 +736,15 @@ export async function writerResearchPhase(
 
     const modeConfig = MODES["thesis-writer"];
 
-    let accepted: ValidatedThesisDecision | null = null;
-    let submitAttempts = 0;
-    // The check saves what the save will: the playbook's watch triggers included.
-    const playbooks = await loadPlaybooks(analyst.accountId);
-    const t0 = Date.now();
-    // What the next save writes onto. Once a new stock's thesis is saved, a later submit_thesis in the loop (a fix) is a refresh of it.
-    let saveArgs: RunThesisWriterArgs = args;
-    let stock = await stockForSave(args, existingThesis);
-    let status = existingThesis?.status ?? null;
-    const stored = new Set(existingThesis?.stored ?? []);
-    let saved: WriterSaved | null = null;
-    let saveError: string | null = null;
-    // The stock the tools edit: a new one's thesis id is set when its save lands (edit_triggers reads it as it runs).
-    const runStock = { ticker: T, thesisId: existingThesis?.id ?? "", triggerId: "" };
+    const save = await thesisSave({ args, analyst, existing: existingThesis, pull, ctx: saveCtx });
+    const { runStock, levelsKept } = save;
 
-    const submitThesisTool = makeSubmitThesisTool({
-      ticker: T,
-      held: existingThesis?.status === "HOLDING",
-      setupIds: analyst.setupIds,
-      validate: () => ({
-        mode: saveArgs.mode,
-        existingStatus: status,
-        currentPrice,
-        // The owner's classification is kept: a different pick is refused with theirs.
-        ownerSubIndustry: pull?.gics?.setBy === "OWNER" ? pull.gics.place.subIndustry.name : null,
-        stored: [...stored],
-      }),
-      check: (d) =>
-        checkDecisionAgainstSave({
-          args: saveArgs,
-          pull,
-          decision: d,
-          ctx: saveCtx,
-          existing: stock,
-          playbooks,
-        }),
-      save: async (d) => {
-        const done = await saveWriterThesis({ args: saveArgs, pull, decision: d, ctx: saveCtx, playbooks, t0, firstSave: saved === null });
-        if (!done.thesisId) {
-          saveError = done.error;
-          return { saved: false, error: done.error ?? "unknown", fixable: done.fixable };
-        }
-        saved = done;
-        saveError = null;
-        runStock.thesisId = done.thesisId;
-        for (const [k, v] of Object.entries(done.decision)) if (v !== undefined && v !== null && v !== "") stored.add(k);
-        // A fix after a new stock's save refreshes the thesis it saved; levels the owner's chat set stay only on a refresh it sent.
-        if (saveArgs.mode === "mint") saveArgs = { ...args, mode: "refresh", existingThesisId: done.thesisId, parentRunId: null, keepLevels: false };
-        const now = await loadExistingThesis(done.thesisId);
-        stock = await stockForSave(saveArgs, now);
-        status = now?.status ?? status;
-        const reply = (await savedTriggersText(saveCtx, done.thesisId, done)) ?? `$${T} is saved.`;
-        return { saved: true, thesisId: done.thesisId, decision: done.decision, reply, savedWithout: done.without, kpisNote: done.kpisNote };
-      },
-      onAttempt: () => ++submitAttempts,
-      onAccept: (d) => {
-        accepted = d;
-      },
-    });
     // The rest of its tools act on its own stock: edit_triggers once the thesis is saved, propose_move on a holding.
     const tools = createResearchTools({ ...saveCtx, runStock }) as ToolSet;
-    const levelsKept = () => !!stock?.keep;
     const toolset = {
       ...tools,
       edit_triggers: writerEditTriggers(tools.edit_triggers, { ticker: T, runStock, levelsKept }),
-      submit_thesis: submitThesisTool,
+      submit_thesis: save.tool,
     } as ToolSet;
 
     // The research call, through the agent runner (lib/agent/engine/run.ts):
@@ -764,12 +778,7 @@ export async function writerResearchPhase(
 
     const noteText = noteParts.join("\n\n");
 
-    // Read the closure-mutated flags into locals. TS's control-flow
-    // analysis can't see the submit_thesis execute callback's assignments
-    // (microsoft/TypeScript#9998), so without the assertion `accepted`
-    // stays narrowed to its `null` initializer here.
-    const finalDecision = accepted as ValidatedThesisDecision | null;
-    const savedNow = saved as WriterSaved | null;
+    const { accepted: finalDecision, saved: savedNow, saveError, submitAttempts } = save.done();
     // How many of the two research sections the decision carries (a count for the run's record).
     const sectionCount = finalDecision ? [finalDecision.company, finalDecision.bear_case?.length].filter(Boolean).length : 0;
 
@@ -1053,7 +1062,7 @@ export function buildWriterSaveCall(
   const viewWord = (v: string) => (v === "PASS" ? "a pass" : v.toLowerCase());
   const directionFlag =
     !seed && existing?.direction && d.direction !== existing.direction
-      ? `\n\n[The Writer's view is now ${viewWord(d.direction)}, not ${viewWord(existing.direction)}. The stored direction stays; the next run on the stock decides what to do about it.]`
+      ? `\n\n[${args.writtenIn ?? "The Writer"}'s view is now ${viewWord(d.direction)}, not ${viewWord(existing.direction)}. The stored direction stays; the next run on the stock decides what to do about it.]`
       : "";
   const pass = d.direction === "PASS";
   const refreshLook = pass ? null : lookAgainTrigger(d);
@@ -1063,7 +1072,8 @@ export function buildWriterSaveCall(
     toolArgs: {
       thesis_id: args.existingThesisId,
       rationale: `${rationale}${directionFlag}`,
-      direction: seed ? d.direction : undefined,
+      // An app's pass on a stock with a view is asked of the save, whose refusal says which tool does it.
+      direction: seed || (args.writtenIn && pass) ? d.direction : undefined,
       // A pass on a stock we hold keeps its playbook: its sell lines manage the trade until it is sold.
       setup_id: pass && existing?.status !== "HOLDING" ? undefined : d.setup_id,
       catalyst_date: eventDate.iso,

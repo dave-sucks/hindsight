@@ -8,6 +8,8 @@
  * The app's own lines (a fire, a proposal step, an edit with no run) have none.
  */
 
+import { isAppRun } from "@/lib/runs/app-run";
+
 /** A run's agent, by the run's kind, as a sentence names it. */
 const BY_RUN: Readonly<Record<string, string>> = {
   MORNING_PLAN: "its analyst",
@@ -23,7 +25,7 @@ export interface WrittenLine {
   type: string;
   runId?: string | null;
   runMode?: string | null;
-  /** The analyst whose run wrote it, by name, where the loader read it (the Activity tab's). */
+  /** The analyst whose run wrote it, or the connected app, by name, where the loader read it (the Activity tab's). */
   runAnalyst?: string | null;
   fieldChanges?: unknown;
 }
@@ -46,8 +48,9 @@ export function runWriter(runMode: string | null | undefined): string | null {
   return BY_RUN[runMode ?? ""] ?? null;
 }
 
-/** Who wrote it on the screen: an analyst's run by the analyst's name when the line carries it. */
+/** Who wrote it on the screen: an analyst's run by the analyst's name, and a connected app's by the app's, when the line carries it. */
 export function writerOnScreen(line: WrittenLine): string | null {
   const who = writerOf(line);
-  return who === "its analyst" && line.runAnalyst?.trim() ? line.runAnalyst.trim() : who;
+  const named = who === "its analyst" || (who === "the chat" && isAppRun(line.runId ?? ""));
+  return named && line.runAnalyst?.trim() ? line.runAnalyst.trim() : who;
 }

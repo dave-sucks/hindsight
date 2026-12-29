@@ -53,7 +53,7 @@ import { expectationDeadline, parseExpectation } from "@/lib/agent/expectation";
 import { writeupComing } from "@/lib/proposals/auto-writeup";
 import { cardReview } from "@/lib/proposals/card-review";
 import { opinionsWritten } from "@/lib/thesis/opinion-written";
-import { writtenUpPrice } from "@/lib/thesis/written-up";
+import { WRITE_UP_LINE, writtenUpPrice } from "@/lib/thesis/written-up";
 import { termsOf, termsWords } from "@/lib/trading/order-terms";
 import { closeAgainstWords } from "@/lib/proposals/card-close";
 import { loadIndicatorSnapshots } from "@/lib/market-data/load-indicators";
@@ -198,11 +198,10 @@ export async function GET(
   const noted = notedItems(foldLooks(feed));
 
 
-  // The write-up's own date: the newest row a research-writer run saved, never
-  // a later run's edit. Its price is the writer's own pull ("Data pulled").
+  // The write-up's own date: the newest line that is one, never a later run's edit. Its price is the writer's own pull ("Data pulled").
   const writtenUpRow = await prisma.thesisUpdate
     .findFirst({
-      where: { thesisId: thesis.id, run: { mode: "THESIS_WRITER" } },
+      where: { thesisId: thesis.id, ...WRITE_UP_LINE },
       orderBy: { timestamp: "desc" },
       select: { timestamp: true, priceAtTime: true, type: true, runId: true },
     })

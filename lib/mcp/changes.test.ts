@@ -361,8 +361,8 @@ describe("a connection to Paper changes nothing on Live", () => {
   ];
   const written = () => structuredClone([mockDb.store.thesis, mockDb.store.thesisUpdate, mockDb.store.sharedNote, mockDb.store.researchRun.filter((r) => r.mode === "THESIS_WRITER")]);
 
-  it("every tool that writes is tried here", () => {
-    expect([...new Set(CALLS.map(([tool]) => tool))].sort()).toEqual(offeredTo(caller).filter((t) => writes(t)).sort());
+  it("every tool that writes is tried here, submit_thesis in its own test", () => {
+    expect([...new Set(CALLS.map(([tool]) => tool)), "submit_thesis"].sort()).toEqual(offeredTo(caller).filter((t) => writes(t)).sort());
   });
 
   it.each(CALLS)("%s %j: refused with what to do, and nothing is written", async (tool, args) => {

@@ -14,6 +14,7 @@ import { prisma } from "@/lib/prisma";
 import { activityFeed, type FeedItem, type ProposalOrder } from "@/lib/thesis/activity-feed";
 import { inStockActivity, noteLine } from "@/lib/agent/shared-notes";
 import { loadNotesSince } from "@/lib/agent/shared-notes.server";
+import { appOf, isAppRun } from "@/lib/runs/app-run";
 
 export const FEED_ORDER_SELECT = {
   id: true, status: true, intent: true, side: true, quantity: true, symbol: true, rationale: true, rejectionMessage: true,
@@ -45,6 +46,14 @@ export async function loadActivityFeed(thesis: FeedThesis, limit: number): Promi
     orderBy: { timestamp: "desc" },
     take: limit,
     select: FEED_LINE_SELECT,
+  });
+
+  // A connected app's day has no analyst: its lines are the app's, by name.
+  const appDays = [...new Set(updates.flatMap((u) => (u.runId && isAppRun(u.runId) ? [u.runId] : [])))];
+  const apps = new Map(appDays.length ? (await prisma.researchRun.findMany({ where: { id: { in: appDays } }, select: { id: true, parameters: true } })).map((r) => [r.id, appOf(r)]) : []);
+  const lines = updates.map((u) => {
+    const app = apps.get(u.runId ?? "");
+    return app && u.run ? { ...u, run: { ...u.run, agentConfig: { name: app } } } : u;
   });
 
   const terminalAt = thesis.closedAt ?? thesis.invalidatedAt ?? null;
@@ -81,5 +90,5 @@ export async function loadActivityFeed(thesis: FeedThesis, limit: number): Promi
     // A note is never worth failing the tab over.
   }
 
-  return activityFeed({ updates: [...updates, ...notes], orders: orders as unknown as ProposalOrder[], limit });
+  return activityFeed({ updates: [...lines, ...notes], orders: orders as unknown as ProposalOrder[], limit });
 }

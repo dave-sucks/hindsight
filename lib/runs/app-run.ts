@@ -20,12 +20,19 @@ export function appRunId(caller: { connectionId: string; accountId: string; envi
   return `${PREFIX}${etDateOf(now)}-${caller.environment.toLowerCase()}-${caller.connectionId}-${caller.accountId}`;
 }
 
-/** "ChatGPT · Dec 28": the app and the day, or null for any other run. */
-export function appRunName(run: { id: string; parameters?: unknown }): string | null {
+/** The app a run's calls came from, by name ("ChatGPT"), or null for any other run. */
+export function appOf(run: { id: string; parameters?: unknown }): string | null {
   if (!isAppRun(run.id)) return null;
   const app = (run.parameters as { app?: unknown } | null)?.app;
+  return typeof app === "string" && app ? app : "A connected app";
+}
+
+/** "ChatGPT · Dec 28": the app and the day, or null for any other run. */
+export function appRunName(run: { id: string; parameters?: unknown }): string | null {
+  const app = appOf(run);
+  if (!app) return null;
   const day = new Date(`${run.id.slice(PREFIX.length, PREFIX.length + 10)}T00:00:00Z`);
-  return `${typeof app === "string" && app ? app : "A connected app"} · ${day.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`;
+  return `${app} · ${day.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" })}`;
 }
 
 /** A run whose page has no message box, and whose messages the agent route refuses. */
