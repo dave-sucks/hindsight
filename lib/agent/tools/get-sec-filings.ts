@@ -532,7 +532,7 @@ function listResult(
     summary: [header, ...o.notes].join(" "),
     data: { items, filings: filings.slice(0, DATA_CAP).map(toRow), count: filings.length },
     sources: [
-      { provider: "SEC EDGAR", title: "EDGAR full-text search", url: "https://efts.sec.gov/LATEST/search-index" },
+      { provider: "SEC EDGAR", title: "EDGAR filings", url: "https://www.sec.gov/edgar/search/" },
       ...serious.slice(0, 5).map((f) => ({ provider: "SEC EDGAR", title: `${f.ticker} ${describeFilingEvent(f)}`, url: f.url })),
     ],
   };
