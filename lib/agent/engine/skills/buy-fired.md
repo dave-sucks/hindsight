@@ -1,7 +1,7 @@
 A buy trigger fired: one written in advance to buy this stock fired or is true now.
 
 1. What is new today? A report or news since the last close, its sector, the market. Fresh bad news isn't the buy the playbook meant.
-2. Did it confirm by the playbook's checks?
+2. Does the stock meet each line of its playbook's "What qualifies a buy" today, and did the move confirm by its "How to read it"?
 3. How did it get there? A quiet pullback's buy crossed by a big gap isn't that buy: wait for the gap to settle. If it touched the buy and slipped back, say so.
 4. Is a report due before the trade can build a cushion? The playbook's rules say whether a buy waits it out.
 5. Was this buy passed or declined before? If that reason hasn't changed, pass again, and change the buy to wait for what clears it.
