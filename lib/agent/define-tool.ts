@@ -130,6 +130,9 @@ export type ToolFactory<TSchema extends z.ZodTypeAny, TData = unknown> = (
   ctx: ToolContext,
 ) => ReturnType<typeof tool<TSchema, ToolResult<TData>>>;
 
+/** The look a built tool's replies have, or undefined on one made without defineTool. */
+export const lookOf = (built: unknown): ToolUI | undefined => (built as { ui?: ToolUI } | undefined)?.ui;
+
 export function defineTool<TSchema extends z.ZodTypeAny, TData = unknown>(
   options: DefineToolOptions<TSchema, TData>,
 ): ToolFactory<TSchema, TData> {
@@ -278,6 +281,8 @@ export function defineTool<TSchema extends z.ZodTypeAny, TData = unknown>(
         }
       },
     });
+    // Its look, for the MCP server, which says before any call that a tool's reply is drawn (lib/mcp/server.ts).
+    Object.assign(built, { ui: options.ui });
     // What code fills for this caller, so a replay grades a call as the tool receives it (scripts/hero-case.ts).
     if (options.fromRun) Object.assign(built, { fromRun: () => options.fromRun!(ctx) });
     // The question each of its calls asked the owner, for the page and the saved thread (owners-yes.ts, `asksOf`).

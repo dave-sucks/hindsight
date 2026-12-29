@@ -30,14 +30,25 @@ jest.mock("@/lib/prisma", () => ({
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({}), send: async () => undefined } }));
 const mockKeys = jest.fn(async (_userId: string, _book: string) => null);
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: (userId: string, book: string) => mockKeys(userId, book) }));
+// The view as built, or null as on a server where it isn't, so these pass whether or not this machine built it.
+let mockView: ViewResource | null;
+jest.mock("@/mcp-views/resource", () => ({ ...jest.requireActual("@/mcp-views/resource"), viewResource: () => mockView }));
+// The view's own router, as its bundle has it (mcp-views/vite.config.ts).
+jest.mock("next/navigation", () => jest.requireActual("@/mcp-views/src/shims/next-navigation"));
 
 import { asSchema, type ToolSet } from "ai";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { GET as metadata } from "@/app/.well-known/oauth-protected-resource/mcp/route";
 import { GET as rootMetadata } from "@/app/.well-known/oauth-protected-resource/route";
 import { GET, POST } from "@/app/mcp/route";
 import { makeCalls } from "@/lib/agent/engine/calls";
 import { offeredTo, toolsetFor, type McpCaller } from "./context";
-import { mcpInstructions, RESULT_KEY } from "./server";
+import { lookOf } from "@/lib/agent/define-tool";
+import { RESULT_KEY, VIEW_LOOKS, VIEW_RESOURCE_DOMAINS } from "@/mcp-views/contract";
+import { resourceOf, type ViewResource } from "@/mcp-views/resource";
+import { View } from "@/mcp-views/src/View";
+import { mcpInstructions } from "./server";
 import { MCP_TOOLS, type McpToolName } from "./tools";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -56,6 +67,7 @@ let role: string;
 beforeEach(() => {
   row = { ...connection };
   role = "OWNER";
+  mockView = resourceOf("<!doctype html><title>Hindsight</title>", "https://hindsight.test");
   mockCalls.length = 0;
   mockKeys.mockClear();
   mockAnswers["mcpConnection.findUnique"] = (args) => {
@@ -101,7 +113,7 @@ const askNow = (method: string, params: Record<string, unknown> = {}) =>
     method,
     { ...params, _meta: { "io.modelcontextprotocol/protocolVersion": NOW, "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} } },
     token(),
-    { "mcp-protocol-version": NOW, "mcp-method": method, ...(typeof params.name === "string" ? { "mcp-name": params.name } : {}) },
+    { "mcp-protocol-version": NOW, "mcp-method": method, ...(typeof (params.name ?? params.uri) === "string" ? { "mcp-name": String(params.name ?? params.uri) } : {}) },
   );
 
 /** What the guide's page lists (docs/guide/concepts/connected-apps.md). A change here is a change there. */
@@ -244,8 +256,55 @@ describe("what an app is offered", () => {
   });
 });
 
+const caller: McpCaller = { connectionId: "conn_1", clientName: "ChatGPT", clientId: "app_1", userId: "user_1", accountId: "acct_1", environment: "LIVE", readOnly: false, expiresAt: 0 };
+
+describe("the view an app draws the replies in", () => {
+  type Listed = Array<{ name: string; _meta?: Record<string, unknown> }>;
+  // Read only off, so the tools that change something are read too.
+  beforeEach(() => {
+    row!.readOnly = false;
+  });
+
+  it("each tool whose replies have a look says where it is drawn, and the page reads back as the extension asks", async () => {
+    const toolset = (await toolsetFor(caller)) as ToolSet;
+    const { uri, html } = mockView!;
+    const page = { uri, mimeType: "text/html;profile=mcp-app", _meta: { ui: { csp: { connectDomains: [], resourceDomains: VIEW_RESOURCE_DOMAINS, frameDomains: [] }, prefersBorder: true } } };
+    for (const send of [ask, askNow]) {
+      const tools = (await reply(await send("tools/list"))).result.tools as Listed;
+      const looks = tools.map((t) => (VIEW_LOOKS as readonly unknown[]).includes(lookOf(toolset[t.name])));
+      expect(looks).toContain(true);
+      expect(tools.map((t) => (t._meta?.ui as { resourceUri?: string } | undefined)?.resourceUri)).toEqual(looks.map((has) => (has ? uri : undefined)));
+      expect((await reply(await send("resources/list"))).result.resources).toEqual([expect.objectContaining({ ...page, _meta: expect.objectContaining({ ui: expect.objectContaining(page._meta.ui) }) })]);
+      const read = (await reply(await send("resources/read", { uri }))).result.contents;
+      expect(read).toHaveLength(1);
+      expect(read[0]).toMatchObject({ ...page, text: html });
+    }
+  });
+
+  it("where the view isn't built, the same tools list and answer, in words", async () => {
+    const say = async () => (await reply(await ask("tools/call", { name: "get_playbooks", arguments: {} }))).result.content;
+    const withView = await say();
+    mockView = null;
+    const hello = await reply(await ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }));
+    expect(hello.result.capabilities.resources).toBeUndefined();
+    const tools = (await reply(await ask("tools/list"))).result.tools as Listed;
+    expect(tools.map((t) => t.name)).toEqual([...READS, ...CHANGES].map(([name]) => name));
+    expect(tools.some((t) => t._meta?.ui)).toBe(false);
+    expect(await say()).toEqual(withView);
+  });
+
+  it("a real call's reply, as the app gets it, draws in the view", async () => {
+    const { result } = await reply(await ask("tools/call", { name: "get_playbooks", arguments: {} }));
+    const payload = result._meta[RESULT_KEY];
+    const html = renderToStaticMarkup(createElement(View, { payload, state: "done" }));
+    expect(html).toContain("Reading the playbooks");
+    // Its table, not the plain line a reply with nothing to draw gets.
+    expect(html).toContain("<table");
+    expect(html).toContain("Post-earnings drift");
+  });
+});
+
 describe("each tool is the one our own agents use", () => {
-  const caller: McpCaller = { connectionId: "conn_1", clientName: "ChatGPT", clientId: "app_1", userId: "user_1", accountId: "acct_1", environment: "LIVE", readOnly: false, expiresAt: 0 };
   beforeEach(() => {
     row!.readOnly = false;
   });

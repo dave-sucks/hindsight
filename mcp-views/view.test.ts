@@ -10,7 +10,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { VIEW_RESOURCE_DOMAINS } from "./contract";
 import { FIXTURES, type Fixture } from "./dev/fixtures";
-import { hindsightOrigin, resourceOf } from "./resource";
+import { hindsightOrigin, resourceOf, viewResource } from "./resource";
 import { ThesisPage, thesisText } from "./src/ThesisPage";
 import { View, type ViewProps } from "./src/View";
 
@@ -97,6 +97,13 @@ describe("the plain states", () => {
 });
 
 describe("the resource the server hands out", () => {
+  it("is null, and says so in the log, where the view isn't built", () => {
+    jest.spyOn(process, "cwd").mockReturnValue("/nowhere");
+    const log = jest.spyOn(console, "error").mockImplementation(() => {});
+    expect(viewResource()).toBeNull();
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("npm run build:views"));
+    jest.restoreAllMocks();
+  });
   const built = '<meta name="hindsight-origin" content="__HINDSIGHT_ORIGIN__" />';
   it("has a new address for a new build, the app's address inside, and only images from outside", () => {
     const view = resourceOf(built, "https://example.com");

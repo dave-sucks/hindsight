@@ -8,22 +8,18 @@ import path from "node:path";
 import { asSchema, type ToolSet } from "ai";
 import { fromJsonSchema, type CallToolResult, type InputRequiredResult, type JsonSchemaValidator, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "mcp-handler";
+import { lookOf } from "@/lib/agent/define-tool";
 import { askOf, runTool } from "@/lib/agent/engine/calls";
 import type { MadeCall } from "@/lib/agent/engine/types";
 import { SAID_NO, yesRecord } from "@/lib/agent/owners-yes";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { writes } from "@/lib/agent/tool-writes";
+import { RESULT_KEY, VIEW_LOOKS, type ViewPayload } from "@/mcp-views/contract";
+import { viewResource, type ViewResource } from "@/mcp-views/resource";
 import { ownersAnswer } from "./ask";
 import { offeredTo, runFor, toolsetFor, type McpCaller } from "./context";
 import { openRun, saveCall } from "./day-run";
 import { offeredTool, type McpToolName } from "./tools";
-
-/** Where a view finds the call's full result, beside the text the model reads. */
-export const RESULT_KEY = "hindsight/result";
-export interface ViewResult {
-  tool: string;
-  result: ToolResult;
-}
 
 let instructions: string | null = null;
 /** What an app is told when it connects: instructions.md, as written. */
@@ -37,7 +33,7 @@ const failed = (text: string): CallToolResult => ({ content: [{ type: "text", te
 /** A made call as the protocol answers it: the text our own agents read, and the full result for a view. */
 export function answerOf(call: MadeCall): CallToolResult {
   const result = call.output as ToolResult;
-  const _meta = { [RESULT_KEY]: { tool: call.tool, result } satisfies ViewResult };
+  const _meta = { [RESULT_KEY]: { tool: call.tool, result } satisfies ViewPayload };
   if (!result.ok) return { ...failed(result.error), _meta };
   const read = call.forModel;
   const text = read.type === "text" ? read.value : JSON.stringify("value" in read ? read.value : null);
@@ -74,8 +70,20 @@ export async function answerCall(caller: McpCaller, runId: string, toolset: Tool
   }
 }
 
-/** Put the caller's tools on a server: each one's own description and fields, its title, and what it may change. */
-export async function offerTools(server: McpServer, caller: McpCaller, toolset: ToolSet, runId: string): Promise<void> {
+/** Put the in-chat view on a server, as the page an app that draws views fetches (the MCP Apps extension). */
+export function offerView(server: McpServer, { uri, html, mimeType, _meta }: ViewResource): void {
+  server.registerResource("Hindsight", uri, { mimeType, _meta }, () => ({ contents: [{ uri, mimeType, text: html, _meta }] }));
+}
+
+/** Where a tool says its replies are drawn. An app that doesn't draw views ignores it. The second key is the one older apps read. */
+function drawnBy(view: ViewResource | null, tool: unknown): { _meta?: Record<string, unknown> } {
+  const look = lookOf(tool);
+  if (!view || !look || !(VIEW_LOOKS as readonly string[]).includes(look)) return {};
+  return { _meta: { ui: { resourceUri: view.uri }, "ui/resourceUri": view.uri } };
+}
+
+/** Put the caller's tools on a server: each one's own description and fields, its title, what it may change, and the view that draws it. */
+export async function offerTools(server: McpServer, caller: McpCaller, toolset: ToolSet, runId: string, view: ViewResource | null): Promise<void> {
   for (const name of offeredTo(caller)) {
     const tool = toolset[name];
     server.registerTool(
@@ -85,6 +93,7 @@ export async function offerTools(server: McpServer, caller: McpCaller, toolset: 
         description: tool.description,
         inputSchema: fromJsonSchema((await asSchema(tool.inputSchema).jsonSchema) as Parameters<typeof fromJsonSchema>[0], unread),
         annotations: { readOnlyHint: !writes(name), destructiveHint: offeredTool(name).destructive === true },
+        ...drawnBy(view, tool),
       },
       async (input, ctx) => {
         try {
@@ -101,10 +110,16 @@ export async function offerTools(server: McpServer, caller: McpCaller, toolset: 
 export async function answerRequest(req: Request, caller: McpCaller): Promise<Response> {
   const runId = runFor(caller);
   const toolset = (await toolsetFor(caller, runId)) as ToolSet;
-  const handler = createMcpHandler((server) => offerTools(server, caller, toolset, runId), {
+  // Without the view (a server where it isn't built) the tools answer in words alone.
+  const view = viewResource();
+  const offer = async (server: McpServer) => {
+    if (view) offerView(server, view);
+    await offerTools(server, caller, toolset, runId, view);
+  };
+  const handler = createMcpHandler(offer, {
     serverInfo: { name: "hindsight", version: "1.0.0" },
     instructions: mcpInstructions(),
-    capabilities: { tools: { listChanged: false } },
+    capabilities: { tools: { listChanged: false }, ...(view ? { resources: { listChanged: false } } : {}) },
     // Nothing here changes while an app is connected, so there is nothing to subscribe to.
     maxSubscriptions: 0,
   });
