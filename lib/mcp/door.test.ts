@@ -281,6 +281,16 @@ describe("the view an app draws the replies in", () => {
     }
   });
 
+  it("an address from before a deploy gets today's page, and no other address does", async () => {
+    const { html, mimeType, uri: today } = mockView!;
+    const old = "ui://hindsight/view-0123456789ab.html";
+    for (const send of [ask, askNow]) {
+      expect((await reply(await send("resources/read", { uri: old }))).result.contents).toEqual([expect.objectContaining({ uri: old, mimeType, text: html })]);
+      expect((await reply(await send("resources/list"))).result.resources.map((r: { uri: string }) => r.uri)).toEqual([today]);
+      for (const other of ["ui://hindsight/other.html", "ui://elsewhere/view-0123456789ab.html"]) expect((await reply(await send("resources/read", { uri: other }))).error).toBeTruthy();
+    }
+  });
+
   it("where the view isn't built, the same tools list and answer, in words", async () => {
     const say = async () => (await reply(await ask("tools/call", { name: "get_playbooks", arguments: {} }))).result.content;
     const withView = await say();

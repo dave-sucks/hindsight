@@ -18,6 +18,9 @@ export function hindsightOrigin(env: Record<string, string | undefined> = proces
   return new URL(set.includes("://") ? set : `https://${set}`).origin;
 }
 
+/** The address of any build of the view, this one's or one before it. */
+export const VIEW_ADDRESSES = "ui://hindsight/view-{build}.html";
+
 export interface ViewResource {
   /** The resource's address, `ui://hindsight/view-<hash>.html`: a new build is a new address, so no host serves an old copy. */
   uri: string;
@@ -36,7 +39,7 @@ export function resourceOf(built: string, origin: string): ViewResource {
   const html = built.replaceAll(ORIGIN_SLOT, origin);
   const hash = createHash("sha256").update(html).digest("hex").slice(0, 12);
   return {
-    uri: `ui://hindsight/view-${hash}.html`,
+    uri: VIEW_ADDRESSES.replace("{build}", hash),
     html,
     mimeType: VIEW_MIME_TYPE,
     _meta: {

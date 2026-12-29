@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { asSchema, type ToolSet } from "ai";
-import { fromJsonSchema, type CallToolResult, type InputRequiredResult, type JsonSchemaValidator, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
+import { fromJsonSchema, ResourceTemplate, type CallToolResult, type InputRequiredResult, type JsonSchemaValidator, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "mcp-handler";
 import { lookOf } from "@/lib/agent/define-tool";
 import { askOf, runTool } from "@/lib/agent/engine/calls";
@@ -15,7 +15,7 @@ import { SAID_NO, yesRecord } from "@/lib/agent/owners-yes";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { writes } from "@/lib/agent/tool-writes";
 import { RESULT_KEY, VIEW_LOOKS, type ViewPayload } from "@/mcp-views/contract";
-import { viewResource, type ViewResource } from "@/mcp-views/resource";
+import { VIEW_ADDRESSES, viewResource, type ViewResource } from "@/mcp-views/resource";
 import { ownersAnswer } from "./ask";
 import { offeredTo, runFor, toolsetFor, type McpCaller } from "./context";
 import { openRun, saveCall } from "./day-run";
@@ -72,7 +72,10 @@ export async function answerCall(caller: McpCaller, runId: string, toolset: Tool
 
 /** Put the in-chat view on a server, as the page an app that draws views fetches (the MCP Apps extension). */
 export function offerView(server: McpServer, { uri, html, mimeType, _meta }: ViewResource): void {
-  server.registerResource("Hindsight", uri, { mimeType, _meta }, () => ({ contents: [{ uri, mimeType, text: html, _meta }] }));
+  const read = (asked: URL) => ({ contents: [{ uri: asked.href, mimeType, text: html, _meta }] });
+  server.registerResource("Hindsight", uri, { mimeType, _meta }, read);
+  // An app holding a list or a conversation from before a deploy asks for that build's address: it gets today's page.
+  server.registerResource("Hindsight, an earlier build", new ResourceTemplate(VIEW_ADDRESSES, { list: undefined }), { mimeType, _meta }, read);
 }
 
 /** Where a tool says its replies are drawn. An app that doesn't draw views ignores it. The second key is the one older apps read. */
