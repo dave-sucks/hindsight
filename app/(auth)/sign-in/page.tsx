@@ -7,6 +7,7 @@ import InputField from '@/components/forms/InputField';
 import FooterLink from '@/components/forms/FooterLink';
 import GoogleSignInButton from '@/components/GoogleSignInButton';
 import { signInWithEmail } from "@/lib/actions/auth.actions";
+import { returnPath } from "@/lib/auth/return-path";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -15,10 +16,7 @@ const SignInInner = () => {
     const params = useSearchParams()
 
     // Invite-accept and other internal flows pass `next=/path/to/return/to`.
-    // We constrain to relative paths so an attacker can't smuggle an
-    // absolute redirect through the query string.
-    const rawNext = params.get('next') ?? '/'
-    const next = rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : '/'
+    const next = returnPath(params.get('next'))
 
     // Prefill email when the invite-accept route bounced through here.
     const prefilledEmail = params.get('email') ?? ''
