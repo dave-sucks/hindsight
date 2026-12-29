@@ -110,7 +110,7 @@ Each Monday after the close it looks back at the reports of the last few weeks f
 - **Tools:** `get_stocks`, `get_sec_filings`, `web_search` and `dispatch_thesis_research`, whose brief names the pullback playbook, the report in a line, where the stock sits now, and what the release said. It never buys.
 - **At most your limit a run.** Sending none is a normal week.
 - **It ends with a write-up:** how many recent reports passed both tests and sat on their average, each stock it sent and why, and a line on the rest near the top.
-- **When:** Mondays at 6:30 PM ET on market days, once for each analyst it feeds, while it is on Trial or On. A Monday the market is closed, it skips the week.
+- **When:** Mondays at 6:30 PM ET on market days, once for each analyst it feeds, while it is on Trial or On. A Monday the market is closed, it skips the week; run by hand on a closed day, it reads the last trading day's close.
 
 <!-- asset: context discovery_second_look -->
 
@@ -124,7 +124,7 @@ Each Friday after the close it builds the week's list of leaders the way a growt
 - **Tools:** `get_stocks`, `get_sec_filings`, `web_search` and `dispatch_thesis_research`, whose brief names the playbook it is nearest to and what its buy waits for, its leadership in a line, what is speeding up its sales, and when it next reports. It never buys.
 - **At most your limit a run.** Sending none is a normal week.
 - **It ends with a write-up:** how many stocks in the analyst's sectors passed the uptrend test and how many the screen left out for having no sector yet, each leader it sent and why, and a line on the rest near the top.
-- **When:** Fridays at 6:30 PM ET on market days, once for each analyst it feeds, while it is on Trial or On. A Friday the market is closed, it skips the week.
+- **When:** Fridays at 6:30 PM ET on market days, once for each analyst it feeds, while it is on Trial or On. A Friday the market is closed, it skips the week; run by hand on a closed day, it reads the last trading day's close.
 
 <!-- asset: context discovery_leaders -->
 
