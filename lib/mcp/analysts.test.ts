@@ -103,13 +103,36 @@ describe("the draft", () => {
     expect(dataOf(await call("suggest_new_analyst", NEW)).currentConfig).toBeUndefined();
   });
 
-  it("a change says whose it is and which account that analyst trades, whichever account the app reads", async () => {
-    for (const [trades, account] of [["PAPER", "Paper"], ["LIVE", "Live"]]) {
-      analysts()[0].tradingEnvironment = trades;
-      const said = await call("suggest_analyst_change", CHANGE);
-      expect(said.content[1].text).toContain(`A change to Momentum, which trades the ${account} account.`);
-      expect(payload(said).result).toMatchObject({ summary: `A change to Momentum, which trades the ${account} account.` });
-    }
+  it.each([["PAPER", "Paper", "LIVE", "Live"], ["LIVE", "Live", "PAPER", "Paper"]] as const)("connected to %s, it drafts a change only to an analyst on that account, and says which", async (ours, account, theirs, other) => {
+    const app = { ...caller, environment: ours };
+    analysts()[0].tradingEnvironment = ours;
+    const said = await call("suggest_analyst_change", CHANGE, app);
+    expect(said.content[1].text).toContain(`A change to Momentum, which trades the ${account} account.`);
+    expect(payload(said).result).toMatchObject({ summary: `A change to Momentum, which trades the ${account} account.` });
+
+    analysts()[0].tradingEnvironment = theirs;
+    const no = await call("suggest_analyst_change", CHANGE, app);
+    expect(no.isError).toBe(true);
+    expect(no.content).toEqual([expect.objectContaining({ text: expect.stringContaining(`the owner sets this app's account to ${other} in Hindsight, under Settings → Connections.`) })]);
+    expect(payload(no).sealed).toBeUndefined();
+
+    // Drafted while it was on our account, and moved before the click.
+    const { sealed } = payload(said);
+    const before = rows();
+    expect((await call(SAVE_ANALYST, { sealed }, app)).content[0].text).toContain(`Momentum trades the ${other} account`);
+    expect(rows()).toEqual(before);
+    // Moved back, the same draft still saves.
+    analysts()[0].tradingEnvironment = ours;
+    expect((await call(SAVE_ANALYST, { sealed }, app)).isError).toBeFalsy();
+  });
+
+  it("a new analyst is on Paper as the app's own Create makes it, and an app connected to Live is told so", async () => {
+    const live = { ...caller, environment: "LIVE" as const };
+    const said = await call("suggest_new_analyst", NEW, live);
+    expect(said.content[1].text).toContain("A new analyst starts on the Paper account");
+    expect((await call(SAVE_ANALYST, { sealed: payload(said).sealed }, live)).content[0].text).toBe('Analyst "Base Breaker" created. A new analyst starts on the Paper account, though this app is connected to Live.');
+    expect(analysts()[1].tradingEnvironment).toBe("PAPER");
+    expect((await call("suggest_new_analyst", NEW)).content[1].text).not.toContain("Paper");
   });
 
   it("on the run's page a change is side by side, with nothing the draft never said", async () => {

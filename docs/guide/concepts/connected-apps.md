@@ -86,7 +86,7 @@ An app that doesn't draw views gets the same answers in words.
 
 Each app you connect has two settings, picked when you approve it and changed any time in Settings → Connections:
 
-- **Account:** Paper or Live. The cash, the positions and the trades it reads are that account's, and it changes only that account's stocks and analysts. The lists of analysts and of their stocks show both accounts, each marked, as the chat's do.
+- **Account:** Paper or Live. The cash, the positions and the trades it reads are that account's, and it changes only that account's stocks and analysts. The lists of analysts and of their stocks show both accounts, each marked, as the chat's do. A new analyst starts on Paper, as it does in Hindsight, whichever you picked.
 - **Read only:** on when you connect. The app is then offered only the reads. Off, it is offered the changes and the drafts above too.
 
 **Disconnect** ends an app's access from its very next call. Only the account's owner and its editors can connect an app, change one or disconnect one.
