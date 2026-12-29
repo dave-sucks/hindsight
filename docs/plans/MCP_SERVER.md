@@ -1,6 +1,6 @@
 # Hindsight in ChatGPT and Claude (the MCP server)
 
-> PRs 1 and 2 are built; PRs 3 to 5 are still the plan. Written Dec 28, 2026. The owner's answers the same day are in §9: sign-in through Supabase with no new vendor, no tool that makes or changes a trade, and theses and analysts writable from outside.
+> PRs 1, 2, 3 and 5 are built; PR 4 is still the plan. Written Dec 28, 2026. The owner's answers the same day are in §9: sign-in through Supabase with no new vendor, no tool that makes or changes a trade, and theses and analysts writable from outside.
 >
 > **Layer:** a tool (one new way in to the tools the chat already has) and an owner's setting (what each connected app may do). No agent's instructions, context or decisions change.
 
@@ -80,7 +80,7 @@ The chat's list without its trades, plus three reads, the thesis save and the an
 | Change a stock | `write_note`, `edit_triggers`, `set_conviction`, `set_catalyst_date`, `watch_stock`, `pass_on_stock`, `stop_watching`, `watch_again` | 2 |
 | A thesis by the Writer | `dispatch_thesis_research`, `wait_for_thesis_refresh` | 2 |
 | A thesis written outside | `submit_thesis`, the Writer's own save | 4 |
-| An analyst | `suggest_config`: the builder's for a new one, the editor's for a change | 5 |
+| An analyst | `suggest_new_analyst`, the builder's `suggest_config`; `suggest_analyst_change`, the editor's, with the analyst named. `save_analyst` is the panel's click, never the model's | 5 |
 | Left out, the owner's call | `place_trade`, `sell`, `add`; approving or declining a proposal | |
 | Not carried | `web_search` (the app has its own), `ask_question` (the app asks in its own words) | |
 
@@ -90,7 +90,7 @@ The chat's list without its trades, plus three reads, the thesis save and the an
 - **It changes only the account it is connected to.** A write to a stock or an analyst on the other account is refused, with where you change the connection's account. The reads of analysts and stocks list both accounts, each marked, as the chat's do; cash, positions and trades are the connection's.
 - **Three new stocks a day go to the Writer from an app,** as from the Portfolio Manager's run: each is a paid run.
 - **Two ways to a thesis.** The outside model can send a stock to the Writer with what it found. Or it can write the thesis itself and save it with `submit_thesis`: the form the Writer fills, run through the Writer's save and every check on it (`lib/agent/run-thesis-writer.ts`), so there is still one save. Its reply lists the stock's triggers as saved and anything refused, as the Writer reads it. Its lines are on the app's day, never on a Writer's run, so Activity and the thesis say the app wrote it. What it does not get is the Writer's training (`writer.md`, `research-rules.md`): the app has the tool's description and fields, and `get_playbooks`, `get_stocks` and `read_knowledge_library` to read. Offering that text to the app is the owner's call, once there are saved theses to judge.
-- **An analyst is saved on your click.** The model suggests a new analyst or a change, the view shows it side by side as the builder's panel does, and Create or Apply is yours: an analyst's sizes and universe are your settings.
+- **An analyst is saved on your click.** The model suggests a new analyst or a change, the view shows it side by side as the builder's panel does, and Create or Apply is yours: an analyst's sizes and universe are your settings. The draft reaches the view sealed, where the model isn't shown it, and the save takes only that, once, so a model that calls it saves nothing.
 - Each tool tells the app whether it only reads. The app uses that to decide when to ask you before a call. The list of tools that write is `writes`, in `lib/agent/tool-writes.ts`.
 - Claude ends a call at 240 seconds, and the Writer takes 3 to 4 minutes. The send returns at once, as now. The wait takes the caller's limit from the tool context (180 seconds here), and its answer says the Writer is still working and to call again.
 - The model reads text, as our agents do (`forModel`). The rows a view draws travel beside it where only the view sees them, so no fact is sent to the model twice. Next March's change to the result shape then touches one file, the adapter.

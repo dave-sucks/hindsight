@@ -16,6 +16,7 @@ import type { ToolResult } from "@/lib/agent/tool-result";
 import { writes } from "@/lib/agent/tool-writes";
 import { RESULT_KEY, VIEW_LOOKS, type ViewPayload } from "@/mcp-views/contract";
 import { VIEW_ADDRESSES, viewResource, type ViewResource } from "@/mcp-views/resource";
+import { draftReply, offerSave } from "./analysts";
 import { ownersAnswer } from "./ask";
 import { offeredTo, runFor, toolsetFor, type McpCaller } from "./context";
 import { openRun, saveCall } from "./day-run";
@@ -30,10 +31,10 @@ const unread = { getValidator: <T>(): JsonSchemaValidator<T> => (input) => ({ va
 
 const failed = (text: string): CallToolResult => ({ content: [{ type: "text", text }], isError: true });
 
-/** A made call as the protocol answers it: the text our own agents read, and the full result for a view. */
-export function answerOf(call: MadeCall): CallToolResult {
+/** A made call as the protocol answers it: the text our own agents read, and the full result for a view, with what else its panel needs. */
+export function answerOf(call: MadeCall, panel?: Partial<ViewPayload>): CallToolResult {
   const result = call.output as ToolResult;
-  const _meta = { [RESULT_KEY]: { tool: call.tool, result } satisfies ViewPayload };
+  const _meta = { [RESULT_KEY]: { ...panel, tool: call.tool, result } satisfies ViewPayload };
   if (!result.ok) return { ...failed(result.error), _meta };
   const read = call.forModel;
   const text = read.type === "text" ? read.value : JSON.stringify("value" in read ? read.value : null);
@@ -60,8 +61,10 @@ export async function answerCall(caller: McpCaller, runId: string, toolset: Tool
   try {
     const made = await runTool(caller.clientName, toolset, { ...call, messages: said === "yes" ? yesRecord(toolCallId) : [] });
     await saveCall(runId, made, ask && said === "yes" ? { ask, approved: true } : undefined);
-    const answer = answerOf(made);
-    return said === "cant" ? { ...answer, content: [...answer.content, { type: "text", text: HIS_TO_MAKE }] } : answer;
+    const draft = await draftReply(caller, made);
+    const answer = answerOf(made, draft?.payload);
+    const more = said === "cant" ? HIS_TO_MAKE : draft?.next;
+    return more ? { ...answer, content: [...answer.content, { type: "text", text: more }] } : answer;
   } catch (err) {
     // The arguments didn't fit, so no tool ran.
     const error = err instanceof Error ? err.message : String(err);
@@ -118,6 +121,7 @@ export async function answerRequest(req: Request, caller: McpCaller): Promise<Re
   const offer = async (server: McpServer) => {
     if (view) offerView(server, view);
     await offerTools(server, caller, toolset, runId, view);
+    if (view && !caller.readOnly) offerSave(server, caller, runId);
   };
   const handler = createMcpHandler(offer, {
     serverInfo: { name: "hindsight", version: "1.0.0" },

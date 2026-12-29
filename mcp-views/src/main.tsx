@@ -3,8 +3,9 @@ import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useApp, type App, type McpUiHostContext } from "@modelcontextprotocol/ext-apps/react";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import type { AgentConfigData } from "@/components/domain/agent-config-card";
 import type { StockTable } from "@/lib/agent/stock-table";
-import { RESULT_KEY, type ViewPayload } from "../contract";
+import { RESULT_KEY, SAVE_ANALYST, type SaveAnalystInput, type ViewPayload } from "../contract";
 import { HostContext, type ViewHost } from "./host";
 import { openLink, openLinksWith } from "./links";
 import { View, type ViewProps } from "./View";
@@ -84,10 +85,21 @@ function Root() {
     [app, isConnected, mode, offered],
   );
 
+  // The owner's click on a draft: the sealed draft goes back as it came, with the fields they unticked.
+  const { payload } = shown;
+  const canSave = !!payload?.sealed && !!app && isConnected && !!app.getHostCapabilities()?.serverTools;
+  const save = async (config: AgentConfigData) => {
+    const drafted = (payload!.result as { data: Record<string, unknown> }).data;
+    const left_out = Object.keys(drafted).filter((field) => (config as Record<string, unknown>)[field] !== drafted[field]);
+    const input: SaveAnalystInput = { sealed: payload!.sealed!, left_out };
+    const said = await app!.callServerTool({ name: SAVE_ANALYST, arguments: { ...input } });
+    return payloadOf(said)?.result ?? { ok: false as const, error: wordsOf(said), retryable: false, sources: [] };
+  };
+
   return (
     <HostContext.Provider value={host}>
       <TooltipProvider>
-        <View {...(error ? { payload: null, state: "failed" as const, error: "This view couldn't connect to the chat. The answer is in the chat in words." } : shown)} args={args} />
+        <View {...(error ? { payload: null, state: "failed" as const, error: "This view couldn't connect to the chat. The answer is in the chat in words." } : shown)} args={args} onConfirm={canSave ? save : undefined} />
       </TooltipProvider>
     </HostContext.Provider>
   );

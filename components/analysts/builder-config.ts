@@ -6,7 +6,7 @@
 
 import type { AgentConfigData } from "@/components/domain/agent-config-card";
 import type { FormValues } from "@/components/analysts/AnalystConfigForm";
-import type { BuilderConfig } from "@/lib/actions/analyst.actions";
+import type { BuilderConfig } from "@/lib/analyst-save";
 import { NEW_ANALYST_DEFAULTS as D } from "@/lib/analyst-settings";
 
 // ─── The panel: AgentConfigData ↔ FormValues ────────────────────────────────

@@ -130,6 +130,11 @@ const builderShape = {
 
 export const builderConfigSchema = z.object(builderShape);
 export const editorConfigSchema = z.preprocess(normalizeEditorConfig, z.object(editorShape));
+/** The editor's fields for a caller with no analyst's page open (lib/mcp/analysts.ts): it says which analyst first. */
+export const namedEditorConfigSchema = z.preprocess(
+  normalizeEditorConfig,
+  z.object({ analyst_id: z.string().describe("The analyst to change, by its name (get_analysts)."), ...editorShape }),
+);
 
 /** The suggest_config tool for a mode: the builder's makes an analyst, the editor's changes one. */
 export function suggestConfigFor(mode: SuggestConfigMode) {

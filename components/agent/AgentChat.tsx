@@ -445,7 +445,8 @@ function AgentChatInner({
 
   const callbacks = useMemo(
     () => ({
-      onConfirmConfig: handleConfirmConfig,
+      // Only the builder and the editor have an analyst to save to; a draft replayed on any other chat's page has no button.
+      onConfirmConfig: mode === "builder" || mode === "editor" ? handleConfirmConfig : undefined,
       onConfigSuggested: onConfigSuggested ? handleConfigSuggested : undefined,
       onPodcastConfigSuggested:
         mode === "podcast-builder" || mode === "podcast-editor"

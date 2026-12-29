@@ -76,16 +76,28 @@ describe("the theses (thesis-card)", () => {
 
 describe("an analyst (config-preview)", () => {
   const button = (html: string, label: string) => buttons(html).find((b) => b.includes(label));
-  it("a new analyst is its card; Create waits for a handler", () => {
-    const html = drawn(FIXTURES.newAnalyst);
+  const onConfirm = async () => ({ ok: false as const, error: "", retryable: false, sources: [] });
+  it("a new analyst is its card, with Create where the click can save", () => {
+    const html = drawn(FIXTURES.newAnalyst, { onConfirm });
     expect(html).toContain("Drift Hunter");
-    expect(button(html, "Create analyst")).toMatch(/disabled/);
-    expect(button(drawn(FIXTURES.newAnalyst, { onConfirm: () => {} }), "Create analyst")).not.toMatch(/ disabled=""/);
+    expect(button(html, "Create analyst")).not.toMatch(/ disabled=""/);
+  });
+  it("where the click can't save there is no button, and a link to do it in Hindsight", () => {
+    for (const [fixture, label, href] of [[FIXTURES.newAnalyst, "Create analyst", "/analysts/new"], [FIXTURES.changedAnalyst, "Apply changes", "/analysts"]] as const) {
+      const html = drawn(fixture);
+      expect(button(html, label)).toBeUndefined();
+      expect(html).toContain(`href="${href}"`);
+      expect(html).toContain("Nothing is saved from this chat.");
+    }
   });
   it("a change is side by side, only what changes", () => {
-    const html = drawn(FIXTURES.changedAnalyst);
+    const html = drawn(FIXTURES.changedAnalyst, { onConfirm });
+    expect(button(html, "Apply changes")).not.toMatch(/ disabled=""/);
     for (const said of ["Proposed Changes", "$8,000", "$10,000"]) expect(html).toContain(said);
     expect(html).not.toContain("Max Positions");
+    // The panel cuts the new strategy short, so it is there to read before the click.
+    expect(html).toContain("It never holds through one.");
+    expect(drawn(FIXTURES.newAnalyst, { onConfirm })).not.toContain("The strategy in full");
   });
 });
 

@@ -18,6 +18,7 @@ const WRITES = new Set([
   "submit_thesis",
   "dispatch_thesis_research",
   "write_segment_transcript",
+  "save_analyst",
 ]);
 
 export const writes = (toolName: string) => WRITES.has(toolName);

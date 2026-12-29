@@ -10,6 +10,7 @@ import { createResearchTools } from "@/lib/agent/tools";
 import { submitThesis } from "@/lib/agent/tools/submit-thesis";
 import { writes } from "@/lib/agent/tool-writes";
 import { appRunId } from "@/lib/runs/app-run";
+import { analystTools } from "./analysts";
 import { readToken } from "./sign-in";
 import { MCP_TOOLS, offeredTool, type McpToolName } from "./tools";
 
@@ -62,7 +63,7 @@ const ANSWER_WITHIN_SEC = 180;
 /** The run this request's calls are recorded on: the connection's, for today. The row is made by the first call (day-run.ts). */
 export const runFor = (caller: McpCaller, now: Date = new Date()): string => appRunId(caller, now);
 
-/** The chat's tools with no analyst pinned, on the connection's book (as `principal` in app/api/agent/[mode]/route.ts), told that an app is calling, and the save of a thesis the app wrote itself. */
+/** The chat's tools with no analyst pinned, on the connection's book (as `principal` in app/api/agent/[mode]/route.ts), told that an app is calling; with the save of a thesis the app wrote itself, and the builder's and the editor's drafts. */
 export async function toolsetFor(caller: McpCaller, runId: string = runFor(caller)) {
   const { userId, accountId, environment } = caller;
   const alpacaCreds = await resolveAlpacaCredentials(userId, environment);
@@ -82,11 +83,11 @@ export async function toolsetFor(caller: McpCaller, runId: string = runFor(calle
     marketCapMax: null,
     fromApp: { name: caller.clientName, answerWithinSec: ANSWER_WITHIN_SEC },
   };
-  return { ...createResearchTools(ctx), submit_thesis: submitThesis(ctx) };
+  return { ...createResearchTools(ctx), submit_thesis: submitThesis(ctx), ...analystTools(caller) };
 }
 
-/** The tools this caller is offered: the list, without the ones that write, and any that follow one of those, when it may only read. */
+/** The tools this caller is offered: the list, without the ones that write, and any of use only with one of those, when it may only read. */
 export function offeredTo(caller: Pick<McpCaller, "readOnly">): McpToolName[] {
   const allowed = (name: string) => !caller.readOnly || !writes(name);
-  return (Object.keys(MCP_TOOLS) as McpToolName[]).filter((name) => allowed(name) && allowed(offeredTool(name).after ?? name));
+  return (Object.keys(MCP_TOOLS) as McpToolName[]).filter((name) => allowed(name) && allowed(offeredTool(name).with ?? name));
 }

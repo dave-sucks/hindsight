@@ -1,6 +1,6 @@
 # ChatGPT and Claude
 
-**You can ask about your desk from ChatGPT or Claude.** Connect one once, and its model reads your analysts, stocks, trades and account with the same tools the chat here uses. If you turn Read only off, it can also change a stock's thesis the way the chat can.
+**You can ask about your desk from ChatGPT or Claude.** Connect one once, and its model reads your analysts, stocks, trades and account with the same tools the chat here uses. If you turn Read only off, it can also change a stock's thesis the way the chat can, and draft an analyst for you to save.
 
 It cannot buy, sell, add, answer a proposal, or change one that waits. Those stay in Hindsight.
 
@@ -43,6 +43,13 @@ With Read only off, it can also change a stock, each change under the same rules
 | Send a stock to the [Writer](../agents/writer.md) | `dispatch_thesis_research` |
 | Wait for the Writer's result, about three minutes at a time | `wait_for_thesis_refresh` |
 
+It can also draft an [analyst](analysts.md), which saves nothing until you click:
+
+| The app can draft | The tool it calls |
+|---|---|
+| A new analyst | `suggest_new_analyst` |
+| A change to one you have | `suggest_analyst_change` |
+
 The rule behind the limits: nothing an app writes acts on a trade unless you or one of our analysts decides it, and it changes only the account you connected it to. What to know:
 
 - **It changes one account.** A stock or an analyst on the other account is refused, and the app is told that you can move it in Settings → Connections. A stock we hold is on the account its shares are in; any other is on its analyst's. A note to every run is read on both accounts, so an app connected to one can write it only while no analyst trades the other.
@@ -53,6 +60,7 @@ The rule behind the limits: nothing an app writes acts on a trade unless you or 
 - **Three new stocks a day go to the Writer.** Each is a paid run. The fourth is refused until tomorrow, or you send it from here. A rewrite of a stock an analyst already covers doesn't count, nor does a thesis the app writes itself.
 - **What your settings keep for you, it asks you.** Lowering a floor is one. An app that can show you the question does, with Approve and Deny, and your answer counts for that one change, once: the same call sent again asks you again. An app that can't is refused, and you make the change here.
 - **Its note is saved as yours.** The app's model is told to write a note only in your words, when you ask, and the analyst reads your notes first.
+- **An analyst is saved on your click.** The draft is shown in the chat, a change beside what the analyst is now, with **Create analyst** or **Apply changes**. Your click saves it as the same button in Hindsight does; the app's model can't click it. A draft saves once, and one more than a day old has to be asked for again. Where an app shows no panel, you do it in Hindsight: the app gives you the page.
 
 ## The app's day on the runs page
 
@@ -67,6 +75,7 @@ ChatGPT and Claude can draw Hindsight's answers as well as talk about them. Each
 - **A stock's row opens its thesis,** in full screen where the app has one. **Back** returns to the list.
 - **A thesis the app saves** is one line, "Wrote theses · 1", that opens to its card.
 - **A trade waiting for you** is shown with its reason and an **Open in Hindsight** button. You answer it there, never in the chat.
+- **A drafted analyst** is shown whole, and a change field by field. Untick a field to leave it as it is. Once it is saved, a line says so with a button to the analyst.
 - **Light or dark** follows the app. The picture is a snapshot from when it was asked: prices in it don't move.
 
 An app that doesn't draw views gets the same answers in words.
@@ -76,7 +85,7 @@ An app that doesn't draw views gets the same answers in words.
 Each app you connect has two settings, picked when you approve it and changed any time in Settings → Connections:
 
 - **Account:** Paper or Live. The cash, the positions and the trades it reads are that account's, and it changes only that account's stocks and analysts. The lists of analysts and of their stocks show both accounts, each marked, as the chat's do.
-- **Read only:** on when you connect. The app is then offered only the reads. Off, it is offered the changes above too.
+- **Read only:** on when you connect. The app is then offered only the reads. Off, it is offered the changes and the drafts above too.
 
 **Disconnect** ends an app's access from its very next call. Only the account's owner and its editors can connect an app, change one or disconnect one.
 
@@ -129,10 +138,11 @@ If you disconnect an app and connect it again, you may see **"Connect once more"
 - **The day's run:** `lib/runs/app-run.ts` names it (one id per connection, account, book and New York day) and says its page takes no messages; `lib/mcp/day-run.ts` opens it on the first call and adds each call to its thread.
 - **The owner's yes:** `lib/mcp/ask.ts`, the protocol's own question (elicitation), for an app that speaks the 2026-07-28 revision and says it can ask. The tool decides when, as in the chat (`lib/agent/owners-yes.ts`). The question travels sealed with the call and the number of lines on the stock's Activity, so an answer already used no longer fits.
 - **What an app may not do that the chat may:** `fromApp` on `ToolContext`. It carries how long the app waits for one call, which caps `wait_for_thesis_refresh`. Its other stops are each in the one place the thing is decided: whose account a stock or analyst is on (`onTheOtherAccount`, `lib/agent/analyst-scope.ts`), an Auto trigger and a Stop watching line under a buy (`appReason` in `lib/agent/triggers/ops.ts`; the event date they count from in `saveThesis`), a watch with a buy waiting or not yet filled (`lib/proposals/watch-ends.ts`), and the new stocks a day (`newStockRefusal`, `lib/agent/portfolio-manager/limits.ts`). A trigger the owner set is his from an app as from an analyst.
+- **An analyst from outside:** `lib/mcp/analysts.ts`. The two drafts are the builder's and the editor's `suggest_config` (`lib/agent/tools/suggest-config.ts`), the editor's with the analyst named. The view gets the draft sealed (`sealed` on `ViewPayload`; `lib/mcp/seal.ts`, one connection, account and book, one day), and its click calls `save_analyst`, which the protocol marks for the view alone and which takes only a sealed draft, once (a `RunEvent` of type `analyst_saved` on the day's run). It saves through `lib/analyst-save.ts`, as Create and Apply in Hindsight do.
 - **What the app is told:** `lib/mcp/instructions.md`.
 - **Who is calling:** `loadCaller` in `lib/mcp/context.ts`, from the token (`readToken`, `lib/mcp/sign-in.ts`, checked against Supabase's public key), the member's account and role, and the connection. A missing or disconnected connection, or one on another account, is a 401.
 - **The connection:** `McpConnection` in `prisma/schema.prisma`, one row per member and app.
 - **Approving:** `app/oauth/consent/`, over `lib/mcp/consent.ts` and `lib/actions/mcp-connections.actions.ts`. Settings: `components/settings/ConnectedAppsCard.tsx`.
 - **Where an app learns to sign in:** `/.well-known/oauth-protected-resource/mcp` (`lib/mcp/resource.ts`), which names Supabase's sign-in server.
 - **A token issued to an app opens nothing else here:** `getSessionUser` (`lib/auth/session.ts`) refuses one, so it can't be used as a browser's session. Supabase's own sign-in service refuses it too: it can't change your email or password, or approve or remove a connected app. The one thing it can do there is read your user record, such as your email and how you sign in.
-- **Tests:** `lib/mcp/door.test.ts`, `lib/mcp/changes.test.ts`, `lib/mcp/submit-thesis.test.ts`, `mcp-views/view.test.ts`, `lib/actions/mcp-connections.test.ts`.
+- **Tests:** `lib/mcp/door.test.ts`, `lib/mcp/changes.test.ts`, `lib/mcp/submit-thesis.test.ts`, `lib/mcp/analysts.test.ts`, `mcp-views/view.test.ts`, `lib/actions/mcp-connections.test.ts`.

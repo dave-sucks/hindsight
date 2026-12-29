@@ -45,7 +45,7 @@ import { GET, POST } from "@/app/mcp/route";
 import { makeCalls } from "@/lib/agent/engine/calls";
 import { offeredTo, toolsetFor, type McpCaller } from "./context";
 import { lookOf } from "@/lib/agent/define-tool";
-import { RESULT_KEY, VIEW_LOOKS, VIEW_RESOURCE_DOMAINS } from "@/mcp-views/contract";
+import { RESULT_KEY, SAVE_ANALYST, VIEW_LOOKS, VIEW_RESOURCE_DOMAINS } from "@/mcp-views/contract";
 import { resourceOf, type ViewResource } from "@/mcp-views/resource";
 import { View } from "@/mcp-views/src/View";
 import { mcpInstructions } from "./server";
@@ -144,9 +144,14 @@ const CHANGES: Array<[name: string, title: string, readOnly: boolean, destructiv
   ["submit_thesis", "Write a stock's thesis", false, true],
   ["dispatch_thesis_research", "Send a stock to the Writer", false, false],
   ["wait_for_thesis_refresh", "Wait for the Writer", true, false],
+  ["suggest_new_analyst", "Draft a new analyst", true, false],
+  ["suggest_analyst_change", "Draft a change to an analyst", true, false],
 ];
 /** The ones an app answers in words alone; every other tool carries the view. */
 const WORDS_ONLY: string[] = [];
+type Offered = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; annotations: { readOnlyHint: boolean; destructiveHint: boolean }; _meta?: { ui?: { resourceUri?: string; visibility?: string[] } } };
+/** What an app gives its model: the list without the tools marked for the view alone. */
+const forTheModel = (tools: Offered[]) => tools.filter((t) => t._meta?.ui?.visibility?.includes("model") ?? true);
 
 describe("who gets in", () => {
   const refusedWith = async (res: Response) => {
@@ -224,16 +229,18 @@ describe("what an app is offered", () => {
   it("Read only off: the changes too, each marked with what it may do", async () => {
     row!.readOnly = false;
     for (const listed of [await reply(await ask("tools/list")), await reply(await askNow("tools/list"))]) {
-      const tools = listed.result.tools as Array<{ name: string; title: string; annotations: { readOnlyHint: boolean; destructiveHint: boolean } }>;
+      const all = listed.result.tools as Offered[];
+      const tools = forTheModel(all);
       expect(tools.slice(0, READS.length).map((t) => [t.name, t.title])).toEqual(READS);
       expect(tools.slice(READS.length).map((t) => [t.name, t.title, t.annotations.readOnlyHint, t.annotations.destructiveHint])).toEqual(CHANGES);
+      expect(all.filter((t) => !tools.includes(t)).map((t) => [t.name, t._meta?.ui])).toEqual([[SAVE_ANALYST, { visibility: ["app"] }]]);
     }
   });
 
   it("Read only on, or a member who may only view: a call to one that changes something is refused, and nothing runs", async () => {
     for (const limit of [() => {}, () => { row!.readOnly = false; role = "VIEWER"; }]) {
       limit();
-      for (const [name] of CHANGES) {
+      for (const name of [...CHANGES.map(([n]) => n), SAVE_ANALYST]) {
         const said = await reply(await ask("tools/call", { name, arguments: {} }));
         expect([name, !!(said.error ?? said.result.isError)]).toEqual([name, true]);
       }
@@ -338,12 +345,14 @@ describe("each tool is the one our own agents use", () => {
     submit_thesis: { ticker: "NVDA", analyst_id: "an_1", direction: "LONG", rationale: "Orders grew faster than sales for three quarters." },
     dispatch_thesis_research: { ticker: "NVDA", analyst_id: "Momentum", brief: "A base of eight weeks, and the report beat." },
     wait_for_thesis_refresh: { child_run_id: "run_1" },
+    suggest_new_analyst: { playbook: "MOMENTUM_BREAKOUT", name: "Base Breaker", analystPrompt: "Buys the break of a long base." },
+    suggest_analyst_change: { analyst_id: "Momentum", name: "Momentum", analystPrompt: "Buys the break of a long base.", sectors: [], maxOpenPositions: 5 },
   };
 
   it("its description and fields, as the SDK sends them to a model", async () => {
     const toolset = (await toolsetFor(caller)) as ToolSet;
     const { result } = await reply(await ask("tools/list"));
-    for (const t of result.tools as Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>) {
+    for (const t of forTheModel(result.tools)) {
       expect(t.description).toBe(toolset[t.name].description);
       expect(t.inputSchema).toEqual(JSON.parse(JSON.stringify(await asSchema(toolset[t.name].inputSchema).jsonSchema)));
     }
@@ -358,7 +367,8 @@ describe("each tool is the one our own agents use", () => {
     const { result } = await reply(await ask("tools/call", { name: tool, arguments: input }, bearer));
     const made = ours.output as { ok: boolean; error?: string };
     const read = ours.forModel as { type: string; value: unknown };
-    expect(result.content).toEqual([{ type: "text", text: made.ok ? (typeof read.value === "string" ? read.value : JSON.stringify(read.value)) : made.error }]);
+    // A draft's reply goes on to say that nothing is saved (analysts.test.ts).
+    expect(tool.startsWith("suggest_") && made.ok ? result.content.slice(0, 1) : result.content).toEqual([{ type: "text", text: made.ok ? (typeof read.value === "string" ? read.value : JSON.stringify(read.value)) : made.error }]);
     expect(result.isError ?? false).toBe(!made.ok);
     expect(result._meta[RESULT_KEY]).toMatchObject({ tool, result: { ok: made.ok } });
     expect(result.structuredContent).toBeUndefined();
