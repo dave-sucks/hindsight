@@ -150,7 +150,7 @@ const CHANGES: Array<[name: string, title: string, readOnly: boolean, destructiv
 ];
 /** The ones an app answers its model in words alone; every other tool carries the view. */
 const WORDS_ONLY: string[] = [];
-type Offered = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; annotations: { readOnlyHint: boolean; destructiveHint: boolean }; _meta?: { ui?: { resourceUri?: string; visibility?: string[] } } };
+type Offered = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; annotations: { readOnlyHint: boolean; destructiveHint: boolean }; _meta?: { ui?: { resourceUri?: string; visibility?: string[] }; "openai/outputTemplate"?: string } };
 /** What an app gives its model: the list without the tools marked for the view alone. */
 const forTheModel = (tools: Offered[]) => tools.filter((t) => t._meta?.ui?.visibility?.includes("model") ?? true);
 
@@ -294,6 +294,7 @@ describe("the view an app draws the replies in", () => {
       const looks = tools.map((t) => (VIEW_LOOKS as readonly unknown[]).includes(lookOf(toolset[t.name])));
       expect(forTheModel(tools).filter((t) => !looks[tools.indexOf(t)]).map((t) => t.name)).toEqual(WORDS_ONLY);
       expect(tools.map((t) => t._meta?.ui?.resourceUri)).toEqual(looks.map((has) => (has ? uri : undefined)));
+      expect(tools.map((t) => t._meta?.["openai/outputTemplate"])).toEqual(looks.map((has) => (has ? uri : undefined)));
       expect((await reply(await send("resources/list"))).result.resources).toEqual([expect.objectContaining({ ...page, _meta: expect.objectContaining({ ui: expect.objectContaining(page._meta.ui) }) })]);
       const read = (await reply(await send("resources/read", { uri }))).result.contents;
       expect(read).toHaveLength(1);

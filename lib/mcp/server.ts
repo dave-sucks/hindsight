@@ -81,11 +81,11 @@ export function offerView(server: McpServer, { uri, html, mimeType, _meta }: Vie
   server.registerResource("Hindsight, an earlier build", new ResourceTemplate(VIEW_ADDRESSES, { list: undefined }), { mimeType, _meta }, read);
 }
 
-/** Where a tool says its replies are drawn. An app that doesn't draw views ignores it. The second key is the one older apps read. */
+/** Where a tool says its replies are drawn. An app that doesn't draw views ignores it. The other two keys are the ones older apps and ChatGPT also read. */
 function drawnBy(view: ViewResource | null, tool: unknown): { _meta?: Record<string, unknown> } {
   const look = lookOf(tool);
   if (!view || !look || !(VIEW_LOOKS as readonly string[]).includes(look)) return {};
-  return { _meta: { ui: { resourceUri: view.uri }, "ui/resourceUri": view.uri } };
+  return { _meta: { ui: { resourceUri: view.uri }, "ui/resourceUri": view.uri, "openai/outputTemplate": view.uri } };
 }
 
 /** Put the caller's tools on a server: each one's own description and fields, its title, what it may change, and the view that draws it. */
@@ -112,13 +112,39 @@ export async function offerTools(server: McpServer, caller: McpCaller, toolset: 
   }
 }
 
-/** Whether this app draws views: it says so with each request on the protocol's newest revision. The older handshake says it once, before the requests we answer, so there it is taken to. */
-async function drawsViews(req: Request): Promise<boolean> {
-  const sent = (await req.clone().json().catch(() => null)) as { params?: { _meta?: Record<string, ClientCapabilities | undefined> } } | null;
-  const app = sent?.params?._meta?.[CLIENT_CAPABILITIES_META_KEY];
-  if (!app) return true;
+interface Sent {
+  method?: string;
+  params?: { name?: string; uri?: string; capabilities?: ClientCapabilities; _meta?: Record<string, ClientCapabilities | undefined> };
+}
+
+/** What the app sent, one message or several. A request with no body (a GET) sent none. */
+async function sentBy(req: Request): Promise<Sent[]> {
+  const body = (await req.clone().json().catch(() => null)) as Sent | Sent[] | null;
+  return !body ? [] : Array.isArray(body) ? body : [body];
+}
+
+/** What the app says it supports: in the older handshake's first message, or with each request on the protocol's newest revision. */
+const appOf = (sent: Sent) => sent.params?.capabilities ?? sent.params?._meta?.[CLIENT_CAPABILITIES_META_KEY];
+
+function saysItDraws(app: ClientCapabilities): boolean {
   const views = app.extensions?.[VIEW_EXTENSION] as { mimeTypes?: string[] } | undefined;
   return !!views?.mimeTypes?.includes(VIEW_MIME_TYPE);
+}
+
+/** Whether this app draws views: it says so with each request on the protocol's newest revision. The older handshake says it once, before the requests we answer, so there it is taken to. */
+function drawsViews(sent: Sent[]): boolean {
+  const app = sent[0]?.params?._meta?.[CLIENT_CAPABILITIES_META_KEY];
+  return app ? saysItDraws(app) : true;
+}
+
+/** One line for each thing an app asks, so the log shows whether it listed the tools again and read the view's page: an app that never reads the page isn't drawing it. */
+function logAsked(caller: McpCaller, sent: Sent[]): void {
+  for (const one of sent) {
+    if (!one.method) continue;
+    const app = appOf(one);
+    const what = String(one.params?.name ?? one.params?.uri ?? "").slice(0, 80);
+    console.log(["[mcp]", caller.clientName, one.method, what, `views=${app ? (saysItDraws(app) ? "yes" : "no") : "unsaid"}`].filter(Boolean).join(" "));
+  }
 }
 
 /** One request answered for its caller. Nothing is kept between requests, so each builds its own server. */
@@ -127,7 +153,9 @@ export async function answerRequest(req: Request, caller: McpCaller): Promise<Re
   const toolset = (await toolsetFor(caller, runId)) as ToolSet;
   // Without the view (a server where it isn't built) the tools answer in words alone.
   const view = viewResource();
-  const clickable = !!view && !caller.readOnly && (await drawsViews(req));
+  const sent = await sentBy(req);
+  logAsked(caller, sent);
+  const clickable = !!view && !caller.readOnly && drawsViews(sent);
   const offer = async (server: McpServer) => {
     if (view) offerView(server, view);
     await offerTools(server, caller, toolset, runId, view, clickable);
