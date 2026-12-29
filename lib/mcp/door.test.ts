@@ -45,7 +45,7 @@ import { GET, POST } from "@/app/mcp/route";
 import { makeCalls } from "@/lib/agent/engine/calls";
 import { offeredTo, toolsetFor, type McpCaller } from "./context";
 import { lookOf } from "@/lib/agent/define-tool";
-import { RESULT_KEY, VIEW_LOOKS, VIEW_RESOURCE_DOMAINS } from "@/mcp-views/contract";
+import { RESULT_KEY, SAVE_ANALYST, VIEW_LOOKS, VIEW_RESOURCE_DOMAINS } from "@/mcp-views/contract";
 import { resourceOf, type ViewResource } from "@/mcp-views/resource";
 import { View } from "@/mcp-views/src/View";
 import { mcpInstructions } from "./server";
@@ -108,10 +108,11 @@ async function reply(res: Response) {
 
 /** The 2026-07-28 revision: every request says which revision and who it is, with no handshake before it. */
 const NOW = "2026-07-28";
-const askNow = (method: string, params: Record<string, unknown> = {}) =>
+const DRAWS = { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } };
+const askNow = (method: string, params: Record<string, unknown> = {}, capabilities: Record<string, unknown> = {}) =>
   ask(
     method,
-    { ...params, _meta: { "io.modelcontextprotocol/protocolVersion": NOW, "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} } },
+    { ...params, _meta: { "io.modelcontextprotocol/protocolVersion": NOW, "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" }, "io.modelcontextprotocol/clientCapabilities": capabilities } },
     token(),
     { "mcp-protocol-version": NOW, "mcp-method": method, ...(typeof (params.name ?? params.uri) === "string" ? { "mcp-name": String(params.name ?? params.uri) } : {}) },
   );
@@ -144,9 +145,14 @@ const CHANGES: Array<[name: string, title: string, readOnly: boolean, destructiv
   ["submit_thesis", "Write a stock's thesis", false, true],
   ["dispatch_thesis_research", "Send a stock to the Writer", false, false],
   ["wait_for_thesis_refresh", "Wait for the Writer", true, false],
+  ["suggest_new_analyst", "Draft a new analyst", true, false],
+  ["suggest_analyst_change", "Draft a change to an analyst", true, false],
 ];
-/** The ones an app answers in words alone; every other tool carries the view. */
+/** The ones an app answers its model in words alone; every other tool carries the view. */
 const WORDS_ONLY: string[] = [];
+type Offered = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; annotations: { readOnlyHint: boolean; destructiveHint: boolean }; _meta?: { ui?: { resourceUri?: string; visibility?: string[] } } };
+/** What an app gives its model: the list without the tools marked for the view alone. */
+const forTheModel = (tools: Offered[]) => tools.filter((t) => t._meta?.ui?.visibility?.includes("model") ?? true);
 
 describe("who gets in", () => {
   const refusedWith = async (res: Response) => {
@@ -223,17 +229,30 @@ describe("what an app is offered", () => {
 
   it("Read only off: the changes too, each marked with what it may do", async () => {
     row!.readOnly = false;
-    for (const listed of [await reply(await ask("tools/list")), await reply(await askNow("tools/list"))]) {
-      const tools = listed.result.tools as Array<{ name: string; title: string; annotations: { readOnlyHint: boolean; destructiveHint: boolean } }>;
+    for (const listed of [await reply(await ask("tools/list")), await reply(await askNow("tools/list", {}, DRAWS))]) {
+      const all = listed.result.tools as Offered[];
+      const tools = forTheModel(all);
       expect(tools.slice(0, READS.length).map((t) => [t.name, t.title])).toEqual(READS);
       expect(tools.slice(READS.length).map((t) => [t.name, t.title, t.annotations.readOnlyHint, t.annotations.destructiveHint])).toEqual(CHANGES);
+      expect(all.filter((t) => !tools.includes(t)).map((t) => [t.name, t._meta?.ui])).toEqual([[SAVE_ANALYST, { visibility: ["app"] }]]);
     }
+  });
+
+  it("an app that says it draws no views isn't offered the panel's save", async () => {
+    row!.readOnly = false;
+    const { result } = await reply(await askNow("tools/list"));
+    expect((result.tools as Offered[]).map((t) => t.name)).toEqual([...READS, ...CHANGES].map(([name]) => name));
+  });
+
+  it("what an app is told when it connects fits the 512 characters ChatGPT reads", () => {
+    expect(mcpInstructions().length).toBeLessThanOrEqual(512);
+    expect(mcpInstructions()).toContain("Write a ticker as $NVDA");
   });
 
   it("Read only on, or a member who may only view: a call to one that changes something is refused, and nothing runs", async () => {
     for (const limit of [() => {}, () => { row!.readOnly = false; role = "VIEWER"; }]) {
       limit();
-      for (const [name] of CHANGES) {
+      for (const name of [...CHANGES.map(([n]) => n), SAVE_ANALYST]) {
         const said = await reply(await ask("tools/call", { name, arguments: {} }));
         expect([name, !!(said.error ?? said.result.isError)]).toEqual([name, true]);
       }
@@ -261,7 +280,6 @@ describe("what an app is offered", () => {
 const caller: McpCaller = { connectionId: "conn_1", clientName: "ChatGPT", clientId: "app_1", userId: "user_1", accountId: "acct_1", environment: "LIVE", readOnly: false, expiresAt: 0 };
 
 describe("the view an app draws the replies in", () => {
-  type Listed = Array<{ name: string; _meta?: Record<string, unknown> }>;
   // Read only off, so the tools that change something are read too.
   beforeEach(() => {
     row!.readOnly = false;
@@ -272,10 +290,10 @@ describe("the view an app draws the replies in", () => {
     const { uri, html } = mockView!;
     const page = { uri, mimeType: "text/html;profile=mcp-app", _meta: { ui: { csp: { connectDomains: [], resourceDomains: VIEW_RESOURCE_DOMAINS, frameDomains: [] }, prefersBorder: true } } };
     for (const send of [ask, askNow]) {
-      const tools = (await reply(await send("tools/list"))).result.tools as Listed;
+      const tools = (await reply(await send("tools/list"))).result.tools as Offered[];
       const looks = tools.map((t) => (VIEW_LOOKS as readonly unknown[]).includes(lookOf(toolset[t.name])));
-      expect(tools.filter((_t, i) => !looks[i]).map((t) => t.name)).toEqual(WORDS_ONLY);
-      expect(tools.map((t) => (t._meta?.ui as { resourceUri?: string } | undefined)?.resourceUri)).toEqual(looks.map((has) => (has ? uri : undefined)));
+      expect(forTheModel(tools).filter((t) => !looks[tools.indexOf(t)]).map((t) => t.name)).toEqual(WORDS_ONLY);
+      expect(tools.map((t) => t._meta?.ui?.resourceUri)).toEqual(looks.map((has) => (has ? uri : undefined)));
       expect((await reply(await send("resources/list"))).result.resources).toEqual([expect.objectContaining({ ...page, _meta: expect.objectContaining({ ui: expect.objectContaining(page._meta.ui) }) })]);
       const read = (await reply(await send("resources/read", { uri }))).result.contents;
       expect(read).toHaveLength(1);
@@ -299,7 +317,7 @@ describe("the view an app draws the replies in", () => {
     mockView = null;
     const hello = await reply(await ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }));
     expect(hello.result.capabilities.resources).toBeUndefined();
-    const tools = (await reply(await ask("tools/list"))).result.tools as Listed;
+    const tools = (await reply(await ask("tools/list"))).result.tools as Offered[];
     expect(tools.map((t) => t.name)).toEqual([...READS, ...CHANGES].map(([name]) => name));
     expect(tools.some((t) => t._meta?.ui)).toBe(false);
     expect(await say()).toEqual(withView);
@@ -338,12 +356,14 @@ describe("each tool is the one our own agents use", () => {
     submit_thesis: { ticker: "NVDA", analyst_id: "an_1", direction: "LONG", rationale: "Orders grew faster than sales for three quarters." },
     dispatch_thesis_research: { ticker: "NVDA", analyst_id: "Momentum", brief: "A base of eight weeks, and the report beat." },
     wait_for_thesis_refresh: { child_run_id: "run_1" },
+    suggest_new_analyst: { playbook: "MOMENTUM_BREAKOUT", name: "Base Breaker", analystPrompt: "Buys the break of a long base." },
+    suggest_analyst_change: { analyst_id: "Momentum", name: "Momentum", analystPrompt: "Buys the break of a long base.", sectors: [], maxOpenPositions: 5 },
   };
 
   it("its description and fields, as the SDK sends them to a model", async () => {
     const toolset = (await toolsetFor(caller)) as ToolSet;
     const { result } = await reply(await ask("tools/list"));
-    for (const t of result.tools as Array<{ name: string; description: string; inputSchema: Record<string, unknown> }>) {
+    for (const t of forTheModel(result.tools)) {
       expect(t.description).toBe(toolset[t.name].description);
       expect(t.inputSchema).toEqual(JSON.parse(JSON.stringify(await asSchema(toolset[t.name].inputSchema).jsonSchema)));
     }
@@ -358,7 +378,8 @@ describe("each tool is the one our own agents use", () => {
     const { result } = await reply(await ask("tools/call", { name: tool, arguments: input }, bearer));
     const made = ours.output as { ok: boolean; error?: string };
     const read = ours.forModel as { type: string; value: unknown };
-    expect(result.content).toEqual([{ type: "text", text: made.ok ? (typeof read.value === "string" ? read.value : JSON.stringify(read.value)) : made.error }]);
+    // A draft's reply goes on to say that nothing is saved (analysts.test.ts).
+    expect(tool.startsWith("suggest_") && made.ok ? result.content.slice(0, 1) : result.content).toEqual([{ type: "text", text: made.ok ? (typeof read.value === "string" ? read.value : JSON.stringify(read.value)) : made.error }]);
     expect(result.isError ?? false).toBe(!made.ok);
     expect(result._meta[RESULT_KEY]).toMatchObject({ tool, result: { ok: made.ok } });
     expect(result.structuredContent).toBeUndefined();

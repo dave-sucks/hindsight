@@ -27,11 +27,23 @@ const PROPOSAL = {
 const NVDA_LINE = { ...CRWD_LINE, id: "th_nvda", ticker: "NVDA", status: "watch", playbook: "PULLBACK", price: 180, dayPct: -1.2, shares: null, cost: null, gainPct: null, position: null, since: null, waiting: null, triggers: ["Buy if above $190 on the close (5.6% above the price)"] };
 const CRWD_FULL = { ...CRWD_LINE, id: "th_8f2c", thesis: { ...CRWD_ROW, outlook: "NEUTRAL", outlookReason: "Neutral at $432. A strong quarter, but at about 90 times this year's earnings the price already assumes years of 30% growth; I'd hold what we own and not add here.\n\nNet new ARR beat and margins held. What would change my mind is a quarter above $220M.", opinionWritten: { on: "2026-10-14", price: 412.5, daysAgo: 2 } } };
 
+const STRATEGY = `The edge: a clean beat-and-raise keeps drifting for weeks, because large holders take that long to build a position.
+
+What counts: revenue and earnings both ahead, guidance raised, and a gap that holds its first week.
+
+What it skips: a beat on a one-off, and a stock already far above its base before the report.
+
+When it's done: the drift fades, or the next report is near. It never holds through one.`;
+
 const DRIFT_HUNTER: AgentConfigData = {
   name: "Drift Hunter", description: "Buys the drift after a strong report.", analystPrompt: "Post-earnings drift.",
   directionBias: "LONG", setupIds: ["PEAD"], sectors: ["Information Technology"], tradeSize: 8000, maxOpenPositions: 5,
   watchlist: [{ symbol: "CRWD", reason: "The gap held after the report." }], exclusionList: [],
 };
+
+const CHANGE_TO = "A change to Drift Hunter, which trades the Live account.";
+/** The analyst a change is drafted beside. */
+const NOW = { currentConfig: { ...DRIFT_HUNTER, watchlist: ["CRWD"] } as Record<string, unknown>, heldOrWatched: ["CRWD"] };
 
 export const FIXTURES = {
   proposal: { tool: "place_trade", result: ok("tool-ui", "Close proposed: $NVDA", { orderId: "o1", items: [{ ...PROPOSAL, ...proposalsTable([SALE]) }] }) },
@@ -75,12 +87,23 @@ export const FIXTURES = {
     args: { ticker: "NVDA", analyst_id: "a1" },
     result: ok("tool-ui", "$NVDA's thesis was not saved.", { status: "FAILED", ticker: "NVDA", items: [{ kind: "generic", text: "setup_id: not one of this analyst's playbooks." }] }, { progressLabel: "Saving the thesis on $NVDA" }),
   },
-  newAnalyst: { tool: "suggest_config", result: ok("config-preview", "Drift Hunter", DRIFT_HUNTER) },
+  newAnalyst: { tool: "suggest_new_analyst", result: ok("config-preview", "Drift Hunter", DRIFT_HUNTER), sealed: "sealed-new" },
   changedAnalyst: {
-    tool: "suggest_config",
-    result: ok("config-preview", "Drift Hunter", { ...DRIFT_HUNTER, tradeSize: 10000, sectors: ["Information Technology", "Health Care"], watchlist: ["CRWD", "VRT"] }),
-    currentConfig: { ...DRIFT_HUNTER, watchlist: ["CRWD"] } as Record<string, unknown>,
-    heldOrWatched: ["CRWD"],
+    tool: "suggest_analyst_change",
+    result: ok("config-preview", CHANGE_TO, { ...DRIFT_HUNTER, analystPrompt: STRATEGY, tradeSize: 10000, sectors: ["Information Technology", "Health Care"], watchlist: ["CRWD", "VRT"], ...NOW }),
+    sealed: "sealed-change",
   },
+  /** Only the strategy changes, and only past the part the row used to compare. */
+  changedStrategy: {
+    tool: "suggest_analyst_change",
+    result: ok("config-preview", CHANGE_TO, { ...DRIFT_HUNTER, analystPrompt: STRATEGY.replace("It never holds through one.", "It may hold a third through one."), ...NOW, currentConfig: { ...NOW.currentConfig, analystPrompt: STRATEGY } }),
+    sealed: "sealed-change",
+  },
+  /** A draft that changes nothing. */
+  unchanged: { tool: "suggest_analyst_change", result: ok("config-preview", CHANGE_TO, { ...DRIFT_HUNTER, ...NOW }) },
+  /** A click that Hindsight refused. */
+  usedDraft: { tool: "suggest_new_analyst", result: ok("config-preview", "Drift Hunter", DRIFT_HUNTER), sealed: "sealed-used" },
+  /** A draft that can't be saved from the chat. */
+  unsavable: { tool: "suggest_new_analyst", result: ok("config-preview", "Drift Hunter", DRIFT_HUNTER) },
   failed: { tool: "edit_triggers", result: { ok: false, error: "No trigger with that id on NVDA.", retryable: false, sources: [] } },
 } satisfies Record<string, Fixture>;

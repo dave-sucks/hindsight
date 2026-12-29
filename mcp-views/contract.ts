@@ -16,8 +16,15 @@ export interface ViewPayload {
   /** The tool's name, as the run page's row is given it. */
   tool: string;
   result: ToolResult;
-  /** A change to an analyst: its settings now, so the card draws the change side by side. Absent on a new analyst. */
-  currentConfig?: Record<string, unknown>;
-  /** With `currentConfig`: what the analyst holds or watches, so the watchlist row says only what it adds. */
-  heldOrWatched?: string[];
+  /** A new analyst or a change: the suggestion sealed, which the owner's click sends back to SAVE_ANALYST as it is. Absent when it can't be saved from here. */
+  sealed?: string;
+}
+
+/** The one tool only the view calls: the owner clicked Create or Apply. */
+export const SAVE_ANALYST = "save_analyst";
+
+export interface SaveAnalystInput {
+  sealed: string;
+  /** A change: the fields the owner unticked, which keep their value. */
+  left_out?: string[];
 }

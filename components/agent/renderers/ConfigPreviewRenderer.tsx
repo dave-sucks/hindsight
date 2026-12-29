@@ -11,6 +11,7 @@ import {
   type AgentConfigData,
 } from "@/components/domain/agent-config-card";
 import { useToolUICallbacks } from "@/components/assistant-ui/tool-uis/tool-ui-shared";
+import { CHANGE_GROUPS, changedFields, splitDraft, type ChangeGroup, type DraftedChange } from "@/components/analysts/builder-config";
 import { watchlistAdds } from "@/lib/analyst-settings";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { cn } from "@/lib/utils";
@@ -20,49 +21,7 @@ interface Props {
   loading: boolean;
 }
 
-// ── Field groupings (four Editor-diff tabs) ─────────────────────────────────
-// Each group lists (key, label) pairs in display order. Only changed fields
-// surface in the UI — unchanged ones don't render. Tab label shows count of
-// changes in that group so the user knows where to look.
-
 type FieldKey = keyof AgentConfigData;
-
-interface FieldSpec {
-  key: FieldKey;
-  label: string;
-}
-
-type GroupId = "trading" | "universe" | "prompt";
-
-const GROUPS: Record<GroupId, { label: string; fields: FieldSpec[] }> = {
-  trading: {
-    label: "Trading Rules",
-    fields: [
-      { key: "directionBias", label: "Direction" },
-      { key: "setupIds", label: "Setups" },
-      { key: "tradeSize", label: "Trade Size" },
-      { key: "maxOpenPositions", label: "Max Positions" },
-    ],
-  },
-  universe: {
-    label: "Universe",
-    fields: [
-      { key: "sectors", label: "Sectors" },
-      { key: "marketCapMin", label: "Market Cap Min" },
-      { key: "marketCapMax", label: "Market Cap Max" },
-      { key: "exclusionList", label: "Exclusion List" },
-      { key: "watchlist", label: "Watchlist" },
-    ],
-  },
-  prompt: {
-    label: "Prompt",
-    fields: [
-      { key: "name", label: "Name" },
-      { key: "description", label: "Description" },
-      { key: "analystPrompt", label: "Strategy" },
-    ],
-  },
-};
 
 // ── Value formatters ────────────────────────────────────────────────────────
 
@@ -80,30 +39,18 @@ function formatValue(key: FieldKey, val: unknown): string {
   ) {
     return `$${val.toLocaleString()}`;
   }
-  if (typeof val === "string" && key === "analystPrompt")
-    return val.length > 140 ? val.slice(0, 140) + "…" : val;
   return String(val);
 }
 
-// Deep equality just-enough for diffing. Arrays by stable-sorted JSON; objects
-// by canonical-key JSON. Covers every shape we ship in AgentConfigData.
-function deepEq(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (Array.isArray(a) && Array.isArray(b)) {
-    if (a.length !== b.length) return false;
-    const sa = [...a].map((x) => JSON.stringify(x)).sort();
-    const sb = [...b].map((x) => JSON.stringify(x)).sort();
-    for (let i = 0; i < sa.length; i++) if (sa[i] !== sb[i]) return false;
-    return true;
-  }
-  if (typeof a === "object" && typeof b === "object" && a && b) {
-    try {
-      return JSON.stringify(a) === JSON.stringify(b);
-    } catch {
-      return false;
-    }
-  }
-  return false;
+const STRATEGY_CUT = 140;
+
+/** A strategy's two sides: each one's opening, or the passage where they part when the openings are the same. */
+function strategySides(before: string, after: string): [string, string] {
+  let parts = 0;
+  while (parts < before.length && before[parts] === after[parts]) parts++;
+  const from = parts < STRATEGY_CUT ? 0 : Math.min(parts, before.indexOf(" ", parts - 40) + 1 || parts);
+  const cut = (s: string) => (from ? "…" : "") + s.slice(from, from + STRATEGY_CUT) + (s.length > from + STRATEGY_CUT ? "…" : "");
+  return [cut(before) || "—", cut(after) || "—"];
 }
 
 // ── Editor diff shape ───────────────────────────────────────────────────────
@@ -115,61 +62,46 @@ interface FieldDiff {
   after: string;
 }
 
+/** One tab's rows: its fields among the ones the proposal changes (changedFields). */
 function diffsFor(
-  group: GroupId,
+  group: ChangeGroup,
+  changed: FieldKey[],
   before: Record<string, unknown>,
   after: AgentConfigData,
   heldOrWatched?: string[],
 ): FieldDiff[] {
-  const out: FieldDiff[] = [];
-  for (const spec of GROUPS[group].fields) {
-    const bVal = before[spec.key as string];
-    const aVal = (after as Record<string, unknown>)[spec.key as string];
-    // A field the proposal leaves out keeps its value: no row.
-    if (aVal === undefined) continue;
-    // Apply only adds watches, so the row is the names it adds.
-    if (spec.key === "watchlist") {
-      const adds = watchlistAdds(after.watchlist, heldOrWatched ?? ((bVal as string[] | undefined) ?? []));
-      if (adds.length > 0) out.push({ key: spec.key, label: spec.label, before: "", after: adds.map((s) => `+ ${s}`).join(", ") });
-      continue;
+  return CHANGE_GROUPS[group].fields.filter(({ key }) => changed.includes(key)).map(({ key, label }) => {
+    if (key === "watchlist") {
+      const adds = watchlistAdds(after.watchlist, heldOrWatched ?? (before.watchlist as string[] | undefined) ?? []);
+      return { key, label, before: "", after: adds.map((s) => `+ ${s}`).join(", ") };
     }
-    if (deepEq(bVal, aVal)) continue;
-    const beforeStr = formatValue(spec.key, bVal);
-    const afterStr = formatValue(spec.key, aVal);
-    // If the visible rendering is identical, suppress the diff. deepEq can
-    // return false for objects that differ in key ordering, missing optional
-    // keys, or numeric coercion (e.g. 0.3 vs 0.30000000000000004), while
-    // formatValue collapses both sides to the same human-readable string.
-    // Showing "changed" on an unchanged-looking row is worse than missing a
-    // field-level change the formatter doesn't surface — if the user can't
-    // see the difference, there's no diff to confirm.
-    if (beforeStr === afterStr) continue;
-    out.push({
-      key: spec.key,
-      label: spec.label,
-      before: beforeStr,
-      after: afterStr,
-    });
-  }
-  return out;
+    const [from, to] =
+      key === "analystPrompt"
+        ? strategySides(String(before[key] ?? ""), after.analystPrompt)
+        : [formatValue(key, before[key]), formatValue(key, after[key])];
+    return { key, label, before: from, after: to };
+  });
 }
 
 // ── Renderer ────────────────────────────────────────────────────────────────
 
 export function ConfigPreviewRenderer({ result, loading }: Props) {
-  const config = useMemo<AgentConfigData | null>(
-    () => (result.data as AgentConfigData | null) ?? null,
+  const draft = useMemo(
+    () => (result.data ? splitDraft(result.data as DraftedChange) : null),
     [result.data],
   );
+  const config = draft?.config ?? null;
   const {
     onConfirmConfig,
     onConfigSuggested,
     isCreating,
     confirmLabel,
     confirmingLabel,
-    currentConfig,
+    currentConfig: editing,
     heldOrWatched,
   } = useToolUICallbacks();
+  // The editor's page knows its analyst; a change drafted in an outside app carries its own.
+  const currentConfig = editing ?? draft?.currentConfig;
 
   const configSuggestedRef = useRef(onConfigSuggested);
   configSuggestedRef.current = onConfigSuggested;
@@ -187,7 +119,8 @@ export function ConfigPreviewRenderer({ result, loading }: Props) {
     return (
       <EditorDiff
         currentConfig={currentConfig}
-        heldOrWatched={heldOrWatched}
+        heldOrWatched={editing ? heldOrWatched : draft?.heldOrWatched}
+        whose={editing ? undefined : result.summary}
         proposed={config}
         onConfirmConfig={onConfirmConfig}
         isApplying={!!isCreating}
@@ -243,6 +176,7 @@ export function ConfigPreviewRenderer({ result, loading }: Props) {
 function EditorDiff({
   currentConfig,
   heldOrWatched,
+  whose,
   proposed,
   onConfirmConfig,
   isApplying,
@@ -251,6 +185,8 @@ function EditorDiff({
 }: {
   currentConfig: Record<string, unknown>;
   heldOrWatched?: string[];
+  /** Which analyst, where the page isn't its own. */
+  whose?: string;
   proposed: AgentConfigData;
   onConfirmConfig: ((config: AgentConfigData) => void) | undefined;
   isApplying: boolean;
@@ -258,14 +194,11 @@ function EditorDiff({
   confirmingLabel?: string;
 }) {
   // Per-tab diff computation (memoized — stable across toggles).
-  const groupDiffs = useMemo(
-    () => ({
-      trading: diffsFor("trading", currentConfig, proposed),
-      universe: diffsFor("universe", currentConfig, proposed, heldOrWatched),
-      prompt: diffsFor("prompt", currentConfig, proposed),
-    }),
-    [currentConfig, proposed, heldOrWatched],
-  );
+  const groupDiffs = useMemo(() => {
+    const changed = changedFields(currentConfig, proposed, heldOrWatched);
+    const rows = (g: ChangeGroup) => diffsFor(g, changed, currentConfig, proposed, heldOrWatched);
+    return { trading: rows("trading"), universe: rows("universe"), prompt: rows("prompt") };
+  }, [currentConfig, proposed, heldOrWatched]);
 
   const totalChanges =
     groupDiffs.trading.length +
@@ -327,6 +260,7 @@ function EditorDiff({
   if (totalChanges === 0) {
     return (
       <Card className="p-4 mt-1">
+        {whose && <p className="text-sm">{whose}</p>}
         <p className="text-sm text-muted-foreground">No changes detected.</p>
       </Card>
     );
@@ -334,10 +268,11 @@ function EditorDiff({
 
   return (
     <div className="my-2 space-y-3">
+      {whose && <p className="text-sm">{whose}</p>}
       <Card className="overflow-hidden p-0">
         <div className="p-3 border-b flex items-center justify-between gap-2">
           <h4 className="text-sm font-medium">Proposed Changes</h4>
-          <div className="flex items-center gap-2">
+          {onConfirmConfig && <div className="flex items-center gap-2">
             <span className="text-xs text-muted-foreground tabular-nums">
               {approvedCount} of {totalChanges} selected
             </span>
@@ -349,7 +284,7 @@ function EditorDiff({
             >
               {allSelected ? "Unselect all" : "Select all"}
             </Button>
-          </div>
+          </div>}
         </div>
 
         <Tabs defaultValue={firstGroupWithChanges(groupDiffs)} className="p-0">
@@ -360,7 +295,7 @@ function EditorDiff({
                   const n = groupDiffs[g].length;
                   return (
                     <TabsTrigger key={g} value={g} disabled={n === 0}>
-                      {GROUPS[g].label}
+                      {CHANGE_GROUPS[g].label}
                       {n > 0 && (
                         <span className="ml-1.5 text-xs tabular-nums text-muted-foreground">
                           {n}
@@ -384,7 +319,7 @@ function EditorDiff({
                       key={d.key}
                       diff={d}
                       checked={approved.has(d.key)}
-                      onToggle={() => toggleField(d.key)}
+                      onToggle={onConfirmConfig && (() => toggleField(d.key))}
                     />
                   ))}
                 </div>
@@ -414,8 +349,8 @@ function EditorDiff({
 }
 
 function firstGroupWithChanges(
-  diffs: Record<GroupId, FieldDiff[]>,
-): GroupId {
+  diffs: Record<ChangeGroup, FieldDiff[]>,
+): ChangeGroup {
   for (const g of ["trading", "universe", "prompt"] as const) {
     if (diffs[g].length > 0) return g;
   }
@@ -436,7 +371,8 @@ function DiffRow({
 }: {
   diff: FieldDiff;
   checked: boolean;
-  onToggle: () => void;
+  /** Absent where nothing can be applied: the row is only read. */
+  onToggle?: () => void;
 }) {
   const shouldStack =
     diff.before.length > STACK_THRESHOLD || diff.after.length > STACK_THRESHOLD;
@@ -450,6 +386,7 @@ function DiffRow({
     >
       <Checkbox
         checked={checked}
+        disabled={!onToggle}
         onCheckedChange={onToggle}
         className="mt-0.5"
       />

@@ -6,7 +6,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { asSchema, type ToolSet } from "ai";
-import { fromJsonSchema, ResourceTemplate, type CallToolResult, type InputRequiredResult, type JsonSchemaValidator, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
+import { CLIENT_CAPABILITIES_META_KEY, fromJsonSchema, ResourceTemplate, type CallToolResult, type ClientCapabilities, type InputRequiredResult, type JsonSchemaValidator, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "mcp-handler";
 import { lookOf } from "@/lib/agent/define-tool";
 import { askOf, runTool } from "@/lib/agent/engine/calls";
@@ -15,7 +15,8 @@ import { SAID_NO, yesRecord } from "@/lib/agent/owners-yes";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { writes } from "@/lib/agent/tool-writes";
 import { RESULT_KEY, VIEW_LOOKS, type ViewPayload } from "@/mcp-views/contract";
-import { VIEW_ADDRESSES, viewResource, type ViewResource } from "@/mcp-views/resource";
+import { VIEW_ADDRESSES, VIEW_EXTENSION, VIEW_MIME_TYPE, viewResource, type ViewResource } from "@/mcp-views/resource";
+import { draftReply, offerSave } from "./analysts";
 import { ownersAnswer } from "./ask";
 import { offeredTo, runFor, toolsetFor, type McpCaller } from "./context";
 import { openRun, saveCall } from "./day-run";
@@ -30,10 +31,10 @@ const unread = { getValidator: <T>(): JsonSchemaValidator<T> => (input) => ({ va
 
 const failed = (text: string): CallToolResult => ({ content: [{ type: "text", text }], isError: true });
 
-/** A made call as the protocol answers it: the text our own agents read, and the full result for a view. */
-export function answerOf(call: MadeCall): CallToolResult {
+/** A made call as the protocol answers it: the text our own agents read, and the full result for a view, with the sealed draft its click saves. */
+export function answerOf(call: MadeCall, sealed?: string): CallToolResult {
   const result = call.output as ToolResult;
-  const _meta = { [RESULT_KEY]: { tool: call.tool, result } satisfies ViewPayload };
+  const _meta = { [RESULT_KEY]: { tool: call.tool, result, sealed } satisfies ViewPayload };
   if (!result.ok) return { ...failed(result.error), _meta };
   const read = call.forModel;
   const text = read.type === "text" ? read.value : JSON.stringify("value" in read ? read.value : null);
@@ -44,7 +45,7 @@ export function answerOf(call: MadeCall): CallToolResult {
 export const HIS_TO_MAKE = "This app can't ask the owner for a yes, so the refused change is the owner's to make in Hindsight.";
 
 /** One call: the owner asked first when his setting keeps it for him, then the tool run, and the call recorded on the day's run. */
-export async function answerCall(caller: McpCaller, runId: string, toolset: ToolSet, tool: McpToolName, input: unknown, ctx: ServerContext): Promise<CallToolResult | InputRequiredResult> {
+export async function answerCall(caller: McpCaller, runId: string, toolset: ToolSet, tool: McpToolName, input: unknown, ctx: ServerContext, clickable = false): Promise<CallToolResult | InputRequiredResult> {
   // Our own id: an app numbers its requests from the start each time, and a day's calls share one thread.
   const toolCallId = randomUUID();
   const call = { toolCallId, tool, input };
@@ -60,8 +61,10 @@ export async function answerCall(caller: McpCaller, runId: string, toolset: Tool
   try {
     const made = await runTool(caller.clientName, toolset, { ...call, messages: said === "yes" ? yesRecord(toolCallId) : [] });
     await saveCall(runId, made, ask && said === "yes" ? { ask, approved: true } : undefined);
-    const answer = answerOf(made);
-    return said === "cant" ? { ...answer, content: [...answer.content, { type: "text", text: HIS_TO_MAKE }] } : answer;
+    const draft = await draftReply(caller, made, clickable);
+    const answer = answerOf(made, draft?.sealed);
+    const more = said === "cant" ? HIS_TO_MAKE : draft?.next;
+    return more ? { ...answer, content: [...answer.content, { type: "text", text: more }] } : answer;
   } catch (err) {
     // The arguments didn't fit, so no tool ran.
     const error = err instanceof Error ? err.message : String(err);
@@ -86,7 +89,7 @@ function drawnBy(view: ViewResource | null, tool: unknown): { _meta?: Record<str
 }
 
 /** Put the caller's tools on a server: each one's own description and fields, its title, what it may change, and the view that draws it. */
-export async function offerTools(server: McpServer, caller: McpCaller, toolset: ToolSet, runId: string, view: ViewResource | null): Promise<void> {
+export async function offerTools(server: McpServer, caller: McpCaller, toolset: ToolSet, runId: string, view: ViewResource | null, clickable = false): Promise<void> {
   for (const name of offeredTo(caller)) {
     const tool = toolset[name];
     server.registerTool(
@@ -100,7 +103,7 @@ export async function offerTools(server: McpServer, caller: McpCaller, toolset: 
       },
       async (input, ctx) => {
         try {
-          return await answerCall(caller, runId, toolset, name, input, ctx);
+          return await answerCall(caller, runId, toolset, name, input, ctx, clickable);
         } catch (err) {
           return failed(err instanceof Error ? err.message : String(err));
         }
@@ -109,15 +112,26 @@ export async function offerTools(server: McpServer, caller: McpCaller, toolset: 
   }
 }
 
+/** Whether this app draws views: it says so with each request on the protocol's newest revision. The older handshake says it once, before the requests we answer, so there it is taken to. */
+async function drawsViews(req: Request): Promise<boolean> {
+  const sent = (await req.clone().json().catch(() => null)) as { params?: { _meta?: Record<string, ClientCapabilities | undefined> } } | null;
+  const app = sent?.params?._meta?.[CLIENT_CAPABILITIES_META_KEY];
+  if (!app) return true;
+  const views = app.extensions?.[VIEW_EXTENSION] as { mimeTypes?: string[] } | undefined;
+  return !!views?.mimeTypes?.includes(VIEW_MIME_TYPE);
+}
+
 /** One request answered for its caller. Nothing is kept between requests, so each builds its own server. */
 export async function answerRequest(req: Request, caller: McpCaller): Promise<Response> {
   const runId = runFor(caller);
   const toolset = (await toolsetFor(caller, runId)) as ToolSet;
   // Without the view (a server where it isn't built) the tools answer in words alone.
   const view = viewResource();
+  const clickable = !!view && !caller.readOnly && (await drawsViews(req));
   const offer = async (server: McpServer) => {
     if (view) offerView(server, view);
-    await offerTools(server, caller, toolset, runId, view);
+    await offerTools(server, caller, toolset, runId, view, clickable);
+    if (clickable) offerSave(server, caller, runId);
   };
   const handler = createMcpHandler(offer, {
     serverInfo: { name: "hindsight", version: "1.0.0" },

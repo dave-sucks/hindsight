@@ -9,6 +9,7 @@ import { ThesisCards, type ThesisShell } from "@/components/agent/renderers/Thes
 import { ToolRows, type ProposalShell } from "@/components/agent/renderers/ToolRows";
 import { ToolErrorRow } from "@/components/agent/ToolErrorRow";
 import { ToolUICallbacksProvider } from "@/components/assistant-ui/tool-uis/tool-ui-shared";
+import { changedFields, splitDraft, type DraftedChange } from "@/components/analysts/builder-config";
 import type { AgentConfigData } from "@/components/domain/agent-config-card";
 import { ProposalRowCard } from "@/components/domain/proposal-row-card";
 import { ThesisMiniCardFace } from "@/components/domain/thesis-mini-card-face";
@@ -32,8 +33,8 @@ export interface ViewProps {
   state: "waiting" | "done" | "cancelled" | "failed";
   /** What went wrong, when the call itself failed. */
   error?: string;
-  /** Create or Apply on an analyst. Without it the button is drawn and disabled. */
-  onConfirm?: (config: AgentConfigData) => Promise<void> | void;
+  /** Create or Apply on an analyst, answered with what the save said. Without it there is a link to do it in Hindsight. */
+  onConfirm?: (config: AgentConfigData) => Promise<ToolResult>;
 }
 
 export function View(props: ViewProps) {
@@ -55,7 +56,7 @@ function body({ payload, args = {}, state, error, onConfirm }: ViewProps): React
     case "thesis-card":
       return <Theses tool={payload.tool} args={args} result={result} />;
     case "config-preview":
-      return <Config payload={payload} result={result} onConfirm={onConfirm} />;
+      return <Config result={result} onConfirm={onConfirm} />;
     default:
       return <ToolRows toolName={payload.tool} args={args} result={result} loading={false} proposal={PROPOSAL} />;
   }
@@ -134,35 +135,47 @@ function Theses({ tool, args, result }: { tool: string; args: Record<string, unk
 
 // ── An analyst ───────────────────────────────────────────────────────────────
 
-function Config({ payload, result, onConfirm }: { payload: ViewPayload; result: Ok; onConfirm: ViewProps["onConfirm"] }) {
-  const [state, setState] = useState<"ready" | "saving" | "saved" | "failed">("ready");
-  const change = payload.currentConfig != null;
-  const label = change ? "Apply changes" : "Create analyst";
+function Config({ result, onConfirm }: { result: Ok; onConfirm: ViewProps["onConfirm"] }) {
+  const [saving, setSaving] = useState(false);
+  const [said, setSaid] = useState<ToolResult | null>(null);
+  const { config: drafted, currentConfig, heldOrWatched } = splitDraft((result.data ?? {}) as DraftedChange);
+  const label = currentConfig ? "Apply changes" : "Create analyst";
+  const changes = currentConfig ? changedFields(currentConfig, drafted, heldOrWatched) : null;
+  // The panel cuts a long strategy short; in the app the form beside it has the whole text, and here nothing else does.
+  const strategy = drafted.analystPrompt ?? "";
+  const cut = strategy.length > 140 && (!changes || changes.includes("analystPrompt"));
   const confirm = async (config: AgentConfigData) => {
-    if (!onConfirm) return;
-    setState("saving");
-    try {
-      await onConfirm(config);
-      setState("saved");
-    } catch {
-      setState("failed");
-    }
+    setSaving(true);
+    setSaid(await onConfirm!(config).catch(() => NOT_SAVED));
+    setSaving(false);
   };
   if (!result.data) return <Plain>There is no analyst in this answer.</Plain>;
   return (
     <ToolUICallbacksProvider
       value={{
-        onConfirmConfig: confirm,
-        // The card disables its button while it saves, which is also what a view that can't save yet, or has saved, needs.
-        isCreating: !onConfirm || state === "saving" || state === "saved",
+        onConfirmConfig: onConfirm ? confirm : undefined,
+        // The card disables its button while it saves, and once it has.
+        isCreating: saving || said?.ok,
         confirmLabel: label,
-        confirmingLabel: state === "saving" ? "Saving…" : state === "saved" ? "Saved" : label,
-        currentConfig: payload.currentConfig,
-        heldOrWatched: payload.heldOrWatched,
+        confirmingLabel: said?.ok ? "Saved" : "Saving…",
       }}
     >
       <ConfigPreviewRenderer result={result} loading={false} />
-      {state === "failed" ? <p className="text-sm text-negative">That didn&apos;t save. Try again, or do it in Hindsight.</p> : null}
+      {said?.ok ? (
+        <Plain href={`/analysts/${(said.data as { analyst_id: string }).analyst_id}`}>{said.summary}</Plain>
+      ) : said ? (
+        <p className="text-sm text-negative">{said.error}</p>
+      ) : onConfirm || changes?.length === 0 ? null : (
+        <Plain href={currentConfig ? "/analysts" : "/analysts/new"}>Nothing is saved from this chat. You can do it in Hindsight.</Plain>
+      )}
+      {cut ? (
+        <div className="mt-4 space-y-1">
+          <h4 className="text-sm font-medium">The strategy in full</h4>
+          <p className="text-sm text-muted-foreground whitespace-pre-line">{strategy}</p>
+        </div>
+      ) : null}
     </ToolUICallbacksProvider>
   );
 }
+
+const NOT_SAVED: ToolResult = { ok: false, error: "The chat couldn't reach Hindsight, so this may not have saved. Check your analysts there before trying again.", retryable: true, sources: [] };

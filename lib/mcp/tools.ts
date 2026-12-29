@@ -5,17 +5,19 @@
  * No tool that makes, changes or answers a trade is ever added: those stay in Hindsight, the owner's decision.
  */
 import type { createResearchTools } from "@/lib/agent/tools";
+import { SAVE_ANALYST } from "@/mcp-views/contract";
+import type { analystTools } from "./analysts";
 
-// The chat's tools, and the one toolsetFor adds (./context.ts).
-type ToolName = keyof ReturnType<typeof createResearchTools> | "submit_thesis";
+// The chat's tools, and the ones toolsetFor adds (./context.ts).
+type ToolName = keyof ReturnType<typeof createResearchTools> | "submit_thesis" | keyof ReturnType<typeof analystTools>;
 
 /** What an app is told about a tool that the tool doesn't say itself. */
 export interface OfferedTool {
   title: string;
   /** It can take off or write over something the owner would have to put back. Without it, a tool that writes only adds. */
   destructive?: true;
-  /** It is of use only after this one, so it is offered only beside it. */
-  after?: ToolName;
+  /** It is of use only with this one, so it is offered only beside it. */
+  with?: ToolName | typeof SAVE_ANALYST;
 }
 
 export const MCP_TOOLS = {
@@ -41,7 +43,9 @@ export const MCP_TOOLS = {
   watch_again: { title: "Watch a stock again", destructive: true },
   submit_thesis: { title: "Write a stock's thesis", destructive: true },
   dispatch_thesis_research: { title: "Send a stock to the Writer" },
-  wait_for_thesis_refresh: { title: "Wait for the Writer", after: "dispatch_thesis_research" },
+  wait_for_thesis_refresh: { title: "Wait for the Writer", with: "dispatch_thesis_research" },
+  suggest_new_analyst: { title: "Draft a new analyst", with: SAVE_ANALYST },
+  suggest_analyst_change: { title: "Draft a change to an analyst", with: SAVE_ANALYST },
 } as const satisfies Partial<Record<Exclude<ToolName, "place_trade" | "sell" | "add" | "withdraw_trade" | "propose_move">, OfferedTool>>;
 
 export type McpToolName = keyof typeof MCP_TOOLS;

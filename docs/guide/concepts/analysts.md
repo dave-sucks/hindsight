@@ -54,7 +54,7 @@ Every playbook's rules in full: [Playbooks](../reference/setups.md).
 
 ## Built by conversation
 
-Describe the style and the builder interviews you one question at a time, checks the idea against today's market, and proposes the whole analyst side by side for you to accept. The editor on an analyst's page changes one the same way. How it works: [the analyst builder](../agents/analyst-builder.md).
+Describe the style and the builder interviews you one question at a time, checks the idea against today's market, and proposes the whole analyst side by side for you to accept. The editor on an analyst's page changes one the same way. How it works: [the analyst builder](../agents/analyst-builder.md). [ChatGPT or Claude](connected-apps.md) can draft either one too, and it is saved on your click there.
 
 ```chat
 caption: Building a new analyst.

@@ -5,7 +5,8 @@
  * after a rebuild: Vite doesn't watch its own output.
  */
 import { AppBridge, PostMessageTransport, type McpUiHostContext } from "@modelcontextprotocol/ext-apps/app-bridge";
-import { RESULT_KEY, VIEW_RESOURCE_DOMAINS, type ViewPayload } from "../contract";
+import type { ToolResult } from "@/lib/agent/tool-result";
+import { RESULT_KEY, SAVE_ANALYST, VIEW_RESOURCE_DOMAINS, type SaveAnalystInput, type ViewPayload } from "../contract";
 import built from "../dist/index.html?raw";
 import { FIXTURES, type Fixture } from "./fixtures";
 
@@ -18,6 +19,12 @@ const csp = `default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-i
 const html = built.replaceAll("__HINDSIGHT_ORIGIN__", "https://hindsight-stocks.vercel.app").replace("<head>", `<head><meta http-equiv="Content-Security-Policy" content="${csp}">`);
 
 const answer = (payload: ViewPayload) => ({ content: [{ type: "text" as const, text: "The answer in words." }], _meta: { [RESULT_KEY]: payload } });
+
+/** What the server answers a click with (lib/mcp/analysts.ts). */
+const saved = (sealed: string): ToolResult =>
+  sealed === "sealed-used"
+    ? { ok: false, error: "This draft was already used: check the analyst in Hindsight, and draft again if it isn't saved.", retryable: false, sources: [] }
+    : { ok: true, ui: "tool-ui", summary: sealed === "sealed-new" ? 'Analyst "Drift Hunter" created.' : 'Changes to "Drift Hunter" applied.', data: { analyst_id: "a1", items: [] }, sources: [] };
 
 function show(name: string, { args = {}, ...payload }: Fixture) {
   const label = document.body.appendChild(document.createElement("div"));
@@ -46,6 +53,7 @@ function show(name: string, { args = {}, ...payload }: Fixture) {
   };
   bridge.oncalltool = async ({ name: tool, arguments: asked }) => {
     label.textContent = `${name}: called ${tool} ${JSON.stringify(asked)}`;
+    if (tool === SAVE_ANALYST) return answer({ tool, result: saved((asked as unknown as SaveAnalystInput).sealed) });
     return answer(FIXTURES.thesis);
   };
   void bridge.connect(new PostMessageTransport(frame.contentWindow!, frame.contentWindow!)).then(() => {

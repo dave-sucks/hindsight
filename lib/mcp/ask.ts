@@ -6,11 +6,11 @@
  * finds another stock and he is asked again.
  */
 import { createHash } from "node:crypto";
-import { CLIENT_CAPABILITIES_META_KEY, createRequestStateCodec, inputRequired, inputResponse, type ClientCapabilities, type InputRequiredResult, type ServerContext } from "@modelcontextprotocol/server";
+import { CLIENT_CAPABILITIES_META_KEY, inputRequired, inputResponse, type ClientCapabilities, type InputRequiredResult, type ServerContext } from "@modelcontextprotocol/server";
 import type { OwnersAsk } from "@/lib/agent/owners-yes";
-import { derivedKey } from "@/lib/crypto";
 import { prisma } from "@/lib/prisma";
 import type { McpCaller } from "./context";
+import { sealer } from "./seal";
 
 /** The answer's key in the app's reply. */
 const ANSWER = "owner";
@@ -24,14 +24,6 @@ function canAsk(ctx: ServerContext): boolean {
   return !!asks && (!!asks.form || !asks.url);
 }
 
-function sealingKey() {
-  try {
-    return derivedKey("mcp owner's yes");
-  } catch {
-    return null;
-  }
-}
-
 /** The same value for the same call and question on the stock as it stands, whatever order the app sends the fields back in. */
 async function sealOf(tool: string, input: unknown, ask: OwnersAsk): Promise<string> {
   const thesisId = (input as { thesis_id?: unknown } | null)?.thesis_id;
@@ -43,12 +35,11 @@ async function sealOf(tool: string, input: unknown, ask: OwnersAsk): Promise<str
 /** The owner's answer to this call's question: yes, no, the question to send him, or "can't ask". */
 export async function ownersAnswer(ask: OwnersAsk, call: { tool: string; input: unknown }, caller: McpCaller, ctx: ServerContext): Promise<"yes" | "no" | "cant" | InputRequiredResult> {
   // With no key to seal the question, his answer couldn't be trusted, so it isn't asked.
-  const key = canAsk(ctx) ? sealingKey() : null;
-  if (!key) return "cant";
-  const codec = createRequestStateCodec<string>({ key, bind: () => [caller.connectionId, caller.accountId, caller.environment].join("|") });
+  const seals = canAsk(ctx) ? sealer<string>("mcp owner's yes", caller) : null;
+  if (!seals) return "cant";
   const seal = await sealOf(call.tool, call.input, ask);
   const sent = ctx.mcpReq.requestState<unknown>();
-  const asked = typeof sent === "string" ? await codec.verify(sent, ctx).catch(() => null) : null;
+  const asked = typeof sent === "string" ? await seals.open(sent) : null;
   const said = inputResponse(ctx.mcpReq.inputResponses, ANSWER);
   if (asked === seal && said.kind === "elicit") {
     if (said.action !== "accept" || said.content?.answer === "Deny") return "no";
@@ -57,6 +48,6 @@ export async function ownersAnswer(ask: OwnersAsk, call: { tool: string; input: 
   // Not asked yet, or the call or its question is no longer the one he answered.
   return inputRequired({
     inputRequests: { [ANSWER]: inputRequired.elicit({ message: ask.why ? `${ask.ask}\n\n${ask.why}` : ask.ask, requestedSchema: CHOICE }) },
-    requestState: await codec.mint(seal, ctx),
+    requestState: await seals.seal(seal),
   });
 }

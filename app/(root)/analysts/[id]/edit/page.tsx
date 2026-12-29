@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
-import { prisma } from "@/lib/prisma";
 import { AnalystEditClient } from "@/components/analysts/AnalystEditClient";
-import { getHeldOrWatchedSymbols, getWatchlistSymbols } from "@/lib/agent/watchlist-symbols";
+import { analystToChange } from "@/lib/analyst-save";
 import { getAccountId } from "@/lib/auth/account";
 import { getSessionUser } from "@/lib/auth/session";
 
@@ -23,39 +22,14 @@ export default async function AnalystEditPage({
   const accountId = await getAccountId(user.id);
   if (!accountId) return notFound();
 
-  const config = await prisma.agentConfig.findFirst({
-    where: { id, accountId },
-  });
-
-  if (!config) return notFound();
-
-  const [watchlistSymbols, heldOrWatched] = await Promise.all([
-    getWatchlistSymbols(id),
-    getHeldOrWatchedSymbols(id),
-  ]);
-
-  // The analyst as the editor reads it (AgentConfigData shape).
-  const currentConfig: Record<string, unknown> = {
-    name: config.name,
-    description: config.description,
-    analystPrompt: config.analystPrompt,
-    directionBias: config.directionBias,
-    setupIds: config.setupIds,
-    sectors: config.sectors,
-    marketCapMin: config.marketCapMin != null ? Number(config.marketCapMin) : null,
-    marketCapMax: config.marketCapMax != null ? Number(config.marketCapMax) : null,
-    tradeSize: config.tradeSize ? Number(config.tradeSize) : undefined,
-    maxPositionTotal: config.maxPositionTotal,
-    maxOpenPositions: config.maxOpenPositions,
-    watchlist: watchlistSymbols,
-    exclusionList: config.exclusionList,
-  };
+  const analyst = await analystToChange(accountId, id);
+  if (!analyst) return notFound();
 
   return (
     <AnalystEditClient
       analystId={id}
-      currentConfig={currentConfig}
-      heldOrWatched={heldOrWatched}
+      currentConfig={analyst.currentConfig}
+      heldOrWatched={analyst.heldOrWatched}
       initialMessage={message}
     />
   );
