@@ -4,6 +4,7 @@ import { getAccountId, getOwnerUserId, getUserRole } from "@/lib/auth/account";
 import { getAlpacaKeyStatuses } from "@/lib/actions/api-keys.actions";
 import { SettingsPageHeader } from "@/components/settings/SettingsSection";
 import { AlpacaConnectionCard } from "@/components/settings/AlpacaConnectionCard";
+import { ConnectedAppsCard } from "@/components/settings/ConnectedAppsCard";
 import { ConnectionCard } from "@/components/settings/ConnectionCard";
 import { getSessionUser } from "@/lib/auth/session";
 
@@ -17,7 +18,7 @@ export default async function ConnectionsSettingsPage() {
   const role = await getUserRole(user.id, accountId);
   const isOwner = role === "OWNER";
 
-  const [alpacaStatuses, ownerEmail] = await Promise.all([
+  const [alpacaStatuses, ownerEmail, apps] = await Promise.all([
     getAlpacaKeyStatuses(),
     !isOwner
       ? getOwnerUserId(accountId).then((ownerId) =>
@@ -28,6 +29,11 @@ export default async function ConnectionsSettingsPage() {
             : null,
         )
       : Promise.resolve(null),
+    prisma.mcpConnection.findMany({
+      where: { accountId, disconnectedAt: null },
+      orderBy: { createdAt: "asc" },
+      include: { user: { select: { email: true } } },
+    }),
   ]);
   const elevenLabsConfigured = !!process.env.ELEVENLABS_API_KEY;
 
@@ -35,7 +41,7 @@ export default async function ConnectionsSettingsPage() {
     <div className="px-4 sm:px-6 py-6 max-w-3xl mx-auto space-y-8">
       <SettingsPageHeader
         title="Connections"
-        description="Connect external accounts so Hindsight can place trades, fetch data, and generate audio."
+        description="Connect external accounts so Hindsight can place trades, fetch data, and generate audio, and see which apps can read it."
       />
 
       <div className="space-y-3">
@@ -44,6 +50,17 @@ export default async function ConnectionsSettingsPage() {
           live={alpacaStatuses.live}
           canEdit={isOwner}
           ownerEmail={ownerEmail}
+        />
+        <ConnectedAppsCard
+          canEdit={isOwner || role === "EDITOR"}
+          apps={apps.map((app) => ({
+            id: app.id,
+            name: app.clientName,
+            environment: app.environment === "LIVE" ? "LIVE" : "PAPER",
+            readOnly: app.readOnly,
+            lastUsedAt: app.lastUsedAt?.toISOString() ?? null,
+            connectedBy: app.userId === user.id ? null : app.user.email,
+          }))}
         />
         <ConnectionCard
           logo={

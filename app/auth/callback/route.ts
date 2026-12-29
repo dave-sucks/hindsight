@@ -3,11 +3,12 @@ import { cookies } from 'next/headers'
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { seedAccountTriggers } from '@/lib/agent/triggers/seed-account'
+import { returnPath } from '@/lib/auth/return-path'
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url)
   const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/'
+  const next = returnPath(searchParams.get('next'))
 
   if (code) {
     const cookieStore = await cookies()

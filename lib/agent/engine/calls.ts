@@ -50,28 +50,32 @@ export function readOf(calls: readonly MadeCall[] | null | undefined, tool: stri
   return out?.ok ? out : null;
 }
 
+/**
+ * One tool run with no model: the arguments through the tool's own schema, its code, then the result as the model reads
+ * it. An agent's up-front calls and the tools offered over MCP (lib/mcp/server.ts) both run here. A tool the set doesn't
+ * have, or arguments that don't fit, throw; a tool that throws answers with its error. `who` is who called.
+ */
+export async function runTool(who: string, toolset: UpFrontRun["toolset"], call: Pick<MadeCall, "toolCallId" | "tool"> & { input: unknown }): Promise<MadeCall> {
+  const { toolCallId, tool: name } = call;
+  const tool = toolset?.[name] as unknown as ToolLike | undefined;
+  if (!tool?.execute) throw new Error(`${who} calls ${name}, which the run's tools don't have`);
+  // As the SDK reads a model's call: the arguments through the tool's schema (its defaults filled in).
+  const check = await asSchema(tool.inputSchema as never).validate?.(call.input);
+  if (check && !check.success) throw new Error(`${who}'s call of ${name} doesn't fit its arguments: ${check.error.message}`);
+  const input = check ? check.value : call.input;
+  try {
+    const output = await tool.execute(input, { toolCallId, messages: [] });
+    return { toolCallId, tool: name, input, output, forModel: await forModel(tool, toolCallId, input, output), at: new Date().toISOString() };
+  } catch (err) {
+    // A tool that throws: the model reads the error, as the SDK sends it.
+    const error = err instanceof Error ? err.message : String(err);
+    return { toolCallId, tool: name, input, output: { ok: false, error }, forModel: { type: "error-text", value: error }, at: new Date().toISOString() };
+  }
+}
+
 /** Make the record's up-front calls for the run, in its order, each through its tool's own schema and code. */
 export async function makeCalls(record: Pick<AgentRecord, "id" | "calls">, run: UpFrontRun): Promise<MadeCall[]> {
-  return Promise.all(
-    (record.calls ?? []).map(async (c, i): Promise<MadeCall> => {
-      const tool = run.toolset?.[c.tool] as unknown as ToolLike | undefined;
-      if (!tool?.execute) throw new Error(`${record.id} calls ${c.tool}, which the run's tools don't have`);
-      const toolCallId = `upfront-${i + 1}`;
-      // As the SDK reads a model's call: the arguments through the tool's schema (its defaults filled in).
-      const given = filled(c.input as CallArg, run.subject);
-      const check = await asSchema(tool.inputSchema as never).validate?.(given);
-      if (check && !check.success) throw new Error(`${record.id}'s call of ${c.tool} doesn't fit its arguments: ${check.error.message}`);
-      const input = check ? check.value : given;
-      try {
-        const output = await tool.execute(input, { toolCallId, messages: [] });
-        return { toolCallId, tool: c.tool, input, output, forModel: await forModel(tool, toolCallId, input, output), at: new Date().toISOString() };
-      } catch (err) {
-        // A tool that throws: the model reads the error, as the SDK sends it.
-        const error = err instanceof Error ? err.message : String(err);
-        return { toolCallId, tool: c.tool, input, output: { ok: false, error }, forModel: { type: "error-text", value: error }, at: new Date().toISOString() };
-      }
-    }),
-  );
+  return Promise.all((record.calls ?? []).map(async (c, i) => runTool(record.id, run.toolset, { toolCallId: `upfront-${i + 1}`, tool: c.tool, input: filled(c.input as CallArg, run.subject) })));
 }
 
 /** A record's up-front calls as a replay or a test has them: each reply's text (by tool; a tool called twice has its texts in call order; a tool with none, an empty reply), no tool to run, and the record's arguments filled from the run's ids given. */
