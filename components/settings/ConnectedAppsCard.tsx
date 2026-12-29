@@ -31,7 +31,7 @@ export function ConnectedAppsCard({ apps, canEdit }: { apps: ConnectedApp[]; can
       description={
         apps.length
           ? "Apps that can read Hindsight. None of them can buy, sell or answer a proposal."
-          : "No app is connected. Add Hindsight in ChatGPT or Claude and it asks for your approval here."
+          : "No app is connected. Add Hindsight in ChatGPT or Claude and it asks for your approval."
       }
       status={apps.length ? undefined : "not-connected"}
     >
