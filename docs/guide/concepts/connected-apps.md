@@ -1,6 +1,6 @@
 # ChatGPT and Claude
 
-**You can ask about your desk from ChatGPT or Claude.** Connect one once, and its model reads your analysts, stocks, trades and account with the same tools the chat here uses. If you turn Read only off, it can also change a stock's thesis the way the chat can, and draft an analyst for you to save.
+**You can ask about your desk from ChatGPT or Claude.** Connect one once, and its model reads your analysts, stocks, trades and account with the same tools the chat here uses. If you turn Read only off, it can also change a stock's thesis, much as the chat can, and draft an analyst for you to save.
 
 It cannot buy, sell, add, answer a proposal, or change one that waits. Those stay in Hindsight.
 
@@ -27,7 +27,7 @@ With Read only on, it only reads:
 | What discovery found | `get_discovery` |
 | The library of trading styles and sources | `read_knowledge_library` |
 
-With Read only off, it can also change a stock, each change under the same rules and refusals as in the chat:
+With Read only off, it can also change a stock, under the chat's rules and a few stricter ones ([below](#what-stays-yours)):
 
 | The app can change | The tool it calls |
 |---|---|
@@ -50,17 +50,22 @@ It can also draft an [analyst](analysts.md), which saves nothing until you click
 | A new analyst | `suggest_new_analyst` |
 | A change to one you have | `suggest_analyst_change` |
 
-The rule behind the limits: nothing an app writes acts on a trade unless you or one of our analysts decides it, and it changes only the account you connected it to. What to know:
+### What stays yours
+
+Nothing an app writes acts on a trade unless you or one of our analysts decides it, and it changes only the account you connected it to.
 
 - **It changes one account.** A stock or an analyst on the other account is refused, and the app is told that you can move it in Settings → Connections. A stock we hold is on the account its shares are in; any other is on its analyst's. A note to every run is read on both accounts, so an app connected to one can write it only while no analyst trades the other.
 - **A stock with a buy under way stays watched.** While a buy waits for your answer, or one you approved hasn't filled, the app can't stop the watch, pass on the stock, or add, change or take off its Stop watching line (a move to another playbook included), nor move the event date such a line counts from. It is told why, and that the buy is yours to answer here first. A Stop watching line it saved while no buy waited is a trigger like any other: if it fires later, it ends the watch, and with it a buy an analyst has proposed since.
-- **A thesis it writes itself is its model's own work.** You can talk a stock through in ChatGPT and have it save the thesis for one of your analysts: a new watch, or a rewrite of a stock that analyst watches or holds. It is saved the way the Writer's is: the same parts, the same checks, the analyst's own playbooks, and the playbook's triggers priced from the chart. One that breaks a rule isn't saved, and the app is told what to fix. What it hasn't had is the Writer's instructions on how to research and judge a stock, so read it as the app's view. The reply names each field it changed, and the stock's Activity names the app. While a buy waits on the stock, or an Auto trigger would have to go, a rewrite that moves it to another playbook isn't saved; one that keeps its playbook is.
 - **An Auto trigger is yours.** Auto trades with no analyst deciding, so an app can't set it on any trigger, a sale included. Nor can it change, override or take off one that is Auto, or move the event date one counts from. Every trigger it writes is Send to Agent, or Flag for Review on a review: the stock's analyst looks when it fires, and its trade goes through your approval switch. A playbook's own triggers come with the playbook, as they are set in Settings.
 - **A trigger you set yourself is yours too.** The app may only tighten your floor.
-- **Three new stocks a day go to the Writer.** Each is a paid run. The fourth is refused until tomorrow, or you send it from here. A rewrite of a stock an analyst already covers doesn't count, nor does a thesis the app writes itself.
 - **What your settings keep for you, it asks you.** Lowering a floor is one. An app that can show you the question does, with Approve and Deny, and your answer counts for that one change, once: the same call sent again asks you again. An app that can't is refused, and you make the change here.
+- **Three new stocks a day go to the Writer.** Each is a paid run. The fourth is refused until tomorrow, or you send it from here. A rewrite of a stock an analyst already covers doesn't count, nor does a thesis the app writes itself.
+
+### What it writes
+
 - **Its note is saved as yours.** The app's model is told to write a note only in your words, when you ask, and the analyst reads your notes first.
-- **An analyst is saved on your click.** The draft is shown in the chat, a change beside what the analyst is now, with **Create analyst** or **Apply changes**. Your click saves it as the same button in Hindsight does. For a change it saves only the fields the panel shows, so a setting you changed here since the draft stays as you left it. The save needs the sealed draft, which Hindsight gives only to the panel. An app you connected with Read only off is trusted not to hand it to its model. A draft saves once, and one more than a day old has to be asked for again. Where an app shows no panel, you do it in Hindsight: the app gives you the page.
+- **A thesis it writes itself is its model's own work.** You can talk a stock through in ChatGPT and have it save the thesis for one of your analysts: a new watch, or a rewrite of a stock that analyst watches or holds. It is saved the way the Writer's is: the same parts, the same checks, the analyst's own playbooks, and the playbook's triggers priced from the chart. One that breaks a rule isn't saved, and the app is told what to fix. What it hasn't had is the Writer's instructions on how to research and judge a stock, so read it as the app's view. The reply names each field it changed, and the stock's Activity names the app. While a buy waits on the stock, or an Auto trigger would have to go, a rewrite that moves it to another playbook isn't saved; one that keeps its playbook is.
+- **An analyst is saved on your click.** The draft is shown in the chat ([what you see](#what-you-see-in-the-chat)), a change beside what the analyst is now, with **Create analyst** or **Apply changes**. Your click saves it as the same button in Hindsight does. For a change it saves only the fields the panel shows, so a setting you changed here since the draft stays as you left it. The save needs the sealed draft, which Hindsight gives only to the panel. An app you connected with Read only off is trusted not to hand it to its model. A draft saves once, and one more than a day old has to be asked for again. Where an app shows no panel, you do it in Hindsight: the app gives you the page.
 
 ## The app's day on the runs page
 

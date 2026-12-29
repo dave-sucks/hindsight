@@ -39,14 +39,14 @@ export async function forTheStock(ctx: ToolContext, analystId: string | null, bo
   return ac ? { ...ctx, ...(await analystScope(ac, ctx.userId, book)) } : ctx;
 }
 
-const ACCOUNT_NAME: Record<Book, string> = { PAPER: "Paper", LIVE: "Live" };
+export const ACCOUNT_NAME: Record<Book, string> = { PAPER: "Paper", LIVE: "Live" };
 
 /**
  * Why an outside app can't change this analyst's work, or this thesis of its, in words; null when it may. The owner
  * connects an app to one account, Paper or Live, and it changes nothing on the other. A stock we hold is on the
  * account its shares are in, any other on its analyst's. Our own chat and agents are not asked.
  */
-export async function onTheOtherAccount(ctx: Pick<ToolContext, "fromApp" | "runEnvironment" | "accountId">, analystId: string | null | undefined, thesisId?: string): Promise<string | null> {
+export async function onTheOtherAccount(ctx: Pick<ToolContext, "runEnvironment" | "accountId"> & { fromApp?: Pick<NonNullable<ToolContext["fromApp"]>, "name"> }, analystId: string | null | undefined, thesisId?: string): Promise<string | null> {
   if (!ctx.fromApp) return null;
   const [analyst, position] = await Promise.all([
     analystId ? prisma.agentConfig.findFirst({ where: { id: analystId, accountId: ctx.accountId }, select: { name: true, tradingEnvironment: true } }) : null,

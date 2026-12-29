@@ -148,7 +148,7 @@ const CHANGES: Array<[name: string, title: string, readOnly: boolean, destructiv
   ["suggest_new_analyst", "Draft a new analyst", true, false],
   ["suggest_analyst_change", "Draft a change to an analyst", true, false],
 ];
-/** The ones an app answers in words alone; every other tool carries the view. */
+/** The ones an app answers its model in words alone; every other tool carries the view. */
 const WORDS_ONLY: string[] = [];
 type Offered = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; annotations: { readOnlyHint: boolean; destructiveHint: boolean }; _meta?: { ui?: { resourceUri?: string; visibility?: string[] } } };
 /** What an app gives its model: the list without the tools marked for the view alone. */
@@ -280,7 +280,6 @@ describe("what an app is offered", () => {
 const caller: McpCaller = { connectionId: "conn_1", clientName: "ChatGPT", clientId: "app_1", userId: "user_1", accountId: "acct_1", environment: "LIVE", readOnly: false, expiresAt: 0 };
 
 describe("the view an app draws the replies in", () => {
-  type Listed = Array<{ name: string; _meta?: Record<string, unknown> }>;
   // Read only off, so the tools that change something are read too.
   beforeEach(() => {
     row!.readOnly = false;
@@ -291,10 +290,10 @@ describe("the view an app draws the replies in", () => {
     const { uri, html } = mockView!;
     const page = { uri, mimeType: "text/html;profile=mcp-app", _meta: { ui: { csp: { connectDomains: [], resourceDomains: VIEW_RESOURCE_DOMAINS, frameDomains: [] }, prefersBorder: true } } };
     for (const send of [ask, askNow]) {
-      const tools = (await reply(await send("tools/list"))).result.tools as Listed;
+      const tools = (await reply(await send("tools/list"))).result.tools as Offered[];
       const looks = tools.map((t) => (VIEW_LOOKS as readonly unknown[]).includes(lookOf(toolset[t.name])));
-      expect(tools.filter((_t, i) => !looks[i]).map((t) => t.name)).toEqual(WORDS_ONLY);
-      expect(tools.map((t) => (t._meta?.ui as { resourceUri?: string } | undefined)?.resourceUri)).toEqual(looks.map((has) => (has ? uri : undefined)));
+      expect(forTheModel(tools).filter((t) => !looks[tools.indexOf(t)]).map((t) => t.name)).toEqual(WORDS_ONLY);
+      expect(tools.map((t) => t._meta?.ui?.resourceUri)).toEqual(looks.map((has) => (has ? uri : undefined)));
       expect((await reply(await send("resources/list"))).result.resources).toEqual([expect.objectContaining({ ...page, _meta: expect.objectContaining({ ui: expect.objectContaining(page._meta.ui) }) })]);
       const read = (await reply(await send("resources/read", { uri }))).result.contents;
       expect(read).toHaveLength(1);
@@ -318,7 +317,7 @@ describe("the view an app draws the replies in", () => {
     mockView = null;
     const hello = await reply(await ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }));
     expect(hello.result.capabilities.resources).toBeUndefined();
-    const tools = (await reply(await ask("tools/list"))).result.tools as Listed;
+    const tools = (await reply(await ask("tools/list"))).result.tools as Offered[];
     expect(tools.map((t) => t.name)).toEqual([...READS, ...CHANGES].map(([name]) => name));
     expect(tools.some((t) => t._meta?.ui)).toBe(false);
     expect(await say()).toEqual(withView);

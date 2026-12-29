@@ -113,7 +113,7 @@ describe("the draft", () => {
     analysts()[0].tradingEnvironment = theirs;
     const no = await call("suggest_analyst_change", CHANGE, app);
     expect(no.isError).toBe(true);
-    expect(no.content).toEqual([expect.objectContaining({ text: expect.stringContaining(`the owner sets this app's account to ${other} in Hindsight, under Settings → Connections.`) })]);
+    expect(no.content).toEqual([expect.objectContaining({ text: expect.stringContaining(`Momentum trades the ${other} account, and this app is connected to ${account}`) })]);
     expect(payload(no).sealed).toBeUndefined();
 
     // Drafted while it was on our account, and moved before the click.

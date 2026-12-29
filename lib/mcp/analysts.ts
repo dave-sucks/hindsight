@@ -12,6 +12,7 @@ import type { AgentConfigData } from "@/components/domain/agent-config-card";
 import { analystToChange, changeAnalyst, createAnalyst } from "@/lib/analyst-save";
 import type { MadeCall } from "@/lib/agent/engine/types";
 import type { ToolResult } from "@/lib/agent/tool-result";
+import { ACCOUNT_NAME, onTheOtherAccount } from "@/lib/agent/analyst-scope";
 import { namesThisAnalyst } from "@/lib/agent/tools/dispatch-thesis-research";
 import { builderConfigSchema, namedEditorConfigSchema, suggestConfigFor } from "@/lib/agent/tools/suggest-config";
 import { prisma } from "@/lib/prisma";
@@ -37,28 +38,24 @@ const drafts = (caller: McpCaller) => sealer<Draft>("mcp analyst draft", caller,
 const refused = (error: string): ToolResult => ({ ok: false, error, retryable: false, sources: [] });
 
 /** The account's analyst by its name or id, as dispatch_thesis_research reads one. */
-async function analystNamed({ accountId }: Pick<McpCaller, "accountId">, asked: string): Promise<{ id: string; name: string; tradingEnvironment: string } | { error: string }> {
-  const all = await prisma.agentConfig.findMany({ where: { accountId }, select: { id: true, name: true, tradingEnvironment: true }, orderBy: { createdAt: "asc" } });
+async function analystNamed({ accountId }: Pick<McpCaller, "accountId">, asked: string): Promise<{ id: string; name: string } | { error: string }> {
+  const all = await prisma.agentConfig.findMany({ where: { accountId }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } });
   const named = all.filter((a) => namesThisAnalyst(a, asked));
   if (named.length === 1) return named[0];
   if (named.length > 1) return { error: `${named.length} analysts are named ${asked}. Send it again with one's id in analyst_id: ${named.map((a) => a.id).join(", ")}.` };
   return { error: `No analyst is named ${asked}. The analysts: ${all.map((a) => a.name).join(", ") || "none yet"}.` };
 }
 
-const bookOf = (book: string) => (book === "LIVE" ? "Live" : "Paper");
-
-/** Why this connection can't change an analyst, or null: the owner picked the account it may change (Settings → Connections). */
-function otherAccount(caller: Pick<McpCaller, "environment">, { name, tradingEnvironment }: { name: string; tradingEnvironment: string }): string | null {
-  const [theirs, ours] = [bookOf(tradingEnvironment), bookOf(caller.environment)];
-  return theirs === ours ? null : `${name} trades the ${theirs} account, and this app may only change the ${ours} one, so nothing was changed. To change ${name} from here, the owner sets this app's account to ${theirs} in Hindsight, under Settings → Connections.`;
-}
+/** Why this app can't change the analyst, or null: the one rule for every change from an app. */
+const elsewhere = (caller: Pick<McpCaller, "accountId" | "environment" | "clientName">, analystId: string) =>
+  onTheOtherAccount({ accountId: caller.accountId, runEnvironment: caller.environment, fromApp: { name: caller.clientName } }, analystId);
 
 // What our own builder and editor are told in their instructions, which an app's model hasn't read.
 const DRAFT_FROM = "Draft it from what get_analysts, get_playbooks and read_knowledge_library (topic archetype) say. Nothing is saved until the owner clicks Create on the draft; to change a value in it, they ask you for another.";
 const CHANGE_FROM = "Read the analyst in full first (get_analysts with its name). Send its strategy back exactly as it reads there, word for word, unless the owner asked to change it. Nothing is saved until the owner clicks Apply on the draft.";
 
 /** The two drafts an app's model can make: the builder's suggest_config, and the editor's with the analyst named. Their fields and reply to a model are those tools' own; the panel gets the same draft under its look, a change beside the analyst as it is. */
-export function analystTools(caller: Pick<McpCaller, "accountId" | "environment">) {
+export function analystTools(caller: Pick<McpCaller, "accountId" | "environment" | "clientName">) {
   const draft = (config: unknown): ToolResult => ({ ok: true, ui: "config-preview", summary: (config as AgentConfigData).name, data: config, sources: [] });
   const toModelOutput = ({ output }: { output: ToolResult }) => (output.ok ? { type: "json" as const, value: splitDraft(output.data as DraftedChange).config as never } : { type: "error-text" as const, value: output.error });
   const look = { ui: "config-preview" as const };
@@ -77,10 +74,10 @@ export function analystTools(caller: Pick<McpCaller, "accountId" | "environment"
         execute: async ({ analyst_id, ...input }, options) => {
           const analyst = await analystNamed(caller, analyst_id);
           if ("error" in analyst) return refused(analyst.error);
-          const other = otherAccount(caller, analyst);
+          const other = await elsewhere(caller, analyst.id);
           if (other) return refused(other);
           const [config, now] = await Promise.all([editor.execute!(input, options), analystToChange(caller.accountId, analyst.id)]);
-          return { ...draft({ ...(config as AgentConfigData), ...now }), summary: `A change to ${analyst.name}, which trades the ${bookOf(analyst.tradingEnvironment)} account.` };
+          return { ...draft({ ...(config as AgentConfigData), ...now }), summary: `A change to ${analyst.name}, which trades the ${ACCOUNT_NAME[caller.environment]} account.` };
         },
       }),
       look,
@@ -111,8 +108,7 @@ export async function draftReply(caller: McpCaller, made: MadeCall, clickable: b
 /** Save a draft the owner clicked, with the app's own Create or Apply (lib/analyst-save.ts). */
 async function saveDraft(caller: McpCaller, runId: string, { id, analystId, name, config }: Draft, leftOut: string[]): Promise<ToolResult> {
   // Read again: the analyst may have moved to the other account since the draft.
-  const analyst = analystId ? await prisma.agentConfig.findFirst({ where: { id: analystId, accountId: caller.accountId }, select: { name: true, tradingEnvironment: true } }) : null;
-  const other = analyst && otherAccount(caller, analyst);
+  const other = analystId ? await elsewhere(caller, analystId) : null;
   if (other) return refused(other);
   // One row per draft, made before the save, so a second click, even at the same moment, makes none.
   const once = { id: `saved-${id}`, runId, type: "analyst_saved", title: name };

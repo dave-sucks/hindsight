@@ -1,6 +1,6 @@
 # Hindsight in ChatGPT and Claude (the MCP server)
 
-> PRs 1, 2, 3 and 5 are built; PR 4 is still the plan. Written Dec 28, 2026. The owner's answers the same day are in §9: sign-in through Supabase with no new vendor, no tool that makes or changes a trade, and theses and analysts writable from outside.
+> PRs 1 to 5 are built. Written Dec 28, 2026. The owner's answers the same day are in §9: sign-in through Supabase with no new vendor, no tool that makes or changes a trade, and theses and analysts writable from outside.
 >
 > **Layer:** a tool (one new way in to the tools the chat already has) and an owner's setting (what each connected app may do). No agent's instructions, context or decisions change.
 
@@ -72,7 +72,7 @@ This is the part that carries least. The chat's training (`chat.md`: lead with t
 
 ### The tools
 
-The chat's list without its trades, plus three reads, the thesis save and the analyst tools. 25 in all, each named and described as its agent sees it today.
+The chat's list without its trades, plus three reads, the thesis save and the analyst tools. 25 in all for the app's model, and the panel's own click, each named and described as its agent sees it today.
 
 | | Tools | PR |
 |---|---|---|
