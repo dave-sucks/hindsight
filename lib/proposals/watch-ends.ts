@@ -26,7 +26,9 @@
  * flip mints a new thesis id; the orders keep the old one).
  *
  * An app the owner connected (ChatGPT, Claude) changes no trade: from one, a watch with a buy waiting or
- * working is kept, and both steps here refuse before anything is written. The buy is his to answer first.
+ * working is kept, and both steps here refuse before anything is written. The buy is his to answer first. Nor may
+ * one add or change the watch's Stop watching line meanwhile, or move the event date one counts from: the line
+ * would end the buy when it fires (update-thesis.ts).
  *
  * Nothing here sells: a holding's shares are sold only by a sale.
  */
@@ -76,6 +78,12 @@ export async function whyAnAppWaits(ticker: string, buys: Prisma.OrderWhereInput
   return !his ? null : his.status === "PENDING" ? KEPT_WORKING_FOR_HIM(ticker) : KEPT_WAITING_FOR_HIM(ticker);
 }
 
+/** The same, for a watch by its thesis. */
+export async function whyAnAppWaitsOn(thesisId: string): Promise<string | null> {
+  const { ticker, where } = await itsBuys(prisma, thesisId);
+  return whyAnAppWaits(ticker, where);
+}
+
 /**
  * Cancel at the broker every buy this watch has working. Comes back `refused`, in words,
  * when the watch must stay: a buy filled before the cancel landed, the broker could not
@@ -83,8 +91,8 @@ export async function whyAnAppWaits(ticker: string, buys: Prisma.OrderWhereInput
  * and a buy is waiting or working (`fromApp`).
  */
 export async function cancelWorkingBuys(thesisId: string, why: string, fromApp: boolean): Promise<{ cancelled: number } | { refused: string }> {
-  const { ticker, where } = await itsBuys(prisma, thesisId);
-  const kept = fromApp ? await whyAnAppWaits(ticker, where) : null;
+  const { where } = await itsBuys(prisma, thesisId);
+  const kept = fromApp ? await whyAnAppWaitsOn(thesisId) : null;
   if (kept) return { refused: kept };
   const working = await prisma.order.findMany({
     where: { ...where, status: "PENDING", position: { status: "OPEN" } },

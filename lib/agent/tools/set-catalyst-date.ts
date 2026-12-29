@@ -19,24 +19,14 @@ import { saveThesis } from "@/lib/agent/tools/update-thesis";
 import { thesisFields } from "@/lib/agent/tools/thesis-fields";
 import { withTriggersNow, withoutCard } from "@/lib/agent/tools/thesis-reply";
 import { parseTriggersResilient } from "@/lib/agent/triggers/schema";
-import { conditionsOf, sentenceOf, shapeOf } from "@/lib/agent/triggers/condition";
-import { fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
+import { sentenceOf } from "@/lib/agent/triggers/condition";
+import { countsFromTheEvent, fireDateLabel, firstFireDate } from "@/lib/agent/triggers/fire-date";
 import { missingPlaybookTriggers } from "@/lib/agent/knowledge/playbooks";
 import { loadPlaybook } from "@/lib/agent/knowledge/load-playbook";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { withReplyLines } from "@/lib/agent/reply-lines";
 
 const F = thesisFields();
-
-/** A line whose condition counts days from the event date. */
-const countsFromTheEvent = (t: Trigger) => {
-  try {
-    const w = shapeOf(t.predicate);
-    return w != null && conditionsOf(w).some((c) => c.watch === "from_date" && c.variable === "event");
-  } catch {
-    return false;
-  }
-};
 
 /** What the new date means for the stock's lines: each dated line's first day, and a watch's missing playbook lines. */
 export function eventDateLines(o: {

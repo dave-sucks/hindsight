@@ -42,24 +42,27 @@ With Read only off, it can also change a stock, each change under the same rules
 | Send a stock to the [Writer](../agents/writer.md) | `dispatch_thesis_research` |
 | Wait for the Writer's result, about three minutes at a time | `wait_for_thesis_refresh` |
 
-Four things to know about those:
+The rule behind the limits: nothing an app writes acts on a trade unless you or one of our analysts decides it, and it changes only the account you connected it to. What to know:
 
-- **A stock with a buy under way stays watched.** While a buy waits for your answer, or one you approved hasn't filled, the app can't stop the watch or pass on the stock. It is told why, and that the buy is yours to answer here first.
-- **A trigger can lead to a trade later.** When one fires, it does what it says: the stock's analyst looks, or a sale set to Auto sells. Every trade still goes through your approval switch. Making a buy, add or trim Auto is yours alone, in Hindsight. So is changing a trigger you set yourself: the app may only tighten your floor.
-- **What your settings keep for you, it asks you.** Lowering a floor is one. An app that can show you the question does, with Approve and Deny, and your answer counts for that one change. An app that can't is refused, and you make the change here.
+- **It changes one account.** A stock or an analyst on the other account is refused, and the app is told that you can move it in Settings → Connections. A stock we hold is on the account its shares are in; any other is on its analyst's. A note to every run is read on both accounts, so an app connected to one can write it only while no analyst trades the other.
+- **A stock with a buy under way stays watched.** While a buy waits for your answer, or one you approved hasn't filled, the app can't stop the watch, pass on the stock, or add, change or take off its Stop watching line (a move to another playbook included), nor move the event date such a line counts from. It is told why, and that the buy is yours to answer here first. A Stop watching line it saved while no buy waited is a trigger like any other: if it fires later, it ends the watch, and with it a buy an analyst has proposed since.
+- **An Auto trigger is yours.** Auto trades with no analyst deciding, so an app can't set it on any trigger, a sale included. Nor can it change, override or take off one that is Auto, or move the event date one counts from. Every trigger it writes is Send to Agent, or Flag for Review on a review: the stock's analyst looks when it fires, and its trade goes through your approval switch. A playbook's own triggers come with the playbook, as they are set in Settings.
+- **A trigger you set yourself is yours too.** The app may only tighten your floor.
+- **Three new stocks a day go to the Writer.** Each is a paid run. The fourth is refused until tomorrow, or you send it from here. A rewrite of a stock an analyst already covers doesn't count.
+- **What your settings keep for you, it asks you.** Lowering a floor is one. An app that can show you the question does, with Approve and Deny, and your answer counts for that one change, once: the same call sent again asks you again. An app that can't is refused, and you make the change here.
 - **Its note is saved as yours.** The app's model is told to write a note only in your words, when you ask, and the analyst reads your notes first.
 
 ## The app's day on the runs page
 
 Everything an app calls in one New York day is one run, listed on the Agents page's [Runs tab](/agents) as "ChatGPT · Dec 28", reads included. Open it to see each call: what the app asked for and what came back, with your answer where it asked you one. A day with no calls has no run, and Paper and Live are separate runs.
 
-What you and the app said to each other stays in the app; Hindsight never sees it. So the page only reads, with no message box: you go on with the conversation there. A stock's Activity says a change came from the chat, and opens the app's run.
+What you and the app said to each other stays in the app; Hindsight never sees it. So the page only reads, with no message box: you go on with the conversation there. A stock's Activity says a change came from the chat, and opens the app's run. A watch an app starts is marked as added by you, since it adds one when you ask.
 
 ## What you choose
 
 Each app you connect has two settings, picked when you approve it and changed any time in Settings → Connections:
 
-- **Account:** Paper or Live. The app reads that one and not the other.
+- **Account:** Paper or Live. The cash, the positions and the trades it reads are that account's, and it changes only that account's stocks and analysts. The lists of analysts and of their stocks show both accounts, each marked, as the chat's do.
 - **Read only:** on when you connect. The app is then offered only the reads. Off, it is offered the changes above too.
 
 **Disconnect** ends an app's access from its very next call. Only the account's owner and its editors can connect an app, change one or disconnect one.
@@ -109,8 +112,8 @@ If you disconnect an app and connect it again, you may see **"Connect once more"
 - **The tools offered:** `MCP_TOOLS` in `lib/mcp/tools.ts`, a title each, and whether it can take off or write over something. The type refuses a tool that trades. Whether one only reads is `writes` in `lib/agent/tool-writes.ts`.
 - **One way to run a tool:** `runTool` in `lib/agent/engine/calls.ts`, which an agent's up-front calls use too. `lib/mcp/server.ts` turns its answer into the protocol's: the model's text, and the full result under `hindsight/result` in `_meta` for a view to draw.
 - **The day's run:** `lib/runs/app-run.ts` names it (one id per connection, account, book and New York day) and says its page takes no messages; `lib/mcp/day-run.ts` opens it on the first call and adds each call to its thread.
-- **The owner's yes:** `lib/mcp/ask.ts`, the protocol's own question (elicitation), for an app that speaks the 2026-07-28 revision and says it can ask. The tool decides when, as in the chat (`lib/agent/owners-yes.ts`).
-- **What an app may not do that the chat may:** `fromApp` on `ToolContext`. It carries how long the app waits for one call, which caps `wait_for_thesis_refresh`. The save (`saveThesis`) gives an app no more say over triggers than an analyst has: Auto on a buy, add or trim is the owner's, and so is a trigger he set. A watch with a buy waiting or not yet filled is kept (`lib/proposals/watch-ends.ts`).
+- **The owner's yes:** `lib/mcp/ask.ts`, the protocol's own question (elicitation), for an app that speaks the 2026-07-28 revision and says it can ask. The tool decides when, as in the chat (`lib/agent/owners-yes.ts`). The question travels sealed with the call and the number of lines on the stock's Activity, so an answer already used no longer fits.
+- **What an app may not do that the chat may:** `fromApp` on `ToolContext`. It carries how long the app waits for one call, which caps `wait_for_thesis_refresh`. Its other stops are each in the one place the thing is decided: whose account a stock or analyst is on (`onTheOtherAccount`, `lib/agent/analyst-scope.ts`), an Auto trigger and a Stop watching line under a buy (`appReason` in `lib/agent/triggers/ops.ts`; the event date they count from in `saveThesis`), a watch with a buy waiting or not yet filled (`lib/proposals/watch-ends.ts`), and the new stocks a day (`newStockRefusal`, `lib/agent/portfolio-manager/limits.ts`). A trigger the owner set is his from an app as from an analyst.
 - **What the app is told:** `lib/mcp/instructions.md`.
 - **Who is calling:** `loadCaller` in `lib/mcp/context.ts`, from the token (`readToken`, `lib/mcp/sign-in.ts`, checked against Supabase's public key), the member's account and role, and the connection. A missing or disconnected connection, or one on another account, is a 401.
 - **The connection:** `McpConnection` in `prisma/schema.prisma`, one row per member and app.

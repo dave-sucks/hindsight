@@ -13,7 +13,7 @@ import { prisma } from "@/lib/prisma";
 import { defineTool } from "@/lib/agent/define-tool";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { recordThesis } from "@/lib/agent/tools/record-thesis";
-import { forTheStock } from "@/lib/agent/analyst-scope";
+import { forTheStock, onTheOtherAccount } from "@/lib/agent/analyst-scope";
 import { getOrCreateManualRun } from "@/lib/agent/manual-run-anchor";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { itemsText } from "@/lib/agent/reply-lines";
@@ -40,8 +40,10 @@ export const passOnStock = defineTool({
       if (!analyst) {
         return { summary: `Not passed: no analyst ${args.analyst_id ?? ""} on this account.`, data: { status: "FAILED" as const, note: "Name the analyst the pass is for by its id (get_analysts)." }, sources: [] };
       }
+      const elsewhere = await onTheOtherAccount(ctx, analyst.id);
+      if (elsewhere) return { summary: elsewhere, data: { status: "FAILED" as const, note: elsewhere }, sources: [] };
       const runId = await getOrCreateManualRun({ analystId: analyst.id, userId: ctx.userId, accountId: ctx.accountId ?? "" });
-      saveCtx = { ...(await forTheStock(ctx, analyst.id)), runId };
+      saveCtx = { ...(await forTheStock(ctx, analyst.id)), ...(ctx.fromApp ? { thesisRunId: runId } : { runId }) };
     }
     const save = recordThesis(saveCtx) as unknown as { execute: (a: Record<string, unknown>, o: Record<string, unknown>) => Promise<ToolResult<unknown>> };
     const saved = await save.execute(

@@ -55,8 +55,8 @@ export async function loadCaller(token: string): Promise<McpCaller> {
   };
 }
 
-/** How long one call may take: Claude gives up at 240 seconds, and the reply still has to be read and saved. */
-const ANSWER_WITHIN_SEC = 200;
+/** How long one call may take: Claude gives up at 240 seconds, and a wait ends up to one look late, then reads its reply and saves the call. */
+const ANSWER_WITHIN_SEC = 180;
 
 /** The run this request's calls are recorded on: the connection's, for today. The row is made by the first call (day-run.ts). */
 export const runFor = (caller: McpCaller, now: Date = new Date()): string => appRunId(caller, now);

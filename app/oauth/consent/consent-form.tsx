@@ -58,7 +58,7 @@ export function ConsentForm({
             )}
             <li className="flex items-start gap-2">
               <X className="mt-0.5 size-4 shrink-0 text-negative" />
-              It cannot buy, sell, add, answer a proposal, or change one that waits.
+              It cannot buy, sell, add, answer a proposal, change one that waits, or set or change an Auto trigger.
             </li>
           </ul>
         </CardContent>

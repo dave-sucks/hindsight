@@ -21,6 +21,8 @@ export interface MintWatchArgs {
   catalystDate?: Date;
   /** The CREATED line's title. */
   summary: string;
+  /** The run the CREATED line is on, when it isn't the analyst's manual run: an outside app's day. */
+  runId?: string;
 }
 
 export async function mintWatch(a: MintWatchArgs) {
@@ -47,7 +49,7 @@ export async function mintWatch(a: MintWatchArgs) {
     type: "CREATED",
     summary: a.summary,
     fieldChanges: { status: { from: null, to: thesis.status } },
-    runId,
+    runId: a.runId ?? runId,
   });
   return thesis;
 }

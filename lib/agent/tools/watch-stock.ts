@@ -22,6 +22,7 @@ import { LOOK_AFTER_EVENT, LOOK_AFTER_REPORT } from "@/lib/agent/thesis-research
 import { waitsForTheNextReport } from "@/lib/agent/triggers/next-report";
 import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
 import { actingText, withReplyLines } from "@/lib/agent/reply-lines";
+import { onTheOtherAccount } from "@/lib/agent/analyst-scope";
 
 const LIVE = ["HOLDING", "WATCHING", "PROMOTED"] as const;
 const namesAnalyst = (ctx: ToolContext) => !ctx.analystId;
@@ -66,6 +67,8 @@ export const watchStock = withReplyLines(defineTool({
     const analystId = ctx.analystId ?? args.analyst_id;
     const analyst = await prisma.agentConfig.findFirst({ where: { id: analystId ?? "", accountId: ctx.accountId }, select: { id: true, name: true } });
     if (!analyst) return refused(`Not watched: no analyst ${analystId} on this account.`, "Name the analyst by its id (get_analysts).");
+    const elsewhere = await onTheOtherAccount(ctx, analyst.id);
+    if (elsewhere) return refused(elsewhere, elsewhere);
     const live = await prisma.thesis.findFirst({
       where: { ticker: T, status: { in: [...LIVE] }, researchRun: { agentConfigId: analyst.id } },
       orderBy: { createdAt: "desc" },
@@ -116,6 +119,8 @@ export const watchStock = withReplyLines(defineTool({
       triggers: review.triggers as unknown as object[],
       catalystDate,
       summary: `Added ${T} to watchlist (no view yet)`,
+      // An app's change is on the app's day.
+      ...(ctx.fromApp ? { runId: ctx.runId } : {}),
     });
     const said = review.results[0]?.text ?? "a review";
     return {

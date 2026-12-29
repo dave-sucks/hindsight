@@ -9,12 +9,19 @@ jest.mock("@/lib/prisma", () => ({ prisma: new Proxy({}, { get: (_t, model: stri
 const mockSent: Array<{ name: string; data: Record<string, unknown> }> = [];
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({}), send: async (event: { name: string; data: Record<string, unknown> }) => void mockSent.push(event) } }));
 const mockCancel = jest.fn();
-jest.mock("@/lib/alpaca", () => ({ ...jest.requireActual("@/lib/alpaca"), cancelOrder: (...a: unknown[]) => mockCancel(...a) }));
+// A year of days ending at $600, its last swing low at $570: what a playbook's own lines are priced from.
+const mockBars = Array.from({ length: 260 }, (_, i) => {
+  const back = 259 - i;
+  const close = back > 40 ? 360 + (259 - back) * 1.2 : back > 20 ? 660 - (40 - back) * 4.5 : 570 + (20 - back) * 1.5;
+  return { date: new Date(Date.now() - (back + 1) * 86_400_000).toISOString().slice(0, 10), open: close, high: close + 3, low: close - 3, close, volume: 1_000_000 };
+});
+jest.mock("@/lib/alpaca", () => ({ ...jest.requireActual("@/lib/alpaca"), cancelOrder: (...a: unknown[]) => mockCancel(...a), getDailyBars: async () => ({ feed: "sip", bars: mockBars }) }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 
 import { SAID_NO } from "@/lib/agent/owners-yes";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
-import { runFor, type McpCaller } from "./context";
+import { writes } from "@/lib/agent/tool-writes";
+import { offeredTo, runFor, type McpCaller } from "./context";
 import { answerRequest, HIS_TO_MAKE } from "./server";
 
 const caller: McpCaller = { connectionId: "conn_1", clientName: "ChatGPT", clientId: "app_1", userId: USER, accountId: ACCOUNT, environment: "PAPER", readOnly: false, expiresAt: 0 };
@@ -166,6 +173,15 @@ describe("the owner's yes", () => {
     }
     expect(ids()).toEqual(["buy", "sw"]);
   });
+
+  it("his yes counts once: he puts the line back, the app sends the same answer again, and he is asked again", async () => {
+    const yes = answer(await call("edit_triggers", TAKE_OFF), "accept", "Approve");
+    await call("edit_triggers", TAKE_OFF, yes);
+    expect(ids()).toEqual(["buy"]);
+    Object.assign(mockDb.store.thesis[0], { triggers: structuredClone(WATCH) });
+    expect((await call("edit_triggers", TAKE_OFF, yes)).resultType).toBe("input_required");
+    expect(ids()).toEqual(["buy", "sw"]);
+  });
 });
 
 it("a buy is made Auto by the owner in Hindsight, not by an app", async () => {
@@ -216,12 +232,172 @@ describe("a trade is not an app's to change", () => {
     expect(mockDb.store.thesis[0]).toMatchObject({ status: "RETIRED", retiredReason: "DROPPED" });
   });
 
+  // The next check would fire such a line, and a fired Stop watching line ends the buy.
+  const PAST_THE_PRICE = [
+    ["raises the Stop watching line", { edit: [{ id: "sw", value: 900, reason: "The base has to hold here." }] }],
+    ["makes another trigger one", { edit: [{ id: "buy", action: "STOP_WATCHING", condition: { watch: "price", is: "below", variable: "sma50" }, reason: "Nothing left to wait for." }] }],
+    ["adds one on another measure", { add: [{ action: "STOP_WATCHING", predicate: { watch: "price", is: "below", variable: "sma50" }, rationale: "Under its 50-day the base is broken." }] }],
+  ] as const;
+  it.each(WAITS.flatMap(([order, position, why]) => PAST_THE_PRICE.map(([what, ops]) => [what, order, ops, position, why] as const)))("edit_triggers %s with a buy %s: refused in words, nothing written", async (_what, order, ops, position, why) => {
+    buy(order, position);
+    const before = book();
+    const said = await call("edit_triggers", { thesis_id: "eme", ...ops });
+    expect(said.content[0].text).toContain(why);
+    expect(book()).toEqual(before);
+  });
+
+  it("with no buy waiting the same edit lands", async () => {
+    await call("edit_triggers", { thesis_id: "eme", ...PAST_THE_PRICE[0][1] });
+    expect(triggers().find((t) => t.id === "sw")).toMatchObject({ predicate: { value: 900 } });
+  });
+
+  it("a move to another playbook writes its Stop watching line, but not while a buy waits: the one it has stays", async () => {
+    Object.assign(mockDb.store.agentConfig[0], { setupIds: ["PRE_CATALYST", "BASE_BREAKOUT"] });
+    Object.assign(mockDb.store.thesis[0], { setupId: "BASE_BREAKOUT" });
+    Object.assign(triggers()[1], { playbook: "WATCH" });
+    const stops = () => (triggers() as Row[]).filter((t) => t.action === "STOP_WATCHING").map((t) => t.id);
+    const unmoved = structuredClone(mockDb.store.thesis);
+    buy("AWAITING_APPROVAL", "PENDING_APPROVAL");
+    const said = await call("edit_triggers", { thesis_id: "eme", setup_id: "PRE_CATALYST" });
+    expect(said.content[0].text).toContain("waiting for the owner's answer");
+    expect(stops()).toEqual(["sw"]);
+    mockDb.store.thesis.splice(0, 1, ...unmoved);
+    mockDb.store.order.length = 0;
+    await call("edit_triggers", { thesis_id: "eme", setup_id: "PRE_CATALYST" });
+    expect(stops()).toHaveLength(1);
+    expect(stops()).not.toEqual(["sw"]);
+  });
+
+  it("moving the event date a Stop watching line counts from is refused while a buy waits, and lands with none", async () => {
+    triggers().push({ id: "after", action: "STOP_WATCHING", source: "AGENT", predicate: { watch: "from_date", is: "after", value: 2, variable: "event" }, rationale: "The decision is out." } as never);
+    const move = () => call("set_catalyst_date", { thesis_id: "eme", catalyst_date: "2026-12-01T00:00:00Z" });
+    buy("AWAITING_APPROVAL", "PENDING_APPROVAL");
+    expect((await move()).content[0].text).toContain("waiting for the owner's answer");
+    expect(mockDb.store.thesis[0].catalystDate ?? null).toBeNull();
+    mockDb.store.order.length = 0;
+    await move();
+    expect(mockDb.store.thesis[0].catalystDate).toBeTruthy();
+  });
+
   it("taking the buy trigger off leaves a buy that waits as it is", async () => {
     buy("AWAITING_APPROVAL", "PENDING_APPROVAL");
     const [, order, position] = book();
     await call("edit_triggers", { thesis_id: "eme", remove: [{ id: "buy", reason: "The shelf at $560 no longer holds the chart." }] });
     expect(triggers().map((t) => t.id)).toEqual(["sw"]);
     expect([mockDb.store.order, mockDb.store.position]).toEqual([order, position]);
+  });
+});
+
+describe("an Auto trigger is the owner's: it trades with no analyst deciding", () => {
+  const FLOOR = { id: "floor", action: "EXIT", source: "AGENT", predicate: { watch: "price", is: "below", value: 520 }, rationale: "Under the last swing low." };
+  const hold = (over: Record<string, unknown> = {}) => Object.assign(mockDb.store.thesis[0], { status: "HOLDING", triggers: [{ ...FLOOR, ...over }] });
+  const ABOVE = { watch: "price", is: "below", value: 900 };
+  const edit = (args: Record<string, unknown>) => call("edit_triggers", { thesis_id: "eme", ...args });
+
+  it.each([
+    ["adds an Auto sale", {}, { add: [{ action: "EXIT", predicate: { ...ABOVE, settings: { close: true } }, rationale: "Out on a close under this.", fireMode: "DO_IT" }] }],
+    ["makes the floor Auto", {}, { edit: [{ id: "floor", fire_mode: "DO_IT" }] }],
+    ["raises an Auto floor", { fireMode: "DO_IT" }, { edit: [{ id: "floor", value: 900, reason: "The low moved up." }] }],
+    ["slows an Auto floor", { fireMode: "DO_IT" }, { edit: [{ id: "floor", fire_mode: "ASK_NOW" }] }],
+    ["takes an Auto floor off", { fireMode: "DO_IT" }, { remove: [{ id: "floor", reason: "No line is needed here." }] }],
+    ["puts its own floor where an Auto one is", { fireMode: "DO_IT" }, { add: [{ action: "EXIT", predicate: ABOVE, rationale: "The low moved up." }] }],
+  ])("%s: refused, and the stock's triggers are as they were", async (_what, over, args) => {
+    hold(over);
+    const before = structuredClone(triggers());
+    const said = await edit(args);
+    expect(said.resultType).not.toBe("input_required");
+    expect(said.content[0].text).toMatch(/only the owner .*in Hindsight/);
+    expect(triggers()).toEqual(before);
+  });
+
+  it("a rule the stock inherits from its analyst counts too: its own trigger of that kind would switch it off", async () => {
+    hold();
+    Object.assign(mockDb.store.agentConfig[0], { triggers: [{ id: "trail", action: "EXIT", source: "PRINCIPAL", fireMode: "DO_IT", predicate: { watch: "move", is: "below", value: 15, variable: "peak" }, rationale: "The trail." }] });
+    const said = await edit({ add: [{ action: "EXIT", predicate: { watch: "move", is: "below", value: 10, variable: "peak" }, rationale: "Tighter while it runs." }] });
+    expect(said.content[0].text).toContain("is set to Auto");
+    expect(triggers().map((t) => t.id)).toEqual(["floor"]);
+  });
+
+  it("a sale that asks the analyst is the app's to write", async () => {
+    hold();
+    await edit({ edit: [{ id: "floor", value: 540, reason: "The low moved up." }] });
+    expect(triggers()).toEqual([expect.objectContaining({ id: "floor", predicate: expect.objectContaining({ value: 540 }) })]);
+  });
+
+  it("the event date an Auto sale counts from is his to move", async () => {
+    hold({ fireMode: "DO_IT", predicate: { watch: "from_date", is: "after", value: 1, variable: "event" } });
+    expect((await call("set_catalyst_date", { thesis_id: "eme", catalyst_date: "2026-12-01T00:00:00Z" })).content[0].text).toContain("only the owner moves the date");
+    expect(mockDb.store.thesis[0].catalystDate ?? null).toBeNull();
+  });
+});
+
+describe("a connection to Paper changes nothing on Live", () => {
+  const LIVE = "an_live";
+  beforeEach(() => {
+    const analyst = agentConfigRow({ id: LIVE, name: "Compounder", tradingEnvironment: "LIVE" });
+    mockDb.store.agentConfig.push(analyst);
+    mockDb.store.thesis.push(
+      thesisRow({ id: "ceg", ticker: "CEG", status: "WATCHING", direction: "LONG", analystId: LIVE, triggers: structuredClone(WATCH) as Row[] }),
+      thesisRow({ id: "sold", ticker: "VST", status: "RETIRED", retiredReason: "SOLD", direction: "LONG", analystId: LIVE, triggers: [] }),
+    );
+    for (const t of mockDb.store.thesis.slice(-2)) t.researchRun = { agentConfigId: LIVE, agentConfig: analyst };
+  });
+  const WHY = "Something happened that changes the case for the stock.";
+  const CALLS: Array<[string, Record<string, unknown>]> = [
+    ["write_note", { thesis_id: "ceg", note: WHY }],
+    ["write_note", { tickers: ["CEG"], note: WHY }],
+    ["write_note", { tickers: ["CEG", "EME"], note: WHY }],
+    ["write_note", { analyst_id: LIVE, note: WHY }],
+    ["write_note", { whole_account: true, note: WHY }],
+    ["edit_triggers", { thesis_id: "ceg", edit: [{ id: "buy", value: 550, reason: WHY }] }],
+    ["set_conviction", { thesis_id: "ceg", conviction: "LOW", conviction_rationale: WHY }],
+    ["set_catalyst_date", { thesis_id: "ceg", catalyst_date: "2027-03-01T00:00:00Z" }],
+    ["watch_stock", { ticker: "NVDA", analyst_id: LIVE, reason: WHY, review_after_next_report: true, why: "To read the margin in the next report." }],
+    ["pass_on_stock", { ticker: "NVDA", analyst_id: LIVE, reason: WHY }],
+    ["stop_watching", { thesis_id: "ceg", reason: WHY }],
+    ["watch_again", { thesis_id: "sold" }],
+    ["dispatch_thesis_research", { ticker: "NVDA", analyst_id: LIVE, brief: WHY }],
+    ["dispatch_thesis_research", { ticker: "CEG", analyst_id: "Compounder", brief: WHY }],
+  ];
+  const written = () => structuredClone([mockDb.store.thesis, mockDb.store.thesisUpdate, mockDb.store.sharedNote, mockDb.store.researchRun.filter((r) => r.mode === "THESIS_WRITER")]);
+
+  it("every tool that writes is tried here", () => {
+    expect([...new Set(CALLS.map(([tool]) => tool))].sort()).toEqual(offeredTo(caller).filter((t) => writes(t)).sort());
+  });
+
+  it.each(CALLS)("%s %j: refused with what to do, and nothing is written", async (tool, args) => {
+    const before = written();
+    const said = await call(tool, args);
+    expect(said.content[0].text).toContain("this app is connected to Paper");
+    expect(said.content[0].text).toContain("Settings → Connections");
+    expect(written()).toEqual(before);
+    expect(mockSent).toEqual([]);
+  });
+
+  it("connected to Live, the same change lands", async () => {
+    await call("set_conviction", { thesis_id: "ceg", conviction: "LOW", conviction_rationale: WHY }, { as: { ...caller, environment: "LIVE" } });
+    expect(mockDb.store.thesis.find((t) => t.id === "ceg")).toMatchObject({ conviction: "LOW" });
+  });
+
+  it("a stock we hold is on the account its shares are in, whatever its analyst trades now", async () => {
+    const position = positionRow({ id: "pos", symbol: "EME", status: "OPEN", quantity: 10, analystId: ANALYST, environment: "LIVE" });
+    mockDb.store.position.push(position);
+    mockDb.store.order.push({ id: "order", positionId: "pos", position, symbol: "EME", status: "FILLED", intent: "OPEN", thesisId: "eme", createdAt: new Date() } as Row);
+    Object.assign(mockDb.store.thesis[0], { status: "HOLDING" });
+    expect((await call("write_note", NOTE)).content[0].text).toContain("this stock's shares are in the Live account");
+    expect(mockDb.store.thesisUpdate).toHaveLength(0);
+  });
+});
+
+describe("a new stock from an app is on the app's day", () => {
+  it.each([
+    ["watch_stock", { ticker: "NVDA", analyst_id: ANALYST, reason: "I want it back after the report.", review_after_next_report: true, why: "To read the margin in the next report." }],
+    ["pass_on_stock", { ticker: "NVDA", analyst_id: ANALYST, reason: "Its growth rests on one customer, so it doesn't fit." }],
+  ])("%s: its line is on that run, and the thesis on its analyst's manual run", async (tool, args) => {
+    await call(tool, args);
+    const made = mockDb.store.thesis.find((t) => t.ticker === "NVDA")!;
+    expect(made.researchRunId).toBe(`manual-${ANALYST}`);
+    expect(mockDb.store.thesisUpdate).toEqual([expect.objectContaining({ thesisId: made.id, type: "CREATED", runId: runFor(caller) })]);
   });
 });
 
@@ -235,6 +411,17 @@ describe("the Writer", () => {
     expect(mockSent.map((e) => e.name)).toEqual(["app/thesis.write.requested"]);
   });
 
+  it("three new stocks a day, across every conversation: the fourth is refused with what to do, and a rewrite still goes", async () => {
+    const sendOne = (ticker: string) => call("dispatch_thesis_research", { ticker, analyst_id: ANALYST, brief: "A base of eight weeks, and the report beat." });
+    for (const t of ["NVDA", "AMD", "AVGO"]) await sendOne(t);
+    const said = await sendOne("MU");
+    expect(said.content[0].text).toContain("3 new stocks a day");
+    expect(said.content[0].text).toContain("$MU can be sent tomorrow, or the owner can send it from Hindsight today");
+    expect(mockSent).toHaveLength(3);
+    await sendOne("EME");
+    expect(mockSent).toHaveLength(4);
+  });
+
   it("a wait ends in time, says the Writer is still working and to call again", async () => {
     await send();
     child()!.status = "RUNNING";
@@ -243,8 +430,8 @@ describe("the Writer", () => {
     jest.spyOn(Date, "now").mockImplementation(() => clock);
     jest.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms = 0) => { clock += ms; setImmediate(run); return 0; }) as unknown as typeof setTimeout);
     const said = await call("wait_for_thesis_refresh", { child_run_id: String(child()!.id) });
-    expect(clock - from).toBeLessThan(215_000);
-    expect(clock - from).toBeGreaterThan(190_000);
+    expect(clock - from).toBeLessThan(200_000);
+    expect(clock - from).toBeGreaterThan(170_000);
     expect(said.isError).toBeFalsy();
     expect(said.content[0].text).toContain("still working");
     expect(said.content[0].text).toContain("call wait_for_thesis_refresh again with the same child_run_id");

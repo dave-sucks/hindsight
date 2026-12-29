@@ -29,10 +29,10 @@ export async function thesisOfPositions(positionIds: readonly string[]): Promise
   return ids.length ? links({ positionId: { in: ids }, thesisId: { not: null } }) : new Map();
 }
 
-/** A thesis's open position, by the one link: its id, what we paid, the high since and the day we bought. */
+/** A thesis's open position, by the one link: its id and account, what we paid, the high since and the day we bought. */
 export async function openPositionOf(thesisId: string) {
   const ids = [...(await positionsOfTheses([thesisId])).keys()];
-  return ids.length ? prisma.position.findFirst({ where: { id: { in: ids }, status: "OPEN" }, orderBy: { openedAt: "desc" }, select: { id: true, avgCost: true, peakPrice: true, openedAt: true } }) : null;
+  return ids.length ? prisma.position.findFirst({ where: { id: { in: ids }, status: "OPEN" }, orderBy: { openedAt: "desc" }, select: { id: true, environment: true, avgCost: true, peakPrice: true, openedAt: true } }) : null;
 }
 
 /** The fire a buy or an add answers: a proposal names its trigger; one sent at once is named by the fire of the run that made it. Null when no trigger led to it. */

@@ -384,7 +384,7 @@ export const recordThesis = defineTool({
           : (args.direction as "LONG" | "SHORT");
 
       const coreData = {
-        researchRunId: ctx.runId,
+        researchRunId: ctx.thesisRunId ?? ctx.runId,
         userId: ctx.userId,
         accountId: ctx.accountId,
         ticker: args.ticker,
@@ -647,8 +647,8 @@ export const recordThesis = defineTool({
             };
           }
         } else if (status === "PASSED" || status === "HOLDING" || status === "PROMOTED") {
-          // A retry of this run already wrote its line: one line per look.
-          const already = ctx.runId ? await prisma.thesisUpdate.findFirst({ where: { thesisId: parentId, runId: ctx.runId }, select: { id: true } }) : null;
+          // A retry of this run already wrote its line: one line per look. An app's run is its whole day, so each of its looks is one.
+          const already = ctx.runId && !ctx.fromApp ? await prisma.thesisUpdate.findFirst({ where: { thesisId: parentId, runId: ctx.runId }, select: { id: true } }) : null;
           if (!already) {
             await writeThesisUpdate({
               thesisId: parentId,
