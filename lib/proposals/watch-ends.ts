@@ -91,9 +91,9 @@ export async function whyAnAppWaitsOn(thesisId: string): Promise<string | null> 
  * and a buy is waiting or working (`fromApp`).
  */
 export async function cancelWorkingBuys(thesisId: string, why: string, fromApp: boolean): Promise<{ cancelled: number } | { refused: string }> {
-  const { where } = await itsBuys(prisma, thesisId);
   const kept = fromApp ? await whyAnAppWaitsOn(thesisId) : null;
   if (kept) return { refused: kept };
+  const { where } = await itsBuys(prisma, thesisId);
   const working = await prisma.order.findMany({
     where: { ...where, status: "PENDING", position: { status: "OPEN" } },
     select: { positionId: true, symbol: true },

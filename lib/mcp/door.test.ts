@@ -129,6 +129,7 @@ const CHANGES: Array<[name: string, title: string, readOnly: boolean, destructiv
   ["pass_on_stock", "Pass on a stock", false, true],
   ["stop_watching", "Stop watching a stock", false, true],
   ["watch_again", "Watch a stock again", false, true],
+  ["submit_thesis", "Write a stock's thesis", false, true],
   ["dispatch_thesis_research", "Send a stock to the Writer", false, false],
   ["wait_for_thesis_refresh", "Wait for the Writer", true, false],
 ];
@@ -263,6 +264,7 @@ describe("each tool is the one our own agents use", () => {
     pass_on_stock: { ticker: "NVDA", reason: "Priced for more than it can earn.", analyst_id: "an_1" },
     stop_watching: { thesis_id: "t1", reason: "The base broke on the report." },
     watch_again: { thesis_id: "t1" },
+    submit_thesis: { ticker: "NVDA", analyst_id: "an_1", direction: "LONG", rationale: "Orders grew faster than sales for three quarters." },
     dispatch_thesis_research: { ticker: "NVDA", analyst_id: "Momentum", brief: "A base of eight weeks, and the report beat." },
     wait_for_thesis_refresh: { child_run_id: "run_1" },
   };

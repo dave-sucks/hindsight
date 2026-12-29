@@ -9,6 +9,7 @@
  */
 
 import type { SubjectKind } from "@/lib/agent/engine/types";
+import type { ToolContext } from "@/lib/agent/tool-context";
 import type { AlpacaCredentials } from "@/lib/alpaca";
 
 import { getMarketContext } from "./get-market-context";
@@ -63,7 +64,7 @@ interface ToolCtx {
   /** The record's subject — see ToolContext.subject. */
   subject?: SubjectKind;
   /** An outside app is calling — see ToolContext.fromApp. */
-  fromApp?: { answerWithinSec: number };
+  fromApp?: ToolContext["fromApp"];
   watchlist?: string[];
   /** Open-position tickers (status=OPEN) for the analyst — fence bypass. */
   positionTickers?: string[];

@@ -6,7 +6,8 @@
  */
 import type { createResearchTools } from "@/lib/agent/tools";
 
-type ToolName = keyof ReturnType<typeof createResearchTools>;
+// The chat's tools, and the one toolsetFor adds (./context.ts).
+type ToolName = keyof ReturnType<typeof createResearchTools> | "submit_thesis";
 
 /** What an app is told about a tool that the tool doesn't say itself. */
 export interface OfferedTool {
@@ -38,6 +39,7 @@ export const MCP_TOOLS = {
   pass_on_stock: { title: "Pass on a stock", destructive: true },
   stop_watching: { title: "Stop watching a stock", destructive: true },
   watch_again: { title: "Watch a stock again", destructive: true },
+  submit_thesis: { title: "Write a stock's thesis", destructive: true },
   dispatch_thesis_research: { title: "Send a stock to the Writer" },
   wait_for_thesis_refresh: { title: "Wait for the Writer", after: "dispatch_thesis_research" },
 } as const satisfies Partial<Record<Exclude<ToolName, "place_trade" | "sell" | "add" | "withdraw_trade" | "propose_move">, OfferedTool>>;

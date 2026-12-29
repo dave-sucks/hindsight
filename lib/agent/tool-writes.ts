@@ -15,6 +15,7 @@ const WRITES = new Set([
   "pass_on_stock",
   "record_thesis",
   "update_thesis",
+  "submit_thesis",
   "dispatch_thesis_research",
   "write_segment_transcript",
 ]);
