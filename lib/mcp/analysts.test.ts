@@ -16,7 +16,12 @@ const [mockUser, mockAccount] = [USER, ACCOUNT];
 let mockView: ViewResource | null;
 jest.mock("@/mcp-views/resource", () => ({ ...jest.requireActual("@/mcp-views/resource"), viewResource: () => mockView }));
 
+import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ConfigPreviewRenderer } from "@/components/agent/renderers/ConfigPreviewRenderer";
 import { createAnalystFromBuilder, updateAnalystFromBuilder } from "@/lib/actions/analyst.actions";
+import { NEW_ANALYST_DEFAULTS } from "@/lib/analyst-settings";
 import { runTool } from "@/lib/agent/engine/calls";
 import { suggestConfigFor } from "@/lib/agent/tools/suggest-config";
 import { toApplyInput, toCreateInput } from "@/components/analysts/builder-config";
@@ -54,12 +59,15 @@ afterEach(() => {
 });
 
 type Reply = { content: Array<{ text: string }>; isError?: boolean; _meta?: Record<string, unknown> };
-async function call(name: string, args: Record<string, unknown>, as: McpCaller = caller): Promise<Reply> {
+/** `says`: what the app says it can do, sent with the call as the newest revision does; without it, the older handshake. */
+async function call(name: string, args: Record<string, unknown>, as: McpCaller = caller, says?: Record<string, unknown>): Promise<Reply> {
+  const now = says && { "mcp-protocol-version": "2026-07-28", "mcp-method": "tools/call", "mcp-name": name };
+  const _meta = says && { "io.modelcontextprotocol/protocolVersion": "2026-07-28", "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" }, "io.modelcontextprotocol/clientCapabilities": says };
   const res = await answerRequest(
     new Request("https://hindsight.test/mcp", {
       method: "POST",
-      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
+      headers: { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", ...now },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args, ...(_meta ? { _meta } : {}) } }),
     }),
     as,
   );
@@ -68,6 +76,7 @@ async function call(name: string, args: Record<string, unknown>, as: McpCaller =
   return said.result ?? { content: [{ text: said.error!.message }], isError: true };
 }
 const payload = (r: Reply) => r._meta?.[RESULT_KEY] as ViewPayload;
+const dataOf = (r: Reply) => (payload(r).result as { data: Record<string, unknown> }).data;
 const drafted = async (name: string, args: Record<string, unknown>) => payload(await call(name, args)).sealed!;
 const analysts = () => mockDb.store.agentConfig;
 const thread = () => String(mockDb.store.runMessage.find((m) => m.runId === runFor(caller))?.content ?? "");
@@ -83,15 +92,59 @@ describe("the draft", () => {
     expect(said.isError).toBeFalsy();
     expect(said.content[0].text).toBe(JSON.stringify((ours.forModel as { value: unknown }).value));
     expect(said.content[1].text).toContain("Nothing is saved yet.");
-    expect(payload(said)).toMatchObject({ tool: name, result: { ok: true, ui: "config-preview", data: ours.output }, sealed: expect.any(String) });
+    expect(payload(said)).toMatchObject({ tool: name, result: { ok: true, ui: "config-preview", data: ours.output as object }, sealed: expect.any(String) });
     // What only the panel is given is in no words the model reads, and not on the run's page.
     for (const words of [JSON.stringify(said.content), thread()]) expect(words).not.toContain(payload(said).sealed!);
     expect(analysts()).toHaveLength(1);
   });
 
   it("a change carries the analyst as it is and what it holds or watches; a new one carries neither", async () => {
-    expect(payload(await call("suggest_analyst_change", CHANGE))).toMatchObject({ currentConfig: { name: "Momentum", sectors: ["Information Technology"], maxOpenPositions: 5, watchlist: ["EME"] }, heldOrWatched: ["EME"] });
-    expect(payload(await call("suggest_new_analyst", NEW)).currentConfig).toBeUndefined();
+    expect(dataOf(await call("suggest_analyst_change", CHANGE))).toMatchObject({ currentConfig: { name: "Momentum", sectors: ["Information Technology"], maxOpenPositions: 5, watchlist: ["EME"] }, heldOrWatched: ["EME"] });
+    expect(dataOf(await call("suggest_new_analyst", NEW)).currentConfig).toBeUndefined();
+  });
+
+  it("a change says whose it is and which account that analyst trades, whichever account the app reads", async () => {
+    for (const [trades, account] of [["PAPER", "Paper"], ["LIVE", "Live"]]) {
+      analysts()[0].tradingEnvironment = trades;
+      const said = await call("suggest_analyst_change", CHANGE);
+      expect(said.content[1].text).toContain(`A change to Momentum, which trades the ${account} account.`);
+      expect(payload(said).result).toMatchObject({ summary: `A change to Momentum, which trades the ${account} account.` });
+    }
+  });
+
+  it("on the run's page a change is side by side, with nothing the draft never said", async () => {
+    await call("suggest_analyst_change", CHANGE);
+    const saved = (JSON.parse(thread()) as Array<{ role: string; content: Array<{ output: { value: never } }> }>).find((m) => m.role === "tool")!;
+    const html = renderToStaticMarkup(createElement(ConfigPreviewRenderer, { result: saved.content[0].output.value, loading: false }));
+    for (const said of ["A change to Momentum", "Proposed Changes", "Max Positions"]) expect({ said, shown: html.includes(said) }).toEqual({ said, shown: true });
+    for (const never of ["LONG", "Trade Size", "Apply", "Unselect all"]) expect({ never, shown: html.includes(never) }).toEqual({ never, shown: false });
+  });
+
+  it("the guide names the settings a new analyst starts with", () => {
+    const page = readFileSync("docs/guide/concepts/connected-apps.md", "utf8");
+    const { tradeSize, maxOpenPositions, maxPositionTotal, autoStopPct } = NEW_ANALYST_DEFAULTS;
+    for (const said of [`$${tradeSize.toLocaleString("en-US")} a trade`, `${maxOpenPositions} positions at most`, `$${maxPositionTotal.toLocaleString("en-US")} at most in one stock`, `stop of ${autoStopPct}%`]) expect(page).toContain(said);
+  });
+
+  it("one that changes nothing says so, and there is nothing to save", async () => {
+    const { name, analystPrompt, sectors, maxOpenPositions } = Object.assign(analysts()[0], { analystPrompt: "Buys strength." });
+    const said = await call("suggest_analyst_change", { analyst_id: "Momentum", name, analystPrompt, sectors, maxOpenPositions, watchlist: [{ symbol: "EME", reason: "Watched." }] });
+    expect(said.content[1].text).toContain("It changes nothing");
+    expect(payload(said).sealed).toBeUndefined();
+  });
+
+  it("an app that says it draws no views gets no sealed draft and no save; one that says it does, both", async () => {
+    const draws = { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } };
+    for (const says of [{}, { extensions: { "io.modelcontextprotocol/ui": {} } }]) {
+      const said = await call("suggest_new_analyst", NEW, caller, says);
+      expect(payload(said).sealed).toBeUndefined();
+      expect(said.content[1].text).toContain("Nothing is saved. Tell the owner the draft in words");
+      expect((await call(SAVE_ANALYST, { sealed: await drafted("suggest_new_analyst", NEW) }, caller, says)).isError).toBe(true);
+      expect(analysts()).toHaveLength(1);
+    }
+    const { sealed } = payload(await call("suggest_new_analyst", NEW, caller, draws));
+    expect((await call(SAVE_ANALYST, { sealed }, caller, draws)).isError).toBeFalsy();
+    expect(analysts()).toHaveLength(2);
   });
 
   it("an analyst the account doesn't have is refused with the ones it has", async () => {
@@ -144,6 +197,19 @@ describe("the owner's click", () => {
     expect(mockDb.store.thesis).toHaveLength(1);
   });
 
+  it("Apply saves only what the panel showed: a setting changed since the draft, and a watch stopped since, stay as the owner left them", async () => {
+    Object.assign(analysts()[0], { analystPrompt: `${"The edge is a long base. ".repeat(12)}It buys the break.`, setupIds: ["BASE_BREAKOUT", "PEAD"], description: "Bases." });
+    const { analystPrompt } = analysts()[0] as { analystPrompt: string };
+    // The strategy differs only near its end, the setups only in which comes first.
+    const draft = { ...CHANGE, analystPrompt: analystPrompt.replace("the break.", "the second day."), sectors: ["Information Technology"], maxOpenPositions: 5, setupIds: ["PEAD", "BASE_BREAKOUT"], description: "Bases." };
+    const sealed = await drafted("suggest_analyst_change", draft);
+    Object.assign(analysts()[0], { maxOpenPositions: 9, sectors: ["Energy"], description: "Changed since." });
+    mockDb.store.thesis[0].status = "RETIRED";
+    expect((await call(SAVE_ANALYST, { sealed })).isError).toBeFalsy();
+    expect(analysts()[0]).toMatchObject({ analystPrompt: draft.analystPrompt, setupIds: draft.setupIds, maxOpenPositions: 9, sectors: ["Energy"], description: "Changed since." });
+    expect(mockDb.store.thesis.map((t) => [t.ticker, t.status])).toEqual([["EME", "RETIRED"], ["VRT", "WATCHING"]]);
+  });
+
   it("is on the app's day run, with what was saved and never the sealed draft", async () => {
     const sealed = await drafted("suggest_new_analyst", NEW);
     await call(SAVE_ANALYST, { sealed });
@@ -175,7 +241,7 @@ describe("nothing else saves", () => {
     const both = await Promise.all([call(SAVE_ANALYST, { sealed }), call(SAVE_ANALYST, { sealed })]);
     expect(both.filter((r) => r.isError)).toHaveLength(1);
     expect(analysts()).toHaveLength(2);
-    expect(await refused(sealed)).toBe("This draft was already saved.");
+    expect(await refused(sealed)).toBe("This draft was already used: check the analyst in Hindsight, and draft again if it isn't saved.");
   });
 
   it("an altered one, a made-up one and one more than a day old", async () => {

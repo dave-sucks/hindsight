@@ -108,10 +108,11 @@ async function reply(res: Response) {
 
 /** The 2026-07-28 revision: every request says which revision and who it is, with no handshake before it. */
 const NOW = "2026-07-28";
-const askNow = (method: string, params: Record<string, unknown> = {}) =>
+const DRAWS = { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } };
+const askNow = (method: string, params: Record<string, unknown> = {}, capabilities: Record<string, unknown> = {}) =>
   ask(
     method,
-    { ...params, _meta: { "io.modelcontextprotocol/protocolVersion": NOW, "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" }, "io.modelcontextprotocol/clientCapabilities": {} } },
+    { ...params, _meta: { "io.modelcontextprotocol/protocolVersion": NOW, "io.modelcontextprotocol/clientInfo": { name: "test", version: "1" }, "io.modelcontextprotocol/clientCapabilities": capabilities } },
     token(),
     { "mcp-protocol-version": NOW, "mcp-method": method, ...(typeof (params.name ?? params.uri) === "string" ? { "mcp-name": String(params.name ?? params.uri) } : {}) },
   );
@@ -228,13 +229,24 @@ describe("what an app is offered", () => {
 
   it("Read only off: the changes too, each marked with what it may do", async () => {
     row!.readOnly = false;
-    for (const listed of [await reply(await ask("tools/list")), await reply(await askNow("tools/list"))]) {
+    for (const listed of [await reply(await ask("tools/list")), await reply(await askNow("tools/list", {}, DRAWS))]) {
       const all = listed.result.tools as Offered[];
       const tools = forTheModel(all);
       expect(tools.slice(0, READS.length).map((t) => [t.name, t.title])).toEqual(READS);
       expect(tools.slice(READS.length).map((t) => [t.name, t.title, t.annotations.readOnlyHint, t.annotations.destructiveHint])).toEqual(CHANGES);
       expect(all.filter((t) => !tools.includes(t)).map((t) => [t.name, t._meta?.ui])).toEqual([[SAVE_ANALYST, { visibility: ["app"] }]]);
     }
+  });
+
+  it("an app that says it draws no views isn't offered the panel's save", async () => {
+    row!.readOnly = false;
+    const { result } = await reply(await askNow("tools/list"));
+    expect((result.tools as Offered[]).map((t) => t.name)).toEqual([...READS, ...CHANGES].map(([name]) => name));
+  });
+
+  it("what an app is told when it connects fits the 512 characters ChatGPT reads", () => {
+    expect(mcpInstructions().length).toBeLessThanOrEqual(512);
+    expect(mcpInstructions()).toContain("Write a ticker as $NVDA");
   });
 
   it("Read only on, or a member who may only view: a call to one that changes something is refused, and nothing runs", async () => {

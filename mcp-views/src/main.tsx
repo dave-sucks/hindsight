@@ -90,7 +90,7 @@ function Root() {
   const canSave = !!payload?.sealed && !!app && isConnected && !!app.getHostCapabilities()?.serverTools;
   const save = async (config: AgentConfigData) => {
     const drafted = (payload!.result as { data: Record<string, unknown> }).data;
-    const left_out = Object.keys(drafted).filter((field) => (config as Record<string, unknown>)[field] !== drafted[field]);
+    const left_out = Object.keys(config).filter((field) => (config as Record<string, unknown>)[field] !== drafted[field]);
     const input: SaveAnalystInput = { sealed: payload!.sealed!, left_out };
     const said = await app!.callServerTool({ name: SAVE_ANALYST, arguments: { ...input } });
     return payloadOf(said)?.result ?? { ok: false as const, error: wordsOf(said), retryable: false, sources: [] };

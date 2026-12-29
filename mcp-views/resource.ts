@@ -8,6 +8,8 @@ import path from "node:path";
 import { VIEW_RESOURCE_DOMAINS } from "./contract";
 
 export const VIEW_FILE = "mcp-views/dist/index.html";
+/** The extension an app names when it draws views (MCP Apps). */
+export const VIEW_EXTENSION = "io.modelcontextprotocol/ui";
 export const VIEW_MIME_TYPE = "text/html;profile=mcp-app";
 
 const ORIGIN_SLOT = "__HINDSIGHT_ORIGIN__";

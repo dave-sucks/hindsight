@@ -9,6 +9,7 @@ import { ThesisCards, type ThesisShell } from "@/components/agent/renderers/Thes
 import { ToolRows, type ProposalShell } from "@/components/agent/renderers/ToolRows";
 import { ToolErrorRow } from "@/components/agent/ToolErrorRow";
 import { ToolUICallbacksProvider } from "@/components/assistant-ui/tool-uis/tool-ui-shared";
+import { changedFields, splitDraft, type DraftedChange } from "@/components/analysts/builder-config";
 import type { AgentConfigData } from "@/components/domain/agent-config-card";
 import { ProposalRowCard } from "@/components/domain/proposal-row-card";
 import { ThesisMiniCardFace } from "@/components/domain/thesis-mini-card-face";
@@ -55,7 +56,7 @@ function body({ payload, args = {}, state, error, onConfirm }: ViewProps): React
     case "thesis-card":
       return <Theses tool={payload.tool} args={args} result={result} />;
     case "config-preview":
-      return <Config payload={payload} result={result} onConfirm={onConfirm} />;
+      return <Config result={result} onConfirm={onConfirm} />;
     default:
       return <ToolRows toolName={payload.tool} args={args} result={result} loading={false} proposal={PROPOSAL} />;
   }
@@ -134,13 +135,15 @@ function Theses({ tool, args, result }: { tool: string; args: Record<string, unk
 
 // ── An analyst ───────────────────────────────────────────────────────────────
 
-function Config({ payload, result, onConfirm }: { payload: ViewPayload; result: Ok; onConfirm: ViewProps["onConfirm"] }) {
+function Config({ result, onConfirm }: { result: Ok; onConfirm: ViewProps["onConfirm"] }) {
   const [saving, setSaving] = useState(false);
   const [said, setSaid] = useState<ToolResult | null>(null);
-  const label = payload.currentConfig ? "Apply changes" : "Create analyst";
+  const { config: drafted, currentConfig, heldOrWatched } = splitDraft((result.data ?? {}) as DraftedChange);
+  const label = currentConfig ? "Apply changes" : "Create analyst";
+  const changes = currentConfig ? changedFields(currentConfig, drafted, heldOrWatched) : null;
   // The panel cuts a long strategy short; in the app the form beside it has the whole text, and here nothing else does.
-  const strategy = (result.data as AgentConfigData | null)?.analystPrompt ?? "";
-  const cut = strategy.length > 140 && strategy !== payload.currentConfig?.analystPrompt;
+  const strategy = drafted.analystPrompt ?? "";
+  const cut = strategy.length > 140 && (!changes || changes.includes("analystPrompt"));
   const confirm = async (config: AgentConfigData) => {
     setSaving(true);
     setSaid(await onConfirm!(config).catch(() => NOT_SAVED));
@@ -155,8 +158,6 @@ function Config({ payload, result, onConfirm }: { payload: ViewPayload; result: 
         isCreating: saving || said?.ok,
         confirmLabel: label,
         confirmingLabel: said?.ok ? "Saved" : "Saving…",
-        currentConfig: payload.currentConfig,
-        heldOrWatched: payload.heldOrWatched,
       }}
     >
       <ConfigPreviewRenderer result={result} loading={false} />
@@ -164,8 +165,8 @@ function Config({ payload, result, onConfirm }: { payload: ViewPayload; result: 
         <Plain href={`/analysts/${(said.data as { analyst_id: string }).analyst_id}`}>{said.summary}</Plain>
       ) : said ? (
         <p className="text-sm text-negative">{said.error}</p>
-      ) : onConfirm ? null : (
-        <Plain href={payload.currentConfig ? "/analysts" : "/analysts/new"}>Nothing is saved from this chat. You can do it in Hindsight.</Plain>
+      ) : onConfirm || changes?.length === 0 ? null : (
+        <Plain href={currentConfig ? "/analysts" : "/analysts/new"}>Nothing is saved from this chat. You can do it in Hindsight.</Plain>
       )}
       {cut ? (
         <div className="mt-4 space-y-1">

@@ -149,6 +149,24 @@ describe("a save never wipes or overflows a setting", () => {
   });
 });
 
+describe("the editor's change list compares whole values", () => {
+  const long = `${"The edge is a long base. ".repeat(12)}It buys the break.`;
+  const current = { ...CATALYST, analystPrompt: long, setupIds: ["PEAD", "BASE_BREAKOUT"], sectors: ["Energy", "Health Care"], maxOpenPositions: 5, watchlist: [] };
+  const list = (change: Partial<AgentConfigData>) =>
+    renderToStaticMarkup(
+      createElement(ToolUICallbacksProvider, { value: { currentConfig: current, onConfirmConfig: () => {} } },
+        createElement(ConfigPreviewRenderer, { result: { ok: true, ui: "config-preview", summary: "", data: { name: CATALYST.name, analystPrompt: long, ...change }, sources: [] }, loading: false })),
+    );
+  it("a strategy that differs past its first 140 characters has a row, at the passage that differs", () => {
+    const html = list({ analystPrompt: long.replace("the break.", "the second day.") });
+    for (const said of ["1 of 1 selected", "It buys the break.", "It buys the second day."]) expect(html).toContain(said);
+  });
+  it("the setups in another order are a change, since the first is the signature; the sectors are not", () => {
+    expect(list({ setupIds: ["BASE_BREAKOUT", "PEAD"] })).toContain("1 of 1 selected");
+    expect(list({ sectors: ["Health Care", "Energy"], analystPrompt: `${long}\n` })).toContain("No changes detected.");
+  });
+});
+
 it("the editor's change list shows no row for money or a direction the proposal leaves out", () => {
   const current = { ...CATALYST, directionBias: "LONG", maxOpenPositions: 5, watchlist: [] };
   const proposal = { name: CATALYST.name, analystPrompt: CATALYST.analystPrompt, maxOpenPositions: 5 } as AgentConfigData;

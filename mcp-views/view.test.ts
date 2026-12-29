@@ -98,6 +98,18 @@ describe("an analyst (config-preview)", () => {
     // The panel cuts the new strategy short, so it is there to read before the click.
     expect(html).toContain("It never holds through one.");
     expect(drawn(FIXTURES.newAnalyst, { onConfirm })).not.toContain("The strategy in full");
+    expect(html).toContain("A change to Drift Hunter, which trades the Live account.");
+  });
+  it("a strategy that differs only far in has its row, at the passage that differs, and its text in full", () => {
+    const html = drawn(FIXTURES.changedStrategy, { onConfirm });
+    expect(button(html, "Apply changes")).toBeDefined();
+    expect(html).toContain("1 of 1 selected");
+    for (const said of ["It never holds through one.", "It may hold a third through one.", "The strategy in full"]) expect(html).toContain(said);
+  });
+  it("a draft that changes nothing says only that", () => {
+    const html = drawn(FIXTURES.unchanged);
+    expect(html).toContain("No changes detected.");
+    expect(html).not.toContain("Nothing is saved from this chat.");
   });
 });
 

@@ -41,6 +41,10 @@ const DRIFT_HUNTER: AgentConfigData = {
   watchlist: [{ symbol: "CRWD", reason: "The gap held after the report." }], exclusionList: [],
 };
 
+const CHANGE_TO = "A change to Drift Hunter, which trades the Live account.";
+/** The analyst a change is drafted beside. */
+const NOW = { currentConfig: { ...DRIFT_HUNTER, watchlist: ["CRWD"] } as Record<string, unknown>, heldOrWatched: ["CRWD"] };
+
 export const FIXTURES = {
   proposal: { tool: "place_trade", result: ok("tool-ui", "Close proposed: $NVDA", { orderId: "o1", items: [{ ...PROPOSAL, ...proposalsTable([SALE]) }] }) },
   /** A card saved before it carried its row: one line. */
@@ -86,11 +90,17 @@ export const FIXTURES = {
   newAnalyst: { tool: "suggest_new_analyst", result: ok("config-preview", "Drift Hunter", DRIFT_HUNTER), sealed: "sealed-new" },
   changedAnalyst: {
     tool: "suggest_analyst_change",
-    result: ok("config-preview", "Drift Hunter", { ...DRIFT_HUNTER, analystPrompt: STRATEGY, tradeSize: 10000, sectors: ["Information Technology", "Health Care"], watchlist: ["CRWD", "VRT"] }),
-    currentConfig: { ...DRIFT_HUNTER, watchlist: ["CRWD"] } as Record<string, unknown>,
-    heldOrWatched: ["CRWD"],
+    result: ok("config-preview", CHANGE_TO, { ...DRIFT_HUNTER, analystPrompt: STRATEGY, tradeSize: 10000, sectors: ["Information Technology", "Health Care"], watchlist: ["CRWD", "VRT"], ...NOW }),
     sealed: "sealed-change",
   },
+  /** Only the strategy changes, and only past the part the row used to compare. */
+  changedStrategy: {
+    tool: "suggest_analyst_change",
+    result: ok("config-preview", CHANGE_TO, { ...DRIFT_HUNTER, analystPrompt: STRATEGY.replace("It never holds through one.", "It may hold a third through one."), ...NOW, currentConfig: { ...NOW.currentConfig, analystPrompt: STRATEGY } }),
+    sealed: "sealed-change",
+  },
+  /** A draft that changes nothing. */
+  unchanged: { tool: "suggest_analyst_change", result: ok("config-preview", CHANGE_TO, { ...DRIFT_HUNTER, ...NOW }) },
   /** A click that Hindsight refused. */
   usedDraft: { tool: "suggest_new_analyst", result: ok("config-preview", "Drift Hunter", DRIFT_HUNTER), sealed: "sealed-used" },
   /** A draft that can't be saved from the chat. */

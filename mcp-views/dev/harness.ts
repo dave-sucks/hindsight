@@ -23,7 +23,7 @@ const answer = (payload: ViewPayload) => ({ content: [{ type: "text" as const, t
 /** What the server answers a click with (lib/mcp/analysts.ts). */
 const saved = (sealed: string): ToolResult =>
   sealed === "sealed-used"
-    ? { ok: false, error: "This draft was already saved.", retryable: false, sources: [] }
+    ? { ok: false, error: "This draft was already used: check the analyst in Hindsight, and draft again if it isn't saved.", retryable: false, sources: [] }
     : { ok: true, ui: "tool-ui", summary: sealed === "sealed-new" ? 'Analyst "Drift Hunter" created.' : 'Changes to "Drift Hunter" applied.', data: { analyst_id: "a1", items: [] }, sources: [] };
 
 function show(name: string, { args = {}, ...payload }: Fixture) {
