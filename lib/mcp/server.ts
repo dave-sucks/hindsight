@@ -81,11 +81,11 @@ export function offerView(server: McpServer, { uri, html, mimeType, _meta }: Vie
   server.registerResource("Hindsight, an earlier build", new ResourceTemplate(VIEW_ADDRESSES, { list: undefined }), { mimeType, _meta }, read);
 }
 
-/** Where a tool says its replies are drawn. An app that doesn't draw views ignores it. The other two keys are the ones older apps and ChatGPT also read. */
+/** Where a tool says its replies are drawn. An app that doesn't draw views ignores it. The second key is the one older apps read. */
 function drawnBy(view: ViewResource | null, tool: unknown): { _meta?: Record<string, unknown> } {
   const look = lookOf(tool);
   if (!view || !look || !(VIEW_LOOKS as readonly string[]).includes(look)) return {};
-  return { _meta: { ui: { resourceUri: view.uri }, "ui/resourceUri": view.uri, "openai/outputTemplate": view.uri } };
+  return { _meta: { ui: { resourceUri: view.uri }, "ui/resourceUri": view.uri } };
 }
 
 /** Put the caller's tools on a server: each one's own description and fields, its title, what it may change, and the view that draws it. */

@@ -15,9 +15,6 @@ type Result = { _meta?: Record<string, unknown>; isError?: boolean; content?: Re
 
 const payloadOf = (r: Result) => (r._meta?.[RESULT_KEY] as ViewPayload | undefined) ?? null;
 
-/** ChatGPT's own copy of the result's `_meta`: its bridge has handed a view the result without it. */
-const keptByChatGPT = (): Result => ({ _meta: (window as unknown as { openai?: { toolResponseMetadata?: Record<string, unknown> } }).openai?.toolResponseMetadata });
-
 function wordsOf(r: Result): string {
   return (r.content ?? []).map((c) => (c.type === "text" ? (c as { text?: string }).text : "")).filter(Boolean).join("\n");
 }
@@ -33,7 +30,7 @@ function Root() {
     onAppCreated: (created: App) => {
       created.addEventListener("toolinput", (p) => setArgs(p.arguments ?? {}));
       created.addEventListener("toolresult", (r) => {
-        const payload = payloadOf(r) ?? payloadOf(keptByChatGPT());
+        const payload = payloadOf(r);
         setShown(!payload && r.isError ? { payload: null, state: "failed", error: wordsOf(r) } : { payload, state: "done" });
       });
       created.addEventListener("toolcancelled", () => setShown({ payload: null, state: "cancelled" }));
