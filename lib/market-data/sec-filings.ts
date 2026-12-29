@@ -11,9 +11,12 @@
  * it. The tier table below decides how urgent a review it deserves. It lives
  * here, in code, so no prompt has to memorize the codes.
  *
- * Two EDGAR endpoints:
+ * Three EDGAR endpoints:
  *   • full-text search (efts.sec.gov) — every filing for a list of companies
  *     over a date range, with item codes, in ONE call. The evaluator's read.
+ *   • a company's own filing list (data.sec.gov/submissions) — the same
+ *     filings, one call a company, from another SEC service. Read for the
+ *     companies a search names when the search won't answer.
  *   • the company list (sec.gov/files/company_tickers_exchange.json) —
  *     ticker, CIK, name, exchange; changes a few times a year; held a day.
  *
@@ -118,7 +121,8 @@ export interface RecentFilings {
 
 /**
  * A company's recent filings index (data.sec.gov submissions), read by the
- * report days and the Writer's insider loader. Throws when EDGAR can't be
+ * report days, the Writer's insider loader and the filing search when EDGAR's
+ * own search won't answer. Throws when EDGAR can't be
  * read, so a caller says the read failed, never "no filings".
  */
 export async function loadRecentFilings(cik: string): Promise<RecentFilings> {
@@ -185,6 +189,20 @@ export function plainFilerName(displayName: string): string {
     .trim();
 }
 
+/** One filing of a company's, from a search hit or from the company's own list. */
+function foundFiling(company: SecCompany, f: { accession: string; form: string; rootForm: string; items: string[]; filedDate: string; doc: string; filers: string[] }): FoundFiling {
+  const { doc, ...rest } = f;
+  return {
+    ...rest,
+    cik: company.cik,
+    ticker: company.ticker,
+    tier: classifyFiling(f),
+    url: `https://www.sec.gov/Archives/edgar/data/${Number(company.cik)}/${f.accession.replace(/-/g, "")}/${doc}`,
+    companyName: company.name,
+    exchange: company.exchange,
+  };
+}
+
 /**
  * Turn EDGAR search hits into filings. `about` picks which companies named
  * on a hit the filing is listed under:
@@ -225,23 +243,18 @@ function parseHits(
       const names = s.display_names ?? [];
       byKey.set(key, {
         doc,
-        filing: {
+        filing: foundFiling(company, {
           accession,
-          cik,
-          ticker: company.ticker,
           form,
           rootForm,
           items,
           filedDate: s.file_date,
-          tier: classifyFiling({ rootForm, form, items }),
-          url: `https://www.sec.gov/Archives/edgar/data/${Number(cik)}/${accession.replace(/-/g, "")}/${doc}`,
-          companyName: company.name,
-          exchange: company.exchange,
+          doc,
           filers: names
             .filter((_, i) => ciks[i] !== cik)
             .map(plainFilerName)
             .filter(Boolean),
-        },
+        }),
       });
     }
   }
@@ -349,13 +362,109 @@ const noResults = (error?: string, unknownTickers: string[] = []): FilingResults
   ...(error ? { error } : {}),
 });
 
+/** One question of a search: the forms and, for an item search, the 8-K codes. */
+interface Ask {
+  forms: string[];
+  items?: string[];
+}
+
+/** What one read found for an ask, before our own filters. */
+interface AskRead {
+  ask: Ask;
+  filings: FoundFiling[];
+  /** How many filings EDGAR matched; more than were read when the page cap was hit. */
+  matched: number;
+  truncated: boolean;
+}
+
+interface DateSpan {
+  start: string;
+  end: string;
+}
+
+/** The asks put to EDGAR's search, pages one after another. Throws when it won't answer. */
+async function readSearch(asks: Ask[], { start, end }: DateSpan, companies: CompanyList, ciks: string[] | null, cap: number): Promise<AskRead[]> {
+  const about = ciks
+    ? (named: string[]) => named.filter((c) => ciks.includes(c))
+    : (named: string[]) => named.slice(0, 1);
+  const reads: AskRead[] = [];
+  let first = true;
+  for (const ask of asks) {
+    const text = ask.items?.map((i) => `"Item ${i}"`).join(" OR ");
+    const filings: FoundFiling[] = [];
+    let read = 0;
+    let total = 0;
+    for (let page = 0; page < cap; page++) {
+      if (!first) await new Promise((r) => setTimeout(r, PAGE_GAP_MS));
+      first = false;
+      const url =
+        `https://efts.sec.gov/LATEST/search-index?forms=${ask.forms.map(encodeURIComponent).join(",")}` +
+        (text ? `&q=${encodeURIComponent(text)}` : "") +
+        (ciks ? `&ciks=${ciks.join(",")}` : "") +
+        `&dateRange=custom&startdt=${start}&enddt=${end}&from=${page * PAGE}`;
+      const res = await searchOnce(url);
+      if (!res.ok) throw new Error(`EDGAR search returned ${res.status}`);
+      const body = (await res.json()) as { hits?: { hits?: EftsHit[]; total?: { value?: number } } };
+      const hits = body.hits?.hits ?? [];
+      total = body.hits?.total?.value ?? total;
+      read += hits.length;
+      filings.push(...parseHits(hits, companies, about));
+      if (hits.length < PAGE || read >= total) break;
+    }
+    reads.push({ ask, filings, matched: total, truncated: read < total });
+  }
+  return reads;
+}
+
+/** Companies whose lists are read at once: with the page gap after each group, inside SEC's 10 requests a second. */
+const LISTS_AT_ONCE = 4;
+
+/**
+ * The same asks answered from each company's own filing list, which holds at
+ * least its last year. A list names no other party, so a 13D comes without its
+ * holder. Every list or nothing: throws when one can't be read on two tries,
+ * so a company that wasn't read never looks like one that filed nothing.
+ */
+async function readCompanyLists(asks: Ask[], { start, end }: DateSpan, companies: CompanyList, ciks: string[]): Promise<AskRead[]> {
+  const filed: FoundFiling[] = [];
+  for (let i = 0; i < ciks.length; i += LISTS_AT_ONCE) {
+    if (i) await new Promise((r) => setTimeout(r, 3 * PAGE_GAP_MS));
+    const group = await Promise.all(
+      ciks.slice(i, i + LISTS_AT_ONCE).map(async (cik) => {
+        const list = await loadRecentFilings(cik).catch(async () => {
+          await new Promise((r) => setTimeout(r, RETRY_WAITS_MS[0]));
+          return loadRecentFilings(cik);
+        });
+        return (list.form ?? []).flatMap((form, n) => {
+          const filedDate = list.filingDate?.[n] ?? "";
+          if (filedDate < start || filedDate > end) return [];
+          return foundFiling(companies.byCik.get(cik)!, {
+            accession: list.accessionNumber?.[n] ?? "",
+            form,
+            rootForm: form.replace(/\/A$/, ""),
+            items: (list.items?.[n] ?? "").split(",").map((x) => x.trim()).filter(Boolean),
+            filedDate,
+            doc: list.primaryDocument?.[n] ?? "",
+            filers: [],
+          });
+        });
+      }),
+    );
+    filed.push(...group.flat());
+  }
+  return asks.map((ask) => {
+    const filings = filed.filter((f) => ask.forms.includes(f.rootForm) && (!ask.items || f.items.some((i) => ask.items!.includes(i))));
+    return { ask, filings, matched: filings.length, truncated: false };
+  });
+}
+
 /**
  * THE filing search: any companies (or the whole market), any forms, any
  * 8-K item codes, any tier, any window. Everything else in this file —
  * the evaluator's book read, one company's filings, the tool — is a call
- * to this. Pages are read one after another, inside SEC's rate limit; a
- * search that hits its page cap says so (`truncated`). Fails soft: a
- * failed read returns no filings WITH an error, never an empty success.
+ * to this. EDGAR's search answers it; when that won't, the named companies'
+ * own lists do. A search that hits its page cap says so (`truncated`). Fails
+ * soft: a failed read returns no filings WITH an error, never an empty success.
  */
 export async function searchFilings(q: FilingSearch): Promise<FilingResults> {
   const companies = await loadCompanyList(q.now.getTime());
@@ -378,68 +487,48 @@ export async function searchFilings(q: FilingSearch): Promise<FilingResults> {
   if (!plan.itemSearch && !plan.formSearch) {
     plan.formSearch = { forms: q.defaultForms ?? WATCHED_FORMS };
   }
-  const start = isoDay(new Date(q.now.getTime() - q.days * DAY_MS));
-  const end = isoDay(q.now);
-  const cap = q.maxPages ?? (ciks ? BOOK_PAGE_CAP : MARKET_PAGE_CAP);
-  const about = ciks
-    ? (named: string[]) => named.filter((c) => ciks!.includes(c))
-    : (named: string[]) => named.slice(0, 1);
+  const asks: Ask[] = [];
+  if (plan.itemSearch) asks.push({ forms: ["8-K"], items: plan.itemSearch.items });
+  if (plan.formSearch) asks.push({ forms: plan.formSearch.forms });
+  const span = { start: isoDay(new Date(q.now.getTime() - q.days * DAY_MS)), end: isoDay(q.now) };
 
-  const searches: Array<{ forms: string[]; text?: string; items?: Set<string> }> = [];
-  if (plan.itemSearch) {
-    searches.push({
-      forms: ["8-K"],
-      text: plan.itemSearch.items.map((i) => `"Item ${i}"`).join(" OR "),
-      items: new Set(plan.itemSearch.items),
-    });
+  let reads: AskRead[];
+  try {
+    reads = await readSearch(asks, span, companies, ciks, q.maxPages ?? (ciks ? BOOK_PAGE_CAP : MARKET_PAGE_CAP));
+  } catch (err) {
+    const why = err instanceof Error ? err.message : String(err);
+    const failed = why.startsWith("EDGAR search") ? why : `EDGAR search failed: ${why}`;
+    if (!ciks) return noResults(failed, unknownTickers);
+    try {
+      reads = await readCompanyLists(asks, span, companies, ciks);
+      console.warn(`[sec-filings] ${failed}: read from ${ciks.length} companies' own lists instead`);
+    } catch (listErr) {
+      console.error(`[sec-filings] ${failed}, and the companies' own lists failed too:`, listErr);
+      return noResults(failed, unknownTickers);
+    }
   }
-  if (plan.formSearch) searches.push({ forms: plan.formSearch.forms });
 
   const out = new Map<string, FoundFiling>();
   const dropped = { amended: 0, notTheItem: 0, belowTier: 0 };
-  let matched = 0;
-  let truncated = false;
-  let first = true;
-
-  for (const search of searches) {
-    let read = 0;
-    let total = 0;
-    for (let page = 0; page < cap; page++) {
-      if (!first) await new Promise((r) => setTimeout(r, PAGE_GAP_MS));
-      first = false;
-      const url =
-        `https://efts.sec.gov/LATEST/search-index?forms=${search.forms.map(encodeURIComponent).join(",")}` +
-        (search.text ? `&q=${encodeURIComponent(search.text)}` : "") +
-        (ciks ? `&ciks=${ciks.join(",")}` : "") +
-        `&dateRange=custom&startdt=${start}&enddt=${end}&from=${page * PAGE}`;
-      let body: { hits?: { hits?: EftsHit[]; total?: { value?: number } } };
-      try {
-        const res = await searchOnce(url);
-        if (!res.ok) return noResults(`EDGAR search returned ${res.status}`, unknownTickers);
-        body = await res.json();
-      } catch (err) {
-        return noResults(`EDGAR search failed: ${err instanceof Error ? err.message : String(err)}`, unknownTickers);
-      }
-      const hits = body.hits?.hits ?? [];
-      total = body.hits?.total?.value ?? total;
-      read += hits.length;
-      for (const f of parseHits(hits, companies, about)) {
-        const key = `${f.cik}:${f.accession}`;
-        if (out.has(key)) continue;
-        // The text search also finds filings that merely mention an item.
-        if (search.items && !f.items.some((i) => search.items!.has(i))) { dropped.notTheItem++; continue; }
-        if (!q.includeAmendments && isCountedAmendment(f)) { dropped.amended++; continue; }
-        if (!atLeastTier(f, q.tier)) { dropped.belowTier++; continue; }
-        out.set(key, f);
-      }
-      if (hits.length < PAGE || read >= total) break;
+  for (const { ask, filings } of reads) {
+    for (const f of filings) {
+      const key = `${f.cik}:${f.accession}`;
+      if (out.has(key)) continue;
+      // The text search also finds filings that merely mention an item.
+      if (ask.items && !f.items.some((i) => ask.items!.includes(i))) { dropped.notTheItem++; continue; }
+      if (!q.includeAmendments && isCountedAmendment(f)) { dropped.amended++; continue; }
+      if (!atLeastTier(f, q.tier)) { dropped.belowTier++; continue; }
+      out.set(key, f);
     }
-    matched += total;
-    if (read < total) truncated = true;
   }
 
-  const filings = [...out.values()].sort((a, b) => b.filedDate.localeCompare(a.filedDate));
-  return { filings, matched, truncated, dropped, unknownTickers };
+  return {
+    filings: [...out.values()].sort((a, b) => b.filedDate.localeCompare(a.filedDate)),
+    matched: reads.reduce((n, r) => n + r.matched, 0),
+    truncated: reads.some((r) => r.truncated),
+    dropped,
+    unknownTickers,
+  };
 }
 
 export interface BookFilings {
