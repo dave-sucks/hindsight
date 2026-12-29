@@ -45,8 +45,9 @@ export interface ToolContext {
   subject?: SubjectKind;
   /**
    * Set when the owner's chat is an outside app he connected (ChatGPT or Claude over MCP, lib/mcp/context.ts): how long
-   * the app waits for one call. The words are that app's model's, so what only he makes in Hindsight (Auto on a buy,
-   * add or trim) stays his.
+   * the app waits for one call. The words are that app's model's, so what is his to make stays his, in Hindsight: Auto
+   * on a buy, add or trim, a change to a trigger he set (update-thesis.ts), and an end to a buy that waits or works
+   * (lib/proposals/watch-ends.ts).
    */
   fromApp?: { answerWithinSec: number };
   alpacaCreds?: AlpacaCredentials;

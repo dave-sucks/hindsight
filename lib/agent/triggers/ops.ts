@@ -191,8 +191,6 @@ export interface ApplyTriggerOpsInput {
   actor: "AGENT" | "PRINCIPAL" | "SYSTEM";
   /** An agent acting on the owner's word (the owner's chat): it may set Auto on a buy, add or trim. */
   ownersWord?: boolean;
-  /** His word came through an app he connected: he makes a buy, add or trim Auto himself, in Hindsight. */
-  fromApp?: boolean;
   /** Live quote: a refusal states its distances against it. It never picks a trigger's side. */
   currentPrice?: number | null;
   /** A holding's widest stop (./stop-cap): an agent's stop goes no further under what we paid. */
@@ -319,7 +317,7 @@ export function applyTriggerOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOut
 function applyResolvedOps(input: ApplyTriggerOpsInput): ApplyTriggerOpsOutput {
   const { direction, status, actor, inherited = [], currentPrice, mintId } = input;
   // Only the mode an op sets is held to the owner's rule: an agent may move the level of an owner's Auto trigger.
-  const setsMode = (action: string, mode: FireMode | undefined) => fireModeProblem(action, mode, { agent: actor === "AGENT" && (!input.ownersWord || input.fromApp === true) });
+  const setsMode = (action: string, mode: FireMode | undefined) => fireModeProblem(action, mode, { agent: actor === "AGENT" && !input.ownersWord });
   const held = status === "HOLDING";
   // A watch carries watch triggers: one that reads our position waits for the buy.
   const onAWatch = (p: unknown) => {

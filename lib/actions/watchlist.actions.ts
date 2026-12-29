@@ -459,6 +459,7 @@ export async function stopWatchingThesis(thesisId: string, reason?: string): Pro
     thesisId: target.id,
     reason: words || "Stopped watching by you",
     buysWhy: YOU_REMOVED_THE_WATCH,
+    fromApp: false,
     line: {
       type: "STATUS_CHANGED",
       summary: `You stopped watching ${target.ticker}`,

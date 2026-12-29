@@ -25,8 +25,12 @@
  * orders on the ticker, plus any order that names the thesis (a direction
  * flip mints a new thesis id; the orders keep the old one).
  *
+ * An app the owner connected (ChatGPT, Claude) changes no trade: from one, a watch with a buy waiting or
+ * working is kept, and both steps here refuse before anything is written. The buy is his to answer first.
+ *
  * Nothing here sells: a holding's shares are sold only by a sale.
  */
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { endCard } from "@/lib/proposals/card-end";
 import { cancelPosition } from "@/lib/actions/closeTrade.actions";
@@ -50,6 +54,11 @@ const KEPT_UNCONFIRMED = (t: string) =>
   `${t}'s buy is working at the broker and the cancel could not be confirmed, so the watch stays. The order sync settles it within 5 minutes.`;
 const KEPT_APPROVED = (t: string) => `${t}'s buy was approved as the watch was ending, so the watch stays. Stop watching it again to cancel the buy.`;
 
+const KEPT_WAITING_FOR_HIM = (t: string) =>
+  `Nothing changed: ${t} has a buy waiting for the owner's answer, and only the owner can take it back. They approve or decline it in Hindsight; if they decline it, make this call again.`;
+const KEPT_WORKING_FOR_HIM = (t: string) =>
+  `Nothing changed: ${t} has a buy the owner approved that hasn't filled, and only the owner can cancel it, in Hindsight. If they do, make this call again; if it fills, ${t} is a holding.`;
+
 /** The watch's buys, as a fill finds its watch (by analyst and ticker), and any order naming the thesis. */
 async function itsBuys(db: TransactionClient, thesisId: string) {
   const w = await db.thesis.findUnique({ where: { id: thesisId }, select: { ticker: true, researchRun: { select: { agentConfigId: true } } } });
@@ -58,13 +67,25 @@ async function itsBuys(db: TransactionClient, thesisId: string) {
   return { ticker: w?.ticker ?? "The stock", where: { intent: "OPEN", OR: mine } };
 }
 
+/** Why an app can't end this watch now, in words: a buy on it waits for the owner, or he approved one that hasn't filled. Null when none does. */
+export async function whyAnAppWaits(ticker: string, buys: Prisma.OrderWhereInput): Promise<string | null> {
+  const his = await prisma.order.findFirst({
+    where: { AND: [buys, { OR: [{ status: "AWAITING_APPROVAL" }, { status: "PENDING", position: { status: "OPEN" } }] }] },
+    select: { status: true },
+  });
+  return !his ? null : his.status === "PENDING" ? KEPT_WORKING_FOR_HIM(ticker) : KEPT_WAITING_FOR_HIM(ticker);
+}
+
 /**
  * Cancel at the broker every buy this watch has working. Comes back `refused`, in words,
- * when the watch must stay: a buy filled before the cancel landed, or the broker could not
- * confirm the cancel (nothing is guessed; the order sync settles it).
+ * when the watch must stay: a buy filled before the cancel landed, the broker could not
+ * confirm the cancel (nothing is guessed; the order sync settles it), or an app is asking
+ * and a buy is waiting or working (`fromApp`).
  */
-export async function cancelWorkingBuys(thesisId: string, why: string): Promise<{ cancelled: number } | { refused: string }> {
-  const { where } = await itsBuys(prisma, thesisId);
+export async function cancelWorkingBuys(thesisId: string, why: string, fromApp: boolean): Promise<{ cancelled: number } | { refused: string }> {
+  const { ticker, where } = await itsBuys(prisma, thesisId);
+  const kept = fromApp ? await whyAnAppWaits(ticker, where) : null;
+  if (kept) return { refused: kept };
   const working = await prisma.order.findMany({
     where: { ...where, status: "PENDING", position: { status: "OPEN" } },
     select: { positionId: true, symbol: true },
@@ -91,9 +112,11 @@ export async function cancelWorkingBuys(thesisId: string, why: string): Promise<
  * watch's buys. One approved since the cancel (PENDING), or filled onto a position still open,
  * throws `WatchKept`, so the caller's transaction rolls back and the watch stays.
  */
-export async function endTheWatchsBuys(tx: TransactionClient, thesisId: string, why: string, now: Date): Promise<number> {
+export async function endTheWatchsBuys(tx: TransactionClient, thesisId: string, why: string, now: Date, fromApp: boolean): Promise<number> {
   const { ticker, where } = await itsBuys(tx, thesisId);
   const waiting = await tx.order.findMany({ where: { ...where, status: "AWAITING_APPROVAL" }, select: { id: true, positionId: true, intent: true } });
+  // One proposed since the check above.
+  if (fromApp && waiting.length) throw new WatchKept(KEPT_WAITING_FOR_HIM(ticker));
   let withdrawn = 0;
   for (const o of waiting) {
     if ((await endCard(tx, o, { status: "WITHDRAWN", withdrawnReason: why }, now)).ended) withdrawn++;
@@ -130,6 +153,8 @@ export async function endWatch(args: {
   reason: string | null;
   /** Why its buys go, in a few words, on a cancelled or withdrawn buy. */
   buysWhy: string;
+  /** An app the owner connected is asking (`ToolContext.fromApp`): a buy waiting or working keeps the watch. */
+  fromApp: boolean;
   /** The stock's Activity line, beside the status change this adds. */
   line: Omit<WriteThesisUpdateInput, "thesisId" | "fieldChanges"> & { fieldChanges?: WriteThesisUpdateInput["fieldChanges"] };
   /** The rest of the caller's save on the stock (an agent's research save), in the same transaction. */
@@ -137,7 +162,7 @@ export async function endWatch(args: {
 }): Promise<{ ended: boolean; refused?: string }> {
   const thesis = await prisma.thesis.findUnique({ where: { id: args.thesisId }, select: { status: true } });
   if (thesis?.status !== "WATCHING") return { ended: false };
-  const working = await cancelWorkingBuys(args.thesisId, args.buysWhy);
+  const working = await cancelWorkingBuys(args.thesisId, args.buysWhy, args.fromApp);
   if ("refused" in working) return { ended: false, refused: working.refused };
   const now = new Date();
   let count: number;
@@ -149,7 +174,7 @@ export async function endWatch(args: {
       });
       if (n > 0 && args.alsoSave) await args.alsoSave(tx);
       // Its waiting buys withdrawn; one approved or filled since the cancel rolls this back.
-      if (n > 0) await endTheWatchsBuys(tx, args.thesisId, args.buysWhy, now);
+      if (n > 0) await endTheWatchsBuys(tx, args.thesisId, args.buysWhy, now, args.fromApp);
       return n;
     });
   } catch (err) {

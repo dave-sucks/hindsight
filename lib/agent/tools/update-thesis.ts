@@ -960,9 +960,8 @@ export async function saveThesis(
         direction: levelDirection,
         status: levelStatus,
         actor: "AGENT",
-        // Only the owner's chat here may make a buy, add or trim Auto; an app he connected may not.
-        ownersWord: ctx.runMode === "PRINCIPAL_CHAT",
-        fromApp: ctx.fromApp != null,
+        // Only the owner's chat may make a buy, add or trim Auto, or change a trigger he set; an app he connected may not.
+        ownersWord: ctx.runMode === "PRINCIPAL_CHAT" && !ctx.fromApp,
         // His Approve on this call in his chat lets through what his "Agents can only tighten" keeps for him.
         ownersYes: extra.ownersYes === true,
         // The live price, for the refusals' distances; it never picks a trigger's side.
@@ -1352,6 +1351,7 @@ export async function saveThesis(
         thesisId: existing.id,
         reason: (closeReason as string | null | undefined) ?? null,
         buysWhy: ANALYST_STOPPED_WATCHING,
+        fromApp: ctx.fromApp != null,
         line,
         ...(Object.keys(others).length > 0 ? { alsoSave: (tx: TriggerWriter) => writePatch(tx, others) } : {}),
       });
@@ -1361,12 +1361,12 @@ export async function saveThesis(
         return { summary: message, data: { ok: false, error: "not_watching", message }, sources: [] };
       }
     } else {
-      const working = await cancelWorkingBuys(existing.id, ANALYST_STOPPED_WATCHING);
+      const working = await cancelWorkingBuys(existing.id, ANALYST_STOPPED_WATCHING, ctx.fromApp != null);
       if ("refused" in working) return { summary: working.refused, data: { ok: false, error: "buy_not_cancelled", message: working.refused }, sources: [] };
       try {
         await prisma.$transaction(async (tx) => {
           await writePatch(tx, patch);
-          await endTheWatchsBuys(tx, existing.id, ANALYST_STOPPED_WATCHING, new Date());
+          await endTheWatchsBuys(tx, existing.id, ANALYST_STOPPED_WATCHING, new Date(), ctx.fromApp != null);
         });
       } catch (err) {
         if (!(err instanceof WatchKept)) throw err;

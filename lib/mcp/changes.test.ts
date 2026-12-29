@@ -2,12 +2,14 @@
  * What an outside app changes, through the adapter (./server.ts) and the real tools, on an in-memory database: the
  * day's run its calls are recorded on, the owner's yes, and a wait that ends in time.
  */
-import { prismaDouble, thesisRow, agentConfigRow, REPLAY_ACCOUNT_ID as ACCOUNT, REPLAY_ANALYST_ID as ANALYST, REPLAY_USER_ID as USER, type PrismaDouble, type Row } from "@/lib/replay";
+import { prismaDouble, thesisRow, agentConfigRow, positionRow, REPLAY_ACCOUNT_ID as ACCOUNT, REPLAY_ANALYST_ID as ANALYST, REPLAY_USER_ID as USER, type PrismaDouble, type Row } from "@/lib/replay";
 
 let mockDb: PrismaDouble;
 jest.mock("@/lib/prisma", () => ({ prisma: new Proxy({}, { get: (_t, model: string) => (mockDb as unknown as Record<string, unknown>)[model] }) }));
 const mockSent: Array<{ name: string; data: Record<string, unknown> }> = [];
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: () => ({}), send: async (event: { name: string; data: Record<string, unknown> }) => void mockSent.push(event) } }));
+const mockCancel = jest.fn();
+jest.mock("@/lib/alpaca", () => ({ ...jest.requireActual("@/lib/alpaca"), cancelOrder: (...a: unknown[]) => mockCancel(...a) }));
 jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: async () => null }));
 
 import { SAID_NO } from "@/lib/agent/owners-yes";
@@ -24,12 +26,13 @@ const WATCH = [
 beforeEach(() => {
   mockDb = prismaDouble({
     agentConfig: [agentConfigRow({ id: ANALYST, name: "Momentum" })],
-    thesis: [thesisRow({ id: "eme", ticker: "EME", status: "WATCHING", direction: "LONG", analystId: ANALYST, triggers: WATCH as Row[] })],
+    thesis: [thesisRow({ id: "eme", ticker: "EME", status: "WATCHING", direction: "LONG", analystId: ANALYST, triggers: structuredClone(WATCH) as Row[] })],
   });
   // The row lock a real transaction takes on the run (run-thread.ts): one at a time.
   let last: Promise<unknown> = Promise.resolve();
   (mockDb as unknown as { $transaction: unknown }).$transaction = (work: (tx: unknown) => Promise<unknown>) => (last = last.catch(() => {}).then(() => work(mockDb)));
   mockSent.length = 0;
+  mockCancel.mockReset();
   process.env.ENCRYPTION_KEY = "ab".repeat(32);
   for (const level of ["log", "warn", "error"] as const) jest.spyOn(console, level).mockImplementation(() => {});
   jest.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({}, { status: 404 }));
@@ -169,6 +172,57 @@ it("a buy is made Auto by the owner in Hindsight, not by an app", async () => {
   const said = await call("edit_triggers", { thesis_id: "eme", edit: [{ id: "buy", fire_mode: "DO_IT" }] });
   expect(triggers().find((t) => t.id === "buy")!.fireMode).not.toBe("DO_IT");
   expect(said.content[0].text).toContain("Only the owner can make a buy, add or trim Auto");
+});
+
+it("a trigger the owner set is his to change, not an app's", async () => {
+  Object.assign(triggers()[0], { source: "PRINCIPAL" });
+  const said = await call("edit_triggers", { thesis_id: "eme", edit: [{ id: "buy", value: 540, reason: "The shelf moved down." }] });
+  expect(said.content[0].text).toContain("only the owner changes or removes it");
+  expect(triggers()[0]).toMatchObject({ predicate: { value: 560 }, source: "PRINCIPAL" });
+});
+
+describe("a trade is not an app's to change", () => {
+  const buy = (status: string, positionStatus: string) => {
+    const position = positionRow({ id: "pos", symbol: "EME", status: positionStatus, quantity: 10, analystId: ANALYST });
+    mockDb.store.position.push(position);
+    mockDb.store.order.push({ id: "order", positionId: "pos", position, userId: USER, accountId: ACCOUNT, environment: "PAPER", symbol: "EME", side: "BUY", quantity: 10, status, intent: "OPEN", thesisId: "eme", alpacaOrderId: status === "PENDING" ? "alp_1" : null, createdAt: new Date() } as Row);
+  };
+  const book = () => structuredClone([mockDb.store.thesis, mockDb.store.order, mockDb.store.position, mockDb.store.thesisUpdate]);
+  const REASON = "The base broke on volume, so there is nothing left to wait for.";
+  const TOOLS = [["stop_watching", { thesis_id: "eme", reason: REASON }], ["pass_on_stock", { ticker: "EME", analyst_id: ANALYST, reason: REASON }]] as const;
+  const WAITS = [["AWAITING_APPROVAL", "PENDING_APPROVAL", "waiting for the owner's answer"], ["PENDING", "OPEN", "approved that hasn't filled"]] as const;
+  const cases = TOOLS.flatMap(([tool, args]) => WAITS.map(([order, position, why]) => [tool, order, args, position, why] as const));
+
+  it.each(cases)("%s with a buy %s: refused in words, and nothing is written or cancelled", async (tool, order, args, position, why) => {
+    buy(order, position);
+    const before = book();
+    const said = await call(tool, args);
+    expect(said.content[0].text).toContain(why);
+    expect(said.content[0].text).toContain("in Hindsight");
+    expect(book()).toEqual(before);
+    expect(mockCancel).not.toHaveBeenCalled();
+  });
+
+  it.each(TOOLS)("%s: a buy proposed as the watch was ending keeps the watch too", async (tool, args) => {
+    buy("AWAITING_APPROVAL", "PENDING_APPROVAL");
+    (mockDb.order as unknown as Record<string, unknown>).findFirst = async () => null;
+    expect((await call(tool, args)).content[0].text).toContain("waiting for the owner's answer");
+    expect(mockDb.store.order[0]).toMatchObject({ status: "AWAITING_APPROVAL" });
+    expect(mockDb.store.thesisUpdate).toHaveLength(0);
+  });
+
+  it.each(TOOLS)("%s with no buy on the stock ends the watch", async (tool, args) => {
+    await call(tool, args);
+    expect(mockDb.store.thesis[0]).toMatchObject({ status: "RETIRED", retiredReason: "DROPPED" });
+  });
+
+  it("taking the buy trigger off leaves a buy that waits as it is", async () => {
+    buy("AWAITING_APPROVAL", "PENDING_APPROVAL");
+    const [, order, position] = book();
+    await call("edit_triggers", { thesis_id: "eme", remove: [{ id: "buy", reason: "The shelf at $560 no longer holds the chart." }] });
+    expect(triggers().map((t) => t.id)).toEqual(["sw"]);
+    expect([mockDb.store.order, mockDb.store.position]).toEqual([order, position]);
+  });
 });
 
 describe("the Writer", () => {

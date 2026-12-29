@@ -150,11 +150,9 @@ describe("an agent's trigger ops (TRV, watched, 2026-10-22)", () => {
 
   it("an agent can't make TRV's buy Auto, unless it acts on the owner's word (his chat)", () => {
     const buy: Trigger = { id: "6e111cb3-34f8-4d89-a2f5-f7ceff7f8f4b", action: "ENTER", fireMode: "ASK_NOW", predicate: { watch: "price", is: "above", value: 398.7, settings: { close: true } }, rationale: "I buy when it breaks above $398.70."};
-    const edit = (ownersWord: boolean, fromApp = false) => applyTriggerOps({ stored: [floor, buy], ops: [{ op: "edit", id: buy.id, fireMode: "DO_IT" }], direction: "LONG", status: "WATCHING", actor: "AGENT", ownersWord, fromApp, mintId: () => "new" });
+    const edit = (ownersWord: boolean) => applyTriggerOps({ stored: [floor, buy], ops: [{ op: "edit", id: buy.id, fireMode: "DO_IT" }], direction: "LONG", status: "WATCHING", actor: "AGENT", ownersWord, mintId: () => "new" });
     expect(edit(false).results[0]).toMatchObject({ ok: false, reason: "Only the owner can make a buy, add or trim Auto. Use Send to Agent." });
     expect(edit(true).results[0]).toMatchObject({ ok: true });
-    // Through an app he connected it is not made Auto: he does that himself, in Hindsight.
-    expect(edit(true, true).results[0]).toMatchObject({ ok: false, reason: "Only the owner can make a buy, add or trim Auto. Use Send to Agent." });
     // The owner's Auto-buy: an agent may still move its level, and it stays Auto.
     const owners = { ...buy, fireMode: "DO_IT" as const };
     const moved = applyTriggerOps({ stored: [floor, owners], ops: [{ op: "edit", id: buy.id, value: 401, rationale: "I buy when it clears $401, the new shelf." }], direction: "LONG", status: "WATCHING", actor: "AGENT", currentPrice: 395, mintId: () => "new" });

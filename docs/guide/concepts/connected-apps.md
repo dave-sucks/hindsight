@@ -2,7 +2,7 @@
 
 **You can ask about your desk from ChatGPT or Claude.** Connect one once, and its model reads your analysts, stocks, trades and account with the same tools the chat here uses. If you turn Read only off, it can also change a stock's thesis the way the chat can.
 
-It cannot buy, sell, add, or answer a proposal. Those stay in Hindsight.
+It cannot buy, sell, add, answer a proposal, or change one that waits. Those stay in Hindsight.
 
 ## What a connected app can do
 
@@ -44,8 +44,8 @@ With Read only off, it can also change a stock, each change under the same rules
 
 Four things to know about those:
 
-- **Stopping a watch, or passing on a stock we watch, takes back a buy on it.** A buy waiting for your answer is withdrawn, and one you approved that hasn't filled is cancelled, exactly as when you do it in the chat.
-- **A trigger can lead to a trade later.** When one fires, it does what it says: the stock's analyst looks, or a sale set to Auto sells. Every trade still goes through your approval switch. Making a buy, add or trim Auto is yours alone, in Hindsight.
+- **A stock with a buy under way stays watched.** While a buy waits for your answer, or one you approved hasn't filled, the app can't stop the watch or pass on the stock. It is told why, and that the buy is yours to answer here first.
+- **A trigger can lead to a trade later.** When one fires, it does what it says: the stock's analyst looks, or a sale set to Auto sells. Every trade still goes through your approval switch. Making a buy, add or trim Auto is yours alone, in Hindsight. So is changing a trigger you set yourself: the app may only tighten your floor.
 - **What your settings keep for you, it asks you.** Lowering a floor is one. An app that can show you the question does, with Approve and Deny, and your answer counts for that one change. An app that can't is refused, and you make the change here.
 - **Its note is saved as yours.** The app's model is told to write a note only in your words, when you ask, and the analyst reads your notes first.
 
@@ -110,7 +110,7 @@ If you disconnect an app and connect it again, you may see **"Connect once more"
 - **One way to run a tool:** `runTool` in `lib/agent/engine/calls.ts`, which an agent's up-front calls use too. `lib/mcp/server.ts` turns its answer into the protocol's: the model's text, and the full result under `hindsight/result` in `_meta` for a view to draw.
 - **The day's run:** `lib/runs/app-run.ts` names it (one id per connection, account, book and New York day) and says its page takes no messages; `lib/mcp/day-run.ts` opens it on the first call and adds each call to its thread.
 - **The owner's yes:** `lib/mcp/ask.ts`, the protocol's own question (elicitation), for an app that speaks the 2026-07-28 revision and says it can ask. The tool decides when, as in the chat (`lib/agent/owners-yes.ts`).
-- **What an app may not do that the chat may:** `fromApp` on `ToolContext`. It carries how long the app waits for one call, which caps `wait_for_thesis_refresh`, and keeps Auto on a buy, add or trim to the owner.
+- **What an app may not do that the chat may:** `fromApp` on `ToolContext`. It carries how long the app waits for one call, which caps `wait_for_thesis_refresh`. The save (`saveThesis`) gives an app no more say over triggers than an analyst has: Auto on a buy, add or trim is the owner's, and so is a trigger he set. A watch with a buy waiting or not yet filled is kept (`lib/proposals/watch-ends.ts`).
 - **What the app is told:** `lib/mcp/instructions.md`.
 - **Who is calling:** `loadCaller` in `lib/mcp/context.ts`, from the token (`readToken`, `lib/mcp/sign-in.ts`, checked against Supabase's public key), the member's account and role, and the connection. A missing or disconnected connection, or one on another account, is a 401.
 - **The connection:** `McpConnection` in `prisma/schema.prisma`, one row per member and app.

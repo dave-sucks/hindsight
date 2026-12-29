@@ -18,7 +18,7 @@ import { typedPriceOf } from "@/lib/agent/triggers/price-levels";
 import { actionProblem, POSITION_ON_A_WATCH, readsThePosition, shapeOf } from "@/lib/agent/triggers/condition";
 import { fireModeProblem } from "@/lib/agent/triggers/fire-mode";
 import { writeThesisUpdate } from "@/lib/agent/thesis-updates";
-import { ANALYST_PASSED, endWatch } from "@/lib/proposals/watch-ends";
+import { ANALYST_PASSED, endWatch, whyAnAppWaits } from "@/lib/proposals/watch-ends";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { randomUUID } from "node:crypto";
@@ -146,6 +146,9 @@ export const recordThesis = defineTool({
             },
             select: { id: true, direction: true, quantity: true },
           });
+          // An unfilled buy's position is open too: an app is told of the buy, not that we hold the stock.
+          const buyStands = heldPosition && ctx.fromApp ? await whyAnAppWaits(args.ticker, { intent: "OPEN", positionId: heldPosition.id }) : null;
+          if (buyStands) return { summary: buyStands, data: { thesis_id: null, status: "FAILED" as const, ticker: args.ticker, note: buyStands }, sources: [] };
           if (heldPosition) {
             console.warn(
               `[record-thesis] Analyst=${ctx.analystId} ticker=${args.ticker} REJECTED — PASS thesis on held position (${heldPosition.direction} ${heldPosition.quantity} sh).`
@@ -629,6 +632,7 @@ export const recordThesis = defineTool({
             thesisId: parentId,
             reason: narrativeText || "The research says pass.",
             buysWhy: ANALYST_PASSED,
+            fromApp: ctx.fromApp != null,
             line: { type: "STATUS_CHANGED", summary: `Stopped watching ${args.ticker}: the research says pass`, rationale: narrativeText || undefined, runId: ctx.runId, priceAtTime: priceNow },
           });
           if (out.refused) {
