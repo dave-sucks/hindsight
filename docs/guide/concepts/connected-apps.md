@@ -38,11 +38,11 @@ Each app you connect has two settings, picked when you approve it and changed an
 
 ## Before the first connection
 
-Three things to switch on in the Supabase dashboard, once, in the Hindsight project:
+One thing to switch on in the Supabase dashboard, once, in the Hindsight project, and a look at two others:
 
 1. Go to **Authentication → URL Configuration** and check that **Site URL** is Hindsight's own address, the one you open the app at.
 2. Go to **Authentication → OAuth Server** and turn the OAuth server on. Set **Authorization Path** to `/oauth/consent`. On the same page turn on **dynamic client registration**, which lets ChatGPT and Claude introduce themselves. Save.
-3. Go to **Project Settings → JWT Keys** and look at the current key. It should be an ECC (P-256) key. If it still says Legacy HS256, choose **Rotate keys**. Nobody is signed out.
+3. Go to **Project Settings → JWT Keys**. The current key should be an ECC (P-256) one, and this project already has it, so there should be nothing to do. Only if the current key says Legacy HS256, choose **Rotate keys**. Nobody is signed out.
 
 Until step 2 is done, no app can sign in.
 
