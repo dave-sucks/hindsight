@@ -5,9 +5,9 @@ import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
 import type { UIMessage } from "ai";
 import type { TranscriptRowData } from "@/components/ui/transcript-row";
 import { ACCOUNT_RUN_NAMES } from "@/lib/runs/modes";
-import { appRunName, takesNoMessages } from "@/lib/runs/app-run";
+import { appRunName, isAppRun, takesNoMessages } from "@/lib/runs/app-run";
 import { loadRunRequests } from "@/lib/agent/run-requests";
-import { THREAD_ROWS, threadOf } from "@/lib/agent/run-thread";
+import { loadThreadPage, THREAD_ROWS, threadOf } from "@/lib/agent/run-thread";
 import { shownOn } from "@/lib/agent/book-card";
 import { failedEnding, isWaiting, leftOpen } from "@/lib/runs/ending";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -38,7 +38,8 @@ export default async function RunPage({
       // The single transcript a segment run produces (mirror of theses
       // for analyst runs) — fed into AgentChat as the Transcript tab.
       segmentTranscript: true,
-      messages: THREAD_ROWS,
+      // An app's day is read a page at a time, below; any other run's thread is read whole.
+      messages: { ...THREAD_ROWS, take: isAppRun(id) ? 0 : undefined },
     },
   });
 
@@ -62,11 +63,14 @@ export default async function RunPage({
   // 5-minute job writes that ending (end-stale-runs.ts); a page only reads.
   const open = leftOpen(run);
 
+  // An app's day opens on its latest calls; the page asks for the ones before them.
+  const day = isAppRun(run.id) ? await loadThreadPage(run.id) : null;
+
   // Parse persisted messages for completed/failed runs
   let persistedMessages: UIMessage[] | null = null;
   if (run.status === "COMPLETE" || run.status === "FAILED" || open) {
     try {
-      const saved = threadOf(run.messages);
+      const saved = day ? day.messages : threadOf(run.messages);
       if (saved && saved.length > 0) persistedMessages = convertPersistedToUIMessages(saved);
     } catch {
       // A malformed message — will show empty state
@@ -163,6 +167,7 @@ export default async function RunPage({
             requests={requests}
             shown={shown}
             messages={persistedMessages ?? undefined}
+            earlier={day?.earlier}
             transcript={transcriptForChat}
           />
         ) : (

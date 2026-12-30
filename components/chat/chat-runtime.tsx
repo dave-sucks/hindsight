@@ -16,7 +16,8 @@
  * owner's yes (lib/agent/owners-yes.ts): `useOwnersAnswer` gives the card the
  * SDK's `addToolApprovalResponse`, and his answer goes back on its own
  * (`lastAssistantMessageIsCompleteWithApprovalResponses`), where the server
- * runs the call he approved or tells the agent no.
+ * runs the call he approved or tells the agent no. `useAddEarlier` puts
+ * messages above the ones it holds (an app's day, read a page at a time).
  */
 
 import { createContext, useContext, useRef, useMemo, type ReactNode } from "react";
@@ -47,6 +48,13 @@ const OwnersAnswerContext = createContext<OwnersAnswer | null>(null);
 /** How the page answers a call that waits for the owner's yes; null outside a chat. */
 export function useOwnersAnswer(): OwnersAnswer | null {
   return useContext(OwnersAnswerContext);
+}
+
+const AddEarlierContext = createContext<((earlier: UIMessage[]) => void) | null>(null);
+
+/** How the page adds messages above the ones it has; null outside a chat. */
+export function useAddEarlier(): ((earlier: UIMessage[]) => void) | null {
+  return useContext(AddEarlierContext);
 }
 
 export function ChatRuntime({ api, body, messages, onData, children }: ChatRuntimeProps) {
@@ -81,12 +89,20 @@ export function ChatRuntime({ api, body, messages, onData, children }: ChatRunti
   });
   const drawn = useMemo(() => joinCutSentences(chat.messages), [chat.messages]);
   const runtime = useAISDKRuntime({ ...chat, messages: drawn });
-  const { addToolApprovalResponse } = chat;
+  const { addToolApprovalResponse, setMessages } = chat;
   const answer = useMemo<OwnersAnswer>(() => (a) => void addToolApprovalResponse(a), [addToolApprovalResponse]);
+  const addEarlier = useMemo(
+    () => (earlier: UIMessage[]) =>
+      // Each page numbers its messages from zero, so they are told apart by how many were here before them.
+      setMessages((now) => [...earlier.map((m) => ({ ...m, id: `${now.length}-${m.id}` })), ...now]),
+    [setMessages],
+  );
 
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <OwnersAnswerContext.Provider value={answer}>{children}</OwnersAnswerContext.Provider>
+      <OwnersAnswerContext.Provider value={answer}>
+        <AddEarlierContext.Provider value={addEarlier}>{children}</AddEarlierContext.Provider>
+      </OwnersAnswerContext.Provider>
     </AssistantRuntimeProvider>
   );
 }

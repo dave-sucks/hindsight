@@ -102,6 +102,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
 
   if (blocks.length === 0) return null;
 
+  // Each row is keyed by its call, so one left open stays open on the same call when earlier calls are added above it.
   return (
     <>
       {blocks.map((block, idx) => {
@@ -121,7 +122,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
           const isLoading = rawResult === undefined && part.state !== "output-available";
           return (
             <ToolCallRow
-              key={`solo-${index}`}
+              key={`solo-${part.toolCallId ?? index}`}
               toolName={part.toolName}
               toolCallId={part.toolCallId}
               args={args as Record<string, unknown>}
@@ -212,7 +213,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
                 const isLoading = rawResult === undefined && part.state !== "output-available";
                 return (
                   <ToolCallRow
-                    key={index}
+                    key={part.toolCallId ?? index}
                     toolName={part.toolName}
                     toolCallId={part.toolCallId}
                     args={args as Record<string, unknown>}
@@ -224,7 +225,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
                 );
               });
         return (
-          <ToolProgress key={`group-${idx}`} defaultOpen={groupShown}>
+          <ToolProgress key={`group-${block.parts[0].part.toolCallId ?? idx}`} defaultOpen={groupShown}>
             <ToolProgressHeader
               loading={loadingAny}
               icon={searches ? toolIcon("web_search") : undefined}
