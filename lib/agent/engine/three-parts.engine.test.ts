@@ -121,7 +121,7 @@ const MORNING_RUN_OWN = readFileSync(join(__dirname, "agents", "morning-run.md")
 /** How you write and Reading a stock as the rules have them, from the heading on: both rewritten whole by the second read (How you write at a third of the length, Reading a stock as three habits), so no longer the old ones. lib/agent/voice.test.ts holds their words. */
 const HOW_YOU_WRITE = instructionText("rules.md").slice(instructionText("rules.md").indexOf("## How you write"));
 /** The chat's own text as its file has it, its imports left out: rewritten whole by unit 5.2 (Dec 3), so no longer the old one's. */
-const CHAT_OWN = readFileSync(join(__dirname, "agents", "chat.md"), "utf8").split(/\n@/)[0].trim();
+const CHAT_OWN = readFileSync(join(__dirname, "agents", "chat.md"), "utf8").replace(/^@.*$/gm, "").trim();
 
 const NOW = new Date("2026-11-17T15:55:00Z");
 /** The house rules with the line on weighing the Market and portfolio context back in. */

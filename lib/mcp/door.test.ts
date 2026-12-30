@@ -2,7 +2,7 @@
  * The door for outside apps, driven in-process as ChatGPT and Claude drive it: a token signed with a real key, the route,
  * and the reads. The database and Supabase's key address are stand-ins; the rest is the app's own code.
  */
-import { generateKeyPairSync, sign } from "node:crypto";
+import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { readFileSync } from "node:fs";
 
 const SUPABASE = "https://project.supabase.co";
@@ -40,13 +40,16 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { GET as metadata } from "@/app/.well-known/oauth-protected-resource/mcp/route";
 import { GET as rootMetadata } from "@/app/.well-known/oauth-protected-resource/route";
 import { GET, POST } from "@/app/mcp/route";
+import { GET as skillFile } from "@/app/mcp/skills/[name]/route";
 import { makeCalls } from "@/lib/agent/engine/calls";
+import { instructionText } from "@/lib/agent/engine/instructions";
 import { offeredTo, toolsetFor, type McpCaller } from "./context";
 import { lookOf } from "@/lib/agent/define-tool";
 import { RESULT_KEY, SAVE_ANALYST, VIEW_LOOKS, VIEW_RESOURCE_DOMAINS } from "@/mcp-views/contract";
 import { resourceOf, type ViewResource } from "@/mcp-views/resource";
 import { View } from "@/mcp-views/src/View";
 import { mcpInstructions } from "./server";
+import { skillText } from "./skills";
 import { MCP_TOOLS, SHOW, type McpToolName } from "./tools";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
@@ -155,6 +158,8 @@ const SHOWS: [name: string, title: string] = [SHOW, "Show it in Hindsight's view
 /** The ones that answer in words alone: every read. What Read only off adds carries the view. */
 const WORDS_ONLY = READS.map(([name]) => name);
 type Offered = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; annotations: { readOnlyHint: boolean; destructiveHint: boolean }; _meta?: { ui?: { resourceUri?: string; visibility?: string[] } } };
+/** The pages an app can read, without the skills' files the same list names. */
+const pagesOf = (listed: { result: { resources?: Array<{ uri: string }> } }) => listed.result.resources!.filter((r) => !r.uri.startsWith("skill://"));
 /** What an app gives its model: the list without the tools marked for the view alone. */
 const forTheModel = (tools: Offered[]) => tools.filter((t) => t._meta?.ui?.visibility?.includes("model") ?? true);
 
@@ -282,6 +287,54 @@ describe("what an app is offered", () => {
   });
 });
 
+describe("the skills an app can load", () => {
+  const SKILL = "advising-the-owner";
+  const uri = `skill://${SKILL}/SKILL.md`;
+  const EXTENSION = "io.modelcontextprotocol/skills";
+
+  it("each is listed, got and read whole, its size and digest the file's own, on any connection", async () => {
+    for (const readOnly of [true, false]) {
+      row!.readOnly = readOnly;
+      expect((await reply(await askNow("server/discover"))).result.capabilities).toMatchObject({ resources: {}, extensions: { [EXTENSION]: {} } });
+      const { skills } = (await reply(await askNow("skills/list"))).result;
+      const file = Buffer.from(skillText(SKILL));
+      expect(skills).toEqual([
+        {
+          uri,
+          frontmatter: { name: SKILL, description: expect.stringContaining("whenever the owner asks") },
+          resources: [{ uri, size: file.length, digest: `sha256:${createHash("sha256").update(file).digest("hex")}` }],
+        },
+      ]);
+      expect((await reply(await askNow("skills/get", { uri }))).result).toMatchObject({ skill: skills[0], resultType: "complete", ttlMs: expect.any(Number), cacheScope: expect.any(String) });
+      expect((await reply(await askNow("resources/read", { uri }))).result).toMatchObject({ contents: [{ uri, mimeType: "text/markdown", text: skillText(SKILL) }], resultType: "complete" });
+    }
+    expect((await reply(await askNow("skills/get", { uri: "skill://another/SKILL.md" }))).error).toMatchObject({ code: -32602 });
+  });
+
+  it("its words are the chat's own, every import expanded", () => {
+    const said = skillText(SKILL);
+    expect(said).not.toMatch(/^@\S+\.md$/m);
+    const chat = instructionText("chat.md");
+    const [advice, rules] = [said.slice(said.indexOf("## How you advise"), said.indexOf("## What holds every time")), said.slice(said.indexOf("## What holds every time"))];
+    expect(advice.trim()).toBe(instructionText("how-you-advise.md"));
+    expect(chat).toContain(advice);
+    expect(chat.endsWith(rules.trim())).toBe(true);
+  });
+
+  it("the log says which app asked for them, so a skill an app never loads shows", async () => {
+    await askNow("skills/list");
+    await askNow("skills/get", { uri });
+    const lines = (console.log as jest.Mock).mock.calls.map(([line]) => String(line));
+    expect(lines).toEqual(expect.arrayContaining([expect.stringMatching(/^\[mcp\] ChatGPT skills\/list /), expect.stringContaining(`[mcp] ChatGPT skills/get ${uri} `)]));
+  });
+
+  it("the same file is one address on the app, for an app given it by hand", async () => {
+    const get = (name: string) => skillFile(new Request(`https://hindsight.test/mcp/skills/${name}`), { params: Promise.resolve({ name }) });
+    expect(await (await get(SKILL)).text()).toBe(skillText(SKILL));
+    for (const other of ["another", "..", "../skills"]) expect((await get(other)).status).toBe(404);
+  });
+});
+
 const caller: McpCaller = { connectionId: "conn_1", clientName: "ChatGPT", clientId: "app_1", userId: "user_1", accountId: "acct_1", environment: "LIVE", readOnly: false, expiresAt: 0 };
 
 describe("the view an app draws the replies in", () => {
@@ -300,7 +353,7 @@ describe("the view an app draws the replies in", () => {
       expect(tools.map((t) => [t.name, t._meta?.ui?.resourceUri])).toEqual(tools.map((t) => [t.name, WORDS_ONLY.includes(t.name) ? undefined : uri]));
       // Each one the page is asked to draw has a look it draws.
       for (const t of tools) if (t.name !== SHOW && t._meta) expect([t.name, (VIEW_LOOKS as readonly unknown[]).includes(lookOf(toolset[t.name]))]).toEqual([t.name, true]);
-      expect((await reply(await send("resources/list"))).result.resources).toEqual([expect.objectContaining({ ...page, _meta: expect.objectContaining({ ui: expect.objectContaining(page._meta.ui) }) })]);
+      expect(pagesOf(await reply(await send("resources/list")))).toEqual([expect.objectContaining({ ...page, _meta: expect.objectContaining({ ui: expect.objectContaining(page._meta.ui) }) })]);
       const read = (await reply(await send("resources/read", { uri }))).result.contents;
       expect(read).toHaveLength(1);
       expect(read[0]).toMatchObject({ ...page, text: html });
@@ -312,7 +365,7 @@ describe("the view an app draws the replies in", () => {
     const old = "ui://hindsight/view-0123456789ab.html";
     for (const send of [ask, askNow]) {
       expect((await reply(await send("resources/read", { uri: old }))).result.contents).toEqual([expect.objectContaining({ uri: old, mimeType, text: html })]);
-      expect((await reply(await send("resources/list"))).result.resources.map((r: { uri: string }) => r.uri)).toEqual([today]);
+      expect(pagesOf(await reply(await send("resources/list"))).map((r) => r.uri)).toEqual([today]);
       for (const other of ["ui://hindsight/other.html", "ui://elsewhere/view-0123456789ab.html"]) expect((await reply(await send("resources/read", { uri: other }))).error).toBeTruthy();
     }
   });
@@ -321,8 +374,7 @@ describe("the view an app draws the replies in", () => {
     const say = async () => (await reply(await ask("tools/call", { name: "get_playbooks", arguments: {} }))).result.content;
     const withView = await say();
     mockView = null;
-    const hello = await reply(await ask("initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } }));
-    expect(hello.result.capabilities.resources).toBeUndefined();
+    expect(pagesOf(await reply(await ask("resources/list")))).toEqual([]);
     const tools = (await reply(await ask("tools/list"))).result.tools as Offered[];
     expect(tools.map((t) => t.name)).toEqual([...READS, ...CHANGES].map(([name]) => name));
     expect(tools.some((t) => t._meta?.ui)).toBe(false);

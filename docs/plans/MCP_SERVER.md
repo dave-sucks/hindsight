@@ -68,7 +68,7 @@ So the Agents page's Runs tab shows "ChatGPT · Dec 28", with each tool row, and
 
 One file, `lib/mcp/instructions.md`, sent as the server's instructions when the app connects. Its first 512 characters hold what matters most, as ChatGPT's guide asks (a writing guide, not a cut-off; Claude Code cuts at 4,096, 2,048 on older versions): what Hindsight is, that the analysts and the account are read first (`get_analysts`, `get_positions`), that every trade is a proposal the owner answers himself, and that a price is a trigger, never words in a note. It imports nothing and code writes none of it.
 
-This is the part that carries least. The chat's training (`chat.md`: lead with the call, the whole book with every trade, a waiting sale judged against the plan) reaches an outside model only as far as that app reads our text. Claude can also load longer material as a skill from the server, and the chat's advice text can be offered that way later. What does carry in full is everything the tools do: each reply states the consequence in numbers, and each refusal names the setting and the next move.
+This is the part that carries least. The chat's training (`chat.md`: lead with the call, the whole book with every trade, a waiting sale judged against the plan) reaches an outside model only as far as that app reads our text. So the chat's advice text is also a skill, `lib/mcp/skills/advising-the-owner/SKILL.md`, made of the chat's own files by import: Claude loads it from the server, and ChatGPT's copy is added to its plugin by hand. What does carry in full is everything the tools do: each reply states the consequence in numbers, and each refusal names the setting and the next move.
 
 ### The tools
 
@@ -143,7 +143,7 @@ One job each, merged in this order. Each is built by its own session and reviewe
 | 4 | a tool | A thesis written outside, saved through the Writer's save | A thesis written in ChatGPT is on the watchlist with its playbook's triggers; one that breaks a rule is refused with the fix |
 | 5 | a tool | A new analyst, or a change to one, with Create or Apply | An analyst built and one edited from outside, each saved on the owner's click |
 
-Later, judged on live conversations first: the chat's longer advice text offered as a skill, a framed page of the app, and the terminal client once Supabase allows it.
+The chat's longer advice text is offered as a skill (the guide's "What an app is taught"). Later, judged on live conversations first: a framed page of the app, and the terminal client once Supabase allows it.
 
 The guide gets a page (`docs/guide/concepts/connected-apps.md`) and a line in the architecture's "One place for each thing" in the PR that makes each true.
 

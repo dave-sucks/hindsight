@@ -130,10 +130,11 @@ describe("the instruction files", () => {
       post_trade_writeup: ["rules.md"],
       after_buy: ["rules.md"],
       morning_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md", "reading-stocks.md"],
+      // How it advises is its own file so an outside app's skill reads the same words (lib/mcp/skills/).
       // Chat can write an opinion (set_conviction), so it reads how one is written (the lead, Dec 4).
       // It moves a stock onto another playbook in the same words the two runs that trade read (the Dec 9 playbook reviews).
       // It proposes buys and judges the ones that wait, so it reads whether a stock is a buy and how a stop that doesn't fit is weighed in the same words.
-      chat: ["what-holds.md", "is-it-a-buy.md", "stop-doesnt-fit.md", "rules.md", "reading-stocks.md", "opinion-rules.md"],
+      chat: ["how-you-advise.md", "what-holds.md", "is-it-a-buy.md", "stop-doesnt-fit.md", "rules.md", "reading-stocks.md", "opinion-rules.md"],
       // Its notes land on a stock's Activity, so it reads how a note is written, and none of the rules for a run that decides (expert review F1-37).
       market_reviewer: ["reading-stocks.md", "how-you-write.md"],
       portfolio_digest: [],

@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { asSchema, type ToolSet } from "ai";
 import { z } from "zod";
-import { CLIENT_CAPABILITIES_META_KEY, fromJsonSchema, ResourceTemplate, type CallToolResult, type ClientCapabilities, type InputRequiredResult, type JsonSchemaValidator, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
+import { CLIENT_CAPABILITIES_META_KEY, fromJsonSchema, ResourceTemplate, type CallToolResult, type ClientCapabilities, type InputRequiredResult, type JsonSchemaValidator, type McpServer, type McpServerOptions, type ServerContext } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "mcp-handler";
 import { lookOf } from "@/lib/agent/define-tool";
 import { askOf, runTool } from "@/lib/agent/engine/calls";
@@ -21,6 +21,7 @@ import { draftReply, offerSave } from "./analysts";
 import { ownersAnswer } from "./ask";
 import { offeredTo, runFor, toolsetFor, type McpCaller } from "./context";
 import { openRun, saveCall } from "./day-run";
+import { mcpSkills } from "./skills";
 import { drawsItself, offeredTool, SHOW, type McpToolName } from "./tools";
 
 let instructions: string | null = null;
@@ -203,10 +204,13 @@ export async function answerRequest(req: Request, caller: McpCaller): Promise<Re
     if (view && draws) offerShow(server, caller, toolset, runId, view);
     if (clickable) offerSave(server, caller, runId);
   };
+  // Every option reaches the server, though mcp-handler's own type leaves this one out.
+  const skills: McpServerOptions = { extensions: [await mcpSkills()] };
   const handler = createMcpHandler(offer, {
+    ...skills,
     serverInfo: { name: "hindsight", version: "1.0.0" },
     instructions: mcpInstructions(),
-    capabilities: { tools: { listChanged: false }, ...(view ? { resources: { listChanged: false } } : {}) },
+    capabilities: { tools: { listChanged: false }, resources: { listChanged: false } },
     // Nothing here changes while an app is connected, so there is nothing to subscribe to.
     maxSubscriptions: 0,
   });
