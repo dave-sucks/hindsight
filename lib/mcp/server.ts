@@ -139,11 +139,12 @@ export function offerShow(server: McpServer, caller: McpCaller, toolset: ToolSet
       ...drawnIn(view),
     },
     async (asked, ctx) => {
-      const { read, input = {} } = (asked ?? {}) as { read?: string; input?: unknown };
+      // A model may put the read's arguments beside `read`: taken as its input, so they aren't dropped without a word.
+      const { read, input, ...beside } = (asked ?? {}) as { read?: string; input?: unknown };
       const name = reads.find((r) => r === read);
       if (!name) return failed(`${read ? `show can't draw ${read}` : "Name the read to draw in read"}. It draws one of these: ${reads.join(", ")}.`);
       try {
-        return shown(name, await answerCall(caller, runId, toolset, name, input, ctx));
+        return shown(name, await answerCall(caller, runId, toolset, name, input ?? beside, ctx));
       } catch (err) {
         return failed(err instanceof Error ? err.message : String(err));
       }

@@ -88,6 +88,10 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+/** Stops the clock for a test that compares two replies: each carries the time it was made. */
+const atOneTime = () =>
+  jest.useFakeTimers({ now: Date.now(), doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout", "queueMicrotask", "performance", "hrtime"] });
+
 const URL_ = "https://hindsight.test/mcp";
 const ask = (method: string, params: Record<string, unknown> = {}, bearer: string | null = token(), headers: Record<string, string> = {}) =>
   POST(
@@ -148,8 +152,8 @@ const CHANGES: Array<[name: string, title: string, readOnly: boolean, destructiv
 ];
 /** The one that draws a read, offered to an app that draws views: it is on no agent's list. */
 const SHOWS: [name: string, title: string] = [SHOW, "Show it in Hindsight's view"];
-/** The ones that answer in words alone: every read. What changed something, and the drafts the owner clicks, carry the view. */
-const WORDS_ONLY = [...READS.map(([name]) => name), "wait_for_thesis_refresh"];
+/** The ones that answer in words alone: every read. What Read only off adds carries the view. */
+const WORDS_ONLY = READS.map(([name]) => name);
 type Offered = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; annotations: { readOnlyHint: boolean; destructiveHint: boolean }; _meta?: { ui?: { resourceUri?: string; visibility?: string[] } } };
 /** What an app gives its model: the list without the tools marked for the view alone. */
 const forTheModel = (tools: Offered[]) => tools.filter((t) => t._meta?.ui?.visibility?.includes("model") ?? true);
@@ -330,6 +334,7 @@ describe("show: a read drawn on the owner's screen", () => {
   const show = async (args: Record<string, unknown>) => (await reply(await ask("tools/call", { name: SHOW, arguments: args }))).result;
 
   it("draws the read under the read's own name and arguments, and tells the model one line of it", async () => {
+    atOneTime();
     // Read only, as every connection starts.
     const input = { names: ["Post-earnings drift"] };
     const read = (await reply(await ask("tools/call", { name: "get_playbooks", arguments: input }))).result;
@@ -345,6 +350,16 @@ describe("show: a read drawn on the owner's screen", () => {
       ]);
       expect(read.content[0].text.length).toBeGreaterThan(text.length);
     }
+  });
+
+  it("arguments sent beside the read's name are the read's; with an input, the input alone is", async () => {
+    atOneTime();
+    const names = ["Post-earnings drift"];
+    const drawnWith = async (args: Record<string, unknown>) => (await show({ read: "get_playbooks", ...args }))._meta[RESULT_KEY];
+    const asked = await drawnWith({ input: { names } });
+    expect(asked.input).toEqual({ names });
+    expect(await drawnWith({ names })).toEqual(asked);
+    expect(await drawnWith({ input: { names }, analyst: "Momentum" })).toEqual(asked);
   });
 
   it("the drawing is the run page's own", async () => {
@@ -428,8 +443,7 @@ describe("each tool is the one our own agents use", () => {
   });
 
   it.each(Object.keys(MCP_TOOLS) as McpToolName[])("%s: the text an agent reads is the text the app reads", async (tool) => {
-    // A reply carries its own time, so both are read at one.
-    jest.useFakeTimers({ now: Date.now(), doNotFake: ["nextTick", "setImmediate", "clearImmediate", "setInterval", "clearInterval", "setTimeout", "clearTimeout", "queueMicrotask", "performance", "hrtime"] });
+    atOneTime();
     const input = ARGS[tool] ?? {};
     const bearer = token();
     const [ours] = await makeCalls({ id: "ChatGPT" as never, calls: [{ tool, input }] as never }, { toolset: await toolsetFor(caller) } as never);
