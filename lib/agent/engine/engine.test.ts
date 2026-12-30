@@ -249,7 +249,7 @@ describe("the portfolio digest", () => {
 });
 
 describe("the Market Reviewer", () => {
-  it("is sent its old instructions; the market, its last digest, the stock table, the headlines, the filings and the reports are its up-front calls; it opens a stock with get_stocks (ER-138)", async () => {
+  it("is sent its old instructions; the market, its last digest, the stock table, the headlines, the filings, the reports and the big moves are its up-front calls; it opens a stock with get_stocks (ER-138)", async () => {
     const built = composeAgentRequest(MARKET_REVIEWER, { now: NOW, environment: "LIVE" }, {
       calls: answered(MARKET_REVIEWER, {}, { get_market_context: "### Market numbers (as of 9:30 AM ET)\nn", get_writeups: "## Market Reviewer's write-up\nWritten Wed, Nov 11:\n\nd", get_news: "## Headlines on our stocks since the last close\nh" }),
     });
@@ -259,7 +259,7 @@ describe("the Market Reviewer", () => {
     expect(built.instructions).toBe(withEr205Reviewer(withEr204Reviewer(withEr189HReviewer(withEr189FReviewer(withEr189A(`${withEr187Releases(withOnceReviewer(withEr150MarketReviewer(withReviewerStockTable(withReviewerHeadlines(withReviewerPremarket(withF3ReviewerRatings(withF3ReviewerMoves(withF1ReviewerOwn(withMarketNote(withThesisFields(REVIEWER_GOLDEN.system)))))))))))}\n\n${instructionText("reading-stocks.md")}\n\n${instructionText("how-you-write.md")}`))))));
     expect(built.parts.map((p) => p.title)).toEqual(["Its instructions (market-reviewer.md)", "The date and account"]);
     expect(built.message).toBe(dateLine(NOW, "LIVE"));
-    expect(built.calls?.map((c) => c.tool)).toEqual(["get_market_context", "get_writeups", "get_stocks", "get_news", "get_sec_filings", "get_stocks"]);
+    expect(built.calls?.map((c) => c.tool)).toEqual(["get_market_context", "get_writeups", "get_stocks", "get_news", "get_sec_filings", "get_stocks", "get_stocks", "get_stocks"]);
     expect(MARKET_REVIEWER.tools).toEqual(["get_stocks", "web_search", "get_news", "get_sec_filings"]);
     expect(built.tools).toEqual(["get_stocks", "web_search", "get_news", "get_sec_filings"]);
     expect(providerToolNames(MARKET_REVIEWER)).toEqual(["OpenAI's web search"]);

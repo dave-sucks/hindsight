@@ -32,4 +32,12 @@ const READS: ReadonlyArray<readonly [string, string]> = [
   ["spend one search on it and read what was said.\n\nSpend the rest", "spend one search on it and read what was said. A filing's line says only what kind of filing it is: read the filing (get_sec_filings) before you write about it.\n\nSpend the rest"],
 ];
 
-export const withEr205Reviewer = (text: string) => swap(swap(text, REVIEWER), READS);
+/** Dec 30, 2026 (ER-326): the stocks that moved 5% or more are read for it, and a move nothing explains gets a search. */
+const MOVES: ReadonlyArray<readonly [string, string]> = [
+  [
+    "the material and serious filings of the last 4 days and the stocks that reported in the last 2 sessions, with how far their numbers came in from the estimates, are read for you before your first message (get_news, get_sec_filings, get_stocks): spend no search looking for more.",
+    "the material and serious filings of the last 4 days, the stocks that reported in the last 2 sessions, with how far their numbers came in from the estimates, and the ones that moved 5% or more in the last session are read for you before your first message (get_news, get_sec_filings, get_stocks): spend no search looking for more. A move among them that nothing you read explains gets one search for its reason.",
+  ],
+];
+
+export const withEr205Reviewer = (text: string) => swap(swap(swap(text, REVIEWER), READS), MOVES);

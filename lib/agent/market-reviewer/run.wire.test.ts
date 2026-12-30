@@ -69,6 +69,7 @@ jest.mock("@/lib/agent/tools", () => {
         execute: async (input: unknown) => {
           reads.push(input);
           if ((input as { detail?: string }).detail === "line") return { ok: true, summary: "## The stock table\nMU | held", data: {} };
+          if ((input as { sort_by?: string }).sort_by === "move_today") return { ok: true, summary: "None of our stocks moved 5% or more in the last session.", data: {} };
           if ((input as { ours?: string }).ours === "only") return { ok: true, summary: "None of our stocks reported in the last 2 sessions.", data: {} };
           return { ok: true, summary: "1 stock.", data: { theses: [{ ticker: "MU", status: "HOLDING", belief: "Memory prices keep rising into 2027.", kpis: ["Contract prices rise each quarter, checked at each report"] }] } };
         },
@@ -169,8 +170,8 @@ it("sends the same body and keeps the same record of it", async () => {
   expect(out.digest).toBe("### Market overview\n\nStocks fell.");
   expect(out.notes).toHaveLength(1);
   expect(out.searches).toEqual(["memory prices November 2026"]);
-  // Its stock table and the last 2 sessions' reports are read up front (ER-189 PR F, H); the headline on MU, held, leads to a read of MU at a row's depth, in the second request.
-  expect(reads).toEqual([{ detail: "line" }, { ours: "only", filters: [{ column: "sessions_since_report", max: 1 }], sort_by: "eps_surprise" }, { tickers: ["MU"], detail: "row" }]);
+  // Its stock table, the last 2 sessions' reports and the last session's big moves, up then down, are read up front (ER-189 PR F, H; ER-326); the headline on MU, held, leads to a read of MU at a row's depth, in the second request.
+  expect(reads).toEqual([{ detail: "line" }, { ours: "only", filters: [{ column: "sessions_since_report", max: 1 }], sort_by: "eps_surprise" }, { ours: "only", filters: [{ column: "move_today", min: 5 }], sort_by: "move_today" }, { ours: "only", filters: [{ column: "move_today", max: -5 }], sort_by: "move_today", sort: "asc" }, { tickers: ["MU"], detail: "row" }]);
   expect(sent).toHaveLength(2);
   // Its run page draws the read of MU it made itself, then its words: never its reply's JSON.
   const page = reviewThread(out.run) as Array<{ role: string; content: Array<{ type: string; toolName?: string; text?: string }> }>;

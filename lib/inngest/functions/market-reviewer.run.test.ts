@@ -189,9 +189,9 @@ describe("the 7:30 Market Reviewer", () => {
     expect(body.text.format).toMatchObject({ type: "json_schema", name: "market_review", strict: true });
     expect([...body.text.format.schema.properties.notes.items.properties.tickers.items.enum].sort()).toEqual(["ASML", "MU"]);
     // The AI SDK's roles, and its first message as a text part.
-    // Its six reads are made before the message, each a call and its reply (ER-189): the market, its last digest, the stock table, the headlines, the newest filings, the reports.
-    expect(body.input.map((m) => m.role)).toEqual(["developer", ...Array(12).fill(undefined), "user"]);
-    expect(body.input.filter((m) => m.type === "function_call").map((m) => m.name)).toEqual(["get_market_context", "get_writeups", "get_stocks", "get_news", "get_sec_filings", "get_stocks"]);
+    // Its eight reads are made before the message, each a call and its reply (ER-189): the market, its last digest, the stock table, the headlines, the newest filings, the reports, the big moves up, then down.
+    expect(body.input.map((m) => m.role)).toEqual(["developer", ...Array(16).fill(undefined), "user"]);
+    expect(body.input.filter((m) => m.type === "function_call").map((m) => m.name)).toEqual(["get_market_context", "get_writeups", "get_stocks", "get_news", "get_sec_filings", "get_stocks", "get_stocks", "get_stocks"]);
     const replies = body.input.filter((m) => m.type === "function_call_output").map((m) => String(m.output));
     const message = body.input[body.input.length - 1].content as Array<{ type: string; text: string }>;
     expect(message.map((p) => p.type)).toEqual(["input_text"]);
