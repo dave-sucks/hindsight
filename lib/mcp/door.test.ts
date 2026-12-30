@@ -248,9 +248,10 @@ describe("what an app is offered", () => {
     expect((result.tools as Offered[]).map((t) => t.name)).toEqual([...READS, ...CHANGES].map(([name]) => name));
   });
 
-  it("what an app is told when it connects fits the 512 characters ChatGPT reads", () => {
-    expect(mcpInstructions().length).toBeLessThanOrEqual(512);
-    expect(mcpInstructions()).toContain("Write a ticker as $NVDA");
+  it("what an app is told when it connects opens, in the 512 characters ChatGPT asks for first, with what matters most, and fits what every app reads whole", () => {
+    const first = mcpInstructions().slice(0, 512);
+    for (const said of ["Write a ticker as $NVDA", "Quote only numbers read in this chat", "call show", "No tool trades"]) expect(first).toContain(said);
+    expect(mcpInstructions().length).toBeLessThanOrEqual(2048);
   });
 
   it("Read only on, or a member who may only view: a call to one that changes something is refused, and nothing runs", async () => {
