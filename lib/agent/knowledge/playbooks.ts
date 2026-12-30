@@ -295,13 +295,21 @@ export function holdingLineOps(templates: Template[] | null, stored: Trigger[], 
   return { ops, notWritten };
 }
 
+/** How long after midnight Eastern a day's bar is finished and on the chart: 4:20 PM (getDailyBars). */
+const BAR_FINISHED_MS = (16 * 60 + 20) * 60_000;
+
 /**
  * The stock's own lines as the chart is read with them (`PriceStructureInput.lines`, the chart's `linesGap`): every
- * typed price they name, and the Eastern day the stock's thesis was written. Null for no stock.
+ * typed price they name, and the last finished day on the chart when the thesis was last written. A holding's is the
+ * writing its buy was made on: one refreshed since the buy reads the day it was first written. Null for no stock.
  */
-export function linesOf(stock: { triggers: readonly Pick<Trigger, "predicate">[]; createdAt: Date | null } | null | undefined): PriceStructureInput["lines"] {
+export function linesOf(
+  stock: { triggers: readonly Pick<Trigger, "predicate">[]; createdAt: Date | null; researchUpdatedAt: Date | null; boughtAt: Date | null } | null | undefined,
+): PriceStructureInput["lines"] {
   if (!stock) return null;
-  return { prices: typedPricesOf(stock.triggers), writtenOn: stock.createdAt ? etDay(stock.createdAt) : null };
+  const { createdAt, researchUpdatedAt, boughtAt } = stock;
+  const written = researchUpdatedAt && !(boughtAt && researchUpdatedAt > boughtAt) ? researchUpdatedAt : createdAt;
+  return { prices: typedPricesOf(stock.triggers), writtenOn: written ? etDay(new Date(written.getTime() - BAR_FINISHED_MS)) : null };
 }
 
 /** What a key reads its number from: the chart, the buy (null on a stock we only watch), its sale price, and on a holding bought out of a flag, that flag's high (`boughtFlagHigh`). */

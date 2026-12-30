@@ -395,7 +395,7 @@ export function replayMarket(input: ReplayInput): ReplayResult {
 
   function buy(ticker: string, st: StockState, d: Day, step: Step, price: number, t: Trigger, hist: DailyBar[], spyHist: DailyBar[]): boolean {
     // The chart at the buy is read with the watch's lines: the holding's gap lines come from the gap the watch was written on.
-    const lines = linesOf({ triggers: st.watch?.triggers.filter((x): x is Trigger => x != null) ?? [], createdAt: st.watch?.createdAt ?? null });
+    const lines = linesOf({ triggers: st.watch?.triggers.filter((x): x is Trigger => x != null) ?? [], createdAt: st.watch?.createdAt ?? null, researchUpdatedAt: null, boughtAt: null });
     const chart = computePriceStructure({ bars: hist, price, spyBars: spyHist, lines });
     if (!chart) return false;
     const floor = floorFor(setup, templates, price, chart, input.rules?.autoStop?.pct ?? FALLBACK_STOP_PCT);

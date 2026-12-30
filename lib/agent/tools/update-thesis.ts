@@ -451,6 +451,7 @@ export async function saveThesis(
       // The review clock's due date, for the line's link to the clock (ruleAnswered).
       lastReviewedAt: true,
       createdAt: true,
+      researchUpdatedAt: true,
     },
   });
 
@@ -1066,7 +1067,7 @@ export async function saveThesis(
     const floor = afterOff.find((t) => t.action === "EXIT" && levelSlotOf(t, direction) === "FLOOR");
     const position = named ? await openPositionOf(existing.id).catch(() => null) : null;
     const at = {
-      chart: holdingLinesNeedTheChart(templates) ? await loadFillChart(existing.ticker, linesOf({ triggers: afterOff, createdAt: existing.createdAt })) : null,
+      chart: holdingLinesNeedTheChart(templates) ? await loadFillChart(existing.ticker, linesOf({ triggers: afterOff, createdAt: existing.createdAt, researchUpdatedAt: existing.researchUpdatedAt, boughtAt: position?.openedAt ?? null })) : null,
       buy: position?.avgCost != null ? Number(position.avgCost) : null,
       sale: floor ? typedPriceOf(floor) : null,
       flagHigh: position ? await boughtFlagHigh(position.id) : null,
