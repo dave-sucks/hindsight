@@ -82,6 +82,13 @@ describe("an analyst (config-preview)", () => {
     expect(html).toContain("Drift Hunter");
     expect(button(html, "Create analyst")).not.toMatch(/ disabled=""/);
   });
+  it("its playbooks are listed by name, on a new analyst and in a change", () => {
+    const fresh = drawn(FIXTURES.newAnalyst);
+    expect(fresh).toContain("Post-earnings drift, Pullback to a rising moving average");
+    const change = drawn(FIXTURES.changedAnalyst);
+    expect(change).toContain("Post-earnings drift, Pullback to a rising moving average, Base breakout");
+    for (const id of ["PEAD", "MA_PULLBACK", "BASE_BREAKOUT"]) expect({ id, shown: fresh.includes(id) || change.includes(id) }).toEqual({ id, shown: false });
+  });
   it("where the click can't save there is no button, and a link to do it in Hindsight", () => {
     for (const [fixture, label, href] of [[FIXTURES.newAnalyst, "Create analyst", "/analysts/new"], [FIXTURES.changedAnalyst, "Apply changes", "/analysts"]] as const) {
       const html = drawn(fixture);

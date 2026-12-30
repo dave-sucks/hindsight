@@ -81,7 +81,7 @@ ChatGPT and Claude can draw Hindsight's answers as well as talk about them. Each
 - **A thesis the app saves** is one line, "Wrote theses · 1", that opens to its card.
 - **A trade waiting for you** is shown with its reason and an **Open in Hindsight** button. You answer it there, never in the chat.
 - **A change to an analyst** says which analyst it is and whether it trades Paper or Live, then shows each field that changes, before and after. Untick a field to leave it as it is.
-- **A new analyst** is a card with its strategy, playbooks, trade size, most positions, stocks to watch and any sectors. To change a value, ask the app for another draft, or create it and change it in its Settings. What the draft doesn't name starts at the usual defaults: buys only (never short), $8,000 a trade, 5 positions at most, $16,000 at most in one stock, the Paper account, a run every weekday, email alerts on, and a widest stop of 8% under the buy.
+- **A new analyst** is a card with its strategy, playbooks by name, trade size, most positions, stocks to watch and any sectors. To change a value, ask the app for another draft, or create it and change it in its Settings. What the draft doesn't name starts at the usual defaults: buys only (never short), $8,000 a trade, 5 positions at most, $16,000 at most in one stock, the Paper account, a run every weekday, email alerts on, and a widest stop of 8% under the buy.
 - **Once an analyst is saved,** a line says so with a button to it.
 - **Light or dark** follows the app. The picture is a snapshot from when it was asked: prices in it don't move.
 

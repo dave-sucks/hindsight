@@ -13,6 +13,7 @@ import {
 import { useToolUICallbacks } from "@/components/assistant-ui/tool-uis/tool-ui-shared";
 import { CHANGE_GROUPS, changedFields, splitDraft, type ChangeGroup, type DraftedChange } from "@/components/analysts/builder-config";
 import { watchlistAdds } from "@/lib/analyst-settings";
+import { playbookName } from "@/lib/agent/knowledge/setups";
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { cn } from "@/lib/utils";
 
@@ -28,8 +29,11 @@ type FieldKey = keyof AgentConfigData;
 function formatValue(key: FieldKey, val: unknown): string {
   if (val == null || val === "") return "—";
 
-  // Generic array of primitives (sectors, exclusionList)
-  if (Array.isArray(val)) return val.length === 0 ? "—" : val.join(", ");
+  // Generic array of primitives (sectors, exclusionList); playbooks are stored by id and read by name.
+  if (Array.isArray(val)) {
+    if (val.length === 0) return "—";
+    return (key === "setupIds" ? val.map((id) => playbookName(String(id))) : val).join(", ");
+  }
 
   if (
     (key === "tradeSize" ||

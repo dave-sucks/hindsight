@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { StockLogo } from "@/components/StockLogo";
 import { NEW_ANALYST_DEFAULTS as D } from "@/lib/analyst-settings";
+import { playbookName } from "@/lib/agent/knowledge/setups";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -129,7 +130,10 @@ export function AgentConfigCard({
           mono
         />
         <InfoRow label="Max Positions" value={String(maxOpenPositions)} mono />
-        <InfoRow label="Playbooks" value={setupIds.length ? setupIds.join(", ") : "Every playbook"} border={false} />
+        {/* The row's own value slot cuts a long line off, and names run long. */}
+        <InfoRow label="Playbooks" border={false}>
+          <span className="pl-3 text-right font-medium">{setupIds.length ? setupIds.map((id) => playbookName(id)).join(", ") : "Every playbook"}</span>
+        </InfoRow>
       </div>
 
       {/* ── Universe (sectors / market cap) ────────── */}

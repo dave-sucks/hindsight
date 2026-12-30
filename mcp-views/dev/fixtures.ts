@@ -37,7 +37,7 @@ When it's done: the drift fades, or the next report is near. It never holds thro
 
 const DRIFT_HUNTER: AgentConfigData = {
   name: "Drift Hunter", description: "Buys the drift after a strong report.", analystPrompt: "Post-earnings drift.",
-  directionBias: "LONG", setupIds: ["PEAD"], sectors: ["Information Technology"], tradeSize: 8000, maxOpenPositions: 5,
+  directionBias: "LONG", setupIds: ["PEAD", "MA_PULLBACK"], sectors: ["Information Technology"], tradeSize: 8000, maxOpenPositions: 5,
   watchlist: [{ symbol: "CRWD", reason: "The gap held after the report." }], exclusionList: [],
 };
 
@@ -90,7 +90,7 @@ export const FIXTURES = {
   newAnalyst: { tool: "suggest_new_analyst", result: ok("config-preview", "Drift Hunter", DRIFT_HUNTER), sealed: "sealed-new" },
   changedAnalyst: {
     tool: "suggest_analyst_change",
-    result: ok("config-preview", CHANGE_TO, { ...DRIFT_HUNTER, analystPrompt: STRATEGY, tradeSize: 10000, sectors: ["Information Technology", "Health Care"], watchlist: ["CRWD", "VRT"], ...NOW }),
+    result: ok("config-preview", CHANGE_TO, { ...DRIFT_HUNTER, analystPrompt: STRATEGY, setupIds: ["PEAD", "MA_PULLBACK", "BASE_BREAKOUT"], tradeSize: 10000, sectors: ["Information Technology", "Health Care"], watchlist: ["CRWD", "VRT"], ...NOW }),
     sealed: "sealed-change",
   },
   /** Only the strategy changes, and only past the part the row used to compare. */
