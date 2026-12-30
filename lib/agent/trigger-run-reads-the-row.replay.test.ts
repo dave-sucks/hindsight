@@ -31,14 +31,14 @@ const NEVER = ["recentCatalysts", "fundamentals", "latestEarnings", "catalystsAn
 const STANDING_KEYS = ["stock", "id", "situations", "triggers", "research"];
 /** What a row leaves for the read by name (ROW_FIELDS' `full`). */
 const IN_FULL_ONLY = ["company", "bear_case", "history"];
-const rowDepth = (row: Record<string, unknown>, saved: Record<string, unknown>, withIt: string[], without: string[]) => {
+const rowDepth = (row: Record<string, unknown>, saved: Record<string, unknown>, fired: string, withIt: string[], without: string[]) => {
   for (const k of [...STANDING_KEYS, ...withIt]) expect([k, k in row]).toEqual([k, true]);
   for (const k of [...NEVER, ...IN_FULL_ONLY, ...without]) expect([k, k in row]).toEqual([k, false]);
   expect(row).not.toHaveProperty("setup");
-  // The row builder's at a row's depth, field for field: no trigger carries its reason.
+  // The row builder's at a row's depth, field for field: only the trigger that fired carries its reason.
   const atRow = rowForModel(saved, { depth: "row" }) as Record<string, unknown>;
   for (const k of Object.keys(atRow)) expect([k, row[k]]).toEqual([k, atRow[k]]);
-  for (const line of row.triggers as string[]) expect(line).not.toMatch(/ · ".*" \[id /);
+  expect((row.triggers as string[]).filter((l) => / · ".*" \[id /.test(l)).map((l) => l.slice(-5, -1))).toEqual([fired.slice(0, 4)]);
 };
 const DELETED = ["THESIS (id:", "THE SETUP THIS PLAN WAS WRITTEN ON", "DEEP-RESEARCH EXCERPT", "CURRENT TRIGGER LADDER", "POSITION:\n"];
 /** The stock's Activity is the row's `said` and nothing else; these two stocks had only fires and edits, which no agent's list carries, so the row has none. */
@@ -111,12 +111,14 @@ describe("DOCU 2026-09-28: the pullback buy, read through get_stocks", () => {
     for (const k of ["playbook_checks", "setup"]) expect([k, k in rowForModel(saved)]).toEqual([k, false]);
     // A buy reads the chart numbers and the Street (the replay seeds no snapshot and no Street row, so those two are absent here), not its KPIs alone.
     // Plan checks were deleted (2026-11-13): no plan_checks line, and the writer's own read of the case waits for the review clock.
-    rowDepth(row, saved, ["kpis"], ["position", "plan_checks"]);
+    rowDepth(row, saved, fx.docu.fire.triggerId, ["kpis"], ["position", "plan_checks"]);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.docu.fire.triggerId.slice(0, 4)}`))).toMatch(/^Buy if below \$67 · met now, the price 1\.7% under it · fired 09-28 13:30 ET/);
     expect(prompt).toContain(rowText(row));
     expect(prompt).toContain(situationText("BUY_FIRED", false));
     expect(prompt).toContain(`(trigger ${fx.docu.fire.triggerId.slice(0, 4)}).`);
     for (const name of DELETED) expect([name, prompt.includes(name)]).toEqual([name, false]);
+    // The reason is on the row, so the fire's message leaves it out.
+    expect(prompt.split("Pullback to the rising 20-day: the plan's buy level.")).toHaveLength(2);
     saidOnce(prompt, "DOCU");
   });
 });
@@ -138,7 +140,7 @@ describe("NVDA 2026-10-08: the $236 floor on a held stock, read through get_stoc
     const full = rowForModel(saved) as Record<string, unknown>;
     for (const k of ["playbook_checks", "setup"]) expect([k, k in full]).toEqual([k, false]);
     // A sale signal reads the position and the KPIs, not the Street or the writer's dated read.
-    rowDepth(row, saved, ["kpis"], ["position", "watched"]);
+    rowDepth(row, saved, fx.nvda.fire.triggerId, ["kpis"], ["position", "watched"]);
     expect((row.triggers as string[]).find((l) => l.includes(`[id ${fx.nvda.fire.triggerId.slice(0, 4)}`))).toMatch(/^Sell if below \$236 · met now, the price 0\.7% under it · the floor: at it the position keeps \$587 of gain, 0\.6% of the account · fired 10-08 13:31 ET/);
     expect(prompt).toContain(rowText(row));
     expect(prompt).toContain(situationText("SALE_FIRED", true));

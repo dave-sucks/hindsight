@@ -153,7 +153,7 @@
          }
         },
         "detail": {
-         "description": "How much of every stock. line: a line each, one table. row: our stocks a block each, with the opinion whole, the other long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for a list or a screen.",
+         "description": "How much of every stock. line: a line each, one table. row: our stocks a block each, with the opinion whole, other long texts by their first sentence, reasons only on triggers that fired, Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for a list or a screen.",
          "type": "string",
          "enum": [
           "line",
@@ -837,7 +837,7 @@
           }
          },
          "detail": {
-          "description": "How much of every stock. line: a line each, one table. row: our stocks a block each, with the opinion whole, the other long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for a list or a screen.",
+          "description": "How much of every stock. line: a line each, one table. row: our stocks a block each, with the opinion whole, other long texts by their first sentence, reasons only on triggers that fired, Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for a list or a screen.",
           "type": "string",
           "enum": [
            "line",

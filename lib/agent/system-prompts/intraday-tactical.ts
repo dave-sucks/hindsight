@@ -150,7 +150,7 @@ function rowSaysNote(row: Record<string, unknown> | null | undefined, id: string
  * The message from the trigger check: the fire, said once. The trigger's
  * sentence (a trim's names its size), its price and its id; its note is said
  * here unless the stock's row already says it beside its id (a row read in
- * full does; one at a row's depth leaves every reason out). It ends when the facts end: what to do with them is each
+ * full does; one at a row's depth does while the fire is open). It ends when the facts end: what to do with them is each
  * agent's instructions, the same on every run (expert review F1-31). The post-trade write-up's head names the
  * Auto trade by its label ("Your Auto-sell on $MU fired: …", unit 5.6).
  */
