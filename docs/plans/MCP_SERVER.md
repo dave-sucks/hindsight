@@ -66,7 +66,7 @@ So the Agents page's Runs tab shows "ChatGPT · Dec 28", with each tool row, and
 
 ### What the outside model is told
 
-One file, `lib/mcp/instructions.md`, sent as the server's instructions when the app connects. It is short, because ChatGPT reads the first 512 characters most closely: what Hindsight is, that the analysts and the account are read first (`get_analysts`, `get_positions`), that every trade is a proposal the owner answers himself, and that a price is a trigger, never words in a note. It imports nothing and code writes none of it.
+One file, `lib/mcp/instructions.md`, sent as the server's instructions when the app connects. Its first 512 characters hold what matters most, as ChatGPT's guide asks (a writing guide, not a cut-off; Claude Code cuts at 4,096, 2,048 on older versions): what Hindsight is, that the analysts and the account are read first (`get_analysts`, `get_positions`), that every trade is a proposal the owner answers himself, and that a price is a trigger, never words in a note. It imports nothing and code writes none of it.
 
 This is the part that carries least. The chat's training (`chat.md`: lead with the call, the whole book with every trade, a waiting sale judged against the plan) reaches an outside model only as far as that app reads our text. Claude can also load longer material as a skill from the server, and the chat's advice text can be offered that way later. What does carry in full is everything the tools do: each reply states the consequence in numbers, and each refusal names the setting and the next move.
 
