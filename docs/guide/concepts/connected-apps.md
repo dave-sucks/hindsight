@@ -79,7 +79,7 @@ What you and the app said to each other stays in the app; Hindsight never sees i
 
 Ask to see something ("show me the NVDA thesis", "show my trades") and ChatGPT or Claude draws it as Hindsight does, with the same tables and rows you see on a run's page: your stocks with their prices and triggers, the trades, the market. The app's model is told it is on your screen, so it adds its own answer and doesn't write the same thing out again.
 
-What it reads to think is not drawn. A long piece of research can make many reads, and none of them fills the chat. What it changed is drawn, and so are an analyst it drafts and the thesis the Writer finishes for it.
+What it reads to think is not drawn. A long piece of research can make many reads, and none of them fills the chat. What it changed is drawn, and so is an analyst it drafts. While it waits for the Writer, a line says whether the thesis is finished.
 
 - **A stock's row opens its thesis,** in full screen where the app has one. **Back** returns to the list.
 - **A thesis the app saves** is one line, "Wrote theses · 1", that opens to its card.
