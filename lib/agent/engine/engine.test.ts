@@ -24,6 +24,7 @@ import { withNewToolNames } from "./__fixtures__/tool-renames";
 import { withEr189A } from "./__fixtures__/er-189-a-text";
 import { withEr189HDigest, withEr189HManager, withEr189HReviewer } from "./__fixtures__/er-189-h-text";
 import { withBestIdeaManager } from "./__fixtures__/best-idea-text";
+import { withManagerPlaybooks } from "./__fixtures__/manager-playbooks-text";
 import { withDeskReviewManager } from "./__fixtures__/desk-review-move-text";
 import { withEr189FManager, withEr189FReviewer } from "./__fixtures__/er-189-f-text";
 import { withEr204Reviewer } from "./__fixtures__/er-204-news-text";
@@ -193,7 +194,7 @@ describe("the Portfolio Manager", () => {
     // ER-208: it weighs a buy whose stop doesn't fit as the two runs that trade do, from their own file, before the rules.
     // ER-214: what the account is missing is the desk review's (./__fixtures__/desk-review-move-text.ts).
     // ER-266: it compares the best-rated stocks and names the one it would buy first (./__fixtures__/best-idea-text.ts).
-    expect(built.instructions).toBe(withBestIdeaManager(withDeskReviewManager(withEr189HManager(withEr189FManager(withEr189A(`${withEr189EManager(withRowByName(withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))))}${instructionText("stop-doesnt-fit.md")}\n\n${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`))))));
+    expect(built.instructions).toBe(withManagerPlaybooks(withBestIdeaManager(withDeskReviewManager(withEr189HManager(withEr189FManager(withEr189A(`${withEr189EManager(withRowByName(withWriteupLength(withOnceManager(withEr150MarketManager(withGetStocks(withAnalystsTableManager(withNoWatchCapManager(withToolsPr7Manager(withThreeNewStocks(withF1ManagerOwn(oldText.slice(0, rulesAt))))))))))))}${instructionText("stop-doesnt-fit.md")}\n\n${instructionText("rules.md")}\n${instructionText("reading-stocks.md")}`)))))));
     expect(built.message).toBe(dateLine(NOW, "LIVE"));
   });
 
@@ -204,12 +205,12 @@ describe("the Portfolio Manager", () => {
     const rows = [...cut("instructions", built.instructions).parts, ...cut("message", built.message).parts];
     expect(rows.map((r) => r.group)).toEqual(["Instructions", "Context"]);
     // Its one document, the files it imports marked where they start.
-    expect(rows[0].sections.map((s) => s.label)).toEqual(["portfolio-manager.md", "@stop-doesnt-fit.md", "portfolio-manager.md", "@rules.md", "portfolio-manager.md", "@reading-stocks.md"]);
+    expect(rows[0].sections.map((s) => s.label)).toEqual(["portfolio-manager.md", "@is-it-a-buy.md", "portfolio-manager.md", "@stop-doesnt-fit.md", "portfolio-manager.md", "@rules.md", "portfolio-manager.md", "@reading-stocks.md"]);
     expect(built.message).not.toContain("## Market and portfolio");
   });
 
   it("has the tools its old run listed, in the same order, with web search and filings after its reads (the screen is get_stocks, ER-150)", () => {
-    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_stocks", "get_writeups", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
+    expect(PORTFOLIO_MANAGER.tools).toEqual(["get_stocks", "get_playbooks", "get_writeups", "web_search", "get_sec_filings", "write_note", "place_trade", "add", "sell", "withdraw_trade", "dispatch_thesis_research", "propose_move"]);
   });
 
 });

@@ -119,11 +119,11 @@ describe("the instruction files", () => {
     expect(readdirSync(INSTRUCTIONS_DIR).filter((f) => f.endsWith(".md")).sort()).toEqual([...named].sort());
   });
 
-  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, the two runs that trade what holds every time, a stock on the watching playbook and buying, the chat and the Portfolio Manager how a buy's stop is weighed when it doesn't fit (which buying imports), the agents that read stocks how to read them, and the Market Reviewer how you write", () => {
+  it("an agent's instructions are one file: every agent that writes for you imports the rules, the Writer and the Holding refresh the research rules too, the two runs that trade what holds every time, a stock on the watching playbook and buying, the chat and the Portfolio Manager whether a stock is a buy and how its stop is weighed when it doesn't fit (which buying imports), the agents that read stocks how to read them, and the Market Reviewer how you write", () => {
     const imports = Object.fromEntries(AGENTS.map((r) => [r.id, importsOf(ownFile(r)!)]));
     expect(imports).toEqual({
-      // It proposes buys, so it weighs a stop that doesn't fit as the two runs that trade do (ER-208); the triggers are the analyst's, so not the rest of buying.md.
-      portfolio_manager: ["stop-doesnt-fit.md", "rules.md", "reading-stocks.md"],
+      // It proposes buys and says approve or decline on the ones that wait, so it judges a buy and a stop that doesn't fit as the two runs that trade do; the triggers are the analyst's, so not the rest of buying.md.
+      portfolio_manager: ["is-it-a-buy.md", "stop-doesnt-fit.md", "rules.md", "reading-stocks.md"],
       writer: ["rules.md", "research-rules.md"],
       holding_refresh: ["rules.md", "research-rules.md"],
       trigger_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md", "reading-stocks.md"],
