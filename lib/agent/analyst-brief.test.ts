@@ -134,7 +134,7 @@ describe("every door reads the same brief, once", () => {
 
   // The room is the end of its rules in get_analysts' reply (ER-189).
   it("the morning run: the brief with its room line, once", () => {
-    const open = { open: 3, max: 5, held: ["MRNA", "IONS"] };
+    const open = { open: 2, max: 5, held: ["MRNA", "IONS"] };
     const room = capacityLine(open)!;
     expect(count(prompts.daily, analystBrief(CATALYST, open))).toBe(1);
     expect(count(prompts.daily, room)).toBe(1);
