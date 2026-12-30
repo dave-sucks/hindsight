@@ -132,8 +132,8 @@ describe("the instruction files", () => {
       morning_run: ["what-holds.md", "buying.md", "how-a-review-ends.md", "rules.md", "reading-stocks.md"],
       // Chat can write an opinion (set_conviction), so it reads how one is written (the lead, Dec 4).
       // It moves a stock onto another playbook in the same words the two runs that trade read (the Dec 9 playbook reviews).
-      // It proposes buys too, and weighs a stop that doesn't fit the same way (ER-208).
-      chat: ["what-holds.md", "stop-doesnt-fit.md", "rules.md", "reading-stocks.md", "opinion-rules.md"],
+      // It proposes buys and judges the ones that wait, so it reads whether a stock is a buy and how a stop that doesn't fit is weighed in the same words.
+      chat: ["what-holds.md", "is-it-a-buy.md", "stop-doesnt-fit.md", "rules.md", "reading-stocks.md", "opinion-rules.md"],
       // Its notes land on a stock's Activity, so it reads how a note is written, and none of the rules for a run that decides (expert review F1-37).
       market_reviewer: ["reading-stocks.md", "how-you-write.md"],
       portfolio_digest: [],
@@ -154,6 +154,8 @@ describe("the instruction files", () => {
     // Only how the stop is weighed is shared: what to do then names withdraw_trade, which the chat lacks, so it stays in buying.md.
     expect(instructionText("buying.md")).toContain(`\n\n${instructionText("stop-doesnt-fit.md")}\n\nWhen the reply to a buy says a normal day can reach its stop`);
     expect(instructionText("stop-doesnt-fit.md")).not.toContain("withdraw_trade");
+    // Whether the stock is a buy comes first, before what to do with one that waits.
+    expect(instructionText("buying.md").startsWith(`${instructionText("is-it-a-buy.md")}\n\n## When a buy is taken back`)).toBe(true);
   });
 
   it("is plain text: no ${…} left from a template, and each ends in one newline", () => {

@@ -1,3 +1,5 @@
+@is-it-a-buy.md
+
 ## When a buy is taken back, passed on or declined
 
 A buy waiting for the owner is the order its trigger already placed. The price is past that trigger's line because it fired there, and the buy was proposed at that price: it is not a buy the stock has run past, nor an old buy left standing. While it waits, the same trigger firing again makes no second buy. Judge the waiting buy from the price it was proposed at and what came since.
