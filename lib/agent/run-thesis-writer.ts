@@ -1665,21 +1665,25 @@ function writerEditTriggers(edit: ToolSet[string], o: { ticker: string; runStock
 }
 
 /**
- * The owner's Twin setting: a thesis this run created is also written for the analyst's twin, a paper analyst, as the
- * run left it and through the same save. From there each is its own; nothing reads one from the other. It never fails
- * the thesis it copies: what happened is a line on the run.
+ * The owner's Twin setting: a thesis this run created, or an outside app did (submit-thesis.ts), is also written for the
+ * analyst's twin, a paper analyst, as it stands and through the same save. From there each is its own; nothing reads one
+ * from the other. It never fails the thesis it copies: what happened is a line on the run, and the answer; null with
+ * nothing to say. `thesisRunId` is the run the thesis hangs on, when it isn't the one that wrote it.
  */
-async function writeForTwin(args: RunThesisWriterArgs, thesisId: string): Promise<void> {
+export async function writeForTwin(args: RunThesisWriterArgs, thesisId: string, thesisRunId: string = args.childRunId): Promise<string | null> {
   const T = args.ticker.toUpperCase();
   try {
     const analyst = await loadWriterAnalyst(args.analystId);
-    if (!analyst?.twinAnalystId) return;
+    if (!analyst?.twinAnalystId) return null;
     // Created by this run: a refresh, or a pass looked at again, is an older thesis.
-    const t = await prisma.thesis.findFirst({ where: { id: thesisId, researchRunId: args.childRunId, status: { in: ["WATCHING", "PASSED"] } } });
-    if (!t) return;
+    const t = await prisma.thesis.findFirst({ where: { id: thesisId, researchRunId: thesisRunId, status: { in: ["WATCHING", "PASSED"] } } });
+    if (!t) return null;
     const twin = await loadWriterAnalyst(analyst.twinAnalystId);
-    if (!twin || twin.accountId !== analyst.accountId || twin.tradingEnvironment !== "PAPER") return;
-    const say = (message: string, twinThesisId: string | null = null) => writePhaseEvent(args.childRunId, "Twin", message, { ticker: T, twinAnalystId: twin.id, twinThesisId });
+    if (!twin || twin.accountId !== analyst.accountId || twin.tradingEnvironment !== "PAPER") return null;
+    const say = async (message: string, twinThesisId: string | null = null) => {
+      await writePhaseEvent(args.childRunId, "Twin", message, { ticker: T, twinAnalystId: twin.id, twinThesisId });
+      return message;
+    };
 
     // One live thesis per analyst and stock; it also keeps a retried step from writing twice.
     const has = await prisma.thesis.findFirst({ where: { ticker: T, status: { in: ["HOLDING", "WATCHING", "PROMOTED"] }, researchRun: { agentConfigId: twin.id } }, select: { id: true } });
@@ -1731,11 +1735,13 @@ async function writeForTwin(args: RunThesisWriterArgs, thesisId: string): Promis
       const error = readWriterSaveResult("update_thesis", added).error;
       if (error || refused.length) left = ` Not added: ${error ?? refused.join("; ")}`;
     }
-    await say(`Also written for ${twin.name}.${left}`, saved.thesisId);
+    return await say(`Also written for ${twin.name}.${left}`, saved.thesisId);
   } catch (err) {
     const why = err instanceof Error ? err.message : String(err);
     console.error(`[thesis-writer] could not write $${T} for the twin (run ${args.childRunId}): ${why}`);
-    await writePhaseEvent(args.childRunId, "Twin", `Not written for the twin: ${why}`, { ticker: T });
+    const message = `Not written for the twin: ${why}`;
+    await writePhaseEvent(args.childRunId, "Twin", message, { ticker: T });
+    return message;
   }
 }
 

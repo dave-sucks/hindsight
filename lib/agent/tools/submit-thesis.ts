@@ -10,7 +10,7 @@ import { prisma } from "@/lib/prisma";
 import { defineTool } from "@/lib/agent/define-tool";
 import { runTool } from "@/lib/agent/engine/calls";
 import { getOrCreateManualRun } from "@/lib/agent/manual-run-anchor";
-import { buildWriterToolCtx, loadExistingThesis, loadWriterAnalyst, thesisSave, writerReadOf, type RunThesisWriterArgs } from "@/lib/agent/run-thesis-writer";
+import { buildWriterToolCtx, loadExistingThesis, loadWriterAnalyst, thesisSave, writeForTwin, writerReadOf, type RunThesisWriterArgs } from "@/lib/agent/run-thesis-writer";
 import { FIX_THESE_FIELDS, heldDecisionSchema, thesisDecisionSchema } from "@/lib/agent/thesis-research/decision";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { onTheOtherAccount } from "@/lib/agent/analyst-scope";
@@ -99,13 +99,15 @@ export const submitThesis = defineTool({
     const written = (saved?.lastSave?.output as { data?: Record<string, unknown> } | undefined)?.data;
     // Each field that is now different, by the name the app sent it as: a hand edit it wrote over is one of them.
     const changed = (written?.changed_fields as string[] | undefined)?.flatMap((column) => HAND_FIELDS.filter(([, c]) => c === column).map(([field]) => field)) ?? [];
+    // Only a thesis this call created: a pass on a stock already passed is a line on that pass.
+    const twin = !live && saved?.thesisId && saved.thesisId !== last?.id ? await writeForTwin(args, saved.thesisId, thesisRunId) : null;
     const rewrote = live ? `Changed: ${changed.length ? changed.join(", ") : "none of its fields"}.` : null;
     const direction = saved?.decision.direction;
     // A rewrite's reply carries its card; a new thesis's is made of what was saved.
     const card = written?.card ?? { thesis_id: saved?.thesisId, ticker: T, direction: direction === "PASS" ? null : direction, status: written?.status, reasoning_summary: saved?.decision.rationale };
     return {
       summary: `$${T}'s thesis is saved for ${analyst.name}.`,
-      data: { ...written, card, ticker: T, thesis_id: saved?.thesisId ?? null, note: [rewrote, without, said.kpis_dropped, said.stock_now].filter(Boolean).join("\n\n") },
+      data: { ...written, card, ticker: T, thesis_id: saved?.thesisId ?? null, note: [rewrote, without, said.kpis_dropped, said.stock_now, twin].filter(Boolean).join("\n\n") },
       sources: [],
     };
   },
