@@ -38,6 +38,8 @@ jest.mock("@/lib/prisma", () => ({
       update: mockThesisUpdate,
     },
     agentConfig: { findFirst: mockAgentConfigFindFirst },
+    $queryRaw: async () => [],
+    $transaction: async (work: (tx: unknown) => unknown) => work(jest.requireMock("@/lib/prisma").prisma),
   },
 }));
 
