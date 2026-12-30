@@ -6,7 +6,7 @@
  * shows what the read shows. Moved from get_stocks, which assembled it this
  * way; the price and the work-flag inputs come from work-inputs.ts.
  */
-import { capacityFrom, slotRows, slotsWhere } from "@/lib/agent/slots";
+import { capacityFrom, slotRows } from "@/lib/agent/slots";
 import { prisma } from "@/lib/prisma";
 import { computeNeedsAction, reviewedToday, type NeedsAction } from "@/lib/agent/needs-action";
 import { loadWorkInputs, type WorkContext, type WorkLoad } from "@/lib/agent/work-inputs";
@@ -67,10 +67,7 @@ export interface StockFacts {
   runNotes: SharedNoteRow[];
 }
 
-/**
- * The analyst's slots, counted the way place_trade counts them: held PLUS
- * awaiting approval, which have already taken their slot.
- */
+/** The analyst's slots, counted the way place_trade counts them: the stocks it holds. */
 async function slotCount(theses: FactsRow[], ctx: FactsContext): Promise<AnalystCapacity | null> {
   if (ctx.slots == null || ctx.maxOpenPositions == null) return null;
   if (ctx.slots === "positions") {
@@ -82,15 +79,7 @@ async function slotCount(theses: FactsRow[], ctx: FactsContext): Promise<Analyst
     }
   }
   const held = theses.filter((t) => t.status === "HOLDING").map((t) => t.ticker);
-  let queued = 0;
-  if (ctx.analystId) {
-    try {
-      queued = await prisma.position.count({ where: { ...slotsWhere([ctx.analystId], ctx.runEnvironment ?? "PAPER"), status: "PENDING_APPROVAL" } });
-    } catch {
-      /* fail-soft to the held count */
-    }
-  }
-  return { open: held.length + queued, max: ctx.maxOpenPositions, held, awaitingApproval: queued };
+  return { open: held.length, max: ctx.maxOpenPositions, held };
 }
 
 export async function loadStockFacts(theses: FactsRow[], ctx: FactsContext): Promise<StockFacts> {

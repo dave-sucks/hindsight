@@ -80,14 +80,9 @@ function recordedCalls(runInput: RunInput, book: string | null, given: { analyst
  * recorded market numbers and digest, its book (the get_stocks read a recorded run made first), the week.
  */
 export function dailyRunRequest(analyst: BriefAnalyst & { tradingEnvironment?: string | null }, runInput: RunInput, now: Date = new Date(), book: string | null = null, calls: MadeCall[] = []): BuiltRequest {
-  // How full this analyst is (DAV-292), counted the way place_trade counts: held positions plus buys awaiting approval.
-  const queued = runInput.pendingApprovalCount ?? 0;
-  const capacity = {
-    open: (runInput.portfolio?.positions?.length ?? 0) + queued,
-    max: analyst.maxOpenPositions ?? null,
-    held: (runInput.portfolio?.positions ?? []).map((p) => p.symbol),
-    awaitingApproval: queued,
-  };
+  // How full this analyst is, counted the way place_trade counts: the stocks it holds.
+  const held = (runInput.portfolio?.positions ?? []).map((p) => p.symbol);
+  const capacity = { open: held.length, max: analyst.maxOpenPositions ?? null, held };
   return composeAgentRequest(MORNING_RUN, { now, environment: analyst.tradingEnvironment === "LIVE" ? "LIVE" : "PAPER", message: morningMessage(runInput, calls) }, {
     // Its up-front calls as the replay has them; else the reads a recorded run has text for: the analyst as get_analysts writes it, its book (the get_stocks read at a line's depth), its filings, its reports.
     calls: calls.length

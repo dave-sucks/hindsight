@@ -39,8 +39,6 @@ export interface EarningsWeek {
 export interface RunInput {
   /** A recorded run's market and portfolio texts (lib/agent/portfolio-block.ts), for a replay: each its up-front call's reply. */
   portfolioPieces?: PortfolioPiece[];
-  /** Buys awaiting approval — they have taken their slot already (place_trade counts them). */
-  pendingApprovalCount?: number;
   portfolio: {
     cash: number;
     buyingPower: number;
@@ -149,18 +147,6 @@ export async function buildRunInput(
   alpacaCreds?: AlpacaCredentials,
 ): Promise<RunInput> {
   // ── Analyst config (REQUIRED — fail hard if missing) ───────────────
-  // Buys awaiting approval have committed their slot — place_trade counts
-  // them (status OPEN or PENDING_APPROVAL), so the prompt must too or it
-  // promises room the tool will refuse.
-  const pendingApprovalCount = await (async () => {
-    try {
-      return await prisma.position.count({
-        where: { analystId, userId, status: "PENDING_APPROVAL" },
-      });
-    } catch {
-      return 0;
-    }
-  })();
   const config = await prisma.agentConfig.findFirst({
     where: { id: analystId, userId },
   });
@@ -532,7 +518,6 @@ export async function buildRunInput(
 
   const reviewSources = (await loadLevelSources([config.id]).catch(() => new Map())).get(config.id);
   return {
-    pendingApprovalCount,
     portfolio: {
       cash,
       buyingPower,

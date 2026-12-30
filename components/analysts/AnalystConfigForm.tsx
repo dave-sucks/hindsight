@@ -469,7 +469,7 @@ function SettingsTab({
 
           <RowLabel
             label="Max Positions"
-            tooltip="Most stocks this analyst can hold at once. A buy waiting for your approval counts; adding to a stock it already holds doesn't."
+            tooltip="Most stocks this analyst can hold at once. A buy waiting for your approval doesn't count, and neither does adding to a stock it already holds."
           />
           <Input
             type="number"
