@@ -6,18 +6,15 @@
  *
  * The premise: tonight's ranking exercise failed because the agent had
  * to re-derive too much per cycle — "is OKTA above $92.50 right now?",
- * "is this older ZS thesis still live or superseded by a newer
- * INVALIDATED sister?", "is DELL's earnings catalyst still in the
- * future?". All derivable, but every agent has to derive it again in
- * its own context.
+ * "is DELL's earnings catalyst still in the future?". All derivable,
+ * but every agent has to derive it again in its own context.
  *
  * This module moves the derivation once-into-tool-code. `get_stocks`
  * calls `buildResolvedEnvelope` per row and includes the result inline
  * so the agent reads a resolved verdict.
  *
- * Not stored — prices move, trigger state is by definition derived,
- * supersession depends on the existence of OTHER rows. Computed every
- * read.
+ * Not stored — prices move, and trigger state is by definition derived.
+ * Computed every read.
  */
 
 import type { Trigger } from "@/lib/agent/triggers/types";
@@ -34,7 +31,6 @@ export type Actionability =
   | "PENDING_CATALYST"
   | "ACTIVE_HOLD"
   | "STALE_PAST_CATALYST"
-  | "SUPERSEDED"
   | "PROMOTED_DECIDE_TODAY"
   | "DEAD";
 
@@ -80,8 +76,6 @@ export interface ResolvedEnvelope {
   triggerDetail: string | null;
 
   actionability: Actionability;
-  /** Newer thesis id on same ticker when supersession applies. */
-  supersededBy: string | null;
   staleness: "FRESH" | "STALE";
 
   resolvedAt: string;
@@ -135,18 +129,6 @@ export interface ResolverThesisInput {
   positionOpenedAt?: Date | null;
 }
 
-/**
- * Per-ticker supersession lookup. For each ticker present in the main
- * `get_stocks` result, the caller queries the newest terminal/PASS row
- * and passes it in. Used to flag older live rows as SUPERSEDED.
- */
-export interface SupersessionEntry {
-  ticker: string;
-  /** Most-recent terminal/PASS thesis id on this (ticker, accountId). */
-  terminalId: string;
-  terminalCreatedAt: Date;
-}
-
 // ── Resolver ──────────────────────────────────────────────────────────
 
 export function buildResolvedEnvelope(args: {
@@ -154,11 +136,9 @@ export function buildResolvedEnvelope(args: {
   currentPrice: number | null;
   /** When `currentPrice` printed (ISO or unix seconds). */
   priceAsOf?: string | number | null;
-  /** Most-recent terminal sister thesis on the same ticker, if any. */
-  supersession?: SupersessionEntry | null;
   now: Date;
 }): ResolvedEnvelope {
-  const { thesis, currentPrice, supersession, now } = args;
+  const { thesis, currentPrice, now } = args;
   const printedAt =
     typeof args.priceAsOf === "number" ? args.priceAsOf * 1000 : args.priceAsOf ? new Date(args.priceAsOf).getTime() : NaN;
 
@@ -205,11 +185,6 @@ export function buildResolvedEnvelope(args: {
       : null;
   }
 
-  // ── Supersession ──────────────────────────────────────────────────
-  const isSuperseded =
-    supersession != null && supersession.terminalCreatedAt > thesis.createdAt;
-  const supersededBy = isSuperseded ? supersession!.terminalId : null;
-
   // ── Staleness (past catalyst with no resolution) ──────────────────
   // FRESH = catalystDate in future OR null; STALE = catalystDate in past
   // AND no audit-row resolution (latter check deferred to caller — for
@@ -227,8 +202,6 @@ export function buildResolvedEnvelope(args: {
   const terminal = ["PASSED", "RETIRED"];
   if (terminal.includes(thesis.status)) {
     actionability = "DEAD";
-  } else if (isSuperseded) {
-    actionability = "SUPERSEDED";
   } else if (thesis.status === "PROMOTED") {
     // PROMOTED demands resolution today regardless of price proximity or
     // catalyst date — the user already affirmed conviction at promotion,
@@ -307,7 +280,6 @@ export function buildResolvedEnvelope(args: {
     triggerState,
     triggerDetail,
     actionability,
-    supersededBy,
     staleness,
     resolvedAt: now.toISOString(),
     quoteAgeMs: currentPrice != null && Number.isFinite(printedAt) && printedAt > 0 ? now.getTime() - printedAt : null,
@@ -326,30 +298,6 @@ function describePredicate(predicate: unknown, currentPrice: number | null): str
   if (currentPrice == null) return `${text} (no quote)`;
   const gapPct = ((currentPrice - level.value) / level.value) * 100;
   return `${text} (now $${currentPrice.toFixed(2)}, ${gapPct >= 0 ? "+" : ""}${gapPct.toFixed(1)}%)`;
-}
-
-// ── Supersession query helper ─────────────────────────────────────────
-// Caller (get-theses) provides the list of (ticker, accountId) pairs and
-// gets back per-ticker SupersessionEntry. Kept as a pure function over
-// already-fetched rows so the query itself stays in get-theses where the
-// prisma client + scoping live.
-
-export function buildSupersessionMap(
-  /** Terminal/PASS rows on the relevant tickers, sorted DESC by createdAt. */
-  terminalRows: Array<{ ticker: string; id: string; createdAt: Date }>,
-): Map<string, SupersessionEntry> {
-  const byTicker = new Map<string, SupersessionEntry>();
-  for (const r of terminalRows) {
-    const existing = byTicker.get(r.ticker);
-    if (!existing || existing.terminalCreatedAt < r.createdAt) {
-      byTicker.set(r.ticker, {
-        ticker: r.ticker,
-        terminalId: r.id,
-        terminalCreatedAt: r.createdAt,
-      });
-    }
-  }
-  return byTicker;
 }
 
 /** Gain % on a held row; null when not held, no fill price, or no live quote. */

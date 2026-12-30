@@ -54,13 +54,13 @@ describe("place_trade: the run's book is the analyst's book", () => {
 
 describe("place_trade: an analyst's slots are counted in the run's book", () => {
   // A live analyst, its limit 2, with two paper positions left from before it moved to real money.
-  const liveBuyBeside = (held: "PAPER" | "LIVE") =>
+  const liveBuyBeside = (held: "PAPER" | "LIVE", status = "OPEN") =>
     replayTool("place-trade", "placeTrade", {
       seed: {
         thesis: [thesisRow({ id: "thesis_DOCU", ticker: "DOCU", status: "WATCHING", direction: "LONG", setupId: "PEAD", conviction: "MEDIUM" })],
         agentConfig: [agentConfigRow({ name: "PEAD Specialist", tradingEnvironment: "LIVE", maxOpenPositions: 2 })],
         account: [accountRow(APPROVALS)],
-        position: ["AAPL", "MSFT"].map((symbol) => positionRow({ id: `pos_${symbol}`, symbol, status: "OPEN", environment: held })),
+        position: ["AAPL", "MSFT"].map((symbol) => positionRow({ id: `pos_${symbol}`, symbol, status, environment: held })),
       },
       args: { ticker: "DOCU", direction: "LONG", entry_price: 62.5, sell_if_below: 58.6, sell_reason: "Under the gap-day low.", thesis_id: "thesis_DOCU" },
       ctx: { runMode: "INTRADAY_TACTICAL", runEnvironment: "LIVE", tradeSize: 8000, maxPositionTotal: 16000, maxOpenPositions: 2 },
@@ -77,6 +77,12 @@ describe("place_trade: an analyst's slots are counted in the run's book", () => 
     const r = await liveBuyBeside("LIVE");
     expect(r.result.data?.message).toMatch(/already has 2 open positions, which is its limit of 2/);
     expect(r.db.store.order ?? []).toEqual([]);
+  });
+
+  it("the same buy beside two live buys still waiting for the owner's answer: neither is held, so it is proposed", async () => {
+    const r = await liveBuyBeside("LIVE", "PENDING_APPROVAL");
+    expect(String(r.result.data?.message ?? "")).not.toMatch(/limit/);
+    expect((r.db.store.order as Array<{ symbol: string; status: string }>).map((o) => [o.symbol, o.status])).toEqual([["DOCU", "AWAITING_APPROVAL"]]);
   });
 });
 

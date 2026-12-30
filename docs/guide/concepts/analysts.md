@@ -18,7 +18,7 @@ Each analyst is one way of trading, run by the agents. It has its own book of [t
 - **Universe:** the sectors and market-cap band it looks in, the sector read from each stock's saved GICS place (a stock not yet classified passes the sector check). Its exclusion list always wins. An agent sends it a stock it doesn't hold or watch only when it is on and the stock is inside its universe (`dispatch_thesis_research`, `newStockStop`): the refusal names the setting. Your own `/research` in chat always goes. The industries and themes it hunts are words in its strategy.
 - **Playbooks:** the kinds of trade it takes, chosen from the playbook below.
 - **Sizing:** its trade size (what a new buy spends) and the most it will hold in one stock, adds included. On each buy the agent picks full or half of the trade size, from its strategy's way of sizing and the playbook, and says why when it is half; code computes the dollars. An add is half the trade size, trimmed to the room left. The floor decides when we sell, never how much we buy.
-- **Slots:** how many stocks it may hold at once, 5 by default. When every slot is held or waiting for approval, a new buy is refused until one frees up. Adding to a stock it already holds needs no slot.
+- **Slots:** how many stocks it may hold at once, 5 by default. When it holds that many, a new buy is refused until one is sold. A buy waiting for your approval takes no slot, so several can wait while one slot is free, and Accept doesn't check the limit. Adding to a stock it already holds needs no slot.
 - **Its rules:** its own [triggers](triggers.md), inherited by every stock it holds, like a review when a stock closes below its 200-day average.
 - **Run days:** which mornings it reviews its book. Every weekday by default.
 - **Its twin:** a Paper analyst you pick under Set up Twin Analyst, None by default. When the Writer creates a thesis for this analyst, the same thesis is also written for the twin: the same words, playbook and triggers. From there the two are apart: the twin reviews, buys and sells it as its own analyst, on its own settings, and nothing you change on one analyst changes the other. Nothing is written for a twin that is paused, whose universe leaves the stock out, that already has a thesis on it, or that sold it in the last 14 days at or below the thesis's buy price; the Writer's run says which. Theses written before you picked it are not copied. To try the same stocks on other settings, leave the twin out of each [discovery](../agents/discovery.md) agent's analysts (its sheet on the Agents page), so discovery finds it nothing of its own.
@@ -76,7 +76,7 @@ text: Enough supply to work with. How close to the decision should it sell: the 
 #### Sizing
 `sizeBuy` and `sizeAdd` in `lib/agent/position-sizing.ts`, shared by the trade tools and the Settings screen.
 
-#### Setups
+#### Playbooks
 `lib/agent/knowledge/setups.ts`
 
 #### Sell rules

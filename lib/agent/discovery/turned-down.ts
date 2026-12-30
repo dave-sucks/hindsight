@@ -7,7 +7,7 @@
  * Why is the write-up's own words on it, by ticker or by company name, or
  * nothing when it says nothing.
  */
-import { namesIt } from "@/lib/agent/tools/get-news";
+import { namesIt } from "./company-names";
 
 export interface TurnedDown {
   ticker: string;

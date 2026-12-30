@@ -421,7 +421,7 @@ async function editTheTriggers(args: EditArgs, ctx: ToolContext, ownersYes: bool
     const message = "Nothing to change: send at least one trigger in add, edit (by id) or remove (by id), or the playbook in setup_id.";
     return { summary: message, data: { ok: false, error: "no_trigger_ops", message }, sources: [] };
   }
-  // The playbook is one of the analyst's, as the Writer's is (submitThesisInput): the owner's Setups setting.
+  // The playbook is one of the analyst's, as the Writer's is (submitThesisInput): the owner's Playbooks setting.
   if (isNamedSetup(args.setup_id)) {
     const off = await playbookOffTheList(args.thesis_id, args.setup_id, ctx);
     if (off) return { summary: off, data: { ok: false, error: "not_the_analysts_playbook", message: off }, sources: [] };

@@ -25,6 +25,7 @@ import type { UIMessage, UIDataTypes, DataUIPart } from "ai";
 import { useChat } from "@ai-sdk/react";
 import { useAISDKRuntime } from "@assistant-ui/react-ai-sdk";
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
+import { joinCutSentences } from "@/lib/agent/join-text";
 
 export interface ChatRuntimeProps {
   /** API route this chat posts to */
@@ -78,7 +79,8 @@ export function ChatRuntime({ api, body, messages, onData, children }: ChatRunti
     // The owner's Approve or Deny goes back to the server as soon as every call waiting on him has his answer.
     sendAutomaticallyWhen: lastAssistantMessageIsCompleteWithApprovalResponses,
   });
-  const runtime = useAISDKRuntime(chat);
+  const drawn = useMemo(() => joinCutSentences(chat.messages), [chat.messages]);
+  const runtime = useAISDKRuntime({ ...chat, messages: drawn });
   const { addToolApprovalResponse } = chat;
   const answer = useMemo<OwnersAnswer>(() => (a) => void addToolApprovalResponse(a), [addToolApprovalResponse]);
 

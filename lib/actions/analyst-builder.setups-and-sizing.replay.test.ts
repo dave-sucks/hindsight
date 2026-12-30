@@ -68,7 +68,7 @@ beforeEach(() => {
 it("Create saves the setups and both sizing fields, and the analyst's Triggers tab starts empty", async () => {
   // The builder names the playbook; the tool fills in its setups.
   const proposal = (await suggestConfigFor("builder").execute!(builderConfigSchema.parse(PEAD_CALL) as never, { toolCallId: "t", messages: [] })) as AgentConfigData;
-  expect(toFormValues(proposal).setupIds).toEqual(SETUPS); // the panel shows the Setups row
+  expect(toFormValues(proposal).setupIds).toEqual(SETUPS); // the panel shows the Playbooks row
   // The builder types no money or direction; the owner sets the sizes on the panel.
   expect(proposal).not.toHaveProperty("tradeSize");
   expect(proposal).not.toHaveProperty("directionBias");

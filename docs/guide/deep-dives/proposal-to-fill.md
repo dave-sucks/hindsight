@@ -10,7 +10,7 @@ An agent buys with `place_trade`. Before anything is written it checks:
 
 1. The stock isn't on the analyst's exclusion list.
 2. The stock has research: a view, long or short.
-3. The analyst has a free slot. A buy waiting for approval holds its slot, so a queue can't run past the cap.
+3. The analyst has a free slot: it holds fewer stocks than its Max positions. A buy waiting for your approval takes no slot.
 4. The analyst holds none of the stock and has no buy waiting on it.
 5. The buy has a floor: the sale it names (`sell_if_below`, with its reason) or, when it names none, its playbook's, priced by code from the chart. With neither, the floor is the analyst's widest stop under the buy. A short must name its own. The floor sits on the far side of the buy price and the live price (below for a long), and meets the playbook's sale rules.
 

@@ -52,12 +52,13 @@ jest.mock("@/lib/agent/research-helpers", () => ({
   finnhub: async (path: string) =>
     path.startsWith("/calendar/earnings")
       ? { data: jest.requireActual("@/lib/agent/__fixtures__/market-numbers-standin").STANDIN_CALENDAR }
-      : path.startsWith("/company-news?symbol=MU")
-        ? { data: [{ headline: "Micron (MU) raises its quarter's outlook", source: "Wire", datetime: Date.parse("2026-11-11T11:05:00Z") / 1000 }] }
-        : path.startsWith("/company-news")
-          ? { data: [] }
-          : { data: null, error: "not stood in" },
+      : { data: null, error: "not stood in" },
 }));
+jest.mock("@/lib/alpaca", () => ({
+  ...jest.requireActual("@/lib/alpaca"),
+  getStories: async () => [{ headline: "Micron (MU) raises its quarter's outlook", summary: "", source: "Wire", url: "", created_at: "2026-11-11T11:05:00Z", symbols: ["MU"] }],
+}));
+
 // EDGAR, stood in: no filing on the book this week.
 // The funds board: a stand-in (expert review 1.14-10).
 jest.mock("@/lib/market-data/funds-board", () => ({
@@ -227,7 +228,7 @@ describe("the 7:30 Market Reviewer", () => {
     // The stock table, a line a stock (ER-138).
     expect(replies[2]).toContain("Theses (2)");
     expect(replies[2]).toContain("MU | held | $650.00");
-    // Expert review 5.8-2: each stock's headlines that name it, the stocks with none counted in one line (get_news).
+    // Expert review 5.8-2: each stock's headlines, the stocks with none counted in one line (get_news).
     // ER-204: on Wednesday's run they start at Monday's close, the close before Tuesday's session.
     expect(replies[3]).toContain("News since Mon Nov 9 (4:00 PM ET)");
     expect(replies[3]).toContain("- MU: Micron (MU) raises its quarter's outlook (Wire, Wed 6:05 AM)");

@@ -5,7 +5,7 @@
  * See docs/plans/CONVICTION_EXPRESSION.md §6.
  */
 
-import { buildResolvedEnvelope, buildSupersessionMap } from "./resolved-thesis";
+import { buildResolvedEnvelope } from "./resolved-thesis";
 import type { Trigger } from "./triggers/types";
 
 const NOW = new Date("2026-06-01T12:00:00Z");
@@ -53,42 +53,6 @@ describe("buildResolvedEnvelope — actionability classifier", () => {
     expect(r.actionability).toBe("DEAD");
   });
 
-  it("SUPERSEDED when a newer terminal sister exists", () => {
-    const r = buildResolvedEnvelope({
-      thesis: baseThesis({
-        status: "WATCHING",
-        createdAt: new Date("2026-05-25T00:00:00Z"),
-      }),
-      currentPrice: 100,
-      supersession: {
-        ticker: "TEST",
-        terminalId: "thesis_newer_invalidated",
-        terminalCreatedAt: new Date("2026-05-30T00:00:00Z"),
-      },
-      now: NOW,
-    });
-    expect(r.actionability).toBe("SUPERSEDED");
-    expect(r.supersededBy).toBe("thesis_newer_invalidated");
-  });
-
-  it("does NOT supersede when the sister is older than this row", () => {
-    const r = buildResolvedEnvelope({
-      thesis: baseThesis({
-        status: "WATCHING",
-        createdAt: new Date("2026-05-30T00:00:00Z"),
-      }),
-      currentPrice: 100,
-      supersession: {
-        ticker: "TEST",
-        terminalId: "thesis_older_archived",
-        terminalCreatedAt: new Date("2026-05-25T00:00:00Z"),
-      },
-      now: NOW,
-    });
-    expect(r.actionability).not.toBe("SUPERSEDED");
-    expect(r.supersededBy).toBeNull();
-  });
-
   it("ACTIVE_HOLD when status is ACTIVE", () => {
     const r = buildResolvedEnvelope({
       thesis: baseThesis({ status: "HOLDING" }),
@@ -119,23 +83,6 @@ describe("buildResolvedEnvelope — actionability classifier", () => {
       now: NOW,
     });
     expect(r.actionability).toBe("PROMOTED_DECIDE_TODAY");
-  });
-
-  it("PROMOTED loses to supersession (SUPERSEDED wins)", () => {
-    const r = buildResolvedEnvelope({
-      thesis: baseThesis({
-        status: "PROMOTED",
-        createdAt: new Date("2026-05-25T00:00:00Z"),
-      }),
-      currentPrice: 100,
-      supersession: {
-        ticker: "TEST",
-        terminalId: "thesis_newer_invalidated",
-        terminalCreatedAt: new Date("2026-05-30T00:00:00Z"),
-      },
-      now: NOW,
-    });
-    expect(r.actionability).toBe("SUPERSEDED");
   });
 
   it("PENDING_CATALYST when catalystDate is in the future", () => {
@@ -274,18 +221,5 @@ describe("buildResolvedEnvelope — ladder-health block (Game Plan PR-B)", () =>
       now: NOW,
     });
     expect(noCost.ladderHealth).toBeNull();
-  });
-});
-
-describe("buildSupersessionMap", () => {
-  it("picks the newest terminal sibling per ticker", () => {
-    const map = buildSupersessionMap([
-      { ticker: "ZS", id: "zs_old", createdAt: new Date("2026-05-20") },
-      { ticker: "ZS", id: "zs_new", createdAt: new Date("2026-05-26") },
-      { ticker: "MRVL", id: "mrvl_a", createdAt: new Date("2026-05-25") },
-    ]);
-    expect(map.get("ZS")?.terminalId).toBe("zs_new");
-    expect(map.get("MRVL")?.terminalId).toBe("mrvl_a");
-    expect(map.get("AAPL")).toBeUndefined();
   });
 });

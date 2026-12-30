@@ -49,6 +49,23 @@ describe("the model's own web search in a reopened chat", () => {
   });
 });
 
+describe("a search beside a call to one of our tools", () => {
+  it("is answered in the next assistant message, and the call still gets its pages", () => {
+    const messages = convertPersistedToUIMessages([
+      { role: "assistant", content: [
+        { type: "tool-call", toolCallId: SEARCH_ID, toolName: "web_search", input: { query: "Micron earnings expectations" }, providerExecuted: true },
+        { type: "tool-call", toolCallId: "toolu_1", toolName: "get_stocks", input: {} },
+      ] },
+      { role: "tool", content: [{ type: "tool-result", toolCallId: "toolu_1", toolName: "get_stocks", output: { type: "json", value: { ok: true } } }] },
+      { role: "assistant", content: [
+        { type: "tool-result", toolCallId: SEARCH_ID, toolName: "web_search", output: { type: "json", value: RESULTS } },
+        { type: "text", text: "Expectations are high." },
+      ] },
+    ]);
+    expect(messages[0].parts[0]).toMatchObject({ type: "tool-web_search", state: "output-available", output: RESULTS });
+  });
+});
+
 describe("the model's own web search in a chat's later turn", () => {
   it("goes back to Anthropic with its result when the chat hides its old lookups", async () => {
     const { hideOldLookups } = await import("./old-lookups");

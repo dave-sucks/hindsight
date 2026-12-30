@@ -495,7 +495,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-24: +60, ER-266: get_stocks lists our stocks by outlook too (sort_by).
   // 2026-12-28: +6, edit_triggers' volume line says a down day's volume is selling.
   // 2026-12-28: +45, get_stocks says a named stock we passed on or dropped comes with why.
-  "research-run": 36_209,
+  // 2026-12-30: −49, get_news reads Alpaca's news, filed by stock: no word on titles that name the company, or on stocks unread one by one.
+  "research-run": 36_160,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.

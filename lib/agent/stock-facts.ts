@@ -6,14 +6,13 @@
  * shows what the read shows. Moved from get_stocks, which assembled it this
  * way; the price and the work-flag inputs come from work-inputs.ts.
  */
-import { capacityFrom, slotRows, slotsWhere } from "@/lib/agent/slots";
+import { capacityFrom, slotRows } from "@/lib/agent/slots";
 import { prisma } from "@/lib/prisma";
-import { analystOf } from "@/lib/agent/analyst-scope";
 import { computeNeedsAction, reviewedToday, type NeedsAction } from "@/lib/agent/needs-action";
 import { loadWorkInputs, type WorkContext, type WorkLoad } from "@/lib/agent/work-inputs";
 import type { StockContext } from "@/lib/agent/stock-context";
 import { stockContextFor } from "@/lib/agent/stock-context-for";
-import { buildResolvedEnvelope, buildSupersessionMap, type ResolvedEnvelope } from "@/lib/agent/resolved-thesis";
+import { buildResolvedEnvelope, type ResolvedEnvelope } from "@/lib/agent/resolved-thesis";
 import { buyBlockedByFull, lastBuyFire, type AnalystCapacity, type BuyBlockedByFull } from "@/lib/agent/capacity";
 import { loadSetupOverrides } from "@/lib/agent/knowledge/load-setup-overrides";
 import type { SetupOverrides } from "@/lib/agent/knowledge/setup-overrides";
@@ -68,10 +67,7 @@ export interface StockFacts {
   runNotes: SharedNoteRow[];
 }
 
-/**
- * The analyst's slots, counted the way place_trade counts them: held PLUS
- * awaiting approval, which have already taken their slot.
- */
+/** The analyst's slots, counted the way place_trade counts them: the stocks it holds. */
 async function slotCount(theses: FactsRow[], ctx: FactsContext): Promise<AnalystCapacity | null> {
   if (ctx.slots == null || ctx.maxOpenPositions == null) return null;
   if (ctx.slots === "positions") {
@@ -83,15 +79,7 @@ async function slotCount(theses: FactsRow[], ctx: FactsContext): Promise<Analyst
     }
   }
   const held = theses.filter((t) => t.status === "HOLDING").map((t) => t.ticker);
-  let queued = 0;
-  if (ctx.analystId) {
-    try {
-      queued = await prisma.position.count({ where: { ...slotsWhere([ctx.analystId], ctx.runEnvironment ?? "PAPER"), status: "PENDING_APPROVAL" } });
-    } catch {
-      /* fail-soft to the held count */
-    }
-  }
-  return { open: held.length + queued, max: ctx.maxOpenPositions, held, awaitingApproval: queued };
+  return { open: held.length, max: ctx.maxOpenPositions, held };
 }
 
 export async function loadStockFacts(theses: FactsRow[], ctx: FactsContext): Promise<StockFacts> {
@@ -131,30 +119,6 @@ export async function loadStockFacts(theses: FactsRow[], ctx: FactsContext): Pro
     needs.set(t.id, computeNeedsAction(input));
   }
 
-  // Supersession (Conviction Expression v4 §6): the newest terminal or
-  // passed sibling on the same analyst, per ticker, so the resolver can flag
-  // an older live row a newer sister thesis killed (the two-ZS case).
-  // Per analyst: on an account-wide read each stock is matched against its own analyst's rows only.
-  const analystOfRow = (t: FactsRow): string => analystOf(t, ctx.analystId) ?? "";
-  const tickers = Array.from(new Set(theses.map((t) => t.ticker)));
-  const terminal =
-    tickers.length > 0
-      ? await prisma.thesis.findMany({
-          where: {
-            userId: ctx.userId,
-            ticker: { in: tickers },
-            ...(ctx.analystId ? { researchRun: { agentConfigId: ctx.analystId } } : {}),
-            status: { in: ["RETIRED", "PASSED"] },
-          },
-          orderBy: { createdAt: "desc" },
-          select: { id: true, ticker: true, createdAt: true, researchRun: { select: { agentConfigId: true } } },
-        })
-      : [];
-  const supersessionByAnalyst = new Map<string, ReturnType<typeof buildSupersessionMap>>();
-  for (const id of new Set(theses.map(analystOfRow))) {
-    supersessionByAnalyst.set(id, buildSupersessionMap(terminal.filter((r) => !id || (ctx.analystId ?? r.researchRun?.agentConfigId) === id)));
-  }
-
   const capacity = await slotCount(theses, ctx);
   const setupOverrides = await loadSetupOverrides(ctx.accountId);
 
@@ -188,7 +152,6 @@ export async function loadStockFacts(theses: FactsRow[], ctx: FactsContext): Pro
         },
         currentPrice: typeof cur === "number" && cur > 0 ? cur : null,
         priceAsOf: load.priceAsOf[t.ticker] ?? null,
-        supersession: supersessionByAnalyst.get(analystOfRow(t))?.get(t.ticker) ?? null,
         now,
       }),
     );

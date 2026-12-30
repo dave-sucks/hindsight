@@ -92,7 +92,7 @@ export type ReviewFields = Pick<z.input<typeof thesisDecisionSchema>, "review_af
 export type ThesisDecisionInput = Omit<z.input<typeof thesisDecisionSchema>, "setup_id"> & { setup_id?: z.input<typeof heldDecisionSchema>["setup_id"] };
 
 /**
- * The playbooks an analyst's stocks may be traded on: the owner's Setups setting on the analyst (`AgentConfig.setupIds`),
+ * The playbooks an analyst's stocks may be traded on: the owner's Playbooks setting on the analyst (`AgentConfig.setupIds`),
  * in catalog order. Empty with none set: the whole catalog. The Writer's submit_thesis and edit_triggers' setup_id
  * both read it here.
  */
@@ -100,7 +100,7 @@ export const analystPlaybookIds = (setupIds: readonly string[] | null | undefine
 
 /** The refusal of a playbook off the analyst's list: the setting, and the playbooks on it. */
 export const notTheAnalystsPlaybook = (ids: readonly string[]): string =>
-  `Your analyst's playbooks are ${ids.join(", ")}, the owner's Setups setting on the analyst; name one of them.`;
+  `Your analyst's playbooks are ${ids.join(", ")}, the owner's Playbooks setting on the analyst; name one of them.`;
 
 /**
  * submit_thesis's input: the decision schema, the held stock's for the Holding refresh. The SDK parses the call with it,

@@ -62,7 +62,7 @@ interface Props {
 export function ToolCallRow({ toolName, toolCallId, args, rawResult, loading, inGroup, owners }: Props) {
   if (owners) return <OwnersYesCard owners={owners} ticker={typeof args.ticker === "string" ? args.ticker : undefined} />;
   const result: ToolResult = rawResult != null
-    ? normalizeToolResult(toolName, rawResult)
+    ? normalizeToolResult(toolName, rawResult, args)
     : { ok: true, ui: inferLoadingUI(toolName), summary: "", data: null, sources: [] };
 
   if (!result.ok) {

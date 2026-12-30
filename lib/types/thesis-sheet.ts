@@ -260,7 +260,7 @@ export interface ThesisDossier {
 }
 
 // Conviction Expression v4 — read-time resolver envelope (§6). Live price +
-// trigger evaluation + supersession + the actionability rollup that drives the
+// trigger evaluation + the actionability rollup that drives the
 // Trade-Structure "Status" cell. Price-dependent, so it rides on the live
 // QuoteResponse rather than the durable dossier.
 export interface ResolvedEnvelope {
@@ -273,10 +273,8 @@ export interface ResolvedEnvelope {
     | "PENDING_CATALYST"
     | "ACTIVE_HOLD"
     | "STALE_PAST_CATALYST"
-    | "SUPERSEDED"
     | "PROMOTED_DECIDE_TODAY"
     | "DEAD";
-  supersededBy: string | null;
   staleness: "FRESH" | "STALE";
   resolvedAt: string;
   quoteAgeMs: number | null;
@@ -398,6 +396,13 @@ export interface FilingsResponse {
   filings: FilingEntry[];
   error?: string;
   days: number;
+}
+
+/** The News tab (GET /api/stocks/:symbol/news). `unread` is set when the news couldn't be read, which is never "no news". */
+export interface NewsResponse {
+  days: number;
+  stories: Array<{ title: string; summary: string; source: string; url: string; at: string }>;
+  unread: boolean;
 }
 
 /** One filing — the serialized `SecFiling` from lib/market-data/sec-events. */

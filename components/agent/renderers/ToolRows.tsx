@@ -148,9 +148,12 @@ export function ToolRows({ toolName, args, result, loading, inGroup, proposal }:
     ? []
     : extractToolSources(rawResult as Record<string, unknown>);
 
+  // A line the header already says (a single web search's words) isn't drawn again above its pages.
+  const drawn = inGroup || !sources.length ? items : items.filter((it) => !(it.kind === "generic" && !it.link && it.text && label.includes(it.text)));
+
   const rows =
     items.length > 0
-      ? items.map((it, i) => {
+      ? drawn.map((it, i) => {
           if (it.kind === "ticker") {
             return (
               <ToolProgressTickerItem

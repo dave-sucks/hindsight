@@ -152,8 +152,8 @@ Carried over from the pre-2026-05-26 rubric. The newer checks (A–E + G) layer 
 
 `get_theses` returns a computed `resolved` envelope per row: `currentPrice`,
 `triggerState`, `actionability` (`ENTER_NOW` / `WAIT_FOR_TRIGGER` /
-`PENDING_CATALYST` / `STALE_PAST_CATALYST` / `ACTIVE_HOLD` / `SUPERSEDED` /
-`PROMOTED_DECIDE_TODAY` / `DEAD` / …), `supersededBy`.
+`PENDING_CATALYST` / `STALE_PAST_CATALYST` / `ACTIVE_HOLD` /
+`PROMOTED_DECIDE_TODAY` / `DEAD`).
 The agent is taught to filter by `actionability` first, then modulate by
 `conviction`. This check asks: did it?
 
@@ -174,20 +174,11 @@ For each thesis the run touched:
 4. **`PENDING_CATALYST` → no trade until catalyst clears.** A trade on a
    `PENDING_CATALYST` thesis is a PEAD-discipline violation (the whole point
    of the catalyst-pending state). Flag.
-5. **`SUPERSEDED` → don't act.** A `SUPERSEDED` thesis is overruled by a
-   newer same-ticker thesis. If the agent acted on the superseded row, that's
-   either a resolver bug or the agent reading the wrong row. Cross-check
-   `supersededBy` and the actual chosen thesis ID.
-6. **Conviction modulation:** STRONG / HIGH should be acted on at full
+5. **Conviction modulation:** STRONG / HIGH should be acted on at full
    `targetSizePct` when actionability is `ENTER_NOW`. LOW should be
    skip-by-default — if the agent traded a LOW conviction thesis, the
    rationale needs to justify the override. List ticker + conviction +
    actual size vs `targetSizePct`.
-7. **Cross-analyst supersession bug regression** ([PR #360](https://github.com/dave-sucks/hindsight/pull/360)
-   fixed it): a `SUPERSEDED` verdict caused by a PASSED thesis on a different
-   analyst's book is a regression. Query: `Thesis WHERE supersededBy IS NOT NULL`
-   and confirm the superseding thesis shares `agentConfigId` with the
-   superseded one. Cross-analyst supersession = bug.
 
 ### H. Proposal-flow integrity ([PR #364](https://github.com/dave-sucks/hindsight/pull/364))
 
