@@ -143,6 +143,52 @@ describe("a stock the analyst doesn't cover", () => {
   });
 });
 
+describe("an analyst with a Twin", () => {
+  const live = { ...caller, environment: "LIVE" as const };
+  const TWIN = "an_twin";
+  beforeEach(() => {
+    Object.assign(mockDb.store.agentConfig[0], { tradingEnvironment: "LIVE", twinAnalystId: TWIN });
+    mockDb.store.agentConfig.push(agentConfigRow({ id: TWIN, name: "Momentum on paper", tradingEnvironment: "PAPER" }));
+  });
+  const twins = () => theses().filter((t) => t.researchRunId === `manual-${TWIN}`);
+
+  it("a new thesis is written for the twin too, with the same words, playbook and triggers, and the reply says so", async () => {
+    const said = await submit({}, live);
+    expect(words(said)).toContain("$NVDA's thesis is saved for Momentum.");
+    expect(words(said)).toContain("Also written for Momentum on paper.");
+    expect(theses()).toHaveLength(2);
+    expect(twins()).toEqual([expect.objectContaining({ ticker: "NVDA", status: "WATCHING", direction: "LONG", setupId: "PRE_CATALYST", coreBelief: BELIEF, sourceRationale: "Written in ChatGPT." })]);
+    expect(triggerSentences(twins()[0]).sort()).toEqual(triggerSentences(theses()[0]).sort());
+  });
+
+  it("a rewrite is the analyst's alone", async () => {
+    await submit({}, live);
+    const said = await submit({ core_belief: `${BELIEF} Its prices rose twice this year.` }, live);
+    expect(words(said)).not.toContain("Momentum on paper");
+    expect(theses()[0].coreBelief).toContain("Its prices rose twice this year.");
+    expect(twins().map((t) => t.coreBelief)).toEqual([BELIEF]);
+  });
+
+  it("a pass is written as a pass, and the same pass looked at again isn't", async () => {
+    expect(words(await submit({ direction: "PASS" }, live))).toContain("Also written for Momentum on paper.");
+    expect(words(await submit({ direction: "PASS" }, live))).not.toContain("Momentum on paper");
+    expect(theses().map((t) => t.status)).toEqual(["PASSED", "PASSED"]);
+    expect(twins()).toHaveLength(1);
+  });
+
+  it("a twin that has the stock keeps its own, and the reply says so", async () => {
+    theses().push(thesisRow({ id: "t_twin", ticker: "NVDA", analystId: TWIN }));
+    expect(words(await submit({}, live))).toContain("Momentum on paper already has a thesis on $NVDA, which stays as it is.");
+    expect(twins()).toEqual([]);
+  });
+
+  it("a paused twin gets none, and the analyst's own is saved", async () => {
+    Object.assign(mockDb.store.agentConfig[1], { enabled: false });
+    expect(words(await submit({}, live))).toContain("Not written for Momentum on paper: Momentum on paper is paused by the owner");
+    expect(theses()).toHaveLength(1);
+  });
+});
+
 describe("a stock the analyst has", () => {
   it("watched: the thesis is rewritten in place, and a field left out keeps what is saved", async () => {
     put({ triggers: structuredClone(WATCH) });
