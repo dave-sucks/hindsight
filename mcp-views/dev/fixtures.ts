@@ -5,10 +5,6 @@ import type { ToolResult } from "@/lib/agent/tool-result";
 import { CRWD_LINE, CRWD_ROW } from "@/lib/docs/read-sample-crwd";
 import type { ViewPayload } from "../contract";
 
-export interface Fixture extends ViewPayload {
-  args?: Record<string, unknown>;
-}
-
 const ok = (ui: "tool-ui" | "thesis-card" | "config-preview", summary: string, data: unknown, more: object = {}) =>
   ({ ok: true, ui, summary, data, sources: [], ...more }) as ToolResult;
 
@@ -67,11 +63,11 @@ export const FIXTURES = {
   text: { tool: "get_sec_filings", result: ok("tool-ui", "1 filing", { items: [{ kind: "generic", text: "BridgeBio filed an 8-K." }] }, { progressLabel: "Checking the filings" }) },
   /** A suggested chat: a row with a link starts open. */
   link: { tool: "suggest_chat", result: ok("tool-ui", "A chat to open", { items: [{ kind: "generic", text: "Look back at the last ten sales with the analyst.", link: { href: "/runs/r1", label: "Open the run" } }] }) },
-  theses: { tool: "get_stocks", args: {}, result: ok("thesis-card", "2 theses", { detail: "line", stocks: { asOf: "2026-10-16T15:40:00.000Z", rows: [{ ...CRWD_LINE, id: "th_8f2c" }, NVDA_LINE] } }) },
-  thesis: { tool: "get_stocks", args: { tickers: ["CRWD"], detail: "full" }, result: ok("thesis-card", "CRWD", { detail: "full", stocks: { asOf: "2026-10-16T15:40:00.000Z", rows: [CRWD_FULL] } }) },
-  dispatch: { tool: "dispatch_thesis_research", args: { ticker: "ETN" }, result: ok("thesis-card", "Dispatched thesis-writer for $ETN (refresh)", { childRunId: "r_etn", ticker: "ETN", mode: "refresh", analystName: "Secular Compounder" }) },
+  theses: { tool: "get_stocks", input: {}, result: ok("thesis-card", "2 theses", { detail: "line", stocks: { asOf: "2026-10-16T15:40:00.000Z", rows: [{ ...CRWD_LINE, id: "th_8f2c" }, NVDA_LINE] } }) },
+  thesis: { tool: "get_stocks", input: { tickers: ["CRWD"], detail: "full" }, result: ok("thesis-card", "CRWD", { detail: "full", stocks: { asOf: "2026-10-16T15:40:00.000Z", rows: [CRWD_FULL] } }) },
+  dispatch: { tool: "dispatch_thesis_research", input: { ticker: "ETN" }, result: ok("thesis-card", "Dispatched thesis-writer for $ETN (refresh)", { childRunId: "r_etn", ticker: "ETN", mode: "refresh", analystName: "Secular Compounder" }) },
   /** A dispatch that was refused has no run, so the look draws nothing and the summary stands in. */
-  dispatchRefused: { tool: "dispatch_thesis_research", args: { ticker: "NVDA" }, result: ok("thesis-card", "Dispatch refused for $NVDA: written 3 minutes ago.", { childRunId: null, status: "FAILED" }) },
+  dispatchRefused: { tool: "dispatch_thesis_research", input: { ticker: "NVDA" }, result: ok("thesis-card", "Dispatch refused for $NVDA: written 3 minutes ago.", { childRunId: null, status: "FAILED" }) },
   saved: {
     tool: "record_thesis",
     result: ok("thesis-card", "Saved", { card: { thesis_id: "t1", ticker: "NVDA", company_name: "NVIDIA", direction: "LONG", status: "WATCHING", reasoning_summary: "Data center demand is still ahead of supply, and the base under $190 is the entry.", triggers: ["Buy if above $190 on the close", "Review every 30 days"] } }),
@@ -79,12 +75,12 @@ export const FIXTURES = {
   /** A thesis the app wrote itself: a new one's card is what was saved (lib/agent/tools/submit-thesis.ts). */
   submitted: {
     tool: "submit_thesis",
-    args: { ticker: "NVDA", analyst_id: "a1" },
+    input: { ticker: "NVDA", analyst_id: "a1" },
     result: ok("thesis-card", "$NVDA's thesis is saved for Tech Leaders.", { status: "WATCHING", ticker: "NVDA", thesis_id: "th_nvda", card: { thesis_id: "th_nvda", ticker: "NVDA", direction: "LONG", status: "WATCHING", reasoning_summary: "Data center demand is still ahead of supply, and the base under $190 is the entry." } }),
   },
   submitRefused: {
     tool: "submit_thesis",
-    args: { ticker: "NVDA", analyst_id: "a1" },
+    input: { ticker: "NVDA", analyst_id: "a1" },
     result: ok("tool-ui", "$NVDA's thesis was not saved.", { status: "FAILED", ticker: "NVDA", items: [{ kind: "generic", text: "setup_id: not one of this analyst's playbooks." }] }, { progressLabel: "Saving the thesis on $NVDA" }),
   },
   newAnalyst: { tool: "suggest_new_analyst", result: ok("config-preview", "Drift Hunter", DRIFT_HUNTER), sealed: "sealed-new" },
@@ -106,4 +102,4 @@ export const FIXTURES = {
   /** A draft that can't be saved from the chat. */
   unsavable: { tool: "suggest_new_analyst", result: ok("config-preview", "Drift Hunter", DRIFT_HUNTER) },
   failed: { tool: "edit_triggers", result: { ok: false, error: "No trigger with that id on NVDA.", retryable: false, sources: [] } },
-} satisfies Record<string, Fixture>;
+} satisfies Record<string, ViewPayload>;

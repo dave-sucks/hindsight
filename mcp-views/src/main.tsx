@@ -21,14 +21,12 @@ function wordsOf(r: Result): string {
 
 function Root() {
   const [shown, setShown] = useState<ViewProps>({ payload: null, state: "waiting" });
-  const [args, setArgs] = useState<Record<string, unknown>>({});
   const [context, setContext] = useState<McpUiHostContext>({});
 
   const { app, isConnected, error } = useApp({
     appInfo: { name: "hindsight", version: "1.0.0" },
     capabilities: { availableDisplayModes: ["inline", "fullscreen"] },
     onAppCreated: (created: App) => {
-      created.addEventListener("toolinput", (p) => setArgs(p.arguments ?? {}));
       created.addEventListener("toolresult", (r) => {
         const payload = payloadOf(r);
         setShown(!payload && r.isError ? { payload: null, state: "failed", error: wordsOf(r) } : { payload, state: "done" });
@@ -99,7 +97,7 @@ function Root() {
   return (
     <HostContext.Provider value={host}>
       <TooltipProvider>
-        <View {...(error ? { payload: null, state: "failed" as const, error: "This view couldn't connect to the chat. The answer is in the chat in words." } : shown)} args={args} onConfirm={canSave ? save : undefined} />
+        <View {...(error ? { payload: null, state: "failed" as const, error: "This view couldn't connect to the chat. The answer is in the chat in words." } : shown)} onConfirm={canSave ? save : undefined} />
       </TooltipProvider>
     </HostContext.Provider>
   );

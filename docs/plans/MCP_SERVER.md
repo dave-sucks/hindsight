@@ -72,11 +72,12 @@ This is the part that carries least. The chat's training (`chat.md`: lead with t
 
 ### The tools
 
-The chat's list without its trades, plus three reads, the thesis save and the analyst tools. 25 in all for the app's model, and the panel's own click, each named and described as its agent sees it today.
+The chat's list without its trades, plus three reads, the thesis save and the analyst tools: 25, each named and described as its agent sees it today. Beside them `show`, which draws a read and is on no agent's list, and the panel's own click.
 
 | | Tools | PR |
 |---|---|---|
 | Read | `get_analysts`, `get_positions`, `get_stocks`, `get_trades`, `get_playbooks`, `get_market_context`, `get_writeups`, `get_sec_filings`, `get_news`, `get_settings`, `get_discovery`, `read_knowledge_library` | 1 |
+| Draw a read | `show`, with the read's name and its arguments | after 5 |
 | Change a stock | `write_note`, `edit_triggers`, `set_conviction`, `set_catalyst_date`, `watch_stock`, `pass_on_stock`, `stop_watching`, `watch_again` | 2 |
 | A thesis by the Writer | `dispatch_thesis_research`, `wait_for_thesis_refresh` | 2 |
 | A thesis written outside | `submit_thesis`, the Writer's own save | 4 |
@@ -108,6 +109,8 @@ One small bundle (React, the app's Tailwind tokens, built to a single HTML file)
 | The rows | Text, the one table of stocks, trades or positions, and a waiting proposal's card with a link to answer it in Hindsight | `ToolUIRenderer` |
 | The thesis | The thesis card, opening full screen as the thesis sheet | `ThesisCardRenderer` |
 | The analyst | A new analyst or a change to one, with Create or Apply | `ConfigPreviewRenderer` |
+
+A read answers in words, and one tool, `show`, draws it. Before that nearly every tool named the view, so an app drew Hindsight's card and its model, holding the same text, wrote its own under it, and a long piece of research drew every read. OpenAI's docs ask for the same split: only the tool that renders names the view. Two choices are ours. `show` takes the read's arguments and makes the read itself, where OpenAI's examples hand the drawing its data, so the model never copies a price or a trigger. And it answers the model with one line, not the text. A tool that changes something still draws what it saved, and so do the tools of use only with one: an analyst's draft, for the owner's click, and the wait for the Writer, a line that says whether it has finished.
 
 Today those three renderers import Next's links, the chat's runtime and cookie-based calls, so they can't be bundled as they are. Each is split once into the part that draws from its data alone, and a thin shell. The app's shell keeps the Next links and the chat runtime. The view's shell opens a link through the host app and sends a click as a server action. The run page and the outside views then draw from the same component, so they can't drift. No new renderer is added.
 
@@ -157,7 +160,7 @@ The guide gets a page (`docs/guide/concepts/connected-apps.md`) and a line in th
 ## 8. What is not known yet (the first real connection answers these)
 
 - Whether your ChatGPT plan can add a custom server with tools that write (a note, a thesis). OpenAI's help page names only Business and Enterprise; Plus and Pro are unclear.
-- How ChatGPT and Claude each fold a view when a conversation makes several reads in a row. If every read draws a table, the views go only on what you act on and on a read of one stock.
+- Whether each app's model calls `show` when you ask to see something, and leaves out what it drew.
 - Whether each app asks the owner's question (the protocol's way) today, and how it looks.
 - Whether Claude offers your organization a framed page.
 - Any limit on the number of tools or the size of the view.
@@ -200,7 +203,7 @@ Supabase also remembers a yes and answers the same app's next ask by itself. So 
 - Spec and roadmap: modelcontextprotocol.io/specification/2026-07-28 (changelog, server/tools, basic/authorization), modelcontextprotocol.io/development/roadmap
 - Libraries: github.com/modelcontextprotocol/typescript-sdk, github.com/vercel/mcp-handler, vercel.com/docs/mcp/build/nextjs, github.com/modelcontextprotocol/ext-apps
 - Claude: claude.com/docs/connectors/building (authentication, elicitation, skills, mcp-apps, review-criteria), claude.com/docs/connectors/custom/add-unlisted
-- ChatGPT: developers.openai.com/apps-sdk (reference, build/auth, mcp-apps-in-chatgpt, app-submission-guidelines), developers.openai.com/plugins/build/mcp-server, help.openai.com/en/articles/12584461
+- ChatGPT: developers.openai.com/apps-sdk (reference, build/auth, build/chatgpt-ui for one tool that renders, mcp-apps-in-chatgpt, app-submission-guidelines), developers.openai.com/plugins/build/mcp-server, help.openai.com/en/articles/12584461
 - Sign-in: supabase.com/docs/guides/auth/oauth-server (token-security for the hook), github.com/supabase/auth release v2.198.0 (what an app's token is refused), issues 2850, 2610, 2977, 2703, 2944; workos.com/docs/authkit/mcp
 - WebMCP: developer.chrome.com/docs/ai/webmcp
 - Tool design: anthropic.com/engineering/writing-tools-for-agents, developers.openai.com/plugins/plan/tools
