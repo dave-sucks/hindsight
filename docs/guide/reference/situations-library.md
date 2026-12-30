@@ -63,7 +63,7 @@ The same row, whatever the situation and whoever reads it, at one of two depths:
 
 | Field | At a row |
 |---|---|
-| `triggers` | each of its own as its sentence with its id, no reason; an inherited rule only when it fired or is the floor, the rest said once above the rows |
+| `triggers` | each of its own as its sentence with its id, and its reason only when it put the stock in front of its analyst (it fired, it is true now, or its Review came due); an inherited rule only when it fired or is the floor, the rest said once above the rows |
 | `belief` | its first sentence |
 | `conviction_rationale` | its first sentence |
 | `said` | since the last look: its analyst's newest review and every line since, however many, 3 of the owner's notes from the 45 days, and the owner's last answer on a trade whatever its date |

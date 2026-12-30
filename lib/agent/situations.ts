@@ -103,6 +103,23 @@ export function situationsFor(s: SituationSources): SituationCode[] {
   return [...new Set(codes)];
 }
 
+/** The triggers that put the stock in front of its analyst: each that fired or is true now, and the review clock when it is due. */
+export function raisedBy(s: SituationSources): string[] {
+  const ids = s.needs.flatMap((f) => {
+    switch (f.kind) {
+      case "TRIGGER_FIRED":
+        return [f, ...(f.alsoFired ?? [])].map((x) => x.triggerId);
+      case "TRIGGER_MATCHING_NOW":
+        return [f.triggerId];
+      case "REVIEW_DUE":
+        return s.triggers.filter(isReviewClock).slice(0, 1).map((t) => t.id);
+      default:
+        return [];
+    }
+  });
+  return [...new Set(ids)];
+}
+
 /**
  * Each situation once, in the rank its text prints in: its name in a few plain
  * words (the thesis sheet's flag line), and its skill file

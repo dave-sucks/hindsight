@@ -166,10 +166,11 @@ export function rowTriggerId(row: Row | null | undefined, id: string): string {
 }
 
 function triggerLines(row: Row, depth: Depth): string[] {
-  // At row depth a trigger is its sentence, no reason; the rules every stock inherits that haven't fired are said once above the rows.
+  // At row depth a trigger is its sentence, with its reason only when it put the stock in front of its analyst; the rules every stock inherits that haven't fired are said once above the rows.
   const row_ = depth === "row";
+  const raised = strings(row.raisedBy);
   const note = (t: TriggerLine) => {
-    if (row_) return null;
+    if (row_ && !(t.id && raised.includes(t.id))) return null;
     const written = writtenNote({ rationale: t.rationale, source: t.setBy });
     return written ? `"${stripSourceTags(written)}"` : null;
   };
@@ -371,7 +372,7 @@ export const ROW_FIELDS: readonly RowField[] = [
   { key: "situations", from: "line", what: "Each situation it is in, as its tag: the decision on the table, then why", when: "it is in one", read: (r) => list<SituationCode>(r.situations).map((c) => str(obj(r.situationText)?.[c]) ?? situationSaid(c)) },
   { key: "expectation", from: "row", what: "What the buy expected from its playbook: where to, in about how many trading days, and wrong under the floor; on a holding how far along it is, on a watch the room above against the risk below at today's price", when: "its playbook names an expectation", read: (r) => expectationLine(r) },
   { key: "floor_risk", from: "row", what: "How far under what we paid a floor the owner didn't set sits, past the analyst's widest stop and the price that limit puts it at, or that no working floor is left and all of it is at risk; and the structure between it and the price", when: "it is held and a floor the owner didn't set sits past its analyst's widest stop, or no floor of its own can still sell", read: (r) => str(obj(obj(r.resolved)?.floorRisk)?.line) },
-  { key: "triggers", from: "row", atRow: "each of its own as its sentence with its id, no reason; an inherited rule only when it fired or is the floor, the rest said once above the rows", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits. On a holding, its floor says it is the floor and what the position loses or keeps from cost at it, against the account; a holding with no sale protecting it says so", when: ALWAYS, read: (r, d) => triggerLines(r, d) },
+  { key: "triggers", from: "row", atRow: "each of its own as its sentence with its id, and its reason only when it put the stock in front of its analyst (it fired, it is true now, or its Review came due); an inherited rule only when it fired or is the floor, the rest said once above the rows", what: "Every trigger as its sentence, with a price line's dollars today and how far the price is from it, and for one that fired, when it fired and when it fires next: the stock's own with their ids and the reason each was written, then the ones it inherits. On a holding, its floor says it is the floor and what the position loses or keeps from cost at it, against the account; a holding with no sale protecting it says so", when: ALWAYS, read: (r, d) => triggerLines(r, d) },
   { key: "buyBlockedByFull", from: "row", what: "Its buy can't go through: its analyst holds its limit of stocks", when: "it is watched, its buy fired and its analyst is full", read: (r) => r.buyBlockedByFull },
   { key: "repeat", from: "row", what: "That the same trigger has fired again with nothing changed since", when: "it has", read: (r) => str(obj(r.needsAction)?.repeatLine) },
   { key: "catalyst", from: "row", what: "Its event date", when: "its thesis has one, or its playbook needs one and it is missing", read: (r) => { const d = date(r.catalystDate); return d ? isoDay(d) : catalystDateMissing(r) ? "date missing" : null; } },

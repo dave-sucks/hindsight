@@ -117,7 +117,7 @@ const schema = ourSchema.omit({ tickers: true, since: true, sort_by: true, limit
     .enum(DEPTHS)
     .optional()
     .describe(
-      "How much of every stock. line: a line each, one table. row: our stocks a block each, with the opinion whole, the other long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for a list or a screen.",
+      "How much of every stock. line: a line each, one table. row: our stocks a block each, with the opinion whole, other long texts by their first sentence, reasons only on triggers that fired, Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for a list or a screen.",
     ),
   sort_by: z
     .string()
@@ -328,7 +328,7 @@ export const getStocksOver = (source: StocksSource) =>
       onOneStock(ctx)
         ? all.pick(READ_FIELDS).extend({
             detail: all.shape.detail.describe(
-              "How much of every stock. line: a line each, one table. row: a block each, with the opinion whole, the other long texts by their first sentence, the triggers without their reasons and Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for the rest.",
+              "How much of every stock. line: a line each, one table. row: a block each, with the opinion whole, other long texts by their first sentence, reasons only on triggers that fired, Activity since the last look, and what each situation in the read asks, once. full: everything, the bear case, the 45 days of Activity and each named stock's market whole. Left out: row for our stocks named by ticker or id, line for the rest.",
             ),
           })
         : all,

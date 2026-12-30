@@ -6,7 +6,7 @@
 import { readFileSync, statSync } from "fs";
 import path from "path";
 import { computeNeedsAction, type NeedsActionInput } from "./needs-action";
-import { guidanceCodes, listsTheStock, measuresOf, SITUATIONS, situationLabels, situationTags, situationsFor, type SituationCode, type SituationSources } from "./situations";
+import { guidanceCodes, listsTheStock, measuresOf, raisedBy, SITUATIONS, situationLabels, situationTags, situationsFor, type SituationCode, type SituationSources } from "./situations";
 import type { Trigger } from "./triggers/types";
 
 const NOW = new Date("2026-05-09T21:00:00Z"); // a Saturday: no session
@@ -64,6 +64,22 @@ describe("the work-flag list", () => {
 
   it("nothing true: an empty list", () => {
     expect(computeNeedsAction(input({}))).toEqual([]);
+  });
+});
+
+describe("the triggers that put a stock in front of its analyst", () => {
+  it("every open fire, and what is true now; never a trigger that only waits", () => {
+    const i = input({ triggers: [trig("floor", "EXIT", below(80)), trig("rev", "REVIEW", below(95)), trig("waits", "REVIEW", below(50))] }, { activity: [fire("floor", 1), fire("rev", 3)] });
+    expect(raisedBy(sources(i))).toEqual(["floor", "rev"]);
+    const now = input({ triggers: [trig("waits", "REVIEW", below(50)), trig("day", "REVIEW", dayDrop(3))] }, { latestQuote: { price: 95, changePct: -5 } });
+    expect(raisedBy(sources(now))).toEqual(["day"]);
+  });
+
+  it("the review clock when it is due, and nothing when nothing is up", () => {
+    const clock = trig("weekly", "REVIEW", { watch: "repeat", value: 7 });
+    const lastReviewedAt = new Date(NOW.getTime() - 8 * 24 * 3_600_000);
+    expect(raisedBy(sources(input({ triggers: [clock], lastReviewedAt })))).toEqual(["weekly"]);
+    expect(raisedBy(sources(input({ triggers: [clock] })))).toEqual([]);
   });
 });
 

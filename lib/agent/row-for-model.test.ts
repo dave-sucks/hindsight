@@ -197,6 +197,23 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
     expect(full.belief).toBe(long.coreBelief);
   });
 
+  it("PANW Dec 28: the Review that came due says why it was written; the stock's other triggers don't", () => {
+    const weekly = "Checks whether the flag is still forming: if the December 8 high of $481 is not cleared within two more weeks, the pause has become a base.";
+    const panw = {
+      ...held(), status: "WATCHING", position: null, inheritedTriggers: [],
+      triggers: [
+        { id: "buy1", says: "Buy if above $481", rationale: "Over the flag.", setBy: "AGENT" },
+        { id: "week", says: "Review every 7 days", rationale: weekly, setBy: "AGENT" },
+      ],
+      raisedBy: ["week"],
+    };
+    const triggers = (row: Row) => (rowForModel(row, { depth: "row" }) as Row).triggers;
+    expect(triggers(panw)).toEqual(["Buy if above $481 [id buy1]", `Review every 7 days · "${weekly}" [id week]`]);
+    expect(triggers({ ...panw, raisedBy: [] })).toEqual(["Buy if above $481 [id buy1]", "Review every 7 days [id week]"]);
+    // A reason code wrote says nothing about why, so it stays off.
+    expect(triggers({ ...panw, triggers: [{ id: "week", says: "Review every 7 days", rationale: "Weekly.", setBy: "DEFAULT" }] })).toEqual(["Review every 7 days · a default rule [id week]"]);
+  });
+
   it("ER-158: a trigger that fired says when it fires next beside when it fired, in the words get_stocks gives it", () => {
     const next = "it fires again after a close back above $40.80, then the next time it holds, as a new trigger run on the stock";
     const base = held();
