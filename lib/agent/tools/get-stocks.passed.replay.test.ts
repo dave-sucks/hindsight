@@ -79,6 +79,12 @@ describe.each([
     expect(data.passed).toBeUndefined();
   });
 
+  it("reads a thesis named by its id at whatever status it has, with no status asked", async () => {
+    const { summary, data } = await read({ ids: ["t_bbb"] }, ctx);
+    expect(summary).toBe("1 stock: 0 held, 0 watching, 1 retired.");
+    expect(JSON.stringify(data)).toContain("BBB");
+  });
+
   it("asks for one way a stock ended: SOLD is the retired ones that were sold, and nothing else", async () => {
     const { data } = await read({ status: ["SOLD"] }, ctx);
     expect(lines(data).map((l) => cell(l, 0))).toEqual(["BBB"]);
