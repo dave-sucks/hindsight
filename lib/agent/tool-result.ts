@@ -17,6 +17,7 @@
  * collapsible row with header + items + maybe sources, it uses "tool-ui".
  */
 
+import { webSearchResult } from "@/lib/agent/web-search-result";
 
 // ── UI discriminator ─────────────────────────────────────────────────────────
 
@@ -187,15 +188,21 @@ export type ToolResult<T = unknown> =
 /**
  * Convert any tool result shape (the old research shape `{ summary, _sources, data }`, pre-collapse
  * ToolResult with legacy `ui` values, or current ToolResult) into the
- * current ToolResult shape. Used by ToolCallRow for historical replay.
+ * current ToolResult shape. Used by ToolCallRow for historical replay. The
+ * model's own web search is no tool of ours, so its reply is read apart; its
+ * query can be the call's (`args`).
  */
 export function normalizeToolResult(
   toolName: string,
   raw: unknown,
+  args?: Record<string, unknown>,
 ): ToolResult {
   if (raw == null) {
     return { ok: true, ui: "tool-ui", summary: "Complete", data: null, sources: [] };
   }
+
+  const search = toolName === "web_search" ? webSearchResult(raw, args) : null;
+  if (search) return search;
 
   // Already a current ToolResult (ok + ui present)
   if (typeof raw === "object" && "ok" in (raw as object)) {

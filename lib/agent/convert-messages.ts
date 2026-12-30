@@ -234,8 +234,9 @@ export function convertPersistedToUIMessages(raw: unknown[]): UIMessage[] {
               }),
             );
           } else if (p.type === "tool-result") {
-            // The model's own web search answers inside the assistant message, not in a tool message.
-            const toolPart = toolPartOf([uiMsg], p.toolCallId);
+            // The model's own web search answers inside an assistant message, not in a tool message: this one, or the
+            // next when it called one of our tools beside the search.
+            const toolPart = toolPartOf([uiMsg], p.toolCallId) ?? toolPartOf(result, p.toolCallId);
             if (toolPart) {
               toolPart.state = "output-available";
               toolPart.output = unwrapToolOutput(p.output ?? p.result);

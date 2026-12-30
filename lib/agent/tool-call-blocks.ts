@@ -133,10 +133,12 @@ export function callBlocks<P extends CallPart>(
     activeKey = null;
   };
 
-  const stableArgKey = (part: P): string => {
+  // OpenAI's web search says what it looked for in its reply and sends the call empty, so the reply's words are part of
+  // the key: without them every search after the first reads as a repeat.
+  const stableArgKey = (part: P, did: string): string => {
     const args = part.args ?? part.input ?? {};
     try {
-      return `${part.toolName}::${JSON.stringify(args)}`;
+      return `${part.toolName}::${JSON.stringify(args)}${did}`;
     } catch {
       return part.toolName;
     }
@@ -156,12 +158,12 @@ export function callBlocks<P extends CallPart>(
     const waitedOn = (part.args ?? part.input)?.child_run_id;
     if (part.toolName === "wait_for_thesis_refresh" && typeof waitedOn === "string" && sentToWriter.has(waitedOn)) continue;
 
-    const argKey = stableArgKey(part);
+    const rawResult = part.result ?? part.output;
+    const normalized = rawResult != null ? normalizeToolResult(part.toolName, rawResult, part.args ?? part.input) : null;
+
+    const argKey = stableArgKey(part, part.toolName === "web_search" && normalized?.ok ? `::${normalized.summary}` : "");
     if (argKey === prevArgKey) continue;
     prevArgKey = argKey;
-
-    const rawResult = part.result ?? part.output;
-    const normalized = rawResult != null ? normalizeToolResult(part.toolName, rawResult) : null;
 
     // Calls side by side that each did one thing to one stock (notes, a conviction set) are one step: one parent, a
     // stock row each (the owner, Dec 13, 2026).
