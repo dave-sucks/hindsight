@@ -50,6 +50,7 @@ import type { StockCandle } from "@/lib/actions/finnhub.actions";
 import type { AnalystCoverageData } from "@/lib/actions/analyst-coverage";
 import type { EarningsResponse } from "@/lib/types/thesis-sheet";
 import { StockFilingsSection } from "@/components/filings/StockFilingsSection";
+import { StockNewsSection } from "@/components/news/StockNewsSection";
 import { RangeBar } from "@/components/stocks/RangeBar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionLabel } from "@/components/domain/section-label";
@@ -546,9 +547,9 @@ export function useThesisSheetData(
 // tab one component everywhere (the owner, 2026-12-04). Thesis is our view
 // (ThesisView: the fold with the opinion, the belief, its KPIs and why the
 // conviction; the triggers; the playbook; the newest Activity lines with a
-// note); Company is the stock, whatever we think of it (CompanyView); Activity
-// is the whole list; Transactions the fills. A page adds its own tabs after
-// (the stock page's Fundamentals and News).
+// note); Company is the stock, whatever we think of it (CompanyView); News its
+// stories; Activity is the whole list; Transactions the fills. A page adds its own tabs after
+// (the stock page's Fundamentals).
 //   surface "sheet": the trade banner shows for a held or closed position and
 //                    the stock cards (Wall Street, earnings) close the Company tab.
 //   surface "page":  the page's right-hand column carries the position card
@@ -578,7 +579,7 @@ export function ThesisBody({
    * tab row, so they start level with the chart instead of with the price.
    */
   aside?: ReactNode;
-  /** More tabs after Transactions (the stock page's Fundamentals and News). */
+  /** More tabs after Transactions (the stock page's Fundamentals). */
   moreTabs?: Array<{ label: string; content: ReactNode }>;
   /** The Transactions tab's fills. Omitted, the thesis's own trades' fills (the route's). */
   transactions?: FillFacts[];
@@ -712,7 +713,7 @@ export function ThesisBody({
       </div>
     ) : null;
 
-  // ── The tabs, in order: Thesis · Company · Activity · Transactions, the same on every surface (the owner, 2026-12-04); then the page's own ──
+  // ── The tabs, in order: Thesis · Company · News · Activity · Transactions, the same on every surface (the owner, 2026-12-04); then the page's own ──
   const triggers = thesis_id ? (
     <ThesisTriggersSection
       thesisId={thesis_id}
@@ -754,6 +755,7 @@ export function ThesisBody({
   const tabs: Array<{ value: string; label: string; content: ReactNode }> = [
     { value: "thesis", label: "Thesis", content: thesisContent },
     { value: "company", label: "Company", content: companyContent },
+    { value: "news", label: "News", content: <StockNewsSection symbol={ticker} /> },
     { value: "activity", label: "Activity", content: activityContent },
     {
       value: "transactions",

@@ -154,23 +154,6 @@ declare global {
         alertData: Alert[] | undefined;
     };
 
-    type MarketNewsArticle = {
-        id: number;
-        headline: string;
-        summary: string;
-        source: string;
-        url: string;
-        datetime: number;
-        category: string;
-        related: string;
-        image?: string;
-    };
-
-    type WatchlistNewsProps = {
-        news?: MarketNewsArticle[];
-    };
-
-
     type AlertData = {
         symbol: string;
         company: string;
@@ -185,18 +168,6 @@ declare global {
         action?: string;
         open: boolean;
         setOpen: (open: boolean) => void;
-    };
-
-    type RawNewsArticle = {
-        id: number;
-        headline?: string;
-        summary?: string;
-        source?: string;
-        url?: string;
-        datetime?: number;
-        image?: string;
-        category?: string;
-        related?: string;
     };
 
     type Alert = {

@@ -41,6 +41,7 @@
  * arithmetic is wrong.
  */
 
+import type { AlpacaStory } from "@/lib/alpaca";
 import { prismaDouble, type PrismaDouble, type StoreSeed } from "@/lib/replay/prisma-double";
 import {
   REPLAY_ACCOUNT_ID,
@@ -61,6 +62,8 @@ export interface ReplayOptions {
    * the quote vendors return nothing.
    */
   quotes?: Record<string, number>;
+  /** Alpaca's news on these stocks since a time, newest first. Left out, there is none. */
+  stories?: (symbols: string[], start: Date) => AlpacaStory[];
   /** Extra modules to double, e.g. `{ "@/lib/alpaca": () => ({ … }) }`. */
   mocks?: Record<string, () => unknown>;
   /** The broker account's equity, and the account's value (lib/portfolio/load-account-value.ts). Absent ⇒ $100,000. */
@@ -266,6 +269,7 @@ function registerDoubles(db: PrismaDouble, opts: ReplayOptions, sends: Replay["s
         };
       }),
       getDailyBars: jest.fn(async () => ({ feed: "sip", bars: [] })),
+      getStories: jest.fn(async (syms: string[], start: Date) => opts.stories?.(syms, start) ?? []),
       ...Object.fromEntries(
         // The write side, by its real export names. A replay that reaches a
         // broker throws — silence here would be the worst possible failure

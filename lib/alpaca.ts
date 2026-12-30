@@ -351,7 +351,7 @@ async function marketDataGet<T>(
   const secretKey = opts.creds?.secretKey || process.env.ALPACA_API_SECRET;
   if (!keyId || !secretKey) throw new Error(`Alpaca ${opts.label}: no credentials`);
   const bucket = `alpaca:${keyId}`;
-  // Corporate actions take no feed (Alpaca refuses an unexpected parameter).
+  // Corporate actions and news take no feed (Alpaca refuses an unexpected parameter).
   const url = opts.base ? `${opts.base}${path}?${new URLSearchParams(params)}` : `${MARKET_DATA_URL}${path}?${new URLSearchParams({ ...params, feed: MARKET_DATA_FEED })}`;
   return withAllowance(bucket, opts.caller ?? "other", async () => {
     const res = await fetch(url, {
@@ -477,6 +477,36 @@ export async function getSnapshots(
         chunk = chunk.filter((s) => s !== bad);
       }
     }
+  }
+  return out;
+}
+
+/** One news story, as Alpaca files it: under one stock, with a sentence or two on what it says. */
+export interface AlpacaStory {
+  headline: string;
+  summary: string;
+  source: string;
+  url: string;
+  created_at: string;
+  symbols: string[];
+}
+
+/** Every story on the symbols published in the window, newest first. Throws when the vendor refuses a page. */
+export async function getStories(symbols: string[], start: Date, end: Date, opts: { creds?: AlpacaCredentials; caller?: QuoteCaller } = {}): Promise<AlpacaStory[]> {
+  // With no symbol named, Alpaca answers with everyone's news.
+  if (!symbols.length) return [];
+  const out: AlpacaStory[] = [];
+  let page: string | undefined;
+  // 50 a page is Alpaca's most; two weeks on 57 stocks was 8 pages.
+  for (let i = 0; i < 40; i++) {
+    const body = await marketDataGet<{ news?: AlpacaStory[]; next_page_token?: string | null }>(
+      "/news",
+      { symbols: symbols.join(","), start: start.toISOString(), end: end.toISOString(), sort: "desc", limit: "50", include_content: "false", ...(page ? { page_token: page } : {}) },
+      { ...opts, label: `getStories(${symbols.length} symbols)`, base: "https://data.alpaca.markets/v1beta1" },
+    );
+    out.push(...(body.news ?? []));
+    page = body.next_page_token ?? undefined;
+    if (!page) break;
   }
   return out;
 }
