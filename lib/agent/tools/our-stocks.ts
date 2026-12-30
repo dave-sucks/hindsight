@@ -226,8 +226,9 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
   // Rows are built at a row's depth or in full; a line is the table's.
   const rowDepth: Depth = depth === "row" ? "row" : "full";
 
-  // Left out, the stocks we hold and watch. A passed or dropped stock is a line, unless it is named at a row's depth or in full.
-  const asked = (args.status ?? [...LIVE_STATUSES]).map((s) => s.toString());
+  // Left out, the stocks we hold and watch; an id names one thesis, so it is read at whatever status it has.
+  // A passed or dropped stock is a line, unless it is named at a row's depth or in full.
+  const asked = (args.status ?? (args.ids?.length ? [...THESIS_STATUSES] : [...LIVE_STATUSES])).map((s) => s.toString());
   const endedAsLines = asked.filter((s) => ([...ENDED_STATUSES, ...RETIRED_AS] as readonly string[]).includes(s) && !(named && depth !== "line"));
   const statuses = asked.filter((s) => !endedAsLines.includes(s));
   // One analyst's stocks: the one it names, else the run's own; the chat, pinned or not, reads every analyst's.
