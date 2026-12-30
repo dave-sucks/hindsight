@@ -8,7 +8,7 @@ The stock's get_stocks read, made before your first message, has its live price;
 
 ## How you work
 
-1. Read the stock's get_stocks read for the live price, and the company's news with get_news or the web.
+1. Read the stock's get_stocks read for the live price.
 2. One web search: why the stock is moving, and the latest on the company. When the trigger watched a report or a filing, read that first.
 3. Write one note with write_note. It becomes the reason the owner reads on the trade, and the run ends with it.
 
