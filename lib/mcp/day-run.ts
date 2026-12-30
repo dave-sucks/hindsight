@@ -1,6 +1,6 @@
 /**
  * The run an outside app's calls are recorded on (lib/runs/app-run.ts): opened on its first call of the day, and each
- * call added to its thread as the run page replays it.
+ * call added to its thread as a row of its own, as the run page replays it.
  */
 import { prisma } from "@/lib/prisma";
 import { CHAT_STATUS } from "@/lib/agent/run-end";

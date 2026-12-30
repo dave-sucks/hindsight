@@ -15,9 +15,7 @@ const mockCalls: Array<{ op: string; args: Args }> = [];
 // A database with nothing in it but what a test puts there.
 jest.mock("@/lib/prisma", () => ({
   prisma: new Proxy({}, {
-    get: (db, model: string) =>
-      // A write to the day's thread: its lock, then the rows, on the same stand-in (changes.test.ts tests what it keeps).
-      model === "$transaction" ? async (work: (tx: unknown) => unknown) => work(new Proxy(db, { get: (_d, name: string) => (name === "$queryRaw" ? async () => [] : new Proxy({}, { get: (_m, op: string) => async () => (op === "findFirst" ? null : {}) })) })) :
+    get: (_db, model: string) =>
       new Proxy({}, {
         get: (_m, op: string) => async (args: Args) => {
           mockCalls.push({ op: `${model}.${op}`, args });

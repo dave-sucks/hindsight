@@ -57,6 +57,7 @@ import { loadLevelSources, resolveThesisLadder } from "@/lib/agent/triggers/load
 import { loadExistingThesis, loadWriterAnalyst } from "@/lib/agent/run-thesis-writer";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import { factsSentFirst, REQUEST_ROLE, type RequestRecord } from "@/lib/agent/run-requests";
+import { loadSavedThread } from "@/lib/agent/run-thread";
 import type { DayFacts } from "@/lib/agent/yardstick/day-facts";
 import { caseToWrite } from "@/lib/agent/yardstick/made-up-account";
 import { bookTickers, inTodaysNames, snapshotOf, type AccountAgent, type Holding, type Waiting } from "@/lib/agent/yardstick/account-cases";
@@ -124,9 +125,8 @@ async function main() {
   const ticker = tickerArg.toUpperCase();
   const run = await prisma.researchRun.findUniqueOrThrow({ where: { id: runId }, select: { mode: true, parameters: true, agentConfigId: true, userId: true, accountId: true, startedAt: true, environment: true } });
   if (run.mode === "PORTFOLIO_MANAGER" || run.mode === "MARKET_REVIEWER" || run.mode === "LOOK_BACK") return accountRun(runId, run, name);
-  const thread = await prisma.runMessage.findFirst({ where: { runId, role: "thread" }, select: { content: true } });
-  if (!thread) throw new Error("no saved conversation on this run");
-  const messages = JSON.parse(thread.content) as Msg[];
+  const messages = (await loadSavedThread(runId)) as Msg[] | null;
+  if (!messages) throw new Error("no saved conversation on this run");
   if (run.mode === "PRINCIPAL_CHAT" && run.agentConfigId == null) return unscopedChat(runId, run, messages, name);
   if (run.mode === "THESIS_WRITER") return writerRun(runId, run, name);
   const analyst = await prisma.agentConfig.findUniqueOrThrow({ where: { id: run.agentConfigId! } });
@@ -331,12 +331,12 @@ async function accountRun(runId: string, run: { mode: string; startedAt: Date; e
     if (text) cutFacts.the_analyst = text;
   }
 
-  const thread = await prisma.runMessage.findFirst({ where: { runId, role: "thread" }, select: { content: true } });
-  const did = threadCalls(thread?.content ?? "[]");
+  const thread = (await loadSavedThread(runId)) ?? [];
+  const did = threadCalls(thread as Msg[]);
   const dayReads = reader ? await dayRows(runId, run.startedAt, book, tickers, new Set(held)) : null;
   if (dayReads) notes.push(`dayReads.get_theses: ${Object.values(dayReads).filter((r) => !r.notRecorded).length} of the day's ${tickers.length} stocks have the day's row; the rest have their thesis id and status only`);
   // Its own reads besides the rows, each with its reply.
-  const replies = reader ? readsIn(JSON.parse(thread?.content ?? "[]") as ModelMessage[]).filter((r) => r.toolName !== "get_theses") : [];
+  const replies = reader ? readsIn(thread as ModelMessage[]).filter((r) => r.toolName !== "get_theses") : [];
   if (replies.length) notes.push(`dayReads.replies: the run's ${replies.length} other reads (${[...new Set(replies.map((r) => r.toolName))].join(", ")}), each with its reply as recorded`);
 
 
@@ -408,8 +408,7 @@ async function dayRows(runId: string, at: Date, book: { accountId: string; envir
   const ids = [...runs.filter((r) => r.id !== runId && etDateOf(r.startedAt) === day).map((r) => r.id), runId];
   const rows: Record<string, Record<string, unknown>> = {};
   for (const id of ids) {
-    const t = await prisma.runMessage.findFirst({ where: { runId: id, role: "thread" }, select: { content: true } });
-    for (const m of JSON.parse(t?.content ?? "[]") as Msg[]) {
+    for (const m of ((await loadSavedThread(id)) ?? []) as Msg[]) {
       for (const p of Array.isArray(m.content) ? m.content : []) {
         const out = p as { type: string; toolName?: string; output?: { value?: { data?: { theses?: Array<Record<string, unknown>> } } } };
         if (out.type !== "tool-result" || out.toolName !== "get_theses") continue;
@@ -431,9 +430,9 @@ async function dayRows(runId: string, at: Date, book: { accountId: string; envir
 }
 
 /** What a recorded run called, in order, in a line each. */
-function threadCalls(content: string): string[] {
+function threadCalls(messages: Msg[]): string[] {
   const out: string[] = [];
-  for (const m of JSON.parse(content) as Msg[]) for (const p of Array.isArray(m.content) ? m.content : []) if (p.type === "tool-call") out.push(`${p.toolName} ${JSON.stringify(p.input).slice(0, 160)}`);
+  for (const m of messages) for (const p of Array.isArray(m.content) ? m.content : []) if (p.type === "tool-call") out.push(`${p.toolName} ${JSON.stringify(p.input).slice(0, 160)}`);
   return out;
 }
 

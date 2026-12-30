@@ -12,6 +12,7 @@
 
 import "server-only";
 import { prisma } from "@/lib/prisma";
+import { THREAD_ROWS, threadOf } from "@/lib/agent/run-thread";
 import { APP_RUNS } from "@/lib/runs/app-run";
 
 export interface ChatHistoryItem {
@@ -21,7 +22,7 @@ export interface ChatHistoryItem {
   startedAt: Date;
   /** When the chat last had message activity. Null falls back to startedAt. */
   lastActivityAt: Date;
-  /** Whether a persisted thread row exists (one `role: "thread"` row per run). */
+  /** Whether the run has a saved thread. */
   hasThread: boolean;
   /**
    * First user message in the thread, truncated for sidebar display.
@@ -58,35 +59,29 @@ export async function listRecentChats(
       startedAt: true,
       updatedAt: true,
       agentConfig: { select: { name: true } },
-      messages: {
-        // At most one thread row per run; pull its content for the preview.
-        where: { role: "thread" },
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        select: { content: true },
-      },
+      messages: THREAD_ROWS,
     },
     orderBy: { updatedAt: "desc" },
     take: args.limit ?? 30,
   });
 
   return rows.map((row) => {
-    const threadContent = row.messages[0]?.content ?? null;
+    const thread = threadOf(row.messages);
     return {
       runId: row.id,
       analystName: row.agentConfig?.name ?? null,
       startedAt: row.startedAt,
       lastActivityAt: row.updatedAt ?? row.startedAt,
-      hasThread: threadContent != null,
-      preview: threadContent ? extractFirstUserMessage(threadContent) : null,
+      hasThread: thread != null,
+      preview: thread ? extractFirstUserMessage(thread) : null,
     };
   });
 }
 
 /**
  * Fetch the full persisted thread for a single Principal Chat session,
- * for resume. Returns the raw JSON string from RunMessage (same shape
- * /runs/[id] reads); caller passes it through convertPersistedToUIMessages.
+ * for resume. Returns its messages as saved (the same ones
+ * /runs/[id] reads); caller passes them through convertPersistedToUIMessages.
  *
  * Returns null when:
  *   - The run doesn't exist
@@ -94,9 +89,9 @@ export async function listRecentChats(
  *   - It isn't PRINCIPAL_CHAT mode (this is the chat resume path only)
  *   - No persisted thread exists yet
  *
- * The chat surface persists threads via the same `role: "thread"` row
- * pattern as research-run completion. For a still-RUNNING chat that
- * hasn't been ended cleanly, there may be no thread row yet — caller
+ * The chat surface persists threads as every run does
+ * (lib/agent/run-thread.ts). For a still-RUNNING chat that
+ * hasn't been ended cleanly, there may be no thread yet — caller
  * should fall back to "start fresh on this analyst".
  */
 export async function loadChatThread(
@@ -106,7 +101,7 @@ export async function loadChatThread(
   runId: string;
   analystId: string | null;
   analystName: string | null;
-  threadJson: string;
+  thread: unknown[];
   /** When the thread was last written — the end of the chat's latest turn. */
   savedAt: Date;
 } | null> {
@@ -121,25 +116,20 @@ export async function loadChatThread(
       id: true,
       agentConfigId: true,
       agentConfig: { select: { id: true, name: true } },
-      messages: {
-        where: { role: "thread" },
-        orderBy: { createdAt: "desc" },
-        take: 1,
-        select: { content: true, createdAt: true },
-      },
+      messages: THREAD_ROWS,
     },
   });
 
   if (!run) return null;
-  const threadRow = run.messages[0];
-  if (!threadRow) return null;
+  const thread = threadOf(run.messages);
+  if (!thread) return null;
 
   return {
     runId: run.id,
     analystId: run.agentConfig?.id ?? null,
     analystName: run.agentConfig?.name ?? null,
-    threadJson: threadRow.content,
-    savedAt: threadRow.createdAt,
+    thread,
+    savedAt: run.messages.at(-1)!.createdAt,
   };
 }
 
@@ -166,10 +156,10 @@ export async function findChatRunIdBySession(
 }
 
 /**
- * Pull the first user message text out of a persisted thread JSON blob.
+ * Pull the first user message text out of a persisted thread.
  *
- * The thread is stored as one big stringified array of either UIMessage or
- * ModelMessage shapes (see app/api/agent/[mode]/route.ts where it's written).
+ * Its messages are either UIMessage or ModelMessage shapes
+ * (see app/api/agent/[mode]/route.ts where it's written).
  * Both shapes have `role: "user"` on the message; the text content lives in
  * different places:
  *
@@ -178,40 +168,33 @@ export async function findChatRunIdBySession(
  *   - ModelMessage with array content: `content: [{ type: "text", text: "..." }, ...]`
  *
  * Returns the first 100 characters with an ellipsis when truncated.
- * Returns null on parse failure or when no user message is present —
+ * Returns null when no user message is present —
  * the sidebar falls back to the timestamp in that case.
  */
-function extractFirstUserMessage(threadJson: string): string | null {
-  try {
-    const parsed: unknown = JSON.parse(threadJson);
-    if (!Array.isArray(parsed)) return null;
+function extractFirstUserMessage(thread: unknown[]): string | null {
+  for (const msg of thread) {
+    if (!isObj(msg) || msg.role !== "user") continue;
 
-    for (const msg of parsed) {
-      if (!isObj(msg) || msg.role !== "user") continue;
-
-      // UIMessage: parts array with text entries
-      if (Array.isArray(msg.parts)) {
-        for (const part of msg.parts) {
-          if (isObj(part) && part.type === "text" && typeof part.text === "string") {
-            return clean(part.text);
-          }
-        }
-      }
-
-      // ModelMessage: content is string or array of text chunks
-      if (typeof msg.content === "string") {
-        return clean(msg.content);
-      }
-      if (Array.isArray(msg.content)) {
-        for (const chunk of msg.content) {
-          if (isObj(chunk) && chunk.type === "text" && typeof chunk.text === "string") {
-            return clean(chunk.text);
-          }
+    // UIMessage: parts array with text entries
+    if (Array.isArray(msg.parts)) {
+      for (const part of msg.parts) {
+        if (isObj(part) && part.type === "text" && typeof part.text === "string") {
+          return clean(part.text);
         }
       }
     }
-  } catch {
-    // Malformed JSON — sidebar will render the timestamp fallback.
+
+    // ModelMessage: content is string or array of text chunks
+    if (typeof msg.content === "string") {
+      return clean(msg.content);
+    }
+    if (Array.isArray(msg.content)) {
+      for (const chunk of msg.content) {
+        if (isObj(chunk) && chunk.type === "text" && typeof chunk.text === "string") {
+          return clean(chunk.text);
+        }
+      }
+    }
   }
   return null;
 }

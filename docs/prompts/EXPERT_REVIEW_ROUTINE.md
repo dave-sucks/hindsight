@@ -23,7 +23,7 @@ Times are stored in UTC without a zone. Format them in SQL: `to_char(("startedAt
   - Modes: `INTRADAY_TACTICAL` (trigger runs), `MORNING_PLAN`, `THESIS_WRITER` (the Writer and the holding refresh), `MARKET_REVIEWER`, `PORTFOLIO_MANAGER`, `PORTFOLIO_DIGEST`, `LOOK_BACK`, `DISCOVERY`, `PRINCIPAL_CHAT`.
   - Child runs hang off `parentRunId`.
 - **What it cost:** `parameters->'tokenUsage'` holds `input`, `cachedInput`, `output` and `requests`, plus `steps`, one entry for each request to the model, in order. These have been saved for every agent since Dec 10.
-- **What it was sent:** `RunMessage` with role `request` is exactly what the model got. Role `thread` holds its tool calls as parsed. Read the call, not the audit lines.
+- **What it was sent:** `RunMessage` with role `request` is exactly what the model got. Role `thread` holds its tool calls as parsed; a connected app's day (`app-…`) has a `thread-added` row for each call instead. Read the call, not the audit lines.
 - **What it said along the way:** `RunEvent`.
 - **What it traded:** `Order`.
   - `status`: AWAITING_APPROVAL, FILLED, EXPIRED, CANCELLED…

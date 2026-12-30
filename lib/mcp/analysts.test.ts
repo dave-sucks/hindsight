@@ -23,6 +23,7 @@ import { ConfigPreviewRenderer } from "@/components/agent/renderers/ConfigPrevie
 import { createAnalystFromBuilder, updateAnalystFromBuilder } from "@/lib/actions/analyst.actions";
 import { NEW_ANALYST_DEFAULTS } from "@/lib/analyst-settings";
 import { runTool } from "@/lib/agent/engine/calls";
+import { loadSavedThread } from "@/lib/agent/run-thread";
 import { suggestConfigFor } from "@/lib/agent/tools/suggest-config";
 import { toApplyInput, toCreateInput } from "@/components/analysts/builder-config";
 import { RESULT_KEY, SAVE_ANALYST, type ViewPayload } from "@/mcp-views/contract";
@@ -79,7 +80,7 @@ const payload = (r: Reply) => r._meta?.[RESULT_KEY] as ViewPayload;
 const dataOf = (r: Reply) => (payload(r).result as { data: Record<string, unknown> }).data;
 const drafted = async (name: string, args: Record<string, unknown>) => payload(await call(name, args)).sealed!;
 const analysts = () => mockDb.store.agentConfig;
-const thread = () => String(mockDb.store.runMessage.find((m) => m.runId === runFor(caller))?.content ?? "");
+const thread = async () => JSON.stringify(await loadSavedThread(runFor(caller)));
 /** The rows a save leaves, without the ids and times each save makes anew. */
 const rows = () =>
   JSON.parse(JSON.stringify({ analysts: analysts(), theses: mockDb.store.thesis }, (key, v) => (typeof v === "bigint" ? Number(v) : ["id", "createdAt", "updatedAt", "researchUpdatedAt", "researchRunId", "researchRun", "triggers"].includes(key) ? undefined : v)));
@@ -94,7 +95,7 @@ describe("the draft", () => {
     expect(said.content[1].text).toContain("Nothing is saved yet.");
     expect(payload(said)).toMatchObject({ tool: name, result: { ok: true, ui: "config-preview", data: ours.output as object }, sealed: expect.any(String) });
     // What only the panel is given is in no words the model reads, and not on the run's page.
-    for (const words of [JSON.stringify(said.content), thread()]) expect(words).not.toContain(payload(said).sealed!);
+    for (const words of [JSON.stringify(said.content), await thread()]) expect(words).not.toContain(payload(said).sealed!);
     expect(analysts()).toHaveLength(1);
   });
 
@@ -137,7 +138,7 @@ describe("the draft", () => {
 
   it("on the run's page a change is side by side, with nothing the draft never said", async () => {
     await call("suggest_analyst_change", CHANGE);
-    const saved = (JSON.parse(thread()) as Array<{ role: string; content: Array<{ output: { value: never } }> }>).find((m) => m.role === "tool")!;
+    const saved = (JSON.parse(await thread()) as Array<{ role: string; content: Array<{ output: { value: never } }> }>).find((m) => m.role === "tool")!;
     const html = renderToStaticMarkup(createElement(ConfigPreviewRenderer, { result: saved.content[0].output.value, loading: false }));
     for (const said of ["A change to Momentum", "Proposed Changes", "Max Positions"]) expect({ said, shown: html.includes(said) }).toEqual({ said, shown: true });
     for (const never of ["LONG", "Trade Size", "Apply", "Unselect all"]) expect({ never, shown: html.includes(never) }).toEqual({ never, shown: false });
@@ -236,9 +237,9 @@ describe("the owner's click", () => {
   it("is on the app's day run, with what was saved and never the sealed draft", async () => {
     const sealed = await drafted("suggest_new_analyst", NEW);
     await call(SAVE_ANALYST, { sealed });
-    expect(thread()).toContain(SAVE_ANALYST);
-    expect(thread()).toContain('Analyst \\"Base Breaker\\" created.');
-    expect(thread()).not.toContain(sealed);
+    expect(await thread()).toContain(SAVE_ANALYST);
+    expect(await thread()).toContain('Analyst \\"Base Breaker\\" created.');
+    expect(await thread()).not.toContain(sealed);
   });
 
   it("a value Hindsight refuses is refused with its reason, nothing is saved, and the draft can be clicked again", async () => {

@@ -13,6 +13,7 @@
  */
 import type { ModelMessage, UIMessage } from "ai";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 import { REQUEST_ROLE } from "@/lib/agent/run-requests";
 import { answersOn, unansweredAsDenied, withAnswers } from "@/lib/agent/owners-yes";
@@ -173,10 +174,20 @@ export function threadAfterTurn(saved: unknown[] | null, sent: UIMessage[], answ
   return [...saved!.slice(0, at), ...answer, ...saved!.slice(at)];
 }
 
-/** The run's saved thread, as saved; null when it has none or it can't be read. */
-export async function loadSavedThread(runId: string): Promise<unknown[] | null> {
-  const row = await prisma.runMessage.findFirst({ where: { runId, role: "thread" }, orderBy: { createdAt: "desc" }, select: { content: true } }).catch(() => null);
-  if (!row) return null;
+// ── The saved thread, read ──────────────────────────────────────────────────
+
+/** A row of messages added after a run's thread was saved: one connected app's call (lib/mcp/day-run.ts). */
+export const ADDED_ROLE = "thread-added";
+
+/** The rows a run's thread is read from, for a query on RunMessage or on a run's `messages`; `threadOf` puts them together. */
+export const THREAD_ROWS = {
+  where: { role: { in: ["thread", ADDED_ROLE] } },
+  orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  select: { role: true, content: true, createdAt: true },
+} satisfies Prisma.RunMessageFindManyArgs;
+
+/** A row's messages; null when they can't be read. */
+function messagesIn(row: { content: string }): unknown[] | null {
   try {
     const parsed = JSON.parse(row.content) as unknown;
     return Array.isArray(parsed) ? parsed : null;
@@ -185,22 +196,31 @@ export async function loadSavedThread(runId: string): Promise<unknown[] | null> 
   }
 }
 
+/** A run's thread from its rows (`THREAD_ROWS`): its newest saved thread, then every message added to it, in order. Null when it has none or none can be read. */
+export function threadOf(rows: ReadonlyArray<{ role: string; content: string }>): unknown[] | null {
+  // Every added row counts, whatever its time: a save of the whole thread deletes the ones it took in.
+  const kept = [...rows.filter((r) => r.role === "thread").slice(-1), ...rows.filter((r) => r.role === ADDED_ROLE)];
+  const read = kept.map(messagesIn).filter((m) => m !== null);
+  return read.length > 0 ? read.flat() : null;
+}
+
+const readThread = async (db: Pick<Prisma.TransactionClient, "runMessage">, runId: string) =>
+  threadOf(await db.runMessage.findMany({ ...THREAD_ROWS, where: { runId, ...THREAD_ROWS.where } }));
+
+/** The run's saved thread; null when it has none or it can't be read. */
+export async function loadSavedThread(runId: string): Promise<unknown[] | null> {
+  return readThread(prisma, runId).catch(() => null);
+}
+
 /**
- * The run's thread rewritten from what it holds now. The run's row is locked while it is read and written, so two saves
- * at once both land. Returns how many messages it holds after.
+ * The run's thread rewritten from what it holds now, as one row. The run's row is locked while it is read and written,
+ * so two saves at once both land, and a message added meanwhile waits: its row names the run, which the lock holds.
+ * Returns how many messages it holds after.
  */
 async function rewriteThread(runId: string, next: (saved: unknown[] | null) => unknown[]): Promise<number> {
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM "ResearchRun" WHERE id = ${runId} FOR UPDATE`;
-    const row = await tx.runMessage.findFirst({ where: { runId, role: "thread" }, orderBy: { createdAt: "desc" }, select: { content: true } });
-    let saved: unknown[] | null = null;
-    try {
-      const parsed = row ? (JSON.parse(row.content) as unknown) : null;
-      saved = Array.isArray(parsed) ? parsed : null;
-    } catch {
-      saved = null;
-    }
-    const all = next(saved);
+    const all = next(await readThread(tx, runId));
     if (all.length === 0) return 0;
     // Not the run's record of what it sent the model (run-requests.ts).
     await tx.runMessage.deleteMany({ where: { runId, role: { not: REQUEST_ROLE } } });
@@ -209,10 +229,10 @@ async function rewriteThread(runId: string, next: (saved: unknown[] | null) => u
   }, { maxWait: 10_000, timeout: 30_000 });
 }
 
-/** Messages added at the end of a run's thread, for a run with no turns: an outside app's calls (lib/mcp/day-run.ts). Logged, never thrown. */
+/** Messages added at the end of a run's thread as a row of their own, so the save costs the same however long the thread is. Logged, never thrown. */
 export async function addToThread(runId: string, messages: unknown[], label: string): Promise<void> {
   try {
-    await rewriteThread(runId, (saved) => [...(saved ?? []), ...stamped(messages)]);
+    await prisma.runMessage.create({ data: { runId, role: ADDED_ROLE, content: JSON.stringify(stamped(messages)) } });
   } catch (err) {
     console.error(`[${label}] failed to add to the thread of run ${runId}:`, err instanceof Error ? err.message : err);
   }
