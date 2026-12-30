@@ -8,7 +8,7 @@ It cannot buy, sell, add, answer a proposal, or change one that waits. Those sta
 
 It makes a call, Hindsight runs it, and the app's model gets the same words our own [chat](../agents/chat.md) gets. Nothing is copied into the app ahead of time: it sees what it asks for, when it asks.
 
-The app's model is its own. It is not one of our analysts, it hasn't read our instructions beyond a short note on what Hindsight is, what to read first, how to advise and what it can change, and its opinion of a stock is only that. A trade still starts with an analyst and ends with your answer ([Approvals](approvals.md)).
+The app's model is its own. It is not one of our analysts, it hasn't read our instructions beyond a short note on what Hindsight is, what to read first, how to advise and what it can change, and [how our chat advises you](#what-an-app-is-taught) where the app loads it, and its opinion of a stock is only that. A trade still starts with an analyst and ends with your answer ([Approvals](approvals.md)).
 
 With Read only on, it only reads:
 
@@ -91,6 +91,26 @@ What it reads to think is not drawn. A long piece of research can make many read
 
 An app that doesn't draw views gets the same answers in words.
 
+## What an app is taught
+
+Every app gets the short note when it connects. There is one longer text, a **skill**: something an app's model loads when a question calls for it, and leaves alone when none does.
+
+The skill is **advising-the-owner**. It is how our own [chat](../agents/chat.md) is trained to advise you: a call changes only when a fact does, every trade comes with what it does to your whole account, a stock is judged before its price and its order, a waiting trade is judged on the stock, your notes stay in your words. Its words are the chat's own, from the same files, so a change to how the chat advises changes the skill too. It opens with the few things that differ for an app: it can't trade, and it has to make the reads itself. The chat's parts on being pinned to one analyst and on how its replies look are left out.
+
+An app gets it on any connection, Read only included. Loading it is the app's choice: it is taught, not made to follow.
+
+This is not the skill a [situation](situations.md) has in Hindsight, which is the short text that comes with a stock that needs an answer today.
+
+**Claude loads it from Hindsight itself.** There is nothing to add. It needs a paid plan (Pro, Max, Ultra, Team or Enterprise) and a model that supports skills, picked by name: most chats left on Auto don't load them. A Team or Enterprise plan has to turn skills on first. It can take a day to show the first time, and a change can take hours. Claude may ask you before it loads it.
+
+**ChatGPT needs it added once, by hand.** OpenAI doesn't say that ChatGPT loads a skill from a server, so you add the file to the Hindsight plugin you already made:
+
+1. Open Hindsight's address with `/mcp/skills/advising-the-owner` on the end, like `https://coulda.app/mcp/skills/advising-the-owner`. It saves a file, `SKILL.md`.
+2. Open [ChatGPT's plugins](https://chatgpt.com/plugins), open Hindsight, choose the **•••** menu, then **Edit**.
+3. Add a skill and give it that file, or paste its text. Choose **Save and publish**, then start a new chat.
+
+ChatGPT keeps the copy you gave it, so after the chat's training changes, do the same again with the new file. Don't use **Add ZIP file**: it makes a second plugin beside the one you have. OpenAI's help names Business, Enterprise, Healthcare and Edu for personal skills and doesn't mention Plus or Pro, so Edit may not offer a skill on those; ChatGPT then works from the short note alone.
+
 ## What you choose
 
 Each app you connect has two settings, picked when you approve it and changed any time in Settings → Connections:
@@ -154,6 +174,7 @@ An app keeps the list of tools it read when it connected. After Hindsight gains 
 - **An analyst from outside:** `lib/mcp/analysts.ts`. The two drafts are the builder's and the editor's `suggest_config` (`lib/agent/tools/suggest-config.ts`), the editor's with the analyst named. The view gets the draft sealed (`sealed` on `ViewPayload`; `lib/mcp/seal.ts`, one connection, account and book, one day), and its click calls `save_analyst`, which takes only a sealed draft, once (a `RunEvent` of type `analyst_saved` on the day's run). The protocol marks that tool for the view alone; an app that ignored the mark, and also showed its model the view's part of a reply, could save without a click. On the 2026-07-28 revision, where each request says what the app supports, an app that draws no views gets neither the sealed draft nor the tool (`drawsViews`, `lib/mcp/server.ts`). A change is sealed cut to the fields that differ (`changesOnly`, `components/analysts/builder-config.ts`), by the same comparison that picks the panel's rows (`changedFields`). It saves through `lib/analyst-save.ts`, as Create and Apply in Hindsight do.
 - **What an app may not do that the chat may:** `fromApp` on `ToolContext`. It carries how long the app waits for one call, which caps `wait_for_thesis_refresh`. Its other stops are each in the one place the thing is decided: whose account a stock or analyst is on (`onTheOtherAccount`, `lib/agent/analyst-scope.ts`), an Auto trigger and a Stop watching line under a buy (`appReason` in `lib/agent/triggers/ops.ts`; the event date they count from in `saveThesis`), a watch with a buy waiting or not yet filled (`lib/proposals/watch-ends.ts`), and the new stocks a day (`newStockRefusal`, `lib/agent/portfolio-manager/limits.ts`). A trigger the owner set is his from an app as from an analyst.
 - **What the app is told:** `lib/mcp/instructions.md`: what Hindsight is, the reads, show and that nothing trades in its first 512 characters, which ChatGPT asks to hold what matters most, then how to advise and what a connection that may change things can change; 2,048 characters at most, which every app reads whole. How to draft an analyst is in the two drafts' own descriptions.
+- **What the app is taught:** `lib/mcp/skills/<name>/SKILL.md`, a name, when to use it and a short opening, then the chat's own files by the same `@file.md` import (`withImports`, `lib/agent/engine/instructions.ts`). `how-you-advise.md` is the chat's sections on advising, waiting trades, notes, research, a list of stocks and the record, which `chat.md` imports too. `lib/mcp/skills.ts` puts it together and serves it over the protocol's skills extension (`io.modelcontextprotocol/skills`) through the SDK, which adds the size and digest; an app on the older handshake sees it among the resources. The same file for ChatGPT is `app/mcp/skills/[name]/route.ts`, open to anyone with the address, since the text is in our public repository and holds nothing of yours. The `[mcp]` log line names `skills/list` and `skills/get`, so an app that never loads it shows.
 - **Who is calling:** `loadCaller` in `lib/mcp/context.ts`, from the token (`readToken`, `lib/mcp/sign-in.ts`, checked against Supabase's public key), the member's account and role, and the connection. A missing or disconnected connection, or one on another account, is a 401.
 - **The connection:** `McpConnection` in `prisma/schema.prisma`, one row per member and app.
 - **Approving:** `app/oauth/consent/`, over `lib/mcp/consent.ts` and `lib/actions/mcp-connections.actions.ts`. Settings: `components/settings/ConnectedAppsCard.tsx`.

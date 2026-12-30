@@ -35,7 +35,12 @@ export function importsOf(file: string): string[] {
 /** One instruction file's text as it is sent: each import line is the imported file's text. */
 export function instructionText(file: string, seen: readonly string[] = []): string {
   if (seen.includes(file)) throw new Error(`${[...seen, file].join(" imports ")}: an instruction file can't import itself`);
-  return instructionSource(file).replace(IMPORT, (_line, imported: string) => instructionText(imported, [...seen, file]));
+  return withImports(instructionSource(file), [...seen, file]);
+}
+
+/** A text with each import line as the imported instruction file's text. An app's skill imports them too (lib/mcp/skills.ts). */
+export function withImports(text: string, seen: readonly string[] = []): string {
+  return text.replace(IMPORT, (_line, imported: string) => instructionText(imported, seen));
 }
 
 /**
