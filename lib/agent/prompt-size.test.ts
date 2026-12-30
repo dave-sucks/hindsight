@@ -496,7 +496,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-28: +6, edit_triggers' volume line says a down day's volume is selling.
   // 2026-12-28: +45, get_stocks says a named stock we passed on or dropped comes with why.
   // 2026-12-30: −49, get_news reads Alpaca's news, filed by stock: no word on titles that name the company, or on stocks unread one by one.
-  "research-run": 36_160,
+  // 2026-12-30: −6, a read at row says reasons come only on triggers that fired.
+  "research-run": 36_154,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -606,7 +607,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-22: −7, ER-263: get_stocks says a row has the opinion whole.
   // 2026-12-28: +6, the same.
   // 2026-12-28: +45, the same.
-  tactical: 26_071,
+  // 2026-12-30: −6, the same.
+  tactical: 26_065,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -746,7 +748,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-24: +60, ER-266: get_stocks lists our stocks by outlook too (sort_by).
   // 2026-12-28: +6, the same.
   // 2026-12-28: +45, the same.
-  principal: 46_227,
+  // 2026-12-30: −6, the same.
+  principal: 46_221,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 /** The trigger run is sent its tools with its stock set (tactical-run.ts), so it is measured that way. */
