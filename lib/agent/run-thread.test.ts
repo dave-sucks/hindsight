@@ -147,8 +147,15 @@ describe("one save", () => {
 
   it("only run-thread.ts writes a run's saved conversation", () => {
     const writers = [...sources("lib"), ...sources("app")].filter((f) =>
-      /runMessage\.(create|upsert|createMany)\([\s\S]{0,240}role:\s*["']thread["']/.test(readFileSync(f, "utf8")),
+      /runMessage\.(create|upsert|createMany)\([\s\S]{0,240}role:\s*(["']thread["']|ADDED_ROLE)/.test(readFileSync(f, "utf8")),
     );
     expect(writers).toEqual([join("lib", "agent", "run-thread.ts")]);
+  });
+
+  it("only run-thread.ts says which rows a run's thread is read from", () => {
+    const readers = [...sources("lib"), ...sources("app"), ...sources("components"), ...sources("scripts")].filter((f) =>
+      /role(:|\s*===)\s*(\{\s*in:\s*\[\s*)?["']thread(-added)?["']/.test(readFileSync(f, "utf8").replace(/^\s*(\*|\/\/).*$/gm, "")),
+    );
+    expect(readers).toEqual([join("lib", "agent", "run-thread.ts")]);
   });
 });

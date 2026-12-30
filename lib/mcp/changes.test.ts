@@ -20,6 +20,7 @@ jest.mock("@/lib/actions/api-keys.actions", () => ({ resolveAlpacaCredentials: a
 
 import { SAID_NO } from "@/lib/agent/owners-yes";
 import { convertPersistedToUIMessages } from "@/lib/agent/convert-messages";
+import { ADDED_ROLE, loadSavedThread } from "@/lib/agent/run-thread";
 import { writes } from "@/lib/agent/tool-writes";
 import { offeredTo, runFor, type McpCaller } from "./context";
 import { answerRequest, HIS_TO_MAKE } from "./server";
@@ -35,9 +36,6 @@ beforeEach(() => {
     agentConfig: [agentConfigRow({ id: ANALYST, name: "Momentum" })],
     thesis: [thesisRow({ id: "eme", ticker: "EME", status: "WATCHING", direction: "LONG", analystId: ANALYST, triggers: structuredClone(WATCH) as Row[] })],
   });
-  // The row lock a real transaction takes on the run (run-thread.ts): one at a time.
-  let last: Promise<unknown> = Promise.resolve();
-  (mockDb as unknown as { $transaction: unknown }).$transaction = (work: (tx: unknown) => Promise<unknown>) => (last = last.catch(() => {}).then(() => work(mockDb)));
   mockSent.length = 0;
   mockCancel.mockReset();
   process.env.ENCRYPTION_KEY = "ab".repeat(32);
@@ -71,7 +69,7 @@ async function call(name: string, args: Record<string, unknown>, { more = {}, as
 }
 const NOTE = { thesis_id: "eme", note: "Waiting for the report before the base counts." };
 const appRuns = () => mockDb.store.researchRun.filter((r) => String(r.id).startsWith("app-"));
-const thread = (runId: string) => JSON.parse(String(mockDb.store.runMessage.find((m) => m.runId === runId && m.role === "thread")?.content ?? "[]")) as Array<{ role: string; content: Array<Record<string, unknown>> }>;
+const thread = async (runId: string) => ((await loadSavedThread(runId)) ?? []) as Array<{ role: string; content: Array<Record<string, unknown>> }>;
 const triggers = () => (mockDb.store.thesis[0] as { triggers: Array<{ id: string; fireMode?: string }> }).triggers;
 
 describe("the day's run", () => {
@@ -81,7 +79,10 @@ describe("the day's run", () => {
     expect(appRuns()[0].agentConfigId ?? null).toBeNull();
     await call("write_note", NOTE);
     expect(appRuns()).toHaveLength(1);
-    expect(thread(runFor(caller)).map((m) => m.role)).toEqual(["assistant", "tool", "assistant", "tool"]);
+    // A row for each call, and nothing read or rewritten to save it.
+    expect(mockDb.store.runMessage.map((m) => m.role)).toEqual([ADDED_ROLE, ADDED_ROLE]);
+    expect(mockDb.calls.filter((c) => c.startsWith("runMessage."))).toEqual(["runMessage.create", "runMessage.create"]);
+    expect((await thread(runFor(caller))).map((m) => m.role)).toEqual(["assistant", "tool", "assistant", "tool"]);
     // The note's own line names the run it was written on.
     expect(mockDb.store.thesisUpdate).toEqual([expect.objectContaining({ thesisId: "eme", runId: runFor(caller) })]);
   });
@@ -89,7 +90,7 @@ describe("the day's run", () => {
   it("calls that arrive together make one run, and every one is on its thread", async () => {
     await Promise.all([call("read_knowledge_library", { topic: "archetype" }), call("write_note", NOTE), call("read_knowledge_library", { topic: "archetype" })]);
     expect(appRuns()).toHaveLength(1);
-    const ids = thread(runFor(caller)).flatMap((m) => m.content.map((p) => p.toolCallId));
+    const ids = (await thread(runFor(caller))).flatMap((m) => m.content.map((p) => p.toolCallId));
     expect(ids).toHaveLength(6);
     expect(new Set(ids).size).toBe(3);
   });
@@ -103,7 +104,7 @@ describe("the day's run", () => {
 
   it("the run page replays each call: what was asked for and what came back", async () => {
     await call("write_note", NOTE);
-    const messages = convertPersistedToUIMessages(thread(runFor(caller)));
+    const messages = convertPersistedToUIMessages(await thread(runFor(caller)));
     const parts = messages.flatMap((m) => m.parts as Array<Record<string, unknown>>).filter((p) => String(p.type).startsWith("tool-"));
     expect(parts).toEqual([expect.objectContaining({ type: "tool-write_note", input: NOTE, state: "output-available", output: expect.objectContaining({ ok: true }) })]);
   });
@@ -111,7 +112,7 @@ describe("the day's run", () => {
   it("a call whose arguments don't fit is on it too, with why", async () => {
     const said = await call("write_note", { thesis_id: "eme", note: "short" });
     expect(said.isError).toBe(true);
-    expect(JSON.stringify(thread(runFor(caller)))).toContain("doesn't fit its arguments");
+    expect(JSON.stringify(await thread(runFor(caller)))).toContain("doesn't fit its arguments");
     expect(mockDb.store.thesisUpdate).toHaveLength(0);
   });
 
@@ -140,14 +141,14 @@ describe("the owner's yes", () => {
     expect(said.isError).toBeFalsy();
     expect(ids()).toEqual(["buy"]);
     expect(JSON.stringify(mockDb.store.thesisUpdate)).toContain("with your yes in the chat");
-    expect(JSON.stringify(thread(runFor(caller)))).toContain("tool-approval-request");
+    expect(JSON.stringify(await thread(runFor(caller)))).toContain("tool-approval-request");
   });
 
   it.each([["accept", "Deny"], ["decline", undefined], ["cancel", undefined]])("%s %s: he said no, so nothing changes", async (action, choice) => {
     const said = await call("edit_triggers", TAKE_OFF, answer(await call("edit_triggers", TAKE_OFF), action, choice));
     expect(said.content.map((c) => c.text)).toEqual([SAID_NO]);
     expect(ids()).toEqual(["buy", "sw"]);
-    expect(JSON.stringify(thread(runFor(caller)))).toContain("execution-denied");
+    expect(JSON.stringify(await thread(runFor(caller)))).toContain("execution-denied");
   });
 
   it("an app that can't ask gets the tool's own refusal, and that the change is the owner's to make here", async () => {

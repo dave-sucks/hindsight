@@ -16,7 +16,7 @@ import { getSessionUser } from "@/lib/auth/session";
  *   - The Recent Chats sidebar groups (past PRINCIPAL_CHAT runs grouped
  *     by analyst, most-recent-first)
  *   - The resumed-chat thread when ?resume=<runId> is present in the
- *     URL — server-fetches the RunMessage thread, parses it via the same
+ *     URL — server-fetches the saved thread, converts it via the same
  *     convertPersistedToUIMessages helper /runs/[id] uses, and passes
  *     UIMessage[] + runId + analystId into ChatPageClient so AgentChat
  *     opens with full history. Subsequent turns POST with the resumed
@@ -76,16 +76,13 @@ export default async function ChatPage({ searchParams }: ChatPageProps) {
   let resumedAnalystId: string | null = null;
   let resumedRunId: string | null = null;
 
-  if (resumed) {
+  if (resumed && resumed.thread.length > 0) {
     try {
-      const raw = JSON.parse(resumed.threadJson);
-      if (Array.isArray(raw) && raw.length > 0) {
-        resumedMessages = convertPersistedToUIMessages(raw);
-        resumedAnalystId = resumed.analystId;
-        resumedRunId = resumed.runId;
-      }
+      resumedMessages = convertPersistedToUIMessages(resumed.thread);
+      resumedAnalystId = resumed.analystId;
+      resumedRunId = resumed.runId;
     } catch {
-      // Malformed thread JSON — fall through to fresh chat.
+      // A malformed message — fall through to fresh chat.
     }
   }
 

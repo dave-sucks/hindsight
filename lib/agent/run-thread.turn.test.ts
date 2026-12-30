@@ -57,7 +57,7 @@ async function saveTurnOver(saved: unknown[] | null, sent: UIMessage[], answer: 
   const tx = {
     $queryRaw: async (strings: TemplateStringsArray, runId: string) => (locked.push(`${strings.join("?")}|${runId}`), []),
     runMessage: {
-      findFirst: async () => (saved ? { content: JSON.stringify(saved) } : null),
+      findMany: async () => (saved ? [{ role: "thread", content: JSON.stringify(saved) }] : []),
       deleteMany: async () => ({ count: 1 }),
       create: async ({ data }: { data: { runId: string; role: string; content: string } }) => (created.push(data), data),
     },

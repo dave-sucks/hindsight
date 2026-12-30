@@ -29,10 +29,9 @@ export async function GET(request: NextRequest) {
   let messages: ReturnType<typeof convertPersistedToUIMessages> = [];
   if (thread) {
     try {
-      const raw = JSON.parse(thread.threadJson);
-      if (Array.isArray(raw)) messages = convertPersistedToUIMessages(raw);
+      messages = convertPersistedToUIMessages(thread.thread);
     } catch {
-      // Malformed thread JSON — report nothing saved.
+      // A malformed message — report nothing saved.
     }
   }
 

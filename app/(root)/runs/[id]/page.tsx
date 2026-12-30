@@ -7,6 +7,7 @@ import type { TranscriptRowData } from "@/components/ui/transcript-row";
 import { ACCOUNT_RUN_NAMES } from "@/lib/runs/modes";
 import { appRunName, takesNoMessages } from "@/lib/runs/app-run";
 import { loadRunRequests } from "@/lib/agent/run-requests";
+import { THREAD_ROWS, threadOf } from "@/lib/agent/run-thread";
 import { shownOn } from "@/lib/agent/book-card";
 import { failedEnding, isWaiting, leftOpen } from "@/lib/runs/ending";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -37,11 +38,7 @@ export default async function RunPage({
       // The single transcript a segment run produces (mirror of theses
       // for analyst runs) — fed into AgentChat as the Transcript tab.
       segmentTranscript: true,
-      messages: {
-        where: { role: "thread" },
-        orderBy: { createdAt: "desc" },
-        take: 1,
-      },
+      messages: THREAD_ROWS,
     },
   });
 
@@ -67,14 +64,12 @@ export default async function RunPage({
 
   // Parse persisted messages for completed/failed runs
   let persistedMessages: UIMessage[] | null = null;
-  if ((run.status === "COMPLETE" || run.status === "FAILED" || open) && run.messages.length > 0) {
+  if (run.status === "COMPLETE" || run.status === "FAILED" || open) {
     try {
-      const raw = JSON.parse(run.messages[0].content);
-      if (Array.isArray(raw) && raw.length > 0) {
-        persistedMessages = convertPersistedToUIMessages(raw);
-      }
+      const saved = threadOf(run.messages);
+      if (saved && saved.length > 0) persistedMessages = convertPersistedToUIMessages(saved);
     } catch {
-      // Malformed JSON — will show empty state
+      // A malformed message — will show empty state
     }
   }
 

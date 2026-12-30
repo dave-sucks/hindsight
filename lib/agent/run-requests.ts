@@ -3,7 +3,7 @@
  * on the run's page.
  *
  * A record is one RunMessage row (role "request") beside the run's thread
- * (role "thread", lib/agent/run-thread.ts): each request the call made, as
+ * (lib/agent/run-thread.ts): each request the call made, as
  * the JSON body that went to the provider. The run page's Context panel shows
  * it as the agent is made: its instructions (its own text and each shared
  * text, named), its context (each read, named), its message, and its tools,
