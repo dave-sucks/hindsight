@@ -8,14 +8,14 @@ jest.mock("next/navigation", () => jest.requireActual("./src/shims/next-navigati
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { ToolResult } from "@/lib/agent/tool-result";
-import { VIEW_RESOURCE_DOMAINS } from "./contract";
-import { FIXTURES, type Fixture } from "./dev/fixtures";
+import { VIEW_RESOURCE_DOMAINS, type ViewPayload } from "./contract";
+import { FIXTURES } from "./dev/fixtures";
 import { hindsightOrigin, resourceOf, viewResource } from "./resource";
 import { ThesisPage, thesisText } from "./src/ThesisPage";
 import { View, type ViewProps } from "./src/View";
 
 const draw = (props: Partial<ViewProps>) => renderToStaticMarkup(createElement(View, { payload: null, state: "done", ...props }));
-const drawn = ({ args, ...payload }: Fixture, more: Partial<ViewProps> = {}) => draw({ payload, args, ...more });
+const drawn = (payload: ViewPayload, more: Partial<ViewProps> = {}) => draw({ payload, ...more });
 const buttons = (html: string) => [...html.matchAll(/<button[^>]*>.*?<\/button>/g)].map((m) => m[0]);
 
 describe("the rows (tool-ui)", () => {

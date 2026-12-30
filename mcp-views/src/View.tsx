@@ -28,8 +28,6 @@ type Ok = Extract<ToolResult, { ok: true }>;
 export interface ViewProps {
   /** The result, once it came; null when the call sent none for the view. */
   payload: ViewPayload | null;
-  /** The call's own arguments. */
-  args?: Record<string, unknown>;
   state: "waiting" | "done" | "cancelled" | "failed";
   /** What went wrong, when the call itself failed. */
   error?: string;
@@ -41,7 +39,7 @@ export function View(props: ViewProps) {
   return <div className="p-4">{body(props)}</div>;
 }
 
-function body({ payload, args = {}, state, error, onConfirm }: ViewProps): ReactNode {
+function body({ payload, state, error, onConfirm }: ViewProps): ReactNode {
   if (state === "waiting") return <Skeleton className="h-6 w-48" />;
   if (state === "cancelled") return <Plain>The call was cancelled, so there is nothing to show.</Plain>;
   if (state === "failed") return <Plain>{error || "This view couldn't load."}</Plain>;
@@ -52,6 +50,7 @@ function body({ payload, args = {}, state, error, onConfirm }: ViewProps): React
   if (raw.ok && !(VIEW_LOOKS as readonly string[]).includes(raw.ui ?? "")) return <Plain href="/chat">This answer has no look here yet. The chat has it in words.</Plain>;
   const result = normalizeToolResult(payload.tool, payload.result);
   if (!result.ok) return <ToolErrorRow toolName={payload.tool} error={result.error} />;
+  const args = payload.input ?? {};
   switch (result.ui) {
     case "thesis-card":
       return <Theses tool={payload.tool} args={args} result={result} />;

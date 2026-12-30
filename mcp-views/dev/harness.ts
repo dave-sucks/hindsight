@@ -8,7 +8,7 @@ import { AppBridge, PostMessageTransport, type McpUiHostContext } from "@modelco
 import type { ToolResult } from "@/lib/agent/tool-result";
 import { RESULT_KEY, SAVE_ANALYST, VIEW_RESOURCE_DOMAINS, type SaveAnalystInput, type ViewPayload } from "../contract";
 import built from "../dist/index.html?raw";
-import { FIXTURES, type Fixture } from "./fixtures";
+import { FIXTURES } from "./fixtures";
 
 const query = new URLSearchParams(location.search);
 const theme = query.get("theme") === "dark" ? "dark" : "light";
@@ -26,7 +26,7 @@ const saved = (sealed: string): ToolResult =>
     ? { ok: false, error: "This draft was already used: check the analyst in Hindsight, and draft again if it isn't saved.", retryable: false, sources: [] }
     : { ok: true, ui: "tool-ui", summary: sealed === "sealed-new" ? 'Analyst "Drift Hunter" created.' : 'Changes to "Drift Hunter" applied.', data: { analyst_id: "a1", items: [] }, sources: [] };
 
-function show(name: string, { args = {}, ...payload }: Fixture) {
+function show(name: string, payload: ViewPayload) {
   const label = document.body.appendChild(document.createElement("div"));
   label.textContent = name;
   const frame = document.body.appendChild(document.createElement("iframe"));
@@ -35,7 +35,7 @@ function show(name: string, { args = {}, ...payload }: Fixture) {
   const context: McpUiHostContext = { theme, displayMode: "inline", ...(plain ? {} : { availableDisplayModes: ["inline", "fullscreen"] }) };
   const bridge = new AppBridge(null, { name: "harness", version: "1.0.0" }, { openLinks: {}, ...(plain ? {} : { serverTools: {} }) }, { hostContext: context });
   bridge.oninitialized = () => {
-    void bridge.sendToolInput({ arguments: args });
+    void bridge.sendToolInput({ arguments: payload.input ?? {} });
     void bridge.sendToolResult(answer(payload));
   };
   bridge.onsizechange = ({ height }) => {

@@ -6,6 +6,7 @@ import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { asSchema, type ToolSet } from "ai";
+import { z } from "zod";
 import { CLIENT_CAPABILITIES_META_KEY, fromJsonSchema, ResourceTemplate, type CallToolResult, type ClientCapabilities, type InputRequiredResult, type JsonSchemaValidator, type McpServer, type ServerContext } from "@modelcontextprotocol/server";
 import { createMcpHandler } from "mcp-handler";
 import { lookOf } from "@/lib/agent/define-tool";
@@ -20,7 +21,7 @@ import { draftReply, offerSave } from "./analysts";
 import { ownersAnswer } from "./ask";
 import { offeredTo, runFor, toolsetFor, type McpCaller } from "./context";
 import { openRun, saveCall } from "./day-run";
-import { offeredTool, type McpToolName } from "./tools";
+import { drawsItself, offeredTool, SHOW, type McpToolName } from "./tools";
 
 let instructions: string | null = null;
 /** What an app is told when it connects: instructions.md, as written. */
@@ -34,7 +35,7 @@ const failed = (text: string): CallToolResult => ({ content: [{ type: "text", te
 /** A made call as the protocol answers it: the text our own agents read, and the full result for a view, with the sealed draft its click saves. */
 export function answerOf(call: MadeCall, sealed?: string): CallToolResult {
   const result = call.output as ToolResult;
-  const _meta = { [RESULT_KEY]: { tool: call.tool, result, sealed } satisfies ViewPayload };
+  const _meta = { [RESULT_KEY]: { tool: call.tool, input: call.input as ViewPayload["input"], result, sealed } satisfies ViewPayload };
   if (!result.ok) return { ...failed(result.error), _meta };
   const read = call.forModel;
   const text = read.type === "text" ? read.value : JSON.stringify("value" in read ? read.value : null);
@@ -82,13 +83,11 @@ export function offerView(server: McpServer, { uri, html, mimeType, _meta }: Vie
 }
 
 /** Where a tool says its replies are drawn. An app that doesn't draw views ignores it. The second key is the one older apps read. */
-function drawnBy(view: ViewResource | null, tool: unknown): { _meta?: Record<string, unknown> } {
-  const look = lookOf(tool);
-  if (!view || !look || !(VIEW_LOOKS as readonly string[]).includes(look)) return {};
-  return { _meta: { ui: { resourceUri: view.uri }, "ui/resourceUri": view.uri } };
-}
+const drawnIn = ({ uri }: ViewResource) => ({ _meta: { ui: { resourceUri: uri }, "ui/resourceUri": uri } });
 
-/** Put the caller's tools on a server: each one's own description and fields, its title, what it may change, and the view that draws it. */
+const hasLook = (tool: unknown) => (VIEW_LOOKS as readonly unknown[]).includes(lookOf(tool));
+
+/** Put the caller's tools on a server: each one's own description and fields, its title, what it may change, and the view on one that draws its own reply. */
 export async function offerTools(server: McpServer, caller: McpCaller, toolset: ToolSet, runId: string, view: ViewResource | null, clickable = false): Promise<void> {
   for (const name of offeredTo(caller)) {
     const tool = toolset[name];
@@ -99,7 +98,7 @@ export async function offerTools(server: McpServer, caller: McpCaller, toolset: 
         description: tool.description,
         inputSchema: fromJsonSchema((await asSchema(tool.inputSchema).jsonSchema) as Parameters<typeof fromJsonSchema>[0], unread),
         annotations: { readOnlyHint: !writes(name), destructiveHint: offeredTool(name).destructive === true },
-        ...drawnBy(view, tool),
+        ...(view && hasLook(tool) && drawsItself(name) ? drawnIn(view) : {}),
       },
       async (input, ctx) => {
         try {
@@ -110,6 +109,46 @@ export async function offerTools(server: McpServer, caller: McpCaller, toolset: 
       },
     );
   }
+}
+
+const SHOW_SAYS =
+  "Draws one of Hindsight's reads on the owner's screen, as Hindsight shows it. Call it when they ask to see something: a stock or a thesis (get_stocks with its ticker and detail full), the account (get_positions), the trades (get_trades), an analyst (get_analysts with its name). It makes the read itself, so there is no need to call the read first. You get one line back, not the data: when you need the data to think, call the read. What it drew is on their screen, so don't write it out again. Say only what you add: your answer, your view, a change you'd propose.";
+
+/** What a model is told once a read is drawn: its first line, since many a read's summary is its whole text. A read that failed keeps its error. */
+function shown(read: string, answer: CallToolResult | InputRequiredResult): CallToolResult | InputRequiredResult {
+  const result = (answer._meta?.[RESULT_KEY] as ViewPayload | undefined)?.result;
+  if (!result?.ok) return answer;
+  const line = result.summary.split("\n", 1)[0].replace(/^#+ /, "");
+  return { ...answer, content: [{ type: "text", text: `${line}\nThis is on the owner's screen now, in Hindsight's own view, so don't write it out again; ${read} has the data when you need it to think.` }] };
+}
+
+/** Put SHOW on a server: one read, run and recorded as itself, its result drawn and its text kept short, so the owner sees it once. It draws what a Read only connection may read, on any connection. */
+export function offerShow(server: McpServer, caller: McpCaller, toolset: ToolSet, runId: string, view: ViewResource): void {
+  const reads = offeredTo({ readOnly: true }).filter((name) => !drawsItself(name) && hasLook(toolset[name]));
+  const fields = z.object({
+    read: z.enum(reads).describe("The read to draw."),
+    input: z.looseObject({}).optional().describe("That read's own arguments, as you would send them to it. Omitted: none."),
+  });
+  server.registerTool(
+    SHOW,
+    {
+      title: "Show it in Hindsight's view",
+      description: SHOW_SAYS,
+      inputSchema: fromJsonSchema(z.toJSONSchema(fields) as Parameters<typeof fromJsonSchema>[0], unread),
+      annotations: { readOnlyHint: true, destructiveHint: false },
+      ...drawnIn(view),
+    },
+    async (asked, ctx) => {
+      const { read, input = {} } = (asked ?? {}) as { read?: string; input?: unknown };
+      const name = reads.find((r) => r === read);
+      if (!name) return failed(`${read ? `show can't draw ${read}` : "Name the read to draw in read"}. It draws one of these: ${reads.join(", ")}.`);
+      try {
+        return shown(name, await answerCall(caller, runId, toolset, name, input, ctx));
+      } catch (err) {
+        return failed(err instanceof Error ? err.message : String(err));
+      }
+    },
+  );
 }
 
 interface Sent {
@@ -155,10 +194,12 @@ export async function answerRequest(req: Request, caller: McpCaller): Promise<Re
   const view = viewResource();
   const sent = await sentBy(req);
   logAsked(caller, sent);
-  const clickable = !!view && !caller.readOnly && drawsViews(sent);
+  const draws = drawsViews(sent);
+  const clickable = !!view && !caller.readOnly && draws;
   const offer = async (server: McpServer) => {
     if (view) offerView(server, view);
     await offerTools(server, caller, toolset, runId, view, clickable);
+    if (view && draws) offerShow(server, caller, toolset, runId, view);
     if (clickable) offerSave(server, caller, runId);
   };
   const handler = createMcpHandler(offer, {

@@ -5,6 +5,7 @@
  * No tool that makes, changes or answers a trade is ever added: those stay in Hindsight, the owner's decision.
  */
 import type { createResearchTools } from "@/lib/agent/tools";
+import { writes } from "@/lib/agent/tool-writes";
 import { SAVE_ANALYST } from "@/mcp-views/contract";
 import type { analystTools } from "./analysts";
 
@@ -52,3 +53,9 @@ export type McpToolName = keyof typeof MCP_TOOLS;
 
 /** What the list says about one tool. */
 export const offeredTool = (name: McpToolName): OfferedTool => MCP_TOOLS[name];
+
+/** The one tool that is no agent's: it draws a read on the owner's screen (./server.ts). */
+export const SHOW = "show";
+
+/** Whether a tool's own reply is drawn: it changed something, or it is a draft that the owner's click on the view saves. A read answers in words, and SHOW draws it. */
+export const drawsItself = (name: McpToolName): boolean => writes(name) || offeredTool(name).with === SAVE_ANALYST;

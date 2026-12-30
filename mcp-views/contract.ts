@@ -15,6 +15,8 @@ export const VIEW_RESOURCE_DOMAINS: string[] = ["https://assets.parqet.com", "ht
 export interface ViewPayload {
   /** The tool's name, as the run page's row is given it. */
   tool: string;
+  /** What that tool was called with, as its schema read it. */
+  input?: Record<string, unknown>;
   result: ToolResult;
   /** A new analyst or a change: the suggestion sealed, which the owner's click sends back to SAVE_ANALYST as it is. Absent when it can't be saved from here. */
   sealed?: string;

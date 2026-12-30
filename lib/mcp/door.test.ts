@@ -47,7 +47,7 @@ import { RESULT_KEY, SAVE_ANALYST, VIEW_LOOKS, VIEW_RESOURCE_DOMAINS } from "@/m
 import { resourceOf, type ViewResource } from "@/mcp-views/resource";
 import { View } from "@/mcp-views/src/View";
 import { mcpInstructions } from "./server";
-import { MCP_TOOLS, type McpToolName } from "./tools";
+import { MCP_TOOLS, SHOW, type McpToolName } from "./tools";
 
 const { privateKey, publicKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
 const stranger = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey;
@@ -146,8 +146,10 @@ const CHANGES: Array<[name: string, title: string, readOnly: boolean, destructiv
   ["suggest_new_analyst", "Draft a new analyst", true, false],
   ["suggest_analyst_change", "Draft a change to an analyst", true, false],
 ];
-/** The ones an app answers its model in words alone; every other tool carries the view. */
-const WORDS_ONLY: string[] = [];
+/** The one that draws a read, offered to an app that draws views: it is on no agent's list. */
+const SHOWS: [name: string, title: string] = [SHOW, "Show it in Hindsight's view"];
+/** The ones that answer in words alone: every read. What changed something, and the drafts the owner clicks, carry the view. */
+const WORDS_ONLY = [...READS.map(([name]) => name), "wait_for_thesis_refresh"];
 type Offered = { name: string; title: string; description: string; inputSchema: Record<string, unknown>; annotations: { readOnlyHint: boolean; destructiveHint: boolean }; _meta?: { ui?: { resourceUri?: string; visibility?: string[] } } };
 /** What an app gives its model: the list without the tools marked for the view alone. */
 const forTheModel = (tools: Offered[]) => tools.filter((t) => t._meta?.ui?.visibility?.includes("model") ?? true);
@@ -217,9 +219,9 @@ describe("what an app is offered", () => {
     const discovered = await reply(await askNow("server/discover"));
     expect(discovered.result).toMatchObject({ supportedVersions: expect.arrayContaining([NOW]), instructions: mcpInstructions() });
 
-    for (const listed of [await reply(await ask("tools/list")), await reply(await askNow("tools/list"))]) {
+    for (const listed of [await reply(await ask("tools/list")), await reply(await askNow("tools/list", {}, DRAWS))]) {
       const tools = listed.result.tools as Array<{ name: string; title: string; annotations: unknown; outputSchema?: unknown }>;
-      expect(tools.map((t) => [t.name, t.title])).toEqual(READS);
+      expect(tools.map((t) => [t.name, t.title])).toEqual([...READS, SHOWS]);
       for (const t of tools) expect(t.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
       expect(tools.some((t) => t.outputSchema)).toBe(false);
     }
@@ -231,12 +233,12 @@ describe("what an app is offered", () => {
       const all = listed.result.tools as Offered[];
       const tools = forTheModel(all);
       expect(tools.slice(0, READS.length).map((t) => [t.name, t.title])).toEqual(READS);
-      expect(tools.slice(READS.length).map((t) => [t.name, t.title, t.annotations.readOnlyHint, t.annotations.destructiveHint])).toEqual(CHANGES);
+      expect(tools.slice(READS.length).map((t) => [t.name, t.title, t.annotations.readOnlyHint, t.annotations.destructiveHint])).toEqual([...CHANGES, [...SHOWS, true, false]]);
       expect(all.filter((t) => !tools.includes(t)).map((t) => [t.name, t._meta?.ui])).toEqual([[SAVE_ANALYST, { visibility: ["app"] }]]);
     }
   });
 
-  it("an app that says it draws no views isn't offered the panel's save", async () => {
+  it("an app that says it draws no views isn't offered the drawing of a read, or the panel's save", async () => {
     row!.readOnly = false;
     const { result } = await reply(await askNow("tools/list"));
     expect((result.tools as Offered[]).map((t) => t.name)).toEqual([...READS, ...CHANGES].map(([name]) => name));
@@ -266,7 +268,7 @@ describe("what an app is offered", () => {
 
   it("the guide's page names every one of them", () => {
     const page = readFileSync("docs/guide/concepts/connected-apps.md", "utf8");
-    for (const [name] of [...READS, ...CHANGES]) expect(page).toContain(`\`${name}\``);
+    for (const [name] of [...READS, ...CHANGES, SHOWS]) expect(page).toContain(`\`${name}\``);
   });
 
   it("nothing that trades is on the list, whatever the connection allows", () => {
@@ -283,15 +285,16 @@ describe("the view an app draws the replies in", () => {
     row!.readOnly = false;
   });
 
-  it("each tool whose replies have a look says where it is drawn, and the page reads back as the extension asks", async () => {
+  it("a read says nowhere it is drawn, every other tool does, and the page reads back as the extension asks", async () => {
     const toolset = (await toolsetFor(caller)) as ToolSet;
     const { uri, html } = mockView!;
     const page = { uri, mimeType: "text/html;profile=mcp-app", _meta: { ui: { csp: { connectDomains: [], resourceDomains: VIEW_RESOURCE_DOMAINS, frameDomains: [] }, prefersBorder: true } } };
     for (const send of [ask, askNow]) {
-      const tools = (await reply(await send("tools/list"))).result.tools as Offered[];
-      const looks = tools.map((t) => (VIEW_LOOKS as readonly unknown[]).includes(lookOf(toolset[t.name])));
-      expect(forTheModel(tools).filter((t) => !looks[tools.indexOf(t)]).map((t) => t.name)).toEqual(WORDS_ONLY);
-      expect(tools.map((t) => t._meta?.ui?.resourceUri)).toEqual(looks.map((has) => (has ? uri : undefined)));
+      const tools = forTheModel((await reply(await (send === askNow ? askNow("tools/list", {}, DRAWS) : ask("tools/list")))).result.tools as Offered[]);
+      expect(tools.map((t) => t.name)).toContain(SHOW);
+      expect(tools.map((t) => [t.name, t._meta?.ui?.resourceUri])).toEqual(tools.map((t) => [t.name, WORDS_ONLY.includes(t.name) ? undefined : uri]));
+      // Each one the page is asked to draw has a look it draws.
+      for (const t of tools) if (t.name !== SHOW && t._meta) expect([t.name, (VIEW_LOOKS as readonly unknown[]).includes(lookOf(toolset[t.name]))]).toEqual([t.name, true]);
       expect((await reply(await send("resources/list"))).result.resources).toEqual([expect.objectContaining({ ...page, _meta: expect.objectContaining({ ui: expect.objectContaining(page._meta.ui) }) })]);
       const read = (await reply(await send("resources/read", { uri }))).result.contents;
       expect(read).toHaveLength(1);
@@ -321,14 +324,71 @@ describe("the view an app draws the replies in", () => {
     expect(await say()).toEqual(withView);
   });
 
-  it("a real call's reply, as the app gets it, draws in the view", async () => {
-    const { result } = await reply(await ask("tools/call", { name: "get_playbooks", arguments: {} }));
-    const payload = result._meta[RESULT_KEY];
+});
+
+describe("show: a read drawn on the owner's screen", () => {
+  const show = async (args: Record<string, unknown>) => (await reply(await ask("tools/call", { name: SHOW, arguments: args }))).result;
+
+  it("draws the read under the read's own name and arguments, and tells the model one line of it", async () => {
+    // Read only, as every connection starts.
+    const input = { names: ["Post-earnings drift"] };
+    const read = (await reply(await ask("tools/call", { name: "get_playbooks", arguments: input }))).result;
+    for (const said of [await show({ read: "get_playbooks", input }), (await reply(await askNow("tools/call", { name: SHOW, arguments: { read: "get_playbooks", input } }, DRAWS))).result]) {
+      expect(said.isError).toBeFalsy();
+      expect(said._meta[RESULT_KEY]).toEqual(read._meta[RESULT_KEY]);
+      expect(said._meta[RESULT_KEY]).toMatchObject({ tool: "get_playbooks", input, result: { ok: true } });
+      const [{ text }] = said.content;
+      expect(said.content).toHaveLength(1);
+      expect(text.split("\n")).toEqual([
+        read._meta[RESULT_KEY].result.summary.split("\n")[0].replace(/^#+ /, ""),
+        "This is on the owner's screen now, in Hindsight's own view, so don't write it out again; get_playbooks has the data when you need it to think.",
+      ]);
+      expect(read.content[0].text.length).toBeGreaterThan(text.length);
+    }
+  });
+
+  it("the drawing is the run page's own", async () => {
+    const payload = (await show({ read: "get_playbooks" }))._meta[RESULT_KEY];
     const html = renderToStaticMarkup(createElement(View, { payload, state: "done" }));
     expect(html).toContain("Reading the playbooks");
     // Its table, not the plain line a reply with nothing to draw gets.
     expect(html).toContain("<table");
     expect(html).toContain("Post-earnings drift");
+  });
+
+  it("offers every read, the same ones on any connection, and nothing that changes something", async () => {
+    for (const readOnly of [true, false]) {
+      row!.readOnly = readOnly;
+      const tools = (await reply(await ask("tools/list"))).result.tools as Offered[];
+      const { properties, required } = tools.find((t) => t.name === SHOW)!.inputSchema as { properties: { read: { enum: string[] }; input: { type: string } }; required: string[] };
+      expect(properties.read.enum).toEqual(READS.map(([name]) => name));
+      expect(properties.input.type).toBe("object");
+      expect(required).toEqual(["read"]);
+    }
+  });
+
+  it("a read it can't draw, or none named, is an error that lists the ones it can, and nothing runs", async () => {
+    row!.readOnly = false;
+    for (const args of [{ read: "write_note", input: { ticker: "NVDA" } }, { read: "get_weather" }, {}]) {
+      const said = await show(args);
+      expect(said.isError).toBe(true);
+      expect(said.content[0].text).toContain(READS.map(([name]) => name).join(", "));
+    }
+    expect(mockCalls.some((c) => c.op.startsWith("researchRun"))).toBe(false);
+  });
+
+  it("arguments that don't fit the read come back as the read's own error", async () => {
+    const said = await show({ read: "get_playbooks", input: { names: 7 } });
+    expect(said.isError).toBe(true);
+    expect(said.content[0].text).toContain("ChatGPT's call of get_playbooks doesn't fit its arguments");
+    expect(said.content[0].text).not.toContain("on the owner's screen");
+  });
+
+  it("is on the day's run as the read it drew", async () => {
+    await show({ read: "get_playbooks" });
+    const saved = mockCalls.filter((c) => c.op === "runMessage.create").map((c) => String(c.args?.data?.content)).join("");
+    expect(saved).toContain('"toolName":"get_playbooks"');
+    expect(saved).not.toContain(`"toolName":"${SHOW}"`);
   });
 });
 
@@ -361,7 +421,7 @@ describe("each tool is the one our own agents use", () => {
   it("its description and fields, as the SDK sends them to a model", async () => {
     const toolset = (await toolsetFor(caller)) as ToolSet;
     const { result } = await reply(await ask("tools/list"));
-    for (const t of forTheModel(result.tools)) {
+    for (const t of forTheModel(result.tools).filter(({ name }) => name !== SHOW)) {
       expect(t.description).toBe(toolset[t.name].description);
       expect(t.inputSchema).toEqual(JSON.parse(JSON.stringify(await asSchema(toolset[t.name].inputSchema).jsonSchema)));
     }
