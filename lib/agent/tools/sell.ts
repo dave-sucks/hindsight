@@ -293,8 +293,6 @@ export const sell = withReplyLines(defineTool({
 
       let portfolioUpdate: { remainingSlots: number; remainingBuyingPower: number; openPositionCount: number } | null = null;
       try {
-        // Trade-as-Proposal: count PENDING_APPROVAL positions toward the
-        // slot total so the agent's view of remainingSlots is accurate.
         const currentOpenCount = await slotCount(analystId, ctx.runEnvironment ?? "PAPER");
         const postAccount = await getAccount(ctx.alpacaCreds);
         portfolioUpdate = {

@@ -13,19 +13,12 @@
  */
 
 export interface AnalystCapacity {
-  /**
-   * Open positions PLUS buys awaiting approval — the same rows place_trade
-   * counts (`status: { in: ["OPEN", "PENDING_APPROVAL"] }`). A queued buy has
-   * committed its slot: counting only the open ones told the run there was
-   * room for a name the tool would then refuse.
-   */
+  /** Open positions, the rows place_trade counts (lib/agent/slots.ts). A buy waiting for the owner's answer takes no slot. */
   open: number;
   /** The analyst's position limit; null = none set. */
   max: number | null;
   /** The stocks it holds, for "which one would it replace". */
   held: string[];
-  /** How many of `open` are buys still awaiting approval rather than held. */
-  awaitingApproval?: number;
 }
 
 export function isFull(c: AnalystCapacity | null | undefined): boolean {
@@ -39,17 +32,11 @@ function slotsWords(c: AnalystCapacity, max: number): string {
     : `${c.open} of ${max} — ${Math.max(0, max - c.open)} free.`;
 }
 
-/** A queued buy has taken its slot even though nothing is held yet: said, or the room reads as though a slot is free that place_trade will refuse. */
-function waitingWords(c: AnalystCapacity): string {
-  const queued = c.awaitingApproval ?? 0;
-  return queued > 0 ? ` ${queued} buy${queued === 1 ? "" : "s"} waiting for the owner's approval ${queued === 1 ? "counts" : "count"} in that.` : "";
-}
-
 /** One line for the book section and the tactical kickoff. Null when no limit is set. */
 export function capacityLine(c: AnalystCapacity | null | undefined): string | null {
   if (!c || c.max == null) return null;
   const held = c.held.length ? ` It holds ${c.held.map((t) => `$${t}`).join(", ")}.` : "";
-  return `Positions: ${slotsWords(c, c.max)}${held}${waitingWords(c)}`;
+  return `Positions: ${slotsWords(c, c.max)}${held}`;
 }
 
 /**
@@ -58,7 +45,7 @@ export function capacityLine(c: AnalystCapacity | null | undefined): string | nu
  */
 export function roomCell(c: AnalystCapacity | null | undefined): string {
   if (!c) return "";
-  return c.max == null ? "No position limit." : `${slotsWords(c, c.max)}${waitingWords(c)}`;
+  return c.max == null ? "No position limit." : slotsWords(c, c.max);
 }
 
 export interface BuyBlockedByFull {

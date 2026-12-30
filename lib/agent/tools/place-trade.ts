@@ -378,8 +378,7 @@ export const placeTrade = withReplyLines(defineTool({
       }
 
       // ── Guardrail 2: open position count < maxOpenPositions ──
-      // PENDING_APPROVAL counts too: a pending proposal commits a slot, so the user never sees a 6th trade proposed while
-      // 5 unapproved buys are queued against the cap.
+      // A buy waiting for the owner's answer takes no slot: he picks among the ones that wait.
       if (ctx.maxOpenPositions != null && effectiveAnalystId) {
         // In the run's book only (lib/agent/slots.ts): a live analyst's paper positions take no live slot.
         const openCount = await slotCount(effectiveAnalystId, ctx.runEnvironment ?? "PAPER");
@@ -962,7 +961,6 @@ export const placeTrade = withReplyLines(defineTool({
       // Fetch post-trade portfolio context (non-fatal)
       let portfolioUpdate: { remainingSlots: number; remainingBuyingPower: number; openPositionCount: number } | null = null;
       try {
-        // PENDING_APPROVAL positions count toward the slot total so the agent's view of remainingSlots is accurate.
         const currentOpenCount = await slotCount(analystId, ctx.runEnvironment ?? "PAPER");
         const postAccount = await getAccount(ctx.alpacaCreds);
         portfolioUpdate = {

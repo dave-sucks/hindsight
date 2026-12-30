@@ -35,7 +35,6 @@ export const MORNING_CASES = {
     analyst,
     runInput: {
       ...quiet,
-      pendingApprovalCount: 1,
       portfolio: { ...quiet.portfolio, cash: 41000, positions: [position("AAA"), position("BBB")] },
       triggersMatchingNow: [{ thesisId: "t1", ticker: "CCC", triggerId: "trg_buy", action: "ENTER", predicateSummary: "above $120", rationale: "The pivot.", matchDetail: "at $121" }],
       earnings: { reportingSoon: [{ ticker: "AAA", date: "2026-11-19", hour: "amc" }, { ticker: "DDD", date: "2026-11-20", hour: "bmo" }], justReported: [{ ticker: "BBB", date: "2026-11-16", summary: "EPS $1.10 vs $1.00 est, a beat" }] },
