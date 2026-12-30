@@ -46,7 +46,7 @@ const held = (): Row => ({
   resolved: {
     currentPrice: 40.51, unrealizedGainPct: 3.7,
     ladderHealth: { gainPct: 3.7, floor: { triggerId: "t_floor", price: 40.8, flooredGainPct: 4.45, isTrail: false, label: "below $40.80" }, flooredGainPct: 4.45, hasTrail: false, nearestRung: { triggerId: "t_target", action: "REVIEW", price: 47, distancePct: 16.0, label: "above $47" }, daysSinceLadderEdit: 1, isUnprotectedGain: false, summary: "+3.7% from entry ($39.06 → $40.51); floor locks +4.4% — below $40.80; no trail; next rung REVIEW above $47 @ $47.00 (+16.0% away); ladder last edited 1d ago" },
-    floorRisk: null, triggerState: "EXIT_FIRED", triggerDetail: "below $40.80 (now $40.51)", actionability: "ACTIVE_HOLD", supersededBy: null, staleness: "FRESH", resolvedAt: "2026-10-07T20:30:00.000Z", quoteAgeMs: 0,
+    floorRisk: null, triggerState: "EXIT_FIRED", triggerDetail: "below $40.80 (now $40.51)", actionability: "ACTIVE_HOLD", staleness: "FRESH", resolvedAt: "2026-10-07T20:30:00.000Z", quoteAgeMs: 0,
   },
   setup: { id: "PEAD", name: "Post-earnings drift" },
   buyBlockedByFull: null,
@@ -182,7 +182,7 @@ describe("the row in full, and at a row's depth (docs/plans/TOOLS.md §2)", () =
       proposals: [{ id: "o2", side: "SELL", intent: "CLOSE", quantity: 300, createdAt: "2026-10-07T14:40:00.000Z", expiresAt: null, proposedPrice: 40.75, triggerIds: ["t_floor"], rationale: "The shelf broke on volume. A second sentence." }],
     };
     const row = rowForModel(long, { depth: "row" }) as Row;
-    for (const k of ["bear_case", "history", "company", "supersededBy", "paper_record"]) expect([k, k in row]).toEqual([k, false]);
+    for (const k of ["bear_case", "history", "company", "paper_record"]) expect([k, k in row]).toEqual([k, false]);
     // A cut text ends "…": the row says it is short of the whole.
     expect(row.belief).toBe("IOT drifts to $47 within 60 days. …");
     // The opinion comes whole: a review builds on it, so it reads all of it (ER-263).

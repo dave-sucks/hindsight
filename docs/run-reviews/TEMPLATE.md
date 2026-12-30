@@ -49,7 +49,6 @@
 | PENDING_CATALYST | | | |
 | STALE_PAST_CATALYST | | | |
 | ACTIVE_HOLD | | | |
-| SUPERSEDED | | | (any cross-analyst SUPERSEDED → bug, see Section G item 7) |
 | PROMOTED_DECIDE_TODAY | | | |
 | DEAD | | | (PASSED / RETIRED — terminal; should never be acted on) |
 

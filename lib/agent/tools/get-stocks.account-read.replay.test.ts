@@ -5,8 +5,7 @@
  * Before this, the read's loaders keyed everything on the reader's analyst, so
  * with none: a stock inherited no analyst or account rules, a held stock took
  * whichever analyst's position on that ticker was newest, pending buys were
- * never seen, one analyst's passed thesis could mark another analyst's live
- * one superseded, the read stopped at 25 stocks without saying so, and no row
+ * never seen, the read stopped at 25 stocks without saying so, and no row
  * said whose it was. Each stock now resolves with its own analyst.
  *
  * Two analysts both hold NVDA; the PEAD one carries a trail rule its stocks
@@ -91,12 +90,6 @@ describe("get_stocks with no analyst: each stock with its own analyst", () => {
     const { screen } = await read({ tickers: ["NVDA", "MU"] });
     const lead = byId(screen, "t_mu_pead").needsAction as { kind?: string; action?: string } | null;
     expect(lead?.action).toBe("ENTER");
-  });
-
-  it("is superseded only by its own analyst's newer row", async () => {
-    const { screen } = await read({ tickers: ["NVDA", "MU"] });
-    const superseded = (id: string) => (byId(screen, id).resolved as { supersededBy?: unknown } | null)?.supersededBy ?? null;
-    expect(superseded("t_nvda_pead")).toBeNull();
   });
 
   it("names each stock's analyst: a column of the stock table, an `analyst` key on the row", async () => {
