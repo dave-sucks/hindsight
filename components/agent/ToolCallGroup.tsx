@@ -140,7 +140,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         const partItems = block.parts.map(({ part }): ToolUIItem[] => {
           const raw = part.result ?? part.output;
           if (raw == null) return [];
-          const normalized = normalizeToolResult(part.toolName, raw);
+          const normalized = normalizeToolResult(part.toolName, raw, part.args ?? part.input);
           if (!normalized.ok) return [];
           const data = normalized.data as Record<string, unknown> | null;
           return deriveItems(data, part.args ?? part.input, normalized.summary);
@@ -161,13 +161,16 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
           .map(({ part }) => {
             const rawResult = part.result ?? part.output;
             if (rawResult == null) return null;
-            const normalized = normalizeToolResult(part.toolName, rawResult);
+            const normalized = normalizeToolResult(part.toolName, rawResult, part.args ?? part.input);
             return normalized.ok ? normalized.progressLabel ?? null : null;
           })
           .filter((l): l is string => typeof l === "string" && l.length > 0);
 
+        const searches = block.parts.every(({ part }) => part.toolName === "web_search");
         let header: string;
-        if (progressLabels.length > 0) {
+        if (searches) {
+          header = `${block.groupId} · ${block.parts.length}`;
+        } else if (progressLabels.length > 0) {
           header = progressLabels[0];
         } else {
           const tickers = [
@@ -199,8 +202,8 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
         // identical chip rows, one under each line.
         const groupSources = dedupeSources(
           block.parts.flatMap(({ part }) => {
-            const raw = (part.result ?? part.output) as Record<string, unknown> | undefined;
-            return raw ? extractToolSources({ ...raw, _sources: raw.sources }) : [];
+            const raw = part.result ?? part.output;
+            return raw == null ? [] : extractToolSources({ _sources: normalizeToolResult(part.toolName, raw, part.args ?? part.input).sources });
           }),
         );
         const calls = block.parts.map(({ part, index }) => {
@@ -224,7 +227,7 @@ export function ToolCallGroup({ startIndex, endIndex }: ToolGroupProps) {
           <ToolProgress key={`group-${idx}`} defaultOpen={groupShown}>
             <ToolProgressHeader
               loading={loadingAny}
-              icon={block.parts.every(({ part }) => part.toolName === "web_search") ? toolIcon("web_search") : undefined}
+              icon={searches ? toolIcon("web_search") : undefined}
             >
               {header}
             </ToolProgressHeader>
