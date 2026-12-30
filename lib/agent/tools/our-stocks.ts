@@ -72,7 +72,7 @@ export const MAX_STOCKS = 50;
 
 export const ourSchema = z.object({
   tickers: z.array(z.string()).optional().describe("Stocks by ticker (any case)."),
-  ids: z.array(z.string()).optional().describe("Stocks by thesis id, each at whatever status it has."),
+  ids: z.array(z.string()).optional().describe("Stocks by thesis id."),
   status: z
     .array(z.enum([...THESIS_STATUSES, ...RETIRED_AS]))
     .optional()
