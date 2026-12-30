@@ -22,6 +22,7 @@ import { ANALYST_PASSED, endWatch, whyAnAppWaits } from "@/lib/proposals/watch-e
 import type { ToolContext } from "@/lib/agent/tool-context";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { randomUUID } from "node:crypto";
+import type { Prisma } from "@/lib/generated/prisma/client";
 import { validateThesisBelief } from "@/lib/agent/thesis-belief";
 
 // The fields record_thesis shares with update_thesis and submit_thesis are defined once (thesis-fields.ts).
@@ -432,19 +433,21 @@ export const recordThesis = defineTool({
       // would otherwise FK-violate in prisma.thesis.create().
       const rawParentId = args.parent_thesis_id?.trim() ?? "";
       let resolvedParentId: string | null = rawParentId.length > 0 ? rawParentId : null;
+      // PROMOTED counts as already-covered: a fresh thesis on a promoted ticker is the wrong shape. The agent should resolve
+      // the PROMOTED row via update_thesis (re-enter or defer to WATCHING).
+      const liveThesis = (db: Pick<Prisma.TransactionClient, "thesis">) =>
+        db.thesis.findFirst({
+          where: {
+            ticker: args.ticker,
+            status: { in: ["HOLDING", "WATCHING", "PROMOTED"] },
+            researchRun: { agentConfigId: ctx.analystId },
+          },
+          orderBy: { createdAt: "desc" },
+          select: { id: true, direction: true, status: true },
+        });
       if (!resolvedParentId && ctx.analystId) {
         try {
-          // PROMOTED counts as already-covered: a fresh thesis on a promoted ticker is the wrong shape. The agent should resolve
-          // the PROMOTED row via update_thesis (re-enter or defer to WATCHING).
-          const existingThesis = await prisma.thesis.findFirst({
-            where: {
-              ticker: args.ticker,
-              status: { in: ["HOLDING", "WATCHING", "PROMOTED"] },
-              researchRun: { agentConfigId: ctx.analystId },
-            },
-            orderBy: { createdAt: "desc" },
-            select: { id: true, direction: true, status: true },
-          });
+          const existingThesis = await liveThesis(prisma);
           if (existingThesis) {
             if (existingThesis.direction === args.direction) {
               // Same-direction reject: the agent should be calling update_thesis here. Status is USE_UPDATE_THESIS, not FAILED: the
@@ -668,11 +671,24 @@ export const recordThesis = defineTool({
         }
       }
 
-      let thesis;
-      try {
-        thesis = await prisma.thesis.create({
-          data: { ...coreData, status: effectiveStatus, parentThesisId: resolvedParentId },
+      // Two saves on one stock queue on the lock, so the second finds the thesis the first made after the look above. The
+      // lock is the transaction's: the pooler gives a connection for no longer than that.
+      const createOnce = (data: () => Prisma.ThesisUncheckedCreateInput) =>
+        prisma.$transaction(async (tx) => {
+          if (ctx.analystId) {
+            await tx.$queryRaw`SELECT 1 AS locked FROM pg_advisory_xact_lock(hashtext(${`thesis-save:${ctx.analystId}:${args.ticker}`}))`;
+            const live = await liveThesis(tx);
+            if (live && live.id !== resolvedParentId) {
+              if (args.direction === "PASS" || live.direction === args.direction) return { thesis: null, live };
+              // Another direction takes it over, as above.
+              resolvedParentId = live.id;
+            }
+          }
+          return { thesis: await tx.thesis.create({ data: data() }), live: null };
         });
+      let made: Awaited<ReturnType<typeof createOnce>>;
+      try {
+        made = await createOnce(() => ({ ...coreData, status: effectiveStatus, parentThesisId: resolvedParentId }));
       } catch (v2Err: unknown) {
         const errMsg = v2Err instanceof Error ? v2Err.message : String(v2Err);
         // Narrow fallback: only trigger when the error is specifically about an unknown column/argument from the V2/V3 schema
@@ -717,9 +733,7 @@ export const recordThesis = defineTool({
           void _cdate;
           void _rupdated;
           void _xcase;
-          thesis = await prisma.thesis.create({
-            data: { ...fallbackData, status: effectiveStatus },
-          });
+          made = await createOnce(() => ({ ...fallbackData, status: effectiveStatus }));
           resolvedParentId = null;
         } else {
           // Any other error is a real failure — log with full context and throw.
@@ -729,6 +743,23 @@ export const recordThesis = defineTool({
           throw v2Err;
         }
       }
+      if (made.thesis === null) {
+        const { live } = made;
+        return {
+          summary: `${args.ticker} got a thesis from another save a moment ago: edit that one.`,
+          data: {
+            thesis_id: null,
+            status: "USE_UPDATE_THESIS" as const,
+            existing_thesis_id: live.id,
+            ticker: args.ticker,
+            note:
+              `Another save put a ${live.direction ? `${live.direction} ` : ""}thesis on ${args.ticker} for this analyst a moment ago (id ${live.id}), so this one was not saved: an analyst has one live thesis on a stock. ` +
+              `Read that thesis with get_stocks, then make what you would change a change to it.`,
+          },
+          sources: [],
+        };
+      }
+      const thesis = made.thesis;
 
       // ── ThesisUpdate(CREATED): durable activity log ──
       // Single source of truth for thesis history. Non-fatal: if this fails the thesis still landed and we only lose the
