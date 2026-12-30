@@ -93,13 +93,12 @@ jest.mock("@/lib/prisma", () => ({
   },
 }));
 
-// What came out on the book this week and its headlines: no report or filing, one headline on MU.
+// What came out on the book this week: no report or filing.
 jest.mock("@/lib/agent/triggers/earnings", () => ({ ...jest.requireActual("@/lib/agent/triggers/earnings"), fetchEarningsWindow: async () => ({ reported: new Map() }) }));
 jest.mock("@/lib/market-data/sec-filings", () => ({ ...jest.requireActual("@/lib/market-data/sec-filings"), fetchBookFilings: async () => ({ byTicker: new Map() }) }));
 jest.mock("@/lib/agent/research-helpers", () => ({
   ...jest.requireActual("@/lib/agent/research-helpers"),
-  finnhub: async (path: string) =>
-    path.startsWith("/company-news?symbol=MU") ? { data: [{ headline: "Micron Promises Strong Shareholder Return Starting December 9", source: "Yahoo", datetime: Date.parse("2026-11-12T11:05:00Z") / 1000 }] } : { data: [] },
+  finnhub: async () => ({ data: [] }),
 }));
 
 import { reviewThread, writeMarketReview } from "./run";

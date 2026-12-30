@@ -398,6 +398,13 @@ export interface FilingsResponse {
   days: number;
 }
 
+/** The News tab (GET /api/stocks/:symbol/news). `unread` is set when the news couldn't be read, which is never "no news". */
+export interface NewsResponse {
+  days: number;
+  stories: Array<{ title: string; summary: string; source: string; url: string; at: string }>;
+  unread: boolean;
+}
+
 /** One filing — the serialized `SecFiling` from lib/market-data/sec-events. */
 export interface FilingEntry {
   accession: string;

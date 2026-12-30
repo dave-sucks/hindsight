@@ -20,13 +20,13 @@ import type { ToolSet } from "ai";
 import { prisma } from "@/lib/prisma";
 import { inBook } from "@/lib/agent/account-stocks";
 import { createResearchTools } from "@/lib/agent/tools";
-import { companyNames } from "@/lib/agent/tools/get-news";
 import { analystScope } from "@/lib/agent/analyst-scope";
 import type { AgentRun, AgentToRun, RunAgentArgs, RunFor } from "@/lib/agent/engine/run";
 import type { RunnableRecord } from "@/lib/agent/engine/types";
 import type { ToolContext } from "@/lib/agent/tool-context";
 import { DISCOVERY_AGENTS } from "./agents";
 import { discoverySettingFor, type DiscoveryMode } from "./settings";
+import { companyNames } from "./company-names";
 import { turnedDown } from "./turned-down";
 
 export const DISCOVERY_RUN_MODE = "DISCOVERY";

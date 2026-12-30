@@ -1,161 +1,61 @@
-/**
- * The Market Reviewer's headlines are filed by the company a title names (gap g-reviewer-headlines). The titles
- * are the Dec 1 and Dec 3, 2026 mornings' feeds as the reviewer was sent them (Fable's read of Dec 3, expert
- * review F3): a feed carries roundups and other companies' news, and a story on one of ours can come in another's.
- */
+/** Company news: Alpaca's stories, filed under the stock Alpaca filed them under, and said as unread when they couldn't be read. */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
 
-import { defaultSince, fileHeadlines, namesIt, type Headline } from "./get-news";
+import { defaultSince, headlinesText, readNews } from "./get-news";
 
-const at = (hhmm: string) => new Date(`2026-12-03T${hhmm}:00-05:00`);
-const h = (title: string, time = "08:00"): Headline => ({ title, source: "Wire", at: at(time) });
-const titles = (m: Map<string, Headline[]>, t: string) => (m.get(t) ?? []).map((x) => x.title);
+const env = process.env;
+const realFetch = global.fetch;
+beforeEach(() => {
+  process.env = { ...env, ALPACA_API_KEY: "k", ALPACA_API_SECRET: "s" };
+});
+afterEach(() => {
+  process.env = env;
+  global.fetch = realFetch;
+});
 
-const NAMES = new Map<string, string>([
-  ["ABBV", "AbbVie Inc."],
-  ["ACN", "Accenture PLC"],
-  ["CRM", "Salesforce, Inc."],
-  ["CRWD", "CrowdStrike Holdings, Inc."],
-  ["IOT", "Samsara Inc."],
-  ["PANW", "Palo Alto Networks, Inc."],
-  ["ZTS", "Zoetis Inc"],
-  ["LLY", "Eli Lilly and Co"],
-  ["GEV", "GE Vernova Inc."],
-  ["GD", "General Dynamics Corp"],
-  ["NDAQ", "Nasdaq Inc"],
-  ["MA", "Mastercard Incorporated"],
-  ["V", "Visa Inc."],
-  ["TRV", "The Travelers Companies, Inc."],
-  ["AXGN", "AxoGen, Inc."],
-  ["MP", "MP Materials Corp"],
-  ["ATEN", "A10 Networks Inc."],
-  ["MU", "Micron Technology, Inc."],
-  ["WDAY", "Workday, Inc."],
-  ["ESTC", "Elastic N.V."],
-  ["HROW", "Harrow, Inc."],
-  ["AAPL", "Apple Inc."],
-  ["CEG", "Constellation Energy Corp"],
-  ["CSCO", "Cisco Systems, Inc."],
-  ["NVDA", "NVIDIA Corporation"],
-]);
+const SINCE = new Date("2026-12-28T21:00:00Z");
+const NOW = new Date("2026-12-30T14:00:00Z");
+/** As Alpaca sent them on Dec 28 and 29, 2026. */
+const story = (symbol: string, headline: string, created_at: string, url = "https://www.barchart.com/story/1") => ({ symbols: [symbol], headline, summary: `${headline}, in a sentence.`, source: "fiscal.ai", url, created_at });
+const PAGES = [
+  { news: [story("AAPL", "Yorkville Ives Reiterates Outperform Rating on Apple", "2026-12-30T01:01:19Z"), story("NVDA", "US Policy Developments Regarding AI Chip Export Controls", "2026-12-29T15:00:00Z", "https://uk.marketscreener.com/news/2")], next_page_token: "p2" },
+  { news: [story("NVDA", "Digi Power X Secures $21.4 Million Customer Deposit for  NVIDIA GPU Deployment", "2026-12-29T13:00:00Z"), story("NVDA", "An older one", "2026-12-28T22:00:00Z")], next_page_token: null },
+];
+const vendor = (reply: (page: string | null) => { status?: number; body: unknown }) => {
+  const asked: URL[] = [];
+  global.fetch = (async (url: string) => {
+    asked.push(new URL(url));
+    const { status = 200, body } = reply(new URL(url).searchParams.get("page_token"));
+    return new Response(JSON.stringify(body), { status });
+  }) as unknown as typeof fetch;
+  return asked;
+};
 
-describe("a headline is filed under each of our stocks its title names (gap g-reviewer-headlines)", () => {
-  it("Dec 3: other companies' news and roundups drop out, and Salesforce's beat moves from Samsara's feed to CRM", () => {
-    const feeds = new Map<string, Headline[]>([
-      ["ABBV", [h("Natera Short Interest Climbs Following Q3 Results", "07:00"), h("Why Johnson & Johnson's Dividend Has Less Slack", "06:15")]],
-      ["ACN", [h("Murata Manufacturing (TSE:6981) Expands AI Factory Plans, Is It Still Undervalued?", "06:14"), h("Accenture Federal Services Partners With Reflection to Deploy Open-Weight AI Across US Government Agencies", "06:06")]],
-      ["CRM", [h("FUNDINGO Ranks #23 Among Los Angeles County's Fastest-Growing Private Companies in 2026", "09:00"), h("Stock Market Today: Anthropic Hits Record High as Cyber Stocks Soar, Bitcoin Slides", "08:58")]],
-      ["IOT", [h("Samsara Expands Orchestration Layer to Autonomous Assets", "09:00"), h("Salesforce (CRM) Beats Q3 Earnings and Revenue Estimates", "08:10")]],
-      ["PANW", [h("Palo Alto, CrowdStrike and Cloudflare Just Got an Unexpected AI Boost. Which Stock Has More to Gain?", "08:54"), h("Stock Market Today: Dow Skids As Bitcoin Dives, Cybersecurity Stocks Jump; Huang Faces Senate (Live Coverage)", "08:52"), h("Zscaler Stock Soars After NSA Urges Post-Quantum Cryptography", "08:51")]],
-      ["CRWD", []],
-      ["AXGN", [h("Is Alto Neuroscience, Inc. (ANRO) Stock Outpacing Its Medical Peers This Year?", "08:40")]],
-    ]);
-    const filed = fileHeadlines(feeds, NAMES, ["ABBV", "ACN", "AXGN", "CRM", "CRWD", "IOT", "PANW"]);
-    expect(titles(filed, "ABBV")).toEqual([]);
-    expect(titles(filed, "ACN")).toEqual(["Accenture Federal Services Partners With Reflection to Deploy Open-Weight AI Across US Government Agencies"]);
-    expect(titles(filed, "CRM")).toEqual(["Salesforce (CRM) Beats Q3 Earnings and Revenue Estimates"]);
-    expect(titles(filed, "IOT")).toEqual(["Samsara Expands Orchestration Layer to Autonomous Assets"]);
-    const cyber = "Palo Alto, CrowdStrike and Cloudflare Just Got an Unexpected AI Boost. Which Stock Has More to Gain?";
-    expect(titles(filed, "PANW")).toEqual([cyber]);
-    expect(titles(filed, "CRWD")).toEqual([cyber]);
-    // "Alto" alone is not Palo Alto, and AxoGen's feed held only another company's story.
-    expect(titles(filed, "AXGN")).toEqual([]);
+describe("the one read of company news", () => {
+  it("asks for every stock in one call, page by page, and files each story under the stock Alpaca did, newest first, up to the limit", async () => {
+    const asked = vendor((page) => ({ body: page === "p2" ? PAGES[1] : PAGES[0] }));
+    const read = (await readNews(["AAPL", "NVDA", "WOR"], SINCE, NOW, 2))!;
+    expect(asked).toHaveLength(2);
+    expect(Object.fromEntries(asked[0].searchParams)).toMatchObject({ symbols: "AAPL,NVDA,WOR", start: "2026-12-28T21:00:00.000Z", end: "2026-12-30T14:00:00.000Z", sort: "desc" });
+    // A story whose title never says Nvidia is still Nvidia's.
+    expect(read.get("NVDA")!.map((h) => h.title)).toEqual(["US Policy Developments Regarding AI Chip Export Controls", "Digi Power X Secures $21.4 Million Customer Deposit for NVIDIA GPU Deployment"]);
+    expect(headlinesText(read, SINCE, NOW, 2)).toBe(
+      [
+        "News since Mon Dec 28 (4:00 PM ET), up to 2 a stock, newest first.",
+        "- AAPL: Yorkville Ives Reiterates Outperform Rating on Apple (barchart.com, Tue 8:01 PM)",
+        "- NVDA: US Policy Developments Regarding AI Chip Export Controls (uk.marketscreener.com, Tue 10:00 AM) · Digi Power X Secures $21.4 Million Customer Deposit for NVIDIA GPU Deployment (barchart.com, Tue 8:00 AM)",
+        "1 stock more had none.",
+      ].join("\n"),
+    );
   });
 
-  it("Dec 1: Burry's bet against PANW and CRWD, filed under Zoetis, reaches both; Zoetis keeps its own news", () => {
-    const feeds = new Map<string, Headline[]>([
-      ["ZTS", [h("Zoetis Launches Vetscan OmniMax, a Multi-Modal In-Clinic Veterinary Chemistry Analyzer", "08:00"), h("Michael Burry Plans To Bet Against PANW and CRWD, While Revealing 10 Short Positions", "07:00")]],
-      ["PANW", [h("S&P 500 Premarket Movers: Gainers and Losers", "08:36"), h("Anthropic Stock Is Trending Today: What's Going On?", "07:50")]],
-    ]);
-    const filed = fileHeadlines(feeds, NAMES, ["CRWD", "PANW", "ZTS"]);
-    expect(titles(filed, "PANW")).toEqual(["Michael Burry Plans To Bet Against PANW and CRWD, While Revealing 10 Short Positions"]);
-    expect(titles(filed, "CRWD")).toEqual(["Michael Burry Plans To Bet Against PANW and CRWD, While Revealing 10 Short Positions"]);
-    expect(titles(filed, "ZTS")).toEqual(["Zoetis Launches Vetscan OmniMax, a Multi-Modal In-Clinic Veterinary Chemistry Analyzer"]);
-    // CRWD's own feed wasn't read here: it is listed because a title names it.
-    expect(filed.has("CRWD")).toBe(true);
-  });
-
-  it("newest first, one per title, at most three", () => {
-    const feeds = new Map<string, Headline[]>([
-      ["MA", [h("Mastercard one", "06:00"), h("Mastercard two", "07:00"), h("Mastercard three", "08:00"), h("Mastercard four", "09:00")]],
-      ["V", [h("Mastercard four", "09:00"), h("Mastercard Soars 39.5% in 6 Months, Outruns Visa & AmEx: Buy or Wait?", "08:31")]],
-    ]);
-    const filed = fileHeadlines(feeds, NAMES, ["MA", "V"]);
-    expect(titles(filed, "MA")).toEqual(["Mastercard four", "Mastercard Soars 39.5% in 6 Months, Outruns Visa & AmEx: Buy or Wait?", "Mastercard three"]);
-    expect(titles(filed, "V")).toEqual(["Mastercard Soars 39.5% in 6 Months, Outruns Visa & AmEx: Buy or Wait?"]);
-  });
-
-  it.each([
-    ["LLY", "'Eli Lilly Japan eyes Mounjaro supply curbs to counter weight-loss use'- Nikkei Asia", true],
-    ["LLY", "Biolojic Design Announces Multi-Target Collaboration with Lilly", true],
-    ["LLY", "Biotech ETF Gains 13% in Two Weeks as December's Medical Meetings Near", false],
-    ["GEV", "GE Vernova Soars 15% in a Week as Morgan Stanley Says the Next Leg of the Bull Market Is Beginning", true],
-    ["GD", "Is General Dynamics Stock Outperforming the S&P 500?", true],
-    ["GD", "General Motors Recalls 40,000 Trucks", false],
-    ["NDAQ", "Nasdaq 100 Rises as Bloom Energy Soars 17%: Stock Market Today", false],
-    ["NDAQ", "Nasdaq (NDAQ) Partners With Mizuho", true],
-    ["MA", "MA Governor Signs Budget", false],
-    ["MA", "Is Mastercard (MA) a Buy?", true],
-    ["V", "Visa Completes Acquisition of BioCatch", true],
-    ["V", "Trump Floats New V-Shaped Recovery", false],
-    ["TRV", "The Dow Posts a Seventh Straight Gain, Its Longest Run Since May 2025", false],
-    ["TRV", "Travelers Beats on Catastrophe Losses", true],
-    ["CRWD", "CrowdStrike's Falcon Wins Again", true],
-    ["PANW", "Cathie Wood Trims $PANW", true],
-  ])("%s: '%s' names it: %s", (ticker, title, named) => {
-    expect(namesIt(ticker, NAMES.get(ticker) ?? null)(title)).toBe(named);
-  });
-
-  // Fable's titles (second read of #1335): each lands where it should, own feed or another's.
-  it.each([
-    // An ordinary word is never a name's short word: Applied Materials is not MP Materials.
-    ["MP", "Applied Materials Is Up 31% in a Year: Is It Still a Buy?", false, false],
-    ["MP", "Raw materials prices climb", false, false],
-    ["MP", "MP Materials Wins Pentagon Magnet Deal", false, true],
-    // A three-character word with a digit is a name's short word, not the ordinary word after it.
-    ["ATEN", "A10 Beats on Security Demand", false, true],
-    ["ATEN", "Arista Networks Raises Its Outlook", false, false],
-    // A name counts written capital first.
-    ["V", "New student visa rules hit colleges", false, false],
-    ["V", "Visa Completes Acquisition of BioCatch", false, true],
-    ["TRV", "Holiday travelers face delays", false, false],
-    ["WDAY", "The four-hour workday is coming", false, false],
-    ["WDAY", "Workday Beats on Subscription Revenue", false, true],
-    ["WDAY", "WORKDAY CUTS GUIDANCE", false, true],
-    ["ESTC", "Why demand proves elastic", false, false],
-    ["ESTC", "Elastic Jumps After Earnings", false, true],
-    // A name that is an ordinary word counts in its own feed only.
-    ["NDAQ", "Nasdaq Prices $1 Billion of Senior Notes", true, true],
-    ["NDAQ", "Nasdaq Prices $1 Billion of Senior Notes", false, false],
-    ["NDAQ", "Nasdaq 100 Rises as Bloom Energy Soars 17%", false, false],
-    ["NDAQ", "NDAQ Hits a Record", false, true],
-    // A short ticker directly before "Stock" or "Shares".
-    ["MU", "MU Stock Upgraded By Goldman Sachs", false, true],
-    ["MU", "MU Shares Slide After Guidance", false, true],
-    ["MU", "Micron (MU) Beats", false, true],
-    ["MU", "MU Governor Signs Budget", false, false],
-    ["MA", "MA Stock Hits a High", false, true],
-    // Known misses, left as is: capital-first shared words, people, passing mentions.
-    ["HROW", "Harrow Council Approves Budget", false, true],
-    ["AAPL", "Big Apple Rents Climb", false, true],
-    ["CEG", "Constellation Brands Cuts Its Outlook", false, true],
-    ["CSCO", "Nvidia Soars, Mirroring Cisco in 2000", false, true],
-    ["NVDA", "Jensen Huang Says Demand Is Insane", false, false],
-  ])("%s: '%s' (own feed: %s) names it: %s", (ticker, title, ownFeed, named) => {
-    expect(namesIt(ticker, NAMES.get(ticker) ?? null)(title, ownFeed)).toBe(named);
-  });
-
-  it("an ordinary-word name files its own feed's story, and not the same name in another's feed", () => {
-    const feeds = new Map<string, Headline[]>([
-      ["NDAQ", [h("Nasdaq Prices $1 Billion of Senior Notes", "07:00")]],
-      ["MU", [h("Nasdaq 100 Rises as Micron Soars", "08:00"), h("MU Stock Upgraded By Goldman Sachs", "07:30")]],
-      ["MP", [h("Applied Materials Is Up 31% in a Year: Is It Still a Buy?", "06:00")]],
-    ]);
-    const filed = fileHeadlines(feeds, NAMES, ["MP", "MU", "NDAQ"]);
-    expect(titles(filed, "NDAQ")).toEqual(["Nasdaq Prices $1 Billion of Senior Notes"]);
-    expect(titles(filed, "MU")).toEqual(["Nasdaq 100 Rises as Micron Soars", "MU Stock Upgraded By Goldman Sachs"]);
-    expect(titles(filed, "MP")).toEqual([]);
+  it("a page the vendor refuses is news that couldn't be read, never a quiet night", async () => {
+    jest.spyOn(console, "warn").mockImplementation(() => {});
+    vendor((page) => (page ? { status: 500, body: {} } : { body: PAGES[0] }));
+    const read = await readNews(["AAPL", "NVDA"], SINCE, NOW);
+    expect(read).toBeNull();
+    expect(headlinesText(read, SINCE, NOW)).toBe("The news on our stocks couldn't be read this run.");
   });
 });
 

@@ -8,7 +8,7 @@ Every agent works on one shared record, and [the analyst builder](agents/analyst
 
 ## The parts
 
-1. **The data.** Live prices and bars from Alpaca, company numbers and news from Finnhub, filings from the SEC, and the web. Read live, and named as missing when a source has nothing.
+1. **The data.** Live prices, bars and news from Alpaca, company numbers from Finnhub, filings from the SEC, and the web. Read live, and named as missing when a source has nothing.
 2. **The record.** The database: analysts, theses with their triggers, positions, orders, your notes, and Activity, one line for every change.
 3. **The clocks.** The chart numbers at 6:30, [morning runs](agents/morning-runs.md) at 10, the [trigger](concepts/triggers.md) check every five minutes. They decide when an agent wakes.
 4. **The read.** What an agent sees of its book. Each stock is a row at the size today needs, with its [situations](concepts/situations.md) and their instructions attached.

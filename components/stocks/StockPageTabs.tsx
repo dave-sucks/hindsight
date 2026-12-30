@@ -2,7 +2,7 @@
 
 /**
  * The stock page's tabs when no thesis is live on the stock — Overview ·
- * Thesis (the empty state) · Fundamentals · Transactions — with the sidebar beside every tab's
+ * Thesis (the empty state) · Fundamentals · News · Transactions — with the sidebar beside every tab's
  * content, as on the trade page. With a live thesis the page renders the
  * thesis's own body instead (ThesisPageBody), with Fundamentals after
  * its own. Owns the open tab so Overview's "View all" can switch to
@@ -12,13 +12,15 @@
 import { useState, type ReactNode } from "react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { StockOverview, type StockOverviewProps } from "@/components/stocks/StockOverview";
+import { StockNewsSection } from "@/components/news/StockNewsSection";
 import { Transactions } from "@/components/trades/Transactions";
 import type { FillFacts } from "@/lib/stocks/stock-history";
 
 const OVERVIEW = 0;
 const THESIS = 1;
 const FINANCIALS = 2;
-const TRANSACTIONS = 3;
+const NEWS = 3;
+const TRANSACTIONS = 4;
 
 export function StockPageTabs({
   overview,
@@ -51,6 +53,7 @@ export function StockPageTabs({
         <TabsTrigger value={OVERVIEW}>Overview</TabsTrigger>
         <TabsTrigger value={THESIS}>Thesis</TabsTrigger>
         <TabsTrigger value={FINANCIALS}>Fundamentals</TabsTrigger>
+        <TabsTrigger value={NEWS}>News</TabsTrigger>
         <TabsTrigger value={TRANSACTIONS}>Transactions</TabsTrigger>
       </TabsList>
 
@@ -71,6 +74,15 @@ export function StockPageTabs({
       <TabsContent value={FINANCIALS} className="space-y-8">
         <div className={columns}>
           <div className="min-w-0 space-y-8">{financials}</div>
+          {side}
+        </div>
+      </TabsContent>
+
+      <TabsContent value={NEWS} className="space-y-8">
+        <div className={columns}>
+          <div className="min-w-0 space-y-8">
+            <StockNewsSection symbol={overview.ticker} />
+          </div>
           {side}
         </div>
       </TabsContent>
