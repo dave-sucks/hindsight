@@ -10,7 +10,7 @@
  * as SOLD, and the next morning's read raises Just sold for it.
  */
 import { prismaDouble, thesisRow, REPLAY_ANALYST_ID } from "@/lib/replay";
-import { soldReview } from "@/lib/agent/sold-review";
+import { saleAnswered } from "@/lib/agent/sold-review";
 
 const SALES = [
   {
@@ -46,19 +46,8 @@ describe("every sale retires the stock; the Just sold look decides what comes ne
       expect(closed).toEqual([expect.objectContaining({ fieldChanges: expect.objectContaining({ status: { from: "HOLDING", to: "RETIRED" } }) })]);
 
       const closedAt = row.closedAt as Date;
-      const review = soldReview({
-        ticker: sale.ticker,
-        status: String(row.status),
-        retiredReason: String(row.retiredReason),
-        closedAt,
-        closeReason: sale.closeReason,
-        sale: null,
-        catalystDate: null,
-        answered: false,
-        now: new Date(closedAt.getTime() + 86_400_000),
-      });
-      expect(review?.daysAgo).toBe(1);
-      expect(review?.text).toMatch(sale.closeReason === "STOP" ? /; its floor sold it\.$/ : /; a sale trigger took the profit\.$/);
+      // The close's own Activity lines are no answer, so its one review is still open.
+      expect(saleAnswered(closedAt, (db.store.thesisUpdate ?? []) as never)).toBe(false);
     });
   }
 });

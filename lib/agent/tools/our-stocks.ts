@@ -55,7 +55,7 @@ import { monthAgoStreetRows, newestEstimates, newestStreetRows } from "@/lib/mar
 import type { EpsEstimateFacts, StreetFacts } from "@/lib/market-data/street-consensus";
 import { loadPlaybooks } from "@/lib/agent/knowledge/load-playbook";
 import { getSetup, NO_SETUP_FITS, setupIndex } from "@/lib/agent/knowledge/setups";
-import { saleAnswered, soldReview, RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent/sold-review";
+import { saleAnswered, RECENTLY_SOLD_WINDOW_DAYS } from "@/lib/agent/sold-review";
 import { researchAgeOf } from "@/lib/agent/thesis-research/research-age";
 import { ENDED_STATUSES, LIVE_STATUSES, THESIS_STATUSES } from "@/lib/thesis-status";
 import { opinionsWritten } from "@/lib/thesis/opinion-written";
@@ -661,7 +661,7 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
 }
 
 /**
- * The stocks just sold whose one review is still open (`soldReview`, lib/agent/sold-review.ts): sold within the
+ * The stocks just sold whose one review is still open (`saleAnswered`, lib/agent/sold-review.ts): sold within the
  * window, and no run has answered since. One analyst's when the read is; by name when the read names stocks.
  */
 async function openSoldReviews(
@@ -683,10 +683,7 @@ async function openSoldReviews(
     take: 20,
     select: {
       id: true,
-      ticker: true,
       closedAt: true,
-      closeReason: true,
-      catalystDate: true,
       updates: {
         where: { type: { in: ["UPDATED", "REVIEWED", "STATUS_CHANGED"] } },
         orderBy: { timestamp: "desc" },
@@ -696,22 +693,7 @@ async function openSoldReviews(
       },
     },
   });
-  const open = new Set<string>();
-  for (const r of rows) {
-    const review = soldReview({
-      ticker: r.ticker,
-      status: "RETIRED",
-      retiredReason: "SOLD",
-      closedAt: r.closedAt,
-      closeReason: r.closeReason,
-      sale: null,
-      catalystDate: r.catalystDate,
-      answered: saleAnswered(r.closedAt, r.updates),
-      now: opts.now,
-    });
-    if (review) open.add(r.id);
-  }
-  return open;
+  return new Set(rows.filter((r) => !saleAnswered(r.closedAt, r.updates)).map((r) => r.id));
 }
 
 /** The theses passed on or retired that a read asks for, newest ended first, `limit` of them and how many more (the one cut, `endedTheses`, lib/agent/stock-table-load.ts). */
