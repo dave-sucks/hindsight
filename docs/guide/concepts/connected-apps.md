@@ -8,7 +8,7 @@ It cannot buy, sell, add, answer a proposal, or change one that waits. Those sta
 
 It makes a call, Hindsight runs it, and the app's model gets the same words our own [chat](../agents/chat.md) gets. Nothing is copied into the app ahead of time: it sees what it asks for, when it asks.
 
-The app's model is its own. It is not one of our analysts, it hasn't read our instructions beyond a short note on what Hindsight is and what to read first, and its opinion of a stock is only that. A trade still starts with an analyst and ends with your answer ([Approvals](approvals.md)).
+The app's model is its own. It is not one of our analysts, it hasn't read our instructions beyond a short note on what Hindsight is, what to read first, how to advise and what it can change, and its opinion of a stock is only that. A trade still starts with an analyst and ends with your answer ([Approvals](approvals.md)).
 
 With Read only on, it only reads:
 
