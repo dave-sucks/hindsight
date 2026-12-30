@@ -569,7 +569,7 @@ export async function readOurStocks(args: OurArgs, ctx: ToolContext) {
       situationText: situationTextOf(t.id),
       lastReport: lastReports.get(t.ticker.toUpperCase()) ?? null,
       // The read-time resolved envelope. The agent reads `resolved.actionability` first to filter actionable rows;
-      // `triggerDetail` shows trigger state vs current price; `supersededBy` flags rows killed by a newer sister thesis.
+      // `triggerDetail` shows trigger state vs current price.
       resolved: resolvedByThesisId.get(t.id) ?? null,
       // Its buy fired (or is live) and the analyst is full: the portfolio decision, on the row. Null otherwise.
       buyBlockedByFull: blockedByThesisId.get(t.id)?.text ?? null,
