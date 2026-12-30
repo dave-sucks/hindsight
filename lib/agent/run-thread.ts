@@ -207,6 +207,39 @@ export function threadOf(rows: ReadonlyArray<{ role: string; content: string }>)
 const readThread = async (db: Pick<Prisma.TransactionClient, "runMessage">, runId: string) =>
   threadOf(await db.runMessage.findMany({ ...THREAD_ROWS, where: { runId, ...THREAD_ROWS.where } }));
 
+/** Where a page of a thread began: the added row it went back to, or how many messages of the saved thread come before it. */
+export type ThreadCursor = { at: Date; id: string } | { messages: number };
+
+/** How many calls a page holds: a call's reply averages about 40 KB, so a page is about 0.6 MB. */
+export const CALLS_A_PAGE = 15;
+
+/**
+ * A page of the thread of a run whose calls are rows of their own: its latest calls, or the ones before `before`, in
+ * order, and where the page before it starts (null when there is none). The saved thread row, which can only be read
+ * whole, is read once the added rows run out, and paged by message.
+ */
+export async function loadThreadPage(runId: string, before: ThreadCursor | null = null, calls = CALLS_A_PAGE): Promise<{ messages: unknown[]; earlier: ThreadCursor | null }> {
+  if (!before || "at" in before) {
+    const rows = await prisma.runMessage.findMany({
+      where: { runId, role: ADDED_ROLE, ...(before ? { OR: [{ createdAt: { lt: before.at } }, { createdAt: before.at, id: { lt: before.id } }] } : {}) },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      take: calls + 1,
+      select: { ...THREAD_ROWS.select, id: true },
+    });
+    const page = rows.slice(0, calls).reverse();
+    if (page.length > 0) {
+      const more = rows.length > calls || (await prisma.runMessage.count({ where: { runId, role: "thread" } })) > 0;
+      return { messages: threadOf(page) ?? [], earlier: more ? { at: page[0].createdAt, id: page[0].id } : null };
+    }
+  }
+  const saved = threadOf(await prisma.runMessage.findMany({ ...THREAD_ROWS, where: { runId, role: "thread" } })) ?? [];
+  const end = before && "messages" in before ? before.messages : saved.length;
+  // A call and its reply are two messages: a page starts at a call, never at a reply.
+  const starts = saved.slice(0, end).flatMap((m, i) => ((m as { role?: unknown }).role === "tool" ? [] : [i]));
+  const from = starts.at(-calls) ?? 0;
+  return { messages: saved.slice(from, end), earlier: from > 0 ? { messages: from } : null };
+}
+
 /** The run's saved thread; null when it has none or it can't be read. */
 export async function loadSavedThread(runId: string): Promise<unknown[] | null> {
   return readThread(prisma, runId).catch(() => null);

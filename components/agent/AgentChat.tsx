@@ -25,6 +25,8 @@ import { HindsightComposer } from "@/components/assistant-ui/hindsight-composer"
 import { ToolUICallbacksProvider } from "@/components/assistant-ui/tool-uis";
 import { useAutoSend, useComposerDraft } from "@/hooks/useAutoSend";
 import { useSavedAnswerRecovery } from "@/hooks/useSavedAnswerRecovery";
+import { useEarlierCalls } from "@/hooks/useEarlierCalls";
+import type { ThreadCursor } from "@/lib/agent/run-thread";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
@@ -36,6 +38,7 @@ import type { AgentConfigData } from "@/components/domain/agent-config-card";
 import { PanelRightOpen, Sparkles, X } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { Spinner } from "@/components/ui/spinner";
 import { TranscriptRow, type TranscriptRowData } from "@/components/ui/transcript-row";
 import { ThesisCardRenderer } from "@/components/agent/renderers/ThesisCardRenderer";
 import { normalizeToolResult } from "@/lib/agent/tool-result";
@@ -156,6 +159,8 @@ interface AgentChatProps {
 
   /** Pre-loaded messages for replay (historical runs) */
   messages?: UIMessage[];
+  /** research-run: where the calls before `messages` start, when an app's day opened on its latest ones; null when there are none. */
+  earlier?: ThreadCursor | null;
 
   /** Thread composer slot (e.g. QuickReplies) */
   composerSlot?: ReactNode;
@@ -217,6 +222,7 @@ export function AgentChat({
   currentConfig,
   heldOrWatched,
   messages,
+  earlier = null,
   composerSlot,
   principalScope,
   initialPrompt,
@@ -307,6 +313,7 @@ export function AgentChat({
         readOnly={readOnly}
         requests={requests}
         given={given}
+        earlier={earlier}
         currentConfig={currentConfig}
         heldOrWatched={heldOrWatched}
         composerSlot={composerSlot}
@@ -334,6 +341,19 @@ function GivenTable({ given }: { given: unknown }) {
   return <ThesisCardRenderer toolName="get_stocks" toolCallId="book" result={result} loading={false} parts={parts} given />;
 }
 
+/** The control above an app's day that adds the calls before the ones shown. */
+function EarlierCalls({ status, onLoad }: { status: ReturnType<typeof useEarlierCalls>["status"]; onLoad: (e: React.MouseEvent) => void }) {
+  return (
+    <div className="flex flex-col items-center gap-2 pb-3">
+      {status === "error" && <p className="text-sm text-muted-foreground">The earlier calls didn&apos;t load.</p>}
+      <Button variant="ghost" size="sm" onClick={onLoad} disabled={status === "loading"}>
+        {status === "loading" && <Spinner />}
+        {status === "error" ? "Try again" : "Earlier calls"}
+      </Button>
+    </div>
+  );
+}
+
 // ── Inner component (inside ChatRuntime — can use thread hooks) ───────────────
 
 interface InnerProps {
@@ -348,6 +368,7 @@ interface InnerProps {
   readOnly: boolean;
   requests: CallView[];
   given: unknown;
+  earlier: ThreadCursor | null;
   currentConfig?: Record<string, unknown>;
   heldOrWatched?: string[];
   composerSlot?: ReactNode;
@@ -376,6 +397,7 @@ function AgentChatInner({
   readOnly,
   requests,
   given,
+  earlier,
   currentConfig,
   heldOrWatched,
   composerSlot,
@@ -406,6 +428,8 @@ function AgentChatInner({
     chatSessionId,
     onRecovered,
   });
+
+  const earlierCalls = useEarlierCalls(runId, earlier);
 
   const handleConfirmConfig = useCallback(
     (config: AgentConfigData) => {
@@ -481,7 +505,12 @@ function AgentChatInner({
           )}
           <div className="flex-1 min-h-0 flex flex-col">
             <Thread
-              topSlot={<GivenTable given={given} />}
+              topSlot={
+                <>
+                  <GivenTable given={given} />
+                  {earlierCalls.more && <EarlierCalls status={earlierCalls.status} onLoad={earlierCalls.load} />}
+                </>
+              }
               welcomeConfig={{
                 title: analystName ?? "Research Agent",
                 subtitle: readOnly
