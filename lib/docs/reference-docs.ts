@@ -105,7 +105,7 @@ function setupSection(s: Setup): string[] {
 
 /**
  * A playbook page's rules (docs/guide/playbooks/<page>.md): the section between "## The rules" and the next
- * heading is this text, built from the code like the Setups reference. The rest of the page is written by hand.
+ * heading is this text, built from the code like the Playbooks reference. The rest of the page is written by hand.
  */
 export function playbookRulesMarkdown(id: string): string {
   const s = SETUPS.find((x) => x.id === id);

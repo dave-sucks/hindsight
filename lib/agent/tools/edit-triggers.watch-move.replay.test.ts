@@ -154,7 +154,7 @@ describe("the analyst's playbooks", () => {
   it("a playbook off the analyst's list is refused, as the Writer's is: the setting, and the playbooks on it", async () => {
     const r = await onList("BASE_BREAKOUT", ["MOMENTUM_FLAG", "MA_PULLBACK"]);
     expect(r.result.data?.ok).toBe(false);
-    expect(r.result.summary).toBe("setup_id BASE_BREAKOUT: Your analyst's playbooks are MOMENTUM_FLAG, MA_PULLBACK, NONE, the owner's Setups setting on the analyst; name one of them.");
+    expect(r.result.summary).toBe("setup_id BASE_BREAKOUT: Your analyst's playbooks are MOMENTUM_FLAG, MA_PULLBACK, NONE, the owner's Playbooks setting on the analyst; name one of them.");
     expect(stored(r).setupId).toBe("MOMENTUM_FLAG");
   });
 
