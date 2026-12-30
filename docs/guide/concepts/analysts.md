@@ -76,7 +76,7 @@ text: Enough supply to work with. How close to the decision should it sell: the 
 #### Sizing
 `sizeBuy` and `sizeAdd` in `lib/agent/position-sizing.ts`, shared by the trade tools and the Settings screen.
 
-#### Setups
+#### Playbooks
 `lib/agent/knowledge/setups.ts`
 
 #### Sell rules
