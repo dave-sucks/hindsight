@@ -38,14 +38,17 @@ const sentVerbatim = () =>
   });
 
 describe("MNKD 07-27: the newest morning call that sent the claim", () => {
-  it("the claim and the horizon reach no tool; the note lands, the typed trigger call is refused by its schema; the stored claim and horizon are the writer's still", async () => {
+  it("the claim and the horizon reach no tool; the note lands, both typed prices are refused with the key fix; the stored claim and horizon are the writer's still", async () => {
     const { received, save, toolErrors } = await sentVerbatim();
     for (const f of [...THE_CLAIM, ...GONE_BEFORE]) expect([f, f in entry.call, f in received]).toEqual([f, true, false]);
     expect(received).toMatchObject({ ticker: "MNKD", note: entry.call.rationale });
-    expect(toolErrors.map((e) => e.toolName)).toEqual(["edit_triggers"]);
+    expect(toolErrors).toEqual([]);
     expect(save.crashed).toBe(false);
-    expect(save.refused).toBe(false);
+    const ops = save.result.data?.trigger_ops as Array<{ op: string; ok: boolean; reason: string }>;
+    expect(ops.map((o) => [o.op, o.ok])).toEqual([["add", false], ["edit", false]]);
+    for (const o of ops) expect(o.reason).toMatch(/chart key/);
     const row = save.db.store.thesis[0];
+    expect(row.triggers).toEqual(entry.thesis.triggers);
     expect(row.coreBelief).toBe(entry.thesis.coreBelief);
     expect(row.keyAssumptions).toEqual(entry.thesis.keyAssumptions);
     expect(row.invalidationConds).toEqual(entry.thesis.invalidationConds);

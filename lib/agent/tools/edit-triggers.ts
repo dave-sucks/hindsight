@@ -38,6 +38,7 @@ import { conditionsOf, sentenceOf, type When } from "@/lib/agent/triggers/condit
 import { etDay } from "@/lib/agent/triggers/condition/read";
 import type { Trigger } from "@/lib/agent/triggers/types";
 import { collision, type TriggerOpResult } from "@/lib/agent/triggers/ops";
+import { each, splitRefused } from "@/lib/agent/triggers/each";
 import type { Template } from "@/lib/agent/knowledge/playbook-templates";
 import { editNumber } from "@/lib/agent/triggers/schema";
 import { conditionHolds, type EvaluationContext } from "@/lib/agent/triggers/evaluate";
@@ -85,19 +86,21 @@ function addItem<T extends z.ZodTypeAny>(own: T) {
 const schema = z.object({
   thesis_id: z.string().describe("The stock's thesis id."),
   add: z
-    .array(addItem(ownTrigger))
+    .array(each(addItem(ownTrigger)))
     .max(20)
     .optional()
     .describe(`${TRIGGER_EDITS.add} ${CHART_KEYS}`),
-  edit: z.array(triggerEditSchema(predicateInputSchema({ keys: true }), { keys: true })).optional().describe(TRIGGER_EDITS.edit),
+  edit: z.array(each(triggerEditSchema(predicateInputSchema({ keys: true }), { keys: true }))).optional().describe(TRIGGER_EDITS.edit),
   // Each op is an object with its reason, so a later field (a playbook reference, a key's value) is an addition, not a rename.
   remove: z
     .array(
-      z.object({
-        id: z.string().describe("The trigger's id, as shown on the thesis."),
-        // Read by saveThesis onto the removal's Activity record (fieldChanges.triggerOps).
-        reason: z.string().min(1).describe("Why it comes off, in a sentence."),
-      }),
+      each(
+        z.object({
+          id: z.string().describe("The trigger's id, as shown on the thesis."),
+          // Read by saveThesis onto the removal's Activity record (fieldChanges.triggerOps).
+          reason: z.string().min(1).describe("Why it comes off, in a sentence."),
+        }),
+      ),
     )
     .optional()
     .describe("Triggers to remove, each by its id, with why it comes off."),
@@ -118,11 +121,11 @@ const writerOwnTrigger = triggerAddSchema(predicateInputSchema({ keys: true, noT
 const writerEdit = triggerEditSchema(predicateInputSchema({ keys: true, noTypedPrices: true }), { keys: true, typedPrices: false });
 const keyedSchema = schema.extend({
   add: z
-    .array(addItem(writerOwnTrigger))
+    .array(each(addItem(writerOwnTrigger)))
     .max(20)
     .optional()
     .describe(`${TRIGGER_EDITS.add} ${CHART_KEYS}`),
-  edit: z.array(writerEdit).optional().describe(TRIGGER_EDITS.edit),
+  edit: z.array(each(writerEdit)).optional().describe(TRIGGER_EDITS.edit),
 });
 /** The Writer: the stock is the run's, and its decision names the playbook (its save writes the lines). */
 const writerSchema = keyedSchema.omit({ thesis_id: true, setup_id: true });
@@ -184,11 +187,11 @@ export function tradeNowWarnings(stored: Trigger[], landed: ReadonlySet<string>,
 /** The chat's: its own triggers as #1050 sent them. It writes triggers from the owner's words, so it takes no playbook reference and no chart key. */
 const chatSchema = schema.extend({
   add: z
-    .array(triggerAddSchema(predicateInputSchema(), { playbook: z.enum(["WATCH"]).optional().describe("WATCH when this trigger is one of the stock's playbook's watch triggers, its prices from the chart. Moving the stock to another playbook takes those off; a trigger you write yourself stays. Leave it out on any other trigger.") }))
+    .array(each(triggerAddSchema(predicateInputSchema(), { playbook: z.enum(["WATCH"]).optional().describe("WATCH when this trigger is one of the stock's playbook's watch triggers, its prices from the chart. Moving the stock to another playbook takes those off; a trigger you write yourself stays. Leave it out on any other trigger.") })))
     .max(20)
     .optional()
     .describe(TRIGGER_EDITS.add),
-  edit: z.array(editTriggerOpSchema).optional().describe(TRIGGER_EDITS.edit),
+  edit: z.array(each(editTriggerOpSchema)).optional().describe(TRIGGER_EDITS.edit),
 });
 
 export type Add = z.infer<typeof schema>["add"] extends Array<infer A> | undefined ? A : never;
@@ -363,7 +366,7 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; ed
       const problem = actionProblem(found.template.action, { held });
       if (problem) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, problem); continue; }
       const priced = pricedTemplate(found.template, at);
-      if ("missing" in priced) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, `Not written: ${missingKeys(priced.missing, at)}. Write the trigger yourself with a price from the chart, or leave it.`); continue; }
+      if ("missing" in priced) { refuse(`Added: ${ref} · ${templateSentence(found.template)}`, `Not written: ${missingKeys(priced.missing, at)}. Write the trigger yourself on another key or a line (sma20, sma50, high20), or leave it.`); continue; }
       // The line already on the stock under another action is that line, kept (CSCO's pivot look, written before it became a sale).
       const key = playbookLineKey(priced.trigger as unknown as Trigger);
       const asWritten = key ? p.stored?.find((t) => playbookLineKey(t) === key && t.action !== priced.trigger.action) : undefined;
@@ -387,9 +390,9 @@ export function priceAddsWith(adds: Add[], p: AddPricing): { adds: unknown[]; ed
     if (!keys.length) { out.push(a); continue; }
     const text = `Added: ${sentenceOf(a as unknown as Trigger)}`;
     const unknown = keys.filter((k) => !Object.hasOwn(PLACEHOLDERS, k));
-    if (unknown.length) { refuse(text, `${unknown.join(", ")} isn't a key. The keys are ${Object.keys(PLACEHOLDERS).join(", ")}; or write the number.`); continue; }
+    if (unknown.length) { refuse(text, `${unknown.join(", ")} isn't a key. The keys are ${Object.keys(PLACEHOLDERS).join(", ")}.`); continue; }
     const missing = (keys as Placeholder[]).filter((k) => fillValue(k, at) == null);
-    if (missing.length) { refuse(text, `Not written: ${missingKeys(missing, at)}. Write the number from the chart instead, or leave it.`); continue; }
+    if (missing.length) { refuse(text, `Not written: ${missingKeys(missing, at)}. Use another key or a line (sma20, sma50, high20), or leave it.`); continue; }
     const predicate = triggerPredicateSchema.safeParse(fillTemplate(a.predicate as unknown as TemplatePredicate, (k) => fillValue(k, at)!));
     if (!predicate.success) { refuse(text, predicate.error.issues[0]?.message ?? "The condition can't be read."); continue; }
     out.push({ ...a, predicate: predicate.data });
@@ -416,8 +419,10 @@ type EditArgs = z.infer<typeof schema>;
  * his setting keeps for him lands as his yes (lib/agent/owners-yes.ts). A check-only call (`ctx.dryRun`) returns the
  * save's per-op results before anything is written.
  */
-async function editTheTriggers(args: EditArgs, ctx: ToolContext, ownersYes: boolean) {
-  if (!args.add?.length && !args.edit?.length && !args.remove?.length && args.setup_id === undefined) {
+async function editTheTriggers(sent: EditArgs, ctx: ToolContext, ownersYes: boolean) {
+  const { refused: unread, ...fits } = splitRefused(sent);
+  const args = { ...sent, ...fits };
+  if (!args.add.length && !args.edit.length && !args.remove.length && !unread.length && args.setup_id === undefined) {
     const message = "Nothing to change: send at least one trigger in add, edit (by id) or remove (by id), or the playbook in setup_id.";
     return { summary: message, data: { ok: false, error: "no_trigger_ops", message }, sources: [] };
   }
@@ -427,29 +432,29 @@ async function editTheTriggers(args: EditArgs, ctx: ToolContext, ownersYes: bool
     if (off) return { summary: off, data: { ok: false, error: "not_the_analysts_playbook", message: off }, sources: [] };
   }
   const writer = pricesFromTheChart(ctx);
-  const edits = (args.edit ?? []) as Edit[];
+  const edits = args.edit as Edit[];
   const keyedEdit = edits.some((e) => typeof e.price === "string" || keysIn(e.condition).length > 0);
   const moving = isNamedSetup(args.setup_id);
-  const needChart = needsPricing(args.add ?? []) || keyedEdit || moving;
+  const needChart = needsPricing(args.add) || keyedEdit || moving;
   const loaded = needChart || (writer && edits.some((e) => editNumber(e as never).value != null)) ? await loadPricing(args, ctx, needChart) : null;
   // The move on a watch (expert review 1.16-5): the playbook choice does what it does on a stock we hold. The old
   // playbook's lines come off and the new one's go on, priced from today's chart, by the Writer's own rule
   // (watchMoveWrites). A line code can't price today is left off and named, as the Writer's save does.
   const move = loaded && moving && loaded.p.status === "WATCHING" && loaded.p.onSetupId !== args.setup_id ? watchMove(loaded.p, args.setup_id!) : null;
   if (move && "refused" in move) return { summary: move.refused, data: { ok: false, error: "move_not_read", message: move.refused }, sources: [] };
-  const addsPriced = loaded ? priceAddsWith(args.add ?? [], loaded.p) : { adds: args.add ?? [], edits: [] as Edit[], refused: [] };
+  const addsPriced = loaded ? priceAddsWith(args.add, loaded.p) : { adds: args.add, edits: [] as Edit[], refused: [] };
   const editsPriced = loaded ? priceEditsWith([...edits, ...addsPriced.edits], loaded.p, loaded.stored, writer) : { edits, refused: [] };
   // The floor is After the buy's to leave by its instructions, not by a block (expert review 5.6, 4.2-10); only the owner lowers one (the ratchet, ops.ts).
   const priced = [...(move?.add ?? []), ...addsPriced.adds];
   // A line the move takes off: the agent's own removal of it is the move's, and an edit of it can't land.
   const moveOff = new Set(move?.remove.map((r) => r.id) ?? []);
   const offByMove = (ref: string) => moveOff.has(resolveTriggerId(ref, moveOff));
-  const removes = (args.remove ?? []).filter((r) => !offByMove(r.id));
+  const removes = args.remove.filter((r) => !offByMove(r.id));
   const editsKept = editsPriced.edits.filter((e) => !offByMove((e as { id: string }).id));
   const offRefused = editsPriced.edits
     .filter((e) => offByMove((e as { id: string }).id))
     .map((e) => ({ op: "edit" as const, id: (e as { id: string }).id, ok: false, text: `Edit trigger ${(e as { id: string }).id}`, reason: "It is the old playbook's line, and it comes off with the move." }));
-  const refused = [...addsPriced.refused, ...editsPriced.refused, ...offRefused];
+  const refused = [...unread, ...addsPriced.refused, ...editsPriced.refused, ...offRefused];
   const nothingElse = !priced.length && !editsKept.length && !removes.length && args.setup_id === undefined;
   if (refused.length && nothingElse) {
     return { summary: `No trigger change: ${refused.map((r) => r.reason).join(" ")}`, data: { ok: false, error: "not_written", message: refused.map((r) => `${r.text} — ${r.reason}`).join(" "), trigger_ops: refused } };
@@ -533,9 +538,10 @@ async function askTheOwner(args: EditArgs, ctx: ToolContext): Promise<OwnersAsk 
   const his = (Array.isArray(data.trigger_ops) ? (data.trigger_ops as TriggerOpResult[]) : []).filter((r) => r.ok && r.ownersYes);
   if (his.length === 0 || typeof data.ticker !== "string") return null;
   const ids = his.map((r) => r.id);
+  const { edit, remove } = splitRefused(args);
   const reasons = [
-    ...(args.remove ?? []).filter((r) => ids.includes(resolveTriggerId(r.id, ids))).map((r) => r.reason),
-    ...((args.edit ?? []) as Edit[]).filter((e) => ids.includes(resolveTriggerId(e.id, ids))).map((e) => e.rationale),
+    ...remove.filter((r) => ids.includes(resolveTriggerId(r.id, ids))).map((r) => r.reason),
+    ...(edit as Edit[]).filter((e) => ids.includes(resolveTriggerId(e.id, ids))).map((e) => e.rationale),
   ].flatMap((r) => (typeof r === "string" && r.trim() ? [r.trim()] : []));
   const why = [...new Set(reasons)].map((r) => (/[.!?]$/.test(r) ? r : `${r}.`)).join(" ");
   return { ask: askLine(data.ticker, his), ...(why ? { why } : {}) };
