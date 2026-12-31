@@ -372,7 +372,7 @@ export interface MarketFacts {
 /** The market columns' cells, as a row carries them. */
 export type MarketCells = Pick<
   StockTableRow,
-  "industry" | "price" | "dayPct" | "sinceClosePct" | "sinceCloseShares" | "volume" | "move5dPct" | "vsSpy1M" | "vsSpy3M" | "vs21dPct" | "vs50dPct" | "offHighPct" | "marketCap" | "nextReport" | "reportNotRead" | "reportDays"
+  "industry" | "price" | "dayPct" | "sinceClosePct" | "sinceCloseShares" | "volume" | "move5dPct" | "vsSpy1M" | "vsSpy3M" | "vs21dPct" | "vs50dPct" | "vs200dPct" | "offHighPct" | "lastLegPct" | "offHigh20Pct" | "high20Sessions" | "dailyRangePct" | "base" | "marketCap" | "nextReport" | "reportNotRead" | "reportDays"
 >;
 
 const average = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -397,7 +397,13 @@ export function marketCells(m: MarketFacts, now: Date): MarketCells {
     vsSpy3M: snap?.rsVsSpy?.["3M"] ?? null,
     vs21dPct: last21 ? pct(price, average(last21)) : null,
     vs50dPct: pct(price, snap?.sma?.[50]),
+    vs200dPct: pct(price, snap?.sma?.[200]),
     offHighPct: pct(price, snap?.high52w),
+    lastLegPct: pct(price, snap?.low3m),
+    offHigh20Pct: pct(price, snap?.high20),
+    high20Sessions: snap?.high20Sessions ?? null,
+    dailyRangePct: snap?.adr20Pct ?? null,
+    base: snap?.base,
     marketCap: m.marketCap,
     nextReport: m.report ?? null,
     ...(m.report === null ? { reportNotRead: true as const } : {}),

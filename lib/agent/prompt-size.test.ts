@@ -116,7 +116,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-23: +111, the morning run: a stock's row and headlines are its read, not read again but for a later price, and a stock whose news wasn't read for it has it read; an opinion may run to about 400 words (−1).
   // 2026-12-26: +54, the flag's high says that on a holding bought out of a flag it is that flag's.
   // 2026-12-29: +1,213, ER-309: buying.md opens with whether it is a buy (is-it-a-buy.md): the stock against each line of what qualifies a buy on its playbook, then what is new since the buy was written, then the order.
-  daily: 47_960,
+  // 2026-12-31: −67, the morning run answers every watch: the two lines that called the quiet ones not today's work are gone.
+  daily: 47_893,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
@@ -497,7 +498,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-28: +45, get_stocks says a named stock we passed on or dropped comes with why.
   // 2026-12-30: −49, get_news reads Alpaca's news, filed by stock: no word on titles that name the company, or on stocks unread one by one.
   // 2026-12-30: −6, a read at row says reasons come only on triggers that fired.
-  "research-run": 36_154,
+  // 2026-12-31: −23, get_stocks: a screened row's base is one of the market columns, so it isn't named again.
+  "research-run": 36_131,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -749,7 +751,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-28: +6, the same.
   // 2026-12-28: +45, the same.
   // 2026-12-30: −6, the same.
-  principal: 46_221,
+  // 2026-12-31: −23, the same.
+  principal: 46_198,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 /** The trigger run is sent its tools with its stock set (tactical-run.ts), so it is measured that way. */

@@ -2,7 +2,7 @@
 
 **It knows what needs attention.** A situation is a reason a stock needs an answer today: a sale fired, a buy level came, a report landed, the stock had a big day, a review came due.
 
-Situations are how the agents spend their attention. On a given morning a few stocks on a book of forty are in one; those get the work, and the rest are one quiet line each.
+Situations are how the agents spend their attention. On a given morning a few stocks on a book of forty are in one; those get the work first. The rest are one line each, and a morning run answers each watch among them from its line.
 
 <!-- asset: card situations -->
 

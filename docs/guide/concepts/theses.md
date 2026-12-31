@@ -79,7 +79,7 @@ When the buy fills, the thesis becomes **Holding**. At the fill, the buy and the
 No agent reviews every thesis every day. A thesis gets attention for one of two reasons:
 
 - **One of its triggers fires.** A buy, add, trim or sale wakes a trigger run within minutes. A review waits for the morning.
-- **It's in a [situation](situations.md).** Every [morning run](../agents/morning-runs.md) reads the analyst's whole book but works only on stocks that need an answer today: a review that came due, a buy the price has moved past, a gain with no floor under it, a report coming, research past its date, a note from you. A quiet thesis is one line in the read and is left alone.
+- **It's in a [situation](situations.md).** Every [morning run](../agents/morning-runs.md) reads the analyst's whole book and works first on the stocks that need an answer today: a review that came due, a buy the price has moved past, a gain with no floor under it, a report coming, research past its date, a note from you. A quiet thesis is one line in the read: a holding is left alone, and a watch is answered from its line.
 
 Either way the analyst gives the stock one review, which ends in one note: [How a review works](reviews.md). And you can ask about any thesis in chat, any time.
 

@@ -18,7 +18,7 @@ import { replayWorkList } from "@/lib/replay/replay";
 import { replayTool, thesisRow, positionRow, openingOrderRow, thesisUpdateRow, agentConfigRow, REPLAY_ANALYST_ID, REPLAY_RUN_ID } from "@/lib/replay";
 // The work list's read, at a row's depth, as the morning run's up-front call asks it (BOOK_READ).
 import { BOOK_READ, MORNING_RUN } from "@/lib/agent/engine/agents/morning-run";
-import { morningRunRequest } from "@/lib/agent/system-prompt";
+import { morningMessage, morningRunRequest } from "@/lib/agent/system-prompt";
 import { thesesIn } from "@/lib/agent/stock-table";
 
 const DAY = 86_400_000;
@@ -91,6 +91,24 @@ describe("one feed: the read and the work-list check", () => {
     expect(said).toContain("Watched stocks at their buy price this morning: EME.");
     // A read that failed, or found none, puts no list in the message: it is never said to be empty.
     for (const none of [{ ok: false, error: "timeout" }, { ok: true, summary: "No theses match those filters.", data: { count: 0 } }]) expect(await message(none)).not.toContain("work list");
+  });
+
+  // Dec 23 to 30, 2026: 9 morning runs were given a list, and 1 of their 79 other watches got an answer.
+  it("the message names every other stock it watches, from its book's lines: none it holds, none on the work list, none passed on", async () => {
+    const quietWatch = (ticker: string, more: Record<string, unknown> = {}) =>
+      thesisRow({ id: `t_${ticker}`, ticker, status: "WATCHING", lastReviewedAt: ago(1), researchUpdatedAt: ago(1), triggers: [rung(`buy-${ticker}`, "ENTER", { watch: "price", is: "below", value: 5 })], ...more });
+    const book = { ...seed(), thesis: [...seed().thesis, quietWatch("QQZ"), quietWatch("EEE"), quietWatch("PPP", { status: "PASSED" })] };
+    const quotes = { ...QUOTES, QQZ: 10, EEE: 10, PPP: 10 };
+    const read = async (args: Record<string, unknown>) => (await replayTool("get-stocks", "getStocks", { seed: book, args, quotes })).result;
+    const [lines, work] = [await read({ detail: "line" }), await read(BOOK_READ)];
+    const message = (given: { lines: unknown; work: unknown }) =>
+      morningMessage({ triggersMatchingNow: [] } as never, [
+        { tool: "get_stocks", input: { detail: "line" }, output: given.lines },
+        { tool: "get_stocks", input: BOOK_READ, output: given.work },
+      ] as never);
+    expect(message({ lines, work })).toMatch(/^Your other watches: EEE, QQZ\.$/m);
+    // A book that couldn't be read names none, rather than saying there are none.
+    expect(message({ lines: { ok: false, error: "timeout" }, work })).not.toContain("other watches");
   });
 
   it("every read of our stocks is this analyst's; a page that takes only the instructions gives no calls, and none is made", async () => {

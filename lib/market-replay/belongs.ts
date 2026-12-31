@@ -7,7 +7,7 @@
  * numbers", counted apart (expert review 1.0a-7). Pure.
  */
 import type { SetupId, Setup } from "@/lib/agent/knowledge/setups";
-import { M3, reportDayOf, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
+import { flagPause, low3m, reportDayOf, type DailyBar, type PriceStructure } from "@/lib/market-data/price-structure";
 import type { Quality } from "@/lib/market-data/business-quality";
 
 // The numbers each check reads, as its playbook's own line writes them (a test holds each to the line's words:
@@ -73,24 +73,10 @@ export type Verdict = "passes" | "fails" | "no numbers";
 /** Five fiscal years, as the compounder's lines say. */
 const FIVE = 5;
 
-/** The last leg: the last close over the lowest low of the last 3 months (63 sessions), as a %. */
-export function legPct(bars: DailyBar[] | undefined): number | null {
-  if (!bars || bars.length < M3) return null;
-  const low = Math.min(...bars.slice(-M3).map((b) => b.low));
-  return low > 0 ? (bars[bars.length - 1].close / low - 1) * 100 : null;
-}
-
-/**
- * The flag: sessions since the 20-day high (1 = it was the last session) and how far the
- * lowest low since then sits under it, as a % (the high over that low).
- */
-export function flagPause(bars: DailyBar[] | undefined): { sessionsOff: number; depthPct: number } | null {
-  if (!bars || bars.length < 20) return null;
-  const last20 = bars.slice(-20);
-  let k = 0;
-  for (let j = 1; j < last20.length; j++) if (last20[j].high > last20[k].high) k = j;
-  const low = Math.min(...last20.slice(k).map((b) => b.low));
-  return { sessionsOff: last20.length - k, depthPct: (last20[k].high / low - 1) * 100 };
+/** The last leg: the last close over the 3-month low (`low3m`), as a %. */
+function legPct(bars: DailyBar[] | undefined): number | null {
+  const low = low3m(bars ?? []);
+  return bars && low ? (bars[bars.length - 1].close / low - 1) * 100 : null;
 }
 
 /** The report day, read where the app reads it (reportDayOf): the case's day is the session that traded it. */
@@ -141,7 +127,7 @@ export const WHO_BELONGS: Partial<Record<SetupId, Check[]>> = {
       need: 2,
       says: "Paused at least 3 sessions off its 20-day high, and no more than 25% under it",
       pass: (f) => {
-        const p = flagPause(f.bars);
+        const p = flagPause(f.bars ?? []);
         return p != null && p.sessionsOff >= 3 && p.depthPct <= 25;
       },
     },

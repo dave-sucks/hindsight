@@ -75,8 +75,8 @@ describe("formatStockData — the chart, in dollars", () => {
     expect(out).not.toContain("Market cap: ");
   });
 
-  it("prints the swing points and the base pivot in dollars, with the average daily range", () => {
-    expect(out).toContain("average daily range (20d)");
+  it("prints the swing points and the base pivot in dollars; the usual daily range is the stock's row's", () => {
+    expect(out).not.toContain("average daily range");
     expect(out).toContain(`last swing low $${chart.swings.lastLow!.price.toFixed(2)}`);
     expect(out).toContain(`pivot $${chart.base!.pivot.toFixed(2)}`);
   });

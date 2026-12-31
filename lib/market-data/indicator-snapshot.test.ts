@@ -49,6 +49,15 @@ describe("toIndicatorSnapshot", () => {
     expect(snap.gaps[0].pct).toBeCloseTo(9, 0);
   });
 
+  it("keeps what the flag and base playbooks ask: the 3-month low, the sessions since the 20-day high, the daily range and the base", () => {
+    expect(snap.low3m).toBe(Math.min(...bars.slice(-63).map((b) => b.low)));
+    // The gap day, two sessions before the last bar, set the high: the last session counts as 1.
+    expect(snap.high20Sessions).toBe(3);
+    expect(snap.adr20Pct).toBe(structure.adr20Pct);
+    // A steady climb is no base, and that is kept as none, not as unread.
+    expect(snap.base).toBeNull();
+  });
+
   it("round-trips through the Json column", () => {
     expect(parseIndicatorSnapshot(JSON.parse(JSON.stringify(snap)))).toEqual(snap);
     expect(parseIndicatorSnapshot({ nope: 1 })).toBeNull();
