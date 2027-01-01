@@ -137,7 +137,7 @@ describe("the EPS estimates", () => {
       }));
       out = await use(await import("./street-consensus-store"));
     });
-    return { out, rows: db.store.epsEstimate as ReturnType<typeof estimate>[] };
+    return { out, rows: db.store.epsEstimate as ReturnType<typeof estimate>[], pulls: db.store.estimatePull };
   }
 
   it("each morning takes the 20 pulled longest ago, one with no row first", async () => {
@@ -183,9 +183,29 @@ describe("the EPS estimates", () => {
   it("keeps the last row when the vendor refuses, or the calendar or the currency can't be read", async () => {
     const last = estimate("AAA", 3);
     for (const opts of [{ reply: { Information: "25 requests per day" } }, { calendarDown: true }, { profile: { data: null, error: "finnhub 429" } }]) {
-      const { out, rows } = await withEstimates([last], (s) => s.pullMany(["AAA"], (t) => s.pullEstimate(t, NOW), 0), opts);
+      const { out, rows, pulls } = await withEstimates([last], (s) => s.pullMany(["AAA"], (t) => s.pullEstimate(t, NOW), 0), opts);
       expect(out).toMatchObject({ written: 0, missed: [expect.stringContaining("AAA(")] });
       expect(rows).toEqual([last]);
+      expect(pulls).toEqual([]);
+    }
+  });
+
+  it("keeps each pull's reply as received, with the time we stored it: two pulls in a day are two rows", async () => {
+    // Revenue and the analyst count are in the reply and in no EpsEstimate column.
+    const reply = { symbol: "ASML", estimates: [{ ...REPLY.estimates[2], eps_estimate_analyst_count: "30", revenue_estimate_average: "9400000000.00" }] };
+    const before = Date.now();
+    const { rows, pulls } = await withEstimates([], async (s) => [await s.pullEstimate("asml", NOW), await s.pullEstimate("ASML", NOW)], { reply });
+    expect(rows).toHaveLength(1);
+    expect(pulls).toMatchObject([{ ticker: "ASML", source: "alphavantage", payload: reply }, { ticker: "ASML", source: "alphavantage", payload: reply }]);
+    // The store's clock, not the moment the caller passed.
+    for (const p of pulls) expect((p.pulledAt as Date).getTime()).toBeGreaterThanOrEqual(before);
+  });
+
+  it("keeps no reply from a stock the source has none for", async () => {
+    for (const reply of [{}, { symbol: "ETF", estimates: [] }]) {
+      const { rows, pulls } = await withEstimates([], (s) => s.pullEstimate("ETF", NOW), { reply });
+      expect(rows).toHaveLength(1);
+      expect(pulls).toEqual([]);
     }
   });
 });

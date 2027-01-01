@@ -1,13 +1,14 @@
 /**
  * The stored side of Wall Street's numbers (street-consensus.ts): the targets
  * and ratings, one StreetConsensus row per stock per day, and the EPS
- * estimates, one EpsEstimate row per stock. A failed pull writes nothing, so
- * the last row stands.
+ * estimates, one EpsEstimate row per stock, with each pull's reply kept as
+ * received in EstimatePull. A failed pull writes nothing, so the last row
+ * stands.
  */
 import { prisma } from "@/lib/prisma";
 import { finnhub } from "@/lib/agent/research-helpers";
 import { getCalendarForSymbol } from "@/lib/market-data/earnings-calendar";
-import { alphaVantageEstimates, nyDay, readEstimates, readRatings, sentisenseStocks, sentisenseTargets, type EpsEstimateFacts, type StreetFacts } from "@/lib/market-data/street-consensus";
+import { alphaVantageReply, nyDay, readEstimates, readRatings, sentisenseStocks, sentisenseTargets, type EpsEstimateFacts, type StreetFacts } from "@/lib/market-data/street-consensus";
 
 const ONE_DAY_MS = 86_400_000;
 /** A stock's last row is read this long, then reads as absent. */
@@ -22,6 +23,8 @@ const KEEP_DAYS = 14;
 const MORNING_PULLS = 30;
 /** The same for EPS estimates: Alpha Vantage's free plan gives 25 calls a day, and the probe takes one, which leaves 4 for stocks read for the first time. */
 const MORNING_ESTIMATES = 20;
+/** The vendor's name on each kept pull of the estimates. */
+const ESTIMATE_SOURCE = "alphavantage";
 /** The last day of Nasdaq's rows. SentiSense counts other analysts, so a move is never read from one to the other. */
 const NASDAQ_LAST_DAY = "2026-12-17";
 
@@ -102,17 +105,18 @@ export async function streetFor(ticker: string, now: Date = new Date()): Promise
   }
 }
 
-/** Pull a stock's EPS estimates and write them over its row. Throws, writing nothing, when the source refuses, or the report calendar or the company's currency can't be read; a stock it has none for is stored as that, so it waits its turn like the rest. */
+/** Pull a stock's EPS estimates, write them over its row and keep the reply as received. Throws, writing nothing, when the source refuses, or the report calendar or the company's currency can't be read; a stock it has none for is stored as that, so it waits its turn like the rest. */
 export async function pullEstimate(ticker: string, now: Date = new Date()): Promise<EpsEstimateFacts> {
   const T = ticker.toUpperCase();
   const today = nyDay(now);
-  const [rows, calendar, stored, profile] = await Promise.all([
-    alphaVantageEstimates(T),
+  const [reply, calendar, stored, profile] = await Promise.all([
+    alphaVantageReply(T),
     getCalendarForSymbol(T, now),
     // The calendar goes back about a month; the nightly reports go further.
     prisma.reportResult.findFirst({ where: { symbol: T, reportDate: { lt: today } }, orderBy: { reportDate: "desc" }, select: { reportDate: true } }),
     finnhub(`/stock/profile2?symbol=${T}`, 2),
   ]);
+  const rows = reply.estimates ?? [];
   if (calendar.failed || profile.error) throw new Error(profile.error ?? "finnhub: no earnings calendar");
   const next = calendar.next?.reportDate ?? null;
   const last = [calendar.latest?.reportDate, stored?.reportDate].filter((d) => d != null).sort().at(-1) ?? (next ? null : today);
@@ -124,6 +128,12 @@ export async function pullEstimate(ticker: string, now: Date = new Date()): Prom
     ...readEstimates(rows, next, last),
   };
   await prisma.epsEstimate.upsert({ where: { ticker: T }, create: facts, update: facts });
+  // Every read uses the row above, so a reply that can't be kept costs only the history.
+  if (rows.length > 0) {
+    await prisma.estimatePull
+      .create({ data: { ticker: T, source: ESTIMATE_SOURCE, payload: reply as object } })
+      .catch((err) => console.warn(`[street-consensus] ${T}: reply not kept: ${err instanceof Error ? err.message : err}`));
+  }
   return facts;
 }
 
