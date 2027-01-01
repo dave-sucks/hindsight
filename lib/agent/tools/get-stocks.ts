@@ -39,7 +39,6 @@ import {
   FIGURE_KEYS,
   formatValue,
   NUMERIC_FIELDS,
-  QUARTER_SAYS,
   quarterCell,
   runStockScreen,
   TRENDS,
@@ -310,7 +309,6 @@ const DESCRIPTION =
   columnLines() +
   "\nsectors, industry_groups, industries: the saved GICS place. " +
   `sort_by on a screen: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} rows, the rest counted. Each row also says ${CHART_COLUMNS.map((c) => c.key).join(", ")} and any column you filter or sort on. ` +
-  QUARTER_SAYS +
   "Filters read the evening table of the last close (the count names it); a named stock's move_today is its live move, the one its row shows. " +
   ABSENT +
   NO_NEWS;

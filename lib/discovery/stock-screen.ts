@@ -107,10 +107,6 @@ export const ABSENT =
   "No data for estimate revisions, forward estimates or fund holdings. Report results go back to Nov 8, 2026 (the vendor serves a month back; the history grows nightly), so an older last report reads as none. " +
   "Growth, margins and returns are from SEC filings (10-Q and 10-K): a company that files 20-F or 40-F, or doesn't file a figure (most banks have no revenue line), has it missing, never zero.";
 
-/** What a screen's Quarter column says, for the tool's description. */
-export const QUARTER_SAYS =
-  `A growth or margin column comes with Quarter, the quarter end every such number on the row is of; a figure that quarter lacks is missing. Quarter reads "date (${NOT_FILED})" when the last report is of a later quarter: the last-report columns are then of the new quarter, the growth and margins of the one before. `;
-
 export interface ScreenArgs {
   ranges: Record<string, RangeFilter>;
   booleans: Record<string, boolean>;
