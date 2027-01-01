@@ -1,5 +1,7 @@
 /** Company news: Alpaca's stories, filed under the stock Alpaca filed them under, and said as unread when they couldn't be read. */
-jest.mock("@/lib/prisma", () => ({ prisma: {} }));
+jest.mock("@/lib/prisma", () => ({
+  prisma: { stockInfo: { findMany: async () => [{ ticker: "S", companyName: "SentinelOne Inc. Class A Common Stock" }, { ticker: "NVDA", companyName: "NVIDIA Corporation" }] } },
+}));
 jest.mock("@/lib/inngest/client", () => ({ inngest: { createFunction: jest.fn(() => ({})), send: jest.fn() } }));
 
 import { defaultSince, headlinesText, readNews } from "./get-news";
@@ -48,6 +50,21 @@ describe("the one read of company news", () => {
         "1 stock more had none.",
       ].join("\n"),
     );
+  });
+
+  it("leaves out another company's story filed under the ticker, before the limit is counted", async () => {
+    vendor(() => ({
+      body: {
+        news: [
+          story("S", "Sherritt International Corporation Issues Early Warning Report", "2026-12-29T14:04:46Z"),
+          story("S", "Sherritt International Corporation Announces Voting Results of 2026 Annual and Special Meeting", "2026-12-29T13:00:00Z"),
+          story("S", "SentinelOne Named a Leader in Endpoint Protection", "2026-12-29T12:00:00Z"),
+        ],
+        next_page_token: null,
+      },
+    }));
+    const read = (await readNews(["S"], SINCE, NOW, 1))!;
+    expect(read.get("S")!.map((h) => h.title)).toEqual(["SentinelOne Named a Leader in Endpoint Protection"]);
   });
 
   it("a page the vendor refuses is news that couldn't be read, never a quiet night", async () => {

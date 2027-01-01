@@ -10,6 +10,7 @@ import { defineTool } from "@/lib/agent/define-tool";
 import type { TableRow, ToolUIItem } from "@/lib/agent/tool-result";
 import { etInstant } from "@/lib/market-data/intraday-window";
 import { said } from "@/lib/agent/tools/get-trades";
+import { companyNames, isAnothers } from "@/lib/agent/discovery/company-names";
 
 /** The headlines shown per stock: the newest. */
 export const HEADLINES_A_STOCK = 3;
@@ -69,19 +70,22 @@ function outlet(story: { url: string; source: string }): string {
   }
 }
 
-/** The one read of company news: each stock's stories since `since` (Alpaca files each under its stock), newest first, up to `limit`. Null when they couldn't be read. */
+/** The one read of company news: each stock's stories since `since` (Alpaca files each under its stock; another company's under the same ticker is left out, `isAnothers`), newest first, up to `limit`. Null when they couldn't be read. */
 export async function readNews(tickers: string[], since: Date, now: Date, limit = HEADLINES_A_STOCK): Promise<Map<string, Headline[]> | null> {
   const { getStories } = await import("@/lib/alpaca");
-  const stories = await getStories(tickers, since, now).catch((err) => {
-    console.warn("[news]", err instanceof Error ? err.message : err);
-    return null;
-  });
+  const [stories, names] = await Promise.all([
+    getStories(tickers, since, now).catch((err) => {
+      console.warn("[news]", err instanceof Error ? err.message : err);
+      return null;
+    }),
+    companyNames(tickers),
+  ]);
   if (!stories) return null;
   const read = new Map<string, Headline[]>(tickers.map((t) => [t, []]));
   for (const s of stories) {
     for (const t of s.symbols) {
       const mine = read.get(t);
-      if (mine && mine.length < limit) mine.push({ title: s.headline.replace(/\s+/g, " ").trim(), summary: s.summary, source: outlet(s), url: s.url, at: new Date(s.created_at) });
+      if (mine && mine.length < limit && !isAnothers(t, names.get(t), `${s.headline}\n${s.summary}`)) mine.push({ title: s.headline.replace(/\s+/g, " ").trim(), summary: s.summary, source: outlet(s), url: s.url, at: new Date(s.created_at) });
     }
   }
   return read;

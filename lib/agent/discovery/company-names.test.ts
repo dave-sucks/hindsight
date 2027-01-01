@@ -1,7 +1,7 @@
 /** How a write-up's sentence names a stock by its company, on real titles of December 2026. */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-import { namesIt } from "./company-names";
+import { isAnothers, namesIt } from "./company-names";
 
 const NAMES = new Map<string, string>([
   ["ABBV", "AbbVie Inc."],
@@ -79,5 +79,31 @@ describe("a sentence names a stock", () => {
     ["CEG", "Constellation Brands Cuts Its Outlook", true],
   ])("%s: '%s' names it: %s", (ticker, title, named) => {
     expect(namesIt(ticker, NAMES.get(ticker) ?? null)(title)).toBe(named);
+  });
+});
+
+/** Stories Alpaca filed under these tickers in December 2026, a headline and its summary. */
+describe("a story filed under a stock is another company's", () => {
+  it.each([
+    ["S", "SentinelOne Inc. Class A Common Stock", "Sherritt International Corporation Issues Early Warning Report", true],
+    ["IOT", "Samsara Inc.", "Intesa Sanpaolo Raises Price Target for SECO S.p.A.", true],
+    ["GEV", "GE Vernova Inc.", "GEVORKYAN, a.s. Launches Share Buyback Program", true],
+    ["TMO", "Thermo Fisher Scientific Inc", "Time Out Group plc Announces Annual General Meeting", true],
+    ["NOW", "ServiceNow, Inc.", "NowVertical Group Inc. Grants Stock Options to Directors and Officers", true],
+    ["EME", "EMCOR Group, Inc.", "Empyrean Energy PLC Reports Half-Year Earnings Results", true],
+    // Ours, beside another company in full.
+    ["BOX", "Box Inc. Class A Common Stock", "Box, Inc. Names Carahsoft Technology Corp. as 2026 Distribution Partner of the Year", false],
+    ["NDAQ", "Nasdaq Inc", "Nasdaq Issues Non-Compliance Notice to ECARX Holdings Inc.", false],
+    ["SPCX", "Space Exploration Technologies Corp.", "SpaceX Partners with Qualcomm Inc. for Starlink Mobile Infrastructure", false],
+    ["LLY", "Eli Lilly and Co", "Biolojic Design Ltd. Announces Collaboration with Lilly", false],
+    // Names no company in full: kept.
+    ["NVDA", "NVIDIA Corporation", "US Policy Developments Regarding AI Chip Export Controls", false],
+    ["LUXE", "LuxExperience BV", "Mytheresa Opens Luxury Vintage Train-Themed Pop-Up Store in Courchevel", false],
+    // No name on file: nothing to tell by.
+    ["GPS", null, "Great Plains Metals Corp. Announces Change of Auditor", false],
+    // The known miss: the other company by its short name alone.
+    ["IOT", "Samsara Inc.", "Mediobanca Raises SECO Target Price", false],
+  ])("%s (%s): '%s': %s", (ticker, name, text, anothers) => {
+    expect(isAnothers(ticker, name, text)).toBe(anothers);
   });
 });

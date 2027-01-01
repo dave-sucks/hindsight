@@ -40,7 +40,25 @@ export function namesIt(ticker: string, companyName: string | null): (text: stri
   return (text) => byTicker.test(text) || (!ordinary && byName.some(({ re, first }) => [...text.matchAll(re)].some((m) => written(m[0], first))));
 }
 
-/** Each stock's saved company name, for namesIt. A name that can't be read leaves the stock to its ticker. */
+/** A name's legal ending where it falls inside one ("SentinelOne Inc. Class A Common Stock"): what follows isn't the name. */
+const ENDING = /[,.]?\s+(?:inc|incorporated|corp|corporation|company|plc|n\.?v|b\.?v|s\.?a|pbc|ltd|limited|holdings?|group)\b.*$/i;
+/** A company written in full: a capitalized word, then a legal ending ("SECO S.p.A.", "GEVORKYAN, a.s.", "Empyrean Energy PLC"). */
+const IN_FULL = /(?<![\w-])[A-Z][\w&'’-]*,?\s+(?:Inc\b|Corp\b|Corporation\b|Ltd\b|Limited\b|PLC\b|Plc\b|plc\b|S\.p\.A|S\.A\b|N\.V\b|a\.s\b|AG\b|AB\b|ASA\b|Oyj\b)/;
+
+/**
+ * Whether a story filed under a stock is another company's: it names a company in full and never ours. A vendor files
+ * a foreign company's news under its ticker at home, which can be a US stock's too (Sherritt is S in Toronto, SECO is
+ * IOT in Milan). Any word of our name counts as naming us ("SpaceX" for Space Exploration Technologies), and a story
+ * that names no company in full stays (a new chip export law, for Nvidia), so a doubtful one is kept. With no name on
+ * file, nothing is another's. Known miss: a story that names the other company by its short name alone.
+ */
+export function isAnothers(ticker: string, companyName: string | null | undefined, text: string): boolean {
+  if (!companyName || !IN_FULL.test(text) || namesIt(ticker, companyName)(text)) return false;
+  const ours = companyName.replace(/^the\s+/i, "").replace(ENDING, "").split(/[^\p{L}\d]+/u).filter((w) => w.length >= 3);
+  return ours.length > 0 && !ours.some((w) => new RegExp(`(?<![\\p{L}\\d])${escape(w)}`, "iu").test(text));
+}
+
+/** Each stock's saved company name, for namesIt and isAnothers. A name that can't be read leaves the stock to its ticker. */
 export async function companyNames(tickers: string[]): Promise<Map<string, string>> {
   const { prisma } = await import("@/lib/prisma");
   const rows = await Promise.resolve()
