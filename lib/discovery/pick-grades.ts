@@ -151,7 +151,7 @@ export function gradePick(pickedAt: Date, stock: readonly DayBar[], spy: readonl
 export function gradeAgainstFund<H extends number>(grade: PickGrade<H>, fund: readonly DayBar[] | null): Record<H, FundHorizonGrade> {
   const out = {} as Record<H, FundHorizonGrade>;
   for (const h of Object.keys(grade.horizons).map(Number) as H[]) {
-    const g = grade.horizons[h];
+    const g: HorizonGrade = grade.horizons[h];
     if (g.status !== "graded") {
       out[h] = g;
       continue;
@@ -162,7 +162,7 @@ export function gradeAgainstFund<H extends number>(grade: PickGrade<H>, fund: re
     else if (!buy || !sell || !(buy.open > 0)) out[h] = { status: "no_fund", missing: "bars" };
     else {
       const fundRet = sell.close / buy.open - 1;
-      out[h] = { ...g, spy: fundRet, excess: g.ret - fundRet };
+      out[h] = { status: "graded", ret: g.ret, spy: fundRet, excess: g.ret - fundRet, soldOn: g.soldOn };
     }
   }
   return out;
