@@ -651,6 +651,8 @@ describe("toRow — one shape for every item", () => {
   });
 
   it("a fold row carries one date, in the same field every other row uses", () => {
+    // A date from another year carries its year, so the clock is set to the rows' own year.
+    jest.useFakeTimers().setSystemTime(new Date("2026-08-21T15:00:00Z"));
     const folded = toRow({
       kind: "fold",
       items: [
@@ -658,6 +660,7 @@ describe("toRow — one shape for every item", () => {
         { kind: "event", row: row({ id: "b", type: "REVIEWED", timestamp: "2026-08-13T12:00:00Z" }) },
       ],
     });
+    jest.useRealTimers();
     expect(folded.fold).toBe(true);
     expect(folded.when).toBe("Aug 14");
     expect(folded.title).toEqual({ primary: "Reviewed", secondary: "×2" });
