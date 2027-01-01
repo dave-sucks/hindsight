@@ -111,6 +111,7 @@ describe("2. The Compounder's watch has no price end; its buys wait for the 200-
     expect(buys.map((t) => sentenceOf(t))).toEqual([
       "Buy if above $271.76 and on 1.5× normal volume or more and below $285.35 and above the 200-day average",
       "Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average",
+      "Buy if within 3% of the 200-day average and the 200-day average is rising and above the 200-day average",
     ]);
     expect(JSON.stringify(buys)).not.toMatch(/close/);
   });

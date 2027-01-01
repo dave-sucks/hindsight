@@ -41,6 +41,7 @@ export interface Template {
 const breakout: { match: "all"; conditions: TemplateCondition[] } = { match: "all", conditions: [{ watch: "price", is: "above", value: "{pivot}" }, { watch: "volume", value: 1.5 }, { watch: "price", is: "below", value: "{pivotChase}" }] };
 const near50: TemplateCondition = { watch: "move", is: "near", value: 2, variable: "sma50" };
 const aboveThe200: TemplateCondition = { watch: "price", is: "above", variable: "sma200" };
+const under200: TemplatePredicate = { watch: "price", is: "below", variable: "sma200", settings: { close: true } };
 const rising50: TemplateCondition = { watch: "trend", is: "above", variable: "sma50" };
 // The turn: up 1% on the day, so a buy waits for the day the stock comes back up, not a falling one.
 const upOnTheDay: TemplateCondition = { watch: "move", is: "above", value: 1, variable: "prev_close" };
@@ -139,9 +140,11 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     // Expert review 1.0a-5: a quiet pullback or a clean breakout, never a gap.
     { action: "ENTER", predicate: { match: "all", conditions: [...breakout.conditions, aboveThe200] }, rationale: "Above the base's high on heavy volume, at most 5% past it, in a long uptrend.", writtenOn: "WATCH" },
     { action: "ENTER", predicate: { match: "all", conditions: [near50, rising50, aboveThe200] }, rationale: "A pullback to a rising 50-day average, in a long uptrend.", writtenOn: "WATCH" },
+    { action: "ENTER", predicate: { match: "all", conditions: [{ watch: "move", is: "near", value: 3, variable: "sma200" }, { watch: "trend", is: "above", variable: "sma200" }, aboveThe200] }, rationale: "The deeper pullback, to a rising 200-day average: a great business marked down while its long uptrend holds.", writtenOn: "WATCH" },
     ...clock(30, "A monthly Review of the business between reports."),
+    { action: "REVIEW", predicate: under200, rationale: "The long uptrend is in doubt: has the business broken, or only its price?", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "Under the last swing low the stock held at least the playbook's distance under the buy: a business held for years gets room past its ordinary days, and the half first buy, not a nearer floor, keeps the dollars small.", writtenOn: "PROPOSAL", floor: { line: { key: "{swingLow}" }, closestAtr: 1 } },
-    { action: "REVIEW", predicate: afterBuy(42), rationale: "The business checkpoint.", writtenOn: "FILL" },
+    { action: "REVIEW", predicate: under200, rationale: "The long uptrend is in doubt: has the business broken, or only its price? A price alone is no reason to sell.", writtenOn: "FILL" },
     // Expert review 1.0a-4: near its high, so the add and the 15% give-back from the high are never true together.
     {
       action: "ADD",
