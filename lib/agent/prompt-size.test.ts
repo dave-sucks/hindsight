@@ -613,8 +613,7 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-28: +45, the same.
   // 2026-12-30: −6, the same.
   // 2027-01-01: −78, get_stocks: the line about the latest quarter lagging the last report goes; the Quarter cell says it on the row.
-  // 2027-01-01: +169, get_stocks: two screen columns, growth_change and operating_margin_change.
-  tactical: 26_156,
+  tactical: 25_987,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
