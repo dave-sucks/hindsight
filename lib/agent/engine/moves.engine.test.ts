@@ -86,6 +86,7 @@ const NEW: Record<string, string> = {
   "sample.discovery_quality_bench": "Quality bench is a new agent (review 5.9-8, 2026-12-09): main never sent it",
   "sample.look_back": "The look back is a new agent (review 12.1, 2026-12-09): main never sent it",
   "sample.desk_review": "The desk review is a new agent (2026-12-17): main never sent it",
+  "sample.discovery_fundamental_acceleration": "Fundamental acceleration is a new agent (2027-01-01): main never sent it",
 };
 
 describe("instructions are markdown files: a move, not an edit", () => {
@@ -144,6 +145,7 @@ describe("the instruction files", () => {
       discovery_leaders: ["how-you-write.md"],
       discovery_fda_dates: ["how-you-write.md"],
       discovery_quality_bench: ["how-you-write.md"],
+      discovery_fundamental_acceleration: ["how-you-write.md"],
       // It writes notes on stocks and suggests changes to the owner, so it reads the house rules and how to write (review 12.1).
       // The five agents with get_stocks read how a stock comes to them and when to read it in full (TOOLS.md PR 7, Dec 10).
       look_back: ["rules.md", "reading-stocks.md"],
@@ -176,6 +178,7 @@ describe("the instruction files", () => {
     expect(instructionText("discovery-leaders.md")).not.toMatch(/send at most \d/i);
     expect(instructionText("discovery-fda-dates.md")).not.toMatch(/send at most \d/i);
     expect(instructionText("discovery-quality-bench.md")).not.toMatch(/send at most \d/i);
+    expect(instructionText("discovery-fundamental-acceleration.md")).not.toMatch(/send at most \d/i);
     expect(instructionText("research-rules.md")).toContain(`(up to ${WEB_SEARCH_MAX_USES} searches)`);
     expect(instructionText("market-reviewer.md")).toContain(`About ${DIGEST_CHARS.toLocaleString("en-US")} characters in all`);
   });

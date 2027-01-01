@@ -255,4 +255,12 @@ export const AGENT_SAMPLES: Partial<Record<AgentId, AgentSample>> = {
       }),
     }),
   },
+  discovery_fundamental_acceleration: {
+    from: "the morning case's analyst, with its screen on an evening nothing matched, on its schedule's kickoff",
+    build: (record) => ({
+      request: composeAgentRequest(record, { now: SAMPLE_NOW, environment: "PAPER", message: SCHEDULE.find((l) => l.agent === record.id)?.message }, {
+        calls: answered(record, { analystId: null }, { get_analysts: analystBrief(MORNING_CASES.full.analyst as never), get_stocks: "0 of 5,640 in the Nov 11 close's table match." }),
+      }),
+    }),
+  },
 };
