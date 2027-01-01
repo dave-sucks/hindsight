@@ -61,9 +61,9 @@ const BOOLEAN_KEYS: readonly string[] = BOOLEAN_FIELDS.map((b) => b.key);
 const SORT_KEYS: readonly string[] = ["market_cap", ...NUMERIC_KEYS];
 
 /** The filter columns a row already shows among the market columns, so a screen on them adds no column. */
-const IN_MARKET_COLUMNS: ReadonlySet<string> = new Set(["move_today", "move_5d", "vs_sma21", "vs_sma50", "strength_1m", "strength_3m", "off_high52", "volume"]);
-/** The columns every screened row carries: how long since its high, and how long and deep its base is, so a list shows which stocks are set up before any is read. */
-const CHART_COLUMNS: readonly NumericField[] = NUMERIC_FIELDS.filter((f) => ["days_since_high", "base_days", "base_depth"].includes(f.key));
+const IN_MARKET_COLUMNS: ReadonlySet<string> = new Set(["move_today", "move_5d", "vs_sma21", "vs_sma50", "vs_sma200", "strength_1m", "strength_3m", "off_high52", "off_high20", "adr", "base_days", "base_depth", "volume"]);
+/** The column every screened row carries beside the market columns: how long since its high, so a list shows which stocks are set up before any is read. */
+const CHART_COLUMNS: readonly NumericField[] = NUMERIC_FIELDS.filter((f) => f.key === "days_since_high");
 
 /** The columns, once, a line a group: "Moves: move_today (% vs prior close), move_5d, move_20d (% over that many sessions), …". From the catalog, never typed twice. */
 export function columnLines(): string {

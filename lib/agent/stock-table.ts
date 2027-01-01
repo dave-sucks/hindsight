@@ -14,6 +14,7 @@ import { OUTLOOKS, outlookWords } from "@/lib/thesis/outlook";
 import { playbookName } from "@/lib/agent/knowledge/setups";
 import { etDateOf } from "@/lib/market-data/intraday-window";
 import type { SituationCode } from "@/lib/agent/situations";
+import type { Base } from "@/lib/market-data/price-structure";
 
 export interface StockTableRow {
   /** The thesis, so the screen can open the stock; not a column. */
@@ -49,8 +50,19 @@ export interface StockTableRow {
   vs21dPct?: number | null;
   /** The price against its 50-day average, in %. */
   vs50dPct: number | null;
+  /** The price against its 200-day average, in %. */
+  vs200dPct?: number | null;
   /** The price against its 52-week high, in %. */
   offHighPct: number | null;
+  /** The last leg: the price over its lowest low of the last 3 months, in %. */
+  lastLegPct?: number | null;
+  /** The price against its 20-day high, in %, and the sessions since that high (1 = the last session set it). */
+  offHigh20Pct?: number | null;
+  high20Sessions?: number | null;
+  /** How far it usually moves in a day, high over low, in % (20-session average). */
+  dailyRangePct?: number | null;
+  /** The base it is in or just left; null when it has none, absent when its chart wasn't read. */
+  base?: Pick<Base, "pivot" | "lengthBars" | "depthPct" | "lastContractionPct"> | null;
   /** The company's market value, in dollars, from the day's listing. */
   marketCap?: number | null;
   /** On a table of stocks, the numbers of the columns a screen adds beyond the market columns, in `StockTable.extraColumns` order, as cells. */
@@ -152,8 +164,25 @@ const VS_SPY_1M: StockColumn = { key: "vsSpy1M", label: "vs S&P, 1-month", kind:
 const VS_SPY_3M: StockColumn = { key: "vsSpy3M", label: "vs S&P, 3-month", kind: "pct" };
 const VS_21D: StockColumn = { key: "vs21dPct", label: "vs 21-day", kind: "pct" };
 const VS_50D: StockColumn = { key: "vs50dPct", label: "vs 50-day", kind: "pct" };
+const VS_200D: StockColumn = { key: "vs200dPct", label: "vs 200-day", kind: "pct" };
 const MOVE_5D: StockColumn = { key: "move5dPct", label: "5-day", kind: "pct" };
 const OFF_HIGH: StockColumn = { key: "offHighPct", label: "Off 52w high", kind: "pct" };
+const LAST_LEG: StockColumn = { key: "lastLegPct", label: "Last leg, 3-month", kind: "pct" };
+/** "-3.1% · 4 sessions ago": how far under its 20-day high, and since when. */
+const OFF_HIGH_20: StockColumn = {
+  key: "offHigh20Pct",
+  label: "Off 20-day high",
+  kind: "pct",
+  cell: (r) => (r.offHigh20Pct == null ? null : `${signedPct(r.offHigh20Pct)}${r.high20Sessions != null ? ` · ${r.high20Sessions} session${r.high20Sessions === 1 ? "" : "s"} ago` : ""}`),
+};
+const DAILY_RANGE: StockColumn = { key: "dailyRangePct", label: "Daily range", kind: "times", cell: (r) => (r.dailyRangePct != null ? `${r.dailyRangePct.toFixed(1)}%` : null) };
+/** "41 sessions, 7.6% deep, last 10 4.1%, high $448.63"; "none" for a stock with no base. */
+const BASE: StockColumn = {
+  key: "base",
+  label: "Base",
+  kind: "text",
+  cell: (r) => (r.base === null ? "none" : r.base ? `${r.base.lengthBars} sessions, ${r.base.depthPct.toFixed(1)}% deep, last 10 ${r.base.lastContractionPct.toFixed(1)}%, high ${money2(r.base.pivot)}` : null),
+};
 /** "$12.3B", "$850M": a company's size as a cell says it. */
 const capCell = (v: number) => (v >= 1e12 ? `$${(v / 1e12).toFixed(1)}T` : v >= 1e9 ? `$${(v / 1e9).toFixed(1)}B` : `$${Math.round(v / 1e6)}M`);
 const MKT_CAP: StockColumn = { key: "marketCap", label: "Mkt cap", kind: "money", cell: (r) => (r.marketCap != null && r.marketCap > 0 ? capCell(r.marketCap) : null) };
@@ -193,10 +222,10 @@ const TRIGGERS: StockColumn = { key: "triggers", label: "Triggers", kind: "text"
 
 /**
  * The market columns, one writer for every stock, ours or not, in this order:
- * where it trades, how it moved, against what, how big it is, when it reports.
+ * where it trades, how it moved, against what, its setup, how big it is, when it reports.
  */
 export const MARKET_COLUMNS: readonly StockColumn[] = [
-  INDUSTRY, PRICE, DAY, SINCE_CLOSE, VOLUME, MOVE_5D, VS_SPY_1M, VS_SPY_3M, VS_21D, VS_50D, OFF_HIGH, MKT_CAP, NEXT_REPORT,
+  INDUSTRY, PRICE, DAY, SINCE_CLOSE, VOLUME, MOVE_5D, VS_SPY_1M, VS_SPY_3M, VS_21D, VS_50D, VS_200D, OFF_HIGH, LAST_LEG, OFF_HIGH_20, DAILY_RANGE, BASE, MKT_CAP, NEXT_REPORT,
 ];
 
 /**
@@ -356,20 +385,23 @@ function orderSentence({ by, order }: NonNullable<StockTable["sorted"]>): string
   return `the ones we hold first, then the ones we watch (promoted: just moved from paper to live), then any passed on or retired, each sorted by the ${by === "day" ? "day's move" : "move since its status began"}, biggest ${up ? "rise" : "fall"} first.`;
 }
 
+/** The two setup columns whose names don't say how they are read. */
+const SETUP_SENTENCE = "Last leg: the price over its lowest low of the last 3 months. Base: a sideways stretch of 20 or more sessions inside a 15% range, how tight its last 10 sessions are, and its high.";
+
 /** What the columns mean, once: above a table of lines, or above one block a stock (a read at row or full). */
 export function stockTableNote(table: StockTable, blocks = false): string {
   if (table.of === "stocks") return stocksNote(table);
   // Two sentences' worth (expert review F1-26): what a column's name already says is not said again.
   return [
     `${blocks ? "Each thesis a block, the same fields" : "Each thesis a line, the same columns"} whatever its status: ${orderSentence(table.sorted ?? { by: "day", order: "desc" })} ${pricesSentence(table)}`,
-    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. ${blocks ? "triggers: the stock's own with their ids, then the ones it inherits," : "Triggers: the stock's own,"} each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read.`,
+    `Situation: why the stock is in front of its analyst now; ${NONE} is a quiet stock. Shares, Cost, Gain: the shares we hold, what we paid a share and the gain from it. Position: what it is worth, the gain and the day's move in dollars, its share of the account and the high since we bought; on a stock we don't hold, its last sale and what it made. Since: the day we first bought it, the watch began or it ended; Move since: the price's move from that day's price; S&P same days: the S&P over those days. ${blocks ? "triggers: the stock's own with their ids, then the ones it inherits," : "Triggers: the stock's own,"} each with where its line is today and how far the price has to move to reach it; "met now": the whole trigger is true at today's price; "reached": the price is there, and the rest isn't true or couldn't be read. ${SETUP_SENTENCE}`,
   ].join(" ");
 }
 
 /** A table of stocks' note: when its prices are of, as every table of stocks says it; the columns it was screened on beyond the market columns are the evening table's, as of its close. */
 function stocksNote(table: StockTable): string {
   const extra = table.extraColumns?.length && table.closeOf && table.asOf ? ` ${table.extraColumns.map((c) => c.label).join(", ")}: as of the ${shortDay(table.closeOf)} close.` : "";
-  return `${pricesSentence(table)}${extra}`;
+  return `${pricesSentence(table)} ${SETUP_SENTENCE}${extra}`;
 }
 
 /**

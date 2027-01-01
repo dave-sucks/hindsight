@@ -22,7 +22,7 @@ import type { BuiltRequest, MadeCall, SubjectOf, UpFrontRun } from "@/lib/agent/
 import { playbooksText, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { setupsForAnalyst } from "@/lib/agent/knowledge/setups";
 import { SITUATIONS } from "@/lib/agent/situations";
-import type { StockTable } from "@/lib/agent/stock-table";
+import { endedRow, type StockTable } from "@/lib/agent/stock-table";
 
 // ─── Daily-Run System Prompt ──────────────────────────────────────────────────
 //
@@ -34,16 +34,27 @@ import type { StockTable } from "@/lib/agent/stock-table";
 /** The watched stocks at their buy price this morning: the kickoff names them. */
 const atBuyOf = (runInput: Pick<RunInput, "triggersMatchingNow">) => (runInput.triggersMatchingNow ?? []).filter((t) => t.action === "ENTER").map((t) => t.ticker);
 
-/** The run's work list, from its own up-front read of its stocks in a situation (BOOK_READ): each stock and why it is there, in the read's order. */
-function workListOf(calls: readonly MadeCall[]): string[] {
-  const read = calls.find((c) => c.tool === "get_stocks" && (c.input as { situation?: unknown }).situation)?.output as { ok?: boolean; data?: { stocks?: Pick<StockTable, "rows"> | null } } | undefined;
-  const rows = read?.ok ? (read.data?.stocks?.rows ?? []) : [];
-  return rows.map((r) => `${r.ticker} (${(r.situationCodes ?? []).map((c) => SITUATIONS[c].name).join(", ")})`);
+type StocksInput = { situation?: unknown; detail?: unknown };
+
+/** The rows of one of the run's own up-front reads of its stocks; none when it failed. */
+function rowsRead(calls: readonly MadeCall[], which: (input: StocksInput) => boolean): StockTable["rows"] {
+  const read = calls.find((c) => c.tool === "get_stocks" && which(c.input as StocksInput))?.output as { ok?: boolean; data?: { stocks?: Pick<StockTable, "rows"> | null } } | undefined;
+  return read?.ok ? (read.data?.stocks?.rows ?? []) : [];
 }
 
-/** The morning run's message: the kickoff, with its work list and the watched stocks at their buy price. */
+/**
+ * The morning run's message: the kickoff, with its work list (its stocks in a situation, BOOK_READ, each with why, in
+ * the read's order), the watched stocks at their buy price, and every other stock it watches, from its book's lines.
+ */
 export function morningMessage(runInput: Pick<RunInput, "triggersMatchingNow">, calls: readonly MadeCall[]): string {
-  return morningKickoff(workListOf(calls), atBuyOf(runInput));
+  const work = rowsRead(calls, (i) => !!i.situation);
+  const listed = new Set(work.map((r) => r.ticker));
+  const watches = rowsRead(calls, (i) => i.detail === "line").filter((r) => r.status !== "held" && !endedRow(r) && !listed.has(r.ticker));
+  return morningKickoff(
+    work.map((r) => `${r.ticker} (${(r.situationCodes ?? []).map((c) => SITUATIONS[c].name).join(", ")})`),
+    atBuyOf(runInput),
+    watches.map((r) => r.ticker).sort(),
+  );
 }
 
 /**

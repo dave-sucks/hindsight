@@ -218,8 +218,8 @@ function buildPriceStructure(s: StockDataInput): string {
   lines.push(`Chart: ${t.bars} daily sessions through ${t.asOf} (${feed})`);
 
   // The averages, RSI, the ATR, the 20-day and 52-week ranges and strength against the S&P are the chart line's
-  // (lib/agent/chart-line.ts), said once beside this block; the dated levels are this block's.
-  if (t.adr20Pct != null) lines.push(`Volatility — average daily range (20d) ${t.adr20Pct.toFixed(1)}%`);
+  // (lib/agent/chart-line.ts), and the usual daily range is the stock's row's, said once beside this block; the dated
+  // levels are this block's.
 
   const sw: string[] = [];
   if (t.swings.lastHigh) sw.push(`last swing high ${$(t.swings.lastHigh.price)} (${t.swings.lastHigh.date})`);

@@ -8,7 +8,7 @@ Every [morning run](../agents/morning-runs.md) and every [trigger run](../agents
 
 ## When a stock gets a review
 
-- **A morning run** reviews at each stock on its analyst's book that is in a [situation](situations.md): a review came due, a report or a filing landed, the Market Reviewer wrote a high note, a sale or a buy the price has reached, a floor to raise. A quiet stock is one line in the read and gets no review.
+- **A morning run** reviews at each stock on its analyst's book that is in a [situation](situations.md): a review came due, a report or a filing landed, the Market Reviewer wrote a high note, a sale or a buy the price has reached, a floor to raise. A quiet stock is one line in the read and gets no review; a quiet watch is still answered from its line: moved, bought, let go or left, and why.
 - **A trigger run** reviews at one stock, minutes after a trigger set to Send to Agent fires on it.
 
 Other runs that write on a stock don't review, and their notes carry no verdict: the write-up after an Auto trade (the trade is already made), the [Portfolio Manager](../agents/portfolio-manager.md), [After the buy](../agents/after-the-buy.md), and your own notes in [chat](../agents/chat.md). [The Writer](../agents/writer.md) writes the thesis a review starts from.

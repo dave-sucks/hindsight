@@ -15,8 +15,11 @@
  */
 
 import {
+  flagPause,
+  low3m,
   rsi,
   sma,
+  type Base,
   type DailyBar,
   type Flush,
   type PriceStructure,
@@ -76,6 +79,15 @@ export interface IndicatorSnapshot {
    */
   flush?: Flush | null;
   /**
+   * What the flag and base playbooks ask of a chart, as price-structure reads it: the 3-month low its last leg rose
+   * from, the sessions since its 20-day high (1 = the last session set it), its usual daily range in % and its base
+   * (null = none). Absent on snapshots written before them.
+   */
+  low3m?: number | null;
+  high20Sessions?: number | null;
+  adr20Pct?: number | null;
+  base?: Base | null;
+  /**
    * Open-market insider purchases in the last INSIDER_LOOKBACK_DAYS (DAV-252).
    * Absent on snapshots written before it, or when the vendor didn't answer —
    * insider-buying then reads false.
@@ -128,6 +140,10 @@ export function toIndicatorSnapshot(structure: PriceStructure, bars: DailyBar[],
       })),
     atr14: structure.atr14?.dollars ?? null,
     flush: structure.flush ?? null,
+    low3m: low3m(bars),
+    high20Sessions: flagPause(bars)?.sessionsOff ?? null,
+    adr20Pct: structure.adr20Pct,
+    base: structure.base,
     ...(spyBars ? { beta: betaVsSpy(bars, spyBars) } : {}),
   };
 }

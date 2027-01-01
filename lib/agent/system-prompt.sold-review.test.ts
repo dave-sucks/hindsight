@@ -59,6 +59,6 @@ describe("the built prompt names the sold-stock review; the answers arrive as gu
     const p = prompt();
     // Since Dec 10 (TOOLS.md PR 7) the list's reads come first, in one call each; each stock is still finished before the next.
     expect(p).toContain("Then take the stocks one at a time, and finish each, its decision and its note, before the next: each situation's text says what to find out and what can follow.");
-    expect(p).toContain("The other lines are quiet stocks, not today's work.");
+    expect(p).toContain("Answer every one of them: move it onto the playbook of yours that fits what it is doing now,");
   });
 });

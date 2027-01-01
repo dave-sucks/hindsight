@@ -297,6 +297,24 @@ export function adrPct(bars: DailyBar[], period = 20): number | null {
   return (tail.reduce((s, b) => s + (b.low > 0 ? b.high / b.low - 1 : 0), 0) / period) * 100;
 }
 
+/** Where the last leg began: the lowest low of the last 3 months (63 sessions). Null with fewer. */
+export function low3m(bars: DailyBar[]): number | null {
+  return bars.length < M3 ? null : Math.min(...bars.slice(-M3).map((b) => b.low));
+}
+
+/**
+ * The pause: sessions since the 20-day high (1 = the last session set it) and how far the
+ * lowest low since then sits under it, as a % (the high over that low).
+ */
+export function flagPause(bars: DailyBar[]): { sessionsOff: number; depthPct: number } | null {
+  if (bars.length < 20) return null;
+  const last20 = bars.slice(-20);
+  let k = 0;
+  for (let j = 1; j < last20.length; j++) if (last20[j].high > last20[k].high) k = j;
+  const low = Math.min(...last20.slice(k).map((b) => b.low));
+  return { sessionsOff: last20.length - k, depthPct: (last20[k].high / low - 1) * 100 };
+}
+
 function movingAverage(closes: number[], period: number, price: number): MovingAverage | null {
   const now = sma(closes, period);
   if (now == null) return null;

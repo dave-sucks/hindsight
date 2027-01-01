@@ -8,7 +8,7 @@
  * before it. Its up-front calls: its analyst, the market's numbers and the Market Reviewer's digest
  * (get_market_context, get_writeups), its playbooks, its book, its trades waiting for the owner, the week's headlines on
  * its work list, and the book's reports and filings this week. Another analyst's playbook it reads itself (get_analysts, get_playbooks). Its message
- * is the schedule's kickoff: its work list, and the watched stocks at their buy price.
+ * is the schedule's kickoff: its work list, the watched stocks at their buy price, and the rest of its watches.
  */
 import { MODES } from "@/lib/agent/modes";
 import { SITUATIONS } from "@/lib/agent/situations";
@@ -16,14 +16,16 @@ import type { AgentRecord } from "../types";
 
 /**
  * The schedule's kickoff: the start of the day, every stock on the work list
- * with why it is there, and the watched stocks at their buy price (the list
- * reads no chart, so one at a moving average can be missing from it).
+ * with why it is there, the watched stocks at their buy price (the list
+ * reads no chart, so one at a moving average can be missing from it), and
+ * every other stock it watches, so the run knows each is its to answer.
  */
-export function morningKickoff(workList: readonly string[], atBuy: readonly string[]): string {
+export function morningKickoff(workList: readonly string[], atBuy: readonly string[], otherWatches: readonly string[]): string {
   return [
     "It's the start of the trading day.",
     ...(workList.length ? [`Your work list this morning: ${workList.join("; ")}.`] : []),
     ...(atBuy.length ? [`Watched stocks at their buy price this morning: ${atBuy.join(", ")}.`] : []),
+    ...(otherWatches.length ? [`Your other watches: ${otherWatches.join(", ")}.`] : []),
   ].join("\n\n");
 }
 
@@ -33,9 +35,9 @@ export const BOOK_READ = { situation: Object.values(SITUATIONS).map((s) => s.nam
 export const MORNING_RUN: AgentRecord = {
   id: "morning_run",
   name: "Morning run",
-  does: "Walks one analyst's book and answers each stock on its work list: a trade (it waits for you), a trigger moved, or a note; then a few plain lines on what it did.",
+  does: "Walks one analyst's book and answers each stock on its work list: a trade (it waits for you), a trigger moved, or a note; then reads down the rest of its watches and says what it did with each.",
   runsWhen: "10:00 AM ET on each analyst's run days, or when you press Run.",
-  messageFrom: "The schedule's kickoff (lib/inngest/functions/morning-research.ts, or the Run button): the start of the day, its work list, and the watched stocks at their buy price.",
+  messageFrom: "The schedule's kickoff (lib/inngest/functions/morning-research.ts, or the Run button): the start of the day, its work list, the watched stocks at their buy price, and the rest of its watches.",
   subject: "analyst",
   model: MODES["research-run"].model,
   maxSteps: MODES["research-run"].maxSteps,
@@ -59,5 +61,5 @@ export const MORNING_RUN: AgentRecord = {
     { tool: "get_stocks", input: { analyst: { fromRun: "analystId" }, ours: "only", filters: [{ column: "sessions_since_report", max: 4 }], sort_by: "eps_surprise" } },
   ],
   tools: MODES["research-run"].toolAllowlist ?? [],
-  output: "A note or a trade proposal on each stock on its work list (its runner checks the list when it stops), then a few plain lines on what it did.",
+  output: "A note or a trade proposal on each stock on its work list (its runner checks the list when it stops), then a few plain lines on what it did, each stock it watches among them.",
 };

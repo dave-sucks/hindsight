@@ -64,15 +64,16 @@ describe("the stock table", () => {
       nextReport: "2026-12-17", reportDays: 15, waiting: "sell 16",
     });
     const ndaq = row({
-      ticker: "NDAQ", playbook: "MA_PULLBACK", price: 112.79, dayPct: 0.8, volume: 1.1, move5dPct: 2.1, vsSpy1M: 7, vsSpy3M: 17.1, vs21dPct: 3.2, vs50dPct: 11.9, offHighPct: 0.9,
+      ticker: "NDAQ", playbook: "MA_PULLBACK", price: 112.79, dayPct: 0.8, volume: 1.1, move5dPct: 2.1, vsSpy1M: 7, vsSpy3M: 17.1, vs21dPct: 3.2, vs50dPct: 11.9, vs200dPct: 8, offHighPct: 0.9,
+      lastLegPct: 28.9, offHigh20Pct: -2, high20Sessions: 15, dailyRangePct: 1.9, base: { pivot: 117.92, lengthBars: 37, depthPct: 13, lastContractionPct: 6.4 },
       since: { from: "watch", on: "2026-09-28T14:00:00.000Z", price: 90.52, pct: 24.6, days: 65, spPct: 3.1 }, triggers: ["Buy if below $102.86 (8.8% under the price)"],
       outlook: "BULLISH", opinionWritten: "2026-11-25", opinionDays: 7, conviction: "HIGH",
     });
     const lines = stockTableLines({ asOf: "2026-12-02T15:07:00.000Z", rows: sortStockRowsBy([ndaq, mu], "day", "desc") });
     expect(lines[1]).toBe("Theses (2)");
-    expect(lines[2]).toBe("Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Waiting for you | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | Position | Playbook | Industry | Outlook | Opinion written | Conviction");
-    expect(lines[3]).toBe(`MU | held | $741.83 | +1.4% | Oct 15 | +7.7% | +1.9% | 16 | $688.79 | +7.7% | Sell if below $804 on the close (met now, the price 7.7% under it) | — | sell 16 | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | Dec 17 · 15d | ${MU_CELLS.position} | Compounder accumulation | not classified | neutral | — | low`);
-    expect(lines[4]).toBe("NDAQ | watch | $112.79 | +0.8% | Sep 28 | +24.6% | +3.1% | — | — | — | Buy if below $102.86 (8.8% under the price) | — | — | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +0.9% | — | — | — | Pullback to a rising moving average | not classified | bullish | Nov 25 · 7d ago | high");
+    expect(lines[2]).toBe("Stock | Status | Price | Day | Since | Move since | S&P same days | Shares | Cost | Gain | Triggers | Situation | Waiting for you | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | vs 200-day | Off 52w high | Last leg, 3-month | Off 20-day high | Daily range | Base | Mkt cap | Next report | Position | Playbook | Industry | Outlook | Opinion written | Conviction");
+    expect(lines[3]).toBe(`MU | held | $741.83 | +1.4% | Oct 15 | +7.7% | +1.9% | 16 | $688.79 | +7.7% | Sell if below $804 on the close (met now, the price 7.7% under it) | — | sell 16 | 2.5x | — | -15.1% | -20.3% | — | -15.3% | — | — | — | — | — | — | — | Dec 17 · 15d | ${MU_CELLS.position} | Compounder accumulation | not classified | neutral | — | low`);
+    expect(lines[4]).toBe("NDAQ | watch | $112.79 | +0.8% | Sep 28 | +24.6% | +3.1% | — | — | — | Buy if below $102.86 (8.8% under the price) | — | — | 1.1x | +2.1% | +7.0% | +17.1% | +3.2% | +11.9% | +8.0% | +0.9% | +28.9% | -2.0% · 15 sessions ago | 1.9% | 37 sessions, 13.0% deep, last 10 6.4%, high $117.92 | — | — | — | Pullback to a rising moving average | not classified | bullish | Nov 25 · 7d ago | high");
     expect(lines).toHaveLength(5);
     for (const g of groupsOf({ asOf: null, rows: [ndaq, mu] })) for (const r of g.rows) expect(g.columns.map((c) => stockCell(r, c))).toHaveLength(g.columns.length);
 
@@ -80,11 +81,11 @@ describe("the stock table", () => {
     const held = tableOf(groupsOf({ asOf: null, rows: [mu] })[0]);
     expect(held.columns).toEqual([
       "Status", "Price", "Day", "Since", "Move since", "S&P same days", "Shares", "Cost", "Gain", "Triggers", "Situation", "Waiting for you",
-      "Volume", "5-day", "vs S&P, 1-month", "vs S&P, 3-month", "vs 21-day", "vs 50-day", "Off 52w high", "Mkt cap", "Next report", "Position", "Outlook", "Opinion written", "Conviction", "Playbook", "Industry",
+      "Volume", "5-day", "vs S&P, 1-month", "vs S&P, 3-month", "vs 21-day", "vs 50-day", "vs 200-day", "Off 52w high", "Last leg, 3-month", "Off 20-day high", "Daily range", "Base", "Mkt cap", "Next report", "Position", "Outlook", "Opinion written", "Conviction", "Playbook", "Industry",
     ]);
     expect(held.rows[0].ticker).toBe("MU");
     const agent = lines[3].split(" | ").slice(1); // the agent's order, Playbook and Industry before Outlook and Conviction
-    expect(held.rows[0].cells.map((c) => (typeof c === "string" ? c : c.text))).toEqual([...agent.slice(0, 22), ...agent.slice(24), ...agent.slice(22, 24)]);
+    expect(held.rows[0].cells.map((c) => (typeof c === "string" ? c : c.text))).toEqual([...agent.slice(0, 27), ...agent.slice(29), ...agent.slice(27, 29)]);
     // A move is coloured by its sign.
     const cell = (label: string) => held.rows[0].cells[held.columns.indexOf(label)];
     expect(cell("Day")).toEqual({ text: "+1.4%", tone: "pos" });
@@ -96,7 +97,7 @@ describe("the stock table", () => {
     expect(cell("Position")).toBe(MU_CELLS.position);
     expect(cell("Triggers")).toBe("Sell if below $804 on the close (met now, the price 7.7% under it)");
     expect(cell("Playbook")).toBe("Compounder accumulation");
-    expect(held.align).toEqual([1, 2, 4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17, 18, 19]);
+    expect(held.align).toEqual([1, 2, 4, 5, 6, 7, 8, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24]);
   });
 
   it("says the move since the status began against the S&P, and nothing when its start isn't known", () => {
@@ -135,6 +136,13 @@ describe("the stock table", () => {
     expect(groupsOf({ asOf: null, rows: [luxe] })[0].columns.some((c) => c.key === "analyst")).toBe(false);
     // Every thesis has the market columns (ER-150): a holding has the 5-day, the 20-day and the 52-week high too.
     for (const c of MARKET_COLUMNS) expect(THESIS_COLUMNS).toContain(c);
+  });
+
+  it("says a stock with no base as none, and one whose chart wasn't read as a dash", () => {
+    const base = THESIS_COLUMNS.find((c) => c.key === "base")!;
+    expect(stockCell(row({ base: null }), base)).toBe("none");
+    expect(stockCell(row({}), base)).toBe("—");
+    expect(stockCell(row({ offHigh20Pct: 0.4, high20Sessions: 1 }), THESIS_COLUMNS.find((c) => c.key === "offHigh20Pct")!)).toBe("+0.4% · 1 session ago");
   });
 
   it("says a number it doesn't have as a dash, never a zero", () => {
@@ -178,12 +186,12 @@ describe("the stock table", () => {
     const acme = row({ ticker: "ACME", status: "", price: 41.2, dayPct: 3.1, volume: 2.2, move5dPct: 6.4, vsSpy1M: 9.5, vsSpy3M: 21, vs21dPct: 7.7, vs50dPct: 14.2, offHighPct: -2.4, marketCap: 8.4e9, nextReport: "2026-12-17", reportDays: 7, extra: ["92"] });
     const beta = row({ ticker: "BETA", status: "watching", price: 12, dayPct: -0.4, volume: null, marketCap: 950e6, extra: ["88"] });
     const lines = stockTableLines({ of: "stocks", asOf: null, closeOf: "2026-12-09", extraColumns: [{ key: "strength_rank", label: "Strength rank" }], rows: [acme, beta] });
-    expect(lines[0]).toBe("Prices as of the Dec 9 close; Day and Volume are that session's, Volume against its 20-day normal.");
+    expect(lines[0]).toBe("Prices as of the Dec 9 close; Day and Volume are that session's, Volume against its 20-day normal. Last leg: the price over its lowest low of the last 3 months. Base: a sideways stretch of 20 or more sessions inside a 15% range, how tight its last 10 sessions are, and its high.");
     expect(lines[1]).toBe("Stocks (2)");
-    expect(lines[2]).toBe("Stock | Ours | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | Off 52w high | Mkt cap | Next report | strength_rank");
-    expect(lines[3]).toBe("ACME | — | not classified | $41.20 | +3.1% | 2.2x | +6.4% | +9.5% | +21.0% | +7.7% | +14.2% | -2.4% | $8.4B | Dec 17 · 7d | 92");
-    expect(lines[4]).toBe("BETA | watching | not classified | $12.00 | -0.4% | — | — | — | — | — | — | — | $950M | — | 88");
-    expect(stockTableNote({ of: "stocks", asOf: "2026-12-10T16:02:00.000Z", closeOf: "2026-12-09", rows: [] })).toBe("Prices as of Thu, Dec 10, 11:02 AM ET, 92 minutes into the 390-minute session; Day and Volume are so far today, Volume against the normal volume by this time of day.");
+    expect(lines[2]).toBe("Stock | Ours | Industry | Price | Day | Volume | 5-day | vs S&P, 1-month | vs S&P, 3-month | vs 21-day | vs 50-day | vs 200-day | Off 52w high | Last leg, 3-month | Off 20-day high | Daily range | Base | Mkt cap | Next report | strength_rank");
+    expect(lines[3]).toBe("ACME | — | not classified | $41.20 | +3.1% | 2.2x | +6.4% | +9.5% | +21.0% | +7.7% | +14.2% | — | -2.4% | — | — | — | — | $8.4B | Dec 17 · 7d | 92");
+    expect(lines[4]).toBe("BETA | watching | not classified | $12.00 | -0.4% | — | — | — | — | — | — | — | — | — | — | — | — | $950M | — | 88");
+    expect(stockTableNote({ of: "stocks", asOf: "2026-12-10T16:02:00.000Z", closeOf: "2026-12-09", rows: [] })).toBe("Prices as of Thu, Dec 10, 11:02 AM ET, 92 minutes into the 390-minute session; Day and Volume are so far today, Volume against the normal volume by this time of day. Last leg: the price over its lowest low of the last 3 months. Base: a sideways stretch of 20 or more sessions inside a 15% range, how tight its last 10 sessions are, and its high.");
   });
 });
 
