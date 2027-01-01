@@ -39,6 +39,8 @@ import {
   FIGURE_KEYS,
   formatValue,
   NUMERIC_FIELDS,
+  QUARTER_SAYS,
+  quarterCell,
   runStockScreen,
   TRENDS,
   type NumericField,
@@ -308,6 +310,7 @@ const DESCRIPTION =
   columnLines() +
   "\nsectors, industry_groups, industries: the saved GICS place. " +
   `sort_by on a screen: any number column (default strength_rank, highest first); up to ${SCREEN_LIMIT} rows, the rest counted. Each row also says ${CHART_COLUMNS.map((c) => c.key).join(", ")} and any column you filter or sort on. ` +
+  QUARTER_SAYS +
   "Filters read the evening table of the last close (the count names it); a named stock's move_today is its live move, the one its row shows. " +
   ABSENT +
   NO_NEWS;
@@ -468,7 +471,7 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext, byName
   const quarter = extraCols.some((c) => FIGURE_KEYS.has(c.key));
   const extraCells = (s: ScreenStock | undefined) => [
     ...extraCols.map((c) => formatValue(s?.values[c.column], c.unit)),
-    ...(quarter ? [typeof s?.values.lastQuarterEnd === "string" ? s.values.lastQuarterEnd : "—"] : []),
+    ...(quarter ? [quarterCell(s?.values.lastQuarterEnd, s?.values.lastReportDate)] : []),
   ];
   // A stock asked for by name and not in the screen table (too new for a chart) is still its row, when nothing was filtered.
   const unscreened = asked.filter((t) => !all.some((s) => s.ticker === t));
