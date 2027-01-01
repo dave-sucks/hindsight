@@ -13,6 +13,11 @@
  * month back on the first fill) to REPORTS_AHEAD_DAYS ahead is read again and
  * written over what is stored for those dates, so a moved date or a late
  * result replaces the old row. A window that fails to read keeps its rows.
+ *
+ * ReportResult holds the latest values only. Every value we saw on the way is
+ * kept in ReportResultVersion: a row is added for a symbol and report date when
+ * it is first seen and whenever any value differs from its latest version, with
+ * the evening we saw it. The import never updates or deletes one.
  */
 
 import { prisma } from "@/lib/prisma";
@@ -31,6 +36,23 @@ export const VENDOR_HISTORY_DAYS = 30;
 export const WINDOW_DAYS = 7;
 /** Reports kept: two years. */
 export const REPORTS_KEPT_DAYS = 730;
+
+/** One sighting of a report's estimates and results, as ReportResultVersion keeps it. */
+export interface ReportVersion {
+  symbol: string;
+  reportDate: string;
+  /** The evening we saw these values (YYYY-MM-DD, New York). */
+  seenAt: string;
+  hour: string | null;
+  epsActual: number | null;
+  epsEstimate: number | null;
+  revenueActual: number | null;
+  revenueEstimate: number | null;
+  quarter: number | null;
+  year: number | null;
+}
+
+const VERSION_VALUES = ["hour", "epsActual", "epsEstimate", "revenueActual", "revenueEstimate", "quarter", "year"] as const;
 
 const addDays = (date: string, n: number) => daysBefore(date, -n);
 
@@ -80,11 +102,45 @@ export function readFrom(today: string, newest: string | null): string {
 }
 
 /**
+ * The versions tonight's rows add: one for each symbol and report date with no
+ * stored version, or whose values differ from its latest stored one.
+ */
+export function newVersions(tonight: Omit<ReportVersion, "seenAt">[], stored: ReportVersion[], seenAt: string): ReportVersion[] {
+  const latest = new Map<string, ReportVersion>();
+  for (const v of stored) {
+    const key = `${v.symbol}|${v.reportDate}`;
+    const had = latest.get(key);
+    if (!had || v.seenAt >= had.seenAt) latest.set(key, v);
+  }
+  return tonight
+    .filter((r) => {
+      const had = latest.get(`${r.symbol}|${r.reportDate}`);
+      return !had || VERSION_VALUES.some((f) => had[f] !== r[f]);
+    })
+    .map((r) => ({ ...r, seenAt }));
+}
+
+/**
+ * The estimates as last seen before the report, from one report's versions:
+ * the latest one seen before its report date with no result yet. Null when we
+ * never saw one.
+ */
+export function lastSeenBeforeReport(versions: ReportVersion[]): ReportVersion | null {
+  let last: ReportVersion | null = null;
+  for (const v of versions) {
+    if (v.seenAt >= v.reportDate || v.epsActual != null || v.revenueActual != null) continue;
+    if (!last || v.seenAt > last.seenAt) last = v;
+  }
+  return last;
+}
+
+/**
  * Write one window's rows over what is stored for its dates. One row per
  * symbol and date (the last wins). An empty reply writes nothing: a vendor
- * glitch never clears a past week it no longer serves.
+ * glitch never clears a past week it no longer serves. `seenAt` is this
+ * evening's date, stamped on each version the window adds.
  */
-export async function saveWindow(from: string, to: string, rows: EarningsReport[]): Promise<number> {
+export async function saveWindow(from: string, to: string, rows: EarningsReport[], seenAt: string): Promise<number> {
   if (rows.length === 0) return 0;
   const bySymbolDate = new Map<string, EarningsReport>();
   for (const r of rows) if (r.reportDate >= from && r.reportDate <= to) bySymbolDate.set(`${r.symbol}|${r.reportDate}`, r);
@@ -99,16 +155,21 @@ export async function saveWindow(from: string, to: string, rows: EarningsReport[
     quarter: r.quarter,
     year: r.year,
   }));
+  const stored = await prisma.reportResultVersion.findMany({ where: { reportDate: { gte: from, lte: to } } });
   await prisma.$transaction([
     prisma.reportResult.deleteMany({ where: { reportDate: { gte: from, lte: to } } }),
     prisma.reportResult.createMany({ data }),
+    // A second run the same evening that finds new values keeps the evening's first sighting.
+    prisma.reportResultVersion.createMany({ data: newVersions(data, stored, seenAt), skipDuplicates: true }),
   ]);
   return data.length;
 }
 
-/** Reports older than two years go. */
+/** Reports older than two years go, and their versions with them. */
 export async function pruneOldReports(today: string): Promise<number> {
-  const { count } = await prisma.reportResult.deleteMany({ where: { reportDate: { lt: daysBefore(today, REPORTS_KEPT_DAYS) } } });
+  const where = { reportDate: { lt: daysBefore(today, REPORTS_KEPT_DAYS) } };
+  const { count } = await prisma.reportResult.deleteMany({ where });
+  await prisma.reportResultVersion.deleteMany({ where });
   return count;
 }
 

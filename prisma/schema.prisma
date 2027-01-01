@@ -1722,6 +1722,27 @@ model ReportResult {
   @@index([reportDate])
 }
 
+/// Every version of a report's estimates and results, with the evening we saw
+/// it: a row is added when a symbol and report date is first seen and whenever
+/// a value differs from its latest version (lib/market-data/report-results.ts).
+/// Never updated; pruned with ReportResult at about two years.
+model ReportResultVersion {
+  symbol          String
+  reportDate      String
+  /// The evening we saw these values (YYYY-MM-DD, New York).
+  seenAt          String
+  hour            String?
+  epsActual       Float?
+  epsEstimate     Float?
+  revenueActual   Float?
+  revenueEstimate Float?
+  quarter         Int?
+  year            Int?
+
+  @@id([symbol, reportDate, seenAt])
+  @@index([reportDate])
+}
+
 /// The evening screen table: one row per stock for tonight's close, written
 /// over each evening (lib/market-data/screen-table.ts, the numbers from
 /// lib/market-data/screen-row.ts). Not kept: any past evening can be
