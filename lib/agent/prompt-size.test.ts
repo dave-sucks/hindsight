@@ -500,7 +500,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-30: −6, a read at row says reasons come only on triggers that fired.
   // 2026-12-31: −23, get_stocks: a screened row's base is one of the market columns, so it isn't named again.
   // 2027-01-01: −78, get_stocks: the line about the latest quarter lagging the last report goes; the Quarter cell says it on the row.
-  "research-run": 36_053,
+  // 2027-01-01: +169, get_stocks: two screen columns, growth_change and operating_margin_change.
+  "research-run": 36_222,
   // 2026-11-18: −497, get_market_context leaves the trigger run: the market numbers block carries the same numbers.
   // 2026-11-18: −987 on the trigger run, its stock (the ticker, the thesis id, the trigger id) leaves place_trade, close_position, manage_position and update_thesis: tactical-run.ts hands it to the tools.
   // 2026-11-18: −450, the same: write_note, edit_triggers, sell and add.
@@ -612,7 +613,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-28: +45, the same.
   // 2026-12-30: −6, the same.
   // 2027-01-01: −78, get_stocks: the line about the latest quarter lagging the last report goes; the Quarter cell says it on the row.
-  tactical: 25_987,
+  // 2027-01-01: +169, get_stocks: two screen columns, growth_change and operating_margin_change.
+  tactical: 26_156,
   // 2026-11-07: +810, write_note can address one note to several stocks, one analyst or the whole account, pinned until a date (lib/agent/shared-notes.ts).
   // 2026-11-13: +372, the same two field texts on record_thesis and update_thesis.
   // 2026-11-14: +87, the same get_portfolio_context description.
@@ -755,7 +757,8 @@ const RECORDED_TOOLS: Record<string, number> = {
   // 2026-12-30: −6, the same.
   // 2026-12-31: −23, the same.
   // 2027-01-01: −78, the same.
-  principal: 46_120,
+  // 2027-01-01: +169, the same.
+  principal: 46_289,
 };
 const RUN_MODE: Record<string, string> = { "research-run": "MORNING_PLAN", tactical: "INTRADAY_TACTICAL", principal: "PRINCIPAL_CHAT" };
 /** The trigger run is sent its tools with its stock set (tactical-run.ts), so it is measured that way. */
