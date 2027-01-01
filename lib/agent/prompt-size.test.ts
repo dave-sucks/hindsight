@@ -117,7 +117,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-26: +54, the flag's high says that on a holding bought out of a flag it is that flag's.
   // 2026-12-29: +1,213, ER-309: buying.md opens with whether it is a buy (is-it-a-buy.md): the stock against each line of what qualifies a buy on its playbook, then what is new since the buy was written, then the order.
   // 2026-12-31: −67, the morning run answers every watch: the two lines that called the quiet ones not today's work are gone.
-  daily: 47_893,
+  // 2027-01-01: +1,623, the compounder playbook in the sample says how to judge a price, and has a buy near the 200-day and a Review under it.
+  daily: 49_516,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.
