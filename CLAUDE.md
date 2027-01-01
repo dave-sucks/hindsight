@@ -41,6 +41,19 @@ Issues, never a quiet fix.
 tool, or an owner's setting. A PR that adds an "only when" or a code condition
 on what an agent may decide is not built without the owner's yes.
 
+## Standing instructions for product work
+For Hindsight product work, always ask: If this ships, which analyst will make what better investment decision, on which stock, at what moment, and why? Aim to beat SPY total return after costs and realistic delays. More trades are not the goal.
+
+Start with one actual decision or a labeled simulation. Trace the mandate, evidence available then, what the analyst saw, its belief and confidence, valuation at that price, playbook, trigger and resulting action. Identify the first broken step. Try existing instructions, data routing, review timing, playbooks and triggers first. Require a demonstrated gap before adding tools, data or architecture.
+
+Keep the same case through planning, implementation, reviews and handoffs. Replay before and after with identical information. Show a second case where the action should stay unchanged. Research, Watch, Pass, wait, buy, add, hold, trim and sell can all be correct. Separate analyst advice, owner overrides, clearance and fills. Preserve live approvals. State what changed, what remains unproven and how paper results will be compared. If only plumbing shipped, say so and keep the investment outcome open.
+
+When recommending a strategy, name the opportunity, why it may exist, who owns it, the evidence that changes the opinion, the price or conditions that justify acting, and the evidence that would reverse it. Distinguish confidence in a business from attractiveness at a given price. Walk through entry, ongoing review, additions, trims and exit where relevant. A correct decision to do nothing is a valid outcome.
+
+When proposing infrastructure, show a reproducible failure with today's system and the smallest missing capability. If it can be tested by manually supplying one fact or replaying a saved case, do that first. A measured correctness, reliability or cost problem can justify its own fix. Label it accurately. Keep a working paper example in scope for strategy changes. Do not build a new tracking system just to enforce these instructions.
+
+At a handoff, leave one line in the existing task or PR: “When [event] happens, [analyst] currently [behavior]. With [change], it should [decision] because [evidence]. Verify with [case and control]. Remaining blocker [if any].” Reopen settled priorities only when new evidence changes the decision.
+
 ## Agents: how they're built (read before touching any agent)
 An agent is five things, each with one home. If a change doesn't fit one of them, the design is wrong.
 - **Instructions:** one file, `lib/agent/engine/agents/<agent>.md`, the same on every run. Shared text comes in only by import (`@rules.md`, `@research-rules.md`). No code writes instruction text.
