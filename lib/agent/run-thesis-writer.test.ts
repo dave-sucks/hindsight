@@ -499,14 +499,13 @@ describe("buildWriterResearchPrompt — #1003 fixed forward (2026-11-17)", () =>
     playbooks: (id) => playbookTemplates(null, id),
   });
 
-  it("a pre-catalyst mint is shown its buys to write now, and no parked review", () => {
+  it("a pre-catalyst mint is shown its buy to write now, and no parked review", () => {
     const block = catalyst.slice(catalyst.indexOf("Pre-catalyst run-up (PDUFA and dated binaries) (PRE_CATALYST): "), catalyst.indexOf("Base breakout (BASE_BREAKOUT): "));
     // Review 0.3: before an event buys only at a new high, never near the 50-day.
     expect(block).not.toContain("Buy if within 2% of the 50-day average");
-    // Review 1.8: the live 20-day high, in its window; hub row 1.16-2: the dip in the same window; one review when the window opens.
+    // Review 1.8: the live 20-day high, in its window; one review when the window opens.
     expect(block).toContain("W1 · Buy if above the 20-day high and within 70 to 21 days before the event date");
-    expect(block).toContain("W2 · Buy if down 10% from the 20-day high and up 1% from yesterday's close and within 70 to 21 days before the event date");
-    expect(block).toContain("W3 · Review 70 to 66 days before the event date");
+    expect(block).toContain("W2 · Review 70 to 66 days before the event date");
     expect(block).not.toMatch(/While parked/);
   });
 
