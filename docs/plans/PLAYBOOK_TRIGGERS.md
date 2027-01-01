@@ -139,7 +139,9 @@ No trim and no look of its own after the buy (expert review 1.6): the drift pays
 |---|---|
 | Buy if above $P and on 1.5× normal volume or more and below $C and above the 200-day average | P: the base's pivot; C: 5% past P (expert review 1.0a-5) |
 | Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average | A pullback to a rising 50-day (expert review g-pullback-rising) |
+| Buy if within 3% of the 200-day average and the 200-day average is rising and above the 200-day average | The deeper pullback, a great business marked down in a long uptrend |
 | Review every 30 days | |
+| Review if below the 200-day average on the close | Has the business broken, or only its price? |
 
 A gap is not a compounder's buy: the old "back above the 50-day" line was true at once on any stock above both averages, so it bought the day a watch was written and on gaps (expert review 1.0a-5).
 
@@ -148,7 +150,7 @@ The watch has no price end: a business leaves the list when it breaks (the named
 | On a holding | How the level is picked | From |
 |---|---|---|
 | Sell if below $S | S: under the last swing low, at most 15% under the buy, at least the playbook's ATR distance under it | Proposal |
-| Review 42 sessions after the buy | The business checkpoint | Template |
+| Review if below the 200-day average on the close | Has the business broken, or only its price? | Template |
 | Add if up 7% from what we paid and within 10% of the 52-week high | The second half, the same dollars as the first, never true on the same day as the 15% give-back from the high (expert review 1.0a-4) | Template |
 | Review every 30 days | | Kept |
 
