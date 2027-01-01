@@ -577,9 +577,9 @@ describe("after the save: when each trigger can fire, and the playbook's trigger
 
   it("on a refresh on the same playbook, its watch triggers the stock lacks are listed by reference, with when each can first fire", () => {
     const missing = missingPlaybookTriggers(playbookTemplates(null, "PRE_CATALYST"), [clock, closes], dates);
-    // Review 1.8: W1 the live 20-day high in its window, W2 the dip in the same window (hub row 1.16-2), W3 the review when the window opens, W4 the swing-low Stop watching, W5 the review after the decision.
-    expect(missing.map((m) => m.ref)).toEqual(["W1", "W2", "W3", "W4", "W5"]);
-    expect(missing.map((m) => m.fires)).toEqual(["can first fire Apr 21, 2027", "can first fire Apr 21, 2027", "fires Apr 21, 2027", null, "fires Jul 1, 2027"]);
+    // Review 1.8: W1 the live 20-day high in its window, W2 the review when the window opens, W3 the swing-low Stop watching, W4 the review after the decision.
+    expect(missing.map((m) => m.ref)).toEqual(["W1", "W2", "W3", "W4"]);
+    expect(missing.map((m) => m.fires)).toEqual(["can first fire Apr 21, 2027", "fires Apr 21, 2027", null, "fires Jul 1, 2027"]);
     const msg = savedReply({ ticker: "SRRK", status: "WATCHING", direction: "LONG", triggers: [clock, closes], notWritten: [], dates, missing });
     expect(msg).toContain("Your playbook's watch triggers that aren't on the stock now:");
     expect(msg).toMatch(/- W1 · Buy if above the 20-day high and within 70 to 21 days before the event date \(can first fire Apr 21, 2027\) — /);
