@@ -651,13 +651,20 @@ describe("toRow — one shape for every item", () => {
   });
 
   it("a fold row carries one date, in the same field every other row uses", () => {
-    const folded = toRow({
-      kind: "fold",
-      items: [
-        { kind: "event", row: row({ id: "a", type: "REVIEWED", timestamp: "2026-08-14T12:00:00Z" }) },
-        { kind: "event", row: row({ id: "b", type: "REVIEWED", timestamp: "2026-08-13T12:00:00Z" }) },
-      ],
-    });
+    // toRow reads the clock, and a date only drops its year within the same year.
+    jest.useFakeTimers({ now: new Date("2026-08-28T15:00:00Z") });
+    let folded: ReturnType<typeof toRow>;
+    try {
+      folded = toRow({
+        kind: "fold",
+        items: [
+          { kind: "event", row: row({ id: "a", type: "REVIEWED", timestamp: "2026-08-14T12:00:00Z" }) },
+          { kind: "event", row: row({ id: "b", type: "REVIEWED", timestamp: "2026-08-13T12:00:00Z" }) },
+        ],
+      });
+    } finally {
+      jest.useRealTimers();
+    }
     expect(folded.fold).toBe(true);
     expect(folded.when).toBe("Aug 14");
     expect(folded.title).toEqual({ primary: "Reviewed", secondary: "×2" });
