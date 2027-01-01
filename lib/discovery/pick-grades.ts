@@ -13,7 +13,9 @@
  * - **The S&P:** SPY over the same sessions. Its dates are the market's
  *   calendar, so a session SPY hasn't stored yet is "not yet".
  *
- * Only the picks are graded: the list each agent chose from is not stored.
+ * The stocks an agent looked at and turned down are graded the same way, kept
+ * apart from its picks. Each grade is also taken against the stock's industry
+ * fund over the same sessions (`gradeAgainstFund`).
  *
  * The same bars say how a stock and the S&P moved since a day or a pass
  * (`lastCloseAt`, `moveSince`, `moveBetween`): from the last close the moment
@@ -38,6 +40,9 @@ export type HorizonGrade =
   | { status: "graded"; ret: number; spy: number; excess: number; soldOn: string }
   | { status: "not_yet"; dueOn: string | null }
   | { status: "no_price" };
+
+/** A result against the stock's industry fund: graded as against the S&P (`spy` holds the fund's return), or which of the two it needs is missing. */
+export type FundHorizonGrade = HorizonGrade | { status: "no_fund"; missing: "classification" | "bars" };
 
 export interface PickGrade<H extends number = Horizon> {
   /** The session it was bought at, or null when that session hasn't come or has no price. */
@@ -137,6 +142,32 @@ export function gradePick(pickedAt: Date, stock: readonly DayBar[], spy: readonl
   return { boughtOn: buy ? boughtOn : null, horizons };
 }
 
+/**
+ * A grade taken again against the stock's industry fund, bought and sold the
+ * same sessions. `fund` is the fund's stored bars, null for a stock with no
+ * classification; a fund missing either session's bar is not graded, and the
+ * S&P never stands in for it. A horizon not graded yet stays as it is.
+ */
+export function gradeAgainstFund<H extends number>(grade: PickGrade<H>, fund: readonly DayBar[] | null): Record<H, FundHorizonGrade> {
+  const out = {} as Record<H, FundHorizonGrade>;
+  for (const h of Object.keys(grade.horizons).map(Number) as H[]) {
+    const g = grade.horizons[h];
+    if (g.status !== "graded") {
+      out[h] = g;
+      continue;
+    }
+    const buy = fund?.find((b) => b.date === grade.boughtOn);
+    const sell = fund?.find((b) => b.date === g.soldOn);
+    if (!fund) out[h] = { status: "no_fund", missing: "classification" };
+    else if (!buy || !sell || !(buy.open > 0)) out[h] = { status: "no_fund", missing: "bars" };
+    else {
+      const fundRet = sell.close / buy.open - 1;
+      out[h] = { ...g, spy: fundRet, excess: g.ret - fundRet };
+    }
+  }
+  return out;
+}
+
 /** An agent's picks at one horizon: how many are graded, how many beat the S&P, the average excess and return. */
 export interface HorizonSummary {
   graded: number;
@@ -146,9 +177,9 @@ export interface HorizonSummary {
   avgReturn: number | null;
 }
 
-export function summarize(grades: readonly PickGrade[]): Record<Horizon, HorizonSummary>;
-export function summarize<H extends number>(grades: readonly PickGrade<H>[], days: readonly H[]): Record<H, HorizonSummary>;
-export function summarize(grades: readonly PickGrade<number>[], days: readonly number[] = GRADE_HORIZONS): Record<number, HorizonSummary> {
+export function summarize(grades: readonly { horizons: Record<Horizon, FundHorizonGrade> }[]): Record<Horizon, HorizonSummary>;
+export function summarize<H extends number>(grades: readonly { horizons: Record<H, FundHorizonGrade> }[], days: readonly H[]): Record<H, HorizonSummary>;
+export function summarize(grades: readonly { horizons: Record<number, FundHorizonGrade> }[], days: readonly number[] = GRADE_HORIZONS): Record<number, HorizonSummary> {
   const out = {} as Record<number, HorizonSummary>;
   for (const h of days) {
     const done = grades.map((g) => g.horizons[h]).filter((x): x is Extract<HorizonGrade, { status: "graded" }> => x.status === "graded");
@@ -165,12 +196,12 @@ export function summarize(grades: readonly PickGrade<number>[], days: readonly n
 
 const pct = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1)}%`;
 
-/** The line over an agent's picks: per horizon, how many beat the S&P of those graded, and the average by how much. Its sheet on the Agents page says it. */
-export function summaryLine(count: number, summary: Record<Horizon, HorizonSummary>): string {
+/** The line over an agent's picks: per horizon, how many beat the S&P (or the benchmark named) of those graded, and the average by how much. Its sheet on the Agents page says it. */
+export function summaryLine(count: number, summary: Record<Horizon, HorizonSummary>, against = "the S&P", nouns: readonly [string, string] = ["pick", "picks"]): string {
   const parts = GRADE_HORIZONS.map((h) => {
     const s = summary[h];
     if (!s.graded) return `${h} days: none graded yet`;
     return `${h} days: ${s.beat} of ${s.graded} beat it, ${pct(s.avgExcess ?? 0)} on average`;
   });
-  return `${count} ${count === 1 ? "pick" : "picks"} against the S&P · ${parts.join(" · ")}`;
+  return `${count} ${nouns[count === 1 ? 0 : 1]} against ${against} · ${parts.join(" · ")}`;
 }
