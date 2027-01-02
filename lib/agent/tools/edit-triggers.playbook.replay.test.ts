@@ -13,6 +13,7 @@ import { SELL_ON_A_WATCH } from "@/lib/agent/triggers/condition/actions";
 import type { z } from "zod";
 import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, accountRow, triggerSentences, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { splitRefused } from "@/lib/agent/triggers/each";
 
 const SNDK_CHART = {
   price: 1126.52,
@@ -98,13 +99,13 @@ describe("a chart key in an agent's own trigger", () => {
 
   it("a key the chart can't give today is refused with the reason", async () => {
     const r = await edit({ add: [review("{pivot}")] });
-    expect(ops(r)[0].reason).toBe("Not written: {pivot}: the chart has no base. Write the number from the chart instead, or leave it.");
+    expect(ops(r)[0].reason).toBe("Not written: {pivot}: the chart has no base. Use another key or a line (sma20, sma50, high20), or leave it.");
     expect(stored(r).triggers).toEqual([]);
   });
 
   it("an unknown key is refused, naming the valid ones", async () => {
     const r = await edit({ add: [review("{gapHigh}")] });
-    expect(ops(r)[0].reason).toMatch(/^\{gapHigh\} isn't a key\. The keys are \{pivot\}, \{pivotChase\}, .*\{sellPrice\}; or write the number\.$/);
+    expect(ops(r)[0].reason).toMatch(/^\{gapHigh\} isn't a key\. The keys are \{pivot\}, \{pivotChase\}, .*\{sellPrice\}\.$/);
   });
 
   it("a live line stays a line: below the 50-day average is read at every check", async () => {
@@ -132,10 +133,11 @@ describe("the Writer and the Holding refresh price from the chart: a price is a 
   const price = (value: unknown) => ({ add: [{ action: "REVIEW", predicate: { watch: "price", is: "below", value }, rationale: "r" }] });
 
   it("its schema takes a key or a line for a price, and no number; a % move keeps its number", () => {
-    expect(writerSchema.safeParse(price(1100.53)).success).toBe(false);
-    expect(writerSchema.safeParse(price("{gapDayLow}")).success).toBe(true);
-    expect(writerSchema.safeParse(price("sma50")).success).toBe(true);
-    expect(writerSchema.safeParse({ add: [{ action: "REVIEW", predicate: { watch: "move", is: "near", value: 2, variable: "sma50" }, rationale: "r" }] }).success).toBe(true);
+    const refused = (call: unknown) => splitRefused(writerSchema.parse(call) as never).refused;
+    expect(refused(price(1100.53))[0].reason).toContain("a run never types a price");
+    expect(refused(price("{gapDayLow}"))).toEqual([]);
+    expect(refused(price("sma50"))).toEqual([]);
+    expect(refused({ add: [{ action: "REVIEW", predicate: { watch: "move", is: "near", value: 2, variable: "sma50" }, rationale: "r" }] })).toEqual([]);
     // A typed number on an edit reaches the tool, which refuses it on a price with the fix (below), never dropped silently.
     expect(writerSchema.safeParse({ edit: [{ id: "x", level: 148 }] }).data).toEqual({ edit: [{ id: "x", level: 148 }] });
   });
@@ -175,9 +177,10 @@ describe("After the buy prices from the chart as the Writer does", () => {
       schema = (editTriggers({ runId: "r", userId: "u", accountId: "a", runMode: "AFTER_BUY", analystId: REPLAY_ANALYST_ID, runStock: { ticker: "SNDK", thesisId: THESIS, triggerId: "" } } as never) as unknown as { inputSchema: z.ZodTypeAny }).inputSchema;
     });
     const price = (value: unknown) => ({ add: [{ action: "REVIEW", predicate: { watch: "price", is: "below", value }, rationale: "r" }] });
-    expect(schema.safeParse(price(1100.53)).success).toBe(false);
-    expect(schema.safeParse(price("{swingLow}")).success).toBe(true);
-    expect(schema.safeParse({ add: [{ playbook_trigger: "H2" }] }).success).toBe(true);
+    const refused = (call: unknown) => splitRefused(schema.parse(call) as never).refused;
+    expect(refused(price(1100.53))[0].reason).toContain("a run never types a price");
+    expect(refused(price("{swingLow}"))).toEqual([]);
+    expect(refused({ add: [{ playbook_trigger: "H2" }] })).toEqual([]);
   });
 });
 

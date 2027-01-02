@@ -6,34 +6,39 @@
 
 Built from the code (`lib/agent/knowledge/setups.ts`, `playbook-templates.ts`); don't edit it here.
 
-Buy a great business in two equal halves while it is in a long uptrend, on a quiet pullback to its rising 50-day or a clean breakout. Sell under its last swing low; held for years. A business that earns high returns on its capital keeps adding to what the stock is worth, so time in it is the edge.
+Buy a great business at a fair price, in two equal halves, while it is in a long uptrend: on a quiet pullback to its rising 50-day, a deeper one to its rising 200-day, or a clean breakout. Sell under its last swing low; held for years. A business that earns high returns on its capital keeps adding to what the stock is worth, so time in it is the edge.
 
 **What qualifies:**
 
 - Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%. Where most of that capital is goodwill and intangibles, what it paid for the companies it bought, the bar is read on tangible capital (the same without them): what the business itself earns. The return with them is what its purchases earn, and the case says whether they are earning their price
 - Free cash flow at least 80% of net income over those five years
 - The latest gross margin within 5 points of its five-year high, where the company reports one
-- A business that will be structurally more valuable in 3–5 years
+- Earnings per share that can grow about 10% a year or more for the next five years, from sources the case names: prices, volumes, new products, room to reinvest, fewer shares
 
 **How to read it:**
 
+- The price, as what it pays a year from here: the growth in earnings per share the case can name, plus the dividend yield. Count no rise in its P/E, and take off for a fall where the P/E is well above where the stock has usually traded. About 10% a year or more is a fair price; under that it waits, and the note names the price that would pay it. A P/E on its own, or a strong few months, doesn't say a price is too high
+- When a buy fires and the case hasn't changed, the pullback it waited for is the reason to buy: it needs no fresh news, and a percent or two either way is nothing on a holding of years
 - The case intact: a stock at new highs on a working case is working, not extended
+- A bad quarter or a marked-down stock is a question: has the business broken, or only its price? A business that still clears every line at a lower price is a better buy, once the stock is back above its rising 200-day
 - Failure is the business, never the price: the named invalidation, a guidance cut, a margin break. A watch ends at a Review of the business
 
 **Its rules:**
 
 - Buys in two equal halves: the first buy is half the analyst's trade size, and its add on strength is the second half, once the stock is up 7% from the buy and within 10% of its 52-week high
 - Adds on weakness too, lowering the average: when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average. Never while it trades under its floor
-- Holds through a report, and may buy before one. After a report, a gap down on heavy volume that closes near the day's low keeps it only if every line of the case cleared, with the floor under that day's low
-- Keeps its playbook's floor: it never raises the floor to lock in a gain. A give-back from the high is sold by its analyst's sale rules, not by this playbook
+- Holds through a report, and buys before one: the half first buy is its answer to a quarter nobody can call, so a report ahead is no reason to wait. After a report, a gap down on heavy volume that closes near the day's low keeps it only if every line of the case cleared, with the floor under that day's low
+- Never trims or sells because the price has gone up, and keeps its playbook's floor: it never raises the floor to lock in a gain. A give-back from the high is sold by its analyst's sale rules, not by this playbook
 - In a market flush that leaves it far under its floor, it sells the first bounce, not the low: the Review that finds it there puts the sale on at once, at the broken floor or the 20-day average, whichever is nearer
-- After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average
+- After a sale, when the case survived, it is watched again on its pullback to a rising 50-day or 200-day average
 
 **Triggers on a watch:**
 
 - Buy if above {pivot} and on 1.5× normal volume or more and below {pivotChase} and above the 200-day average. Above the base's high on heavy volume, at most 5% past it, in a long uptrend.
 - Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average. A pullback to a rising 50-day average, in a long uptrend.
+- Buy if within 3% of the 200-day average and the 200-day average is rising and above the 200-day average. The deeper pullback, to a rising 200-day average: a great business marked down while its long uptrend holds.
 - Review every 30 days. A monthly Review of the business between reports.
+- Review if below the 200-day average · only on the close. The long uptrend is in doubt: has the business broken, or only its price?
 
 **Triggers with the buy:**
 
@@ -42,7 +47,7 @@ Buy a great business in two equal halves while it is in a long uptrend, on a qui
 **Triggers at the fill:**
 
 - Review every 30 days. The watch's clock, kept on the holding.
-- Review 42 trading days after the buy. The business checkpoint.
+- Review if below the 200-day average · only on the close. The long uptrend is in doubt: has the business broken, or only its price? A price alone is no reason to sell.
 - Add if up 7% from what we paid and within 10% of the 52-week high. The second half, once the stock proves itself near its high, never on a bounce inside a fall.
 
 ## Why
@@ -68,12 +73,15 @@ Buy a great business in two equal halves while it is in a long uptrend, on a qui
 
 A stock on the playbook that misses moves to the playbook that fits at its next rewrite. Nothing is moved in bulk, and for a stock we hold this is only which playbook fits, never whether to sell.
 
-**Buying.** Every buy waits for the stock above its 200-day average: Weinstein buys a base's breakout only above a rising 30-week average, and Minervini's trend template asks the same. Then a breakout on heavy volume, at most 5% over the base's high (O'Neil wants volume well over normal on the day, and never pays more than 5% past the buy point), or a pullback to the 50-day while the 50-day itself is rising (higher than a month ago by more than half a percent). A compounder buys a great business on a quiet pullback or a clean breakout, never a gap: a gap is the event analysts' trade. The buy comes in two equal halves, as a quality investor builds a planned position; a trader pyramids smaller. The second half waits for the stock to be up 7% on the first and within 10% of its 52-week high: O'Neil and Minervini add to a winner as it proves itself near its highs, never on a bounce inside a fall.
+**The price.** Owning a great business isn't enough: what it pays from here depends on the price. Terry Smith's three steps are buy good companies, don't overpay, do nothing; Polen Capital expects a stock to follow its earnings per share over the years as long as it didn't overpay. So the playbook judges a price by what it pays a year: the growth in earnings per share the case can name, plus the dividend yield, no rise in the P/E counted. About 10% a year, the low end of this playbook's aim, is a fair price. In December 2026 the analyst passed on V at "roughly 28 times this year's earnings" and NDAQ at "27 times earnings", a P/E with nothing to hold it against. AAPL is the case that stays a pass: about 36 times this year's earnings, with this year's estimate 5% over last year's.
 
-**Selling.** The floor sits under the last low the stock held, Weinstein's investor stop, at least the playbook's closest distance under the buy (Settings → Playbook, "Closest to the buy": 2 normal days' moves on the owner's account) and no deeper than the analyst's widest stop (the Secular Compounder's 10%); a deeper low puts the stop at the widest. A nearer low is inside the stock's ordinary days: the dollars at risk are kept small by the half-size first buy, not by a tighter floor. On a winner, a 15% give-back from the high sells. Over five years to Nov 2026, ten well-known quality businesses fell 6% from a high about twice a year and 15% about once a year or less, so the account's 6% trail would sell them on ordinary dips. A close under the 200-day came 2–5 times a year, which is why it is a Review and never the end of a watch: Terry Smith doesn't drop a business for its price, and Weinstein keeps watching a stock he won't buy.
+**Buying.** Every buy waits for the stock above its 200-day average: Weinstein buys a base's breakout only above a rising 30-week average, and Minervini's trend template asks the same. Then a breakout on heavy volume, at most 5% over the base's high (O'Neil wants volume well over normal on the day, and never pays more than 5% past the buy point), or a pullback to the 50-day while the 50-day itself is rising (higher than a month ago by more than half a percent), or a deeper one to within 3% of a rising 200-day. The deeper one is where a great business is marked down with its long uptrend still standing: Chuck Akre treats a disappointing quarter as a chance to buy, Nick Sleep bought more of what had fallen, and Weinstein's investor buys near a rising 30-week average and never under a falling one. A compounder buys a great business on a quiet pullback or a clean breakout, never a gap: a gap is the event analysts' trade. The buy comes in two equal halves, as a quality investor builds a planned position; a trader pyramids smaller. The second half waits for the stock to be up 7% on the first and within 10% of its 52-week high: O'Neil and Minervini add to a winner as it proves itself near its highs, never on a bounce inside a fall.
+
+**Selling.** The floor sits under the last low the stock held, Weinstein's investor stop, at least the playbook's closest distance under the buy (Settings → Playbook, "Closest to the buy": 2 normal days' moves on the owner's account) and no deeper than the analyst's widest stop (the Secular Compounder's 10%); a deeper low puts the stop at the widest. A nearer low is inside the stock's ordinary days: the dollars at risk are kept small by the half-size first buy, not by a tighter floor. On a winner, a 15% give-back from the high sells. Over five years to Nov 2026, ten well-known quality businesses fell 6% from a high about twice a year and 15% about once a year or less, so the account's 6% trail would sell them on ordinary dips. A close under the 200-day came 2–5 times a year, which is why it is a Review, on a watch and a holding alike, and never the end of a watch or a sale: Terry Smith doesn't drop a business for its price, and Weinstein keeps watching a stock he won't buy.
 
 ## Decisions
 
+- **Jan 1, 2027 (the head trader's review).** The words gain how to judge a price, that a buy whose case hasn't changed needs no fresh news, and that a report ahead is no reason to wait; what qualifies names the growth in earnings per share it needs. A buy near a rising 200-day goes on, and a Review on a close under the 200-day, on a watch and a holding. The 42-day Review comes off: the monthly Review and the looks around each report already cover it, and no investor in this style looks on a day count from the buy. Replayed on 89 large quality businesses, 2022 to 2026, with today's sale rules, the triggers alone changed little: 8.0% a year on the money in use before, 8.3% after, against 10.0% for the S&P on the same days. The list was picked from today's good businesses, so read the two against each other, not as a return to expect.
 - **Dec 18, 2026 (ER-222, the owner's yes).** The return test reads a business whose capital is mostly goodwill and intangibles on its tangible capital, the business's own return, and the return with them says what its purchases earn. The quality numbers gain return on tangible capital and goodwill and intangibles' share of capital, for every business that files them (`goodwill`, `intangibles` on the filed balance sheet, `lib/market-data/finnhub-financials.ts`). On Dec 17 a trigger run sent ICE to the Writer for a playbook and the refresh could only say no: 8.4% on capital, while the business earns 84% on its tangible capital. The market replay's who-belongs check reads the same line: the bar on capital as filed, or on tangible capital where goodwill and intangibles are over half of it.
 - **Dec 18, 2026 (ER-226, the owner's yes).** A buy's floor goes at least the playbook's distance under the buy, under the next low past it when the nearest low is closer, and half size keeps the dollars small; a closer floor stays the analyst's call when its note says why in numbers. The words changed (When the stop doesn't fit the buy, buying.md, and this playbook's floor line), not the code: ABBV on Dec 16 kept a floor 0.6 of a normal day under its buy, and LLY on Dec 14 one 0.43 under, to keep the dollars small, after the reply to the buy said the playbook's 2.
 - **Dec 9, 2026 (the playbook reviews, the owner's yes: words and triggers say the same thing).** The 15% give-back from the high is not one of this playbook's triggers: it is the Secular Compounder's own sale rule, on its Triggers tab. What it is no longer promises that sale, and its rule says a give-back is its analyst's sale rules' to sell.
@@ -92,5 +100,6 @@ A stock on the playbook that misses moves to the playbook that fits at its next 
 ## Open questions
 
 - **The floor following the lows.** A floor moves up only when an analyst raises it at a Review. A live "last swing low" line would move it with no run. Unit 1.2.
-- **Stop when buying.** The account's 6% applies to the Secular Compounder, so a new compounder buy still gets a sale 6% under it until the setting is off on that analyst. The owner's setting.
+- **The 15% give-back sale.** The analyst's and the account's rule, the owner's setting. In the same replay it made most of the difference: 8.3% a year with it, 28.8% without (16.4% leaving out the five best stocks, against 14.8% for the S&P on the same days). A wider one, 25% or 35%, landed between.
+- **A Review at 20% under the 52-week high.** No trigger can say it yet, so the 200-day stands in.
 - **WST** misses only on cash and margin, while its capital spending ran high. Look again after its fiscal 2026 report in February.

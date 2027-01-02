@@ -16,7 +16,8 @@
  *    The first run fills the year; a missed night heals the next.
  * 5. Days older than the window go. Then each stock's market cap, last
  *    evening's moved by its own prices.
- * 6. Every company's reports, past and coming, from Finnhub's calendar
+ * 6. Every company's reports, past and coming, from Finnhub's calendar, and
+ *    a dated version of each whenever its estimates or results change
  *    (lib/market-data/report-results.ts).
  * 7. Every company's reported figures from the SEC's XBRL frames: twelve
  *    quarters and three years, one step a frame, each written over its stored
@@ -171,7 +172,7 @@ export const marketPrices = inngest.createFunction(
       for (const [a, b] of windows(from, daysBefore(today, -REPORTS_AHEAD_DAYS))) {
         const rows = await readWindow(a, b);
         if (rows == null) failed.push(`${a}..${b}`);
-        else saved += await saveWindow(a, b, rows);
+        else saved += await saveWindow(a, b, rows, today);
       }
       return { from, saved, failed, pruned: await pruneOldReports(today) };
     });

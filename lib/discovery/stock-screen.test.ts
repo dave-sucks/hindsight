@@ -117,14 +117,14 @@ describe("the company's figures", () => {
 
   it("the Quarter cell marks a last report that is of a later quarter than the figures", () => {
     // JBL on Dec 30, 2026: figures through Aug 31, and the Dec 16 report of the quarter ended Nov 30.
-    expect(quarterCell("2026-08-31", "2026-12-16")).toBe("2026-08-31 (new quarter not filed yet)");
+    expect(quarterCell("2026-08-31", "2026-12-16")).toBe("2026-08-31 (newer quarter not in these figures)");
     // The Sep 24 report was of the Aug 31 quarter itself.
     expect(quarterCell("2026-08-31", "2026-09-24")).toBe("2026-08-31");
     expect(quarterCell("2026-09-30", null)).toBe("2026-09-30");
     expect(quarterCell(null, "2026-12-16")).toBe("—");
   });
 
-  it("a company whose newer quarter is not filed still matches a figure filter, on its filed quarter", () => {
+  it("a company with a newer quarter not in its figures still matches a figure filter, on the quarter they are of", () => {
     const jbl = stock("JBL", { revenueGrowthQ: 18.5, lastQuarterEnd: "2026-08-31", lastReportDate: "2026-12-16" });
     expect(runStockScreen([jbl], args({ ranges: { revenue_growth: { min: 10 } } })).shown.map((s) => s.ticker)).toEqual(["JBL"]);
   });

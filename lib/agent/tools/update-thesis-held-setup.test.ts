@@ -193,7 +193,7 @@ describe("update_thesis — a held stock gets its playbook's fill templates when
     mockWriteThesisUpdate.mockClear();
   });
 
-  it("ABT: naming compounder accumulation writes the fill templates it lacks (the 42-session checkpoint, the add at 7% from what we paid), and touches nothing else", async () => {
+  it("ABT: naming compounder accumulation writes the fill templates it lacks (the Review under the 200-day, the add at 7% from what we paid), and touches nothing else", async () => {
     mockThesisFindUnique.mockResolvedValueOnce(abtRow());
     const result = await tool().execute({
       thesis_id: "cmspld5md000504l72u7ft9ve",
@@ -216,7 +216,7 @@ describe("update_thesis — a held stock gets its playbook's fill templates when
     expect(next!.slice(0, ABT_TRIGGERS.length)).toEqual(healed);
     // Its own 30-day clock fills the playbook's clock kind, so that one isn't written.
     expect(next!.slice(ABT_TRIGGERS.length).map((t) => [t.action, t.predicate])).toEqual([
-      ["REVIEW", { watch: "from_date", is: "after", value: 42, variable: "buy" }],
+      ["REVIEW", { watch: "price", is: "below", variable: "sma200", settings: { close: true } }],
       ["ADD", { match: "all", conditions: [{ watch: "move", is: "above", value: 7, variable: "entry" }, { watch: "move", is: "near", value: 10, variable: "high52" }] }],
     ]);
 

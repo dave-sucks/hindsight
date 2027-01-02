@@ -32,9 +32,12 @@ const callNow = (t: Ticker) => {
   return oldLevelFieldsAsTriggerOps(fx.call, (fx.thesis.triggers ?? []) as unknown as Trigger[], String(fx.thesis.direction ?? "LONG"), { held: fx.thesis.status === "HOLDING" });
 };
 
-/** The call as the morning run makes it now, through the SDK's loop to the real tools (sendAsTheRunWould); a call its schema refuses comes back in toolErrors. */
+/** The call as the morning run makes it now, through the SDK's loop to the real tools (sendAsTheRunWould); each typed price comes back refused in trigger_ops. */
 const sentVerbatim = (t: Ticker) => sendAsTheRunWould(callNow(t), { seed: seedFor(t), ctx: morning, quotes: { [t]: entry(t).price }, keepToolErrors: true });
 const KEY_FIX = "A price is a chart key";
+/** The adds refused for a typed price. */
+const typedPrices = (save: { result: { data?: Record<string, unknown> | null } }) =>
+  ((save.result.data?.trigger_ops ?? []) as Array<{ op: string; ok: boolean; reason?: string }>).filter((o) => o.op === "add" && !o.ok && o.reason?.includes("a run never types a price")).length;
 
 const SAVE_LACKS = ["price_at_time", "snapshot", "scoring", "variant_view"];
 
@@ -51,10 +54,11 @@ describe("four real morning calls, sent verbatim through the SDK's loop to the m
     expect(written(save.db).filter((u) => u.rationale).map((u) => u.rationale)).toEqual([entry("MU").call.rationale]);
   });
 
-  it("ABT 10-07, watched: sent price_at_time and the snapshot; the plan's three typed prices are refused by the schema, nothing on the row moves, the note lands", async () => {
+  it("ABT 10-07, watched: sent price_at_time and the snapshot; the plan's three typed prices are refused, nothing on the row moves, the note lands", async () => {
     const { received, save, toolErrors } = await sentVerbatim("ABT");
     for (const f of ["price_at_time", "snapshot"]) expect([f, f in entry("ABT").call, f in received]).toEqual([f, true, false]);
-    expect(toolErrors.map((e) => e.toolName)).toEqual(["edit_triggers"]);
+    expect(toolErrors).toEqual([]);
+    expect(typedPrices(save)).toBe(3);
     expect(save.crashed).toBe(false);
     const row = save.db.store.thesis[0];
     for (const price of ["$100.60", "$135", "$95.48"]) expect(triggerSentences(row).join(" | ")).not.toContain(price);
@@ -62,15 +66,17 @@ describe("four real morning calls, sent verbatim through the SDK's loop to the m
     expect(row.triggers).toEqual(entry("ABT").thesis.triggers);
   });
 
-  it("DOCU 10-07, sold the day before: back on watch lands (watch_again); its typed plan is refused by the schema, and no ratio is a rule (2026-11-04)", async () => {
+  it("DOCU 10-07, sold the day before: back on watch lands (watch_again); its three typed prices are refused and its 14-day look lands; no ratio is a rule (2026-11-04)", async () => {
     const { received, calls, save, toolErrors } = await sentVerbatim("DOCU");
     expect(calls[0]).toBe("watch_again");
     expect(received).not.toHaveProperty("price_at_time");
-    expect(toolErrors.map((e) => e.toolName)).toEqual(["edit_triggers"]);
+    expect(toolErrors).toEqual([]);
+    expect(typedPrices(save)).toBe(3);
     expect(save.crashed).toBe(false);
     const row = save.db.store.thesis[0];
     expect(row).toMatchObject({ status: "WATCHING", retiredReason: null });
     expect(triggerSentences(row).join(" | ")).not.toContain("$74.10");
+    expect(triggerSentences(row)).toContain("Review every 14 days");
     expect(JSON.stringify(save.result)).not.toMatch(/\d\.\d\d:1|2:1 minimum/);
   });
 
@@ -160,8 +166,8 @@ describe("the price a typed buy move reads for itself (the owner's chat)", () =>
 
 describe("DOCU 10-07: back on watch (step 12, part 3; the ratio is not a rule since 2026-11-04)", () => {
   it("the sold fill is not read as a buy: with its typed plan refused, the watch has no buy, never one from the fill", async () => {
-    const { save, toolErrors } = await sentVerbatim("DOCU");
-    expect(toolErrors.map((e) => e.toolName)).toEqual(["edit_triggers"]);
+    const { save } = await sentVerbatim("DOCU");
+    expect(typedPrices(save)).toBe(3);
     const row = save.db.store.thesis[0];
     expect(row).toMatchObject({ status: "WATCHING" });
     expect(triggerSentences(row).join(" | ")).not.toMatch(/Buy if (above|below) \$74\.10/);

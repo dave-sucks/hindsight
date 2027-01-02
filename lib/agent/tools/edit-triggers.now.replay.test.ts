@@ -13,6 +13,7 @@
  */
 import type { z } from "zod";
 import { replayTool, thesisRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
+import { splitRefused } from "@/lib/agent/triggers/each";
 
 const THESIS = "panw_watch";
 const RUN = { runMode: "INTRADAY_TACTICAL", analystId: REPLAY_ANALYST_ID, runStock: { ticker: "PANW", thesisId: THESIS, triggerId: "" } };
@@ -70,8 +71,9 @@ describe("a removal says why", () => {
       const { editTriggers } = await import("./edit-triggers");
       schema = (editTriggers({ runId: "r", userId: "u", accountId: "a", ...RUN } as never) as unknown as { inputSchema: z.ZodTypeAny }).inputSchema;
     });
-    expect(schema.safeParse({ remove: [{ id: "buy" }] }).success).toBe(false);
-    expect(schema.safeParse({ remove: [{ id: "buy", reason: "The base broke." }] }).success).toBe(true);
+    const refused = (remove: unknown[]) => splitRefused(schema.parse({ remove }) as never).refused;
+    expect(refused([{ id: "buy" }])).toEqual([expect.objectContaining({ op: "remove", id: "buy", ok: false, reason: expect.stringMatching(/^reason: /) })]);
+    expect(refused([{ id: "buy", reason: "The base broke." }])).toEqual([]);
   });
 });
 

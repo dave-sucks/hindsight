@@ -93,8 +93,8 @@ export interface EstimateRow {
   eps_estimate_average_30_days_ago: string | null;
 }
 
-/** A stock's estimates, every quarter and year Alpha Vantage has; none is an answer. Throws with no key or on a refusal. A refusal comes back as 200 with a message that repeats the key, so none of it is in the error. */
-export async function alphaVantageEstimates(ticker: string): Promise<EstimateRow[]> {
+/** Alpha Vantage's reply for a stock, as received. Throws with no key or on a refusal. A refusal comes back as 200 with a message that repeats the key, so none of it is in the error. */
+export async function alphaVantageReply(ticker: string): Promise<{ estimates?: EstimateRow[] }> {
   const key = process.env.ALPHA_VANTAGE_API_KEY;
   if (!key) throw new Error("ALPHA_VANTAGE_API_KEY is not set");
   const res = await fetch(`https://www.alphavantage.co/query?function=EARNINGS_ESTIMATES&symbol=${encodeURIComponent(ticker.toUpperCase())}&apikey=${key}`, {
@@ -104,7 +104,23 @@ export async function alphaVantageEstimates(ticker: string): Promise<EstimateRow
   if (!res.ok) throw new Error(`alphavantage HTTP ${res.status}`);
   const json = (await res.json()) as { estimates?: EstimateRow[] };
   if (!json.estimates && Object.keys(json).length > 0) throw new Error("alphavantage refused: the key, 25 a day or 1 a second");
-  return json.estimates ?? [];
+  return json;
+}
+
+/** A stock's estimates, every quarter and year Alpha Vantage has; none is an answer. */
+export async function alphaVantageEstimates(ticker: string): Promise<EstimateRow[]> {
+  return (await alphaVantageReply(ticker)).estimates ?? [];
+}
+
+/** Of one stock's stored pulls, the latest stored before `moment`; null when none was. */
+export function latestPullBefore<P extends { pulledAt: Date }>(pulls: P[], moment: Date): P | null {
+  return pulls.filter((p) => p.pulledAt < moment).sort((a, b) => b.pulledAt.getTime() - a.pulledAt.getTime())[0] ?? null;
+}
+
+/** Whether a stored pull's payload carries the vendor's quarters and years, each with its last day and its horizon. */
+export function hasEstimates(payload: unknown): payload is { estimates: Pick<EstimateRow, "date" | "horizon">[] } {
+  const rows = (payload as { estimates?: unknown } | null)?.estimates;
+  return Array.isArray(rows) && rows.every((r) => typeof r?.date === "string" && typeof r?.horizon === "string");
 }
 
 /**

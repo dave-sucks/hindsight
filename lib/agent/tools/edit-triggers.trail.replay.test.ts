@@ -10,6 +10,7 @@
 import type { z } from "zod";
 import { replayTool, thesisRow, positionRow, openingOrderRow, agentConfigRow, accountRow, REPLAY_ANALYST_ID, type Row } from "@/lib/replay";
 import type { Trigger } from "@/lib/agent/triggers/types";
+import { splitRefused } from "@/lib/agent/triggers/each";
 
 const THESIS = "nvda_holding";
 const NVDA_POSITION = positionRow({ symbol: "NVDA", avgCost: 214.1, quantity: 20, initialQty: 20, environment: "LIVE" });
@@ -76,9 +77,9 @@ describe("a % move that doesn't fit says which field and the fix, on an edit and
     const schema = await schemaOf();
     const out: string[] = [];
     for (const args of [{ edit: [{ id: "e9a2", condition, reason: "r" }] }, { add: [{ action: "EXIT", condition, reason: "r" }] }]) {
-      const parsed = schema.safeParse(args);
-      expect(parsed.success).toBe(false);
-      if (!parsed.success) out.push(parsed.error.issues.map((i) => i.message).join(" "));
+      const { refused } = splitRefused(schema.parse(args) as never);
+      expect(refused).toHaveLength(1);
+      out.push(refused[0].reason!);
     }
     return out;
   };

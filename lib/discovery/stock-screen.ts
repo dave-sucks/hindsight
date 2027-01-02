@@ -94,7 +94,7 @@ export const NUMERIC_FIELDS: readonly NumericField[] = [
 export const FIGURE_KEYS: ReadonlySet<string> = new Set(["revenue_growth", "revenue_growth_ttm", "eps_growth", "eps_growth_ttm", "growth_change", "gross_margin", "operating_margin", "operating_margin_change", "roe", "fcf_margin"]);
 
 /** The words a Quarter cell carries when the last report is of a quarter the figures don't hold yet. */
-export const NOT_FILED = "new quarter not filed yet";
+export const NEWER_QUARTER = "newer quarter not in these figures";
 
 /** The yes/no filters: an average rising over the last month, as the trend measure reads it. */
 export const BOOLEAN_FIELDS = [
@@ -147,11 +147,11 @@ const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T
 /** A report dated more than this many days after a quarter's end is of a later quarter: a quarter is reported within about 60 days, the next one no sooner than about 100. */
 const REPORT_LAG_DAYS = 95;
 
-/** The Quarter cell: the quarter end the row's figures are of, marked when the last report is of a later quarter whose filing the figures don't hold yet. */
+/** The Quarter cell: the quarter end the row's figures are of, marked when the last report is of a later quarter than those figures. */
 export function quarterCell(lastQuarterEnd: unknown, lastReportDate: unknown): string {
   if (typeof lastQuarterEnd !== "string") return "—";
   const newer = typeof lastReportDate === "string" && daysBetween(lastQuarterEnd, lastReportDate) > REPORT_LAG_DAYS;
-  return newer ? `${lastQuarterEnd} (${NOT_FILED})` : lastQuarterEnd;
+  return newer ? `${lastQuarterEnd} (${NEWER_QUARTER})` : lastQuarterEnd;
 }
 
 /**
