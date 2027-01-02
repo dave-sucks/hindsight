@@ -7,7 +7,7 @@ jest.mock("@/lib/prisma", () => ({
     $transaction: (ops: unknown[]) => mockTransaction(ops),
   },
 }));
-import { CALENDAR_CAP, lastSeenBeforeReport, newVersions, readFrom, readWindow, saveWindow, windows, type ReportVersion } from "./report-results";
+import { CALENDAR_CAP, lastSeenBeforeReport, newVersions, readFrom, readWindow, saveWindow, windows, type ReportVersion, type StoredReportVersion } from "./report-results";
 import type { EarningsReport } from "@/lib/agent/triggers/earnings";
 
 const rep = (symbol: string, reportDate: string): EarningsReport => ({
@@ -126,20 +126,41 @@ describe("saveWindow", () => {
 });
 
 describe("lastSeenBeforeReport", () => {
-  it("is the latest version seen before the report date with no result yet", () => {
-    const versions = [
-      version("2026-12-10", { epsActual: 1.3, revenueActual: 110 }),
-      version("2026-12-09", { epsEstimate: 1.2 }),
-      version("2026-12-01"),
-    ];
-    expect(lastSeenBeforeReport(versions)).toEqual(version("2026-12-09", { epsEstimate: 1.2 }));
+  // Stored at 17:31 New York on the evening it was seen.
+  const kept = (seenAt: string, values: Partial<StoredReportVersion> = {}): StoredReportVersion => ({ ...version(seenAt), storedAt: new Date(`${seenAt}T22:31:00Z`), ...values });
+
+  it("is the latest version seen before the release with no result yet, with the moment it was stored", () => {
+    const versions = [kept("2026-12-10", { epsActual: 1.3, revenueActual: 110 }), kept("2026-12-09", { epsEstimate: 1.2 }), kept("2026-12-01")];
+    const last = lastSeenBeforeReport(versions, "2026-12-10");
+    expect(last).toEqual(kept("2026-12-09", { epsEstimate: 1.2 }));
+    expect(last!.storedAt).toEqual(new Date("2026-12-09T22:31:00Z"));
   });
 
-  it("leaves out a version seen on the report date or carrying a result", () => {
-    expect(lastSeenBeforeReport([version("2026-12-10"), version("2026-12-09", { revenueActual: 110 })])).toBeNull();
+  it("goes by the verified release when the vendor's date is later: released the 17th, listed for the 19th", () => {
+    const listed = { reportDate: "2026-12-19" };
+    const versions = [kept("2026-12-18", listed), kept("2026-12-17", listed), kept("2026-12-16", listed)];
+    expect(lastSeenBeforeReport(versions, "2026-12-17")?.seenAt).toBe("2026-12-16");
+  });
+
+  it("still holds to the vendor's date when that is the earlier one", () => {
+    expect(lastSeenBeforeReport([kept("2026-12-10"), kept("2026-12-09")], "2026-12-12")?.seenAt).toBe("2026-12-09");
+  });
+
+  it("never returns a version seen on the release date", () => {
+    expect(lastSeenBeforeReport([kept("2026-12-09")], "2026-12-09")).toBeNull();
+  });
+
+  it("never returns a version carrying a result", () => {
+    expect(lastSeenBeforeReport([kept("2026-12-09", { epsActual: 1.3 }), kept("2026-12-08", { revenueActual: 110 })], "2026-12-10")).toBeNull();
+  });
+
+  it("never returns a version stored on the release date by a run that started the evening before", () => {
+    // 23:50 New York on the 9th is before the release; 00:30 on the 10th is not.
+    expect(lastSeenBeforeReport([kept("2026-12-09", { storedAt: new Date("2026-12-10T04:50:00Z") })], "2026-12-10")?.seenAt).toBe("2026-12-09");
+    expect(lastSeenBeforeReport([kept("2026-12-09", { storedAt: new Date("2026-12-10T05:30:00Z") })], "2026-12-10")).toBeNull();
   });
 
   it("is null when we never saw the report before it came", () => {
-    expect(lastSeenBeforeReport([])).toBeNull();
+    expect(lastSeenBeforeReport([], "2026-12-10")).toBeNull();
   });
 });

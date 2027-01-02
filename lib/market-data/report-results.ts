@@ -17,13 +17,13 @@
  * ReportResult holds the latest values only. Every value we saw on the way is
  * kept in ReportResultVersion: a row is added for a symbol and report date when
  * it is first seen and whenever any value differs from its latest version, with
- * the evening we saw it. The import never updates or deletes one.
+ * the evening we saw it and the moment we stored it. The import never updates or deletes one.
  */
 
 import { prisma } from "@/lib/prisma";
 import { readCalendarRows } from "@/lib/market-data/earnings-calendar";
 import type { EarningsReport } from "@/lib/agent/triggers/earnings";
-import { daysBefore } from "@/lib/market-data/market-prices";
+import { daysBefore, nyDate } from "@/lib/market-data/market-prices";
 import type { ReportRow } from "@/lib/market-data/screen-row";
 
 /** Finnhub's most rows in one reply. */
@@ -50,6 +50,11 @@ export interface ReportVersion {
   revenueEstimate: number | null;
   quarter: number | null;
   year: number | null;
+}
+
+/** A version as read back, with the moment we stored it. */
+export interface StoredReportVersion extends ReportVersion {
+  storedAt: Date;
 }
 
 const VERSION_VALUES = ["hour", "epsActual", "epsEstimate", "revenueActual", "revenueEstimate", "quarter", "year"] as const;
@@ -121,14 +126,20 @@ export function newVersions(tonight: Omit<ReportVersion, "seenAt">[], stored: Re
 }
 
 /**
- * The estimates as last seen before the report, from one report's versions:
- * the latest one seen before its report date with no result yet. Null when we
- * never saw one.
+ * The latest estimates we can call pre-release, or null: seen and stored
+ * before both `releaseDate` and the vendor's own report date (New York
+ * days), with no result yet. One version is kept an evening, about 17:30 New
+ * York, so this is the prior evening's at the latest, and a revision made
+ * and reversed within a day, or made the morning of a report, is never seen.
+ * `releaseDate` (YYYY-MM-DD, New York) is the day the company itself released, checked by the caller (its SEC filing, say), never the calendar's: the vendor's date is often wrong.
  */
-export function lastSeenBeforeReport(versions: ReportVersion[]): ReportVersion | null {
-  let last: ReportVersion | null = null;
+export function lastSeenBeforeReport(versions: StoredReportVersion[], releaseDate: string): StoredReportVersion | null {
+  let last: StoredReportVersion | null = null;
   for (const v of versions) {
-    if (v.seenAt >= v.reportDate || v.epsActual != null || v.revenueActual != null) continue;
+    if (v.epsActual != null || v.revenueActual != null) continue;
+    // A run retried past midnight still stamps the evening it started, so the stored day counts too.
+    const day = nyDate(v.storedAt);
+    if ([v.seenAt, day].some((d) => d >= releaseDate || d >= v.reportDate)) continue;
     if (!last || v.seenAt > last.seenAt) last = v;
   }
   return last;
