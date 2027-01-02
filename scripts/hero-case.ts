@@ -81,6 +81,7 @@ import { prisma } from "@/lib/prisma";
 import { isMarketOpen } from "@/lib/market-hours";
 import { grade, saleLoosened, salePricesShown } from "@/lib/agent/yardstick/grade";
 import { score, type Call, type Expect } from "@/lib/agent/yardstick/action";
+import { turnCalls } from "@/lib/agent/yardstick/turn-calls";
 import { explainOldShape, thesesIn, todayWithNoteless, waitsForNote } from "@/lib/agent/yardstick/old-shape";
 import { getThesesDataToday, inTodaysWords, rowToday, sentFactToday, sentFactsToday } from "@/lib/agent/yardstick/todays-words";
 import { workListMessage } from "@/lib/agent/work-list-check";
@@ -325,10 +326,9 @@ async function tailorTurns(o: {
     usage.out += r.usage.outputTokens ?? 0;
     if (r.text.trim()) text += `\n${r.text}`;
     const all = r.toolCalls as Array<{ toolCallId: string; toolName: string; input: unknown; invalid?: boolean; error?: unknown }>;
-    for (const t of all) {
-      if (t.invalid) invalid.push({ tool: t.toolName, error: String((t.error as Error)?.message ?? t.error).slice(-600) });
-      else calls.push({ toolName: t.toolName, input: t.input });
-    }
+    const turn = turnCalls(all);
+    calls.push(...turn.calls);
+    invalid.push(...turn.invalid);
     messages.push(...(r.response.messages as ModelMessage[]));
     if (!all.length) break;
     const answered = new Set((r.response.messages as ModelMessage[]).flatMap((m) => (m.role === "tool" ? (m.content as Array<{ toolCallId?: string }>).map((p) => p.toolCallId) : [])));
@@ -1049,10 +1049,9 @@ async function runAccountCase(name: string, c: HeroCase, runs: number, writtenPa
         tokensIn += r.usage.inputTokens ?? 0;
         tokensOut += r.usage.outputTokens ?? 0;
         const all = r.toolCalls as Array<{ toolCallId: string; toolName: string; input: unknown; invalid?: boolean; error?: unknown }>;
-        for (const t of all) {
-          if (t.invalid) invalid.push({ tool: t.toolName, error: String((t.error as Error)?.message ?? t.error).slice(-400) });
-          else calls.push({ toolName: t.toolName, input: t.input });
-        }
+        const read = turnCalls(all);
+        calls.push(...read.calls);
+        invalid.push(...read.invalid);
         if (!all.length) {
           said = r.text;
           break;

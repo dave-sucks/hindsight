@@ -13,6 +13,7 @@ jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 import { zodSchema } from "ai";
 import type { z } from "zod";
 import { editTriggers } from "./edit-triggers";
+import { splitRefused } from "@/lib/agent/triggers/each";
 
 const stock = { runStock: { ticker: "X", thesisId: "t", triggerId: "" } };
 const CALLERS: Record<string, object> = {
@@ -52,6 +53,7 @@ describe("edit_triggers' schema, as each caller is sent it", () => {
 
 describe("production calls of Dec 1–9 parse to the ops they made", () => {
   const parse = (who: string, input: unknown) => schemaFor(CALLERS[who]).parse(input);
+  const refused = (who: string, input: unknown) => splitRefused(parse(who, input) as never).refused;
 
   it("a trigger run's price moved to a line's key, sent under the old names", () => {
     expect(parse("a trigger run", { edit: [{ id: "a1", rationale: "Only on a pullback to the rising support.", price: "{sma50}" }] })).toEqual({
@@ -125,12 +127,12 @@ describe("production calls of Dec 1–9 parse to the ops they made", () => {
     expect(parse("the morning run", add("high20"))).toEqual({ thesis_id: "t6", add: [{ predicate: { watch: "price", is: "above", variable: "high20" }, action: "REVIEW", rationale: "A new high." }] });
     // The 52-week low is a key and no line a price reads, so its bare name can only be the key.
     expect(parse("the morning run", add("low52"))).toEqual({ thesis_id: "t6", add: [{ predicate: { watch: "price", is: "above", value: "{low52}" }, action: "REVIEW", rationale: "A new high." }] });
-    for (const value of ["price", "gapHigh"]) expect(schemaFor(CALLERS["the morning run"]).safeParse(add(value)).success).toBe(false);
-    expect(schemaFor(CALLERS["the morning run"]).safeParse({ thesis_id: "t6", edit: [{ id: "a1", value: "high20", reason: "A new high." }] }).success).toBe(false);
+    for (const value of ["price", "gapHigh"]) expect(refused("the morning run", add(value))).toHaveLength(1);
+    expect(refused("the morning run", { thesis_id: "t6", edit: [{ id: "a1", value: "high20", reason: "A new high." }] })).toHaveLength(1);
   });
 
   it("an agent run's typed price is refused as before, naming the fix", () => {
-    const r = schemaFor(CALLERS["the morning run"]).safeParse({ thesis_id: "t4", add: [{ predicate: { watch: "price", is: "above", value: 313.49 }, action: "REVIEW", rationale: "Back above the swing high." }] });
-    expect(r.success).toBe(false);
+    const r = refused("the morning run", { thesis_id: "t4", add: [{ predicate: { watch: "price", is: "above", value: 313.49 }, action: "REVIEW", rationale: "Back above the swing high." }] });
+    expect(r.map((o) => o.reason)).toEqual([expect.stringMatching(/^condition: For price, a run never types a price: write a chart key/)]);
   });
 });
