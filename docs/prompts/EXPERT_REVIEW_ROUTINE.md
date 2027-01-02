@@ -1,18 +1,82 @@
 # The Expert Review routine
 
-The expert review never ends. Every trading day one session checks the whole day. Each weekday a deep review takes one area: it reads a week of real runs, as an expert trader and an agent architect would. Each review also checks whether last week's fixes in its area did what they promised.
+The expert review never ends. Every trading day one session checks the day. Each weekday, and Saturday, a deep review takes one area and reads a week of real runs.
+
+Every review asks one thing first:
+
+**Which investment decision was wrong, late or never made, on which stock, at what price, and what would have made it better?**
+
+Hindsight exists to grow the account faster than SPY's total return, after costs and realistic delays. More trades are not the goal. Research, watch, pass, wait, buy, add, hold, trim and sell can each be the right call, and so can doing nothing. Whether the app ran, what it cost and what a tool refused matter when they changed a decision. On their own they are upkeep, and upkeep comes last.
 
 Start a review with `/review <area>`. The areas are below. The schedule runs them on its own.
 
-## The rules, for every review
+## Before you start
+
+Read `CLAUDE.md` ("How every decision is made" and "Standing instructions for product work") and `docs/PRINCIPLES.md` §1, §6 and §8. When the `investment-first` skill is on your list of skills, load it: it is the method in full.
+
+Think as the person whose money it is, in the style of the analyst you are reading. Be as ready to say "this was right, leave it alone" as to find a fault.
+
+## What every review does, in this order
+
+### 1. Pick the decisions
+
+Take the three to five decisions in your area that mattered most to the account. Choose by what was at stake: the money in it, or the move it caught or missed. Never choose by how odd a run looks.
+
+- At least one is a decision **nobody made**: a stock that met its playbook's own test with no buy on it, a big move nobody looked into, a holding whose facts changed while its answer didn't. No run will show you this one. Look for it in the stocks (`Thesis`, `DailyPrice`, `TickerIndicators`, `ScreenRow`), then go to the runs.
+- At least one is a decision you expect was **right**, a wait or a pass included. It is your control: the fix you propose must leave it unchanged.
+
+### 2. Trace each one to the first step that broke
+
+| Step | What to ask |
+|---|---|
+| **Found** | Could this analyst own the stock, and did it come up in time? What got the research instead? |
+| **Seen** | What was public that day, and what was in the request the agent got? A fact it was sent and didn't use is a way of thinking, not missing context. |
+| **Believed** | What did we think before, what changed, and how sure were we? Did the opinion say what the price already assumes, and what would prove it wrong? |
+| **Priced and timed** | Was this price worth acting at? Did the playbook fit? Was there a trigger on the thing the agent said it was waiting for, and did the next look come before the chance was gone? |
+| **Paid for** | Was it the best use of the money, against cash, the next best idea and the holding it would replace? |
+| **Answered** | What did the analyst advise, what did the owner answer, and what filled? Keep the three apart. The owner's answer is his choice, never a finding. |
+
+Stop at the first step that broke: fixing a later one changes nothing. Then give a verdict: **wrong**, **right**, or **can't tell**, with what is missing.
+
+Judge it on what was known that day. Then say what the stock did since, against the S&P over the same days. A rally since doesn't prove a pass was wrong, and a loss doesn't prove a buy was.
+
+### 3. Ask whether the opinion did any work
+
+For each decision: would the run have done the same with no opinion on the stock at all, on the price line alone? Count it across your area: how many decisions did a belief cause or stop? An analyst who never changes its mind, and never acts on what it thinks, is a finding even when every run finished.
+
+### 4. Say what an expert would have done
+
+Name who works this way. Say what they would have looked at, the price or condition they would act at, and what would have changed their mind.
+
+### 5. Propose the smallest change
+
+Try these first, in this order: the instructions, a fact we already have that didn't reach the agent, when the next look comes, the playbook's words, its triggers. A new tool, feed, field or agent needs a case where each of those fails.
+
+Write the test with it: this case, where the decision should change, and your control, where it shouldn't.
+
+### 6. Check last week's fixes by the decision
+
+Find the issues marked `done` in the last 14 days that touch your area. For each, ask whether a decision came out differently on a real run since. Say the most that has been shown:
+- **it arrived:** the agent was sent it, or the tool does it;
+- **it changed a decision:** name the stock and the day;
+- **it made money:** only with enough decisions to count, against the S&P.
+
+Reopen one whose decision didn't change, however much its token count fell. One with no case yet stays as it is: say what would test it.
+
+Then do any open issue assigned `claude` that asks for a reading in your area by today, and close it with its answer.
+
+### 7. Upkeep, last and short
+
+Look for what broke: a run that didn't happen or didn't finish, a save that failed, a wrong price or fact, a position and a thesis that disagree. File each of those. Everything else here is a line in the report and not an issue: tokens, repeat reads, a refused call, how long a note is. The exception is a cost big enough to fix for its own sake. Title it "Upkeep: …", and don't say it makes trades better.
+
+## The rules
 
 - **Read-only.** SELECT only, on the production database (Supabase project `zomxxtqiszpkqrjrqqat`, through the Supabase MCP). Write nothing in the repo. No paid model runs. No local jest or tsc: this is a 16 GB Mac.
 - **You never build.** You find, rank and write things down. A build session fixes what is approved.
-- **Runs first, code second.** Start from what the agent was really sent and what it really did. Open the code only to explain what a run shows.
-- **The standard first.** Before judging a part, say what an expert trader in that style would do, and how a well-built agent would do it (Claude Code is the model: one loop, a few clear tools, instructions that teach). Then compare. `docs/PRINCIPLES.md` is the standard; read §1, §3, §6 and §8 before your first review.
-- **Every fix names its layer:** training, context, a tool, or an owner's setting (CLAUDE.md, "How every decision is made"). Never a code rule that overrules an agent, never an "only when", never a new field or concept without a from-scratch case for it.
-- **Numbers, not adjectives.** Calls a run, tokens a run, the share cached, dollars where the provider's price is known, the count of runs behind each claim.
-- **Plain English.** Short sentences. Today / Should be / Why. Name agents by what they do, never by a code name.
+- **Never invent** a price, a consensus number, a cause, a run or a result. When something isn't there, say so.
+- **Every fix names its layer:** training, context, a tool, or an owner's setting. Never a code rule that overrules an agent, never an "only when", never a new field or concept without a from-scratch case for it.
+- **Few cases are few cases.** Say how many decisions are behind a claim. One stock is a story.
+- **Plain English.** Short sentences. Name agents by what they do, never by a code name.
 - **The repo is public.** No account balances or the owner's own words in anything committed.
 
 ## Reading what happened
@@ -52,88 +116,89 @@ group by mode order by runs desc;
 
 Everything goes on the Expert Review tracker: https://claude.ai/artifact/DCARFDptxkCwyBhwDLhNbm. The db slug is `62bca642-6ffe-4114-8ae9-1476aff7dd44`, the collection is `issues`, and ids are `ER-n`. Write with `db_write`; an update needs `ifVersion` from your read.
 
-- **The report:** one issue in project `p-reviews`. Title: "<Area> review, <date>". Status `done`. Its body has:
-  - what you read: runs, dates, counts;
-  - what's good, in one line each;
-  - the findings, ranked;
-  - what last week's fixes did;
-  - the cost table.
-- **Each finding:** its own issue, in the project it belongs to (`p-reviews` if none fits). It has a title that says the action, and Today / Should be / Why. It names its layer, the numbers it moves, and the runs that show it. Before adding one, search the open issues: if one already covers it, add your evidence to that one instead.
-- **Who decides:**
-  - The owner decides his settings, money, sizing and floors, anything he would notice in how the app trades or reads, and merges. Assign those `dave`.
-  - Everything else, assign `claude`: the lead approves it.
-- **When you're done:** message the lead session if one is running.
+**The report** is one issue in project `p-reviews`, status `done`, titled "<Area> review, <date>". Its body, in this order:
+1. **The decision that mattered most.** Three lines anyone could repeat: the stock, the price, what we did, what we should have done, or that we were right.
+2. **The decisions.** One line each: stock, day, price, what the analyst did, what an expert would have done, the first step that broke or "right", and the move since against the S&P.
+3. **Did the opinion matter?** The count, and the best and worst example.
+4. **What to change.** Three at most, the most at stake first. "Nothing" is a good answer.
+5. **Last week's fixes,** by decision.
+6. **Upkeep.** What broke, then the cost table on a deep review.
 
-## Closing the loop
+**Each finding** is its own issue, in the project it belongs to (`p-reviews` if none fits). Before adding one, search the open issues: if one already covers it, add your evidence there. The title says the decision that changes. The body opens with this line:
 
-Every deep review starts here. Find the issues marked `done` in the last 14 days that touch your area: search titles and bodies for the agent, tool or fact. For each one:
+> When [event], [analyst] now [does this]. With [the change], it should [decide this], because [evidence]. Check it with [this case] and [the control].
 
-1. **Did the runs since show the promised change?** Use the same numbers the fix gave (before → after).
-2. **If not:** reopen it with the evidence. A fix that didn't work is the most important finding a review can make.
+Then its layer, the runs that show it, and what is still unproven.
 
-Then check for open issues assigned `claude` that are due today or earlier and ask for a reading of runs or cost in your area. Do them in this review, and close each one with its answer.
+**Who decides:**
+- The owner decides his settings, money, sizing and floors, anything he would notice in how the app trades or reads, and merges. Assign those `dave`.
+- Everything else, assign `claude`: the lead approves it.
+
+**When you're done:** message the lead session if one is running.
 
 ## The areas
 
+Each opens with the question it answers. Everything above applies to all of them.
+
 ### daily: the whole day (every trading day, after 5 PM ET)
 
-A quick check, not a deep one. About 15 minutes.
+**Did we make the right calls today, and what did we miss?** About 15 minutes.
 
-1. **The invariants.** Work through `docs/prompts/RUN_REVIEW_INVARIANTS.md`:
-   - every scheduled run happened, finished and wrote something;
-   - no save failed;
-   - what fired fired the right way;
-   - orders and proposals agree with positions.
-2. **Today's cost per agent** against the same weekday last week. Flag any agent up more than 25% in requests or input tokens a run.
-3. **Every trade and every proposal today:** what it was, why it was proposed or approved, and whether an expert in that analyst's style would have done it.
-4. **Anything a person would call odd:** a note that repeats itself, a run that ends with work left, a price that's wrong, an agent that says it can't see something it should.
+1. **Every trade, proposal and trigger that fired today,** the ones that ended in "no change" too: was it the right call at that price?
+2. **What nobody decided.** Our stocks that moved 5% or more (and twice the S&P), and any watch that met its playbook's own test today: did anyone look, and did the look say what it means for the case?
+3. **Trace one decision in full,** the one with the most at stake.
+4. **Upkeep.** Run `docs/prompts/RUN_REVIEW_INVARIANTS.md` and report only what fails. Name an agent whose requests or input tokens a run are up more than 25% on the same weekday last week.
 
-Report only what's wrong or changed. A quiet day is a three-line report.
+A quiet day is a three-line report. It still says what the right call was.
 
 ### trigger-runs: Monday, the last week of trigger runs
 
-The agent that wakes when a stock's trigger fires.
-- **Every fire:** did it wake for a real reason, and was the decision what an expert would have made with those facts?
-- **What it was sent:** the stock's row, the fire, the book. Was anything missing that the decision needed? Was anything sent it never used?
-- **Calls and tokens a run:** why did any run take more than three requests?
-- **Repeat wakes** on the same stock, and whether each one added anything.
+**When a stock reached a price we said mattered, was the call right at that price?**
+- **Each fire:** what an expert would have done with those facts, and whether the run weighed the case or only the line.
+- **The line itself:** did it sit where it should? One that fires after the move is over, or inside a normal day's noise, is a wrong line, however well the run answered it.
+- **The fires that never came:** our stocks that did something an expert would act on, with no trigger there.
+- **Trades not taken:** each buy or add that fired and was skipped, and whether the reason holds at that price.
 
 ### morning: Tuesday, the analysts' morning runs and discovery
 
-The 10:00 runs and Sunday's discovery.
-- **Each analyst's run against its own strategy:** did it look at what it should, in the order an expert would? Did every stock in a situation get an answer?
-- **New ideas:** would a trader in that style buy them, and what did they do after?
-- **Passes and stops:** what happened to each stock since.
-- **Discovery:** what it found, what it missed on the whole market (`ScreenRow`), and what reached the analysts.
-- `docs/prompts/REVIEW_ANALYSTS.md` and `docs/prompts/REVIEW_DISCOVERY_RUN.md` hold the older checklists; use what still fits.
+**Did each analyst spend its attention on its best chances, and does it have a view on each?**
+- **Its whole list, not only the stocks the run answered.** Put its playbooks' tests to every watch. Which could be bought now? Does each have a buy on it, or an honest reason why not? Which should come off?
+- **Its best idea:** if it could buy one stock today, which, and does the run know that?
+- **What it changed its mind about** this week, on what evidence. If nothing, was that right?
+- **Discovery:** the best stocks its style offered on the whole market (`ScreenRow`), the ones we never saw, and what got the research instead.
+- **Passes and stops:** the reason at the time, and whether it still holds.
 
 ### writer: Wednesday, the Writer and the holding refresh
 
-The agent that writes and rewrites a stock's case and its triggers.
-- **Requests a thesis, and why each extra one happened:** a hand-back, a second submit, the separate trigger call.
-- **What was re-sent** that the model already had.
-- **Thesis quality, as an analyst would judge it:** is the belief one clear claim? Are the KPIs things the company reports, with a reading for right and wrong? Is the catalyst dated? Do the triggers match the playbook and the levels on the chart?
-- **What the saved case did next:** what the trigger runs and the owner did with it.
+**Would you put money behind this thesis, and does it say at what price?**
+- **The view:** is there a claim about what the market has wrong, and not only that the company is good? What does today's price already assume?
+- **The evidence:** the two or three facts that decide it, the date the next one comes, and the reading that would prove the thesis wrong.
+- **The action:** a good business at a bad price is a watch, with the price or event that would change that. Is there a trigger on each thing the opinion says it is waiting for?
+- **The fit:** is this the right analyst and the right playbook for how this stock makes money?
+- **What came of it:** did a later run use the thesis, or work from the price line alone?
 
 ### managers: Thursday, the Portfolio Manager, the Market Reviewer and the look back
 
-The agents that look across the whole book.
-- **Market Reviewer:** did its morning digest catch what moved our stocks? Did it open the stocks a headline touched? Were its notes new, or repeats?
-- **Portfolio Manager:** were its calls on concentration, cash and which stock to send where what a PM would make? Did it read every holding and watch?
-- **Look back:** did its lessons match what really happened to the trades it graded? Did its suggested chats reach the owner as buttons?
+**Is the money in our best ideas?**
+- **The book:** how much rides on one bet, which holding you would not buy again today, what the cash is waiting for, and the best watch against the weakest holding.
+- **Portfolio Manager:** did it make those choices and name what pays for a new buy? Was each approve or decline what a PM would say after reading the playbook?
+- **Market Reviewer:** did it tell an analyst something that should change a decision, in time to use it? Which big move on our stocks went unexplained?
+- **Look back and desk review:** did they find the real cause and whose call it was, and did anything change because of them?
 
 ### trades: Friday, every trade and pass, and what happened since
 
-The outcome review: did the system trade well?
-- **Every buy, add, trim and sale in the last two weeks,** and every card that expired unanswered: price then, price now, the S&P over the same days, and the floor.
-- **For each, would an expert in that style have done it?** If not, what was the agent missing: facts (context) or a way of thinking (training)?
-- **Passes and stops from the last month:** what the stock did since.
-- **The book as a whole:** concentration, cash, how much of it rests on one bet.
+**Did our decisions beat holding the S&P?**
+- **Every buy, add, trim and sale in the last two weeks,** and every proposal that ended unanswered: the price then, the price now, and the S&P over the same days.
+- **Three separate results:** what the analyst advised, what the owner answered, what filled.
+- **Passes, stops and trades not taken from the last month,** scored the same way. Most of what a desk loses is in buys never made and sales left late.
+- **By analyst and by playbook:** how many decisions, made and lost, against the S&P. Say when there are too few to judge.
+- **The worst loss and the best miss,** each traced in full.
 
-### shape-cost: Saturday, what every agent is sent, the tools, the playbooks, and the week's cost
+### playbooks: Saturday, one analyst, its playbooks and what it reads
 
-The architecture review.
-- **For each agent, its first request:** each fact, its size in tokens, and whether the agent used it. Is any fact said twice, or a stock written in more than one shape? (Every stock should come from `lib/agent/row-for-model.ts`.)
-- **For each tool:** how often it was called, how often it failed or refused, how big its reply was, and whether its reply repeats what the agent already had.
-- **Playbooks:** which stocks each one holds, whether its triggers fired and what came of it, and any playbook nothing used.
-- **The week's cost per agent** against the week before (the query above), with the cause of every large change.
+**Would a good trader in this style win with what we give this analyst?** One live analyst a week: the one whose last Saturday review is the oldest.
+- **Its edge, in its own words:** what it believes the market gets wrong, who else trades that way, and when it stops working. Do its strategy and its playbooks say so?
+- **Its playbooks on real stocks:** the three best and the three worst its style offered on the whole market in the last three months. Would our words and triggers have bought them, held them and sold them well? Use the closes and the screen table, no model runs.
+- **What it reads before it decides:** for each fact, which decision does it change? What would an expert look at first that isn't there, or is buried?
+- **Its instructions:** do they teach how to form an opinion and act on it, or how to fill in the app?
+- **Upkeep:** the week's cost per agent against the week before, with the cause of any large change; a tool that fails often; a fact sent twice.
