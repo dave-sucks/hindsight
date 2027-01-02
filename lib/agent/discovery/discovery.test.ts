@@ -189,18 +189,23 @@ describe("Fundamental acceleration: its request", () => {
     expect(built.message).toBe([dateLine(NOW, "PAPER"), kickoff].join("\n\n"));
   });
 
-  it("screens on both changes above zero, a recent report and size, inside the analyst's universe and outside its book, with no price or volume filter", () => {
-    expect(built.calls!.find((c) => c.tool === "get_stocks")!.input).toEqual({
+  it("screens on the owner's agreed requirements; changing any of them needs his yes", () => {
+    // The latest report on any day until the next: an EPS beat, faster revenue growth, a wider operating margin. No time window, no price move.
+    const input = FUNDAMENTAL_ACCELERATION.calls!.find((c) => c.tool === "get_stocks")!.input as { filters: { column: string }[] };
+    expect(input).toEqual({
       analyst_universe: true,
       ours: "leave_out",
       filters: [
+        { column: "eps_surprise", min: 0.1 },
         { column: "growth_change", min: 0.1 },
         { column: "operating_margin_change", min: 0.1 },
-        { column: "sessions_since_report", max: 20 },
         { column: "market_cap", min: 200_000_000 },
       ],
       sort_by: "growth_change",
     });
+    const columns = input.filters.map((f) => f.column);
+    for (const never of ["sessions_since_report", "report_day_move", "report_day_vs_sp", "report_reaction"]) expect(columns).not.toContain(never);
+    expect(built.calls!.find((c) => c.tool === "get_stocks")!.input).toEqual(input);
   });
 
   it("has the same tools as Earnings winners, and no trade tool", () => {
