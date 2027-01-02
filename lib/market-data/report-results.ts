@@ -126,17 +126,23 @@ export function newVersions(tonight: Omit<ReportVersion, "seenAt">[], stored: Re
 }
 
 /**
- * The latest estimates we can call pre-release, or null: seen and stored
- * before both `releaseDate` and the vendor's own report date (New York
- * days), with no result yet. One version is kept an evening, about 17:30 New
- * York, so this is the prior evening's at the latest, and a revision made
- * and reversed within a day, or made the morning of a report, is never seen.
- * `releaseDate` (YYYY-MM-DD, New York) is the day the company itself released, checked by the caller (its SEC filing, say), never the calendar's: the vendor's date is often wrong.
+ * The newest estimates we can call pre-release, or null: first stored before
+ * both `releaseDate` and the vendor's own report date (New York days), with
+ * an estimate and no result.
+ * `releaseDate` is the day on the company's own press release, checked by the
+ * caller; never the calendar's date or a filing's, which can be a day late.
+ * What this cannot see: the run is weekday evenings, about 17:30 New York,
+ * and adds a version only when a value changed, so `storedAt` is when these
+ * values were first stored, and a revision on the release day, over a
+ * weekend, or on an evening the read failed is missed.
+ * A report whose date the vendor moved has its versions under each date.
  */
 export function lastSeenBeforeReport(versions: StoredReportVersion[], releaseDate: string): StoredReportVersion | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(releaseDate)) throw new Error(`releaseDate must be a day, YYYY-MM-DD: ${releaseDate}`);
   let last: StoredReportVersion | null = null;
   for (const v of versions) {
     if (v.epsActual != null || v.revenueActual != null) continue;
+    if (v.epsEstimate == null && v.revenueEstimate == null) continue;
     // A run retried past midnight still stamps the evening it started, so the stored day counts too.
     const day = nyDate(v.storedAt);
     if ([v.seenAt, day].some((d) => d >= releaseDate || d >= v.reportDate)) continue;

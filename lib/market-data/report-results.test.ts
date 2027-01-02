@@ -160,6 +160,22 @@ describe("lastSeenBeforeReport", () => {
     expect(lastSeenBeforeReport([kept("2026-12-09", { storedAt: new Date("2026-12-10T05:30:00Z") })], "2026-12-10")).toBeNull();
   });
 
+  it("refuses a release date that is not a plain day: a timestamp would sort after its own day", () => {
+    expect(() => lastSeenBeforeReport([kept("2026-12-17", { reportDate: "2026-12-19" })], "2026-12-17T21:05:00Z")).toThrow("YYYY-MM-DD");
+  });
+
+  it("passes over a version with no estimate for the newest one that has any", () => {
+    const versions = [kept("2026-12-09", { epsEstimate: null, revenueEstimate: null }), kept("2026-12-08")];
+    expect(lastSeenBeforeReport(versions, "2026-12-10")?.seenAt).toBe("2026-12-08");
+  });
+
+  it("reads the stored day in New York in summer too", () => {
+    const june = { reportDate: "2027-06-10" };
+    // 23:50 New York on June 9 is 03:50 UTC on the 10th; 00:30 on the 10th is 04:30 UTC.
+    expect(lastSeenBeforeReport([kept("2027-06-09", { ...june, storedAt: new Date("2027-06-10T03:50:00Z") })], "2027-06-10")?.seenAt).toBe("2027-06-09");
+    expect(lastSeenBeforeReport([kept("2027-06-09", { ...june, storedAt: new Date("2027-06-10T04:30:00Z") })], "2027-06-10")).toBeNull();
+  });
+
   it("is null when we never saw the report before it came", () => {
     expect(lastSeenBeforeReport([], "2026-12-10")).toBeNull();
   });
