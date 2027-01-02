@@ -79,8 +79,8 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 
 | On a watch | How the level is picked |
 |---|---|
-| Buy if within 2% of the 50-day average (or the 20-day), above the 200-day average and up 1% from yesterday's close | The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day |
-| Review every 7 days | Re-checks that the average is still rising |
+| Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average and up 1% from yesterday's close | The day the stock turns up off its rising 50-day, the average its pullbacks held, in a long uptrend |
+| Review every 7 days | Is it still a leader, and is the pullback still quiet? |
 | Stop watching if below the 50-day average on the close and on 1.5× normal volume or more and down 1% from yesterday's close | A close below the 50-day on volume ends the setup |
 
 | On a holding | How the level is picked | From |
@@ -88,10 +88,10 @@ The buy is half the normal risk. Held through the decision, a 60% fall may cost 
 | Sell if below $S | S: 1 ATR under the average bought, or under the buy if that is lower; at most 8% under the buy | Proposal |
 | Sell if below the 50-day average on the close and on 1.5× normal volume or more and down 1% from yesterday's close | A close below the 50-day on volume: the setup is over | Template |
 | Review if above $H | H: the prior high the pullback came from, sent to the agent now; a breakout point: hold, add, or move it to Base breakout (expert review 1.16-2, Dec 9) | Proposal |
-| Review 10 sessions after the buy | Ten sessions to reclaim the prior high | Template |
+| Review 20 sessions after the buy | A month in and not back at its prior high: is it still a leader? | Template |
 | Review every 7 days | | Kept |
 
-*Can't be written:* the 50-day still rising and below-average volume on the pullback, which the run answering the buy checks. The turn is in the buy: up 1% on the day, so a buy never fires while the stock is still falling (CPA, 2026-11-20).
+*Can't be written:* below-average volume on the pullback, which the run answering the buy checks. The turn is in the buy: up 1% on the day, so a buy never fires while the stock is still falling (CPA, 2026-11-20).
 
 ### Post-earnings drift (`PEAD`): PEAD Specialist
 

@@ -14,7 +14,7 @@ There is no separate field for any of them, no second way to write them and no t
 
 ## What a buy expects
 
-A playbook can say what a buy on it expects: where the price should go and in about how many trading days, wrong under the floor. Every playbook but the compounder says so today (the pullback: the prior high, in 10 trading days). Code prices it from the chart when the buy is proposed and keeps it with the buy. The stock's row says it, with how far along it is on a holding and the room above against the risk below on a watch. It is not a target of ours: nothing trades on it and no trigger reads it. A move you want to act on is a trigger.
+A playbook can say what a buy on it expects: where the price should go and in about how many trading days, wrong under the floor. Every playbook but the compounder says so today (the pullback: the prior high, in 20 trading days). Code prices it from the chart when the buy is proposed and keeps it with the buy. The stock's row says it, with how far along it is on a holding and the room above against the risk below on a watch. It is not a target of ours: nothing trades on it and no trigger reads it. A move you want to act on is a trigger.
 
 ## Stop watching if
 

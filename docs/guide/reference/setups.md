@@ -190,18 +190,20 @@ Buy while the stock holds above the middle of a strong report day, sell under th
 
 `MA_PULLBACK`
 
-Buy the day a leader in a long uptrend, above its 200-day average, turns up within 2% of its rising 50-day average, the average its pullbacks have held. Sell a normal day's move under the 50-day, or on a heavy-volume down day that closes under it; back at the prior high, it is a breakout point, and the agent decides whether to hold, add or move it to Base breakout. Held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the 50-day its pullbacks have held is where they step in again.
+Buy the day a leader in a long uptrend, above its 200-day average, turns up within 2% of its rising 50-day average, the average its pullbacks have held. Sell a normal day's move under the 50-day, or on a heavy-volume down day that closes under it; back at the prior high, it is a breakout point, and the agent decides whether to hold, add or move it to Base breakout. Held for weeks to a few months: most buys that fail do it in the first two weeks, and the few that work run for two or three months, so those are held. Big holders buy more on quiet dips in a stock they want, so the 50-day its pullbacks have held is where they step in again.
 
 **What qualifies:**
 
 - A long uptrend: the price above its 50-day average, the 50-day above the 150-day, the 150-day above the 200-day and the 200-day higher than 20 sessions ago, within 25% of the 52-week high, 30% or more off the 52-week low, and ahead of the S&P over both 3 and 6 months
 - Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell
-- The first or second pullback to the 50-day since the stock broke out
+- The first or second pullback to the 50-day since the stock broke out: touches with no new high between them are one pullback, and a third is late
 - The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling
 
 **How to read it:**
 
-- The 50-day still rising, and the pullback on below-average volume
+- The best are the market's strongest stocks: of two pullbacks, the stronger stock is the one to buy
+- A light-volume dip a little under the 50-day that comes back over it is a normal test, not a break
+- A leader far above its 50-day is not this trade: say which other buy it is near, a base or a flag, rather than only waiting for the 50-day
 - A buy more than 5% above the price its buy line fired at is a chase
 - A pullback on rising volume is the pullback failing
 
@@ -216,8 +218,8 @@ Buy the day a leader in a long uptrend, above its 200-day average, turns up with
 
 **Triggers on a watch:**
 
-- Buy if within 2% of the 50-day average and above the 200-day average and up 1% from yesterday's close. The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.
-- Review every 7 days. Re-checks that the average is still rising.
+- Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average and up 1% from yesterday's close. The day the stock turns up off its rising 50-day, the average its pullbacks held, in a long uptrend.
+- Review every 7 days. Is it still a leader, and is the pullback still quiet?
 - Stop watching if below the 50-day average · only on the close and on 1.5× normal volume or more and down 1% from yesterday's close. A close below the 50-day on volume ends the pullback.
 
 **Triggers with the buy:**
@@ -229,7 +231,7 @@ Buy the day a leader in a long uptrend, above its 200-day average, turns up with
 
 - Review every 7 days. The watch's clock, kept on the holding.
 - Sell if below the 50-day average · only on the close and on 1.5× normal volume or more and down 1% from yesterday's close. A close below the 50-day on volume: the pullback is over.
-- Review 10 trading days after the buy. 10 sessions to reclaim the prior high.
+- Review 20 trading days after the buy. A month in and not back at its prior high: is it still a leader, or has the money moved on?
 
 ## Pre-catalyst run-up (PDUFA and dated binaries)
 

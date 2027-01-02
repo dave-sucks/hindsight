@@ -24,6 +24,7 @@
    "ticker": "CPA",
    "day": "2026-11-20",
    "snapshot": {
+    "smaSlope": {"50": "RISING"},
     "sma": {
      "20": 138.17,
      "50": 134.94,
@@ -208,6 +209,7 @@
    "ticker": "CPA",
    "day": "2026-11-23",
    "snapshot": {
+    "smaSlope": {"50": "RISING"},
     "sma": {
      "20": 138.48,
      "50": 135.11,
@@ -324,6 +326,7 @@
    "ticker": "LUXE",
    "day": "2026-11-20",
    "snapshot": {
+    "smaSlope": {"50": "RISING"},
     "sma": {
      "20": 10.18,
      "50": 9.72,
@@ -440,6 +443,7 @@
    "ticker": "LUXE",
    "day": "2026-11-23",
    "snapshot": {
+    "smaSlope": {"50": "RISING"},
     "sma": {
      "20": 10.23,
      "50": 9.78,
@@ -552,6 +556,7 @@
    "ticker": "NDAQ",
    "day": "2026-10-09",
    "snapshot": {
+    "smaSlope": {"50": "RISING"},
     "sma": {
      "20": 92.28,
      "50": 94.75,

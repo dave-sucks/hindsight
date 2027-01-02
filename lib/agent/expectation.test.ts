@@ -17,8 +17,8 @@ const chart = (lastHigh: number | null) => ({ swings: { lastHigh: lastHigh != nu
 describe("priceExpectation", () => {
   const pullback = getSetup("MA_PULLBACK")!;
 
-  it("the pullback playbook expects the prior high in 10 trading days, wrong under the buy's floor", () => {
-    expect(priceExpectation({ setup: pullback, from: 105.42, floor: 94.61, chart: chart(126.5) })).toEqual({ setupId: "MA_PULLBACK", from: 105.42, to: 126.5, tradingDays: 10, floor: 94.61 });
+  it("the pullback playbook expects the prior high in 20 trading days, wrong under the buy's floor", () => {
+    expect(priceExpectation({ setup: pullback, from: 105.42, floor: 94.61, chart: chart(126.5) })).toEqual({ setupId: "MA_PULLBACK", from: 105.42, to: 126.5, tradingDays: 20, floor: 94.61 });
   });
 
   it("a chart with no swing high above the buy says so with no price", () => {
@@ -104,7 +104,7 @@ describe("the row's expectation line", () => {
 
   it("a watch with no buy line says so; a stock whose playbook names no expectation says nothing", () => {
     const noBuy = rowForModel({ id: "t3", ticker: "X", status: "WATCHING", direction: "LONG", setupId: "MA_PULLBACK", expectation: "no buy" } as Row) as Row;
-    expect(noBuy.expectation).toBe("Its playbook expects the prior high in about 10 trading days; it has no buy line to measure from.");
+    expect(noBuy.expectation).toBe("Its playbook expects the prior high in about 20 trading days; it has no buy line to measure from.");
     const gap = rowForModel({ id: "t5", ticker: "Z", status: "WATCHING", direction: "LONG", setupId: "EPISODIC_PIVOT", expectation: "no buy" } as Row) as Row;
     expect(gap.expectation).toBe("Its playbook expects +25% from the buy in about 30 trading days; it has no buy line to measure from.");
     const none = rowForModel({ id: "t4", ticker: "Y", status: "WATCHING", direction: "LONG", setupId: "PEAD", expectation: null } as Row) as Row;

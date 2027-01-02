@@ -7,7 +7,7 @@
  * The evaluator's own cron handler, on one database, with each day's 06:30 snapshot from production and
  * its five-minute checks from the SIP 5-minute bars (the checks that decide the day: the open, the low and
  * high, every one near the 50-day, the last). NDAQ on 2026-10-09 is a turn inside the band.
- * lib/agent/__fixtures__/pullback-turn-2026-11.json.
+ * lib/agent/__fixtures__/pullback-turn-2026-11.json. Each 50-day was rising that day, worked out from the daily bars.
  */
 import raw from "@/lib/agent/__fixtures__/pullback-turn-2026-11.json";
 import { prismaDouble, thesisRow, agentConfigRow, accountRow, REPLAY_ACCOUNT_ID, type PrismaDouble } from "@/lib/replay";
@@ -105,7 +105,7 @@ describe("the buy as it was, the touch alone: it fires mid-drop", () => {
   });
 });
 
-describe("the buy that waits for the turn: within 2% of the 50-day, above the 200-day, up 1% on the day", () => {
+describe("the buy that waits for the turn: within 2% of a rising 50-day, above the 200-day, up 1% on the day", () => {
   it("CPA and LUXE: silent on the crash (11-20) and on the rally (11-23), when both opened outside the band", async () => {
     expect(await replay("CPA", NEW_BUY)).toEqual([]);
     expect(await replay("LUXE", NEW_BUY)).toEqual([]);

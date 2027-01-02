@@ -194,11 +194,12 @@ describe("the pullback and the drift (HPE 2026-09-15)", () => {
       match: "all",
       conditions: [
         { watch: "move", is: "near", value: 2, variable: "sma50" },
+        { watch: "trend", is: "above", variable: "sma50" },
         { watch: "price", is: "above", variable: "sma200" },
         { watch: "move", is: "above", value: 1, variable: "prev_close" },
       ],
     });
-    expect(getSetup("MA_PULLBACK")!.words.howToRead[0]).toBe("The 50-day still rising, and the pullback on below-average volume");
+    expect(getSetup("MA_PULLBACK")!.words.howToRead).toContain("A light-volume dip a little under the 50-day that comes back over it is a normal test, not a break");
   });
 
   it("PEAD's window is in its words: what qualifies", () => {
