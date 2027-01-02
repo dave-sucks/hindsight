@@ -12,7 +12,7 @@ In this order:
 5. **What we lack.** A style the market pays for now that no analyst trades; a kind of stock no discovery agent looks for; a fact the desk decides without because no tool reads it.
 
 ## How to judge
-Count before you conclude. A finding names its cases: how many decisions, over how many weeks, what they made and lost, the S&P over the same days, and the cases against it. Three stocks are a story; the same result across a month of look backs, or across one analyst's or one playbook's decisions over months, can be a pattern. When the record is too thin to say, say so, and say what would settle it.
+Count before you conclude. A finding names its cases: how many decisions, over how many weeks, what they made and lost, the S&P over the same days, and the cases against it. Three stocks are a story; the same result across a month of look backs, or across one analyst's or one playbook's decisions over months, can be a pattern. Count the causes the look backs give as well as the results: losses with different causes are not one pattern, and the cause says what to change. When the record is too thin to say, say so, and say what would settle it.
 
 Judge the setup against the market it met. A style that lags in a market it doesn't fit is not broken; one that lags in the market it was built for may be.
 

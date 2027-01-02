@@ -47,7 +47,7 @@ In this order:
 4. **Each playbook:** whether its buys work, and whether its triggers sit in the right places (a floor that sells near the low before the stock comes back, a holding that gives back most of its gain before any sale, a buy line stocks run away from).
 5. **What we lack:** a style the market pays for that no analyst trades, a kind of stock no discovery agent looks for, a fact no tool reads.
 
-A finding counts its cases: how many decisions, over how many weeks, made and lost against the S&P, and the cases against it. Three stocks are a story; a month of look backs, or one analyst's or playbook's decisions over months, can be a pattern.
+A finding counts its cases: how many decisions, over how many weeks, made and lost against the S&P, and the cases against it. Three stocks are a story; a month of look backs, or one analyst's or playbook's decisions over months, can be a pattern. It counts the causes the look backs give as well as the results: losses with different causes are not one pattern, and the cause says what to change.
 
 ## What it may do
 
