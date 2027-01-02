@@ -162,6 +162,30 @@ describe("get_stocks", () => {
     expect((await screen({ detail: "full" })).summary).toBe("Nothing read. A screen at full reads stocks by name: give tickers.");
   });
 
+  it("at full, one of our stocks named by id gets its market whole as one named by ticker does, up to 10; a list gets none", async () => {
+    const asked: string[][] = [];
+    const book = (tickers: string[]) =>
+      over(table, {
+        our: (async () => ({ summary: "", data: { stocks: { rows: tickers.map((ticker) => ({ ticker })) } }, sources: [] })) as never,
+        full: async (named) => (asked.push(named), { text: named.map((t) => `# $${t} (full)`).join("\n\n"), stocks: [] }),
+      });
+    const marketOf = (r: Reply) => (r.data as unknown as { market?: string }).market;
+    const mu = book(["MU"]);
+    expect(marketOf(await mu({ ids: ["t_mu"], detail: "full" }))).toBe("# $MU (full)");
+    expect(marketOf(await mu({ tickers: ["MU"], detail: "full" }))).toBe("# $MU (full)");
+    expect(asked).toEqual([["MU"], ["MU"]]);
+
+    const many = Array.from({ length: 12 }, (_, i) => `T${i}`);
+    await book(many)({ ids: many.map((t) => `t_${t}`), detail: "full" });
+    expect(asked.pop()).toEqual(many.slice(0, 10));
+
+    // Below full, and a list at full (the book, or a part of it), no stock was named for its market.
+    asked.length = 0;
+    for (const args of [{ ids: ["t_mu"], detail: "row" }, { detail: "full" }, { ids: [], detail: "full" }, { analyst: "Case Analyst", detail: "full" }, { status: ["HOLDING"], detail: "full" }, { playbook: "Breakout", detail: "full" }, { situation: ["Review"], detail: "full" }])
+      expect(marketOf(await mu(args))).toBeUndefined();
+    expect(asked).toEqual([]);
+  });
+
   it("says why a named stock ended once, under the rows and before it in full; a filter that drops the stock drops it too", async () => {
     const ended = over(table, { ours: async (_, named) => new Map(named.map((t) => [t, { status: "passed", analyst: "Case Analyst", why: "2026-12-01: It is being bought." }])) });
     const why = "Why PANW is passed (Case Analyst), 2026-12-01: It is being bought.";

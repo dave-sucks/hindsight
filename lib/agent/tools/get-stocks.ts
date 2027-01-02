@@ -362,10 +362,11 @@ export const getStocksOver = (source: StocksSource) =>
       const named = tickersOf(args.tickers);
       const rows = (ours.data as { stocks?: StockTable }).stocks?.rows ?? [];
       const covered = new Set(rows.map((r) => r.ticker.toUpperCase()));
-      // A named stock we have no live thesis on is its market row; at full, each named stock of ours adds its market whole.
+      // A named stock we have no live thesis on is its market row; at full, each stock of ours named by ticker or id adds its market whole.
       const others = named.filter((t) => !covered.has(t));
       if (named.length && others.length === named.length) return screen(source, args, ctx);
-      const whole = args.detail === "full" ? named.filter((t) => covered.has(t)).slice(0, FULL_LIMIT) : [];
+      const oursNamed = named.length ? named.filter((t) => covered.has(t)) : args.ids?.length ? [...covered] : [];
+      const whole = args.detail === "full" ? oursNamed.slice(0, FULL_LIMIT) : [];
       const [othersRead, full] = await Promise.all([
         others.length ? screen(source, { ...args, tickers: others }, ctx).catch(() => null) : null,
         whole.length ? source.full(whole, args.since, ctx).catch(() => null) : null,
