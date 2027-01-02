@@ -1,5 +1,5 @@
 /** Wall Street's targets, ratings and EPS estimates, read from the vendors' real replies (recorded 2026-12-21). */
-import { alphaVantageEstimates, currentEstimate, estimateText, readEstimates, readRatings, readTargets, sentisenseTargets, streetLine } from "@/lib/market-data/street-consensus";
+import { alphaVantageEstimates, currentEstimate, estimateText, hasEstimates, latestPullBefore, readEstimates, readRatings, readTargets, sentisenseTargets, streetLine } from "@/lib/market-data/street-consensus";
 import { rowForModel } from "@/lib/agent/row-for-model";
 
 const reply = {
@@ -97,6 +97,19 @@ describe("Alpha Vantage's EPS estimates", () => {
     expect(estimateText(asml)).toContain("quarter to Feb 2027 EUR 15.39, unchanged in 30 days (as of");
     expect(estimateText({ ...jabil, quarterEps: -0.2216, quarterEpsMonthAgo: null, yearEps: -0.0037, yearEpsMonthAgo: -0.06 })).toContain("quarter to Feb 2027 -$0.22; year to Aug 2027 $0.00, from -$0.06 30 days ago");
     expect(estimateText(null)).toBe("none on file");
+  });
+
+  it("finds the latest pull stored before a moment, and none before the first", () => {
+    const pull = (day: string, eps: string) => ({ pulledAt: new Date(`${day}T11:30:00Z`), payload: { estimates: [{ date: "2027-02-28", horizon: "fiscal quarter", eps_estimate_average: eps }] } as unknown });
+    const pulls = [pull("2027-01-12", "4.10"), pull("2027-01-04", "3.90"), pull("2027-01-20", "4.97")];
+    const found = latestPullBefore(pulls, new Date("2027-01-15T00:00:00Z"));
+    expect(found).toBe(pulls[0]);
+    const payload = found?.payload;
+    expect(hasEstimates(payload) && payload.estimates[0].date).toBe("2027-02-28");
+    // A pull stored at the moment itself is not before it.
+    expect(latestPullBefore(pulls, pulls[1].pulledAt)).toBeNull();
+    expect(latestPullBefore([], new Date())).toBeNull();
+    expect([null, {}, { estimates: "none" }, { estimates: [{ date: 20270228 }] }].map(hasEstimates)).toEqual([false, false, false, false]);
   });
 
   it("never puts the key in an error: a refusal repeats it", async () => {

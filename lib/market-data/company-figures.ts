@@ -290,7 +290,7 @@ export interface FigureColumns {
   returnOnEquity: number | null;
   /** Operating cash flow minus capital spending, percent of revenue, for the last fiscal year filed. */
   fcfMargin: number | null;
-  /** The last day of the latest quarter filed, so a reader sees how old the figures are. */
+  /** The last day of the one quarter every quarter-based column above rests on, so a reader sees how old the figures are. */
   lastQuarterEnd: string | null;
 }
 
@@ -313,38 +313,47 @@ export const growthPct = (now: number, base: number): number | null => (base > 0
 
 const sum = (qs: readonly Quarter[], k: (typeof QUARTER_KEYS)[number]) => qs.reduce((s, q) => s + (q[k] as number), 0);
 
-/** The latest quarter's figure against the quarter ending a year before it (within 20 days). */
-function yearOverYear(series: readonly Quarter[], k: (typeof QUARTER_KEYS)[number]): number | null {
-  const withIt = series.filter((q) => q[k] != null);
-  const latest = withIt[withIt.length - 1];
-  if (!latest) return null;
-  const ago = withIt.find((q) => Math.abs(daysApart(latest.end, q.end) - 365) <= 20);
+/** The latest quarter's figure against the quarter ending a year before it (within 20 days); none when the latest quarter lacks it. */
+function yearOverYear(series: readonly Quarter[], latest: Quarter, k: (typeof QUARTER_KEYS)[number]): number | null {
+  if (latest[k] == null) return null;
+  const ago = series.find((q) => q[k] != null && Math.abs(daysApart(latest.end, q.end) - 365) <= 20);
   return ago ? growthPct(latest[k] as number, ago[k] as number) : null;
 }
 
+/** The `n` back-to-back quarters ending at the latest one, newest first, or null when one of them lacks the figure. */
+function endingAt(series: readonly Quarter[], latest: Quarter, n: number, has: (q: Quarter) => boolean): Quarter[] | null {
+  const run = lastQuarters(series.filter((q) => q.end <= latest.end), n, has);
+  return run && run[0].end === latest.end ? run : null;
+}
+
 /** The last 4 quarters' total against the 4 before. */
-function trailingGrowth(series: readonly Quarter[], k: (typeof QUARTER_KEYS)[number]): number | null {
-  const eight = lastQuarters(series, 8, (q) => q[k] != null);
+function trailingGrowth(series: readonly Quarter[], latest: Quarter, k: (typeof QUARTER_KEYS)[number]): number | null {
+  const eight = endingAt(series, latest, 8, (q) => q[k] != null);
   return eight ? growthPct(sum(eight.slice(0, 4), k), sum(eight.slice(4), k)) : null;
 }
 
-/** A margin over the last 4 quarters that filed both figures, percent of revenue. */
-function trailingMargin(series: readonly Quarter[], k: "grossProfit" | "operatingIncome"): number | null {
-  const four = lastQuarters(series, 4, (q) => q[k] != null && q.revenue != null);
+/** A margin over the last 4 quarters, each with both figures filed, percent of revenue. */
+function trailingMargin(series: readonly Quarter[], latest: Quarter, k: "grossProfit" | "operatingIncome"): number | null {
+  const four = endingAt(series, latest, 4, (q) => q[k] != null && q.revenue != null);
   if (!four) return null;
   const revenue = sum(four, "revenue");
   return revenue > 0 ? r1((sum(four, k) / revenue) * 100) : null;
 }
 
-/** The screen table's columns from one company's stored periods. */
+/**
+ * The screen table's columns from one company's stored periods. Every
+ * quarter-based column rests on one latest quarter, the newest with any
+ * figure filed. A figure that quarter lacks is missing, never an older
+ * quarter's.
+ */
 export function figureColumns(periods: readonly CompanyPeriodValues[]): FigureColumns {
   if (periods.length === 0) return NO_FIGURES;
   const series = quarterSeries(periods);
-  const filed = series.filter((q) => QUARTER_KEYS.some((k) => q[k] != null));
+  const latest = series.filter((q) => QUARTER_KEYS.some((k) => q[k] != null)).pop() ?? null;
 
-  const income = lastQuarters(series, 4, (q) => q.netIncome != null);
-  const equityAt = income ? series.filter((q) => q.equity != null && q.end <= income[0].end).pop() ?? null : null;
-  const returnOnEquity = income && equityAt && equityAt.equity! > 0 ? r1((sum(income, "netIncome") / equityAt.equity!) * 100) : null;
+  const income = latest ? endingAt(series, latest, 4, (q) => q.netIncome != null) : null;
+  const equity = latest?.equity ?? null;
+  const returnOnEquity = income && equity != null && equity > 0 ? r1((sum(income, "netIncome") / equity) * 100) : null;
 
   const year = periods
     .filter((p) => isYearFrame(p.frame) && p.operatingCashFlow != null && p.capex != null && p.revenue != null)
@@ -353,14 +362,14 @@ export function figureColumns(periods: readonly CompanyPeriodValues[]): FigureCo
   const fcfMargin = year && year.revenue! > 0 ? r1(((year.operatingCashFlow! - year.capex!) / year.revenue!) * 100) : null;
 
   return {
-    revenueGrowthQ: yearOverYear(series, "revenue"),
-    revenueGrowthTtm: trailingGrowth(series, "revenue"),
-    epsGrowthQ: yearOverYear(series, "eps"),
-    epsGrowthTtm: trailingGrowth(series, "eps"),
-    grossMargin: trailingMargin(series, "grossProfit"),
-    operatingMargin: trailingMargin(series, "operatingIncome"),
+    revenueGrowthQ: latest && yearOverYear(series, latest, "revenue"),
+    revenueGrowthTtm: latest && trailingGrowth(series, latest, "revenue"),
+    epsGrowthQ: latest && yearOverYear(series, latest, "eps"),
+    epsGrowthTtm: latest && trailingGrowth(series, latest, "eps"),
+    grossMargin: latest && trailingMargin(series, latest, "grossProfit"),
+    operatingMargin: latest && trailingMargin(series, latest, "operatingIncome"),
     returnOnEquity,
     fcfMargin,
-    lastQuarterEnd: filed.length ? filed[filed.length - 1].end : null,
+    lastQuarterEnd: latest?.end ?? null,
   };
 }

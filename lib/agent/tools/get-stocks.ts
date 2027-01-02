@@ -39,6 +39,7 @@ import {
   FIGURE_KEYS,
   formatValue,
   NUMERIC_FIELDS,
+  quarterCell,
   runStockScreen,
   TRENDS,
   type NumericField,
@@ -469,7 +470,7 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext, byName
   const quarter = extraCols.some((c) => FIGURE_KEYS.has(c.key));
   const extraCells = (s: ScreenStock | undefined) => [
     ...extraCols.map((c) => formatValue(s?.values[c.column], c.unit)),
-    ...(quarter ? [typeof s?.values.lastQuarterEnd === "string" ? s.values.lastQuarterEnd : "—"] : []),
+    ...(quarter ? [quarterCell(s?.values.lastQuarterEnd, s?.values.lastReportDate)] : []),
   ];
   // A stock asked for by name and not in the screen table (too new for a chart) is still its row, when nothing was filtered.
   const unscreened = asked.filter((t) => !all.some((s) => s.ticker === t));

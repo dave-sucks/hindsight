@@ -1,4 +1,4 @@
-import { FIGURE_KEYS, formatValue, NUMERIC_FIELDS, runStockScreen, type ScreenArgs, type ScreenStock } from "./stock-screen";
+import { FIGURE_KEYS, formatValue, NUMERIC_FIELDS, quarterCell, runStockScreen, type ScreenArgs, type ScreenStock } from "./stock-screen";
 import { ScreenRowScalarFieldEnum } from "@/lib/generated/prisma/internal/prismaNamespace";
 
 // PANW: Systems Software (45103020); MU and NVDA: Semiconductors (45301020); NEWCO not classified yet.
@@ -100,6 +100,20 @@ describe("the company's figures", () => {
     const a = runStockScreen(figures, args({ ranges: { revenue_growth: { min: 20 } }, sort: { by: "gross_margin", direction: "desc" } }));
     expect(a.shown.map((s) => s.ticker)).toEqual(["ELF"]);
     expect(a.columns.map((c) => c.key)).toEqual(["revenue_growth", "gross_margin"]);
+  });
+
+  it("the Quarter cell marks a last report that is of a later quarter than the figures", () => {
+    // JBL on Dec 30, 2026: figures through Aug 31, and the Dec 16 report of the quarter ended Nov 30.
+    expect(quarterCell("2026-08-31", "2026-12-16")).toBe("2026-08-31 (newer quarter not in these figures)");
+    // The Sep 24 report was of the Aug 31 quarter itself.
+    expect(quarterCell("2026-08-31", "2026-09-24")).toBe("2026-08-31");
+    expect(quarterCell("2026-09-30", null)).toBe("2026-09-30");
+    expect(quarterCell(null, "2026-12-16")).toBe("—");
+  });
+
+  it("a company with a newer quarter not in its figures still matches a figure filter, on the quarter they are of", () => {
+    const jbl = stock("JBL", { revenueGrowthQ: 18.5, lastQuarterEnd: "2026-08-31", lastReportDate: "2026-12-16" });
+    expect(runStockScreen([jbl], args({ ranges: { revenue_growth: { min: 10 } } })).shown.map((s) => s.ticker)).toEqual(["JBL"]);
   });
 
   it("every filter is a column of the table, and every figure filter is one", () => {

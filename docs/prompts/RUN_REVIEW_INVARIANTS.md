@@ -1,10 +1,11 @@
-# Run review — the invariants, checked first, every time
+# Run review — the invariants: what broke
 
-Run these before reading anything else. Each one is a fact about the production
-database that must hold; each has a one-line "what bad looks like". They take
-about two minutes through the Supabase SQL tool. The long rubric in
-`REVIEW_DAILY_RUN.md` is for judging *quality*; this file is for catching
-*breakage*, and breakage hid for weeks in September 2026 because nobody ran
+The upkeep half of the daily check (`EXPERT_REVIEW_ROUTINE.md`): run them every
+trading day, after the day's decisions, and report only what fails. Each one is
+a fact about the production database that must hold; each has a one-line "what
+bad looks like". They take about two minutes through the Supabase SQL tool.
+They catch *breakage*; twelve passes say nothing about whether the calls were
+right. Run them even on a quiet day: breakage hid for weeks in September 2026 because nobody ran
 these (FMP dead since Aug 19 with "all sources ok" in every log; every thesis
 write failing for four hours with "Thesis persisted" in the log).
 
@@ -182,5 +183,6 @@ to set, and every full buy is capped at it and says so.
 
 ---
 
-**If all twelve hold, then read the quality rubric.** If any fails, that is the
-review's first finding, and it goes on the Expert Review tracker before any quality note.
+**If all twelve hold, say so in one line.** If any fails, file it on the Expert
+Review tracker. When it cost a decision (a look that never ran, a wrong price the
+agent acted on), write it with that decision; otherwise it goes under Upkeep.
