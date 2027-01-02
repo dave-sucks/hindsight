@@ -133,7 +133,7 @@ describe("an account's playbooks", () => {
     const has: Trigger = { id: "clock", predicate: { watch: "repeat", value: 14 }, action: "REVIEW", rationale: "Every two weeks." };
     const { ops, notWritten: kept } = holdingLineOps(PLAYBOOK_TEMPLATES.COMPOUNDER_ACCUMULATION, [has], { chart: null, buy: 100, sale: 90 }, () => `t${++n}`);
     expect(ops.map((o) => (o.op === "add" ? `${o.trigger.playbook}: ${sentenceOf(o.trigger)}` : o.op))).toEqual([
-      "FILL: Review 42 trading days after the buy",
+      "FILL: Review if below the 200-day average · only on the close",
       "FILL: Add if up 7% from what we paid and within 10% of the 52-week high",
     ]);
     expect(kept).toEqual([{ op: "kept", id: "clock", text: "Kept Review every 14 days; the playbook's Review every 30 days not written" }]);

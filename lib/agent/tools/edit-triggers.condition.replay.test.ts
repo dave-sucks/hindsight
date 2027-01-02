@@ -68,7 +68,9 @@ describe("an agent adds volume to the add it has, by id", () => {
     expect(triggerSentences({ triggers: stored(r) } as never)).toContain("Sell if below $336.01");
   });
 
-  it("a typed price in a run's new condition is refused by the schema: a price is a chart key or a line", async () => {
-    await expect(edit({ edit: [{ id: "add", condition: { watch: "price", is: "above", value: 410 }, rationale: "x" }] })).rejects.toThrow();
+  it("a typed price in a run's new condition is refused: a price is a chart key or a line", async () => {
+    const r = await edit({ edit: [{ id: "add", condition: { watch: "price", is: "above", value: 410 }, rationale: "x" }] });
+    expect(ops(r)).toEqual([expect.objectContaining({ op: "edit", id: "add", ok: false, reason: expect.stringContaining("a run never types a price") })]);
+    expect(stored(r)).toEqual(HELD);
   });
 });

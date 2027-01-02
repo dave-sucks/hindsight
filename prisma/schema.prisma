@@ -1588,6 +1588,22 @@ model EpsEstimate {
   yearEpsMonthAgo    Float?
 }
 
+/// Each pull of a stock's estimates from Alpha Vantage, kept as received
+/// (lib/market-data/street-consensus-store.ts): one row per pull that returned
+/// data, never updated or deleted by the pull. Nothing reads it yet.
+model EstimatePull {
+  id       String   @id @default(cuid())
+  ticker   String
+  /// When we stored it, never a vendor's time.
+  pulledAt DateTime @default(now())
+  /// The vendor's name.
+  source   String
+  /// The vendor's reply for the ticker, as received.
+  payload  Json
+
+  @@index([ticker, pulledAt])
+}
+
 /// A note written once and read on every stock in its audience: the whole
 /// account, one analyst, or a list of stocks (lib/agent/shared-notes.ts).
 /// The owner's note on one stock is a NOTE line in its Activity instead.
@@ -1719,6 +1735,27 @@ model ReportResult {
   year            Int?
 
   @@id([symbol, reportDate])
+  @@index([reportDate])
+}
+
+/// Every version of a report's estimates and results, with the evening we saw
+/// it: a row is added when a symbol and report date is first seen and whenever
+/// a value differs from its latest version (lib/market-data/report-results.ts).
+/// Never updated; pruned with ReportResult at about two years.
+model ReportResultVersion {
+  symbol          String
+  reportDate      String
+  /// The evening we saw these values (YYYY-MM-DD, New York).
+  seenAt          String
+  hour            String?
+  epsActual       Float?
+  epsEstimate     Float?
+  revenueActual   Float?
+  revenueEstimate Float?
+  quarter         Int?
+  year            Int?
+
+  @@id([symbol, reportDate, seenAt])
   @@index([reportDate])
 }
 

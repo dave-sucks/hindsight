@@ -433,20 +433,21 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Pre-catalyst run-up (PDUFA and dated binaries)",
       about:
-        "Buy at half size 70 to 21 calendar days before the date of a yes-or-no decision, on a new 20-day high or on a dip 10% or more under it the day it turns up, and sell 7 days before the date, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer, and a dip inside the window is the same run-up bought cheaper.",
+        "Buy at half size 70 to 21 calendar days before the date of a yes-or-no decision, on a new 20-day high, and sell 7 days before the date, or under the last swing low; held for weeks. Holding through the answer is a choice made on purpose, at a size that survives a 60% fall. Investors bid a stock up into a known date, so the run-up pays without betting on the answer. A stock falling into its date is often the market pricing a no.",
       qualifies: [
         // A run-up exists because a binary lands on a known day.
         "A yes-or-no decision on a date a regulator or the company has set: an FDA decision, an advisory committee vote, a dated trial readout. A guided window (\"first half of 2027\"), an earnings report, a merger closing or an index change is not one",
         "A positive advisory-committee vote if one happened",
-        "Cash runway past the decision",
+        "Cash runway past the decision, and no stock sale waiting: a company that has run into its date often sells stock before the answer",
         "A company worth under $1B with a single drug qualifies only when the decision is a supplemental approval or a label expansion, never its first approval",
+        "A decision big enough to move the stock: one that is a small part of a large company's business brings no run-up",
       ],
       // What the buy line can't see; the window, the new high and the price above today's are the line itself.
       howToRead: [
         "Nothing in the stock's own news since the watch was written that changes the odds of a yes",
         "No peer's decision on the same kind of drug went against it: a read-across from a peer's no is the run-up failing",
-        "A buy more than 5% past the new 20-day high is a chase",
-        "A dip is bought only after its own news is read: a dip on the company's own news or a peer's bad decision on the same kind of drug changes the odds, and more than 15% under the 20-day high needs a reason found first",
+        "A new 20-day high inside the window is the run-up starting, and the buy: being near its 52-week high or well over its 20-day average doesn't make it late. A buy more than 5% past that new high is a chase",
+        "A stock falling inside the window is left alone, however good the data: a bounce isn't the run-up. It is a buy when it makes a new 20-day high",
         "A run-up that stalls inside the window is one that isn't coming",
       ],
       rules: [
@@ -464,24 +465,27 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Compounder accumulation",
       about:
-        "Buy a great business in two equal halves while it is in a long uptrend, on a quiet pullback to its rising 50-day or a clean breakout. Sell under its last swing low; held for years. A business that earns high returns on its capital keeps adding to what the stock is worth, so time in it is the edge.",
+        "Buy a great business at a fair price, in two equal halves, while it is in a long uptrend: on a quiet pullback to its rising 50-day, a deeper one to its rising 200-day, or a clean breakout. Sell under its last swing low; held for years. A business that earns high returns on its capital keeps adding to what the stock is worth, so time in it is the edge.",
       qualifies: [
         "Return on capital (operating income ÷ (total assets − current liabilities)) averaged at least 20% over the last five fiscal years, with no year under 15%. Where most of that capital is goodwill and intangibles, what it paid for the companies it bought, the bar is read on tangible capital (the same without them): what the business itself earns. The return with them is what its purchases earn, and the case says whether they are earning their price",
         "Free cash flow at least 80% of net income over those five years",
         "The latest gross margin within 5 points of its five-year high, where the company reports one",
-        "A business that will be structurally more valuable in 3–5 years",
+        "Earnings per share that can grow about 10% a year or more for the next five years, from sources the case names: prices, volumes, new products, room to reinvest, fewer shares",
       ],
       howToRead: [
+        "The price, as what it pays a year from here: the growth in earnings per share the case can name, plus the dividend yield. Count no rise in its P/E, and take off for a fall where the P/E is well above where the stock has usually traded. About 10% a year or more is a fair price; under that it waits, and the note names the price that would pay it. A P/E on its own, or a strong few months, doesn't say a price is too high",
+        "When a buy fires and the case hasn't changed, the pullback it waited for is the reason to buy: it needs no fresh news, and a percent or two either way is nothing on a holding of years",
         "The case intact: a stock at new highs on a working case is working, not extended",
+        "A bad quarter or a marked-down stock is a question: has the business broken, or only its price? A business that still clears every line at a lower price is a better buy, once the stock is back above its rising 200-day",
         "Failure is the business, never the price: the named invalidation, a guidance cut, a margin break. A watch ends at a Review of the business",
       ],
       rules: [
         "Buys in two equal halves: the first buy is half the analyst's trade size, and its add on strength is the second half, once the stock is up 7% from the buy and within 10% of its 52-week high",
         "Adds on weakness too, lowering the average: when the fall is the market's or its group's and not the company's, every line of the case and its KPIs hold, and the stock is still above its rising 200-day average. Never while it trades under its floor",
-        "Holds through a report, and may buy before one. After a report, a gap down on heavy volume that closes near the day's low keeps it only if every line of the case cleared, with the floor under that day's low",
-        "Keeps its playbook's floor: it never raises the floor to lock in a gain. A give-back from the high is sold by its analyst's sale rules, not by this playbook",
+        "Holds through a report, and buys before one: the half first buy is its answer to a quarter nobody can call, so a report ahead is no reason to wait. After a report, a gap down on heavy volume that closes near the day's low keeps it only if every line of the case cleared, with the floor under that day's low",
+        "Never trims or sells because the price has gone up, and keeps its playbook's floor: it never raises the floor to lock in a gain. A give-back from the high is sold by its analyst's sale rules, not by this playbook",
         "In a market flush that leaves it far under its floor, it sells the first bounce, not the low: the Review that finds it there puts the sale on at once, at the broken floor or the 20-day average, whichever is nearer",
-        "After a sale, when the case survived, it is watched again on its pullback to a rising 50-day average",
+        "After a sale, when the case survived, it is watched again on its pullback to a rising 50-day or 200-day average",
       ],
     },
   },

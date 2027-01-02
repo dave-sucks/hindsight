@@ -104,11 +104,13 @@ describe("what comes off: what an agent or code wrote; the owner's, and a trigge
 });
 
 describe("what goes on: the playbook's watch triggers, priced from today's chart, as on a new watch", () => {
-  it("ETN: two of its playbook's three, the pivot's buy not written (no base on the chart)", () => {
+  it("ETN: its playbook's watch triggers, the pivot's buy not written (no base on the chart)", () => {
     const s = stampFor(ETN, ETN_CHART, playbooks);
     expect(said(stamped(s.add))).toEqual([
       "Buy if within 2% of the 50-day average and the 50-day average is rising and above the 200-day average",
+      "Buy if within 3% of the 200-day average and the 200-day average is rising and above the 200-day average",
       "Review every 30 days",
+      "Review if below the 200-day average · only on the close",
     ]);
     expect(s.add.every((t) => t.playbook === "WATCH")).toBe(true);
     expect(s.notWritten.map((n) => n.reason)).toEqual(["the chart has no base"]);
@@ -131,8 +133,8 @@ describe("what goes on: the playbook's watch triggers, priced from today's chart
 });
 
 describe("a line that holds today is named to the Writer before it acts", () => {
-  it("ETN: nothing holds at $338.34 under its $397.49 200-day: the buys wait for the long uptrend, and no line ends the watch", () => {
-    expect(holdingNow(stamped(stampFor(ETN, ETN_CHART, playbooks).add), read(338.34, ETN_SNAPSHOT))).toEqual([]);
+  it("ETN at $338.34, under its $397.49 200-day: the buys wait for the long uptrend, no line ends the watch, and only the Review under the 200-day holds", () => {
+    expect(said(holdingNow(stamped(stampFor(ETN, ETN_CHART, playbooks).add), read(338.34, ETN_SNAPSHOT)))).toEqual(["Review if below the 200-day average · only on the close"]);
   });
 
   it("a Stop watching line that holds today is asked about as the end of the watch, neither side first", () => {
