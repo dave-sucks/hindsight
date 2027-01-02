@@ -54,6 +54,8 @@ export const SCHEDULE: readonly ScheduledAgent[] = [
   // closed day too, on the last close: a bench of businesses held for years doesn't turn on a day, and a 1st on a weekend or
   // New Year's Day would otherwise skip that month (four or five months a year).
   { agent: "discovery_quality_bench", cron: "30 18 1 * *", per: "feeds", marketDaysOnly: false, on: true, message: "Refresh this analyst's bench of quality businesses." },
+  // Fundamental acceleration: each trading evening, a quarter of an hour after Earnings winners, so the two lists can be compared on the same evenings.
+  { agent: "discovery_fundamental_acceleration", cron: "45 18 * * 1-5", per: "feeds", marketDaysOnly: true, on: true, message: "Find the companies whose business is speeding up for this analyst." },
 ];
 
 /** A cron in New York time, as Inngest takes it. */

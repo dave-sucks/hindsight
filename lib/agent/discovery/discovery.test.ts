@@ -19,6 +19,7 @@ import { SECOND_LOOK } from "@/lib/agent/engine/agents/second-look";
 import { LEADERS } from "@/lib/agent/engine/agents/leaders";
 import { FDA_DATES } from "@/lib/agent/engine/agents/fda-dates";
 import { QUALITY_BENCH } from "@/lib/agent/engine/agents/quality-bench";
+import { FUNDAMENTAL_ACCELERATION } from "@/lib/agent/engine/agents/fundamental-acceleration";
 import { SCHEDULE } from "@/lib/agent/engine/schedule";
 import { namedPlaybooksText, playbookTemplates } from "@/lib/agent/knowledge/playbooks";
 import { eventWindowOf, getSetup } from "@/lib/agent/knowledge/setups";
@@ -173,9 +174,54 @@ describe("Quality bench: its request", () => {
   });
 });
 
+describe("Fundamental acceleration: its request", () => {
+  const kickoff = SCHEDULE.find((s) => s.agent === "discovery_fundamental_acceleration")!.message!;
+  const screen = "0 of 5,640 in the Nov 18 close's table match.";
+  const built = composeAgentRequest(FUNDAMENTAL_ACCELERATION, { now: NOW, environment: "PAPER", message: kickoff }, {
+    calls: answered(FUNDAMENTAL_ACCELERATION, { analystId: "a1" }, { get_analysts: "## Analyst: PEAD Specialist\n\nI buy the drift.", get_stocks: screen }),
+  });
+
+  it("opens with its own text; starts with the date line and the kickoff, after reading its analyst and its screen, and no playbook", () => {
+    expect(built.parts.filter((p) => p.where === "instructions").map((p) => p.id)).toEqual(["discovery-fundamental-acceleration.md"]);
+    expect(built.instructions).toContain("## How you write");
+    expect(kickoff).toBe("Find the companies whose business is speeding up for this analyst.");
+    expect(built.calls!.map((c) => c.tool)).toEqual(["get_analysts", "get_stocks"]);
+    expect(built.message).toBe([dateLine(NOW, "PAPER"), kickoff].join("\n\n"));
+  });
+
+  it("screens on the owner's agreed requirements; changing any of them needs his yes", () => {
+    // The latest report on any day until the next: an EPS beat, faster revenue growth, a wider operating margin. No time window, no price move.
+    const input = FUNDAMENTAL_ACCELERATION.calls!.find((c) => c.tool === "get_stocks")!.input as { filters: { column: string }[] };
+    expect(input).toEqual({
+      analyst_universe: true,
+      ours: "leave_out",
+      filters: [
+        { column: "eps_surprise", min: 0.1 },
+        { column: "growth_change", min: 0.1 },
+        { column: "operating_margin_change", min: 0.1 },
+        { column: "market_cap", min: 200_000_000 },
+      ],
+      sort_by: "growth_change",
+    });
+    const columns = input.filters.map((f) => f.column);
+    for (const never of ["sessions_since_report", "report_day_move", "report_day_vs_sp", "report_reaction"]) expect(columns).not.toContain(never);
+    expect(built.calls!.find((c) => c.tool === "get_stocks")!.input).toEqual(input);
+  });
+
+  it("has the same tools as Earnings winners, and no trade tool", () => {
+    expect([...built.tools].sort()).toEqual([...EARNINGS_WINNERS.tools].sort());
+  });
+
+  it("names no number of its own and names no tool as a rule", () => {
+    const own = readFileSync(join(__dirname, "../engine/agents/discovery-fundamental-acceleration.md"), "utf8").split("\n@")[0].replace(/^\d+\. /gm, "");
+    expect(own).not.toMatch(/\d/);
+    expect(own).not.toMatch(/\b[a-z]+_[a-z_]+\b/);
+  });
+});
+
 it("the discovery agents are the records of the schedule's per-feeds lines, each run after the 5:30 PM screen table", () => {
-  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners", "discovery_second_look", "discovery_leaders", "discovery_fda_dates", "discovery_quality_bench"]);
-  expect(DISCOVERY_AGENTS).toEqual([EARNINGS_WINNERS, SECOND_LOOK, LEADERS, FDA_DATES, QUALITY_BENCH]);
+  expect(DISCOVERY_AGENTS.map((r) => r.id)).toEqual(["discovery_earnings_winners", "discovery_second_look", "discovery_leaders", "discovery_fda_dates", "discovery_quality_bench", "discovery_fundamental_acceleration"]);
+  expect(DISCOVERY_AGENTS).toEqual([EARNINGS_WINNERS, SECOND_LOOK, LEADERS, FDA_DATES, QUALITY_BENCH, FUNDAMENTAL_ACCELERATION]);
   for (const r of DISCOVERY_AGENTS) {
     const [minute, hour] = SCHEDULE.find((s) => s.agent === r.id)!.cron.split(" ").map(Number);
     expect(hour * 60 + minute).toBeGreaterThan(17 * 60 + 30);
@@ -184,6 +230,7 @@ it("the discovery agents are the records of the schedule's per-feeds lines, each
   expect(SCHEDULE.find((s) => s.agent === "discovery_leaders")!.cron).toBe("30 18 * * 5");
   expect(SCHEDULE.find((s) => s.agent === "discovery_fda_dates")!.cron).toBe("30 18 * * 1");
   expect(SCHEDULE.find((s) => s.agent === "discovery_quality_bench")!.cron).toBe("30 18 1 * *");
+  expect(SCHEDULE.find((s) => s.agent === "discovery_fundamental_acceleration")!.cron).toBe("45 18 * * 1-5");
 });
 
 type Out = { ok: boolean; error?: string; summary?: string; data?: { items?: Array<{ ticker: string; text: string }>; childRunId?: string | null } };
