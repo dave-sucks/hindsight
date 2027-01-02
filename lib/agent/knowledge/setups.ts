@@ -408,14 +408,20 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
     words: {
       name: "Pullback to a rising moving average",
       about:
-        "Buy the day a leader in a long uptrend, above its 200-day average, turns up within 2% of its rising 50-day average, the average its pullbacks have held. Sell a normal day's move under the 50-day, or on a heavy-volume down day that closes under it; back at the prior high, it is a breakout point, and the agent decides whether to hold, add or move it to Base breakout. Held for weeks to a few months. Big holders buy more on quiet dips in a stock they want, so the 50-day its pullbacks have held is where they step in again.",
+        "Buy the day a leader in a long uptrend, above its 200-day average, turns up within 2% of its rising 50-day average, the average its pullbacks have held. Sell a normal day's move under the 50-day, or on a heavy-volume down day that closes under it; back at the prior high, it is a breakout point, and the agent decides whether to hold, add or move it to Base breakout. Held for weeks to a few months: most buys that fail do it in the first two weeks, and the few that work run for two or three months, so those are held. Big holders buy more on quiet dips in a stock they want, so the 50-day its pullbacks have held is where they step in again.",
       qualifies: [
         trendTemplate,
         "Never a stock under a falling 200-day average: that is a downtrend, and its pullbacks are rallies to sell",
-        "The first or second pullback to the 50-day since the stock broke out",
+        "The first or second pullback to the 50-day since the stock broke out: touches with no new high between them are one pullback, and a third is late",
         "The pullback comes on below-average volume, not above: heavy volume on the way down is big holders selling",
       ],
-      howToRead: ["The 50-day still rising, and the pullback on below-average volume", "A buy more than 5% above the price its buy line fired at is a chase", "A pullback on rising volume is the pullback failing"],
+      howToRead: [
+        "The best are the market's strongest stocks: of two pullbacks, the stronger stock is the one to buy",
+        "A light-volume dip a little under the 50-day that comes back over it is a normal test, not a break",
+        "A leader far above its 50-day is not this trade: say which other buy it is near, a base or a flag, rather than only waiting for the 50-day",
+        "A buy more than 5% above the price its buy line fired at is a chase",
+        "A pullback on rising volume is the pullback failing",
+      ],
       rules: [
         "Sized at the analyst's trade size, full or half, the analyst's call on each buy; an add is half",
         "Adds on strength only: the next pullback to the rising 50-day that holds, once the buy is up, never below what we paid",
@@ -424,8 +430,8 @@ const CATALOG: Array<{ id: SetupId; words: PlaybookWords }> = [
         "A broken floor sells at the floor, a market flush included",
         "After a sale, it is watched again at its next pullback to a rising 50-day",
       ],
-      // Its Review at the prior high and its 10-session Review: back to the prior high the pullback came from.
-      expects: { to: "{priorHigh}", by: { tradingDays: 10 } },
+      // Its Review at the prior high and its 20-session Review: back to the prior high the pullback came from.
+      expects: { to: "{priorHigh}", by: { tradingDays: 20 } },
     },
   },
   {

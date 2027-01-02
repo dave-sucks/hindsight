@@ -119,7 +119,8 @@ const RECORDED: Record<keyof typeof SAMPLE_PROMPTS, number> = {
   // 2026-12-31: −67, the morning run answers every watch: the two lines that called the quiet ones not today's work are gone.
   // 2027-01-01: +1,623, the compounder playbook in the sample says how to judge a price, and has a buy near the 200-day and a Review under it.
   // 2027-01-01: −3, the before-an-event playbook's dip buy comes off and its words say why.
-  daily: 49_513,
+  // 2027-01-02: +525, the pullback playbook's buy reads a rising 50-day, and its words say which stock is the best of them and what a normal test of the line looks like.
+  daily: 50_038,
   // 2026-11-17: −54, the re-set duty no longer points at the deleted Manage line, and the row's playbook_checks is named by its new name.
   // 2026-11-17: +112, the sale's answer says it stays on the morning list while the price is past the line, and fires again only after a close back on the other side.
   // 2026-11-17: +65, step 4 names the triggers written at the fill and a sale's price, and a watch's buy and Stop watching triggers come off by id.

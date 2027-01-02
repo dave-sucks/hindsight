@@ -88,14 +88,14 @@ export const PLAYBOOK_TEMPLATES: Record<SetupId, Template[]> = {
     { action: "REVIEW", predicate: afterBuy(20), rationale: "No progress in 10–20 sessions is a failed breakout.", writtenOn: "FILL" },
   ],
   MA_PULLBACK: [
-    { action: "ENTER", predicate: { match: "all", conditions: [near50, aboveThe200, upOnTheDay] }, rationale: "The day the stock turns up off the average its pullbacks held, in a long uptrend; the 20-day for a leader that never comes back to its 50-day.", writtenOn: "WATCH" },
-    ...clock(7, "Re-checks that the average is still rising."),
+    { action: "ENTER", predicate: { match: "all", conditions: [near50, rising50, aboveThe200, upOnTheDay] }, rationale: "The day the stock turns up off its rising 50-day, the average its pullbacks held, in a long uptrend.", writtenOn: "WATCH" },
+    ...clock(7, "Is it still a leader, and is the pullback still quiet?"),
     { action: "STOP_WATCHING", predicate: under50OnVolume, rationale: "A close below the 50-day on volume ends the pullback.", writtenOn: "WATCH" },
     { action: "EXIT", predicate: sell, rationale: "A normal day's move (1 ATR) under the average bought, or under the buy if that is lower.", writtenOn: "PROPOSAL", floor: { line: { atrUnderBuyAverage: true }, closestAtr: 1 } },
     { action: "EXIT", predicate: under50OnVolume, rationale: "A close below the 50-day on volume: the pullback is over.", writtenOn: "FILL" },
     // Expert review 1.16-2: the prior high is a breakout point, not a sale: the agent holds, adds, or moves it to the base breakout.
     { action: "REVIEW", fireMode: "ASK_NOW", predicate: above("{priorHigh}"), rationale: "The prior high the pullback came from, a breakout point: hold, add, or move it to Base breakout.", writtenOn: "PROPOSAL" },
-    { action: "REVIEW", predicate: afterBuy(10), rationale: "10 sessions to reclaim the prior high.", writtenOn: "FILL" },
+    { action: "REVIEW", predicate: afterBuy(20), rationale: "A month in and not back at its prior high: is it still a leader, or has the money moved on?", writtenOn: "FILL" },
   ],
   PEAD: [
     // Expert review 1.6: priced from the report day (the first session that traded the report), gap or no gap. No trim and no
