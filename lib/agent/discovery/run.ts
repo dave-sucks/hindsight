@@ -27,7 +27,7 @@ import type { ToolContext } from "@/lib/agent/tool-context";
 import { DISCOVERY_AGENTS } from "./agents";
 import { discoverySettingFor, type DiscoveryMode } from "./settings";
 import { companyNames } from "./company-names";
-import { turnedDown } from "./turned-down";
+import { refusedSends, turnedDown } from "./turned-down";
 
 export const DISCOVERY_RUN_MODE = "DISCOVERY";
 
@@ -44,8 +44,8 @@ export interface Pick {
 /**
  * The run's send to research, under the owner's settings: at most `limit`
  * stocks a run; on Trial each is saved and nothing is sent, On each is sent
- * and saved once the Writer's run is open. A send the tool refused is not
- * counted and not saved. A slot is held before the send starts, so calls
+ * and saved once the Writer's run is open. A send that is refused is not
+ * counted, and is saved as turned down when the run ends. A slot is held before the send starts, so calls
  * made together in one step can't go past the limit; a stock is picked once
  * a run.
  */
@@ -129,15 +129,17 @@ export async function discoveryArgs(
 /**
  * Saves the stocks a finished run looked at and didn't send. A run cut short
  * turned nothing down, and a stock the account already holds or watches was
- * never up for sending. The run's work is done by now: a save that fails is
- * logged, and doesn't fail it.
+ * never up for sending. A send that was refused is saved beside them in the
+ * refusal's words, however the run ended and whatever we hold. The run's work
+ * is done by now: a save that fails is logged, and doesn't fail it.
  */
 async function saveTurnedDown(record: RunnableRecord, runId: string, done: AgentRun, target: RunFor, forced?: "TRIAL"): Promise<void> {
-  if (done.error || done.finishReason !== "stop" || !target.analystId) return;
+  if (!target.analystId) return;
   const analystId = target.analystId;
   try {
-    const looked = await turnedDown(done, companyNames);
-    if (!looked.length) return;
+    const refused = refusedSends(done);
+    const looked = done.error || done.finishReason !== "stop" ? [] : await turnedDown(done, companyNames);
+    if (!looked.length && !refused.length) return;
     const ours = await prisma.thesis.findMany({
       where: { accountId: target.accountId, ticker: { in: looked.map((l) => l.ticker) }, status: { in: ["HOLDING", "WATCHING", "PROMOTED"] }, ...inBook(target.environment) },
       select: { ticker: true },
@@ -145,9 +147,7 @@ async function saveTurnedDown(record: RunnableRecord, runId: string, done: Agent
     const covered = new Set(ours.map((t) => t.ticker));
     const mode = forced ?? (await discoverySettingFor(target.accountId, record.id)).mode;
     await prisma.discoveryPick.createMany({
-      data: looked
-        .filter((l) => !covered.has(l.ticker))
-        .map((l) => ({ accountId: target.accountId, runId, agent: record.id, analystId, ticker: l.ticker, mode, brief: l.why, turnedDown: true })),
+      data: [...looked.filter((l) => !covered.has(l.ticker)), ...refused].map((l) => ({ accountId: target.accountId, runId, agent: record.id, analystId, ticker: l.ticker, mode, brief: l.why, turnedDown: true })),
     });
   } catch (err) {
     console.error(`[discovery] run ${runId}'s turned-down stocks weren't saved:`, err instanceof Error ? err.message : err);

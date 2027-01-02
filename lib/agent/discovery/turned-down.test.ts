@@ -1,7 +1,7 @@
 /** What a discovery run turned down, read from real runs of December 2026: their calls and write-ups, some shortened. */
 jest.mock("@/lib/prisma", () => ({ prisma: {} }));
 
-import { turnedDown as readTurnedDown, type DoneRun } from "./turned-down";
+import { refusedSends, turnedDown as readTurnedDown, type DoneRun } from "./turned-down";
 
 /** Company names as saved. */
 const COMPANIES = new Map([
@@ -101,4 +101,26 @@ it("takes no plain word for a company in a paragraph that uses tickers", async (
 it("saves nothing when the screen came back empty, or for a stock whose send was refused", async () => {
   expect(await turnedDown(run("0 of today’s reports passed the PEAD screen, so I sent nothing.", [["get_stocks", { filters: [] }]]))).toEqual([]);
   expect(await turnedDown(run("Over the limit: $ORCL.", [["get_stocks", { tickers: ["ORCL"] }], ["dispatch_thesis_research", { ticker: "orcl" }]], ["ORCL"]))).toEqual([]);
+});
+
+describe("the sends a run had refused", () => {
+  const sends = (...results: Array<[string, unknown]>) => ({
+    steps: [{ toolResults: [{ toolName: "get_stocks", input: { tickers: ["ZS"] }, output: { ok: true } }, ...results.map(([ticker, output]) => ({ toolName: "dispatch_thesis_research", input: { ticker, brief: "…" }, output }))] }],
+  });
+  const overLimit = { ok: false, error: "You have sent your 1 stock for this run (ZS). Name the rest in your write-up.", retryable: false, sources: [] };
+  const outside = { ok: true, summary: "Dispatch refused for $BB: $BB is outside the universe the owner set for PEAD Specialist (sector).", data: { childRunId: null, status: "FAILED", note: "…" } };
+
+  it("reads each once, with the refusal's own words: the run's limit, and the tool's answer with no Writer's run", () => {
+    expect(refusedSends(sends(["zs", { ok: true, data: { childRunId: "w_1" } }], ["CRWD", overLimit], ["BB", outside], ["CRWD", overLimit]))).toEqual([
+      { ticker: "CRWD", why: overLimit.error },
+      { ticker: "BB", why: outside.summary },
+    ]);
+  });
+
+  it("leaves out a stock a send went through for, On or on Trial, whatever was refused before or after", () => {
+    const again = { ok: false, error: "$ZS is already picked this run.", retryable: false, sources: [] };
+    const trial = { ok: true, summary: "Saved $ZS as a Trial pick (1 of 3 this run).", data: { items: [] } };
+    expect(refusedSends(sends(["ZS", trial], ["ZS", again]))).toEqual([]);
+    expect(refusedSends(sends(["BB", outside], ["BB", { ok: true, data: { childRunId: "w_2" } }]))).toEqual([]);
+  });
 });

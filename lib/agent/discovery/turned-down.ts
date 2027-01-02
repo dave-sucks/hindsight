@@ -19,7 +19,7 @@ export interface TurnedDown {
 export interface DoneRun {
   text: string | null;
   toolCalls: ReadonlyArray<{ tool: string; input: unknown }>;
-  steps: ReadonlyArray<{ toolResults?: ReadonlyArray<{ output?: unknown }> }>;
+  steps: ReadonlyArray<{ toolResults?: ReadonlyArray<{ toolName?: string; input?: unknown; output?: unknown }> }>;
 }
 
 const SEND = "dispatch_thesis_research";
@@ -73,4 +73,23 @@ export async function turnedDown(run: DoneRun, companyNames: (tickers: string[])
   const all = [...looked, ...tried];
   const why = wordsOn(text, all, await companyNames(all));
   return looked.map((ticker) => ({ ticker, why: why.get(ticker) ?? "" }));
+}
+
+/**
+ * The sends a run tried and had refused (over the run's limit, outside the universe, a Writer already on it), each
+ * once with the refusal's own words. A stock a send went through for is left out: it has its pick.
+ */
+export function refusedSends(run: Pick<DoneRun, "steps">): TurnedDown[] {
+  const sent = new Set<string>();
+  const refused = new Map<string, string>();
+  for (const r of run.steps.flatMap((s) => s.toolResults ?? [])) {
+    const ticker = r.toolName === SEND ? namedIn(r.input)[0] : undefined;
+    if (!ticker || r.output == null) continue;
+    const out = r.output as { ok?: boolean; error?: string; summary?: string; data?: { childRunId?: string | null; note?: string } | null };
+    // The run's own refusal is an error; the tool's is an answer with no Writer's run.
+    const words = out.ok === false ? (out.error ?? "") : out.data?.childRunId === null ? (out.summary ?? out.data?.note ?? "") : null;
+    if (words == null) sent.add(ticker);
+    else if (!refused.has(ticker)) refused.set(ticker, words);
+  }
+  return [...refused].filter(([ticker]) => !sent.has(ticker)).map(([ticker, why]) => ({ ticker, why }));
 }

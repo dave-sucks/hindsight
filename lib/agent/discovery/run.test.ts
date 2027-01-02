@@ -2,7 +2,8 @@
  * The one discovery run, for any discovery agent: it reads the owner's
  * settings for that agent in that account, refuses to start when it is Off,
  * saves each pick with the run, the agent and the analyst, and, once the run
- * is done, the stocks it looked at and didn't send. The database,
+ * is done, the stocks it looked at and didn't send, and the sends that were
+ * refused. The database,
  * the analyst's fence and the tools are stood in for.
  */
 const picks: unknown[] = [];
@@ -108,6 +109,15 @@ describe("the stocks it looked at and didn't send, saved when the run ends", () 
     await discoveryRun(DISCOVERY).keep!("run_1", done({ error: "timed out" }), TARGET);
     await discoveryRun(DISCOVERY).keep!("run_1", done({ finishReason: "tool-calls" }), TARGET);
     expect(picks).toEqual([]);
+  });
+
+  it("saves a refused send once as turned down, in the refusal's words, though the run was cut short and we watch it", async () => {
+    setting = { agent: "discovery_earnings_winners", mode: "ON", sendsPerRun: 1, analystIds: ["analyst_a"] };
+    const error = "You have sent your 1 stock for this run (ZS). Name the rest in your write-up.";
+    const result = (ticker: string, output: unknown) => ({ toolCallId: ticker, toolName: "dispatch_thesis_research", input: { ticker, brief: "…" }, output });
+    const steps = [{ toolResults: [result("ZS", { ok: true, data: { childRunId: "w_1" } }), result("HELD", { ok: false, error }), result("HELD", { ok: false, error })] }];
+    await discoveryRun(DISCOVERY).keep!("run_1", done({ steps, finishReason: "tool-calls" } as Partial<AgentRun>), TARGET);
+    expect(picks).toEqual([{ accountId: "acct_1", runId: "run_1", agent: "discovery_earnings_winners", analystId: "analyst_a", ticker: "HELD", mode: "ON", brief: error, turnedDown: true }]);
   });
 
   it("a save that fails is logged and doesn't fail the run", async () => {

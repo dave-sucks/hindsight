@@ -33,6 +33,7 @@ import { searchCatalystEvents, type CatalystEvent } from "@/lib/market-data/cata
 import { MAX_STOCKS, ourSchema, ourStocksText, readOurStocks, type OurArgs } from "@/lib/agent/tools/our-stocks";
 import { DEPTHS } from "@/lib/agent/row-for-model";
 import type { ToolContext } from "@/lib/agent/tool-context";
+import { keepScreenList, SCREEN_LIST_CAP } from "@/lib/agent/discovery/screen-list";
 import {
   ABSENT,
   BOOLEAN_FIELDS,
@@ -44,6 +45,7 @@ import {
   TRENDS,
   type NumericField,
   type RangeFilter,
+  type ScreenArgs,
   type ScreenStock,
 } from "@/lib/discovery/stock-screen";
 
@@ -439,7 +441,8 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext, byName
   if (events) pool = pool.filter((s) => eventOf.has(s.ticker));
 
   const sortBy = args.sort_by ?? (named.length ? "market_cap" : "strength_rank");
-  const answer = runStockScreen(pool, {
+  const sort: { by: string; direction: "asc" | "desc" } = { by: sortBy, direction: args.sort ?? "desc" };
+  const screenArgs: Omit<ScreenArgs, "limit"> = {
     ranges: read.ranges,
     booleans: read.booleans,
     trend: args.trends,
@@ -458,11 +461,28 @@ async function screen(source: StocksSource, args: Args, ctx: ToolContext, byName
         }
       : null,
     exclude: args.exclude,
-    sort: { by: sortBy, direction: args.sort ?? "desc" },
-    // Named stocks are each shown unless a filter leaves one out: the limit is how many were named.
-    limit: asked.length ? Math.min(asked.length, args.limit ?? asked.length) : Math.min(args.limit ?? SCREEN_LIMIT, SCREEN_LIMIT),
+    sort,
     today,
-  });
+  };
+  // Named stocks are each shown unless a filter leaves one out: the limit is how many were named.
+  const answer = runStockScreen(pool, { ...screenArgs, limit: asked.length ? Math.min(asked.length, args.limit ?? asked.length) : Math.min(args.limit ?? SCREEN_LIMIT, SCREEN_LIMIT) });
+  // A record for the owner, of a search of the whole table: the answer is the same with or without it.
+  if (!named.length)
+    await keepScreenList(ctx, () => ({
+      called: args,
+      sortedBy: sort,
+      asOf: pool[0]?.asOf ?? all[0]?.asOf ?? null,
+      total: answer.total,
+      matched: answer.matched,
+      rows: runStockScreen(pool, { ...screenArgs, limit: SCREEN_LIST_CAP }).shown.map((s, i) => ({
+        rank: i + 1,
+        ticker: s.ticker,
+        values: {
+          ...Object.fromEntries(answer.columns.map((c) => [c.key, s.values[c.column]])),
+          ...(read.marketCap || sortBy === "market_cap" ? { market_cap: s.marketCap } : {}),
+        },
+      })),
+    }));
 
   // The columns beyond the market columns, on a screen: the chart's, each one filtered or sorted on, and the quarter a company figure is of.
   const extraCols: NumericField[] = (named.length && !isScreen(args) ? [] : [...new Set([...CHART_COLUMNS, ...answer.columns])]).filter((c) => !IN_MARKET_COLUMNS.has(c.key));
