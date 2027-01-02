@@ -41,7 +41,7 @@ export interface NumericField {
  * close_20d), price against an average (sma10…sma200), near the high
  * (high52, high20), higher_low, rsi, report. The company's figures (growth,
  * margins, returns) are from its SEC filings (lib/market-data/company-figures.ts).
- * "pts" are percentage points against the S&P.
+ * "pts" are percentage points: against the S&P, or for a change column, against its own earlier quarter.
  */
 export const NUMERIC_FIELDS: readonly NumericField[] = [
   { key: "volume", label: "Volume", column: "volumeRatio", group: "Volume", says: "× its 20-day normal", unit: "×" },
@@ -82,14 +82,16 @@ export const NUMERIC_FIELDS: readonly NumericField[] = [
   { key: "revenue_growth_ttm", label: "Revenue growth, 4 quarters", column: "revenueGrowthTtm", group: "Growth and margins, from SEC filings", says: "% last 4 quarters vs the 4 before", unit: "%" },
   { key: "eps_growth", label: "EPS growth", column: "epsGrowthQ", group: "Growth and margins, from SEC filings", says: "diluted, the same two ways; missing after a year-ago loss", unit: "%" },
   { key: "eps_growth_ttm", label: "EPS growth, 4 quarters", column: "epsGrowthTtm", group: "Growth and margins, from SEC filings", says: "diluted, the same two ways; missing after a year-ago loss", unit: "%" },
+  { key: "growth_change", label: "Revenue growth change, pts", column: "growthChange", group: "Growth and margins, from SEC filings", says: "points: revenue_growth minus the quarter before's", unit: "pts" },
   { key: "gross_margin", label: "Gross margin", column: "grossMargin", group: "Growth and margins, from SEC filings", says: "%, last 4 quarters", unit: "%" },
   { key: "operating_margin", label: "Operating margin", column: "operatingMargin", group: "Growth and margins, from SEC filings", says: "%, last 4 quarters", unit: "%" },
+  { key: "operating_margin_change", label: "Operating margin change, pts", column: "operatingMarginChange", group: "Growth and margins, from SEC filings", says: "points: the latest quarter's operating margin minus the year-ago quarter's", unit: "pts" },
   { key: "roe", label: "Return on equity", column: "returnOnEquity", group: "Growth and margins, from SEC filings", says: "% return on equity", unit: "%" },
   { key: "fcf_margin", label: "FCF margin", column: "fcfMargin", group: "Growth and margins, from SEC filings", says: "% of revenue, last fiscal year", unit: "%" },
 ];
 
 /** The filters read from a company's SEC filings; an answer showing one also shows the quarter they are as of. */
-export const FIGURE_KEYS: ReadonlySet<string> = new Set(["revenue_growth", "revenue_growth_ttm", "eps_growth", "eps_growth_ttm", "gross_margin", "operating_margin", "roe", "fcf_margin"]);
+export const FIGURE_KEYS: ReadonlySet<string> = new Set(["revenue_growth", "revenue_growth_ttm", "eps_growth", "eps_growth_ttm", "growth_change", "gross_margin", "operating_margin", "operating_margin_change", "roe", "fcf_margin"]);
 
 /** The words a Quarter cell carries when the last report is of a quarter the figures don't hold yet. */
 export const NEWER_QUARTER = "newer quarter not in these figures";

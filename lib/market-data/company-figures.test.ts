@@ -134,8 +134,12 @@ describe("figureColumns", () => {
       // $0.50 against $0.05.
       epsGrowthQ: 900,
       epsGrowthTtm: 2.1,
+      // Growth of 51.4% after 35.5% the quarter before.
+      growthChange: 15.9,
       grossMargin: 74.4,
       operatingMargin: 8.9,
+      // The quarter's own 10.1% (52.4M of 520.8M) after 2.2% a year before.
+      operatingMarginChange: 7.8,
       returnOnEquity: 7.1,
       fcfMargin: 11.6,
       lastQuarterEnd: "2026-09-30",
@@ -174,13 +178,46 @@ describe("figureColumns", () => {
       revenueGrowthTtm: null,
       epsGrowthQ: 50,
       epsGrowthTtm: null,
+      // No quarter a year before May 31 to grow from.
+      growthChange: null,
       // 50 + 40 × 3 over 120 + 100 × 3.
       grossMargin: 40.5,
       // Before, these came from the four quarters through May 31, beside growth through Aug 31.
       operatingMargin: null,
+      operatingMarginChange: null,
       returnOnEquity: null,
       fcfMargin: null,
       lastQuarterEnd: "2026-08-31",
+    });
+  });
+
+  describe("the two change columns", () => {
+    const q = (frame: string, start: string, end: string, revenue: number | null, operatingIncome: number | null): CompanyPeriodValues => ({
+      frame, start, end, revenue, operatingIncome, netIncome: null, eps: null, grossProfit: null, operatingCashFlow: null, capex: null, equity: null,
+    });
+    const yearAgo = [q("CY2025Q2", "2025-03-01", "2025-05-31", 100, 10), q("CY2025Q3", "2025-06-01", "2025-08-31", 100, 10)];
+    const between = [q("CY2025Q4", "2025-09-01", "2025-11-30", 105, 11), q("CY2026Q1", "2025-12-01", "2026-02-28", 108, 12)];
+    const before = q("CY2026Q2", "2026-03-01", "2026-05-31", 110, 12);
+
+    it("a normal company: growth against the quarter before's, and the quarter's own margin against a year before", () => {
+      const f = figureColumns([...yearAgo, ...between, before, q("CY2026Q3", "2026-06-01", "2026-08-31", 125, 20)]);
+      // Growth of 25% after 10% the quarter before; a 16% operating margin after 10% a year before.
+      expect(f).toMatchObject({ revenueGrowthQ: 25, growthChange: 15, operatingMarginChange: 6, lastQuarterEnd: "2026-08-31" });
+    });
+
+    it("missing, never zero, when the quarter before or its year-ago quarter is missing", () => {
+      const latest = q("CY2026Q3", "2026-06-01", "2026-08-31", 125, 20);
+      // The quarter before was not filed.
+      expect(figureColumns([...yearAgo, ...between, latest])).toMatchObject({ revenueGrowthQ: 25, growthChange: null, operatingMarginChange: 6 });
+      // The quarter before has no quarter a year before it.
+      expect(figureColumns([yearAgo[1], ...between, before, latest])).toMatchObject({ revenueGrowthQ: 25, growthChange: null, operatingMarginChange: 6 });
+      // The latest quarter has no quarter a year before it.
+      expect(figureColumns([yearAgo[0], ...between, before, latest])).toMatchObject({ revenueGrowthQ: null, growthChange: null, operatingMarginChange: null });
+    });
+
+    it("a latest quarter with no operating income: the margin change is missing, the growth change stands", () => {
+      const f = figureColumns([...yearAgo, ...between, before, q("CY2026Q3", "2026-06-01", "2026-08-31", 125, null)]);
+      expect(f).toMatchObject({ growthChange: 15, operatingMarginChange: null, operatingMargin: null });
     });
   });
 

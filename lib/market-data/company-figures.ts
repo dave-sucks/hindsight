@@ -283,9 +283,13 @@ export interface FigureColumns {
   /** EPS growth the same two ways, percent; none when the year-ago EPS was zero or a loss. */
   epsGrowthQ: number | null;
   epsGrowthTtm: number | null;
+  /** The latest quarter's revenue growth on the year minus the quarter before's, percentage points. */
+  growthChange: number | null;
   /** Over the last 4 quarters, percent of revenue. */
   grossMargin: number | null;
   operatingMargin: number | null;
+  /** The latest quarter's own operating margin minus the same quarter's a year before, percentage points. */
+  operatingMarginChange: number | null;
   /** Net income over the last 4 quarters against shareholders' equity at the latest quarter's end, percent; none when equity is zero or negative. */
   returnOnEquity: number | null;
   /** Operating cash flow minus capital spending, percent of revenue, for the last fiscal year filed. */
@@ -299,8 +303,10 @@ export const NO_FIGURES: FigureColumns = {
   revenueGrowthTtm: null,
   epsGrowthQ: null,
   epsGrowthTtm: null,
+  growthChange: null,
   grossMargin: null,
   operatingMargin: null,
+  operatingMarginChange: null,
   returnOnEquity: null,
   fcfMargin: null,
   lastQuarterEnd: null,
@@ -313,11 +319,34 @@ export const growthPct = (now: number, base: number): number | null => (base > 0
 
 const sum = (qs: readonly Quarter[], k: (typeof QUARTER_KEYS)[number]) => qs.reduce((s, q) => s + (q[k] as number), 0);
 
-/** The latest quarter's figure against the quarter ending a year before it (within 20 days); none when the latest quarter lacks it. */
+/** The quarter ending a year before `q` (within 20 days) for which `has` holds. */
+const yearBefore = (series: readonly Quarter[], q: Quarter, has: (x: Quarter) => boolean) =>
+  series.find((x) => has(x) && Math.abs(daysApart(q.end, x.end) - 365) <= 20);
+
+/** A quarter's figure against the quarter a year before it; none when the quarter lacks it. */
 function yearOverYear(series: readonly Quarter[], latest: Quarter, k: (typeof QUARTER_KEYS)[number]): number | null {
   if (latest[k] == null) return null;
-  const ago = series.find((q) => q[k] != null && Math.abs(daysApart(latest.end, q.end) - 365) <= 20);
+  const ago = yearBefore(series, latest, (q) => q[k] != null);
   return ago ? growthPct(latest[k] as number, ago[k] as number) : null;
+}
+
+/** The latest quarter's revenue growth on the year minus the quarter before's, percentage points; none when either is. */
+function growthChange(series: readonly Quarter[], latest: Quarter): number | null {
+  const before = series.find((q) => next(q.end, latest.end));
+  const now = yearOverYear(series, latest, "revenue");
+  const then = before ? yearOverYear(series, before, "revenue") : null;
+  return now != null && then != null ? r1(now - then) : null;
+}
+
+/** One quarter's own operating margin, percent of revenue, unrounded. */
+const quarterMargin = (q: Quarter | undefined): number | null =>
+  q?.operatingIncome != null && q.revenue != null && q.revenue > 0 ? (q.operatingIncome / q.revenue) * 100 : null;
+
+/** The latest quarter's operating margin minus the same quarter's a year before, percentage points; none when either is. */
+function marginChange(series: readonly Quarter[], latest: Quarter): number | null {
+  const now = quarterMargin(latest);
+  const then = quarterMargin(yearBefore(series, latest, (q) => q.operatingIncome != null && q.revenue != null));
+  return now != null && then != null ? r1(now - then) : null;
 }
 
 /** The `n` back-to-back quarters ending at the latest one, newest first, or null when one of them lacks the figure. */
@@ -366,8 +395,10 @@ export function figureColumns(periods: readonly CompanyPeriodValues[]): FigureCo
     revenueGrowthTtm: latest && trailingGrowth(series, latest, "revenue"),
     epsGrowthQ: latest && yearOverYear(series, latest, "eps"),
     epsGrowthTtm: latest && trailingGrowth(series, latest, "eps"),
+    growthChange: latest && growthChange(series, latest),
     grossMargin: latest && trailingMargin(series, latest, "grossProfit"),
     operatingMargin: latest && trailingMargin(series, latest, "operatingIncome"),
+    operatingMarginChange: latest && marginChange(series, latest),
     returnOnEquity,
     fcfMargin,
     lastQuarterEnd: latest?.end ?? null,

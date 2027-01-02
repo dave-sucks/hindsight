@@ -1810,8 +1810,10 @@ model ScreenRow {
   revenueGrowthTtm     Float?
   epsGrowthQ           Float?
   epsGrowthTtm         Float?
+  growthChange         Float?
   grossMargin          Float?
   operatingMargin      Float?
+  operatingMarginChange Float?
   returnOnEquity       Float?
   fcfMargin            Float?
   lastQuarterEnd       String?

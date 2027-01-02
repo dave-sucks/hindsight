@@ -102,6 +102,19 @@ describe("the company's figures", () => {
     expect(a.columns.map((c) => c.key)).toEqual(["revenue_growth", "gross_margin"]);
   });
 
+  it("filters and sorts on the two change columns, and a company missing one never matches", () => {
+    const changes = [
+      stock("ELF", { growthChange: 15.9, operatingMarginChange: 7.8 }),
+      stock("UP", { growthChange: 4, operatingMarginChange: 1.2 }),
+      stock("DOWN", { growthChange: -3, operatingMarginChange: 2 }),
+      stock("NONE", { growthChange: 9, operatingMarginChange: null }),
+    ];
+    const a = runStockScreen(changes, args({ ranges: { growth_change: { min: 0.1 }, operating_margin_change: { min: 0.1 } }, sort: { by: "growth_change", direction: "desc" } }));
+    expect(a.shown.map((s) => s.ticker)).toEqual(["ELF", "UP"]);
+    expect(a.columns.map((c) => c.key)).toEqual(["growth_change", "operating_margin_change"]);
+    expect(formatValue(15.9, a.columns[0].unit)).toBe("+15.9");
+  });
+
   it("the Quarter cell marks a last report that is of a later quarter than the figures", () => {
     // JBL on Dec 30, 2026: figures through Aug 31, and the Dec 16 report of the quarter ended Nov 30.
     expect(quarterCell("2026-08-31", "2026-12-16")).toBe("2026-08-31 (newer quarter not in these figures)");
