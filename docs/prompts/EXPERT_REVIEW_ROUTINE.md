@@ -34,15 +34,15 @@ Take the three to five decisions in your area that mattered most to the account.
 | **Believed** | What did we think before, what changed, and how sure were we? Did the opinion say what the price already assumes, and what would prove it wrong? |
 | **Priced and timed** | Was this price worth acting at? Did the playbook fit? Was there a trigger on the thing the agent said it was waiting for, and did the next look come before the chance was gone? |
 | **Paid for** | Was it the best use of the money, against cash, the next best idea and the holding it would replace? |
-| **Answered** | What did the analyst advise, what did the owner answer, and what filled? Keep the three apart. The owner's answer is his choice, never a finding. |
+| **Answered** | What did the analyst advise, what did the owner answer, and what filled? Keep the three apart. The owner's answer is his choice, never a finding; the analyst's reasoning is yours to judge. |
 
-Stop at the first step that broke: fixing a later one changes nothing. Then give a verdict: **wrong**, **right**, or **can't tell**, with what is missing.
+Follow a decision back as far as it goes, past the week if it started earlier. Stop at the first step that broke: fixing a later one changes nothing. Then give a verdict: **wrong**, **right**, or **can't tell**, with what is missing.
 
-Judge it on what was known that day. Then say what the stock did since, against the S&P over the same days. A rally since doesn't prove a pass was wrong, and a loss doesn't prove a buy was.
+Judge it on what was known that day. Then say what the stock did since, against the S&P over the same days, both from that day's close. A rally since doesn't prove a pass was wrong, and a loss doesn't prove a buy was.
 
 ### 3. Ask whether the opinion did any work
 
-For each decision: would the run have done the same with no opinion on the stock at all, on the price line alone? Count it across your area: how many decisions did a belief cause or stop? An analyst who never changes its mind, and never acts on what it thinks, is a finding even when every run finished.
+For each decision: would the run have done the same with no opinion on the stock at all, on the price line alone? An opinion did work when the action, the size or the outlook came out different from what the trigger alone would have given, and the note says why. Count those across your area. An analyst who never changes its mind, and never acts on what it thinks, is a finding even when every run finished.
 
 ### 4. Say what an expert would have done
 
@@ -50,7 +50,7 @@ Name who works this way. Say what they would have looked at, the price or condit
 
 ### 5. Propose the smallest change
 
-Try these first, in this order: the instructions, a fact we already have that didn't reach the agent, when the next look comes, the playbook's words, its triggers. A new tool, feed, field or agent needs a case where each of those fails.
+Try these first, in this order: the instructions, a fact we already have that didn't reach the agent, when the next look comes, the playbook's words, its triggers. A new tool, feed, field or agent needs a case where each of those fails. When the right words were already in front of the agent, more words won't fix it: say so, and find what pulled it the other way.
 
 Write the test with it: this case, where the decision should change, and your control, where it shouldn't.
 
@@ -88,6 +88,7 @@ Times are stored in UTC without a zone. Format them in SQL: `to_char(("startedAt
   - Child runs hang off `parentRunId`.
 - **What it cost:** `parameters->'tokenUsage'` holds `input`, `cachedInput`, `output` and `requests`, plus `steps`, one entry for each request to the model, in order. These have been saved for every agent since Dec 10.
 - **What it was sent:** `RunMessage` with role `request` is exactly what the model got. Role `thread` holds its tool calls as parsed; a connected app's day (`app-…`) has a `thread-added` row for each call instead. Read the call, not the audit lines.
+- **Every watch in one place:** the stock table inside a morning run's `request` has each one's price, chart numbers and distance to its triggers that day. Start there to find the decisions nobody made.
 - **What it said along the way:** `RunEvent`.
 - **What it traded:** `Order`.
   - `status`: AWAITING_APPROVAL, FILLED, EXPIRED, CANCELLED…
@@ -96,6 +97,7 @@ Times are stored in UTC without a zone. Format them in SQL: `to_char(("startedAt
   - `Position` is the holding. `Thesis` is the stock's case, with its status and triggers.
 - **A stock's history:** its Activity is one list (`lib/thesis/activity-feed.ts`). Read it the way the agents do.
 - **The live price** at any point is in `DailyPrice` for closes. Don't trust a price you remember.
+- **The whole market:** `ScreenRow` holds only the latest evening. For an earlier day, work from `DailyPrice`. `DailyPrice.date` and `RunMessage.content` are text: cast them.
 - **The agent itself:** its record and its `.md` in `lib/agent/engine/agents/`; its model, steps and tools in `lib/agent/modes.ts`; its guide page in `docs/guide/agents/`.
 
 Cost per agent for a period (copy it and change the dates):
@@ -117,12 +119,13 @@ group by mode order by runs desc;
 Everything goes on the Expert Review tracker: https://claude.ai/artifact/DCARFDptxkCwyBhwDLhNbm. The db slug is `62bca642-6ffe-4114-8ae9-1476aff7dd44`, the collection is `issues`, and ids are `ER-n`. Write with `db_write`; an update needs `ifVersion` from your read.
 
 **The report** is one issue in project `p-reviews`, status `done`, titled "<Area> review, <date>". Its body, in this order:
-1. **The decision that mattered most.** Three lines anyone could repeat: the stock, the price, what we did, what we should have done, or that we were right.
+1. **The decision that mattered most,** of those with a verdict. Three lines anyone could repeat: the stock, the price, what we did, what we should have done, or that we were right.
 2. **The decisions.** One line each: stock, day, price, what the analyst did, what an expert would have done, the first step that broke or "right", and the move since against the S&P.
-3. **Did the opinion matter?** The count, and the best and worst example.
-4. **What to change.** Three at most, the most at stake first. "Nothing" is a good answer.
-5. **Last week's fixes,** by decision.
-6. **Upkeep.** What broke, then the cost table on a deep review.
+3. **The area's own questions,** each answered in a line or two, with the stocks named.
+4. **Did the opinion matter?** The count, and the best and worst example.
+5. **What to change.** Three at most, the most at stake first. "Nothing" is a good answer.
+6. **Last week's fixes,** by decision.
+7. **Upkeep.** What broke, then the cost table on a deep review.
 
 **Each finding** is its own issue, in the project it belongs to (`p-reviews` if none fits). Before adding one, search the open issues: if one already covers it, add your evidence there. The title says the decision that changes. The body opens with this line:
 
@@ -145,7 +148,7 @@ Each opens with the question it answers. Everything above applies to all of them
 **Did we make the right calls today, and what did we miss?** About 15 minutes.
 
 1. **Every trade, proposal and trigger that fired today,** the ones that ended in "no change" too: was it the right call at that price?
-2. **What nobody decided.** Our stocks that moved 5% or more (and twice the S&P), and any watch that met its playbook's own test today: did anyone look, and did the look say what it means for the case?
+2. **What nobody decided.** Our stocks that moved 5% or more (and twice the S&P), and any watch that met its playbook's own test today, whatever buy is saved on it: did anyone look, and did the look say what it means for the case?
 3. **Trace one decision in full,** the one with the most at stake.
 4. **Upkeep.** Run `docs/prompts/RUN_REVIEW_INVARIANTS.md` and report only what fails. Name an agent whose requests or input tokens a run are up more than 25% on the same weekday last week.
 
@@ -162,7 +165,7 @@ A quiet day is a three-line report. It still says what the right call was.
 ### morning: Tuesday, the analysts' morning runs and discovery
 
 **Did each analyst spend its attention on its best chances, and does it have a view on each?**
-- **Its whole list, not only the stocks the run answered.** Put its playbooks' tests to every watch. Which could be bought now? Does each have a buy on it, or an honest reason why not? Which should come off?
+- **Its whole list, not only the stocks the run answered.** Put its playbooks' own tests, as their words state them, to every watch. Whether the buy saved on the stock is true is a different question: a stock can qualify with no buy on it, or with the wrong one. Which could be bought now? Does each have a buy on it, or an honest reason why not? Which should come off?
 - **Its best idea:** if it could buy one stock today, which, and does the run know that?
 - **What it changed its mind about** this week, on what evidence. If nothing, was that right?
 - **Discovery:** the best stocks its style offered on the whole market (`ScreenRow`), the ones we never saw, and what got the research instead.
