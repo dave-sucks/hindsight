@@ -1747,6 +1747,8 @@ model ReportResultVersion {
   reportDate      String
   /// The evening we saw these values (YYYY-MM-DD, New York).
   seenAt          String
+  /// When we stored it, never a vendor's time.
+  storedAt        DateTime @default(now())
   hour            String?
   epsActual       Float?
   epsEstimate     Float?
