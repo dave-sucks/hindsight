@@ -1,4 +1,4 @@
-import { entryIndex, gradePick, lastCloseAt, moveBetween, summarize, type DayBar, summaryLine } from "./pick-grades";
+import { entryIndex, gradeAgainstFund, gradePick, lastCloseAt, moveBetween, summarize, type DayBar, summaryLine } from "./pick-grades";
 
 // Mon Nov 2 .. Fri Nov 13 2026, ten sessions (no holidays).
 const DAYS = ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-09", "2026-11-10", "2026-11-11", "2026-11-12", "2026-11-13"];
@@ -70,6 +70,38 @@ describe("gradePick", () => {
   });
 });
 
+describe("gradeAgainstFund", () => {
+  const spy = bars(flat(10, 400), [...flat(4, 400), 404, ...flat(5, 404)]);
+  const grade = gradePick(BEFORE_OPEN, bars([100, 0, 0, 0, 0], [0, 0, 0, 0, 110]), spy);
+
+  it("takes the fund's return over the same sessions and the stock's excess over it", () => {
+    const vs = gradeAgainstFund(grade, bars(flat(5, 50), [...flat(4, 50), 52]));
+    const five = vs[5];
+    expect(five.status).toBe("graded");
+    if (five.status !== "graded") return;
+    expect(five.ret).toBeCloseTo(0.1);
+    expect(five.spy).toBeCloseTo(0.04);
+    expect(five.excess).toBeCloseTo(0.06);
+    expect(five.soldOn).toBe("2026-11-06");
+    expect(vs[20]).toEqual(grade.horizons[20]);
+  });
+
+  it("says the classification is missing for a stock with no fund, never the S&P's figure", () => {
+    expect(gradeAgainstFund(grade, null)[5]).toEqual({ status: "no_fund", missing: "classification" });
+  });
+
+  it("says the fund's bars are missing when it has none, or none on the day sold", () => {
+    expect(gradeAgainstFund(grade, [])[5]).toEqual({ status: "no_fund", missing: "bars" });
+    expect(gradeAgainstFund(grade, bars(flat(3, 50), flat(3, 50)))[5]).toEqual({ status: "no_fund", missing: "bars" });
+  });
+
+  it("is left out of the average where the fund is missing", () => {
+    const s = summarize([{ horizons: gradeAgainstFund(grade, null) }, { horizons: gradeAgainstFund(grade, bars(flat(5, 50), [...flat(4, 50), 52])) }]);
+    expect(s[5]).toMatchObject({ graded: 1, beat: 1 });
+    expect(s[5].avgExcess).toBeCloseTo(0.06);
+  });
+});
+
 describe("summarize", () => {
   it("counts the graded, the ones that beat the S&P, and the average excess", () => {
     const spy = bars(flat(10), flat(10));
@@ -107,5 +139,6 @@ describe("summaryLine", () => {
       60: { graded: 1, beat: 0, avgExcess: -0.05, avgReturn: -0.01 },
     };
     expect(summaryLine(3, summary)).toBe("3 picks against the S&P · 5 days: 1 of 2 beat it, +1.2% on average · 20 days: none graded yet · 60 days: 0 of 1 beat it, −5.0% on average");
+    expect(summaryLine(1, summary, "its industry fund", ["stock turned down", "stocks turned down"])).toMatch(/^1 stock turned down against its industry fund · 5 days: 1 of 2 beat it/);
   });
 });
