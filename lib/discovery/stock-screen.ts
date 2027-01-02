@@ -91,6 +91,9 @@ export const NUMERIC_FIELDS: readonly NumericField[] = [
 /** The filters read from a company's SEC filings; an answer showing one also shows the quarter they are as of. */
 export const FIGURE_KEYS: ReadonlySet<string> = new Set(["revenue_growth", "revenue_growth_ttm", "eps_growth", "eps_growth_ttm", "gross_margin", "operating_margin", "roe", "fcf_margin"]);
 
+/** The words a Quarter cell carries when the last report is of a quarter the figures don't hold yet. */
+export const NEWER_QUARTER = "newer quarter not in these figures";
+
 /** The yes/no filters: an average rising over the last month, as the trend measure reads it. */
 export const BOOLEAN_FIELDS = [
   { key: "sma50_rising", column: "sma50Rising", group: "Trend", says: "yes/no" },
@@ -102,7 +105,7 @@ export const TRENDS = ["UPTREND", "PULLBACK_IN_UPTREND", "BASING", "DOWNTREND", 
 /** What the table has no data for, named on every answer so nobody guesses it. */
 export const ABSENT =
   "No data for estimate revisions, forward estimates or fund holdings. Report results go back to Nov 8, 2026 (the vendor serves a month back; the history grows nightly), so an older last report reads as none. " +
-  "Growth, margins and returns are from SEC filings (10-Q and 10-K): a company that files 20-F or 40-F, or doesn't file a figure (most banks have no revenue line), has it missing, never zero; the latest quarter can be one behind the last report until its 10-Q is filed.";
+  "Growth, margins and returns are from SEC filings (10-Q and 10-K): a company that files 20-F or 40-F, or doesn't file a figure (most banks have no revenue line), has it missing, never zero.";
 
 export interface ScreenArgs {
   ranges: Record<string, RangeFilter>;
@@ -138,6 +141,16 @@ const inRange = (v: unknown, r: RangeFilter): boolean =>
   typeof v === "number" && Number.isFinite(v) && (r.min == null || v >= r.min) && (r.max == null || v <= r.max);
 
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
+
+/** A report dated more than this many days after a quarter's end is of a later quarter: a quarter is reported within about 60 days, the next one no sooner than about 100. */
+const REPORT_LAG_DAYS = 95;
+
+/** The Quarter cell: the quarter end the row's figures are of, marked when the last report is of a later quarter than those figures. */
+export function quarterCell(lastQuarterEnd: unknown, lastReportDate: unknown): string {
+  if (typeof lastQuarterEnd !== "string") return "—";
+  const newer = typeof lastReportDate === "string" && daysBetween(lastQuarterEnd, lastReportDate) > REPORT_LAG_DAYS;
+  return newer ? `${lastQuarterEnd} (${NEWER_QUARTER})` : lastQuarterEnd;
+}
 
 /**
  * Apply the filters, sort and cut. A stock missing a filtered number does not

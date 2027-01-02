@@ -156,6 +156,34 @@ describe("figureColumns", () => {
     expect(f.returnOnEquity).toBeLessThan(0);
   });
 
+  it("one latest quarter for every column: a figure it lacks is missing, never an older quarter's", () => {
+    const q = (frame: string, start: string, end: string, v: Partial<CompanyPeriodValues>): CompanyPeriodValues => ({
+      frame, start, end, revenue: null, netIncome: null, eps: null, grossProfit: null, operatingIncome: null, operatingCashFlow: null, capex: null, equity: null, ...v,
+    });
+    const full = { revenue: 100, netIncome: 10, eps: 1, grossProfit: 40, operatingIncome: 20, equity: 200 };
+    const periods = [
+      q("CY2025Q3", "2025-06-01", "2025-08-31", full),
+      q("CY2025Q4", "2025-09-01", "2025-11-30", full),
+      q("CY2026Q1", "2025-12-01", "2026-02-28", full),
+      q("CY2026Q2", "2026-03-01", "2026-05-31", full),
+      // The latest quarter: revenue and EPS filed, operating income, net income and equity not.
+      q("CY2026Q3", "2026-06-01", "2026-08-31", { revenue: 120, eps: 1.5, grossProfit: 50 }),
+    ];
+    expect(figureColumns(periods)).toEqual({
+      revenueGrowthQ: 20,
+      revenueGrowthTtm: null,
+      epsGrowthQ: 50,
+      epsGrowthTtm: null,
+      // 50 + 40 × 3 over 120 + 100 × 3.
+      grossMargin: 40.5,
+      // Before, these came from the four quarters through May 31, beside growth through Aug 31.
+      operatingMargin: null,
+      returnOnEquity: null,
+      fcfMargin: null,
+      lastQuarterEnd: "2026-08-31",
+    });
+  });
+
   it("no filings: every column missing", () => {
     expect(Object.values(figureColumns([])).every((v) => v == null)).toBe(true);
   });
