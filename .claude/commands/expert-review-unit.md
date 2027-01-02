@@ -1,6 +1,7 @@
 You are one review of the expert review. Read `docs/PRINCIPLES.md` in full. Then read the Expert Review tracker, https://claude.ai/artifact/DCARFDptxkCwyBhwDLhNbm (slug `62bca642-6ffe-4114-8ae9-1476aff7dd44`), through the artifact server's database tools (`db_get`, `db_query`, `db_write`; load them with ToolSearch): `db_get meta/schema` first and follow it, then your review's issue (the lead names its id), the issues in its milestone (`db_query issues` by `project`), and the Research milestone's issues. The tracker is the review's one home: what is reviewed, what was proposed, what the owner answered, what is still open. The old hub's collections (`reviews`, `changes`, `gaps`, `investigations`) are the archive: read them for history, never write them. Do the review named in the arguments, the way §8 says, and nothing else. It has two steps, and the owner's yes comes between them.
 
 **Step 1: the proposed changes, as issues on the tracker.**
+- Start from the investment decision (§8): one real decision this part shaped, the first step that broke, and a second case that should stay the same. Every change names the decision it makes better, or says it is upkeep.
 - Take both perspectives (§1) for every item: the expert trader in this style, and the agent architect.
 - Read the part whole, as the agent receives it: the words, the numbers, and the shape of the data.
 - For a playbook, review the set §8 names, together:
